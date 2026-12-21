@@ -52,6 +52,9 @@ pub enum WidgetKind {
     /// The CSD's view knob (`knob:`): clicked at one of its stops, it sets the map's zoom
     /// level (§14.5).
     Knob,
+    /// A turning 3D model in its rectangle (`source: base`, the current base with its
+    /// modules, or `source: selected`, what the screen's list has selected).
+    Model,
 }
 
 /// A view knob (the CSD's control 101, `unknowns-2026-11.md` §14.5): its turning `frames`
@@ -138,6 +141,31 @@ pub enum UiAction {
     /// 400 closes its side panel).
     Hide(String),
     Show(String),
+    /// `order(submit)`, `order(cancel)`: places or clears the order form that a list's
+    /// editable (`#`) column fills in.
+    Order(OrderOp),
+    /// `base(prev)`, `base(next)`: the current base.
+    Base(i32),
+    /// `craft(best)`, `craft(clear)`, `craft(remove)`: fits the chosen craft with the best
+    /// in store, empties all its hard points, or empties the chosen one.
+    Craft(CraftOp),
+    /// `destination`: the next base to send transfers to.
+    Destination,
+}
+
+/// What `craft(…)` does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CraftOp {
+    Best,
+    Clear,
+    Remove,
+}
+
+/// What `order(…)` does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OrderOp {
+    Submit,
+    Cancel,
 }
 
 /// What `list(…)` does.
@@ -145,7 +173,11 @@ pub enum UiAction {
 pub enum ListOp {
     Prev,
     Next,
-    Act,
+    /// A page up or down (an icon grid's arrows).
+    PageUp,
+    PageDown,
+    /// The selected row's n-th action (0 = the first).
+    Act(usize),
 }
 
 impl UiAction {
@@ -170,14 +202,39 @@ impl UiAction {
             "testbed" => Ok(UiAction::Testbed),
             "hide" if !arg.is_empty() => Ok(UiAction::Hide(arg.to_string())),
             "show" if !arg.is_empty() => Ok(UiAction::Show(arg.to_string())),
+            "order" => match arg {
+                "submit" => Ok(UiAction::Order(OrderOp::Submit)),
+                "cancel" => Ok(UiAction::Order(OrderOp::Cancel)),
+                _ => Err(format!("order({arg}): expected order(submit) or order(cancel)")),
+            },
+            "base" => match arg {
+                "prev" => Ok(UiAction::Base(-1)),
+                "next" => Ok(UiAction::Base(1)),
+                _ => Err(format!("base({arg}): expected base(prev) or base(next)")),
+            },
+            "destination" => Ok(UiAction::Destination),
             "list" => match arg {
                 "prev" => Ok(UiAction::List(ListOp::Prev)),
                 "next" => Ok(UiAction::List(ListOp::Next)),
-                "act" => Ok(UiAction::List(ListOp::Act)),
-                _ => Err(format!("list({arg}): expected list(prev), list(next) or list(act)")),
+                "page_up" => Ok(UiAction::List(ListOp::PageUp)),
+                "page_down" => Ok(UiAction::List(ListOp::PageDown)),
+                "act" => Ok(UiAction::List(ListOp::Act(0))),
+                // Counted from 1, as the buttons of a list are.
+                n => match n.parse::<usize>() {
+                    Ok(n) if n > 0 => Ok(UiAction::List(ListOp::Act(n - 1))),
+                    _ => Err(format!(
+                        "list({arg}): expected list(prev), list(next), list(page_up), list(page_down), list(act) or list(<action number>)"
+                    )),
+                },
+            },
+            "craft" => match arg {
+                "best" => Ok(UiAction::Craft(CraftOp::Best)),
+                "clear" => Ok(UiAction::Craft(CraftOp::Clear)),
+                "remove" => Ok(UiAction::Craft(CraftOp::Remove)),
+                _ => Err(format!("craft({arg}): expected craft(best), craft(clear) or craft(remove)")),
             },
             _ => Err(format!(
-                "'{s}' is not open(<screen>), menu(<screen>), replace(<screen>), back, speed(n), save, menu, testbed, list(prev|next|act), hide(<panel>) or show(<panel>)"
+                "'{s}' is not open(<screen>), menu(<screen>), replace(<screen>), back, speed(n), save, menu, testbed, list(prev|next|page_up|page_down|act|<n>), craft(best|clear|remove), order(submit|cancel), base(prev|next), destination, hide(<panel>) or show(<panel>)"
             )),
         }
     }
@@ -272,6 +329,12 @@ pub struct WidgetDef {
     pub label: Option<String>,
     /// Map: clipped to a circle.
     pub round: bool,
+    /// A `model`'s turning speed, degrees a second (0: still), and the pitch it is seen
+    /// from, degrees above its horizon.
+    pub spin: f32,
+    pub pitch: f32,
+    /// How much larger than "it always fits, however it turns" a `model` is drawn.
+    pub zoom: f32,
 }
 
 /// Where the parts of a list in a sheet font go (all in the screen's design space). The
@@ -315,6 +378,18 @@ pub struct ListStyle {
     pub slot_icons: Vec<(String, String)>,
     pub slot_unusable: Option<String>,
     pub slot_selected: Option<String>,
+    /// The slot kinds the sockets and a `fit` list are about (`kinds: [beam, missile]`;
+    /// empty: every hard point), so a screen can part weapons from equipment.
+    pub kinds: Vec<String>,
+    /// A list drawn as a grid of icons instead of rows (`grid`: the cells' centres, as
+    /// Equip Ships' three by three): each row's item by `slot_icons`;
+    /// a click runs the row's first action, and the row under the cursor fills
+    /// `detail`.
+    pub grid: Vec<[f32; 2]>,
+    /// A cell's clickable size (`grid_size`).
+    pub grid_size: [f32; 2],
+    /// The editable column's - and + (`steppers: [up, pressed]`); none: drawn as text.
+    pub steppers: Vec<String>,
 }
 
 /// A list's scroll arrow: where it is and its images (normal, pressed, disabled; any may
@@ -348,7 +423,7 @@ impl Arrow {
 }
 
 /// The widget kinds by name.
-pub const WIDGET_KINDS: [(&str, WidgetKind); 11] = [
+pub const WIDGET_KINDS: [(&str, WidgetKind); 12] = [
     ("image", WidgetKind::Image),
     ("button", WidgetKind::Button),
     ("value", WidgetKind::Value),
@@ -360,6 +435,7 @@ pub const WIDGET_KINDS: [(&str, WidgetKind); 11] = [
     ("anim", WidgetKind::Anim),
     ("graph", WidgetKind::Graph),
     ("knob", WidgetKind::Knob),
+    ("model", WidgetKind::Model),
 ];
 
 impl WidgetDef {
@@ -367,7 +443,7 @@ impl WidgetDef {
     pub fn parse(name: &str, g: Get) -> Result<WidgetDef, String> {
         let kind_name = g.str("kind").unwrap_or("image");
         let kind = WIDGET_KINDS.iter().find(|(n, _)| *n == kind_name).map(|(_, k)| *k).ok_or(format!(
-            "kind: '{kind_name}' is not one of image, button, value, text, list, map, info, check, anim, graph, knob"
+            "kind: '{kind_name}' is not one of image, button, value, text, list, map, info, check, anim, graph, knob, model"
         ))?;
         let point = |k: &str| -> Result<Option<[f32; 2]>, String> {
             match g.node(k) {
@@ -528,15 +604,11 @@ impl WidgetDef {
                 }),
                 up: g.node("up").map(|n| Arrow::parse("up", n)).transpose()?,
                 down: g.node("down").map(|n| Arrow::parse("down", n)).transpose()?,
-                slots: match g.node("slots").and_then(|n| n.as_seq()) {
-                    None => Vec::new(),
-                    Some(items) => items
-                        .iter()
-                        .map(|n| match numbers(n).as_deref() {
-                            Some([x, y]) => Ok([*x, *y]),
-                            _ => Err("slots: expected a list of [x, y] centres".to_string()),
-                        })
-                        .collect::<Result<_, _>>()?,
+                slots: points_of(&g, "slots")?,
+                grid: points_of(&g, "grid")?,
+                grid_size: match g.nums("grid_size").as_deref() {
+                    Some([w, h]) => [*w, *h],
+                    _ => [64.0, 56.0],
                 },
                 slot_size: match g.nums("slot_size").as_deref() {
                     Some([w, h]) => [*w, *h],
@@ -549,11 +621,28 @@ impl WidgetDef {
                     .collect(),
                 slot_unusable: g.str("slot_unusable").map(str::to_string),
                 slot_selected: g.str("slot_selected").map(str::to_string),
+                kinds: g.list("kinds"),
+                steppers: g.list("steppers"),
             },
             label: g.str("label").map(str::to_string),
             round: g.str("shape") == Some("round"),
+            spin: g.num("spin").unwrap_or(20.0),
+            pitch: g.num("pitch").unwrap_or(20.0),
+            zoom: g.num("zoom").filter(|z| *z > 0.0).unwrap_or(1.0),
         })
     }
+}
+
+/// A list of `[x, y]` points under `key` (none: empty).
+fn points_of(g: &Get, key: &str) -> Result<Vec<[f32; 2]>, String> {
+    let Some(items) = g.node(key).and_then(|n| n.as_seq()) else { return Ok(Vec::new()) };
+    items
+        .iter()
+        .map(|n| match numbers(n).as_deref() {
+            Some([x, y]) => Ok([*x, *y]),
+            _ => Err(format!("{key}: expected a list of [x, y] centres")),
+        })
+        .collect()
 }
 
 /// One screen's layout.
@@ -702,7 +791,7 @@ pub fn schema() -> Ty {
             Ty::Dict(Box::new(Ty::Either(
                 Box::new(Ty::Numbers(4)),
                 Box::new(Ty::Struct(vec![
-                    f("kind", Ty::Enum(&["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob"]), "what it is"),
+                    f("kind", Ty::Enum(&["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "model"]), "what it is"),
                     f("rect", Ty::Numbers(4), "x, y, w, h in the design space"),
                     f("image", Ty::Asset, "its picture"),
                     f(
@@ -720,10 +809,10 @@ pub fn schema() -> Ty {
                     f(
                         "action",
                         Ty::Text,
-                        "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, list(prev|next|act), hide(<panel>), show(<panel>)",
+                        "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, list(prev|next|page_up|page_down|act|<n>), craft(best|clear|remove), order(submit|cancel), base(prev|next), destination, hide(<panel>), show(<panel>)",
                     ),
-                    f("value", Ty::Name, "a value: date, time, money, score, base, speed, selection"),
-                    f("source", Ty::Name, "a list: bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages"),
+                    f("value", Ty::Name, "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, destination, craft, craft_pilot"),
+                    f("source", Ty::Name, "a list: bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production"),
                     f("text", Ty::Text, "fixed text (a text key)"),
                     f("label", Ty::Text, "a button's caption when it has no images"),
                     f("size", Ty::Num, "text size, design pixels"),
@@ -742,6 +831,9 @@ pub fn schema() -> Ty {
                     f("sound", Ty::Text, "the interface sound when pressed: a sounds: name, or none"),
                     f("tip", Ty::Text, "hover help (text or @key): a floating box after the cursor rests"),
                     f("frames", Ty::List(Box::new(Ty::Asset)), "an anim's frames, in turn"),
+                    f("spin", Ty::Num, "a model's turning speed, degrees a second (default 20; 0 = still)"),
+                    f("pitch", Ty::Num, "the angle a model is seen from, degrees above its horizon (default 20)"),
+                    f("zoom", Ty::Num, "a model's size: 1 (default) always fits as it turns, more is larger"),
                     f("interval", Ty::Num, "an anim's step, ticks (1/60 s; default 6)"),
                     f("with_clock", Ty::Bool, "an anim that moves only while the campaign clock runs"),
                     f(
@@ -769,10 +861,14 @@ pub fn schema() -> Ty {
                     f("columns", Ty::Text, "a list's header template (text or @key): columns split at ~, # = editable"),
                     f("bar", Ty::Numbers(3), "compact: the pulsing selection bar's colour (default green)"),
                     f("slots", Ty::List(Box::new(Ty::Numbers(2))), "sockets (centres) showing the selected craft's hard points"),
+                    f("grid", Ty::List(Box::new(Ty::Numbers(2))), "cells (centres): the list drawn as icons (slot_icons) instead of rows; a click runs the row's first action"),
+                    f("grid_size", Ty::Numbers(2), "a cell's clickable size (default 64 x 56)"),
                     f("slot_size", Ty::Numbers(2), "a socket's clickable size (default 76 x 75)"),
                     f("slot_icons", Ty::Dict(Box::new(Ty::Asset)), "a fitted item's icon by item id, else by item kind"),
                     f("slot_unusable", Ty::Asset, "drawn on sockets past the hull's hard points"),
                     f("slot_selected", Ty::Asset, "the selected socket's overlay, at (+1, +1)"),
+                    f("kinds", Ty::List(Box::new(Ty::Name)), "the slot kinds the sockets and a fit list are about (default: all)"),
+                    f("steppers", Ty::List(Box::new(Ty::Asset)), "the editable column's - and + image: [normal, pressed] (default: text)"),
                     f(
                         "up",
                         Ty::Either(
@@ -966,6 +1062,41 @@ mod tests {
             pack: 0,
         };
         assert!(ScreenLayout::parse("csd", Get(&bad), base, &[], 0).unwrap_err().contains("dial"));
+    }
+
+    #[test]
+    fn the_management_screens_keys_parse() {
+        let doc = yaml::parse(
+            "widgets: {v: {kind: model, source: craft, rect: [0, 0, 9, 9], zoom: 1.5}, \
+             w: {kind: model, source: base, rect: [0, 0, 9, 9], spin: 0, pitch: 5}, \
+             fit: {kind: list, source: fit, rect: [0, 0, 9, 9], kinds: [beam, missile], grid: [[1, 2], [3, 4]], \
+                   slots: [[5, 6]], steppers: [a.png, b.png]}}",
+        )
+        .unwrap();
+        let l = ScreenLayout::parse("p", Get(&doc), ScreenLayout::empty("p", 0), &[], 0).unwrap();
+        let get = |n: &str| l.items.iter().find(|w| w.name == n).unwrap();
+        assert_eq!((get("v").kind, get("v").zoom, get("v").spin), (WidgetKind::Model, 1.5, 20.0));
+        assert_eq!((get("w").zoom, get("w").spin, get("w").pitch), (1.0, 0.0, 5.0));
+        let fit = &get("fit").list;
+        assert_eq!(fit.kinds, ["beam", "missile"]);
+        assert_eq!((fit.grid.clone(), fit.slots.clone()), (vec![[1.0, 2.0], [3.0, 4.0]], vec![[5.0, 6.0]]));
+        assert_eq!((fit.steppers.len(), fit.grid_size), (2, [64.0, 56.0]));
+        // Their actions, and mistakes in them.
+        for (text, action) in [
+            ("order(submit)", UiAction::Order(OrderOp::Submit)),
+            ("order(cancel)", UiAction::Order(OrderOp::Cancel)),
+            ("craft(remove)", UiAction::Craft(CraftOp::Remove)),
+            ("base(prev)", UiAction::Base(-1)),
+            ("destination", UiAction::Destination),
+            ("list(page_down)", UiAction::List(ListOp::PageDown)),
+            ("list(act)", UiAction::List(ListOp::Act(0))),
+            ("list(2)", UiAction::List(ListOp::Act(1))),
+        ] {
+            assert_eq!(UiAction::parse(text), Ok(action), "{text}");
+        }
+        for bad in ["order(later)", "craft(paint)", "base(home)", "list(0)", "list(up)"] {
+            assert!(UiAction::parse(bad).is_err(), "{bad}");
+        }
     }
 
     #[test]

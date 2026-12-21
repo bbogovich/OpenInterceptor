@@ -250,6 +250,9 @@ pub struct Topic {
     pub unlock_on: Vec<String>,
     /// Finished outright by any of these events (the original's topics 74 / 75).
     pub complete_on: Vec<String>,
+    /// What a screen's 3D view shows for it (`shows:`): a ship or object class.
+    /// Without it: the class of the first hull it unlocks.
+    pub shows: Option<String>,
 }
 
 /// How research progresses.
@@ -681,6 +684,44 @@ pub struct BaseType {
     pub strike_damage: f32,
     /// Its station in an auto-resolved battle (`auto_resolve:`); `None`: no station.
     pub auto_resolve: Option<super::autoresolve::StationDef>,
+    /// How a screen's 3D view shows it (`view:`); `None`: nothing is shown.
+    pub view: Option<BaseView>,
+}
+
+/// `base_types.<id>.view` — the base in a screen's `model` widget: the hub's object class,
+/// and on its attachment points the classes standing for the modules built there.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BaseView {
+    /// The hub's class (`objects.<id>`).
+    pub class: String,
+    /// The hub's attachment points in the order modules fill them (an index, or an OBJ
+    /// model's `slot_<name>` name). Modules past the last point are not shown.
+    pub slots: Vec<String>,
+    /// Module id, module group or `default` → the class that stands for it.
+    pub modules: Vec<(String, String)>,
+}
+
+impl BaseView {
+    fn parse(g: Get) -> Option<BaseView> {
+        let v = Get(g.node("view")?);
+        Some(BaseView {
+            class: v.str("class")?.to_string(),
+            slots: v.list("slots"),
+            modules: v
+                .map("modules")
+                .iter()
+                .filter_map(|(k, n)| n.as_str().map(|c| (k.clone(), c.to_string())))
+                .collect(),
+        })
+    }
+
+    /// The class standing for a module: by its id, else its group, else `default`.
+    pub fn class_of(&self, m: &ModuleDef) -> Option<&str> {
+        [m.id.as_str(), m.group.as_str(), "default"]
+            .iter()
+            .find_map(|key| self.modules.iter().find(|(k, _)| k == key))
+            .map(|(_, c)| c.as_str())
+    }
 }
 
 /// `shipments:` — deliveries carried by the outposts' freighters (RQ-S-19/21, unknowns §2):
@@ -1200,6 +1241,7 @@ impl StrategyDef {
                 },
                 unlock_on: g.list("unlock_on"),
                 complete_on: g.list("complete_on"),
+                shows: g.str("shows").map(str::to_string),
             })
             .collect();
         let rm = global("research_model");
@@ -1419,6 +1461,7 @@ impl StrategyDef {
                 repair_boost: g.node("repair").map(Get).map(|r| pairs(r, "boost")).unwrap_or_default(),
                 strike_damage: g.num("strike_damage").unwrap_or(0.0),
                 auto_resolve: super::autoresolve::StationDef::parse(g),
+                view: BaseView::parse(g),
             })
             .collect();
         let shipments = global("shipments").map(|n| {
@@ -2004,6 +2047,7 @@ fn sections_core() -> Vec<super::schema::Field> {
                 ),
                 f("unlock_on", Ty::List(Box::new(Ty::Text)), "battle events that open it: destroyed(class), captured(class), won(raid), won(raid#n)"),
                 f("complete_on", Ty::List(Box::new(Ty::Text)), "battle events that finish it outright"),
+                f("shows", Ty::Text, "what a 3D view shows for it: a ship or object class (default: the first hull it unlocks)"),
                 f("requires_all", Ty::List(Box::new(Ty::Name)), "topics that must all be known as well"),
                 f("description", Ty::Text, "encyclopaedia text"),
                 f("lab", Ty::Name, "logistics: only this facility type may research it"),
@@ -2173,6 +2217,15 @@ fn sections_core() -> Vec<super::schema::Field> {
                 ),
                 f("strike_damage", Ty::Num, "hull points an unopposed strike takes"),
                 f("auto_resolve", super::autoresolve::StationDef::schema(), "its station in an auto-resolved battle"),
+                f(
+                    "view",
+                    Ty::Struct(vec![
+                        f("class", Ty::Name, "the hub's object class"),
+                        f("slots", Ty::List(Box::new(Ty::Name)), "its attachment points, in the order modules fill them"),
+                        f("modules", dict(Ty::Name), "module id, group or default: the class standing for it"),
+                    ]),
+                    "how a screen's 3D view (kind: model) shows a base",
+                ),
             ])),
             "base types",
         ),
@@ -2485,6 +2538,25 @@ pilots: {stats: {flying: [25, 100]}, ranks: {rookie: 0, ensign: 3}, salary: 2000
 scores: {station_defended: 150, station_lost: -300}
 flags: [raids]
 ";
+
+    #[test]
+    fn a_base_view_names_a_class_for_each_module() {
+        let text = SAMPLE.replace(
+            "  hq: {cost: 500000,",
+            "  hq: {view: {class: station, slots: [dock, '2'], modules: {lab: dome, sensor: dish, default: pod}}, cost: 500000,",
+        );
+        let (d, errors) = build(&text);
+        assert!(errors.is_empty(), "{errors:?}");
+        let d = d.unwrap();
+        let view = d.base_types[0].view.as_ref().unwrap();
+        assert_eq!(
+            (view.class.as_str(), view.slots.as_slice()),
+            ("station", ["dock".to_string(), "2".into()].as_slice())
+        );
+        // By id, by group, and the rest by `default`.
+        let class = |id: &str| view.class_of(&d.modules[d.module(id).unwrap()]);
+        assert_eq!((class("lab"), class("radar"), class("works")), (Some("dome"), Some("dish"), Some("pod")));
+    }
 
     #[test]
     fn original_tech_ids_become_research_prerequisites() {

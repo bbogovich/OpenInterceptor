@@ -50,6 +50,7 @@ pub mod strategy;
 pub mod text;
 pub mod ui;
 pub mod video;
+pub mod view3d;
 pub mod viewer;
 pub mod widgets;
 

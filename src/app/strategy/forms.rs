@@ -1,0 +1,614 @@
+//! # The management screens' lists: order forms, hard points, pilots
+//!
+//! A child of the strategy screen (a child module may use its parent's private fields).
+//! It holds what the hangar and trading screens need beyond plain lists:
+//!
+//! * **per-list state** ([`ListState`]): a screen may show several lists at once (the
+//!   docked craft, and the items that fit the chosen hard point), each with its own
+//!   selection and scroll. The strategy screen's code works on *the* list; [`swap`]
+//!   puts one list's state in that place while it is drawn;
+//! * the **order form** ([`Order`]): quantities per product, edited in the list's `#`
+//!   column and submitted or cancelled as a whole;
+//! * the **rows** of the lists `ships`, `fit`, `pilots`, `recruits`, `sell`, `transfer`.
+//!
+//! [`swap`]: StrategyScreen::swap_list
+
+use super::*;
+use crate::campaign::orders::OrderKind;
+
+/// One list's own state, kept while other lists are drawn.
+#[derive(Debug, Clone, Default)]
+pub(super) struct ListState {
+    tab: Tab,
+    list: ListView,
+    last_click: (usize, f64),
+    arrows: [listbox::Repeat; 2],
+    /// The chosen hard point, counted among the list's `kinds`.
+    socket: usize,
+    kinds: Vec<String>,
+    /// The chosen craft when a `ships` list was last drawn.
+    followed: Option<usize>,
+}
+
+/// The order form being filled in: quantities for one kind of order at one base.
+#[derive(Debug, Clone, Default)]
+pub(super) struct Order {
+    /// The list and base the quantities are for; another list or base starts a new form.
+    of: Option<(Tab, usize)>,
+    lines: Vec<(Product, u32)>,
+}
+
+impl Order {
+    /// The quantity ordered of a product.
+    pub(super) fn count(&self, p: Product) -> u32 {
+        self.lines.iter().find(|(q, _)| *q == p).map_or(0, |(_, n)| *n)
+    }
+
+    /// Changes a product's quantity by `by`, between 0 and `max`.
+    pub(super) fn change(&mut self, p: Product, by: i32, max: u32) {
+        let n = (self.count(p) as i64 + by as i64).clamp(0, max as i64) as u32;
+        self.lines.retain(|(q, _)| *q != p);
+        if n > 0 {
+            self.lines.push((p, n));
+        }
+    }
+}
+
+/// Most of one product a form orders at once.
+const MOST: u32 = 999;
+
+/// The hard points of a hull whose slot kind is one of `kinds` (empty: all of them), in
+/// order: `(slot kind, number within its kind)`.
+pub(super) fn hard_points(slots: &[(String, u32)], kinds: &[String]) -> Vec<(String, usize)> {
+    slots
+        .iter()
+        .filter(|(k, _)| kinds.is_empty() || kinds.contains(k))
+        .flat_map(|(k, n)| (0..*n as usize).map(move |i| (k.clone(), i)))
+        .collect()
+}
+
+/// The item fitted in hard point `n` of slot `kind`.
+pub(super) fn fitted(cr: &crate::campaign::Craft, kind: &str, n: usize) -> Option<usize> {
+    cr.fit.iter().filter(|(k, _)| k == kind).map(|(_, i)| *i).nth(n)
+}
+
+/// An item's icon among a list's `slot_icons`: by its id, else by its kind.
+pub(super) fn icon_of(
+    style: &crate::content::screens::ListStyle,
+    item: &crate::content::strategy::Item,
+) -> Option<String> {
+    let by = |key: &str| style.slot_icons.iter().find(|(k, _)| k == key).map(|(_, v)| v.clone());
+    by(&item.id).or_else(|| by(&item.kind))
+}
+
+impl StrategyScreen {
+    /// Exchanges the state of the list `key` with the one in use. Calling it twice puts
+    /// everything back.
+    pub(super) fn swap_list(&mut self, key: (usize, usize)) {
+        let mut s = self.lists.remove(&key).unwrap_or_default();
+        std::mem::swap(&mut s.tab, &mut self.tab);
+        std::mem::swap(&mut s.list, &mut self.list);
+        std::mem::swap(&mut s.last_click, &mut self.last_click);
+        std::mem::swap(&mut s.arrows, &mut self.arrows);
+        std::mem::swap(&mut s.socket, &mut self.socket);
+        std::mem::swap(&mut s.kinds, &mut self.kinds);
+        std::mem::swap(&mut s.followed, &mut self.followed);
+        self.lists.insert(key, s);
+    }
+
+    /// Makes `key` the list in use, starting it on `tab` when it is new or changed. The
+    /// last list drawn stays in use after the frame: the keyboard and `list(…)` act on it.
+    pub(super) fn enter_list(&mut self, key: (usize, usize), tab: Tab, kinds: &[String]) {
+        if self.active != Some(key) {
+            if let Some(old) = self.active {
+                self.swap_list(old);
+            }
+            self.swap_list(key);
+            self.active = Some(key);
+        }
+        if self.tab != tab {
+            self.open(tab);
+        }
+        if self.kinds != kinds {
+            self.kinds = kinds.to_vec();
+        }
+    }
+
+    /// The craft the hangar's lists are about: the one chosen, else the current base's
+    /// first.
+    pub(super) fn chosen_craft(&self) -> Option<usize> {
+        let craft = &self.campaign.craft;
+        let here = |k: &usize| craft.get(*k).is_some_and(|c| c.base == self.base);
+        Some(self.craft).filter(here).or_else(|| (0..craft.len()).find(here))
+    }
+
+    /// Keeps the `ships` list's selection and the chosen craft together: whichever changed
+    /// since the list was last drawn wins, so every screen of the hangar shows one craft.
+    pub(super) fn follow_craft(&mut self, rows: &[Row]) {
+        if self.tab != Tab::Ships {
+            return;
+        }
+        let craft_of = |r: &Row| match r.about {
+            Some(Act::AssignPilot(k)) => Some(k),
+            _ => None,
+        };
+        let chosen = self.chosen_craft();
+        if self.followed != chosen {
+            self.list.selected = rows.iter().position(|r| craft_of(r) == chosen).unwrap_or(0);
+        } else if let Some(k) = rows.get(self.list.selected).and_then(craft_of) {
+            self.craft = k;
+        }
+        self.followed = self.chosen_craft();
+    }
+
+    /// The chosen craft's hard points among the list's kinds, each with its fitted item.
+    pub(super) fn sockets(&self, def: &StrategyDef) -> Vec<Option<usize>> {
+        let Some(k) = self.chosen_craft() else { return Vec::new() };
+        let cr = &self.campaign.craft[k];
+        let points = hard_points(&def.hulls[cr.hull].slots, &self.kinds);
+        points.iter().map(|(kind, n)| fitted(cr, kind, *n)).collect()
+    }
+
+    /// The sockets of a list with `slots`: the chosen craft's hard points of its `kinds`.
+    pub(super) fn draw_sockets(
+        &mut self,
+        ctx: &AppContext,
+        def: &StrategyDef,
+        style: &crate::content::screens::ListStyle,
+        pack: usize,
+        layout: &crate::hud::Layout,
+        input: &Input,
+    ) {
+        // Sockets on the art (Equip Ships' ring, §13.2): the selected craft's hard points
+        // as icons only — the fitted item's icon by kind, the unusable sprite past the
+        // hull's hard points, the selection overlay at (+1, +1). A click selects a socket.
+        if !style.slots.is_empty() {
+            let points = self.sockets(def);
+            for (j, slot) in style.slots.iter().enumerate() {
+                let [sw, sh] = style.slot_size;
+                let sr = layout.rect([slot[0] - sw / 2.0, slot[1] - sh / 2.0, sw, sh]);
+                if input.clicked_in(sr) && j < points.len() {
+                    self.socket = j;
+                }
+                let image = match points.get(j) {
+                    None => style.slot_unusable.clone(),
+                    Some(Some(item)) => icon_of(style, &def.items[*item]),
+                    Some(None) => None,
+                };
+                let mut images = vec![(image, 0.0)];
+                if j == self.socket && j < points.len() {
+                    images.push((style.slot_selected.clone(), 1.0));
+                }
+                for (img, d) in images {
+                    let Some(img) = img else { continue };
+                    let Some(tex) = self.image_keyed(ctx, &img, pack, img.starts_with("original:")) else { continue };
+                    let (w, h) = (tex.width(), tex.height());
+                    let rr = layout.rect([slot[0] - w / 2.0 + d, slot[1] - h / 2.0 + d, w, h]);
+                    draw_texture_ex(
+                        &tex,
+                        rr[0],
+                        rr[1],
+                        WHITE,
+                        DrawTextureParams { dest_size: Some(vec2(rr[2], rr[3])), ..Default::default() },
+                    );
+                }
+            }
+        }
+    }
+
+    /// A list as a grid of icons (`grid:`), a page at a time. Returns the act of the cell
+    /// clicked; the row under the cursor (else the selected one) fills `detail`.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn draw_icons(
+        &mut self,
+        ctx: &AppContext,
+        def: &StrategyDef,
+        wd: &crate::content::screens::WidgetDef,
+        pack: usize,
+        layout: &crate::hud::Layout,
+        input: &Input,
+        rows: &[Row],
+    ) -> Option<Act> {
+        let style = &wd.list;
+        let sheet = wd.font.as_deref().and_then(|f| ctx.ui.sheet(f))?;
+        self.page = style.grid.len();
+        // Whole pages only, so a cell keeps its place when the grid turns.
+        self.list.selected = self.list.selected.min(rows.len().saturating_sub(1));
+        self.list.first = self.list.first.min(rows.len().saturating_sub(1)) / self.page * self.page;
+        let mut glyphs = std::mem::take(&mut self.glyphs);
+        let mut shown = None;
+        let mut hit = None;
+        for ((i, row), at) in rows.iter().enumerate().skip(self.list.first).zip(&style.grid) {
+            let [w, h] = style.grid_size;
+            let cell = [at[0] - w / 2.0, at[1] - h / 2.0, w, h];
+            let sr = layout.rect(cell);
+            let inside = widgets::contains(sr, input.mouse);
+            if inside {
+                shown = Some(i);
+            }
+            if input.clicked_in(sr) {
+                self.list.selected = i;
+                hit = row.default_act();
+            }
+            let icon = row.icon.and_then(|k| icon_of(style, &def.items[k]));
+            let mut images = vec![(icon, 0.0)];
+            if inside {
+                images.push((style.slot_selected.clone(), 1.0));
+            }
+            let mut drawn = false;
+            for (img, d) in images {
+                let Some(t) = img.and_then(|i| self.image_keyed(ctx, &i, pack, i.starts_with("original:"))) else {
+                    continue;
+                };
+                drawn |= d == 0.0;
+                let r = layout.rect([at[0] - t.width() / 2.0 + d, at[1] - t.height() / 2.0 + d, t.width(), t.height()]);
+                let size = DrawTextureParams { dest_size: Some(vec2(r[2], r[3])), ..Default::default() };
+                draw_texture_ex(&t, r[0], r[1], WHITE, size);
+            }
+            // An item without a picture is named in its cell.
+            if !drawn {
+                glyphs.clear();
+                text::draw_text_top(&sheet.face(), &row.text, cell.map(|v| v as i32), &mut glyphs);
+                ctx.ui.draw_glyphs(sheet, &glyphs, layout, WHITE);
+            }
+        }
+        let selected = rows.get(shown.unwrap_or(self.list.selected));
+        if let (Some(row), Some(d)) = (selected, style.detail) {
+            let df = style.detail_font.as_deref().and_then(|f| ctx.ui.sheet(f)).unwrap_or(sheet);
+            glyphs.clear();
+            let words = row.detail.as_deref().unwrap_or(&row.text);
+            text::draw_text_top(&df.face(), words, d.map(|v| v as i32), &mut glyphs);
+            ctx.ui.draw_glyphs(df, &glyphs, layout, WHITE);
+        }
+        self.glyphs = glyphs;
+        hit
+    }
+
+    /// An editable cell: the ordered quantity between a - and a +. Returns the change asked
+    /// for; Shift steps by ten, and holding the button repeats.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn draw_stepper(
+        &mut self,
+        ctx: &AppContext,
+        wd: &crate::content::screens::WidgetDef,
+        pack: usize,
+        layout: &crate::hud::Layout,
+        input: &Input,
+        cell: [i32; 4],
+        product: Product,
+        glyphs: &mut Vec<text::Placed>,
+    ) -> Option<i32> {
+        let sheet = wd.font.as_deref().and_then(|f| ctx.ui.sheet(f))?;
+        let held = is_mouse_button_down(MouseButton::Left);
+        let ticks = (get_time() * 60.0) as u64;
+        // Each side's hot spot is wider than its picture, which is only a few pixels.
+        let side = 14.min(cell[2] / 3);
+        let mut change = None;
+        for (k, x) in [cell[0], cell[0] + cell[2] - side].into_iter().enumerate() {
+            let hot = [x, cell[1], side, cell[3]];
+            let sr = layout.rect(hot.map(|v| v as f32));
+            let inside = widgets::contains(sr, input.mouse);
+            let down = held && inside;
+            // One repeat timer serves every row: only one button can be held at a time.
+            if input.clicked && inside {
+                self.stepping = Some((product, k, Default::default()));
+            }
+            if let Some((p, side, repeat)) = &mut self.stepping {
+                let here = *p == product && *side == k;
+                if here && repeat.update(ticks, input.clicked && inside, down, 20, 5) {
+                    let shift = is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift);
+                    let step = if shift { 10 } else { 1 };
+                    change = Some(if k == 0 { -step } else { step });
+                }
+            }
+            let image = wd.list.steppers.get(usize::from(down)).or(wd.list.steppers.first()).cloned();
+            match image.and_then(|i| self.image_keyed(ctx, &i, pack, i.starts_with("original:"))) {
+                Some(t) => {
+                    let (w, h) = (t.width(), t.height());
+                    let at = [x as f32 + (side as f32 - w) / 2.0, cell[1] as f32 + (cell[3] as f32 - h) / 2.0, w, h];
+                    let r = layout.rect(at);
+                    let size = DrawTextureParams { dest_size: Some(vec2(r[2], r[3])), ..Default::default() };
+                    draw_texture_ex(&t, r[0], r[1], WHITE, size);
+                }
+                None => {
+                    glyphs.clear();
+                    let sign = if k == 0 { "-" } else { "+" };
+                    text::draw_text_rect(&sheet.face(), sign, hot, text::Align::Centre, false, glyphs);
+                    ctx.ui.draw_glyphs(sheet, glyphs, layout, WHITE);
+                }
+            }
+        }
+        glyphs.clear();
+        let n = self.ordered(product).to_string();
+        text::draw_text_rect(&sheet.face(), &n, cell, text::Align::Centre, false, glyphs);
+        ctx.ui.draw_glyphs(sheet, glyphs, layout, WHITE);
+        glyphs.clear();
+        change
+    }
+
+    /// The chosen hard point of the chosen craft, for the list in use.
+    pub(super) fn chosen_point(&self, def: &StrategyDef) -> Option<(usize, String, usize)> {
+        let k = self.chosen_craft()?;
+        let points = hard_points(&def.hulls[self.campaign.craft[k].hull].slots, &self.kinds);
+        let (kind, n) = points.get(self.socket.min(points.len().checked_sub(1)?))?.clone();
+        Some((k, kind, n))
+    }
+
+    /// What a list's order form does (`None`: the list orders nothing).
+    fn order_kind(&self, tab: Tab) -> Option<OrderKind> {
+        match tab {
+            Tab::Market => Some(OrderKind::Buy),
+            Tab::Factory => Some(OrderKind::Make),
+            Tab::Sell => Some(OrderKind::Sell),
+            Tab::Transfer => Some(OrderKind::Transfer(self.destination())),
+            _ => None,
+        }
+    }
+
+    /// The base transfers go to: the one chosen, else the next one after the current.
+    pub(super) fn destination(&self) -> usize {
+        let n = self.campaign.bases.len().max(1);
+        match self.dest {
+            Some(d) if d < n && d != self.base => d,
+            _ => (self.base + 1) % n,
+        }
+    }
+
+    /// Chooses the next base to send transfers to.
+    pub(super) fn next_destination(&mut self) {
+        let n = self.campaign.bases.len().max(1);
+        let mut d = (self.destination() + 1) % n;
+        if d == self.base {
+            d = (d + 1) % n;
+        }
+        self.dest = Some(d);
+    }
+
+    /// The form's quantity of a product in the list in use.
+    pub(super) fn ordered(&self, p: Product) -> u32 {
+        if self.order.of == Some((self.tab, self.base)) {
+            self.order.count(p)
+        } else {
+            0
+        }
+    }
+
+    /// Changes the form's quantity of a product: never below 0, and never more than the
+    /// store holds when it is sold or sent away.
+    pub(super) fn change_order(&mut self, p: Product, by: i32) {
+        let of = Some((self.tab, self.base));
+        if self.order.of != of {
+            self.order = Order { of, lines: Vec::new() };
+        }
+        let max = match (self.tab, p) {
+            (Tab::Sell | Tab::Transfer, Product::Item(i)) => self.here(i),
+            _ => MOST,
+        };
+        self.order.change(p, by, max);
+    }
+
+    /// How many of an item the current base has in store.
+    fn here(&self, item: usize) -> u32 {
+        self.campaign.stock_at(self.base, item)
+    }
+
+    /// Submits the form; it is emptied only when the order was taken.
+    pub(super) fn submit_order(&mut self, def: &StrategyDef) {
+        let Some(kind) = self.order.of.and_then(|(tab, _)| self.order_kind(tab)) else {
+            self.say("Nothing is on the order form");
+            return;
+        };
+        let lines = std::mem::take(&mut self.order.lines);
+        match self.campaign.place_order(def, self.base, kind, &lines) {
+            Ok(()) => self.say(match kind {
+                OrderKind::Buy => "Purchase order placed",
+                OrderKind::Sell => "Sold",
+                OrderKind::Make => "Production order placed",
+                OrderKind::Transfer(_) => "Transfer on its way",
+            }),
+            Err(e) => {
+                self.order.lines = lines;
+                self.say(e);
+            }
+        }
+    }
+
+    pub(super) fn cancel_order(&mut self) {
+        self.order.lines.clear();
+    }
+
+    /// The money the form comes to.
+    pub(super) fn order_total(&self, def: &StrategyDef) -> f64 {
+        let kind = self.order.of.and_then(|(tab, _)| self.order_kind(tab));
+        kind.map_or(0.0, |k| Campaign::order_total(def, k, &self.order.lines))
+    }
+
+    /// The store room the form's items take.
+    pub(super) fn order_size(&self, def: &StrategyDef) -> f32 {
+        let size = |(p, n): &(Product, u32)| match p {
+            Product::Item(i) => def.items[*i].size * *n as f32,
+            _ => 0.0,
+        };
+        // (An empty sum of f32 is -0.0, which would print its sign.)
+        self.order.lines.iter().map(size).sum::<f32>() + 0.0
+    }
+
+    /// The rows of the lists this module adds (`None`: another list).
+    pub(super) fn form_rows(&self, def: &StrategyDef) -> Option<Vec<Row>> {
+        let c = &self.campaign;
+        let mut rows = Vec::new();
+        match self.tab {
+            // The craft docked at the current base: name, pilot, hull class.
+            Tab::Ships => {
+                for (k, cr) in c.craft.iter().enumerate().filter(|(_, cr)| cr.base == self.base) {
+                    let pilot = c.pilots.iter().find(|p| p.craft == Some(k)).map(|p| p.name.clone());
+                    let pilot = pilot.unwrap_or_else(|| "Not assigned".into());
+                    let away = if cr.away.is_some() { " (away)" } else { "" };
+                    let mut row = Row::new(format!("{}{away} - {pilot}", cr.name), Act::None).cells(vec![
+                        format!("{}{away}", cr.name),
+                        pilot,
+                        def.hulls[cr.hull].id.replace('_', " "),
+                    ]);
+                    row.about = Some(Act::AssignPilot(k));
+                    rows.push(row.with("Fit best", Act::FitBest(k)).with("Clear", Act::ClearFit(k)));
+                }
+            }
+            // What goes in the chosen hard point.
+            Tab::Fit => {
+                let Some((k, kind, n)) = self.chosen_point(def) else {
+                    return Some(vec![Row::new("No craft here".into(), Act::None)]);
+                };
+                let now = fitted(&c.craft[k], &kind, n);
+                for i in c.fitting_items(def, k, &kind) {
+                    let it = &def.items[i];
+                    let have = self.here(i);
+                    let mut row = Row::new(it.name.clone(), Act::Fit(i))
+                        .cells(vec![it.name.clone(), have.to_string()])
+                        .detail(format!("{}\n{have} in store", it.name));
+                    row.icon = Some(i);
+                    rows.push(row);
+                }
+                if let Some(i) = now {
+                    let mut row = Row::new(format!("Remove {}", def.items[i].name), Act::Unfit);
+                    row.icon = Some(i);
+                    rows.push(row);
+                }
+                if rows.is_empty() {
+                    rows.push(Row::new(format!("Nothing in store for this {kind} point"), Act::None));
+                }
+            }
+            // The roster: name, assignment, state.
+            Tab::Pilots => {
+                for (pi, p) in c.pilots.iter().enumerate().filter(|(_, p)| p.state != PilotState::Dead) {
+                    let craft = p.craft.and_then(|k| c.craft.get(k)).map(|k| k.name.clone());
+                    let state = match p.state {
+                        PilotState::Injured(until) => {
+                            format!("Injured, {:.0} days", ((until - c.hours) / 24.0).max(0.0).ceil())
+                        }
+                        PilotState::Arriving => "On the way".into(),
+                        _ if p.training => "In training".into(),
+                        _ => craft.clone().unwrap_or_else(|| "Unassigned".into()),
+                    };
+                    let rank = def.pilots.as_ref().and_then(|r| r.ranks.get(Campaign::rank(def, p)));
+                    let rank = rank.map(|r| r.0.replace('_', " ")).unwrap_or_default();
+                    let mut detail =
+                        format!("{} {}\n{state}\nKills {}   Missions {}", rank, p.name, p.kills, p.missions);
+                    if let Some(r) = &def.pilots {
+                        for ((name, _), v) in r.stats.iter().zip(&p.stats) {
+                            detail += &format!("\n{} {v:.0}", name.replace('_', " "));
+                        }
+                        detail += &format!("\nSalary {}", money(Campaign::salary(def, p) as f64));
+                    }
+                    rows.push(
+                        Row::new(p.name.clone(), Act::PutInCraft(pi))
+                            .with("Unassign", Act::TakeOut(pi))
+                            .with("Train", Act::Train(pi, !p.training))
+                            .with("Dismiss", Act::Dismiss(pi))
+                            .cells(vec![format!("{rank} {}", p.name), state])
+                            .detail(detail.trim_start().to_string()),
+                    );
+                }
+            }
+            Tab::Recruits => {
+                let rules = def.pilots.as_ref();
+                let fee = rules.map_or(0.0, |p| p.recruit_fee);
+                for (i, p) in c.recruits.iter().enumerate() {
+                    let mut detail = p.name.clone();
+                    for ((name, _), v) in rules.map(|r| r.stats.as_slice()).unwrap_or_default().iter().zip(&p.stats) {
+                        detail += &format!("\n{} {v:.0}", name.replace('_', " "));
+                    }
+                    let row = Row::new(p.name.clone(), Act::Hire(i));
+                    rows.push(row.cells(vec![p.name.clone(), money(fee as f64)]).detail(detail));
+                }
+                if rows.is_empty() {
+                    rows.push(Row::new("No recruits".into(), Act::None));
+                }
+            }
+            // The base's store: name, quantity, the order, then the price or the size.
+            Tab::Sell | Tab::Transfer => {
+                let stock = c.bases.get(self.base).map(|b| b.stock.as_slice()).unwrap_or_default();
+                for &(i, n) in stock {
+                    let it = &def.items[i];
+                    let last = if self.tab == Tab::Sell { money(it.sell_price as f64) } else { format!("{}", it.size) };
+                    let row = Row::new(it.name.clone(), Act::None).order(Product::Item(i));
+                    rows.push(row.cells(vec![it.name.clone(), n.to_string(), String::new(), last]));
+                }
+                if rows.is_empty() {
+                    rows.push(Row::new("The store is empty".into(), Act::None));
+                }
+            }
+            // The base's production queue: the first job is worked on.
+            Tab::Production => {
+                let jobs = c.bases.get(self.base).map(|b| b.jobs.as_slice()).unwrap_or_default();
+                for (ji, j) in jobs.iter().enumerate() {
+                    let what = match j.product {
+                        Product::Item(i) => def.items[i].name.clone(),
+                        Product::Hull(h) => def.hulls[h].id.replace('_', " "),
+                        Product::Pilot(_) => "pilot".into(),
+                    };
+                    let sooner = if ji > 0 { Act::RaiseJob(ji) } else { Act::None };
+                    let row = Row::new(format!("{} x {what}", j.count), sooner).with("Cancel", Act::CancelJob(ji));
+                    let left = format!("{} x {what}\n{:.0} units of work left on this one", j.count, j.left);
+                    rows.push(row.detail(left));
+                }
+                if rows.is_empty() {
+                    rows.push(Row::new("Nothing is being made".into(), Act::None));
+                }
+            }
+            _ => return None,
+        }
+        Some(rows)
+    }
+
+    /// The acts this module adds (`None`: another act).
+    pub(super) fn form_act(&mut self, def: &StrategyDef, act: Act) -> Option<Result<(), String>> {
+        Some(match act {
+            Act::Fit(item) => match self.chosen_point(def) {
+                Some((k, kind, n)) => self.campaign.fit_point(def, k, &kind, n, Some(item)),
+                None => Err("choose a craft first".into()),
+            },
+            Act::Unfit => match self.chosen_point(def) {
+                Some((k, kind, n)) => self.campaign.fit_point(def, k, &kind, n, None),
+                None => Err("choose a craft first".into()),
+            },
+            Act::ClearFit(k) => self.campaign.clear_fit(def, k),
+            Act::PutInCraft(p) => match (self.chosen_craft(), self.campaign.pilots.get(p).map(|p| p.state)) {
+                (Some(k), Some(PilotState::Ready)) => {
+                    self.campaign.assign(p, Some(k));
+                    Ok(())
+                }
+                (None, _) => Err("choose a craft first".into()),
+                _ => Err("this pilot is not fit to fly".into()),
+            },
+            Act::TakeOut(p) if p < self.campaign.pilots.len() => {
+                self.campaign.assign(p, None);
+                Ok(())
+            }
+            _ => return None,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_order_form_keeps_quantities_within_limits() {
+        let mut o = Order::default();
+        let (a, b) = (Product::Item(0), Product::Hull(0));
+        o.change(a, 5, 3);
+        o.change(b, 1, MOST);
+        assert_eq!((o.count(a), o.count(b)), (3, 1), "no more than there are");
+        o.change(a, -10, 3);
+        assert_eq!((o.count(a), o.lines.len()), (0, 1), "a line at 0 leaves the form");
+    }
+
+    #[test]
+    fn hard_points_are_counted_within_the_kinds_a_list_shows() {
+        let slots = [("beam".to_string(), 2), ("shield".to_string(), 1), ("missile".to_string(), 1)];
+        let weapons = hard_points(&slots, &["beam".to_string(), "missile".to_string()]);
+        assert_eq!(weapons, [("beam".to_string(), 0), ("beam".to_string(), 1), ("missile".to_string(), 0)]);
+        assert_eq!(hard_points(&slots, &[]).len(), 4, "no kinds: every hard point");
+    }
+}

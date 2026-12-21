@@ -96,6 +96,9 @@ screens:
     clock: pause
     background: original:WrappersDLL.dll#6105
     widgets:
+      # The base's 3D view [30,50,330,354] (VERIFIED), turned by dragging it (the original's
+      # rotate pad is not built); its own turning speed and pitch are DERIVED.
+      view: {kind: model, source: base, rect: [30, 50, 300, 304], spin: 6, pitch: 20}
       base: {kind: value, value: base, rect: [475, 13, 150, 16], font: body, align: centre}   # the base drop-down [475,13] w 150 (VERIFIED); font and centring DERIVED (D-40)
       # The base's hull (RQ-S-16) in the info pane's second 152 x 18 row (the row VERIFIED,
       # what it shows DERIVED).
@@ -130,22 +133,29 @@ screens:
     clock: pause
     background: original:WrappersDLL.dll#6100
     widgets:
+      # The selected ship's 3D view [104,124,298,316] (VERIFIED); turning and pitch DERIVED.
+      view: {kind: model, source: craft, rect: [104, 124, 194, 192], spin: 20, pitch: 20, zoom: 1.35}
       base: {kind: value, value: base, rect: [475, 13, 150, 16], font: body, align: centre}   # the base drop-down [475,13] w 150 (VERIFIED); font and centring DERIVED (D-40)
-      # The docked-ships ListBox [17,397,517,457] (VERIFIED); the selected ship's text and
-      # actions in the stat panel [432,89,639,347] under its header (DERIVED).
-      # A compact list box (3 rows); columns from the CSD's ship-list template
-      # S_CSD_CHOOSESHIPTAB (SHIP, PILOT, STATUS: DERIVED here - this screen's own template
-      # is not recovered). Cells: ship, pilot, base and state. Arrows 204/205 top-left
-      # (518,413)/(518,434), sprites 60/63: 27500/27501, 27503/27504, disabled 27502/27505
-      # (VERIFIED).
-      # The ring's nine sockets (centres VERIFIED, 0x535566): the selected ship's hard points
-      # as icons only (VERIFIED, unknowns-2026-11.md §13.2) - row 1237 where the hull has no
-      # hard point, the selection overlay 1235 at (+1, +1). The fitted items' icons by item
+      # The docked-ships ListBox [17,397,517,457] (VERIFIED).
+      # A compact list box (3 rows) with this screen's own header S_ES_SHIPLISTHEADER, in a
+      # strip above the rows' box (DERIVED: where the exe draws the header is not recovered).
+      # Arrows 204/205 top-left (518,413)/(518,434), sprites 60/63: 27500/27501, 27503/27504,
+      # disabled 27502/27505 (VERIFIED).
+      ships: {kind: list, source: ships, rect: [17, 382, 500, 76], font: body, style: compact, header: 16, title_font: readout, columns: "@orig.S_ES_SHIPLISTHEADER",
+              up: {rect: [518, 413, 24, 24], images: ["original:SpritesDLL.dll#27500", "original:SpritesDLL.dll#27501", "original:SpritesDLL.dll#27502"]},
+              down: {rect: [518, 434, 24, 24], images: ["original:SpritesDLL.dll#27503", "original:SpritesDLL.dll#27504", "original:SpritesDLL.dll#27505"]}}
+      # The ring's nine sockets (centres VERIFIED, 0x535566): the chosen ship's hard points of
+      # this tab's kinds as icons only (VERIFIED, unknowns-2026-11.md §13.2) - row 1237 where
+      # the hull has no hard point, the selection overlay 1235 at (+1, +1). What fits the
+      # chosen one from the base's store is in the 3 x 3 icon grid (centres VERIFIED, 78 x 78;
+      # DERIVED: a click installs, the item under the cursor is named in the panel's header).
+      # The items' icons by item
       # (VERIFIED, §14.3: catalogue 0x65f880 -> table 0x690990; a launcher and its missile share
       # one). Probes by INI section (§14.3): HunterProbe 1429, SensorProbe 1438 (the
       # communications probes' 1418 / 1417 belong to probes this pack does not define); ECM,
       # Intel and IntelJammer probes and accumulator shields have none.
-      ships: {kind: list, source: hangar, rect: [17, 397, 500, 60], font: body, style: compact, columns: "@orig.S_CSD_CHOOSESHIPTAB",
+      fit: {kind: list, source: fit, rect: [432, 90, 206, 257], font: body, kinds: [beam, launcher, missile],
+              grid: [[472, 224], [536, 224], [600, 224], [472, 280], [536, 280], [600, 280], [472, 336], [536, 336], [600, 336]],
               slots: [[117, 336], [65, 265], [64, 178], [115, 107], [198, 79], [282, 106], [334, 177], [334, 265], [283, 336]],
               slot_unusable: "original:sprite#1237", slot_selected: "original:sprite#1235",
               slot_icons: {
@@ -161,17 +171,55 @@ screens:
                 nova_bomb: "original:sprite#1431", nova_bomb_launcher: "original:sprite#1431", elerium_torpedo: "original:sprite#1421", elerium_torpedo_launcher: "original:sprite#1421",
                 enveloping_torpedo: "original:sprite#1425", enveloping_fusion_torpedo_launcher: "original:sprite#1425", sidestep: "original:sprite#1445", sidestep_missile_launcher: "original:sprite#1445",
                 cloaking_torpedo: "original:sprite#1433", passive_cloaking_torpedo_launcher: "original:sprite#1433", parallax_torpedo: "original:sprite#1432", parallax_torpedo_launcher: "original:sprite#1432", sensor_probe: "original:sprite#1438", hunter_probe: "original:sprite#1429"},
-              detail: [436, 186, 198, 118], buttons: [436, 310, 198, 20],
-              up: {rect: [518, 413, 24, 24], images: ["original:SpritesDLL.dll#27500", "original:SpritesDLL.dll#27501", "original:SpritesDLL.dll#27502"]},
-              down: {rect: [518, 434, 24, 24], images: ["original:SpritesDLL.dll#27503", "original:SpritesDLL.dll#27504", "original:SpritesDLL.dll#27505"]}}
-      # The three tabs 302/304/306 (VERIFIED SpriteButtonC, two states, a radio group with
-      # the first latched); weapons / equipment / pilot pages are not built, so they only latch.
-      tab_weapons: {kind: button, centre: [479, 57], images: {sprite: "original:sprite#1153", states: 2}, group: tabs, selected: true, sound: ui_beep3025}
-      tab_equipment: {kind: button, centre: [533, 57], images: {sprite: "original:sprite#1155", states: 2}, group: tabs, sound: ui_beep3025}
-      tab_pilot: {kind: button, centre: [587, 57], images: {sprite: "original:sprite#1157", states: 2}, group: tabs, sound: ui_beep3025}
+              detail: [440, 98, 190, 84]}
+      # The three tabs 302/304/306 (VERIFIED SpriteButtonC, two states, a radio group).
+      # Each is a screen of its own here, sharing the chosen ship.
+      tab_weapons: {kind: button, centre: [479, 57], images: {sprite: "original:sprite#1153", states: 2}, group: tabs, selected: true, action: replace(equip_ships), sound: ui_beep3025, tip: "@orig.S_ES_BEAMANDMISSILE"}
+      tab_equipment: {kind: button, centre: [533, 57], images: {sprite: "original:sprite#1155", states: 2}, group: tabs, action: replace(equip_equipment), sound: ui_beep3025, tip: "@orig.S_ES_REQUIREDANDSPEC"}
+      tab_pilot: {kind: button, centre: [587, 57], images: {sprite: "original:sprite#1157", states: 2}, group: tabs, action: replace(equip_pilots), sound: ui_beep3025, tip: "@orig.S_ES_PILOTS"}
+      # 350: the ring's pointer (row 1238); its hint S_ES_REMOVEITEM (DERIVED: the texts and
+      # the buttons run in the same order).
+      remove: {kind: button, centre: [404, 222], images: {sprite: "original:sprite#1238", states: 1}, action: craft(remove), tip: "@orig.S_ES_REMOVEITEM"}
+      # 400 and 402 (places and rows VERIFIED, 1254 / 1260; what they do here DERIVED: the
+      # original edits its stock configurations with them): the best in store, and empty.
+      best: {kind: button, pos: [597, 391], images: {sprite: "original:sprite#1254", states: 2}, action: craft(best), tip: "Fit the best in store"}
+      clear: {kind: button, centre: [572, 451], images: {sprite: "original:sprite#1260", states: 1}, action: craft(clear), tip: "@orig.S_ES_CLEARLOADOUT"}
       # The red close button in the art's top-left corner (measured: centre (16, 16), radius 10;
       # DERIVED from the art); it goes back (the history, RQ-UI-15).
       back: {kind: button, rect: [5, 5, 22, 22], action: back}
+
+  # 12's equipment tab: engine, armour, shields, sensors and special systems.
+  equip_equipment:
+    inherit: equip_ships
+    widgets:
+      fit: {kinds: [engine, armor, shield, sensor, special, probe, mine]}
+      tab_weapons: {selected: false}
+      tab_equipment: {selected: true}
+
+  # 12's pilot tab: the base's pilots in the lower list, the chosen one in the panel.
+  equip_pilots:
+    inherit: equip_ships
+    widgets:
+      ships:
+      fit:
+      remove:
+      best:
+      clear:
+      tab_weapons: {selected: false}
+      tab_pilot: {selected: true}
+      ship: {kind: value, value: craft, rect: [104, 326, 194, 16], font: highlight, align: centre}
+      ship_pilot: {kind: value, value: craft_pilot, rect: [104, 344, 194, 16], font: body, align: centre}
+      pilots: {kind: list, source: pilots, rect: [17, 382, 500, 76], font: body, style: compact, header: 16, title_font: readout, columns: "@orig.S_ES_PILOTLISTHEADER", detail: [440, 98, 190, 226],
+              up: {rect: [518, 413, 24, 24], images: ["original:SpritesDLL.dll#27500", "original:SpritesDLL.dll#27501", "original:SpritesDLL.dll#27502"]},
+              down: {rect: [518, 434, 24, 24], images: ["original:SpritesDLL.dll#27503", "original:SpritesDLL.dll#27504", "original:SpritesDLL.dll#27505"]}}
+      # 500 - 504 (centres and sprites VERIFIED; which does what DERIVED from the pictures and
+      # the texts): previous, assign, train, medical (injured pilots heal by themselves
+      # here, so it is not built), unassign, next.
+      previous: {kind: button, centre: [445, 347], images: {up: "original:sprite#66", down: "original:sprite#67"}, action: list(prev)}
+      assign: {kind: button, centre: [482, 347], images: {sprite: "original:sprite#1263", states: 2}, action: list(1), tip: "@orig.S_ES_ASSIGNPILOT"}
+      train: {kind: button, centre: [519, 347], images: {sprite: "original:sprite#1267", states: 2}, action: list(3), tip: "@orig.S_ES_TRAINPILOT"}
+      unassign: {kind: button, centre: [593, 347], images: {sprite: "original:sprite#1265", states: 2}, action: list(2), tip: "@orig.S_ES_UNASSIGNPILOT"}
+      next: {kind: button, centre: [630, 347], images: {up: "original:sprite#69", down: "original:sprite#70"}, action: list(next)}
 
   # 18: Equipment & Personnel - purchase, sell, transfer, manufacture.
   purchase:
@@ -188,40 +236,101 @@ screens:
       # + 2 apart, round((h - 7)/16) of them, a pulsing green bar; the header template
       # S_S6B_PURCHASE_HDR (its columns are its tokens' widths in 23010, VERIFIED 0x51c46b)
       # in the green strip (strip height DERIVED). Cells, in order: item, size, cost,
-      # stores (the editable QUANTITY column has no spinners yet). Scroll arrows 700/701:
+      # stores, the ordered quantity. Scroll arrows 700/701:
       # top-left (562,290)/(562,314), 24x24, images 6911/6912, 6914/6915, disabled 6913
       # (VERIFIED; the resources are in WrappersDLL).
       items: {kind: list, source: market, rect: [18, 272, 538, 188], font: body, style: compact, header: 18, title_font: readout,
-              columns: "@orig.S_S6B_PURCHASE_HDR", detail: [305, 46, 132, 115], buttons: [139, 46, 132, 115],
+              columns: "@orig.S_S6B_PURCHASE_HDR", detail: [305, 46, 132, 115], steppers: ["original:sprite#1035", "original:sprite#1036"],
               up: {rect: [562, 290, 24, 24], images: ["original:WrappersDLL.dll#6911", "original:WrappersDLL.dll#6912", "original:WrappersDLL.dll#6913"]},
-              down: {rect: [562, 314, 24, 24], images: ["original:WrappersDLL.dll#6914", "original:WrappersDLL.dll#6915", "original:WrappersDLL.dll#6913"]}}
-      # The category radios 300 (purchase, latched here) and 303 (manufacture): VERIFIED
-      # SpriteButtonTL, two states (rows 1053/1059); sell and transfer (301/302) are not
-      # built. Button 106 opens production (row 1061).
-      cat_purchase: {kind: button, pos: [81, 226], images: {sprite: "original:sprite#1053", states: 2}, group: category, selected: true, action: replace(purchase), sound: ui_beep22}
-      cat_manufacture: {kind: button, pos: [234, 226], images: {sprite: "original:sprite#1059", states: 2}, group: category, action: replace(manufacture), sound: ui_beep22}
-      manufacture: {kind: button, pos: [587, 326], images: {sprite: "original:sprite#1061", states: 2}, action: open(manufacture)}
+              down: {rect: [562, 314, 24, 24], images: ["original:WrappersDLL.dll#6914", "original:WrappersDLL.dll#6915", "original:WrappersDLL.dll#6916"]}}
+      # Info box 1 [9,42,113,168] and 2 (boxes VERIFIED, their use DERIVED): the store, and
+      # what the order comes to. The quantity spinners are rows 1035 / 1036 (VERIFIED).
+      store_title: {kind: text, text: "STORES", rect: [14, 48, 96, 14], font: readout}
+      store: {kind: value, value: store, rect: [14, 66, 96, 14], font: value}
+      order_title: {kind: text, text: "ORDER", rect: [139, 48, 132, 14], font: readout}
+      order_total: {kind: value, value: order_total, rect: [139, 66, 132, 14], font: value}
+      size_title: {kind: text, text: "SIZE", rect: [139, 90, 132, 14], font: readout}
+      order_size: {kind: value, value: order_size, rect: [139, 108, 132, 14], font: value}
+      # The category radios 300 - 303 and the mode radios 400 / 401 (VERIFIED SpriteButtonTL,
+      # two states, rows 1053 - 1059 and 1049 / 1051): each is a screen of its own here.
+      cat_purchase: {kind: button, pos: [81, 226], images: {sprite: "original:sprite#1053", states: 2}, group: category, selected: true, action: replace(purchase), sound: ui_beep22, tip: "Purchase"}
+      cat_sell: {kind: button, pos: [132, 226], images: {sprite: "original:sprite#1055", states: 2}, group: category, action: replace(sell), sound: ui_beep22, tip: "Sell"}
+      cat_transfer: {kind: button, pos: [183, 226], images: {sprite: "original:sprite#1057", states: 2}, group: category, action: replace(transfer), sound: ui_beep22, tip: "Transfer"}
+      cat_manufacture: {kind: button, pos: [234, 226], images: {sprite: "original:sprite#1059", states: 2}, group: category, action: replace(manufacture), sound: ui_beep22, tip: "Manufacture"}
+      mode_equipment: {kind: button, pos: [514, 142], images: {sprite: "original:sprite#1049", states: 2}, group: mode, selected: true, action: replace(purchase), sound: ui_beep22, tip: "Equipment"}
+      mode_personnel: {kind: button, pos: [514, 204], images: {sprite: "original:sprite#1051", states: 2}, group: mode, action: replace(recruit), sound: ui_beep22, tip: "Personnel"}
+      # 180 (a tick, row 1047), 106 (the Production dialog, row 1061) and 181 (row 1045)
+      # (positions VERIFIED; submit and cancel DERIVED from the pictures).
+      submit: {kind: button, pos: [587, 279], images: {sprite: "original:sprite#1047", states: 2}, action: order(submit), tip: "Submit the order"}
+      production: {kind: button, pos: [587, 326], images: {sprite: "original:sprite#1061", states: 2}, action: open(production), tip: "Production"}
+      cancel: {kind: button, pos: [587, 373], images: {sprite: "original:sprite#1045", states: 2}, action: order(cancel), tip: "Cancel the order"}
       # The red close button in the art's top-left corner (measured: centre (16, 16), radius 10;
       # DERIVED from the art); it goes back (the history, RQ-UI-15).
       back: {kind: button, rect: [5, 5, 22, 22], action: back}
 
-  # 18 in its manufacture mode: the same art, the production list.
-  manufacture:
-    design: [640, 480]
-    clock: pause
-    background: original:WrappersDLL.dll#6110
+  # 18's other categories: the same screen with another list.
+  sell:
+    inherit: purchase
     widgets:
-      funds: {kind: value, value: money, rect: [299, 229, 145, 22], font: value, align: centre}   # the readout slot (rect VERIFIED, wrappers/screens.yaml); font: E&P values (23013, DERIVED)
-      jobs: {kind: list, source: factory, rect: [18, 272, 538, 188], font: body, style: compact, header: 18, title_font: readout,
-             columns: "@orig.S_S6B_MANUFACTURE_HDR", detail: [305, 46, 132, 115], buttons: [139, 46, 132, 115],
-             up: {rect: [562, 290, 24, 24], images: ["original:WrappersDLL.dll#6911", "original:WrappersDLL.dll#6912", "original:WrappersDLL.dll#6913"]},
-             down: {rect: [562, 314, 24, 24], images: ["original:WrappersDLL.dll#6914", "original:WrappersDLL.dll#6915", "original:WrappersDLL.dll#6913"]}}
-      # The category radios, with manufacture (303) latched on this screen.
-      cat_purchase: {kind: button, pos: [81, 226], images: {sprite: "original:sprite#1053", states: 2}, group: category, action: replace(purchase), sound: ui_beep22}
-      cat_manufacture: {kind: button, pos: [234, 226], images: {sprite: "original:sprite#1059", states: 2}, group: category, selected: true, action: replace(manufacture), sound: ui_beep22}
-      # The red close button in the art's top-left corner (measured: centre (16, 16), radius 10;
-      # DERIVED from the art); it goes back (the history, RQ-UI-15).
-      back: {kind: button, rect: [5, 5, 22, 22], action: back}
+      items: {source: sell, columns: "@orig.S_S6B_SELL_HDR"}
+      cat_purchase: {selected: false}
+      cat_sell: {selected: true}
+      mode_personnel: {action: replace(roster)}
+      mode_equipment: {action: replace(sell)}
+  transfer:
+    inherit: purchase
+    widgets:
+      items: {source: transfer, columns: "@orig.S_S6B_TRANSFER_HDR"}
+      cat_purchase: {selected: false}
+      cat_transfer: {selected: true}
+      mode_personnel: {action: replace(roster)}
+      mode_equipment: {action: replace(transfer)}
+      # The base it goes to; a click on it takes the next one.
+      order_title: {text: "SEND TO"}
+      order_total: {value: destination}
+      to: {kind: button, rect: [139, 62, 132, 22], action: destination, tip: "Send to another base"}
+  manufacture:
+    inherit: purchase
+    widgets:
+      items: {source: factory, columns: "@orig.S_S6B_MANUFACTURE_HDR"}
+      cat_purchase: {selected: false}
+      cat_manufacture: {selected: true}
+      mode_equipment: {action: replace(manufacture)}
+
+  # 18 in its personnel mode: the recruits to hire, and the pilots there are.
+  recruit:
+    inherit: purchase
+    widgets:
+      items: {source: recruits, columns: "RECRUITS                                          ~FEE", buttons: [139, 138, 132, 22], detail: [305, 46, 132, 115]}
+      mode_equipment: {selected: false}
+      mode_personnel: {selected: true}
+      cat_sell: {action: replace(roster)}
+      order_title:
+      order_total:
+      size_title:
+      order_size:
+      submit: {action: list(act), tip: "Hire"}
+      cancel:
+  roster:
+    inherit: recruit
+    widgets:
+      items: {source: pilots, columns: "@orig.S_ES_PILOTLISTHEADER", buttons: [139, 46, 132, 115]}
+      cat_purchase: {selected: false, action: replace(recruit)}
+      cat_sell: {selected: true}
+      mode_equipment: {action: replace(sell)}
+      submit:
+
+  # The Production dialog (0x516180) as a screen on the same art: what is being made.
+  production:
+    inherit: manufacture
+    widgets:
+      items: {source: production, columns: "PRODUCTION", buttons: [139, 46, 132, 115]}
+      store_title:
+      order_title:
+      order_total:
+      size_title:
+      order_size:
+      store:
 
   # 9: Research.
   research:
@@ -229,6 +338,8 @@ screens:
     clock: pause
     background: original:WrappersDLL.dll#5101
     widgets:
+      # The topic's 3D view [20,48,285,313] (VERIFIED); turning and pitch DERIVED.
+      view: {kind: model, source: selected, rect: [20, 48, 265, 265], spin: 20, pitch: 20, zoom: 1.25}
       # The topic rows: 250x25 from [330,49,580,74], one every 34 px (VERIFIED, 0x4684a8),
       # on the art's eight black slots; the selected topic in the description pane
       # [20,368,444,466] (VERIFIED), its actions at the pane's foot (DERIVED).

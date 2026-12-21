@@ -25,6 +25,7 @@
 pub mod aliens;
 pub mod autoresolve;
 pub mod logistics;
+pub mod orders;
 pub mod outposts;
 pub mod save;
 pub mod story;
@@ -3311,7 +3312,7 @@ fn generate_map(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
 
     #[test]
     fn month_records_round_trip_and_activity_counts() {
@@ -3633,7 +3634,7 @@ mod tests {
         assert_ne!(make(8), m, "another seed, another map");
     }
 
-    fn sample() -> (StrategyDef, Campaign) {
+    pub(crate) fn sample() -> (StrategyDef, Campaign) {
         let (d, errors) = build(SAMPLE);
         assert!(errors.is_empty(), "{errors:?}");
         let d = d.unwrap();

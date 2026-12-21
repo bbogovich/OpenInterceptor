@@ -2316,6 +2316,19 @@ pub fn build_with(
                     errors.push(format!("logistics.survey_class: no ship or object class '{c}'"));
                 }
             }
+            for t in &s.research {
+                if let Some(c) = t.shows.as_ref().filter(|c| !ships.iter().any(|x| &x.id == *c)) {
+                    errors.push(format!("research.{}.shows: no ship or object class '{c}'", t.id));
+                }
+            }
+            for bt in &s.base_types {
+                let Some(v) = &bt.view else { continue };
+                for c in std::iter::once(&v.class).chain(v.modules.iter().map(|(_, c)| c)) {
+                    if !ships.iter().any(|x| &x.id == c) {
+                        errors.push(format!("base_types.{}.view: no ship or object class '{c}'", bt.id));
+                    }
+                }
+            }
             for h in &s.hulls {
                 if !ships.iter().any(|c| c.id == h.id) {
                     errors.push(format!("hulls.{}: no ship class with this id", h.id));

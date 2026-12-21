@@ -35,17 +35,20 @@ use super::history::History;
 use super::listbox;
 use super::maplabel;
 use super::text;
+mod forms;
+
 use super::ui::Ui;
 use super::widgets::{self, Input, ListView};
-use super::{AppContext, Next};
+use super::{view3d, AppContext, Next};
 use crate::campaign::aliens::AlienPlace;
 use crate::campaign::{save, Campaign, Event, PilotState, Product};
 use crate::content::strategy::{NoticeClock, NoticeKind, StrategyDef};
 use macroquad::prelude::*;
 
 /// The panel's tabs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Tab {
+    #[default]
     Bases,
     Research,
     Build,
@@ -64,6 +67,16 @@ pub enum Tab {
     /// One of the original's six status reports (D-27): income, finance, alien activity,
     /// X-COM activity, outposts, player status.
     Report(u8),
+    /// The management screens' own lists (see `forms`): the current base's craft, the items
+    /// for the chosen hard point, the roster, the recruits, and its store to sell or send.
+    Ships,
+    Fit,
+    Pilots,
+    Recruits,
+    Sell,
+    Transfer,
+    /// What the current base is making.
+    Production,
 }
 
 /// The map's icon kinds (`markers:`), in `StrategyScreen::marker_tex` order.
@@ -109,6 +122,13 @@ impl Tab {
             Tab::Report(3) => "X-COM activity",
             Tab::Report(4) => "Outposts",
             Tab::Report(_) => "Player status",
+            Tab::Ships => "Ships",
+            Tab::Fit => "Fit",
+            Tab::Pilots => "Pilots",
+            Tab::Recruits => "Recruits",
+            Tab::Sell => "Sell",
+            Tab::Transfer => "Transfer",
+            Tab::Production => "Production",
         }
     }
 }
@@ -160,6 +180,14 @@ enum Act {
     CancelJob(usize),
     Hire(usize),
     AssignPilot(usize), // craft: give it the next free pilot
+    /// Put an item in the chosen hard point, or empty it.
+    Fit(usize),
+    Unfit,
+    /// Empty all of a craft's hard points.
+    ClearFit(usize),
+    /// Assign a pilot to the chosen craft, or take them out of theirs.
+    PutInCraft(usize),
+    TakeOut(usize),
     Intercept(u32),
     Survey(usize),
     BuildFacility(usize, usize),   // facility type, system
@@ -177,13 +205,29 @@ struct Row {
     cells: Vec<String>,
     /// What the detail box shows for the row (default: its text).
     detail: Option<String>,
+    /// What the row is about, for a 3D view, when its actions do not say.
+    about: Option<Act>,
+    /// The product the row's editable column orders.
+    order: Option<Product>,
+    /// The row's picture in an icon grid (an item's index).
+    icon: Option<usize>,
 }
 
 impl Row {
     /// A row with one action (none for `Act::None`), labelled by its kind.
     fn new(text: String, act: Act) -> Row {
         let label = match act {
-            Act::None => return Row { text, acts: Vec::new(), cells: Vec::new(), detail: None },
+            Act::None => {
+                return Row {
+                    text,
+                    acts: Vec::new(),
+                    cells: Vec::new(),
+                    detail: None,
+                    about: None,
+                    order: None,
+                    icon: None,
+                }
+            }
             Act::SelectBase(_) => "Select",
             Act::NewBase(..) | Act::Build(_) | Act::BuildFacility(..) => "Build",
             Act::Research(_) => "Research",
@@ -207,13 +251,24 @@ impl Row {
             Act::Attack(_) => "Attack",
             Act::Survey(_) => "Survey",
             Act::StationResearch(..) => "Start",
+            Act::Fit(_) => "Fit",
+            Act::Unfit => "Remove",
+            Act::ClearFit(_) => "Clear",
+            Act::PutInCraft(_) => "Assign",
+            Act::TakeOut(_) => "Unassign",
         };
-        Row { text, acts: vec![(label, act)], cells: Vec::new(), detail: None }
+        Row { text, acts: vec![(label, act)], cells: Vec::new(), detail: None, about: None, order: None, icon: None }
     }
 
     /// Gives the row a longer text for the detail box.
     fn detail(mut self, text: String) -> Row {
         self.detail = Some(text);
+        self
+    }
+
+    /// Makes the row a line of the order form: its editable column orders `p`.
+    fn order(mut self, p: Product) -> Row {
+        self.order = Some(p);
         self
     }
 
@@ -247,9 +302,10 @@ fn tab_of(source: &str) -> Option<Tab> {
     if let Some(k) = REPORTS.iter().position(|r| *r == source) {
         return Some(Tab::Report(k as u8));
     }
+    let management = [Tab::Ships, Tab::Fit, Tab::Pilots, Tab::Recruits, Tab::Sell, Tab::Transfer, Tab::Production];
     Tab::ALL
-        .iter()
-        .copied()
+        .into_iter()
+        .chain(management)
         .find(|t| t.name().eq_ignore_ascii_case(source) || (source == "supply" && *t == Tab::Logistics))
 }
 
@@ -331,6 +387,14 @@ pub struct StrategyScreen {
     prompt_up: bool,
     /// Drawing over art: panels are not framed (the art frames them).
     art: bool,
+    /// The 3D views the open screen shows this frame (`kind: model`), drawn after its art.
+    views: Vec<view3d::View>,
+    /// How far each view has been turned by hand: (yaw, pitch) radians, by (screen,
+    /// widget) index, and the view being dragged with the mouse's last place.
+    turns: std::collections::HashMap<(usize, usize), [f32; 2]>,
+    turning: Option<((usize, usize), Vec2)>,
+    /// What the screen's list has selected, for a view with `source: selected`.
+    focus: Option<Act>,
     /// The map is clipped to a circle.
     map_round: bool,
     /// The map's labels the original's way (`labels:`), and the screen's layout they are
@@ -359,8 +423,24 @@ pub struct StrategyScreen {
     knob_frame: f32,
     /// The panels `hide(<panel>)` has hidden (`show` brings them back).
     hidden_panels: Vec<String>,
-    /// The selected hard-point socket (Equip Ships' ring).
+    /// The selected hard-point socket (Equip Ships' ring), and the slot kinds the list in
+    /// use shows (`kinds:`; empty: all).
     socket: usize,
+    kinds: Vec<String>,
+    followed: Option<usize>,
+    /// How many rows the list in use shows at once (a page).
+    page: usize,
+    /// The order-form button being held: its product, side (- or +) and repeat timer.
+    stepping: Option<(Product, usize, listbox::Repeat)>,
+    /// Every list's own state, by (screen, widget) index; the one in use is in the fields
+    /// above and `active` names it.
+    lists: std::collections::HashMap<(usize, usize), forms::ListState>,
+    active: Option<(usize, usize)>,
+    /// The craft the hangar's lists are about.
+    craft: usize,
+    /// The order form being filled in, and the base transfers go to.
+    order: forms::Order,
+    dest: Option<usize>,
     /// `--hover`: where the map's labels take the cursor to be (design space; testbed).
     pub hover: Option<[f32; 2]>,
     /// `--map-demo`: every rival place is drawn as known (testbed).
@@ -558,6 +638,19 @@ impl StrategyScreen {
             clock_seconds: 0.0,
             prompt_up: false,
             art: false,
+            views: Vec::new(),
+            turns: Default::default(),
+            turning: None,
+            focus: None,
+            kinds: Vec::new(),
+            followed: None,
+            page: 1,
+            stepping: None,
+            lists: Default::default(),
+            active: None,
+            craft: 0,
+            order: Default::default(),
+            dest: None,
             map_round: false,
             map_labels: None,
             hover: None,
@@ -708,10 +801,15 @@ impl StrategyScreen {
 
     /// The panel rows for the current tab: `(text, action)`.
     fn rows(&mut self, def: &StrategyDef) -> Vec<Row> {
+        if let Some(rows) = self.form_rows(def) {
+            return rows;
+        }
         let c = &mut self.campaign;
         let base = self.base.min(c.bases.len().saturating_sub(1));
         let mut rows = Vec::new();
         match self.tab {
+            // Built by `form_rows` above.
+            Tab::Ships | Tab::Fit | Tab::Pilots | Tab::Recruits | Tab::Sell | Tab::Transfer | Tab::Production => {}
             Tab::Bases => {
                 for (i, b) in c.bases.clone().iter().enumerate() {
                     let building = b.modules.iter().filter(|m| m.ready_at > c.hours).count();
@@ -808,6 +906,7 @@ impl StrategyScreen {
                 }
             }
             Tab::Market => {
+                // (`order` rows: the management screens' form takes their quantities.)
                 for (i, it) in def.items.iter().enumerate() {
                     if it.cost > 0.0 && c.available(def, &format!("items.{}", it.id)) {
                         rows.push(
@@ -817,11 +916,12 @@ impl StrategyScreen {
                             )
                             .with("Buy 5", Act::Buy(Product::Item(i), 5))
                             .with("Sell 1", Act::Sell(i))
+                            .order(Product::Item(i))
                             .cells(vec![
                                 it.name.clone(),
                                 format!("{}", it.size),
                                 money(it.cost as f64),
-                                c.stock_of(i).to_string(),
+                                c.stock_at(base, i).to_string(),
                             ]),
                         );
                     }
@@ -833,6 +933,7 @@ impl StrategyScreen {
                                 format!("{} (craft) - {}", hu.id, money(hu.cost as f64)),
                                 Act::Buy(Product::Hull(h), 1),
                             )
+                            .order(Product::Hull(h))
                             .cells(vec![
                                 format!("{} (craft)", hu.id),
                                 String::new(),
@@ -854,11 +955,12 @@ impl StrategyScreen {
                                 Act::Make(Product::Item(i), 1),
                             )
                             .with("Make 5", Act::Make(Product::Item(i), 5))
+                            .order(Product::Item(i))
                             .cells(vec![
                                 it.name.clone(),
                                 format!("{}", it.size),
                                 format!("{:.0}", it.prod_time),
-                                c.stock_of(i).to_string(),
+                                c.stock_at(base, i).to_string(),
                             ]),
                         );
                     }
@@ -870,6 +972,7 @@ impl StrategyScreen {
                                 format!("{} (craft) - {:.0} units", hu.id, hu.prod_time),
                                 Act::Make(Product::Hull(h), 1),
                             )
+                            .order(Product::Hull(h))
                             .cells(vec![
                                 format!("{} (craft)", hu.id),
                                 String::new(),
@@ -1165,6 +1268,12 @@ impl StrategyScreen {
             }
             return;
         }
+        if let Some(r) = self.form_act(def, act) {
+            if let Err(e) = r {
+                self.say(e);
+            }
+            return;
+        }
         let base = self.base.min(self.campaign.bases.len().saturating_sub(1));
         let c = &mut self.campaign;
         let r = match act {
@@ -1217,6 +1326,8 @@ impl StrategyScreen {
             Act::BuildFacility(t, s) => c.build_facility(def, t, s),
             Act::StationResearch(f, t) => c.start_station_research(def, f, t),
             Act::JoinBattle(_) => Ok(()), // handled above
+            // Handled by `form_act`.
+            Act::Fit(_) | Act::Unfit | Act::ClearFit(_) | Act::PutInCraft(_) | Act::TakeOut(_) => Ok(()),
             // An assault: the ready craft of the current base, as an interception chooses
             // them (`Campaign::assault`).
             Act::Attack(place) => {
@@ -1812,6 +1923,11 @@ impl StrategyScreen {
         let set_mode = ctx.content.rules.strategy_screen.is_some() && !self.testbed;
         let (map, k, mut next) =
             if set_mode { self.draw_set(ctx, def, &live) } else { self.draw_grid(ctx, def, &live) };
+        if set_mode {
+            // (`renderer` and `content` are separate fields, so one can be borrowed mutably
+            // while the other is read.)
+            view3d::draw(&mut ctx.renderer, &ctx.content, &self.views, screen_height(), screen_dpi_scale());
+        }
         let ui = &ctx.ui;
         if let Some((t, until)) = &self.flash {
             if get_time() < *until {
@@ -2187,6 +2303,7 @@ impl StrategyScreen {
             History::new(&first, history_limit(rules, &first))
         });
         self.art = true;
+        self.views.clear();
         // The current screen and the dialogs over it, bottom first.
         let open: Vec<String> = history.shown().map(str::to_string).collect();
         // The top screen decides whether the campaign clock runs (the original runs it on
@@ -2246,6 +2363,37 @@ impl StrategyScreen {
                     hovered_tip = Some((si, wi, wd.rect));
                 }
                 match wd.kind {
+                    WidgetKind::Model => {
+                        if let Some(subject) = self.view_subject(rules, def, wd.source.as_deref().unwrap_or("")) {
+                            // Turned by dragging it with the left button.
+                            let key = (si, wi);
+                            if input.clicked_in(r) {
+                                self.turning = Some((key, input.mouse));
+                            }
+                            if let Some((k, last)) = self.turning.filter(|(k, _)| *k == key) {
+                                if is_mouse_button_down(MouseButton::Left) {
+                                    let d = (input.mouse - last) * 0.01;
+                                    let t = self.turns.entry(key).or_default();
+                                    *t = [t[0] - d.x, (t[1] + d.y).clamp(-1.4, 1.4)];
+                                    self.turning = Some((k, input.mouse));
+                                } else {
+                                    self.turning = None;
+                                }
+                            }
+                            let [yaw, pitch] = self.turns.get(&key).copied().unwrap_or_default();
+                            let spin = (get_time() * wd.spin.to_radians() as f64) % std::f64::consts::TAU;
+                            // Only the top screen's: a view would cover a dialog's art.
+                            if top {
+                                self.views.push(view3d::View {
+                                    subject,
+                                    zoom: wd.zoom,
+                                    rect: r,
+                                    yaw: yaw + spin as f32,
+                                    pitch: (pitch + wd.pitch.to_radians()).clamp(-1.5, 1.5),
+                                });
+                            }
+                        }
+                    }
                     WidgetKind::Graph => self.draw_graph(ctx, def, wd, &layout),
                     WidgetKind::Knob => self.draw_knob(ctx, def, wd, &layout, &input, screen.pack),
                     WidgetKind::Image => {
@@ -2524,9 +2672,7 @@ impl StrategyScreen {
                     }
                     WidgetKind::List => {
                         if let Some(tab) = wd.source.as_deref().and_then(tab_of) {
-                            if self.tab != tab {
-                                self.open(tab);
-                            }
+                            self.enter_list((si, wi), tab, &wd.list.kinds);
                             let art = wd.font.as_deref().and_then(|f| ctx.ui.sheet(f)).is_some();
                             let hit = if art {
                                 self.draw_list_art(ctx, def, wd, screen.pack, &layout, &input)
@@ -2605,14 +2751,41 @@ impl StrategyScreen {
                 }
             }
             Some(UiAction::Show(p)) => self.hidden_panels.retain(|x| *x != p),
+            Some(UiAction::Order(crate::content::screens::OrderOp::Submit)) => self.submit_order(def),
+            Some(UiAction::Order(crate::content::screens::OrderOp::Cancel)) => self.cancel_order(),
+            Some(UiAction::Base(by)) => {
+                let n = self.campaign.bases.len().max(1) as i32;
+                self.base = (self.base as i32 + by).rem_euclid(n) as usize;
+            }
+            Some(UiAction::Craft(op)) => {
+                use crate::content::screens::CraftOp;
+                match (op, self.chosen_craft()) {
+                    (_, None) => self.say("Choose a craft first"),
+                    (CraftOp::Best, Some(k)) => self.act(def, Act::FitBest(k)),
+                    (CraftOp::Clear, Some(k)) => self.act(def, Act::ClearFit(k)),
+                    (CraftOp::Remove, Some(_)) => self.act(def, Act::Unfit),
+                }
+            }
+            Some(UiAction::Destination) => self.next_destination(),
             Some(UiAction::List(op)) => {
                 let rows = self.rows(def);
                 match op {
                     // The list's own fit brings the new selection into view next frame.
                     crate::content::screens::ListOp::Prev => self.list.step(-1, rows.len(), usize::MAX),
                     crate::content::screens::ListOp::Next => self.list.step(1, rows.len(), usize::MAX),
-                    crate::content::screens::ListOp::Act => {
-                        if let Some(a) = rows.get(self.list.selected).and_then(|r| r.acts.first()).map(|(_, a)| *a) {
+                    // A page keeps the selection in the same cell of the next one.
+                    crate::content::screens::ListOp::PageUp => {
+                        self.list.first = self.list.first.saturating_sub(self.page);
+                        self.list.selected = self.list.selected.saturating_sub(self.page);
+                    }
+                    crate::content::screens::ListOp::PageDown => {
+                        if self.list.first + self.page < rows.len() {
+                            self.list.first += self.page;
+                            self.list.selected = (self.list.selected + self.page).min(rows.len() - 1);
+                        }
+                    }
+                    crate::content::screens::ListOp::Act(n) => {
+                        if let Some(a) = rows.get(self.list.selected).and_then(|r| r.acts.get(n)).map(|(_, a)| *a) {
                             self.act(def, a);
                         }
                     }
@@ -2621,6 +2794,40 @@ impl StrategyScreen {
             None => {}
         }
         (map_rect, k, next)
+    }
+
+    /// What a 3D view shows: the current base (`base`), or what the screen's list has
+    /// selected (`selected`): a craft, a hull, a module, or a topic's own subject.
+    fn view_subject(
+        &self,
+        rules: &crate::content::rules::Ruleset,
+        def: &StrategyDef,
+        source: &str,
+    ) -> Option<view3d::Subject> {
+        let c = &self.campaign;
+        let base = c.bases.get(self.base)?;
+        let base_type = &def.base_types[base.base_type];
+        if source == "base" {
+            return view3d::base_subject(rules, base_type, &def.modules, &base.modules, c.hours);
+        }
+        let hull = |h: usize| def.hulls[h].id.as_str();
+        if source == "craft" {
+            return rules.ship_id(hull(c.craft[self.chosen_craft()?].hull)).map(view3d::Subject::Class);
+        }
+        let module = |m: usize| base_type.view.as_ref().and_then(|v| v.class_of(&def.modules[m]));
+        let class = match self.focus? {
+            Act::AssignPilot(k) | Act::FitBest(k) => hull(c.craft.get(k)?.hull),
+            Act::Buy(Product::Hull(h), _) | Act::Make(Product::Hull(h), _) => hull(h),
+            Act::Build(m) => module(m)?,
+            Act::Dismantle(m) | Act::Repair(m) => module(base.modules.get(m)?.module)?,
+            Act::Research(t) => {
+                let topic = &def.research[t];
+                let unlocked = topic.unlocks.iter().find_map(|u| u.strip_prefix("hulls."));
+                topic.shows.as_deref().or(unlocked)?
+            }
+            _ => return None,
+        };
+        rules.ship_id(class).map(view3d::Subject::Class)
     }
 
     /// A named value for a `value` widget.
@@ -2652,6 +2859,21 @@ impl StrategyScreen {
                 .map(|b| (b.hull, def.base_types[b.base_type].hull))
                 .filter(|(_, max)| *max > 0.0)
                 .map(|(h, max)| format!("HULL {} / {}", money(h as f64), money(max as f64)))
+                .unwrap_or_default(),
+            "order_total" => format!("${}", money(self.order_total(def))),
+            "order_size" => format!("{:.0}", self.order_size(def)),
+            "destination" if c.bases.len() > 1 => c.bases[self.destination()].name.clone(),
+            "destination" => String::new(),
+            // The current base's store: used of its capacity ("no limit" without one).
+            "store" if self.base < c.bases.len() => match c.storage(def, self.base) {
+                (Some(cap), used) => format!("{used:.0} / {cap:.0}"),
+                (None, used) => format!("{used:.0}"),
+            },
+            "craft" => self.chosen_craft().map(|k| c.craft[k].name.clone()).unwrap_or_default(),
+            "craft_pilot" => self
+                .chosen_craft()
+                .and_then(|k| c.pilots.iter().find(|p| p.craft == Some(k)))
+                .map(|p| p.name.clone())
                 .unwrap_or_default(),
             "speed" => def.clock.labels.get(self.speed).cloned().unwrap_or_default(),
             "selection" => self.info(def).0,
@@ -2792,6 +3014,11 @@ impl StrategyScreen {
         let sheet = wd.font.as_deref().and_then(|f| ui.sheet(f))?;
         let face = sheet.face();
         let rows = self.rows(def);
+        self.follow_craft(&rows);
+        if !style.grid.is_empty() {
+            self.draw_sockets(ctx, def, style, pack, layout, input);
+            return self.draw_icons(ctx, def, wd, pack, layout, input, &rows);
+        }
         let r = wd.rect.map(|v| v as i32);
         let lh = sheet.font.line_height as i32;
         let pitch = style.row_height.map_or(lh + 2, |v| v as i32).max(1);
@@ -2804,6 +3031,7 @@ impl StrategyScreen {
         } else {
             (body[1], caption::rows_that_fit(body[3], pitch, size))
         };
+        self.page = visible.max(1);
         self.list.fit(rows.len(), visible);
         let screen_body = layout.rect(body.map(|v| v as f32));
         if widgets::contains(screen_body, input.mouse) && input.wheel != 0.0 {
@@ -2890,9 +3118,19 @@ impl StrategyScreen {
                 );
             } else {
                 // One cell per column, each cut to its column.
-                for (c, cell) in cols.iter().enumerate().zip(&row.cells) {
-                    let (ci, col) = c;
+                for (ci, col) in cols.iter().enumerate() {
                     let w = listbox::column_width(&cols, ci, rr[2] - 2) - 2;
+                    if let (true, Some(product)) = (col.editable, row.order) {
+                        let cell = [rr[0] + 2 + col.x, rr[1], w, rr[3]];
+                        // The cells so far are drawn first: the stepper reuses the buffer.
+                        ui.draw_glyphs(sheet, &glyphs, layout, WHITE);
+                        if let Some(by) = self.draw_stepper(ctx, wd, pack, layout, input, cell, product, &mut glyphs) {
+                            self.list.selected = i;
+                            self.change_order(product, by);
+                        }
+                        continue;
+                    }
+                    let Some(cell) = row.cells.get(ci) else { continue };
                     let shown = caption::ellipsize(&face, cell, w);
                     text::draw_text_rect(
                         &face,
@@ -2914,47 +3152,7 @@ impl StrategyScreen {
             let (n, first) = (rows.len() as f32, self.list.first as f32);
             draw_rectangle(t[0], t[1] + t[3] * first / n, t[2], t[3] * visible as f32 / n, ui.colour("border"));
         }
-        // Sockets on the art (Equip Ships' ring, §13.2): the selected craft's hard points
-        // as icons only — the fitted item's icon by kind, the unusable sprite past the
-        // hull's hard points, the selection overlay at (+1, +1). A click selects a socket.
-        if !style.slots.is_empty() {
-            let craft = (self.list.selected < self.campaign.craft.len()).then_some(self.list.selected);
-            let points = craft.map(|k| socket_items(&self.campaign.craft[k], def)).unwrap_or_default();
-            for (j, slot) in style.slots.iter().enumerate() {
-                let [sw, sh] = style.slot_size;
-                let sr = layout.rect([slot[0] - sw / 2.0, slot[1] - sh / 2.0, sw, sh]);
-                if input.clicked_in(sr) && j < points.len() {
-                    self.socket = j;
-                }
-                let image = match points.get(j) {
-                    None => style.slot_unusable.clone(),
-                    Some(Some(item)) => {
-                        // By the item's id, else by its kind.
-                        let it = &def.items[*item];
-                        let by = |key: &str| style.slot_icons.iter().find(|(k, _)| k == key).map(|(_, v)| v.clone());
-                        by(&it.id).or_else(|| by(&it.kind))
-                    }
-                    Some(None) => None,
-                };
-                let mut images = vec![(image, 0.0)];
-                if j == self.socket && j < points.len() {
-                    images.push((style.slot_selected.clone(), 1.0));
-                }
-                for (img, d) in images {
-                    let Some(img) = img else { continue };
-                    let Some(tex) = self.image_keyed(ctx, &img, pack, img.starts_with("original:")) else { continue };
-                    let (w, h) = (tex.width(), tex.height());
-                    let rr = layout.rect([slot[0] - w / 2.0 + d, slot[1] - h / 2.0 + d, w, h]);
-                    draw_texture_ex(
-                        &tex,
-                        rr[0],
-                        rr[1],
-                        WHITE,
-                        DrawTextureParams { dest_size: Some(vec2(rr[2], rr[3])), ..Default::default() },
-                    );
-                }
-            }
-        }
+        self.draw_sockets(ctx, def, style, pack, layout, input);
         // The scroll arrows: one row per step, firing on press and repeating while held
         // (20 ticks, then every 5); disabled at the ends.
         for (k, arrow) in [&style.up, &style.down].into_iter().enumerate() {
@@ -2999,6 +3197,7 @@ impl StrategyScreen {
             }
         }
         let selected = rows.get(self.list.selected);
+        self.focus = selected.and_then(|r| r.about.or(r.acts.first().map(|(_, a)| *a)));
         // The selected row in full, wrapped from the top of its own box; lines below the
         // box are left out.
         if let (Some(row), Some(d)) = (selected, style.detail) {
@@ -3925,19 +4124,6 @@ fn ask(ctx: &AppContext, input: &Input, kind: &str, title: &str, body: &str, but
         play_ui(ctx, None, sound);
     }
     chosen
-}
-
-/// A craft's hard points in socket order: each of the hull's slots (kind × count, in
-/// order), with the item fitted there (the n-th fitted item of that kind), if any.
-fn socket_items(cr: &crate::campaign::Craft, def: &StrategyDef) -> Vec<Option<usize>> {
-    let mut out = Vec::new();
-    for (kind, count) in &def.hulls[cr.hull].slots {
-        let mut fitted = cr.fit.iter().filter(|(k, _)| k == kind).map(|(_, i)| *i);
-        for _ in 0..*count {
-            out.push(fitted.next());
-        }
-    }
-    out
 }
 
 /// The rows of status report `k` (0 income … 5 player status) from the campaign's state.

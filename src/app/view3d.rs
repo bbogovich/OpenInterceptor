@@ -1,0 +1,154 @@
+//! # 3D views on the strategy screens (`kind: model`)
+//!
+//! A screen can show a turning model in one of its rectangles: the current base with the
+//! modules built on it, or whatever the screen's list has selected (a craft, a hull for
+//! sale, a research topic). The strategy screen decides *what* to show and *where*; this
+//! module turns that into parts (a model, a place, a turn, a tint) and draws them.
+//!
+//! The view is drawn straight into the window through a **viewport**: OpenGL maps the
+//! camera's picture onto a part of the window instead of all of it, so no extra texture is
+//! needed. The screens draw their 2D art first, the views next, and prompts last.
+//!
+//! Everything that decides something (the viewport's pixels, the camera's distance, which
+//! module sits where) is a plain function without a window, and is tested here.
+
+use super::viewer::{near_plane, Orbit};
+use crate::campaign::ModuleInst;
+use crate::content::rules::{Ruleset, ShipClassId};
+use crate::content::strategy::{BaseType, ModuleDef};
+use crate::content::Content;
+use crate::render::camera::SpaceCamera;
+use crate::render::gpu::GpuModel;
+use crate::render::Renderer;
+use glam::{Quat, Vec3};
+use macroquad::prelude::{gl_use_default_material, set_default_camera};
+
+/// The views' vertical field of view, radians: narrow, so models look like models on a
+/// stand rather than objects passing close by.
+const FOV: f32 = 0.6;
+
+/// What a view shows.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Subject {
+    /// One ship or object class.
+    Class(ShipClassId),
+    /// A base: its hub, and modules as `(attachment point, class, finished)`.
+    Base { hub: ShipClassId, modules: Vec<(String, ShipClassId, bool)> },
+}
+
+/// One view to draw this frame.
+#[derive(Debug, Clone, PartialEq)]
+pub struct View {
+    pub subject: Subject,
+    /// Window rectangle, logical pixels (x, y, w, h from the top left).
+    pub rect: [f32; 4],
+    /// Where the camera stands around the subject, radians.
+    pub yaw: f32,
+    pub pitch: f32,
+    /// How much larger than "the whole model always fits" it is drawn (1: just fits).
+    pub zoom: f32,
+}
+
+/// A window rectangle as an OpenGL viewport: physical pixels, counted from the window's
+/// **bottom** left. `dpi` is physical pixels per logical pixel (2 on a Retina display).
+pub fn gl_viewport(rect: [f32; 4], window_h: f32, dpi: f32) -> (i32, i32, i32, i32) {
+    let px = |v: f32| (v * dpi).round() as i32;
+    (px(rect[0]), px(window_h - rect[1] - rect[3]), px(rect[2]).max(1), px(rect[3]).max(1))
+}
+
+/// How far the camera must stand for a sphere of `radius` to fit a view of this shape: the
+/// sphere touches the narrower of the vertical and horizontal fields of view.
+pub fn fit_distance(radius: f32, fov_y: f32, aspect: f32) -> f32 {
+    let half = (fov_y * 0.5).tan();
+    let narrow = (half * aspect.min(1.0)).atan();
+    radius / narrow.sin()
+}
+
+/// The base as its view shows it: each module's class on the hub's next free attachment
+/// point, in the order they were built. A module without a class for it takes no point;
+/// modules past the last point are left out. `None`: the base type has no `view:`.
+pub fn base_subject(
+    rules: &Ruleset,
+    base_type: &BaseType,
+    defs: &[ModuleDef],
+    modules: &[ModuleInst],
+    now: f64,
+) -> Option<Subject> {
+    let view = base_type.view.as_ref()?;
+    let hub = rules.ship_id(&view.class)?;
+    let shown = modules.iter().filter_map(|m| {
+        let class = rules.ship_id(view.class_of(&defs[m.module])?)?;
+        Some((class, m.working(now)))
+    });
+    let modules = view.slots.iter().zip(shown).map(|(s, (class, done))| (s.clone(), class, done)).collect();
+    Some(Subject::Base { hub, modules })
+}
+
+/// Draws the views. Leaves macroquad's own camera and material set.
+pub fn draw(renderer: &mut Renderer, content: &Content, views: &[View], window_h: f32, dpi: f32) {
+    for v in views {
+        let hub = match &v.subject {
+            Subject::Class(c) | Subject::Base { hub: c, .. } => *c,
+        };
+        let Some(model) = class_model(renderer, content, hub) else { continue };
+        let aspect = v.rect[2] / v.rect[3].max(1.0);
+        let distance = fit_distance(model.radius, FOV, aspect) / v.zoom.max(0.1);
+        let (pos, rot) = Orbit { yaw: v.yaw, pitch: v.pitch, distance }.pose();
+        let cam = SpaceCamera::new(pos, rot, FOV, aspect)
+            .with_near(near_plane(distance, model.radius))
+            .with_viewport(gl_viewport(v.rect, window_h, dpi));
+        // The light comes from over the viewer's left shoulder and turns with the camera,
+        // so the side being looked at is never dark.
+        renderer.begin_solid(&cam, rot * Vec3::new(-0.5, 0.6, 0.8));
+        renderer.draw_model_lod(&cam, &model, Vec3::ZERO, Quat::IDENTITY, Vec3::ZERO, Some(0));
+        if let Subject::Base { modules, .. } = &v.subject {
+            for (slot, class, done) in modules {
+                let points = &model.model.attachments;
+                let point = match slot.parse::<usize>() {
+                    Ok(i) => points.get(i),
+                    Err(_) => points.iter().find(|a| a.name.as_deref() == Some(slot.as_str())),
+                };
+                let Some(point) = point else { continue };
+                let Some(m) = class_model(renderer, content, *class) else { continue };
+                // Mounted as the battle mounts them (`World::spawn_modules`): -Z outwards.
+                let turn = Quat::from_rotation_arc(Vec3::NEG_Z, point.forward.normalize_or(Vec3::NEG_Z));
+                // A module still being built (or wrecked) is tinted amber.
+                let tint = if *done { Vec3::ZERO } else { Vec3::new(0.35, 0.18, 0.0) };
+                renderer.draw_model_lod(&cam, &m, point.position, turn, tint, Some(0));
+            }
+        }
+        gl_use_default_material();
+    }
+    if !views.is_empty() {
+        set_default_camera();
+    }
+}
+
+/// The undamaged model of a class.
+fn class_model(renderer: &mut Renderer, content: &Content, class: ShipClassId) -> Option<std::rc::Rc<GpuModel>> {
+    let c = content.rules.ship(class);
+    renderer.models.get(content, &c.model, c.model_pack, c.model_scale)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_viewport_counts_physical_pixels_from_the_bottom() {
+        // 100 x 50 at (10, 20) in a 400 px high window: its bottom edge is 330 px up.
+        assert_eq!(gl_viewport([10.0, 20.0, 100.0, 50.0], 400.0, 1.0), (10, 330, 100, 50));
+        assert_eq!(gl_viewport([10.0, 20.0, 100.0, 50.0], 400.0, 2.0), (20, 660, 200, 100));
+        // Never empty: OpenGL refuses a viewport without pixels.
+        assert_eq!(gl_viewport([0.0, 0.0, 0.0, 0.0], 10.0, 1.0), (0, 10, 1, 1));
+    }
+
+    #[test]
+    fn the_whole_sphere_fits_the_narrower_side() {
+        let square = fit_distance(10.0, FOV, 1.0);
+        // At that distance the sphere's edge is seen at exactly half the field of view.
+        assert!(((10.0 / square).asin() - FOV * 0.5).abs() < 1e-5);
+        assert_eq!(fit_distance(10.0, FOV, 2.0), square, "a wide view is limited by its height");
+        assert!(fit_distance(10.0, FOV, 0.5) > square, "a tall view by its width");
+    }
+}

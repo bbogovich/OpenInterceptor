@@ -225,6 +225,13 @@ base_modules:
 base_types:
   xcom:
     name: X-COM base
+    # The Bases screen's 3D view (screens.yaml, bases.view): the hub with a class standing
+    # for each module, on the attachment points in order (which point and which mesh holds
+    # what is DERIVED, as in rules/modules.yaml).
+    view:
+      class: xcom_base
+      slots: ['3', '4', '5', '0', '1', '2', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23']
+      modules: {beam_defense: xcom_beam_defense, missile_defense: xcom_beam_defense, shield: xcom_shield_generator, default: xcom_hangar}
     # A new base (RQ-S-08, strategy README §3.1, VERIFIED): 0.75 x (the hub, M_XCOMCentralHub
     # 1,500 thousand, + the best shield, downlink and sensor + hangar, personnel, cargo,
     # communications and probe launch + 2 x the best beam defence); 29 days; at most 20.

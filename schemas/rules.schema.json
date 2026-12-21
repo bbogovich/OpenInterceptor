@@ -697,7 +697,7 @@
           "clock": {"description": "whether the campaign clock runs while this screen is on top (default run)", "enum": ["run", "pause"]},
           "history": {"description": "on the first screen: how many screens Back remembers (the original: 29)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "widgets": {"description": "widget → [x, y, w, h] (the testbed layout) or {kind, rect, …} (a screen of the set)", "type": "object", "additionalProperties": {"anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}, {"type": "object", "additionalProperties": false, "properties": {
-                  "kind": {"description": "what it is", "enum": ["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob"]},
+                  "kind": {"description": "what it is", "enum": ["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "model"]},
                   "rect": {"description": "x, y, w, h in the design space", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                   "image": {"description": "its picture", "type": "string"},
                   "images": {"description": "a button's states", "type": "object", "additionalProperties": false, "properties": {
@@ -708,9 +708,9 @@
                       "sprite": {"description": "a sprite's base image (original:sprite#N): state k is row N+k", "type": "string"},
                       "states": {"description": "how many states the sprite has (1: nothing drawn when up)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                     }},
-                  "action": {"description": "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, list(prev|next|act), hide(<panel>), show(<panel>)", "type": "string"},
-                  "value": {"description": "a value: date, time, money, score, base, speed, selection", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
-                  "source": {"description": "a list: bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                  "action": {"description": "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, list(prev|next|page_up|page_down|act|<n>), craft(best|clear|remove), order(submit|cancel), base(prev|next), destination, hide(<panel>), show(<panel>)", "type": "string"},
+                  "value": {"description": "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, destination, craft, craft_pilot", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                  "source": {"description": "a list: bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                   "text": {"description": "fixed text (a text key)", "type": "string"},
                   "label": {"description": "a button's caption when it has no images", "type": "string"},
                   "size": {"description": "text size, design pixels", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -729,6 +729,9 @@
                   "sound": {"description": "the interface sound when pressed: a sounds: name, or none", "type": "string"},
                   "tip": {"description": "hover help (text or @key): a floating box after the cursor rests", "type": "string"},
                   "frames": {"description": "an anim's frames, in turn", "type": "array", "items": {"type": "string"}},
+                  "spin": {"description": "a model's turning speed, degrees a second (default 20; 0 = still)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "pitch": {"description": "the angle a model is seen from, degrees above its horizon (default 20)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "zoom": {"description": "a model's size: 1 (default) always fits as it turns, more is larger", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                   "interval": {"description": "an anim's step, ticks (1/60 s; default 6)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                   "with_clock": {"description": "an anim that moves only while the campaign clock runs", "type": "boolean"},
                   "labels": {"description": "a map's labels the original's way: on hover, upper-cased, taking turns", "type": "object", "additionalProperties": false, "properties": {
@@ -752,10 +755,14 @@
                   "columns": {"description": "a list's header template (text or @key): columns split at ~, # = editable", "type": "string"},
                   "bar": {"description": "compact: the pulsing selection bar's colour (default green)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
                   "slots": {"description": "sockets (centres) showing the selected craft's hard points", "type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}},
+                  "grid": {"description": "cells (centres): the list drawn as icons (slot_icons) instead of rows; a click runs the row's first action", "type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}},
+                  "grid_size": {"description": "a cell's clickable size (default 64 x 56)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                   "slot_size": {"description": "a socket's clickable size (default 76 x 75)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                   "slot_icons": {"description": "a fitted item's icon by item id, else by item kind", "type": "object", "additionalProperties": {"type": "string"}},
                   "slot_unusable": {"description": "drawn on sockets past the hull's hard points", "type": "string"},
                   "slot_selected": {"description": "the selected socket's overlay, at (+1, +1)", "type": "string"},
+                  "kinds": {"description": "the slot kinds the sockets and a fit list are about (default: all)", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+                  "steppers": {"description": "the editable column's - and + image: [normal, pressed] (default: text)", "type": "array", "items": {"type": "string"}},
                   "up": {"description": "a list's scroll-up arrow", "anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}, {"type": "object", "additionalProperties": false, "properties": {
                         "rect": {"description": "x, y, w, h", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                         "pos": {"description": "top-left; sized by the first image", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
@@ -1153,6 +1160,7 @@
           "requires_item": {"description": "artefact items (any of them): offered once one is recovered, while one is in a base's stores", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
           "unlock_on": {"description": "battle events that open it: destroyed(class), captured(class), won(raid), won(raid#n)", "type": "array", "items": {"type": "string"}},
           "complete_on": {"description": "battle events that finish it outright", "type": "array", "items": {"type": "string"}},
+          "shows": {"description": "what a 3D view shows for it: a ship or object class (default: the first hull it unlocks)", "type": "string"},
           "requires_all": {"description": "topics that must all be known as well", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
           "description": {"description": "encyclopaedia text", "type": "string"},
           "lab": {"description": "logistics: only this facility type may research it", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
@@ -1280,6 +1288,11 @@
               "offence": {"description": "offence A drawn from this range ([0.65, 0.95])", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
               "evasion": {"description": "evasion B drawn from this range ([0.65, 0.95])", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
               "return_fire": {"description": "return-fire damage, whole numbers ([25, 124])", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}
+            }},
+          "view": {"description": "how a screen's 3D view (kind: model) shows a base", "type": "object", "additionalProperties": false, "properties": {
+              "class": {"description": "the hub's object class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "slots": {"description": "its attachment points, in the order modules fill them", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "modules": {"description": "module id, group or default: the class standing for it", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}
             }},
           "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
           "delete": {"type": "boolean"},

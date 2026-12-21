@@ -179,12 +179,15 @@ pub fn draw_text_top(face: &Face, s: &str, rect: [i32; 4], out: &mut Vec<Placed>
     let lh = face.font.line_height as i32;
     let step = lh + lh / 3;
     let bottom = rect[1] + rect[3];
-    for (i, l) in wrap(face, s, rect[2], false).iter().enumerate() {
+    // Each line of the text wraps on its own, so a line break always starts a new line.
+    let lines =
+        s.split('\n').flat_map(|l| if l.is_empty() { vec![String::new()] } else { wrap(face, l, rect[2], false) });
+    for (i, l) in lines.enumerate() {
         let top = rect[1] + i as i32 * step;
         if top + lh > bottom {
             break;
         }
-        draw_text(face, l, rect[0], top + face.top, Align::Left, false, out);
+        draw_text(face, &l, rect[0], top + face.top, Align::Left, false, out);
     }
 }
 
@@ -202,6 +205,15 @@ mod tests {
 
     fn face(f: &SheetFont) -> Face<'_> {
         Face { font: f, top: 7, wrap_offset: 4, spacing: 0, centre_raise: 0 }
+    }
+
+    #[test]
+    fn text_from_the_top_keeps_its_line_breaks() {
+        let f = font();
+        let mut out = Vec::new();
+        draw_text_top(&face(&f), "A\nB\n\nC", [10, 20, 200, 200], &mut out);
+        // 14 px lines, a third apart: rows at 20, 38 and (after an empty line) 74.
+        assert_eq!(out.iter().map(|p| (p.x, p.y)).collect::<Vec<_>>(), [(10, 20), (10, 38), (10, 74)]);
     }
 
     #[test]

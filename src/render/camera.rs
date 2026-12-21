@@ -37,12 +37,15 @@ pub struct SpaceCamera {
     /// streaks are drawn along their motion *relative to the viewer*, which is what
     /// the eye sees: a shot from a drifting ship streaks straight out of its guns.
     pub velocity: Vec3,
+    /// The part of the window drawn into, physical pixels from the bottom left (OpenGL's
+    /// convention); `None`: all of it. A strategy screen's 3D view uses it.
+    pub viewport: Option<(i32, i32, i32, i32)>,
 }
 
 impl SpaceCamera {
     /// A camera with the default clip planes.
     pub fn new(position: Vec3, rotation: Quat, fov_y: f32, aspect: f32) -> SpaceCamera {
-        SpaceCamera { position, rotation, fov_y, aspect, z_near: Z_NEAR, velocity: Vec3::ZERO }
+        SpaceCamera { position, rotation, fov_y, aspect, z_near: Z_NEAR, velocity: Vec3::ZERO, viewport: None }
     }
 
     /// The same view with a different near plane (the cockpit pass uses 5 cm, so
@@ -54,6 +57,11 @@ impl SpaceCamera {
     /// This camera, moving with `velocity` (see [`SpaceCamera::velocity`]).
     pub fn with_velocity(self, velocity: Vec3) -> SpaceCamera {
         SpaceCamera { velocity, ..self }
+    }
+
+    /// This camera, drawing into part of the window (see [`SpaceCamera::viewport`]).
+    pub fn with_viewport(self, viewport: (i32, i32, i32, i32)) -> SpaceCamera {
+        SpaceCamera { viewport: Some(viewport), ..self }
     }
 
     /// Projection × rotation-only view (see the module docs).
@@ -96,7 +104,7 @@ impl macroquad::camera::Camera for SpaceCamera {
         None
     }
     fn viewport(&self) -> Option<(i32, i32, i32, i32)> {
-        None
+        self.viewport
     }
 }
 
