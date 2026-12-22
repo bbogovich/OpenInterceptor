@@ -36,6 +36,7 @@ use super::listbox;
 use super::maplabel;
 use super::text;
 mod facts;
+mod fleet;
 mod forms;
 mod launch;
 mod naming;
@@ -101,10 +102,14 @@ pub enum Tab {
     Launch,
     /// The fits saved for the chosen craft's class (see `naming`).
     Configs,
+    /// Capital ships, their modules, and the craft's homes (see `fleet`).
+    Fleet,
+    Refit,
+    Wings,
 }
 
 /// The map's icon kinds (`markers:`), in `StrategyScreen::marker_tex` order.
-const MARKER_KINDS: [&str; 5] = ["base", "alien_base", "alien_outpost", "freighter", "contact"];
+const MARKER_KINDS: [&str; 6] = ["base", "alien_base", "alien_outpost", "freighter", "contact", "ship"];
 
 /// The six status reports' list sources, in the original's order (screens 32-37).
 pub const REPORTS: [&str; 6] =
@@ -112,13 +117,16 @@ pub const REPORTS: [&str; 6] =
 
 impl Tab {
     /// Every tab, in screen order.
-    pub const ALL: [Tab; 12] = [
+    pub const ALL: [Tab; 15] = [
         Tab::Bases,
         Tab::Research,
         Tab::Build,
         Tab::Market,
         Tab::Factory,
         Tab::Hangar,
+        Tab::Fleet,
+        Tab::Refit,
+        Tab::Wings,
         Tab::Contacts,
         Tab::Logistics,
         Tab::Archive,
@@ -152,6 +160,9 @@ impl Tab {
             Tab::Pilots => "Pilots",
             Tab::Launch => "Launch",
             Tab::Configs => "Configs",
+            Tab::Fleet => "Fleet",
+            Tab::Refit => "Refit",
+            Tab::Wings => "Wings",
             Tab::Recruits => "Recruits",
             Tab::Sell => "Sell",
             Tab::Transfer => "Transfer",
@@ -182,6 +193,8 @@ pub enum Sel {
     Convoy(usize),
     Survey(usize),
     Craft(usize),
+    /// One of the player's capital ships, under way (an index into `bases`).
+    Ship(usize),
     /// One of the rival's places the player knows of (#139, #142).
     Alien(AlienPlace),
 }
@@ -243,6 +256,8 @@ enum Act {
     ApplyConfig(usize),
     DeleteConfig(usize),
     RenamePilot(usize),
+    /// An order about a capital ship.
+    Ship(fleet::ShipOrder),
 }
 
 /// One line of a panel's list, with what can be done to it: the first action is the
@@ -299,6 +314,7 @@ impl Row {
             Act::ApplyConfig(_) => "Fit",
             Act::DeleteConfig(_) => "Delete",
             Act::RenamePilot(_) => "Rename",
+            Act::Ship(order) => order.label(),
             Act::Intercept(_) => "Intercept",
             Act::JoinBattle(_) => "Join the battle",
             Act::Attack(_) => "Attack",
@@ -533,7 +549,7 @@ pub struct StrategyScreen {
     outpost_tex: Option<Texture2D>,
     /// The map's icons this frame (`markers:`), by kind: base, alien base, alien outpost,
     /// freighter, contact.
-    marker_tex: [Option<Texture2D>; 5],
+    marker_tex: [Option<Texture2D>; 6],
     /// New bases' prices by base type (`Campaign::base_price`), cached for the info panel:
     /// recomputed only when the selected system or the research known changes, so the
     /// per-frame draw neither allocates nor needs the campaign mutably.
@@ -570,6 +586,10 @@ pub struct StrategyScreen {
     picked: Vec<usize>,
     launch_screen: Option<String>,
     redirecting: Option<usize>,
+    /// The capital ship the next star clicked is a destination for.
+    sailing: Option<usize>,
+    /// The campaign has capital ships (set each frame), so the panels about them show.
+    fleet_tabs: bool,
     /// The name being typed, and the order waiting for a yes (see `naming`).
     naming: Option<(naming::Naming, String)>,
     /// The row selected in the list of saved fits when it was last drawn.
@@ -845,6 +865,8 @@ impl StrategyScreen {
             picked: Vec::new(),
             launch_screen: None,
             redirecting: None,
+            sailing: None,
+            fleet_tabs: false,
             naming: None,
             config: 0,
             confirm: None,
@@ -869,7 +891,7 @@ impl StrategyScreen {
             base_pics: (Vec::new(), 1),
             knob_frame: 0.0,
             outpost_tex: None,
-            marker_tex: [None, None, None, None, None],
+            marker_tex: [const { None }; 6],
             base_prices: Vec::new(),
             base_prices_key: None,
             minimap: false,
@@ -1005,7 +1027,9 @@ impl StrategyScreen {
     }
 
     fn say(&mut self, text: impl Into<String>) {
-        self.flash = Some((text.into(), get_time() + 4.0));
+        // (macroquad's clock needs a window, which a unit test has not.)
+        let now = if cfg!(test) { 0.0 } else { get_time() };
+        self.flash = Some((text.into(), now + 4.0));
     }
 
     /// The panel rows for the current tab: `(text, action)`.
@@ -1039,6 +1063,9 @@ impl StrategyScreen {
             Tab::Market => rows = tabs::market(c, def, base),
             Tab::Factory => rows = tabs::factory(c, def, base),
             Tab::Hangar => rows = tabs::hangar(c, def),
+            Tab::Fleet => rows = fleet::fleet(c, def, base),
+            Tab::Refit => rows = fleet::refit(c, def, base),
+            Tab::Wings => rows = fleet::wings(c, def, base),
             Tab::Contacts => rows = tabs::contacts(c, def),
             Tab::Logistics => rows = tabs::logistics(c, def, base, system),
             Tab::Archive => rows = tabs::archive(c, def),
@@ -1071,6 +1098,10 @@ impl StrategyScreen {
             return;
         }
         if self.launch_act(def, act) {
+            return;
+        }
+        if let Act::Ship(order) = act {
+            self.ship_act(def, order);
             return;
         }
         if let Some(r) = self.form_act(def, act) {
@@ -1134,6 +1165,7 @@ impl StrategyScreen {
             Act::JoinBattle(_) => Ok(()),                                // handled above
             Act::Pick(_) | Act::Recall(..) | Act::Retarget(_) => Ok(()), // handled by `launch_act`
             Act::ApplyConfig(_) | Act::DeleteConfig(_) | Act::RenamePilot(_) => Ok(()), // by `form_act`
+            Act::Ship(_) => Ok(()),                                      // by `ship_act`
             // Handled by `form_act`.
             Act::Fit(_) | Act::Unfit | Act::ClearFit(_) | Act::PutInCraft(_) | Act::TakeOut(_) => Ok(()),
             // An assault: the ready craft of the current base, as an interception chooses
@@ -1148,7 +1180,6 @@ impl StrategyScreen {
         }
     }
 
-    /// Starts a campaign battle flown by craft `k`.
     /// The capital ships in a battle: the one under attack, and the escorts that reach it.
     fn ships_there(&self, def: &StrategyDef, pending: PendingBattle) -> (Option<ShipInBattle>, Vec<ShipInBattle>) {
         let c = &self.campaign;
@@ -1170,6 +1201,7 @@ impl StrategyScreen {
         (attacked.and_then(|b| c.ship_in_battle(def, b)), escorts.filter_map(|b| c.ship_in_battle(def, b)).collect())
     }
 
+    /// Starts a campaign battle flown by craft `k`.
     fn fly(&mut self, def: &StrategyDef, k: usize, mission: String, pending: PendingBattle) -> Next {
         // A struck site or an attacked survey ship stands in for the mission's first
         // protected role: the battle shows the real facility in its real stage.
@@ -1289,6 +1321,10 @@ impl StrategyScreen {
                 consider(pos, Sel::Craft(k), 4.0);
             }
         }
+        // Capital ships under way; one lying at a star is in the star's own menu.
+        for b in (0..c.bases.len()).filter(|&b| c.under_way(b)) {
+            consider(c.base_pos(b), Sel::Ship(b), 4.0);
+        }
         // The rival's known places win over their star (the same point).
         for (k, b) in c.aliens.bases.iter().enumerate().filter(|(_, b)| self.place_known(def, b.system)) {
             consider(c.systems[b.system].pos, Sel::Alien(AlienPlace::Base(k)), 2.0);
@@ -1336,7 +1372,7 @@ impl StrategyScreen {
                     .unwrap_or(sys.class.clone());
                 let mut text = format!("{class} star.");
                 let mut acts = Vec::new();
-                match c.bases.iter().position(|b| b.system == s) {
+                match c.bases.iter().position(|b| b.system == s && b.ship.is_none()) {
                     Some(b) => {
                         let bb = &c.bases[b];
                         let research = bb.research.map(|t| def.research[t].name.clone()).unwrap_or("nothing".into());
@@ -1346,12 +1382,14 @@ impl StrategyScreen {
                         }
                     }
                     None => {
-                        for (t, bt) in def.base_types.iter().enumerate() {
+                        let fixed = def.base_types.iter().enumerate().filter(|(_, t)| t.capital.is_none());
+                        for (t, bt) in fixed {
                             let price = self.base_prices.get(t).copied().unwrap_or(bt.cost as f64);
                             acts.push((format!("Build {} ({})", bt.name, money(price)), Act::NewBase(t, s)));
                         }
                     }
                 }
+                self.ships_at(def, s, &mut text, &mut acts);
                 if let Some(l) = &def.logistics {
                     if c.logistics.surveyed.get(s) == Some(&true) {
                         text += " Surveyed.";
@@ -1411,6 +1449,7 @@ impl StrategyScreen {
                 Some(_) => self.squadron_info(def, k),
                 None => ("Craft".into(), String::new(), Vec::new()),
             },
+            Some(Sel::Ship(b)) => self.ship_info(def, b.min(c.bases.len().saturating_sub(1))),
             // The rival's place: attack it with the current base's ready craft (#142).
             Some(Sel::Alien(place)) => {
                 let (what, sys) = match place {
@@ -1450,6 +1489,7 @@ impl StrategyScreen {
         // lives in `self`, so the two borrows never overlap.)
         let Some(def) = ctx.content.rules.strategy.as_ref() else { return Next::Launcher };
         let input = ctx.input;
+        self.fleet_tabs = def.base_types.iter().any(|t| t.capital.is_some());
         // Notices raised outside the clock (a debrief's change of stance), one at a time.
         if self.banner.is_none() && !self.campaign.notices.is_empty() {
             self.banner = Some(self.campaign.notices.remove(0));
@@ -1556,6 +1596,8 @@ impl StrategyScreen {
                         self.sel = Some(sel);
                         if self.redirecting.is_some() {
                             self.redirect_to(def, sel);
+                        } else if self.sailing.is_some() {
+                            self.sail_to(def, sel);
                         } else if set_mode && (again || site) {
                             if let Sel::System(s) = sel {
                                 self.system = Some(s);
@@ -1583,8 +1625,14 @@ impl StrategyScreen {
                                     self.level = self.levels.0.len();
                                 }
                             }
-                            if let Some(b) = self.campaign.bases.iter().position(|b| b.system == sys) {
-                                self.base = b;
+                            // Its base becomes the current one, unless that is a ship lying there
+                            // or one being given orders.
+                            let bases = &self.campaign.bases;
+                            let ship = bases.get(self.base).is_some_and(|b| b.ship.is_some());
+                            if let Some(b) = bases.iter().position(|b| b.system == sys && b.ship.is_none()) {
+                                if !ship {
+                                    self.base = b;
+                                }
                             }
                         }
                     }
@@ -1757,7 +1805,7 @@ impl StrategyScreen {
         let shift = is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift);
         // On a screen set Tab and the arrows move the focus (`app::focus`).
         if is_key_pressed(KeyCode::Tab) && !set {
-            let tabs: Vec<Tab> = Tab::ALL.iter().copied().filter(|t| *t != Tab::Debug || self.debug).collect();
+            let tabs = self.tabs();
             let i = tabs.iter().position(|t| *t == self.tab).unwrap_or(0);
             let n = tabs.len();
             self.open(tabs[if shift { (i + n - 1) % n } else { (i + 1) % n }]);
@@ -1830,6 +1878,16 @@ impl StrategyScreen {
         None
     }
 
+    /// The panels to choose from: the debugger when it is on, the ships' in a campaign with ships.
+    fn tabs(&self) -> Vec<Tab> {
+        let shown = |t: &Tab| match t {
+            Tab::Debug => self.debug,
+            Tab::Fleet | Tab::Refit | Tab::Wings => self.fleet_tabs,
+            _ => true,
+        };
+        Tab::ALL.into_iter().filter(shown).collect()
+    }
+
     /// Opens a panel.
     fn open(&mut self, tab: Tab) {
         self.tab = tab;
@@ -1843,7 +1901,7 @@ impl StrategyScreen {
         self.art = false;
         self.map_round = false;
         self.levels.0.clear();
-        self.marker_tex = [None, None, None, None, None];
+        self.marker_tex = [const { None }; 6];
         let layout_def = ctx
             .content
             .rules
@@ -1943,7 +2001,8 @@ impl StrategyScreen {
         let class = match self.focus? {
             Act::AssignPilot(k) | Act::FitBest(k) => hull(c.craft.get(k)?.hull),
             Act::Buy(Product::Hull(h), _) | Act::Make(Product::Hull(h), _) => hull(h),
-            Act::Build(m) => module(m)?,
+            // (A ship's module is shown as it stands on a ship.)
+            Act::Build(m) => module(m).filter(|c| *c != "none")?,
             Act::Dismantle(m) | Act::Repair(m) => module(base.modules.get(m)?.module)?,
             Act::Research(t) => {
                 let topic = &def.research[t];
@@ -2085,7 +2144,7 @@ impl StrategyScreen {
 
     /// The buttons to the panels.
     fn draw_nav(&mut self, ui: &Ui, r: [f32; 4], input: &Input, k: f32) {
-        let tabs: Vec<Tab> = Tab::ALL.iter().copied().filter(|t| *t != Tab::Debug || self.debug).collect();
+        let tabs = self.tabs();
         let cells = widgets::grid(r, tabs.len(), 6, 4.0 * k);
         for (t, cell) in tabs.iter().zip(cells) {
             if *t == self.tab {
@@ -2531,8 +2590,8 @@ impl StrategyScreen {
                 queued.push((sys.name.to_uppercase(), d, cfg.rise, cfg.colour));
             }
         }
-        for b in &c.bases {
-            let d = to_design(at(c.systems[b.system].pos));
+        for (i, b) in c.bases.iter().enumerate() {
+            let d = to_design(at(c.base_pos(i)));
             if maplabel::in_box(d, cursor, cfg.box_size as f32) {
                 let building = if b.ready_at > c.hours { " BUILDING" } else { "" };
                 queued.push((format!("{}{building}", b.name.to_uppercase()), d, cfg.base_rise, cfg.base_colour));
@@ -2985,7 +3044,8 @@ impl StrategyScreen {
     /// `--map-demo` (testbed, for screenshots): stages the map's objects next to the first
     /// base — the rival's first base and outpost moved to the systems nearest it and shown
     /// as known, a purchase loaded on an outpost freighter and flown part of the way, and a
-    /// contact beside the base fought off-screen.
+    /// contact beside the base fought off-screen. A campaign with capital ships has one of
+    /// each, the last under way.
     pub fn map_demo(&mut self, ctx: &AppContext) {
         let Some(def) = ctx.content.rules.strategy.as_ref() else { return };
         self.reveal_all = true;
@@ -3042,6 +3102,7 @@ impl StrategyScreen {
                 self.say(format!("Map demo: {e}"));
             }
         }
+        fleet::demo(&mut self.campaign, def, near.get(2).copied());
         // The rival's base selected: its info offers Attack (#142).
         if !self.campaign.aliens.bases.is_empty() {
             self.sel = Some(Sel::Alien(AlienPlace::Base(0)));
@@ -3099,7 +3160,7 @@ impl StrategyScreen {
             clip_line(at(c.systems[i].pos), at(c.systems[j].pos), 1.0, Color::new(0.3, 0.35, 0.5, 1.0));
         }
         for b in 0..c.bases.len() {
-            let p = at(c.systems[c.bases[b].system].pos);
+            let p = at(c.base_pos(b));
             if inside(p) {
                 draw_circle_lines(p.x, p.y, c.sensor_range(def, b) * s, 1.0, Color::new(0.2, 0.6, 0.3, 0.5));
             }
@@ -3141,7 +3202,8 @@ impl StrategyScreen {
             let params = DrawTextureParams { dest_size: Some(vec2(w, h)), ..Default::default() };
             draw_texture_ex(t, p.x - w / 2.0, p.y - h / 2.0 + dy, WHITE, params);
         };
-        for (i, b) in c.bases.iter().enumerate() {
+        self.draw_ships(&at, &inside, &clip_line, star, k);
+        for (i, b) in c.bases.iter().enumerate().filter(|(_, b)| b.ship.is_none()) {
             let p = at(c.systems[b.system].pos);
             if !inside(p) {
                 continue;
@@ -3335,6 +3397,7 @@ impl StrategyScreen {
                     Sel::Convoy(_) => "Supply convoy".into(),
                     Sel::Survey(_) => "Survey ship".into(),
                     Sel::Craft(kk) => c.craft.get(kk).map(|x| x.name.clone()).unwrap_or_default(),
+                    Sel::Ship(b) => c.bases.get(b).map(|x| x.name.clone()).unwrap_or_default(),
                     Sel::Alien(AlienPlace::Base(_)) => def.words.rival_base.clone(),
                     Sel::Alien(AlienPlace::Outpost(_)) => def.words.rival_outpost.clone(),
                 };

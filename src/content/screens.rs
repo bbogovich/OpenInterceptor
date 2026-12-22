@@ -605,7 +605,10 @@ pub const WIDGET_KINDS: [(&str, WidgetKind); 14] = [
 
 /// What a `list` can show (`source:`). The strategy screen draws each of them; its tests
 /// check that it knows them all.
-pub const LIST_SOURCES: [&str; 33] = [
+pub const LIST_SOURCES: [&str; 36] = [
+    "fleet",
+    "refit",
+    "wings",
     "launch",
     "configs",
     "bases",
@@ -1193,7 +1196,7 @@ pub fn schema() -> Ty {
                     f("months", Ty::List(Box::new(Ty::Text)), "a graph's month names, January first"),
                     f("panel", Ty::Name, "the panel the widget belongs to (hide(panel) / show(panel))"),
                     f("outpost_marker", Ty::Asset, "a map's marker under a star with an outpost"),
-                    f("markers", Ty::Dict(Box::new(Ty::Asset)), "a map's icons: base, alien_base, alien_outpost, freighter, contact; with source: battle, a picture per ship class"),
+                    f("markers", Ty::Dict(Box::new(Ty::Asset)), "a map's icons: base, ship, alien_base, alien_outpost, freighter, contact; with source: battle, a picture per ship class"),
                     f("y_range", Ty::Numbers(2), "a graph's fixed y range (default: fitted to the values)"),
                     f("y_steps", Ty::Num, "a graph's y grid steps (fixed: default 18; fitted: about 6)"),
                     f(

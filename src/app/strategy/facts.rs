@@ -169,7 +169,11 @@ impl StrategyScreen {
             // The base at a glance.
             (Tab::BaseInfo, Some(b)) => {
                 let bt = &def.base_types[b.base_type];
-                rows.push(line("Location", format!("{} system", c.systems[b.system].name)));
+                let place = match b.ship {
+                    Some(_) => fleet::whereabouts(c, def, self.base),
+                    None => format!("{} system", c.systems[b.system].name),
+                };
+                rows.push(line("Location", place));
                 if b.ready_at > c.hours {
                     rows.push(line("Ready in", format!("{:.0} days", ((b.ready_at - c.hours) / 24.0).ceil())));
                 }

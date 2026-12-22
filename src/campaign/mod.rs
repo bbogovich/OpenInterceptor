@@ -1066,7 +1066,8 @@ impl Campaign {
     /// type without hub storage has none; its modules then only add room elsewhere).
     pub fn storage(&self, def: &StrategyDef, base: usize) -> (Option<f32>, f32) {
         let hub = def.base_types[self.bases[base].base_type].storage;
-        let used = self.bases[base].stock.iter().map(|(i, n)| def.items[*i].size * *n as f32).sum();
+        // (`+ 0.0`: the sum of nothing is -0, which would be shown with its sign.)
+        let used = self.bases[base].stock.iter().map(|(i, n)| def.items[*i].size * *n as f32).sum::<f32>() + 0.0;
         // A ship without a store has room for nothing, not for everything.
         let limited = hub > 0.0 || self.bases[base].ship.is_some();
         let cap = limited.then(|| hub + self.effect(def, base, "storage"));

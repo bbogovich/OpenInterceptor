@@ -23,8 +23,8 @@ pub(super) fn bases(c: &mut Campaign, def: &StrategyDef, base: usize, system: Op
             Act::SelectBase(i),
         ));
     }
-    if let Some(s) = system.filter(|s| !c.bases.iter().any(|b| b.system == *s)) {
-        for (t, bt) in def.base_types.iter().enumerate() {
+    if let Some(s) = system.filter(|s| !c.bases.iter().any(|b| b.system == *s && b.ship.is_none())) {
+        for (t, bt) in def.base_types.iter().enumerate().filter(|(_, t)| t.capital.is_none()) {
             let price = c.base_price(def, t);
             rows.push(Row::new(
                 format!("Build a {} at {} ({})", bt.name, c.systems[s].name, money(price)),
