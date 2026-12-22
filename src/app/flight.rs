@@ -11,10 +11,20 @@
 //! ## The accumulator
 //!
 //! Frames arrive at irregular intervals (16.7 ms at 60 Hz, 8.3 ms at 120 Hz, 50 ms on a
-//! hiccup). The simulation must always step by exactly [`TICK`]. So real elapsed time
-//! is added to an accumulator, and whole ticks are taken out of it; the remainder
-//! carries over. Capping the frame time stops a long stall (a breakpoint, a window
-//! drag) from triggering hundreds of catch-up ticks.
+//! hiccup). The simulation must always step by exactly [`TICK`](crate::sim::TICK). So
+//! real elapsed time is added to an accumulator, and whole ticks are taken out of it; the
+//! remainder carries over. Capping the frame time stops a long stall (a breakpoint, a
+//! window drag) from triggering hundreds of catch-up ticks.
+//!
+//! ## Files
+//!
+//! [`FlightSession::frame`] only names the steps of a frame, in order. They are methods
+//! written in three child modules: `input` (keys, menus, the debrief), `ticks` (the
+//! simulation and what its events set off) and `draw` (world, HUD, overlays).
+
+mod draw;
+mod input;
+mod ticks;
 
 use super::{AppContext, Next};
 use crate::content::rules::Anchor;
@@ -24,7 +34,7 @@ use crate::input::{ChaseInput, Command, View};
 use crate::render::camera::SpaceCamera;
 use crate::render::effects::Effects;
 use crate::render::gpu::GpuModel;
-use crate::sim::{ai, collision, targeting, Condition, ShipId, SimEvent, World, TICK};
+use crate::sim::{ai, collision, targeting, Condition, ShipId, SimEvent, World};
 use glam::{Quat, Vec2, Vec3};
 use macroquad::prelude::*;
 use std::collections::HashMap;
@@ -300,6 +310,18 @@ pub fn event_messages(world: &World, player: ShipId) -> Vec<String> {
         }
     }
     out
+}
+
+/// Plays voice clip `clip` on the radio and shows who is speaking: `speaker`'s face, or
+/// else that of the voice set the clip belongs to.
+///
+/// A free function rather than a method: it borrows only the fields it needs, so it can
+/// be called while another field of the session (the mission) is borrowed.
+fn radio(ctx: &mut AppContext, comms: &mut super::comms::Comms, world: &World, clip: u32, speaker: Option<usize>) {
+    ctx.sounds.play(&crate::audio::SoundKey::Voice(clip), 0.9);
+    let length = ctx.sounds.length(&crate::audio::SoundKey::Voice(clip));
+    let speaker = speaker.or(world.rules.voice_of_clip(clip));
+    comms.speak(&ctx.content, &world.rules, speaker, length, world.time);
 }
 
 /// A running scenario.
@@ -702,7 +724,62 @@ impl FlightSession {
     }
 
     /// One frame of flight: input, simulation ticks, drawing. Returns what comes next.
+    /// The input methods live in `flight/input.rs`, the ticks in `flight/ticks.rs` and
+    /// the drawing in `flight/draw.rs`.
     pub fn frame(&mut self, ctx: &mut AppContext) -> Next {
+        self.music_frame(ctx);
+        // The controls menu, opened from the pause menu, takes the whole frame.
+        if let Some(menu) = &mut self.controls {
+            if menu.frame(ctx) {
+                self.controls = None;
+            }
+            // Keep the tablet served, or its taps would all arrive when the menu closes. What
+            // it asks for meanwhile is dropped.
+            self.console_frame(ctx, &mut Default::default());
+            return Next::Stay;
+        }
+        let raw = self.read_input(ctx);
+        self.layout_editor_input(ctx, &raw);
+        let (mut controls, mut commands, chase_input) = ctx.bindings.translate(&raw, self.mouse_flight);
+        if self.editor.is_some() {
+            // The editor owns the keyboard and mouse; the battle waits.
+            controls = Default::default();
+            commands.clear();
+        }
+        let dt = get_frame_time().min(MAX_FRAME);
+        // Both as they were before this frame's ticks: the drawing below uses them too.
+        let alive = self.world.get(self.player).is_some();
+        let departed = self.world.ships[self.player.index as usize].departed;
+
+        self.wing_menu_input(&raw, &mut controls, &mut commands);
+        if let Some(next) = self.testbed_result(ctx) {
+            return next;
+        }
+        if let Some(next) = self.debrief_input(ctx, &raw) {
+            return next;
+        }
+        if let Some(next) = self.overlay_input(ctx, &raw, &commands, alive) {
+            return next;
+        }
+        self.chase.apply(&chase_input, dt);
+
+        self.simulate(ctx, controls, dt);
+
+        let (cam, view) = self.draw_scene(ctx, alive);
+        let screen = Vec2::new(screen_width(), screen_height());
+        self.draw_hud(&cam, view, alive, screen);
+        self.draw_banners(view, alive, departed, screen);
+        self.draw_layout_editor(&cam, screen);
+        self.draw_menus(ctx, screen);
+        // Other screens draw plain space: the sky belongs to this battle only.
+        ctx.renderer.env_sky = None;
+        ctx.renderer.planet = None;
+        ctx.renderer.nebula = None;
+        Next::Stay
+    }
+
+    /// Keeps the battle's music playing.
+    fn music_frame(&mut self, ctx: &mut AppContext) {
         // Music: one of the campaign's sets, chosen by the battle's seed; its state from
         // the nearest hostile on the radar.
         {
@@ -725,583 +802,6 @@ impl FlightSession {
             let rules = self.world.rules.clone();
             ctx.music.frame(&ctx.sounds, &rules, set, state, get_time());
         }
-        // The controls menu, opened from the pause menu, takes the whole frame.
-        if let Some(menu) = &mut self.controls {
-            if menu.frame(ctx) {
-                self.controls = None;
-            }
-            // Keep the tablet served, or its taps would all arrive when the menu closes. What
-            // it asks for meanwhile is dropped.
-            self.console_frame(ctx, &mut Default::default());
-            return Next::Stay;
-        }
-        let mut raw = ctx.devices.read();
-        // The Enter (or pad A) that started this battle must not also fire the guns.
-        self.start_guard.filter(&mut raw);
-        // The pad in the debrief and the pause menu, which otherwise read only keys.
-        {
-            use crate::input::gamepad::Button as B;
-            if self.mission.as_ref().is_some_and(|m| m.debrief.is_some()) && self.debrief_shown() {
-                raw.pad_as_keys(&[(B::Start, "enter"), (B::A, "enter"), (B::B, "escape"), (B::Back, "escape")]);
-            } else if self.menu_open {
-                raw.pad_as_keys(&[(B::B, "escape"), (B::Start, "escape"), (B::X, "r"), (B::Y, "k"), (B::Back, "l")]);
-            }
-        }
-        self.console_frame(ctx, &mut raw);
-        // F12 in the cockpit view opens the layout editor (the battle pauses).
-        let in_custom_cockpit = self.view == View::Cockpit && (self.cockpit.is_some() || self.cockpit_model.is_some());
-        if raw.pressed.contains("f12") && in_custom_cockpit {
-            self.editor = match self.editor {
-                Some(_) => None,
-                None => Some(LayoutEditor {
-                    selected: 0,
-                    drag: None,
-                    message: "Tab: next instrument   click/drag: place   wheel or +/-: size   S: save   F12/Esc: done"
-                        .into(),
-                    changed: false,
-                }),
-            };
-        }
-        if self.editor.is_some() {
-            self.edit_layout(ctx, &raw);
-        }
-        let (mut controls, mut commands, chase_input) = ctx.bindings.translate(&raw, self.mouse_flight);
-        if self.editor.is_some() {
-            // The editor owns the keyboard and mouse; the battle waits.
-            controls = Default::default();
-            commands.clear();
-        }
-        let dt = get_frame_time().min(MAX_FRAME);
-        let alive = self.world.get(self.player).is_some();
-        let departed = self.world.ships[self.player.index as usize].departed;
-
-        // --- Wingman menu: digits (or the d-pad and A) choose, the menu key closes ----
-        if let Some(sel) = self.wing_menu {
-            let pressed = |k: &str| raw.pressed.contains(k);
-            let n = WING_MENU.len();
-            let mut choice = (1..=n).find(|d| pressed(&format!("key{d}")) || pressed(&format!("kp{d}")));
-            let mut highlight = sel;
-            if raw.pad_pressed(crate::input::gamepad::Button::DpadDown) {
-                highlight = (sel + 1) % n;
-            }
-            if raw.pad_pressed(crate::input::gamepad::Button::DpadUp) {
-                highlight = (sel + n - 1) % n;
-            }
-            if raw.pad_pressed(crate::input::gamepad::Button::A) {
-                choice = Some(sel + 1);
-            }
-            let close = raw.pad_pressed(crate::input::gamepad::Button::B) || commands.contains(&Command::WingMenu);
-            self.wing_menu = Some(highlight);
-            // While the menu is open the d-pad and A belong to it, not to the throttle,
-            // the MFD or the afterburner.
-            controls.throttle_delta = 0.0;
-            controls.afterburner = false;
-            commands.retain(|c| !matches!(c, Command::MfdNext | Command::MfdPrev | Command::WingMenu));
-            if let Some(k) = choice {
-                commands.push(WING_MENU[k - 1].1);
-                self.wing_menu = None;
-            } else if close {
-                self.wing_menu = None;
-            }
-        }
-
-        // --- `--battle-result` (testbed): the battle ends by itself after a second ------
-        if let Some(result) = ctx.battle_result.as_ref().filter(|_| self.campaign_battle && self.world.time > 1.0) {
-            ctx.battle_report = Some(super::strategy::BattleReport {
-                result: result.clone(),
-                condition: self.condition(),
-                ..Default::default()
-            });
-            return Next::Strategy;
-        }
-
-        // --- Debrief: the mission is over ---------------------------------------------
-        // Between the result and the debrief, Enter skips the wait.
-        if self.mission.as_ref().is_some_and(|m| m.debrief.is_some()) && !self.debrief_shown() {
-            if raw.pressed.contains("enter") {
-                self.skip_wait = true;
-                return Next::Stay; // this press only opens the debrief
-            }
-        } else if self.debrief_shown() && self.campaign_battle {
-            // A campaign battle: any key returns to the campaign with the result.
-            // (at once when it has a debriefing screen of its own).
-            let screen = ctx.content.rules.debriefing_screen.is_some() && ctx.content.rules.strategy_screen.is_some();
-            if screen || raw.pressed.contains("enter") || raw.pressed.contains("escape") {
-                if let Some(d) = self.mission.as_ref().and_then(|m| m.debrief.as_ref()) {
-                    // The outcome's actions, and each prize the tractor beam brought home
-                    // (kept only if the outcome says `capture`).
-                    let mut actions = d.campaign.clone();
-                    actions.extend(self.captured_ids.iter().map(|id| format!("captured({id})")));
-                    // And each enemy destroyed, by class (salvage and research triggers).
-                    actions.extend(d.destroyed.iter().map(|id| format!("destroyed({id})")));
-                    // The pilot's health, read from the slot (a lost craft's too).
-                    let pilot_health = self.world.ships.get(self.player.index as usize).and_then(|s| s.pilot_health);
-                    ctx.battle_report = Some(super::strategy::BattleReport {
-                        result: d.result.clone(),
-                        text: d.text.clone(),
-                        losses: d.losses,
-                        seconds: d.seconds,
-                        optional: d.optional.clone(),
-                        actions,
-                        kills: d.kills,
-                        cargo: d.cargo,
-                        pilot_health,
-                        condition: self.condition(),
-                    });
-                }
-                return Next::Strategy;
-            }
-        } else if self.debrief_shown() {
-            if raw.pressed.contains("enter") {
-                return self.again();
-            }
-            if raw.pressed.contains("escape") || raw.pressed.contains("l") {
-                return Next::Launcher;
-            }
-        }
-
-        // --- Condition console (testbed, R-TST-008): type a battle condition, see its
-        // value now. ` opens and closes it; Esc closes; the battle waits meanwhile.
-        if is_key_pressed(KeyCode::GraveAccent) && !self.menu_open && !self.help_open {
-            self.cond = if self.cond.is_some() { None } else { Some(String::new()) };
-            while get_char_pressed().is_some() {} // the opening key is not part of the text
-        }
-        // --- Pause menu -------------------------------------------------------------
-        if let Some(text) = &mut self.cond {
-            while let Some(ch) = get_char_pressed() {
-                if ch != '`' && !ch.is_control() {
-                    text.push(ch);
-                }
-            }
-            if is_key_pressed(KeyCode::Backspace) {
-                text.pop();
-            }
-            if raw.pressed.contains("escape") {
-                self.cond = None;
-            }
-        } else if self.help_open {
-            if raw.pressed.contains("escape") || commands.contains(&Command::Help) {
-                self.help_open = false;
-            }
-        } else if self.menu_open {
-            if raw.pressed.contains("escape") {
-                self.menu_open = false;
-            } else if raw.pressed.contains("r") && !self.campaign_battle {
-                return self.again();
-            } else if (raw.pressed.contains("l") || raw.pressed.contains("q")) && self.campaign_battle {
-                // Leaving a campaign battle early is a retreat.
-                ctx.battle_report = Some(super::strategy::BattleReport {
-                    result: "retreat".into(),
-                    actions: Vec::new(),
-                    kills: 0,
-                    pilot_health: self.world.get(self.player).and_then(|s| s.pilot_health),
-                    condition: self.condition(),
-                    ..Default::default()
-                });
-                return Next::Strategy;
-            } else if raw.pressed.contains("l") || raw.pressed.contains("q") {
-                return Next::Launcher;
-            } else if raw.pressed.contains("k") {
-                self.controls = Some(super::controls::ControlsMenu::new(ctx));
-                return Next::Stay;
-            }
-        } else {
-            for cmd in &commands {
-                match cmd {
-                    Command::Menu if self.wing_menu.is_some() => self.wing_menu = None,
-                    Command::Menu => self.menu_open = true,
-                    Command::WingMenu => self.wing_menu = Some(0),
-                    Command::RepeatMessage => {
-                        if let Some(m) = self.messages.last().map(str::to_string) {
-                            self.messages.push(self.world.time, m);
-                        }
-                    }
-                    Command::Pause => self.paused = !self.paused,
-                    Command::Help => self.help_open = true,
-                    Command::View(v) => self.view = *v,
-                    Command::MfdNext => self.mfd = self.mfd.cycle(true),
-                    Command::MfdPrev => self.mfd = self.mfd.cycle(false),
-                    Command::NextNav if !self.nav.is_empty() => {
-                        self.nav_index = (self.nav_index + 1) % self.nav.len();
-                        self.messages
-                            .push(self.world.time, format!("NAV {}", self.nav[self.nav_index].name.to_uppercase()));
-                    }
-                    Command::MouseFlight => {
-                        self.mouse_flight = !self.mouse_flight;
-                        show_mouse(!self.mouse_flight);
-                        set_cursor_grab(self.mouse_flight);
-                    }
-                    other => {
-                        let lines = apply_command(&mut self.world, self.player, *other);
-                        if !lines.is_empty() {
-                            ctx.sounds.play(&crate::audio::SoundKey::Named("target"), 0.5);
-                        }
-                        // A wingman answers on the radio (R-MSN-007).
-                        let line = match other {
-                            Command::WingStatus => Some("status"),
-                            Command::WingFireAtWill
-                            | Command::WingAttackMyTarget
-                            | Command::WingFormation
-                            | Command::WingEvasive
-                            | Command::WingRetreat => Some("acknowledge"),
-                            _ => None,
-                        };
-                        let pick = (self.world.time * 7.0) as usize;
-                        if let Some(clip) = line.and_then(|l| wingman_voice(&self.world, self.player, None, l, pick)) {
-                            ctx.sounds.play(&crate::audio::SoundKey::Voice(clip), 0.9);
-                            let length = ctx.sounds.length(&crate::audio::SoundKey::Voice(clip));
-                            self.comms.speak(
-                                &ctx.content,
-                                &self.world.rules,
-                                self.world.rules.voice_of_clip(clip),
-                                length,
-                                self.world.time,
-                            );
-                        }
-                        for text in lines {
-                            self.messages.push(self.world.time, text);
-                        }
-                    }
-                }
-            }
-            if !alive
-                && (raw.pressed.contains("enter")
-                    || raw.pad.is_some_and(|p| p.button(crate::input::gamepad::Button::A)))
-            {
-                return self.again();
-            }
-        }
-        self.chase.apply(&chase_input, dt);
-
-        // --- Simulation -------------------------------------------------------------
-        let over = self.debrief_shown();
-        if !self.paused && !self.menu_open && !self.help_open && self.cond.is_none() && self.editor.is_none() && !over {
-            if let Some(s) = self.world.get_mut(self.player) {
-                // Whatever is still set in `s.controls` was not consumed by a tick yet.
-                s.controls = controls.carry_unconsumed(&s.controls);
-            }
-            self.accumulator += dt;
-            while self.accumulator >= TICK {
-                self.world.step();
-                self.effects.on_events(&self.world);
-                let ear = self.world.ships[self.player.index as usize].position;
-                ctx.sounds.play_events(&self.world, self.player, ear);
-                for m in event_messages(&self.world, self.player) {
-                    self.messages.push(self.world.time, m);
-                }
-                if let Some(m) = &mut self.mission {
-                    let ended = m.debrief.is_some();
-                    for line in m.update(&mut self.world) {
-                        self.messages.push(self.world.time, line);
-                    }
-                    // Chatter spoken on the radio, and the computer's verdict at the end.
-                    for (clip, speaker) in m.voices.drain(..) {
-                        ctx.sounds.play(&crate::audio::SoundKey::Voice(clip), 0.9);
-                        let length = ctx.sounds.length(&crate::audio::SoundKey::Voice(clip));
-                        let speaker = speaker.or(self.world.rules.voice_of_clip(clip));
-                        self.comms.speak(&ctx.content, &self.world.rules, speaker, length, self.world.time);
-                    }
-                    if let (false, Some(d)) = (ended, &m.debrief) {
-                        self.ended_at = Some(self.world.time);
-                        let name = if d.result == "win" { "mission_accomplished" } else { "mission_failed" };
-                        let stinger = if d.result == "win" { "victory" } else { "death" };
-                        ctx.music.stinger(&ctx.sounds, &self.world.rules, stinger);
-                        ctx.sounds.play(&crate::audio::SoundKey::Named(name), 0.9);
-                    }
-                }
-                for e in &self.world.events {
-                    if let SimEvent::Hit { ship, shield, .. } = e {
-                        if *ship == self.player {
-                            self.console_hits[0] += 1;
-                            self.console_hits[1] += u32::from(!*shield);
-                        }
-                    }
-                    // A wingman lost: another says so on the radio.
-                    if let SimEvent::Destroyed { ship, .. } = e {
-                        let was_wingman = matches!(&self.world.ships[ship.index as usize].pilot,
-                            crate::sim::Pilot::Ai(a) if a.behaviour == crate::sim::ai::Behaviour::Wingman && a.leader == Some(self.player));
-                        if was_wingman {
-                            let pick = (self.world.time * 11.0) as usize;
-                            if let Some(clip) = wingman_voice(&self.world, self.player, Some(*ship), "down", pick) {
-                                ctx.sounds.play(&crate::audio::SoundKey::Voice(clip), 0.9);
-                                let length = ctx.sounds.length(&crate::audio::SoundKey::Voice(clip));
-                                self.comms.speak(
-                                    &ctx.content,
-                                    &self.world.rules,
-                                    self.world.rules.voice_of_clip(clip),
-                                    length,
-                                    self.world.time,
-                                );
-                            }
-                        }
-                    }
-                    // A voice line on the radio (`RadioLine`): the speaker's voice set, or
-                    // one of the player's wingmen's (a Nova bomb's messages).
-                    if let SimEvent::RadioLine { ship, line, wingmen } = e {
-                        let pick = (self.world.time * 13.0) as usize;
-                        let clip = if *wingmen {
-                            wingman_voice(&self.world, self.player, None, line, pick)
-                        } else {
-                            let s = &self.world.ships[ship.index as usize];
-                            s.voice.and_then(|v| self.world.rules.voices.get(v as usize)).and_then(|v| {
-                                let c = v.clips(line);
-                                (!c.is_empty()).then(|| c[pick % c.len()])
-                            })
-                        };
-                        if let Some(clip) = clip {
-                            ctx.sounds.play(&crate::audio::SoundKey::Voice(clip), 0.9);
-                            let length = ctx.sounds.length(&crate::audio::SoundKey::Voice(clip));
-                            self.comms.speak(
-                                &ctx.content,
-                                &self.world.rules,
-                                self.world.rules.voice_of_clip(clip),
-                                length,
-                                self.world.time,
-                            );
-                        }
-                    }
-                    if let SimEvent::Captured { captor, prize } = e {
-                        if *captor == self.player {
-                            let class = self.world.ships[prize.index as usize].class;
-                            self.captured.push(self.world.rules.ship(class).name.clone());
-                            self.captured_ids.push(self.world.rules.ship(class).id.clone());
-                        }
-                    }
-                }
-                self.accumulator -= TICK;
-            }
-            self.effects.update(dt);
-        }
-
-        // --- Camera -----------------------------------------------------------------
-        let me = &self.world.ships[self.player.index as usize];
-        let radius = self.world.shapes[me.class.0 as usize].radius;
-        // After death, keep watching the wreck from outside.
-        let view = if alive { self.view } else { View::ChaseManual };
-        let (pos, rot) = view_pose(view, me.position, me.rotation, radius, &self.chase);
-        let aspect = screen_width() / screen_height();
-        // A 3D cockpit (no 2D art) keeps its whole design width on narrow screens.
-        let fov = if alive && view == View::Cockpit && self.cockpit_model.is_some() && self.cockpit.is_none() {
-            cockpit_fov(self.design.x / self.design.y, aspect)
-        } else {
-            60f32.to_radians()
-        };
-        let cam = SpaceCamera::new(pos, rot, fov, aspect).with_velocity(me.velocity);
-        ctx.renderer.lighting = self.world.rules.flight.lighting;
-        let hide = if shows_own_ship(view) { None } else { Some(self.player) };
-
-        // --- Drawing ----------------------------------------------------------------
-        // The battle's environment: a sky and fog (atmosphere), a planet (orbit).
-        let env = self.world.env.id.as_ref().and_then(|id| self.world.rules.environments.iter().find(|e| &e.id == id));
-        ctx.renderer.env_sky = env.and_then(|e| e.sky);
-        ctx.renderer.planet = env.and_then(|e| e.planet);
-        ctx.renderer.nebula = env.and_then(|e| e.nebula);
-        clear_background(match ctx.renderer.env_sky {
-            Some(s) => Color::new(s.horizon[0], s.horizon[1], s.horizon[2], 1.0),
-            None => BLACK,
-        });
-        ctx.renderer.draw_sky(&cam, self.seed, self.sun);
-        ctx.renderer.draw_world(&ctx.content, &self.world, &self.effects, &cam, self.sun, hide);
-        ctx.renderer.draw_glows(&ctx.content, &self.world, &self.effects, &cam, hide, Some(self.player));
-        if let (true, View::Cockpit, Some((model, offset))) = (alive, view, &self.cockpit_model) {
-            ctx.renderer.draw_cockpit_model(&cam, model, *offset, self.sun);
-        }
-        set_default_camera();
-        let screen = Vec2::new(screen_width(), screen_height());
-        let in_cockpit = alive && view == View::Cockpit;
-        let with_art = in_cockpit && self.cockpit.is_some();
-        let custom = in_cockpit && (self.cockpit.is_some() || self.cockpit_model.is_some());
-        let nav = self.nav.get(self.nav_index).map(|n| (n.name.as_str(), n.position));
-        let default_instruments;
-        let (instruments, layout) = if custom {
-            (&self.instruments, Layout::new(screen, self.design))
-        } else {
-            default_instruments = hud::default_instruments();
-            (&default_instruments, Layout::new(screen, hud::DESIGN))
-        };
-        // A 3D cockpit's anchored instruments are drawn on its surface instead.
-        let anchored: std::collections::HashSet<String> =
-            if in_cockpit && !with_art { self.anchors.keys().cloned().collect() } else { Default::default() };
-        let frame = HudFrame {
-            world: &self.world,
-            player: self.player,
-            camera: &cam,
-            layout,
-            instruments,
-            mfd: self.mfd,
-            nav,
-            messages: &self.messages,
-            now: self.world.time,
-            glass: !with_art,
-            backdrops: !custom,
-            forward_view: alive && matches!(view, View::Cockpit | View::Forward | View::Chase),
-            anchored: &anchored,
-            text_scale: 1.0,
-            // The built-in layout has no painted rings to match: the engine's own look.
-            ship_status: if custom { self.ship_status_look } else { Default::default() },
-            // Field by field (not a `&self` method), so `instrument_targets` can still be
-            // borrowed mutably while the frame lives.
-            craft_image: craft_image(
-                with_art.then_some(self.cockpit.as_ref()).flatten(),
-                self.ship_status_look.craft_art,
-                self.design,
-                self.silhouette.as_ref(),
-            ),
-        };
-        if alive && !anchored.is_empty() {
-            let offset = self.cockpit_model.as_ref().map(|(_, o)| *o).unwrap_or_default();
-            draw_anchored(&frame, &self.anchors, &mut self.instrument_targets, &cam, offset, screen);
-        }
-        hud::draw::draw_targeting(&frame);
-        if let (true, Some(tex)) = (with_art, &self.cockpit) {
-            hud::draw::draw_cockpit(tex, layout);
-            if let Some(def) = &self.cockpit_wide {
-                hud::draw::draw_side_bands(layout, def, self.wide_art[0].as_ref(), self.wide_art[1].as_ref());
-            }
-        }
-        if alive {
-            hud::draw::draw_instruments(&frame);
-        }
-        self.comms.draw(&self.world.rules, self.world.time);
-        // Nav point marker.
-        if let Some((name, p)) = nav {
-            if let Some(s) = cam.project(p, screen) {
-                draw_poly_lines(s.x, s.y, 4, 8.0, 45.0, 1.5, SKYBLUE);
-                draw_text(&name.to_uppercase(), s.x + 10.0, s.y, 16.0, SKYBLUE);
-            }
-        }
-        let caption = format!(
-            "{} - {:?} view{}",
-            self.scenario_title,
-            view,
-            if self.mouse_flight { " - mouse flight (C)" } else { "" }
-        );
-        hud::draw::draw_caption(&caption, false);
-        if departed {
-            draw_centered("JUMPED TO HYPERSPACE", screen.y * 0.4, 40.0, SKYBLUE);
-            if !self.captured.is_empty() {
-                draw_centered(&format!("Captured: {}", self.captured.join(", ")), screen.y * 0.4 + 36.0, 24.0, GOLD);
-            }
-            draw_centered("Enter: fly again    Esc: menu", screen.y * 0.4 + 70.0, 22.0, WHITE);
-        } else if !alive {
-            draw_centered("SHIP DESTROYED", screen.y * 0.4, 40.0, RED);
-            draw_centered("Enter: try again    Esc: menu", screen.y * 0.4 + 40.0, 22.0, WHITE);
-        }
-        if let Some(sel) = self.wing_menu {
-            let (w, h) = (300.0, 34.0 + WING_MENU.len() as f32 * 26.0);
-            let (x, y) = (screen.x * 0.5 - w * 0.5, screen.y * 0.18);
-            draw_rectangle(x, y, w, h, Color::new(0.0, 0.06, 0.02, 0.85));
-            draw_rectangle_lines(x, y, w, h, 1.5, Color::new(0.35, 1.0, 0.45, 0.8));
-            draw_text("WINGMEN", x + 12.0, y + 24.0, 22.0, Color::new(0.35, 1.0, 0.45, 1.0));
-            for (i, (label, _)) in WING_MENU.iter().enumerate() {
-                let ly = y + 50.0 + i as f32 * 26.0;
-                let c = if i == sel { WHITE } else { Color::new(0.35, 1.0, 0.45, 0.9) };
-                draw_text(&format!("{}  {label}", i + 1), x + 16.0, ly, 20.0, c);
-            }
-        }
-        if self.paused {
-            draw_centered("PAUSED (P)", screen.y * 0.3, 36.0, YELLOW);
-        }
-        if let Some(d) = self.mission.as_ref().and_then(|m| m.debrief.as_ref()) {
-            if self.debrief_shown() {
-                draw_debrief(d, screen);
-            } else {
-                // The result is in; the battle plays on until the debrief.
-                let left = self.debrief_wait_left().ceil();
-                let verdict = match d.result.as_str() {
-                    "win" => "MISSION ACCOMPLISHED",
-                    "lose" => "MISSION FAILED",
-                    "killed" => "YOUR CRAFT WAS DESTROYED",
-                    _ => "MISSION ENDED",
-                };
-                draw_centered(verdict, screen.y * 0.22, 36.0, YELLOW);
-                draw_centered(
-                    &format!("Debrief in {left:.0} s  (Enter: now)"),
-                    screen.y * 0.22 + 34.0,
-                    22.0,
-                    LIGHTGRAY,
-                );
-            }
-        }
-        if let Some(ed) = &self.editor {
-            let name = hud::draw::INSTRUMENTS[ed.selected];
-            let gold = Color::new(1.0, 0.8, 0.2, 1.0);
-            match self.anchors.get(name) {
-                Some(a) => {
-                    let offset = self.cockpit_model.as_ref().map(|(_, o)| *o).unwrap_or_default();
-                    let c = layout::anchor_corners(a, offset);
-                    let pts: Vec<Option<Vec2>> =
-                        c.iter().map(|p| cam.project(cam.position + cam.rotation * *p, screen)).collect();
-                    for k in 0..4 {
-                        if let (Some(p), Some(q)) = (pts[k], pts[(k + 1) % 4]) {
-                            draw_line(p.x, p.y, q.x, q.y, 2.0, gold);
-                        }
-                    }
-                }
-                None => {
-                    if let Some(r) = self.instruments.get(name) {
-                        let r = Layout::new(screen, self.design).rect(*r);
-                        draw_rectangle_lines(r[0], r[1], r[2], r[3], 2.0, gold);
-                        draw_rectangle(r[0] + r[2] - 6.0, r[1] + r[3] - 6.0, 12.0, 12.0, gold);
-                    }
-                }
-            }
-            draw_rectangle(0.0, 0.0, screen.x, 54.0, Color::new(0.0, 0.0, 0.0, 0.7));
-            draw_text(&format!("COCKPIT LAYOUT: {name}"), 12.0, 22.0, 22.0, gold);
-            draw_text(&ed.message, 12.0, 44.0, 18.0, WHITE);
-        }
-        // With the menu open, where to point a tablet and the code to type. (Not during the
-        // fight: the console is always on, and most players have no tablet.)
-        if let Some(server) = ctx.console.as_ref().filter(|_| self.menu_open) {
-            let hint = format!("CONSOLE  {}   CODE {}", server.url, server.code);
-            // One line above the view caption in the bottom-left corner.
-            draw_text(&hint, 12.0, screen.y - 36.0, 18.0, Color::new(0.5, 0.9, 0.6, 0.85));
-        }
-        if self.menu_open {
-            draw_rectangle(0.0, 0.0, screen.x, screen.y, Color::new(0.0, 0.0, 0.0, 0.6));
-            draw_centered("MENU", screen.y * 0.35, 40.0, WHITE);
-            draw_centered(
-                "Esc  resume      R  restart      K  controls      L  back to launcher",
-                screen.y * 0.35 + 44.0,
-                22.0,
-                LIGHTGRAY,
-            );
-            let pad = "Pad:  B  resume      X  restart      Y  controls      Back  leave";
-            draw_centered(pad, screen.y * 0.35 + 68.0, 18.0, GRAY);
-            draw_centered("?  or  Shift+F1   every key, grouped", screen.y * 0.35 + 94.0, 18.0, GRAY);
-        }
-        if self.help_open {
-            draw_help(&ctx.bindings, screen);
-        }
-        if let Some(text) = &self.cond {
-            let levels = &self.world.rules.difficulty_levels;
-            let answer = match &self.mission {
-                Some(m) if !text.trim().is_empty() => m.evaluate(&self.world, text, levels),
-                Some(_) => Ok("(type a condition, e.g. alive(player) and time > 30s)".into()),
-                None => Err("no mission: conditions belong to missions".into()),
-            };
-            let (x, y, w) = (20.0, screen.y - 120.0, screen.x - 40.0);
-            draw_rectangle(x, y, w, 96.0, Color::new(0.0, 0.0, 0.0, 0.85));
-            draw_rectangle_lines(x, y, w, 96.0, 1.0, SKYBLUE);
-            draw_text(
-                "CONDITION CONSOLE  (`  or Esc to close; the battle is paused)",
-                x + 10.0,
-                y + 22.0,
-                18.0,
-                SKYBLUE,
-            );
-            let caret = if (get_time() * 2.0) as i64 % 2 == 0 { "_" } else { " " };
-            draw_text(&format!("> {text}{caret}"), x + 10.0, y + 52.0, 22.0, WHITE);
-            match answer {
-                Ok(v) => draw_text(&format!("= {v}"), x + 10.0, y + 82.0, 22.0, GREEN),
-                Err(e) => draw_text(&e, x + 10.0, y + 82.0, 18.0, ORANGE),
-            };
-        }
-        // Other screens draw plain space: the sky belongs to this battle only.
-        ctx.renderer.env_sky = None;
-        ctx.renderer.planet = None;
-        ctx.renderer.nebula = None;
-        Next::Stay
     }
 }
 

@@ -1,0 +1,268 @@
+//! # Drawing the flight screen
+//!
+//! The second half of [`FlightSession::frame`], in drawing order: the 3D world, then the
+//! HUD and cockpit over it, then banners and menus on top. The GPU keeps state between
+//! calls (the active camera, the sky), so the order of these methods matters.
+//!
+//! A child module of `flight` (see [`FlightSession`]'s fields there).
+
+use super::{
+    cockpit_fov, craft_image, draw_anchored, draw_centered, draw_debrief, draw_help, shows_own_ship, view_pose,
+    FlightSession, WING_MENU,
+};
+use crate::app::AppContext;
+use crate::hud::{self, draw::HudFrame, layout, Layout};
+use crate::input::View;
+use crate::render::camera::SpaceCamera;
+use glam::Vec2;
+use macroquad::prelude::*;
+
+impl FlightSession {
+    /// Draws the sky, the battle and the 3D cockpit, and leaves the 2D camera active.
+    /// Returns the camera used and the view shown, for what is drawn over them.
+    pub(super) fn draw_scene(&mut self, ctx: &mut AppContext, alive: bool) -> (SpaceCamera, View) {
+        // --- Camera -----------------------------------------------------------------
+        let me = &self.world.ships[self.player.index as usize];
+        let radius = self.world.shapes[me.class.0 as usize].radius;
+        // After death, keep watching the wreck from outside.
+        let view = if alive { self.view } else { View::ChaseManual };
+        let (pos, rot) = view_pose(view, me.position, me.rotation, radius, &self.chase);
+        let aspect = screen_width() / screen_height();
+        // A 3D cockpit (no 2D art) keeps its whole design width on narrow screens.
+        let fov = if alive && view == View::Cockpit && self.cockpit_model.is_some() && self.cockpit.is_none() {
+            cockpit_fov(self.design.x / self.design.y, aspect)
+        } else {
+            60f32.to_radians()
+        };
+        let cam = SpaceCamera::new(pos, rot, fov, aspect).with_velocity(me.velocity);
+        ctx.renderer.lighting = self.world.rules.flight.lighting;
+        let hide = if shows_own_ship(view) { None } else { Some(self.player) };
+
+        // --- Drawing ----------------------------------------------------------------
+        // The battle's environment: a sky and fog (atmosphere), a planet (orbit).
+        let env = self.world.env.id.as_ref().and_then(|id| self.world.rules.environments.iter().find(|e| &e.id == id));
+        ctx.renderer.env_sky = env.and_then(|e| e.sky);
+        ctx.renderer.planet = env.and_then(|e| e.planet);
+        ctx.renderer.nebula = env.and_then(|e| e.nebula);
+        clear_background(match ctx.renderer.env_sky {
+            Some(s) => Color::new(s.horizon[0], s.horizon[1], s.horizon[2], 1.0),
+            None => BLACK,
+        });
+        ctx.renderer.draw_sky(&cam, self.seed, self.sun);
+        ctx.renderer.draw_world(&ctx.content, &self.world, &self.effects, &cam, self.sun, hide);
+        ctx.renderer.draw_glows(&ctx.content, &self.world, &self.effects, &cam, hide, Some(self.player));
+        if let (true, View::Cockpit, Some((model, offset))) = (alive, view, &self.cockpit_model) {
+            ctx.renderer.draw_cockpit_model(&cam, model, *offset, self.sun);
+        }
+        set_default_camera();
+        (cam, view)
+    }
+
+    /// The HUD over the world: targeting marks, the cockpit art and its instruments, the
+    /// radio panel and the nav marker.
+    pub(super) fn draw_hud(&mut self, cam: &SpaceCamera, view: View, alive: bool, screen: Vec2) {
+        let in_cockpit = alive && view == View::Cockpit;
+        let with_art = in_cockpit && self.cockpit.is_some();
+        let custom = in_cockpit && (self.cockpit.is_some() || self.cockpit_model.is_some());
+        let nav = self.nav.get(self.nav_index).map(|n| (n.name.as_str(), n.position));
+        let default_instruments;
+        let (instruments, layout) = if custom {
+            (&self.instruments, Layout::new(screen, self.design))
+        } else {
+            default_instruments = hud::default_instruments();
+            (&default_instruments, Layout::new(screen, hud::DESIGN))
+        };
+        // A 3D cockpit's anchored instruments are drawn on its surface instead.
+        let anchored: std::collections::HashSet<String> =
+            if in_cockpit && !with_art { self.anchors.keys().cloned().collect() } else { Default::default() };
+        let frame = HudFrame {
+            world: &self.world,
+            player: self.player,
+            camera: cam,
+            layout,
+            instruments,
+            mfd: self.mfd,
+            nav,
+            messages: &self.messages,
+            now: self.world.time,
+            glass: !with_art,
+            backdrops: !custom,
+            forward_view: alive && matches!(view, View::Cockpit | View::Forward | View::Chase),
+            anchored: &anchored,
+            text_scale: 1.0,
+            // The built-in layout has no painted rings to match: the engine's own look.
+            ship_status: if custom { self.ship_status_look } else { Default::default() },
+            // Field by field (not a `&self` method), so `instrument_targets` can still be
+            // borrowed mutably while the frame lives.
+            craft_image: craft_image(
+                with_art.then_some(self.cockpit.as_ref()).flatten(),
+                self.ship_status_look.craft_art,
+                self.design,
+                self.silhouette.as_ref(),
+            ),
+        };
+        if alive && !anchored.is_empty() {
+            let offset = self.cockpit_model.as_ref().map(|(_, o)| *o).unwrap_or_default();
+            draw_anchored(&frame, &self.anchors, &mut self.instrument_targets, cam, offset, screen);
+        }
+        hud::draw::draw_targeting(&frame);
+        if let (true, Some(tex)) = (with_art, &self.cockpit) {
+            hud::draw::draw_cockpit(tex, layout);
+            if let Some(def) = &self.cockpit_wide {
+                hud::draw::draw_side_bands(layout, def, self.wide_art[0].as_ref(), self.wide_art[1].as_ref());
+            }
+        }
+        if alive {
+            hud::draw::draw_instruments(&frame);
+        }
+        self.comms.draw(&self.world.rules, self.world.time);
+        // Nav point marker.
+        if let Some((name, p)) = nav {
+            if let Some(s) = cam.project(p, screen) {
+                draw_poly_lines(s.x, s.y, 4, 8.0, 45.0, 1.5, SKYBLUE);
+                draw_text(&name.to_uppercase(), s.x + 10.0, s.y, 16.0, SKYBLUE);
+            }
+        }
+    }
+
+    /// The lines of text over the battle: the caption, what became of the craft, the
+    /// wingman menu, the pause and the debrief.
+    pub(super) fn draw_banners(&self, view: View, alive: bool, departed: bool, screen: Vec2) {
+        let caption = format!(
+            "{} - {:?} view{}",
+            self.scenario_title,
+            view,
+            if self.mouse_flight { " - mouse flight (C)" } else { "" }
+        );
+        hud::draw::draw_caption(&caption, false);
+        if departed {
+            draw_centered("JUMPED TO HYPERSPACE", screen.y * 0.4, 40.0, SKYBLUE);
+            if !self.captured.is_empty() {
+                draw_centered(&format!("Captured: {}", self.captured.join(", ")), screen.y * 0.4 + 36.0, 24.0, GOLD);
+            }
+            draw_centered("Enter: fly again    Esc: menu", screen.y * 0.4 + 70.0, 22.0, WHITE);
+        } else if !alive {
+            draw_centered("SHIP DESTROYED", screen.y * 0.4, 40.0, RED);
+            draw_centered("Enter: try again    Esc: menu", screen.y * 0.4 + 40.0, 22.0, WHITE);
+        }
+        if let Some(sel) = self.wing_menu {
+            let (w, h) = (300.0, 34.0 + WING_MENU.len() as f32 * 26.0);
+            let (x, y) = (screen.x * 0.5 - w * 0.5, screen.y * 0.18);
+            draw_rectangle(x, y, w, h, Color::new(0.0, 0.06, 0.02, 0.85));
+            draw_rectangle_lines(x, y, w, h, 1.5, Color::new(0.35, 1.0, 0.45, 0.8));
+            draw_text("WINGMEN", x + 12.0, y + 24.0, 22.0, Color::new(0.35, 1.0, 0.45, 1.0));
+            for (i, (label, _)) in WING_MENU.iter().enumerate() {
+                let ly = y + 50.0 + i as f32 * 26.0;
+                let c = if i == sel { WHITE } else { Color::new(0.35, 1.0, 0.45, 0.9) };
+                draw_text(&format!("{}  {label}", i + 1), x + 16.0, ly, 20.0, c);
+            }
+        }
+        if self.paused {
+            draw_centered("PAUSED (P)", screen.y * 0.3, 36.0, YELLOW);
+        }
+        if let Some(d) = self.mission.as_ref().and_then(|m| m.debrief.as_ref()) {
+            if self.debrief_shown() {
+                draw_debrief(d, screen);
+            } else {
+                // The result is in; the battle plays on until the debrief.
+                let left = self.debrief_wait_left().ceil();
+                let verdict = match d.result.as_str() {
+                    "win" => "MISSION ACCOMPLISHED",
+                    "lose" => "MISSION FAILED",
+                    "killed" => "YOUR CRAFT WAS DESTROYED",
+                    _ => "MISSION ENDED",
+                };
+                draw_centered(verdict, screen.y * 0.22, 36.0, YELLOW);
+                draw_centered(
+                    &format!("Debrief in {left:.0} s  (Enter: now)"),
+                    screen.y * 0.22 + 34.0,
+                    22.0,
+                    LIGHTGRAY,
+                );
+            }
+        }
+    }
+
+    /// The cockpit layout editor's outline and help bar, while it is open.
+    pub(super) fn draw_layout_editor(&self, cam: &SpaceCamera, screen: Vec2) {
+        if let Some(ed) = &self.editor {
+            let name = hud::draw::INSTRUMENTS[ed.selected];
+            let gold = Color::new(1.0, 0.8, 0.2, 1.0);
+            match self.anchors.get(name) {
+                Some(a) => {
+                    let offset = self.cockpit_model.as_ref().map(|(_, o)| *o).unwrap_or_default();
+                    let c = layout::anchor_corners(a, offset);
+                    let pts: Vec<Option<Vec2>> =
+                        c.iter().map(|p| cam.project(cam.position + cam.rotation * *p, screen)).collect();
+                    for k in 0..4 {
+                        if let (Some(p), Some(q)) = (pts[k], pts[(k + 1) % 4]) {
+                            draw_line(p.x, p.y, q.x, q.y, 2.0, gold);
+                        }
+                    }
+                }
+                None => {
+                    if let Some(r) = self.instruments.get(name) {
+                        let r = Layout::new(screen, self.design).rect(*r);
+                        draw_rectangle_lines(r[0], r[1], r[2], r[3], 2.0, gold);
+                        draw_rectangle(r[0] + r[2] - 6.0, r[1] + r[3] - 6.0, 12.0, 12.0, gold);
+                    }
+                }
+            }
+            draw_rectangle(0.0, 0.0, screen.x, 54.0, Color::new(0.0, 0.0, 0.0, 0.7));
+            draw_text(&format!("COCKPIT LAYOUT: {name}"), 12.0, 22.0, 22.0, gold);
+            draw_text(&ed.message, 12.0, 44.0, 18.0, WHITE);
+        }
+    }
+
+    /// What lies over everything else: the pause menu, the keys help and the condition
+    /// console.
+    pub(super) fn draw_menus(&self, ctx: &AppContext, screen: Vec2) {
+        // With the menu open, where to point a tablet and the code to type. (Not during the
+        // fight: the console is always on, and most players have no tablet.)
+        if let Some(server) = ctx.console.as_ref().filter(|_| self.menu_open) {
+            let hint = format!("CONSOLE  {}   CODE {}", server.url, server.code);
+            // One line above the view caption in the bottom-left corner.
+            draw_text(&hint, 12.0, screen.y - 36.0, 18.0, Color::new(0.5, 0.9, 0.6, 0.85));
+        }
+        if self.menu_open {
+            draw_rectangle(0.0, 0.0, screen.x, screen.y, Color::new(0.0, 0.0, 0.0, 0.6));
+            draw_centered("MENU", screen.y * 0.35, 40.0, WHITE);
+            draw_centered(
+                "Esc  resume      R  restart      K  controls      L  back to launcher",
+                screen.y * 0.35 + 44.0,
+                22.0,
+                LIGHTGRAY,
+            );
+            let pad = "Pad:  B  resume      X  restart      Y  controls      Back  leave";
+            draw_centered(pad, screen.y * 0.35 + 68.0, 18.0, GRAY);
+            draw_centered("?  or  Shift+F1   every key, grouped", screen.y * 0.35 + 94.0, 18.0, GRAY);
+        }
+        if self.help_open {
+            draw_help(&ctx.bindings, screen);
+        }
+        if let Some(text) = &self.cond {
+            let levels = &self.world.rules.difficulty_levels;
+            let answer = match &self.mission {
+                Some(m) if !text.trim().is_empty() => m.evaluate(&self.world, text, levels),
+                Some(_) => Ok("(type a condition, e.g. alive(player) and time > 30s)".into()),
+                None => Err("no mission: conditions belong to missions".into()),
+            };
+            let (x, y, w) = (20.0, screen.y - 120.0, screen.x - 40.0);
+            draw_rectangle(x, y, w, 96.0, Color::new(0.0, 0.0, 0.0, 0.85));
+            draw_rectangle_lines(x, y, w, 96.0, 1.0, SKYBLUE);
+            draw_text(
+                "CONDITION CONSOLE  (`  or Esc to close; the battle is paused)",
+                x + 10.0,
+                y + 22.0,
+                18.0,
+                SKYBLUE,
+            );
+            let caret = if (get_time() * 2.0) as i64 % 2 == 0 { "_" } else { " " };
+            draw_text(&format!("> {text}{caret}"), x + 10.0, y + 52.0, 22.0, WHITE);
+            match answer {
+                Ok(v) => draw_text(&format!("= {v}"), x + 10.0, y + 82.0, 22.0, GREEN),
+                Err(e) => draw_text(&e, x + 10.0, y + 82.0, 18.0, ORANGE),
+            };
+        }
+    }
+}
