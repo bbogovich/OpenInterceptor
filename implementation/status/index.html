@@ -8394,6 +8394,11 @@ missiles shove ships by their mass (<code>knock</code>), and a <a href="../../mo
 AI pilot turn on its side, panic or flee (new module <code>sim::psi</code>). The Phantasm has its Psi Blaster turret;
 the default campaign's Dominion gets a hypno ray. AI pilots that fire "all mounts" now fire all of one
 type, as the original. Checked by unit tests and simulated duels; not flown by a person (MT-6-55).</p>
+<p><strong>The original's reactions</strong> (app 0.22.72; user request; branch <code>ai/original-reactions</code>): alien ships shoot down
+Nova Bombs in flight, may destroy a mate that was shot helpless, and Wraiths and Spectres break off from a missile;
+a freighter's escorts choose as the original's do. At least one raider always attacks an outpost or mining
+platform. New keys <code>goal: {at_least, near_me}</code>, <code>intercept</code>, <code>flight.finish_own</code>. The limit of raiders on a
+target now holds when several choose at once. Not flown yet (MT-6-60, MT-6-61).</p>
 <p><strong>Raids that go for their target</strong> (app 0.22.71; user request; branch <code>ai/mission-rules</code>): which mission uses which of
 the original's target rules is traced (flight README §17.2) and in the X-COM pack: raiders on a base, outpost or
 mining platform split between it and the ships by level, and escorts stay with their freighters. New mission keys

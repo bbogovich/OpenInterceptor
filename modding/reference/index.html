@@ -7843,6 +7843,12 @@ A pilot's psionics come from its <a href="#pilot-records-and-grades">record</a> 
 <td>With <code>fuse</code>: the battle is over this long after the detonation — the <code>battle_over</code> mission query turns true (app 0.22.16). <code>interceptor</code>: 60 s (<strong>verified</strong>).</td>
 </tr>
 <tr>
+<td><code>intercept</code></td>
+<td><code>{ships, escorts}</code></td>
+<td>none</td>
+<td>With <code>fuse</code> (app 0.22.72): how many hostile AI craft go to shoot it down in flight, nearest first, and how many more fly with them (<code>per_level</code> allowed). Needs <code>flight.beams_hit_missiles</code> and <code>hit_points</code>. <code>interceptor</code>: 1, 1, 2, 2, 3 ships (<strong>verified</strong>) and one escort on the last two levels.</td>
+</tr>
+<tr>
 <td><code>warnings</code></td>
 <td>list of <code>{at, line, text}</code></td>
 <td>none</td>
@@ -9289,6 +9295,12 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 <td><code>{player, other}</code></td>
 <td>no limit</td>
 <td>App 0.22.70: the most AI pilots on the player, and on any other ship, at a time (<code>per_level</code> allowed, at least 1). <code>interceptor</code>: 1, 1, 2, 2, 3 on the player (<strong>verified</strong>) and 1 on others (<em>derived</em>: its pilots prefer an enemy nobody attacks).</td>
+</tr>
+<tr>
+<td><code>finish_own</code></td>
+<td>percentage</td>
+<td>0</td>
+<td>App 0.22.72: the chance that an AI craft shot helpless is destroyed by its nearest mate, so that nobody captures or salvages it (<code>per_level</code> allowed). <code>interceptor</code>: 8.75 % on the first level to 48.75 % on the last (the original's two rolls, <strong>verified</strong>).</td>
 </tr>
 <tr>
 <td><code>debrief_delay</code></td>

@@ -7525,7 +7525,13 @@ speed it can still brake from (v² = 2·a·d with half the acceleration in hand)
 faster than 80 % of a slower target's speed once in place, or it would slide into it.</p>
 <p><strong>Shared goals</strong> (app 0.22.71). <code>Goal::share</code> (<code>content::scenario::Share</code>, from <code>chance:</code> and <code>attackers:</code>) replaces the
 leash with the original's raid rule: <code>share_of</code> rolls when the pilot has no target or a crowded one, counts who is on
-the group already, and otherwise calls <code>fight</code> for everyone outside it.</p>
+the group already, and otherwise calls <code>fight</code> for everyone outside it. All pilots think before any choice is
+stored, so several could take the last place in one tick; <code>my_turn</code> gives each ship its own tick to choose
+(app 0.22.72).</p>
+<p><strong>Errands</strong> (app 0.22.72) come before goals and fights. <code>intercept</code> sends the nearest craft at a bomb in flight
+(<code>AiState::bomb</code>); a missile is not a ship and cannot be a target, so <code>ai::shoot_at_point</code> flies at its
+position. <code>finish_crippled</code> runs once per tick after <code>think</code>, decides once per crippled craft
+(<code>AiState::given_up</code>) and gives the nearest mate <code>AiState::finish</code>.</p>
 <h2 id="key-symbols">Key Symbols<a class="headerlink" href="#key-symbols" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -7743,7 +7749,8 @@ the group already, and otherwise calls <code>fight</code> for everyone outside i
 <li><code>ai::think</code>, <code>ai::order_wingmen(world, leader, WingOrder) -&gt; usize</code>,
   <code>ai::wing_status(world, leader) -&gt; Vec&lt;String&gt;</code>, <code>steer_towards</code>, <code>lead_point</code>,
   <code>ai::nearest_prize(world, me, within) -&gt; Option&lt;ShipId&gt;</code>.</li>
-<li><code>tactics::choose</code>, <code>with_goal</code>, <code>objective</code>, <code>attackers_on</code>, <code>flight_leader</code> (app 0.22.70).</li>
+<li><code>tactics::choose</code>, <code>with_goal</code>, <code>objective</code>, <code>attackers_on</code>, <code>flight_leader</code> (app 0.22.70);
+  <code>intercept</code>, <code>finish_crippled</code>, <code>to_finish</code> (app 0.22.72).</li>
 <li><code>targeting::cycle</code>, <code>nearest_hostile</code>, <code>nearest_attacker(world, me)</code>, <code>in_sights(world, me, max_angle_deg)</code>, <code>off_nose_angle</code>.</li>
 <li><code>collision::segment_sphere</code>, <code>segment_triangle</code> (Möller–Trumbore), <code>segment_shape</code>.</li>
 <li><code>ship.body_velocity() -&gt; Vec3</code> — velocity in body axes (x right, y up, z forward).</li>

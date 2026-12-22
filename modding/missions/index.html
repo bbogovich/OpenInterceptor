@@ -7156,6 +7156,7 @@ no survivors) is placed relative to the player's start.</p>
 <p>A <code>goal</code> keeps a battle about something, and in one place (app 0.22.70):</p>
 <div class="highlight"><pre><span></span><code><span class="nt">raiders</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">raider_saucer</span><span class="p p-Indicator">,</span><span class="nt"> flight</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> goal</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">attack</span><span class="p">:</span><span class="w"> </span><span class="nv">clippers</span><span class="p p-Indicator">,</span><span class="nt"> respond</span><span class="p">:</span><span class="w"> </span><span class="nv">2.5km</span><span class="p p-Indicator">,</span><span class="nt"> leash</span><span class="p">:</span><span class="w"> </span><span class="nv">3km</span><span class="p p-Indicator">}}</span>
 <span class="nt">guards</span><span class="p">:</span><span class="w">  </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">raider_saucer</span><span class="p p-Indicator">,</span><span class="nt"> goal</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">guard</span><span class="p">:</span><span class="w"> </span><span class="nv">outpost</span><span class="p p-Indicator">,</span><span class="nt"> respond</span><span class="p">:</span><span class="w"> </span><span class="nv">3km</span><span class="p p-Indicator">,</span><span class="nt"> leash</span><span class="p">:</span><span class="w"> </span><span class="nv">4km</span><span class="p p-Indicator">}}</span>
+<span class="nt">escorts</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">raider_saucer</span><span class="p p-Indicator">,</span><span class="nt"> goal</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">guard</span><span class="p">:</span><span class="w"> </span><span class="nv">clippers</span><span class="p p-Indicator">,</span><span class="nt"> near_me</span><span class="p">:</span><span class="w"> </span><span class="nv">3.5km</span><span class="p p-Indicator">,</span><span class="nt"> leash</span><span class="p">:</span><span class="w"> </span><span class="nv">40km</span><span class="p p-Indicator">}}</span>
 </code></pre></div>
 <ul>
 <li><strong><code>attack</code></strong>: they go for the named roles. An enemy within <code>respond</code>, or one that shoots at
@@ -7163,6 +7164,9 @@ no survivors) is placed relative to the player's start.</p>
   farther, they return to the goal, until the defenders come back.</li>
 <li><strong><code>guard</code></strong>: they keep formation on the named roles, meet hostiles that come within
   <code>respond</code> of them, and go back beyond <code>leash</code>.</li>
+<li><strong><code>guard</code> with <code>near_me</code></strong> (app 0.22.72): a guard takes the nearest enemy that nobody attacks
+  within <code>near_me</code> of itself; if there is none, the enemy nearest to what it guards. <code>respond</code> then
+  does nothing; <code>leash</code> still counts.</li>
 </ul>
 <p>Without <code>respond</code> or <code>leash</code> the pilot's own <a href="../behaviours/#goals-leashes-and-flights"><code>tactics:</code></a>
 count. With several names each member takes one in turn. When no goal ship is left, they fight
@@ -7189,12 +7193,18 @@ whoever is nearest. Scenario objects take <code>goal:</code> too, naming objects
 <td>no limit</td>
 <td>No more than this many go for it at a time. <code>0</code> = none does.</td>
 </tr>
+<tr>
+<td><code>at_least</code></td>
+<td>0</td>
+<td>While fewer than this are on it, the next pilot to choose goes, without the <code>chance</code> roll (app 0.22.72).</td>
+</tr>
 </tbody>
 </table>
 <p>A pilot chooses when it has no target, or when too many others are on the one it has. Whoever is on the
-goal stays on it, and the rest pick the nearest hostile outside the goal's roles. Either key makes the
+goal stays on it, and the rest pick the nearest hostile outside the goal's roles. Any of these keys makes the
 goal a shared one: <code>respond</code> and <code>leash</code> then do nothing. They go with <code>attack</code>, not <code>guard</code>. The
-<code>interceptor</code> campaign uses this for raids on bases, outposts and mining platforms, as the original does.</p>
+<code>interceptor</code> campaign uses this for raids on bases, outposts and mining platforms, as the original does, except that at least one
+raider always goes for an outpost or platform (the original sends none on the first level).</p>
 <h3 id="waves">Waves<a class="headerlink" href="#waves" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
