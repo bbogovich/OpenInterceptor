@@ -7120,6 +7120,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#mt-6-63-each-campaign-names-its-own-enemy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-63 — Each campaign names its own enemy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-64-briefings-with-many-ships" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-64 — Briefings with many ships
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8600,6 +8622,8 @@
       
         
       
+        
+      
     
     
     
@@ -8890,6 +8914,34 @@
     
   
     FFI, repr(C) and unsafe
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/rust/macros/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Macros
   
 
     
@@ -13088,6 +13140,28 @@
     <span class="md-ellipsis">
       
         MT-6-62 — After the audit: tablet, gamepad and prompts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-63-each-campaign-names-its-own-enemy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-63 — Each campaign names its own enemy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-64-briefings-with-many-ships" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-64 — Briefings with many ships
       
     </span>
   </a>
@@ -22027,6 +22101,52 @@ also a button and the S and F keys are gone: in MT-4-06 sell with <em>Sell 1</em
 <tr>
 <td>Expected</td>
 <td>1. The tablet names the seconds to wait, then pairs and works as before. 2. Each screen opens and closes with the pad; after the restart the cursor is free. 3. The drop-down closes and the screen still takes input. 4. The question about the convoy is asked again.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="mt-6-63-each-campaign-names-its-own-enemy">MT-6-63 — Each campaign names its own enemy<a class="headerlink" href="#mt-6-63-each-campaign-names-its-own-enemy" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Preconditions</td>
+<td>App 0.22.74 or later; both campaigns (X-COM needs the original's data).</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>In each campaign: 1. Open the two activity reports. 2. With a rival base or outpost known, point at it on the map, then select it. 3. Let a base with craft be raided until one is lost while another craft is selected in the hangar.</td>
+</tr>
+<tr>
+<td>Expected</td>
+<td>1. The default campaign speaks of the Dominion and the Guard, X-COM of aliens and X-COM; neither uses the other's words. 2. The same on the map. 3. The hangar still shows the craft that was selected.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="mt-6-64-briefings-with-many-ships">MT-6-64 — Briefings with many ships<a class="headerlink" href="#mt-6-64-briefings-with-many-ships" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Preconditions</td>
+<td>App 0.22.74 or later; the default campaign.</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>Open the briefing of a convoy ambush in a campaign (or <code>--strategy --screen briefing:convoy_ambush</code>, and likewise <code>rescue_agent</code> and <code>eclipse_assault</code>). Fly one and read the debriefing.</td>
+</tr>
+<tr>
+<td>Expected</td>
+<td>Each ship's name stands under its own picture, on two or three lines when it is long, and touches no other. The mission's name is over the pictures and fits. In the debriefing the result is over the text and does not touch it.</td>
 </tr>
 </tbody>
 </table>

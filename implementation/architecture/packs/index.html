@@ -5358,6 +5358,8 @@
       
         
       
+        
+      
     
     
     
@@ -5648,6 +5650,34 @@
     
   
     FFI, repr(C) and unsafe
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/rust/macros/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Macros
   
 
     
@@ -6854,6 +6884,10 @@ original. Whole packs can be switched off with <code>packs.disabled</code> in <c
 <tr>
 <td><code>formation::FormationDef</code>, <code>Shape</code>, <code>formation::SPACING</code></td>
 <td>A <code>formations:</code> entry (MD1, app 0.6.6): <code>parse</code>, <code>slot(k)</code> (metres, leader's frame), <code>fallback()</code> (the built-in 60 m vee); <code>Ruleset::formations</code> and <code>Ruleset::formation(Option&lt;&amp;str&gt;)</code>, <code>FlightRules::formation</code>.</td>
+</tr>
+<tr>
+<td><code>rules::{merge, catalog, classes, cockpits, world, flight, globals, campaign}</code></td>
+<td>App 0.22.74: the parts of <code>rules::build_with</code>, in the order they run: merge the packs' files into plain trees, then weapons, systems, behaviours and looks; ship classes; cockpits; missions and places; the global sections; the strategy layer and its cross-checks.</td>
 </tr>
 <tr>
 <td><code>strategy::StrategyDef</code> and friends, <code>strategy::DEF_SECTIONS</code>, <code>strategy::sections()</code></td>

@@ -5591,6 +5591,8 @@
       
         
       
+        
+      
     
     
     
@@ -5881,6 +5883,34 @@
     
   
     FFI, repr(C) and unsafe
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/rust/macros/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Macros
   
 
     
@@ -7109,6 +7139,36 @@ testbed tools in 0.16.13). The modder's view is
 player's is <a href="../../../user-guide/campaign/">User guide › Campaign</a>. Requirements: R-STR-001 –
 R-STR-027 on <a href="../../../specification/requirements/strategy-logistics/">Strategy &amp; logistics</a>,
 R-CPN-007 – R-CPN-010 on <a href="../../../specification/requirements/campaigns/">Campaigns</a>.</p>
+<p><strong>Where the long functions went</strong> (app 0.22.74). Each file keeps the types and the entry point; the work is in
+child modules, one function per section or part, in the order they run:</p>
+<table>
+<thead>
+<tr>
+<th>Entry point</th>
+<th>Its parts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Campaign::step</code></td>
+<td><code>campaign/step.rs</code>: a method per box of the <a href="#logic-flow-the-hour-step">hour step</a></td>
+</tr>
+<tr>
+<td><code>save::read</code></td>
+<td><code>campaign/save/records.rs</code>: a function per record (craft, pilots, bases, …)</td>
+</tr>
+<tr>
+<td><code>StrategyDef::build</code></td>
+<td><code>content/strategy/</code>: <code>source</code> (reading a section), <code>start</code>, <code>maps</code>, <code>research</code>, <code>hardware</code>, <code>pilots</code>, <code>economy</code>, <code>outposts</code>, <code>check</code> (cross-references), <code>build</code> (puts them together), <code>fields</code> (the schema)</td>
+</tr>
+<tr>
+<td><code>StrategyScreen</code></td>
+<td><code>app/strategy/</code>: <code>drawset</code> (a method per widget kind), <code>tabs</code> (the rows of each panel), <code>prompts</code> (a method per question), besides <code>forms</code>, <code>facts</code>, <code>launch</code>, <code>naming</code>, <code>period</code>, <code>battle</code></td>
+</tr>
+</tbody>
+</table>
+<p>The flight screen and the app loop are cut the same way: <code>FlightSession::frame</code> calls <code>app/flight/{input,ticks,draw}.rs</code>;
+<code>app::run</code> calls <code>app/{startup,update,transitions}.rs</code>; and <code>guidance::step</code> has a function per phase of a missile's tick.</p>
 <h2 id="architecture-overview">Architecture Overview<a class="headerlink" href="#architecture-overview" title="Permanent link">&para;</a></h2>
 <h3 id="where-it-sits">Where it sits<a class="headerlink" href="#where-it-sits" title="Permanent link">&para;</a></h3>
 <p>The campaign is a <strong>simulation layer beside <code>sim</code></strong>: deterministic, plain data, no macroquad, no
@@ -7217,6 +7277,12 @@ fixed, which is what makes a campaign replay exactly from a save:</p>
 <code>raids_allowed</code> says its faction is no longer hostile. The evaluation (app 0.16.8), training
 (0.16.7), delivery losses (0.16.11) and the <code>defence</code> roll (0.16.10) joined the step later; each
 is skipped when its data is absent, so an older pack plays as before.</p>
+<p><strong>Messages and craft that go</strong> (app 0.22.74). A <code>Message</code> carries its <code>MessageKind</code> (<code>Monthly</code>, <code>Raid</code> or
+<code>Other</code>), so the reports pick theirs by kind; the wording may then come from the pack
+(<a href="../../../modding/strategy/#words"><code>words:</code></a>, <code>content::words</code>). A save from before has no kinds and
+<code>MessageKind::of_save</code> finds them by the old texts. Craft are known by their place in <code>Campaign::craft</code>, and the
+places move up when one is lost: <code>removed_craft</code> lists the losses, and a screen that remembers craft passes
+its places through <code>follow_craft</code> once per frame.</p>
 <p><strong>Notices outside the clock</strong> (app 0.16.2). <code>advance</code> returns its events, but some changes
 happen in a debrief, outside <code>advance</code> — a <code>relation(…)</code> outcome that changes a stance, a
 <code>lose(&lt;facility&gt;)</code>, a construction strike's result — and a save loaded with a changed pack

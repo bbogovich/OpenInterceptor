@@ -5131,6 +5131,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#flightai-flightmissiles-and-flightphysics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flight.ai, flight.missiles and flight.physics
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -5726,6 +5737,8 @@
       
         
       
+        
+      
     
     
     
@@ -6016,6 +6029,34 @@
     
   
     FFI, repr(C) and unsafe
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning/rust/macros/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Macros
   
 
     
@@ -7128,6 +7169,17 @@
     <span class="md-ellipsis">
       
         flight.turning
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#flightai-flightmissiles-and-flightphysics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flight.ai, flight.missiles and flight.physics
       
     </span>
   </a>
@@ -8516,6 +8568,12 @@ Two ships of one flight can so carry different weapons. The player's own craft i
 <td>Kilograms it adds to the ship under <a href="#flightdrive"><code>flight.drive</code></a> (app 0.21.0). <code>interceptor</code>: the original's table — damage control 100, VCT 450, cloak 550, each ECM pod 200, tractor 300 (verified).</td>
 </tr>
 <tr>
+<td><code>online_at</code></td>
+<td>fraction</td>
+<td>25 %</td>
+<td>App 0.22.74: once knocked out, it works again when repaired to this share of its hit points.</td>
+</tr>
+<tr>
 <td><code>lock_time</code></td>
 <td>time</td>
 <td>0</td>
@@ -9485,6 +9543,239 @@ efficiency (at least 1/40). AI pilots instead turn at their class's <code>ai_tur
 </code></pre></div>
 <p>A Lightning (roll 200, pitch and yaw 100, <code>angular_damp</code> 2) gets <code>k = 3.2</code>: it rolls at
 5 rad/s (286°/s) and pitches at 2.5 rad/s (143°/s) at rest, settling with a 0.31 s time constant.</p>
+<h4 id="flightai-flightmissiles-and-flightphysics"><code>flight.ai</code>, <code>flight.missiles</code> and <code>flight.physics</code><a class="headerlink" href="#flightai-flightmissiles-and-flightphysics" title="Permanent link">&para;</a></h4>
+<p>The simulation's smaller numbers (app 0.22.74; before that they were fixed in the engine). Every key is
+optional and none may be below zero.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">flight</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">ai</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">engage_radius</span><span class="p">:</span><span class="w"> </span><span class="nv">4km</span><span class="p p-Indicator">,</span><span class="nt"> evasive_time</span><span class="p">:</span><span class="w"> </span><span class="nv">6s</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">missiles</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">lure_chance</span><span class="p">:</span><span class="w"> </span><span class="nv">50%</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">physics</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">landing_speed</span><span class="p">:</span><span class="w"> </span><span class="nv">40</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p><strong><code>ai</code></strong>: AI pilots.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>engage_radius</code></td>
+<td>distance</td>
+<td>3km</td>
+<td>A wingman firing at will takes enemies this near its leader.</td>
+</tr>
+<tr>
+<td><code>hunt_radius</code></td>
+<td>distance</td>
+<td>8km</td>
+<td>How far an attacker looks for prey.</td>
+</tr>
+<tr>
+<td><code>evasive_time</code></td>
+<td>time</td>
+<td>10s</td>
+<td>How long the evasive order lasts.</td>
+</tr>
+<tr>
+<td><code>avoid_ahead</code></td>
+<td>time</td>
+<td>2.5s</td>
+<td>How far ahead a pilot looks for collisions.</td>
+</tr>
+<tr>
+<td><code>max_aim_error</code></td>
+<td>angle</td>
+<td>8°</td>
+<td>The largest aim error, at skill aim 0.</td>
+</tr>
+<tr>
+<td><code>sluggish</code></td>
+<td>fraction</td>
+<td>6%</td>
+<td>With skill.accuracy: turning on a frame that fails the roll, as a share of the usual.</td>
+</tr>
+<tr>
+<td><code>lead_speed</code></td>
+<td>fraction</td>
+<td>80%</td>
+<td>A flight's leader flies at this share of its speed while others follow.</td>
+</tr>
+<tr>
+<td><code>tail_gain</code></td>
+<td>number</td>
+<td>0.5</td>
+<td>Close: tail - how strongly the distance is corrected, m/s per metre.</td>
+</tr>
+<tr>
+<td><code>tail_slowest</code></td>
+<td>fraction</td>
+<td>20%</td>
+<td>Close: tail - the slowest speed, as a share of the top speed.</td>
+</tr>
+<tr>
+<td><code>cover_distance</code></td>
+<td>distance</td>
+<td>850m</td>
+<td>How near a pilot covering a bomb's attacker keeps to it.</td>
+</tr>
+<tr>
+<td><code>turret_sight</code></td>
+<td>distance</td>
+<td>5km</td>
+<td>How far a turret checks its line of fire.</td>
+</tr>
+<tr>
+<td><code>retarget_every</code></td>
+<td>time</td>
+<td>1.75s</td>
+<td>Between two looks at whether a target has too many attackers.</td>
+</tr>
+<tr>
+<td><code>under_fire</code></td>
+<td>time</td>
+<td>3s</td>
+<td>How long after a hit a pilot counts as under attack.</td>
+</tr>
+<tr>
+<td><code>bravery_min</code></td>
+<td>number</td>
+<td>25</td>
+<td>The least bravery a pilot without a record rolls.</td>
+</tr>
+<tr>
+<td><code>bravery_max</code></td>
+<td>number</td>
+<td>100</td>
+<td>And the most.</td>
+</tr>
+<tr>
+<td><code>panic_fire</code></td>
+<td>number</td>
+<td>3</td>
+<td>How often a second a panicking pilot pulls the trigger.</td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>missiles</code></strong>: launching, luring and the original's missile flight.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>refire</code></td>
+<td>time</td>
+<td>0.6s</td>
+<td>Between two launches, for missiles without launcher_rate.</td>
+</tr>
+<tr>
+<td><code>lure_range</code></td>
+<td>distance</td>
+<td>2.5km</td>
+<td>How near a decoy must be to lure a missile.</td>
+</tr>
+<tr>
+<td><code>lure_chance</code></td>
+<td>fraction</td>
+<td>80%</td>
+<td>The chance per second that it does.</td>
+</tr>
+<tr>
+<td><code>lead_min_speed</code></td>
+<td>number</td>
+<td>50</td>
+<td>With lead_speed: slower targets get no lead, m/s.</td>
+</tr>
+<tr>
+<td><code>lead_min_distance</code></td>
+<td>distance</td>
+<td>100m</td>
+<td>With lead_speed: nearer targets get no lead.</td>
+</tr>
+<tr>
+<td><code>min_push</code></td>
+<td>number</td>
+<td>250</td>
+<td>With original_flight and drag: the least push while steering, m/s2.</td>
+</tr>
+<tr>
+<td><code>eject_push</code></td>
+<td>number</td>
+<td>75</td>
+<td>How hard a cloaking torpedo is pushed clear, m/s2.</td>
+</tr>
+<tr>
+<td><code>eject_time</code></td>
+<td>time</td>
+<td>0.25s</td>
+<td>And for how long.</td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>physics</code></strong>: how craft move and touch.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>simple_levels</code></td>
+<td>number</td>
+<td>3</td>
+<td>The player may choose Simple physics on this many of the first difficulty levels.</td>
+</tr>
+<tr>
+<td><code>vct_speed</code></td>
+<td>fraction</td>
+<td>25%</td>
+<td>Sideways thrusters: top slide speed as a share of max_speed, assisted and Simple.</td>
+</tr>
+<tr>
+<td><code>vct_thrust</code></td>
+<td>fraction</td>
+<td>50%</td>
+<td>Sideways thrusters: push as a share of the engine's, newtonian.</td>
+</tr>
+<tr>
+<td><code>knock_mass</code></td>
+<td>number</td>
+<td>10000</td>
+<td>The ship's mass a weapon's knock is given for, kg.</td>
+</tr>
+<tr>
+<td><code>landing_speed</code></td>
+<td>number</td>
+<td>25</td>
+<td>A faster touchdown than this is a crash, m/s.</td>
+</tr>
+<tr>
+<td><code>black_hole_cap</code></td>
+<td>number</td>
+<td>20</td>
+<td>A black hole's largest pull, as a multiple of its pull at 1 km.</td>
+</tr>
+<tr>
+<td><code>hazard_clearance</code></td>
+<td>distance</td>
+<td>300m</td>
+<td>Rocks and mines are placed no nearer than this to a craft.</td>
+</tr>
+</tbody>
+</table>
 <h3 id="formations"><code>formations</code><a class="headerlink" href="#formations" title="Permanent link">&para;</a></h3>
 <p>Named shapes for groups of craft (MD1, app 0.6.6): wingmen in battle now, cutscene formations
 later. A definition section: <code>formations: {&lt;id&gt;: {…}}</code>. Both campaigns ship <code>vee</code>, <code>line_abreast</code>,

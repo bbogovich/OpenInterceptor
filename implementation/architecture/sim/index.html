@@ -5468,6 +5468,8 @@
       
         
       
+        
+      
     
     
     
@@ -5758,6 +5760,34 @@
     
   
     FFI, repr(C) and unsafe
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/rust/macros/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Macros
   
 
     
@@ -7151,15 +7181,15 @@ pattern as the AI).</p>
     CW -- cloaked_wait --&gt; D1["slow to 20 %, life × 4"]
     CW -- parallax --&gt; D2["release decoys: harmless missiles&lt;br/&gt;flying away from the launcher"]
     CW -- doppelganger --&gt; D3["spawn a fragile copy of the launcher&lt;br/&gt;(expires); enemies may switch to it"]
-    S["guidance::step"] --&gt; LU["lure: a missile homing on a decoy's launcher,&lt;br/&gt;within LURE_RANGE (2.5 km), switches to the decoy&lt;br/&gt;at LURE_CHANCE (0.8) per second"]
+    S["guidance::step"] --&gt; LU["lure: a missile homing on a decoy's launcher,&lt;br/&gt;within lure_range (2.5 km), switches to the decoy&lt;br/&gt;at lure_chance (0.8) per second"]
     LU --&gt; ST["steer: homing / sidestep (2 × turn inside 600 m, weave)&lt;br/&gt;/ cluster (split near the target or at half fuel)&lt;br/&gt;/ cloaked_wait (sleep until prey in trigger_range)&lt;br/&gt;/ dumbfire"]
     ST --&gt; HIT["segment test against ships → impact;&lt;br/&gt;proximity fuse; fuel out"]
     HIT --&gt; BL["blasts → apply_damage_mode&lt;br/&gt;(normal / bypass_shields / enveloping)"]</code></pre>
 <p><strong>Lead (app 0.22.0).</strong> With a class <code>lead_speed</code> above 0, a homing missile that is not chasing a
 decoy aims at <code>guidance::lead_aim(target, target_velocity, distance, lead_speed, speed)</code> =
 <code>target + v̂ × lead_speed × distance / speed</code>: the original assumes the target flies at a fixed
-speed along its heading rather than at its real speed. Targets slower than <code>LEAD_MIN_SPEED</code>
-(50 m/s) or nearer than <code>LEAD_MIN_DISTANCE</code> (100 m) get no lead. Sidestep and the other kinds
+speed along its heading rather than at its real speed. Targets slower than <code>flight.missiles.lead_min_speed</code>
+(50 m/s) or nearer than <code>lead_min_distance</code> (100 m) get no lead. Sidestep and the other kinds
 then steer as before towards that aim point at the class's <code>turn_rate</code>.</p>
 <p><code>area_blast(world, at, radius, damage, except)</code> damages every ship in <code>radius</code>, falling off
 linearly, <code>enveloping</code>; mines use it (<code>systems::handle_requests</code> on a <code>detonate</code> request:
@@ -7486,7 +7516,7 @@ class's behaviour (its first <code>attack</code> state):</p>
 </tr>
 <tr>
 <td><code>Evasive</code></td>
-<td>Break formation and weave near the leader for <code>EVASIVE_TIME</code> = 10 s, then form up.</td>
+<td>Break formation and weave near the leader for <code>flight.ai.evasive_time</code> (10 s), then form up.</td>
 </tr>
 <tr>
 <td><code>Retreat</code></td>
@@ -7575,11 +7605,11 @@ kind.</p>
 <td>A module's hub and place on it; seconds left for a short-lived ship (a doppelganger).</td>
 </tr>
 <tr>
-<td><code>guidance::LURE_RANGE</code>, <code>LURE_CHANCE</code></td>
-<td>2 500 m, 0.8 per second.</td>
+<td><code>content::tuning::{AiTuning, MissileTuning, PhysicsTuning}</code></td>
+<td>App 0.22.74: the smaller numbers as pack data (<a href="../../../modding/reference/#flightai-flightmissiles-and-flightphysics"><code>flight.ai</code>, <code>flight.missiles</code>, <code>flight.physics</code></a>), in <code>FlightRules</code> as <code>ai</code>, <code>missiles</code>, <code>physics</code>. One macro table writes the fields, defaults, reader and schema.</td>
 </tr>
 <tr>
-<td><code>guidance::lead_aim</code>, <code>LEAD_MIN_SPEED</code>, <code>LEAD_MIN_DISTANCE</code></td>
+<td><code>guidance::lead_aim</code></td>
 <td>The original's missile lead (target + heading × <code>lead_speed × distance / speed</code>); no lead below 50 m/s or within 100 m (app 0.22.0).</td>
 </tr>
 <tr>
@@ -7596,14 +7626,14 @@ kind.</p>
 </tr>
 <tr>
 <td><code>SystemState</code>, <code>Condition</code></td>
-<td>One fitted system: <code>id</code>, <code>kind</code>, <code>hp</code>, <code>max</code>, <code>destroyed</code>, <code>offline</code>, <code>on</code>; <code>set_hp</code>, <code>condition()</code>, <code>ONLINE_AT</code>. <code>Condition::{Ok, Damaged, Inoperative, Destroyed}</code> with <code>efficiency()</code> 1 / 0.5 / 0 / 0.</td>
+<td>One fitted system: <code>id</code>, <code>kind</code>, <code>hp</code>, <code>max</code>, <code>destroyed</code>, <code>offline</code>, <code>on</code>; <code>set_hp</code>, <code>condition()</code>, <code>online_at</code>. <code>Condition::{Ok, Damaged, Inoperative, Destroyed}</code> with <code>efficiency()</code> 1 / 0.5 / 0 / 0.</td>
 </tr>
 <tr>
 <td><code>systems::Setting</code>, <code>systems::Tow</code></td>
 <td>Beam or shield (for <code>raise</code> / <code>cycle</code>); a tractor decision (<code>Pull(target, velocity, max accel)</code> or <code>Release(captor)</code>).</td>
 </tr>
 <tr>
-<td><code>ai::WingOrder</code>, <code>ai::EVASIVE_TIME</code></td>
+<td><code>ai::WingOrder</code></td>
 <td>Wingman orders (above).</td>
 </tr>
 <tr>
@@ -7615,12 +7645,12 @@ kind.</p>
 <td>Answers condition queries about one ship (<a href="../script/">Conditions</a>).</td>
 </tr>
 <tr>
-<td><code>ai::SLUGGISH</code></td>
+<td><code>AiTuning::sluggish</code></td>
 <td>0.06: the share of the usual turn a pilot with <code>skill.accuracy</code> makes on a tick it fails its accuracy roll (app 0.22.0).</td>
 </tr>
 <tr>
-<td><code>ai::CHECKS_PER_SECOND</code>, <code>MAX_AIM_ERROR</code>, <code>ENGAGE_RADIUS</code>, <code>HUNT_RADIUS</code></td>
-<td>4, 8°, 3 km (wingmen engage near the leader), 8 km (enemies look for targets).</td>
+<td><code>ai::CHECKS_PER_SECOND</code></td>
+<td>4: how often a pilot reconsiders.</td>
 </tr>
 <tr>
 <td><code>FlightModel</code></td>

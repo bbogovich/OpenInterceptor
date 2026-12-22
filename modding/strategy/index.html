@@ -5063,6 +5063,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#words" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        words
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tech_ids" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5858,6 +5869,8 @@
       
         
       
+        
+      
     
     
     
@@ -6148,6 +6161,34 @@
     
   
     FFI, repr(C) and unsafe
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning/rust/macros/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Macros
   
 
     
@@ -7254,6 +7295,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#words" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        words
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tech_ids" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8220,6 +8272,12 @@ yet.</p>
 <td>none</td>
 <td>App 0.22.50: the score a finished topic earns, by its <code>level</code> (a level past the list takes the last). <code>interceptor</code>: <code>[250, 250, 500, 750]</code> (<strong>verified</strong> +250 / +500 / +750 for Levels 1 – 3; Level 0 taking 250 is <em>derived</em>). <code>default</code>: <code>[100, 200, 300]</code>.</td>
 </tr>
+<tr>
+<td><code>notes_limit</code></td>
+<td>fraction</td>
+<td>90 %</td>
+<td>App 0.22.74: the most of a topic that a story's <code>advance(topic, share)</code> can give; the rest has to be researched.</td>
+</tr>
 </tbody>
 </table>
 <p>A topic finishes when its work reaches <code>size</code>; every base working on it stops, a message
@@ -8488,7 +8546,8 @@ revealing hidden systems) and <code>hangar</code> (craft a base houses). <code>r
   nothing. (In 0.16.10 – 0.16.14 one <code>storage</code> module anywhere in the campaign limited every
   base, so an <code>interceptor</code> base without a <code>cargo</code> module could buy nothing.) What the limit
   does is under <a href="#storage">Storage</a> below.</li>
-<li><strong><code>defence</code></strong>: each point of a base's working modules' defence turns away 15 % of unopposed
+<li><strong><code>defence</code></strong>: each point of a base's working modules' defence turns away 15 %
+  (<a href="#flags-and-economy"><code>economy.defence_point</code></a>) of unopposed
   raids on that base on its own — 1 − 0.85^points in all (two points: 28 %, four: 48 %). A raid
   turned away is reported and destroys nothing.</li>
 <li><strong><code>income</code></strong> stays a tag: an <code>incomes:</code> formula counts the modules with <code>module_count</code>.</li>
@@ -8821,10 +8880,10 @@ place of its old flat corporate income; <code>default</code> has a small set bes
 <td>Outposts at the start.</td>
 </tr>
 <tr>
-<td><code>min_opps</code></td>
+<td><code>min_opps</code>, <code>max_opps</code></td>
 <td>number</td>
-<td>1</td>
-<td>OPPs per outpost at least; otherwise one per planet of its system (at most 20).</td>
+<td>1, 20</td>
+<td>OPPs per outpost at least and at most; between them, one per planet of its system. (<code>max_opps</code>: app 0.22.74.)</td>
 </tr>
 </tbody>
 </table>
@@ -8894,7 +8953,7 @@ Without the section its raids follow their own <code>every</code> / <code>chance
   the player flies against an alien base or outpost (<code>Campaign::assault</code>, from the map): a contact
   sits at the place and the chosen craft intercept it as any contact (fly it or auto-resolve it);
   a won battle removes the place — an outpost's technicians with it, so the plans' piece work
-  slows — and any other result ends the attack.</li>
+  (updated every <code>piece_every</code>, 20 h; a key since app 0.22.74) slows — and any other result ends the attack.</li>
 <li><strong>Scouts</strong> (app 0.22.44). <code>scouts: {every, min_queued, ships, raid, range}</code>: every <code>every</code> an A base
   with <code>min_queued</code> ships queued sends up to <code>ships</code> of them (<code>raid</code>) to a free system without an
   outpost within rand[<code>range</code>); arriving unopposed they strike nothing.</li>
@@ -9228,6 +9287,12 @@ sets them (<code>set_flag(x)</code> names in mission outcomes are added automati
 <td>The share of a module's <code>cost</code> refunded when it is dismantled (app 0.16.10); since app 0.19.0 also of a whole base's hub and working modules, and of the hulls of craft sold when it is dismantled.</td>
 </tr>
 <tr>
+<td><code>defence_point</code></td>
+<td>fraction</td>
+<td>15 %</td>
+<td>App 0.22.74: the share of unopposed raids each point of a base's <code>defence</code> turns away.</td>
+</tr>
+<tr>
 <td><code>repair</code></td>
 <td>fraction</td>
 <td>50 %</td>
@@ -9347,6 +9412,61 @@ keep or ask</code>; <code>clock.notice_buttons: expected two captions [keep, slo
 </code></pre></div>
 <p>The original's dial has six holes and no pause: its slowest speed is five times real time, and
 its "(5 secs)" buttons select it.</p>
+<h3 id="words"><code>words</code><a class="headerlink" href="#words" title="Permanent link">&para;</a></h3>
+<p>What the strategy texts call the two sides (app 0.22.74). The engine's own words are neutral, so a
+campaign without aliens does not mention any. A value may be a <a href="../text/">text key</a> (<code>@…</code>); the part in
+braces is filled in.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Where it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rival_base</code>, <code>rival_outpost</code></td>
+<td>Enemy base, Enemy outpost</td>
+<td>The rival's places on the map, and their title when selected.</td>
+</tr>
+<tr>
+<td><code>rival_place</code></td>
+<td>Held by the enemy in the {system} system.</td>
+<td>Under that title.</td>
+</tr>
+<tr>
+<td><code>rival_activity</code>, <code>own_activity</code></td>
+<td>Enemy activity, Our activity</td>
+<td>The titles of the two activity reports.</td>
+</tr>
+<tr>
+<td><code>nothing_seen</code></td>
+<td>No enemy activity seen</td>
+<td>The rival's report when it is empty.</td>
+</tr>
+<tr>
+<td><code>base_destroyed</code>, <code>outpost_destroyed</code></td>
+<td>The enemy base (outpost) at {system} is destroyed</td>
+<td>Messages.</td>
+</tr>
+<tr>
+<td><code>freighter_attacked</code></td>
+<td>A freighter bound for {base} is under attack</td>
+<td>Notice.</td>
+</tr>
+<tr>
+<td><code>freighter_caught</code></td>
+<td>A freighter bound for {base} was caught: its cargo is lost</td>
+<td>Notice.</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="c1"># resources/default/campaign/campaign.yaml</span>
+<span class="nt">words</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">rival_base</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Dominion base</span>
+<span class="w">  </span><span class="nt">freighter_attacked</span><span class="p">:</span><span class="w"> </span><span class="s">"The</span><span class="nv"> </span><span class="s">Dominion</span><span class="nv"> </span><span class="s">is</span><span class="nv"> </span><span class="s">attacking</span><span class="nv"> </span><span class="s">a</span><span class="nv"> </span><span class="s">freighter</span><span class="nv"> </span><span class="s">bound</span><span class="nv"> </span><span class="s">for</span><span class="nv"> </span><span class="s">{base}"</span>
+</code></pre></div>
 <h3 id="tech_ids"><code>tech_ids</code><a class="headerlink" href="#tech_ids" title="Permanent link">&para;</a></h3>
 <p><code>tech_ids: {&lt;number&gt;: &lt;research id&gt;}</code> (app 0.8.0) — for data inherited from a game that names
 prerequisites by <strong>number</strong>. A topic's <code>prereq1</code> – <code>prereq3</code>, and an item's, hull's or module's
