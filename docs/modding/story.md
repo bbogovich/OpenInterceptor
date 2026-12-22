@@ -300,7 +300,7 @@ A known topic that no entry is about is listed under `General` with its own desc
 
 Every action list in the story — `do`, `choices[].do`, `warnings[].do`, `complete` — and the
 strategy layer's [`evaluations`](strategy.md#evaluations) `do` lists are checked when the rules
-load against the nineteen event actions (`script::action::EVENT_ACTIONS`, with `script(...)` since app 0.18.0): an unknown action or a
+load against the event actions (`script::action::EVENT_ACTIONS`, with `script(...)` since app 0.18.0): an unknown action or a
 wrong argument is an error with its place. A text argument may be a [text key](text.md) (`message(@story.beacon)`); its key is resolved when the content loads in every one of these lists — in a plan's `complete` list and in evaluations only since app 0.18.1 (before, they kept the raw `@key` and `--check` did not report a missing one).
 
 | Action | Arguments | Does |
@@ -318,6 +318,8 @@ wrong argument is an error with its place. A text argument may be a [text key](t
 | `research(x)` | topic | The topic becomes known. |
 | `discover(x)` | topic | A [`hidden`](strategy.md#research-and-research_model) topic is discovered: from now on it is offered once its prerequisites hold. A notice says *New research possible: <name>*; kept as the flag `discovered.<x>` (app 0.16.6). An unknown topic is logged and sets no flag (app 0.16.15). |
 | `mission(x)` | mission | **Offer** a mission to fly now: the player accepts with Enter (the first ready craft with a pilot flies it) or declines with Esc. The outcome's campaign actions (`score`, `money`, `set_flag`, `salvage`, `relation`, and since app 0.16.3 `capture`, `lose`, `cargo_lost`, `cargo_captured`) apply as for a raid's battle ([Raids and battles](strategy.md#raids-and-battles)), and a win counts towards `battles_won`. |
+| `assignment(x)` | mission | The mission **waits** until it is won (app 0.22.78). It is offered at once, with *Later* instead of declining; after that the menu of the current base's star has *Fly: &lt;name&gt;*. The player picks the squadron as for an interception. |
+| `deliver(x)` | base type | Bring the player a [capital ship](capital-ships.md), for nothing, at the first base; once only (app 0.22.78). |
 | `raid(x)` | raid | Launch that raid's contact now. |
 | `plan(x, n)` | plan, number | Add `n` components to a plan (warnings and completion follow). |
 | `aggression(n)` | number | Change the rival's aggression, within its limits. |
@@ -385,10 +387,11 @@ the [campaign definition](../definition/campaigns/default-campaign.md):
 - **Encyclopaedia**: the Guard, the Dominion, cosmium, the Eclipse Engine (once the Regent is
   revealed) and the Cartel (once chapter 7 has fired).
 
-The finale mission `eclipse_assault` (in `missions/missions.yaml`) is set in the `pocket`
-nebula: the Engine (a `dominion_outpost`), three Thunderbolt wingmen, a guard fleet that comes
-again every two minutes while the Engine stands, and a dreadnought after 90 s; its win scores
-`engine_destroyed` and sets the flag.
+The finale mission `eclipse_assault` (in `missions/missions.yaml`) is an `assignment`: it waits until it
+is won. It has [two parts](missions.md#missions-in-two-parts) (app 0.22.78): pickets at the Dark Moon, then a jump
+into the `pocket` nebula to the Engine (a `dominion_outpost`), a guard fleet that comes again
+every two minutes while the Engine stands, and a dreadnought. Three Thunderbolt wingmen come along.
+Its win scores `engine_destroyed` and sets the flag.
 
 The unit test `campaign::tests::the_default_campaign_runs_a_year_with_its_story_and_stays_consistent`
 plays it for a year with the automatic player (which takes each choice's first option and
@@ -408,7 +411,7 @@ guide describes. Every estimate is marked `DERIVED` in the file.
   7 / 10, *derived*) once its prerequisites are known: the previous message, the saucer
   examinations and the Doomsday pieces; it opens its (hidden) research topic. MacArthur needs
   three research topics; the final mission (`destroy_doomsday_weapon`) follows 24 – 48 hours later
-  (`delay`, **verified**).
+  (`delay`, **verified**). It brings the MacArthur (`deliver`) and waits as an `assignment` (app 0.22.78).
 - **Plan `doomsday`**: three stages (Structural, Weapon, Drive) with the original's counts by
   difficulty (8/8/9, 9/8/8, 10/8/7, 7/7/6, 7/6/5, unknowns §12.2, **verified** since app 0.22.31),
   shipments as the raid `doomsday_convoy` (the escorted alien freighter ambush) with a chance by
@@ -418,10 +421,14 @@ guide describes. Every estimate is marked `DERIVED` in the file.
 - **Strategist**: aggression from 0.7 (rise and fall *derived*) and the [aliens' economy](#strategist).
 - **Videos** (app 0.12.0): each alien message also plays the original's transmission film,
   `video(original:alientrans1.smk)` – `alientrans5.smk`; the endings play the original's
-  films (since app 0.22.75, **verified**: `animation2.smk` for the victory, `animation3.smk` for every defeat); and a new campaign opens with
+  films (since app 0.22.75, **verified**: `animation2.smk` for the victory, `animation2-5.smk` for one that cost the MacArthur, `animation3.smk` for every defeat); and a new campaign opens with
   `campaign.intro_video: original:animation1.smk` (app 0.13.0) — which of the CD's films is the
   original's opening is *derived*.
-- **Endings**: `doomsday_destroyed` (victory), `doomsday_complete` and `last_base`.
+- **Final mission** (app 0.22.78): two parts, as in the original (notes §19, **verified** but for the enemies' places):
+  the squad at the black hole, then the base inside, to be destroyed with a Nova Bomb. It needs a Super Avenger
+  that carries one. The outcome depends on where the player left: `scripts/finale.ois`.
+- **Endings**: `doomsday_destroyed` and `doomsday_costly` (victories, with and without the MacArthur),
+  `doomsday_failed`, `doomsday_complete` and `last_base`.
 - **Texts from the original**: the warnings, MacArthur's prompt and two endings use the
   original's own text keys — `@orig.DD_WARNING1` – `DD_WARNING3`, `@orig.MAC_PROMPT1`,
   `@orig.DD_TOOLATE`, `@orig.S_LASTBASEDEAD` — read from the player's data at load.

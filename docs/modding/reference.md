@@ -20,6 +20,11 @@ may also use `inherit`, `delete: true`, `variants: {<level>: {…}}` and list ed
 `<key>+: […]` / `<key>-: […]` ([Rulesets](rulesets.md#layering-inherit-delete-and-list-edits)).
 "—" in the Default column means no default (the key is optional unless marked *required*).
 
+!!! note "App 0.22.78"
+    A mission's `needs`, `flagship`, `jump` and `objectives.secured` are on
+    [Missions](missions.md#missions-in-two-parts); `capital.safe` on [Capital ships](capital-ships.md); the actions `assignment` and
+    `deliver` on [Story layer](story.md#actions).
+
 !!! note "App 0.22.77"
     The keys of `capital:`, `colony_ships`, `prisoners`, `hulls.<id>.transport` and `habitable`, a role's `modules`, a
     mission's `prisoners` and the manoeuvres `stand_off` and `dock` are on

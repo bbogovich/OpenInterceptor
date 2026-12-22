@@ -43,7 +43,8 @@ base_types:
 | `class` | id | *required* | Its ship class in a battle. |
 | `speed` | number | 200 | Map units an hour. |
 | `price` | `{of, share}` | the type's `cost` | Its price as a share of another base type's. |
-| `stock` | number | 1 | How many are on offer when the campaign begins. |
+| `stock` | number | 1 | How many are on offer when the campaign begins. 0: never for sale; only the story's [`deliver`](story.md#actions) brings one (app 0.22.78). |
+| `safe` | bool | no | Raids never go for it (app 0.22.78). |
 | `restock` | time | 60 d | After a purchase, the time until the next is on offer. |
 | `claims` | bool | no | It holds the system it lies in, as a base does. |
 | `escort` | bool | no | It can be put on escort duty, and then joins the battles near it. |
@@ -60,6 +61,10 @@ base_types:
 over while the ship lies in the same system; stores change hands the same way. A fighter is
 bought at a base and then stationed aboard. A raid that nobody meets wrecks the ship's modules
 one at a time, and only then its hull. A ship that is lost takes everything in it along.
+
+A ship without a hangar, a store or module slots is no place to work at: the base switchers pass it
+by. X-COM's MacArthur is one; she waits for her mission, which names her as its
+[`flagship`](missions.md#the-mission).
 
 The lists [`fleet`, `refit` and `wings`](screens.md#capital-ships-on-the-screens) put this on a
 campaign's screens.
@@ -86,7 +91,8 @@ campaign's screens.
 
 Behaviours have `goal_armed` (guns still standing on the ship its goal names) and `docked`.
 
-`--soak <mission> --soak-log 10` prints every role's ships, their state and cover each ten seconds.
+`--soak <mission> --soak-log 10` prints every role's ships, their state and cover each ten seconds; `--soak-wing 4`
+adds four more craft of the player's class, as a campaign's squadron would.
 
 ## `colony_ships`
 
@@ -166,6 +172,7 @@ transport:
 |---|---|
 | `bases` | The player's bases; capital ships do not count. |
 | `capital_ships` | The player's capital ships. |
+| `fleet(<base type>)` | The player's ships of that type (app 0.22.78). |
 | `systems_held` | Systems held by a base, or by a ship that `claims` the one it lies in. |
 | `colonies` | Systems settled by colony ships. |
 | `prisoners_held`, `prisoners_lost`, `prisoners_rescued` | Habitats of people in enemy hands now, lost for good, brought home. |

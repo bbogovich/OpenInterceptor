@@ -79,6 +79,9 @@ missions:
 | `debrief` | mapping result: text | none | The debrief text for each result (usually `@key`s). `killed` shows its own text if given, otherwise none: the `lose` text usually describes the objective failing, which is not what happened. The debrief appears `flight.debrief_delay` (30 s) after the result; the battle runs on meanwhile (app 0.7.4, [reference](reference.md#flight)). |
 | `environment` | id | open space | Where the battle happens: an [environment](environments.md) such as `orbit` or `moon_surface`. |
 | `hazards` | mapping | none | Asteroid field, minefield, black hole, ion storm ([below](#hazards)). |
+| `needs` | `{missile, text}` | none | A missile that one of the player's craft must carry (app 0.22.78). In a campaign the first craft that carries it leads the squadron; if none does, `text` is said and nobody starts. Outside a campaign the player's craft is given one. |
+| `flagship` | base type | none | The [capital ship](capital-ships.md) of the player's that takes the first `protect` role, with its damage (app 0.22.78). If it is lost in the battle, it is lost in the campaign. |
+| `jump` | mapping | none | The mission has a [second part](#missions-in-two-parts) (app 0.22.78). |
 | `cargo` | role name | none | The role whose **cargo containers** count for the campaign (app 0.9.2): the debrief reports the share still aboard (`cargo(<role>)` at the end), and a flown [convoy escort](strategy.md#logistics) delivers that share. An unknown role is a load error. |
 
 ### Roles
@@ -198,6 +201,47 @@ The battle then freezes behind the **debrief**: the result, the debrief text, ki
 time, the optional objectives (met or not), and the outcome's campaign actions. **Enter** (pad
 **A**) flies the mission again; **Esc** or **L** returns to the launcher.
 
+## Missions in two parts
+
+App 0.22.78. With `jump:` the player's hyperdrive leads on to a second place instead of away, once
+its condition holds:
+
+```yaml
+    roles:
+      pickets: {class: raider_saucer, count: 3, at: {distance: 5km}}
+      engine: {class: dominion_outpost, arrive: jumped, at: {distance: 6km}}
+    jump:
+      when: count(pickets) == 0
+      ready: "@msg.eclipse_assault.jump"
+      environment: pocket
+      repair: yes
+      rearm: difficulty <= captain
+    objectives:
+      win: destroyed(engine)
+```
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `when` | condition | *required* | From when on the hyperdrive leads to the second part. Before that a jump leaves the battle, as ever. |
+| `ready` | text | "The way is open: engage the hyperdrive" | Said when it does. |
+| `environment` | id | open space | The [environment](environments.md) of the second part. |
+| `at` | 3 numbers | `[0, 0, 0]` | Where the player comes out. |
+| `spacing` | distance | 125 m | The player's side comes out in a row, this far apart. |
+| `repair` | yes/no | no | Hull, shields, armour and systems of the player's side are whole again. |
+| `rearm` | yes/no, or a condition | no | So are its missile racks. |
+| `rearm_except` | list of missiles | none | These racks stay as they are. |
+| `home` | `{role, within, line}` | none | In the second part the player can only jump home within this distance of the role; farther away `line` is said. `within` is 1 km if not given. If that ship is lost there is no way home any more: give the mission another end (a Nova bomb's `battle_over`, a `timer`). |
+
+What was left of the first part (enemies, shots, wrecks, hazards) stays behind; the player's side
+comes along. Roles and waves with `arrive: jumped` or `when: jumped` belong to the second part.
+
+**`objectives.secured`** is a win that does not end the battle: from then on every way out counts as
+the win, and only the player's own craft can still be lost. A win gained this way is reported when the player
+jumps home, is shot down or the battle is over (`battle_over`).
+
+The squadron a campaign sends along takes the places of the mission's own `wingman` craft, one for
+one, so that a mission balanced for three wingmen does not suddenly have six.
+
 ## Hazards
 
 `hazards:` (app 0.5.1) puts a battle in an asteroid belt, a minefield, next to a black hole or in
@@ -255,6 +299,8 @@ misspelled role is an error with file and line. Difficulty level names are const
 | `player_hull` | number | The player's hull fraction. |
 | `player_retreated` | true/false | The player jumped out. |
 | `nova_time` | number | Seconds since a Nova bomb (a missile with `fuse`) went off; −1 before (app 0.22.16). |
+| `jumped` | true/false | The battle is in its [second part](#missions-in-two-parts) (app 0.22.78). |
+| `nova_bombs` | number | Nova bombs (missiles with a `fuse`) left on the player's side, in racks or in flight (app 0.22.78). |
 | `battle_over` | true/false | A Nova bomb's `ends_battle_after` has run out (app 0.22.16). When no objective decides the battle then, it ends as a **draw** (app 0.22.19); the original's final missions count it a win when an X-COM Patton is still in the battle — `win: battle_over and alive(patton)`. |
 | `difficulty` | number | The difficulty level's index (compare with level names). |
 | `random(p)` | true/false | True with probability `p` per check (seeded). |

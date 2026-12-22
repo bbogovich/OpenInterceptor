@@ -2681,3 +2681,27 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.77 or later; the default campaign; `--map-demo` shows a colony, a colony ship and a prison at once. |
 | Steps | 1. Fly *colony_ship_boarders* and *colony_ship_defence*, once well and once letting the enemy do its work. 2. In a campaign let habitats be taken; wait for the report. 3. Intercept the prison without a transport, then buy one and intercept again. 4. Fly each of the three rescues; in one, let the transport be shot down. 5. Let a prison's time run out. |
 | Expected | 1. Pirates dock, stay and flee with the loot; grapplers tow habitats off and the raiders then attack the ship. 2. The report puts the place on the map. 3. Without a transport the order is refused. 4. The transport comes after 90 seconds or with the first gun or guard shot down, docks or lands when the guns are silent, and leaves; its loss costs the craft and the prisoners. 5. The loss is announced and the monthly stipend is lower. |
+
+### MT-6-70 — A squadron in a campaign battle
+
+| | |
+|---|---|
+| Preconditions | App 0.22.78 or later; either campaign, at least three craft with different weapons, one of them damaged. |
+| Steps | 1. Intercept a contact with all of them. 2. Let one wingman be shot down. 3. Look at the hangar and the roster afterwards. |
+| Expected | Every craft you sent is there, under its pilot's name and with its own weapons and damage. Afterwards each has the damage and the missiles it came home with; the lost one is gone, and its pilot ejected, was hurt or died. |
+
+### MT-6-71 — X-COM's final mission
+
+| | |
+|---|---|
+| Preconditions | App 0.22.78 or later; X-COM. `--strategy --map-demo` has the MacArthur and the mission waiting; or the mission *Destroy the alien doomsday weapon* from the battles page. |
+| Steps | 1. Click the current base's star twice, *Fly: …*, first without a Super Avenger that carries a Nova Bomb, then with one. 2. Win the first part on Beginner, then on Veteran; jump. 3. Set the Nova Bomb off inside; try to jump home far from the MacArthur, then near her. 4. Again, but let her be destroyed inside. 5. Again, and lose the last Nova Bomb. |
+| Expected | 1. Without one the game says what is missing. 2. The first part can be won by a person; note how hard each level is. After the jump all are whole, and on these levels rearmed but for the Nova Bomb. 3. Far away she tells you to come closer; near her you get home: the first victory film. 4. The other victory film. 5. The defeat film. |
+
+### MT-6-72 — The default campaign's finale
+
+| | |
+|---|---|
+| Preconditions | App 0.22.78 or later; the default campaign, `--strategy --map-demo`, or the mission *Duel at the Eclipse Engine*. |
+| Steps | 1. Answer *Later* when it is offered; fly it from the star's menu. 2. Leave before the pickets are gone; fly it again. 3. Clear the pickets, jump, destroy the Engine. |
+| Expected | 1. The mission waits. 2. It still does. 3. The line about the gate comes with the last picket; the jump ends in the nebula with everyone repaired and rearmed; destroying the Engine wins the campaign. |

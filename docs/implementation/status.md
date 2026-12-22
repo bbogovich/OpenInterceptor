@@ -855,6 +855,15 @@ picture, in `interceptor`. The X-COM endings play the original's films, found in
 missing no longer leaves the button without effect, and an ending reached through a decision plays its film too. Not played
 by a person yet (MT-6-65).
 
+**The MacArthur and the final missions** (app 0.22.78; branch `campaign/macarthur-finale`). X-COM's MacArthur is a
+[capital ship](../modding/capital-ships.md) that the story delivers, and the last mission has the original's
+two parts, with a Nova Bomb, a way home and its third ending film (DEV-114). The default campaign's finale has two parts as
+well. Story missions can [wait](../modding/story.md#actions) for the player. *Found on the way*: only the
+first craft of a squadron had flown a campaign battle; now all do, each with its own fit, damage, pilot and fate. A dismantled base's
+craft no longer move to a ship without a hangar. *Measured*: with the computer flying a squadron of five
+Super Avengers, the X-COM mission's first part is lost within about a minute on Beginner, Veteran and Superhuman (the levels tried), mostly to the Phantasms; the enemies' numbers are the original's. How hard it is for a person is
+not known. Not played by a person yet (MT-6-70 to MT-6-72).
+
 **Capital ships, colony ships and prisoners** (app 0.22.77; user request; branch `strategy/capital-ships`).
 The default campaign sells carriers, destroyers and frigates: bases that move, fitted out at a base, attacked
 module by module. Settlers come from Earth and may be robbed or carried off; prisoners are found by

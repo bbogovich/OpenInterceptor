@@ -363,6 +363,25 @@ when you intercept. In the battle, shoot the guns; the transport arrives after a
 or as soon as the first gun or guard is down, docks and leaves with the people. Lose it, or let the time
 run out, and they are lost: a heavy loss of score and money, and a lower stipend every month from then on.
 
+## The final missions
+
+*App 0.22.78.* The last mission of either campaign waits until you are ready. When it is offered you can answer
+*Later*; to fly it, click the star of your current base twice and choose *Fly: …*, then pick the squadron.
+
+It has two parts. When the last enemy of the first is gone, a line tells you that the way is open: engage the
+hyperdrive (the same key that takes you home) and it leads on. Before that, the hyperdrive still takes you out of the
+battle, and you can come back another day.
+
+- **Default campaign:** clear the pickets, jump, destroy the Eclipse Engine. If it goes wrong, the mission waits for another try.
+- **X-COM:** the *MacArthur* comes to your base and takes part. You need a **Super Avenger that carries a Nova
+  Bomb**; it leads the squadron. Clear the black hole without losing the *MacArthur* or your last Nova
+  Bomb, jump, and set a Nova Bomb off inside. The game is then won, and you have a minute to get back
+  to within a kilometre of the *MacArthur* and jump home. The ending depends on whether she survives. There is only one
+  chance inside: if it fails, the campaign is lost.
+
+The whole squadron flies every campaign battle since this version: each craft with its own weapons, damage and
+pilot, and each comes home, or does not, by itself.
+
 ## The story
 
 *App 0.10.0 – 0.10.3.* The story runs by itself as the days pass; you meet it as messages that
