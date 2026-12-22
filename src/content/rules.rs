@@ -376,6 +376,9 @@ pub struct ShipClass {
     pub model_set: ModelSetId,
     /// The AI behaviour flown by AI pilots of this class (`behaviour: <id>`).
     pub behaviour: Option<BehaviourId>,
+    /// Behaviours its AI pilots are drawn from, with weights (`personalities:`); empty =
+    /// they all fly `behaviour`.
+    pub personalities: Vec<(BehaviourId, f32)>,
     /// Beam mounts can aim this many degrees off the nose (turrets; 0 = fixed guns).
     pub turret_arc: f32,
     /// Stations: modules mounted at attachment points or at given positions.
@@ -790,6 +793,9 @@ pub struct FlightRules {
     /// A wingman's formation slot is at least this many × the two ships' combined radii
     /// from its leader (`flight: {formation_gap: 3}`).
     pub formation_gap: f32,
+    /// How many AI pilots go for one target at a time (`flight: {attackers: {player: 2,
+    /// other: 3}}`); `None` = no limit.
+    pub attackers: Option<Attackers>,
     /// The formation wingmen fly in when a role names none (`flight: {formation: vee}`).
     pub formation: String,
     /// Seconds the battle runs on after a mission's result before the debrief appears,
@@ -895,6 +901,15 @@ pub enum LinkModes {
     /// mount of the selected mount's beam type, unlinked = the selected mount; each mount
     /// fires on its own when its own timer has run out and the energy pays for its shot.
     Original,
+}
+
+/// `flight.attackers`: the most AI pilots on the player, and on any other ship. A pilot
+/// that finds its target over the limit takes another, if there is one
+/// ([`crate::sim::tactics`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Attackers {
+    pub player: usize,
+    pub other: usize,
 }
 
 /// AI pilot grades (`flight.pilot_grades`; the original's pilot record +0x28, a grade
@@ -1719,6 +1734,7 @@ pub fn build_with(
         "relations",
         "strategist",
         "side_missions",
+        "intelligence",
         "campaign_end",
     ]
     .into_iter()
@@ -2211,6 +2227,11 @@ pub fn build_with(
             }
         },
         formation_gap: fl.and_then(|g| g.num("formation_gap")).unwrap_or(3.0).max(0.0),
+        attackers: fl.and_then(|g| g.node("attackers")).map(|n| {
+            // At least one: a limit of 0 would leave a target nobody may attack.
+            let limit = |k: &str| Get(n).num(k).map_or(usize::MAX, |v| v.max(1.0) as usize);
+            Attackers { player: limit("player"), other: limit("other") }
+        }),
         formation: fl.and_then(|g| g.str("formation")).unwrap_or("vee").to_string(),
         debrief_delay: fl.and_then(|g| g.qty("debrief_delay", Unit::Time)).unwrap_or(30.0).max(0.0),
         turning: fl.and_then(|g| g.node("turning")).map(|n| Turning::parse(Get(n))),
@@ -2475,6 +2496,14 @@ pub fn build_with(
             for (_, label, open) in &s.clock.notice_links {
                 if !screens.iter().any(|x| &x.id == open) {
                     errors.push(format!("clock.notice_links: '{label}': no screen '{open}'"));
+                }
+            }
+            // What a mission's outcome learns or launches is the campaign's.
+            for m in &missions {
+                for a in m.outcomes.iter().flat_map(|(_, a)| a) {
+                    if let Some(e) = s.unknown_name(a) {
+                        errors.push(format!("missions.{}.outcomes: {e}", m.id));
+                    }
                 }
             }
             for r in &s.raids {
@@ -2953,6 +2982,14 @@ fn ship_class(
         ),
         None => None,
     };
+    let mut personalities = Vec::new();
+    for (b, weight) in super::scenario::personalities(g) {
+        let i = behaviours
+            .iter()
+            .position(|x| x.id.eq_ignore_ascii_case(&b))
+            .ok_or(format!("personalities: unknown behaviour '{b}'"))?;
+        personalities.push((BehaviourId(i as u16), weight));
+    }
     let faction_name = g.str("faction").unwrap_or("neutral");
     let faction = factions
         .iter()
@@ -3068,6 +3105,7 @@ fn ship_class(
         missiles: missile_ids,
         systems: system_ids,
         behaviour,
+        personalities,
         turret_arc: g.qty("turret_arc", Unit::Angle).unwrap_or(0.0).clamp(0.0, 180.0),
         modules: Vec::new(), // resolved once every class is known
         hard_points: g

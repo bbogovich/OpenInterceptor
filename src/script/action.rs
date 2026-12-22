@@ -53,6 +53,39 @@ pub struct ActionDef {
     pub doc: &'static str,
 }
 
+// Actions both tables have (what a mission learns, an event may reveal just as well).
+// `const` items are copied into each table where they are named.
+const DISCOVER: ActionDef = ActionDef {
+    name: "discover",
+    args: &[ArgKind::Name],
+    scope: Scope::Campaign,
+    doc: "a hidden topic is discovered: it can be researched once its prerequisites are met",
+};
+const INTEL: ActionDef = ActionDef {
+    name: "intel",
+    args: &[ArgKind::Name],
+    scope: Scope::Campaign,
+    doc: "reveal one useful entry of an intelligence table (intelligence.<table>)",
+};
+const ADVANCE: ActionDef = ActionDef {
+    name: "advance",
+    args: &[ArgKind::Name, ArgKind::Num],
+    scope: Scope::Campaign,
+    doc: "notes worth a share (0 to 1) of a research topic; never the last tenth",
+};
+const REVEAL: ActionDef = ActionDef {
+    name: "reveal",
+    args: &[ArgKind::Name],
+    scope: Scope::Campaign,
+    doc: "a hidden system is put on the map",
+};
+const TRACK: ActionDef = ActionDef {
+    name: "track",
+    args: &[ArgKind::Name],
+    scope: Scope::Campaign,
+    doc: "launch a raid's contact now with its course known, however far from any radar",
+};
+
 /// The actions a mission outcome may use.
 pub static MISSION_ACTIONS: &[ActionDef] = &[
     ActionDef {
@@ -78,6 +111,11 @@ pub static MISSION_ACTIONS: &[ActionDef] = &[
         doc: "the player loses an asset (an outpost, a facility)",
     },
     ActionDef { name: "set_flag", args: &[ArgKind::Name], scope: Scope::Campaign, doc: "set a campaign flag" },
+    INTEL,
+    ADVANCE,
+    DISCOVER,
+    REVEAL,
+    TRACK,
     ActionDef { name: "cargo_lost", args: &[], scope: Scope::Campaign, doc: "the convoy's cargo never arrives" },
     ActionDef {
         name: "cargo_captured",
@@ -133,12 +171,11 @@ pub static EVENT_ACTIONS: &[ActionDef] = &[
         doc: "change a faction's standing with the player",
     },
     ActionDef { name: "research", args: &[ArgKind::Name], scope: Scope::Campaign, doc: "a topic becomes known" },
-    ActionDef {
-        name: "discover",
-        args: &[ArgKind::Name],
-        scope: Scope::Campaign,
-        doc: "a hidden topic is discovered: it can be researched once its prerequisites are met",
-    },
+    DISCOVER,
+    INTEL,
+    ADVANCE,
+    REVEAL,
+    TRACK,
     ActionDef { name: "mission", args: &[ArgKind::Name], scope: Scope::Campaign, doc: "offer a mission to fly now" },
     ActionDef { name: "raid", args: &[ArgKind::Name], scope: Scope::Campaign, doc: "launch a raid's contact now" },
     ActionDef {

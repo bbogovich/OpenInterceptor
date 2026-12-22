@@ -124,6 +124,7 @@ impl Campaign {
             detected: true,
             route: Vec::new(),
             plan: None,
+            leaves_at: None,
         });
         self.aliens.assaults.push(Assault { contact: id, base: is_base, system });
         if let Err(e) = self.intercept(def, id, craft) {
@@ -426,6 +427,7 @@ fn send_scout(c: &mut Campaign, def: &StrategyDef, sc: &crate::content::aliens::
         detected: false,
         route: Vec::new(),
         plan: None,
+        leaves_at: None,
     });
     c.aliens.sizes.push(RaidSize { contact: id, ships, escort: None });
     c.aliens.scouts.push(id);
@@ -607,6 +609,7 @@ fn plan_raid(c: &mut Campaign, def: &StrategyDef, a: &AlienBasesDef, month: f32,
         detected: false,
         route: Vec::new(),
         plan: None,
+        leaves_at: None,
     });
     c.count_activity(def, dest, 0);
     let escort = roll_escort(c, a, kind, month);
@@ -795,6 +798,7 @@ fn harass(c: &mut Campaign, def: &StrategyDef, events: &mut Vec<Event>) {
             detected: false,
             route: Vec::new(),
             plan: None,
+            leaves_at: None,
         });
         c.aliens.sizes.push(RaidSize { contact: id, ships, escort: None });
         c.aliens.hunts.push(hunt);
@@ -1107,6 +1111,7 @@ mod tests {
                 detected: true,
                 route: Vec::new(),
                 plan: None,
+                leaves_at: None,
             });
             c.aliens.assaults.push(Assault { contact: 77, base: false, system: target });
             77
@@ -1125,6 +1130,7 @@ mod tests {
             detected: true,
             route: Vec::new(),
             plan: None,
+            leaves_at: None,
         });
         c.aliens.assaults.push(Assault { contact: 78, base: true, system: b });
         c.battle_result(&d, 78, "win", &[], 4);

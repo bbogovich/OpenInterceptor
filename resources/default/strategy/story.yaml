@@ -79,6 +79,14 @@ events:
   comet_ambush_call:
     check: scheduled
     do: ["message(A freighter calls for help: the Black Comet is on it.)", "mission(pocket_ambush)"]
+  agent_in_danger:
+    check: scheduled
+    once: false
+    do: ["message(Our agent in the Dominion shipyards has been found out and is running for it!)", "mission(rescue_agent)"]
+  silent_passenger:
+    check: scheduled
+    once: false
+    do: ["message(A defector is hiding aboard one of three freighters. Find the right one.)", "mission(cargo_inspection)"]
 
 # Every 6 - 9 days, the first side mission whose months and chance pass is flown.
 side_missions:
@@ -86,6 +94,8 @@ side_missions:
   list:
     - {event: stray_scouts, months: [1, 6], chance: 25%}
     - {event: comet_ambush_call, months: [3, 99], chance: 15%}
+    - {event: agent_in_danger, months: [0, 99], chance: 20%}
+    - {event: silent_passenger, months: [1, 99], chance: 20%}
 
 plans:
   eclipse_engine:

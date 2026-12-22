@@ -42,6 +42,10 @@ pub struct RoleRun {
     pub destroyed: u32,
     pub retreated: u32,
     pub captured: u32,
+    /// Members the player has inspected (`inspect:`), and the one under inspection with
+    /// the battle time it began.
+    pub inspected: Vec<ShipId>,
+    pub inspecting: Option<(ShipId, f64)>,
 }
 
 /// What the debrief screen shows.
@@ -153,6 +157,7 @@ impl Context for BattleCx<'_> {
                 }
                 _ => false,
             }),
+            id::INSPECTED => n(role(args[0]).map(|r| r.inspected.len() as f32).unwrap_or(0.0)),
             id::ARRIVED => b(role(args[0]).is_some_and(|r| r.arrived)),
             id::MEMBERS => n(role(args[0]).map(|r| r.members.len() as f32).unwrap_or(0.0)),
             // One member of a role, by its index in `members` (0 = the first to enter).
@@ -371,6 +376,12 @@ impl MissionRun {
             .filter(|(_, d)| d.ai == crate::content::scenario::AiRole::Wingman)
             .map(|(r, _)| r.members.len())
             .sum();
+        // Each arrival is a flight of its own, in a group after those of the roles.
+        w.groups.resize(w.groups.len().max(self.def.roles.len()), Vec::new());
+        let flight = w.groups.len();
+        if role.flight {
+            w.groups.push(Vec::new());
+        }
         for k in 0..n {
             let offset = (k as f32 - (n as f32 - 1.0) * 0.5) * at.spread;
             let class = role.classes
@@ -395,8 +406,12 @@ impl MissionRun {
                 hull: role.hull,
                 protect: role.protect,
                 state: role.state.clone(),
-                behaviour: role.behaviour.clone(),
+                behaviour: match role.personalities.as_slice() {
+                    [] => role.behaviour.clone(),
+                    from => crate::content::scenario::pick(from, next(&mut self.rng)).cloned(),
+                },
                 pilot: None,
+                goal: None,
             };
             let id = w.spawn_placement(&p, self.player)?;
             // Escorts fly in formation on the newest live member of the role they guard.
@@ -413,10 +428,67 @@ impl MissionRun {
                     state.leader = Some(self.player);
                 }
             }
+            if let Some(crate::sim::Ship { pilot: Pilot::Ai(state), .. }) = w.get_mut(id) {
+                // The world's groups are this mission's roles, by the same index.
+                if let Some(g) = &role.goal {
+                    // (A goal may name several roles; each member takes one in turn.)
+                    let name = &g.names[k as usize % g.names.len()];
+                    if let Some(group) = self.def.roles.iter().position(|r| &r.name == name) {
+                        use crate::sim::tactics::{Goal, GoalKind};
+                        let kind = if g.guard { GoalKind::Guard } else { GoalKind::Attack };
+                        state.goal = Some(Goal { kind, group, leash: g.leash, respond: g.respond });
+                        if g.guard {
+                            state.offset = formation.slot(k as usize);
+                        }
+                    }
+                }
+                if role.flight {
+                    state.flight = Some(flight);
+                    // The first of a flight leads it; the others take the slots behind.
+                    if k > 0 {
+                        state.offset = formation.slot(k as usize - 1);
+                    }
+                }
+            }
+            if role.flight {
+                w.groups[flight].push(id);
+            }
             self.roles[i].members.push(id);
+            w.groups[i].push(id);
         }
         self.roles[i].arrived = true;
         Ok(n as usize)
+    }
+
+    /// Inspections (`roles.<id>.inspect`): the player's target, held within range long
+    /// enough, is inspected. Losing the range or the target starts the wait again.
+    fn inspect(&mut self, w: &World, lines: &mut Vec<String>) {
+        let me = w.get(self.player);
+        let target = me.and_then(|p| p.target.map(|t| (p.position, t)));
+        for (r, def) in self.roles.iter_mut().zip(&self.def.roles) {
+            let Some(how) = &def.inspect else { continue };
+            let held = target.filter(|(at, t)| {
+                r.members.contains(t)
+                    && !r.inspected.contains(t)
+                    && w.get(*t).is_some_and(|s| s.position.distance(*at) <= how.range)
+            });
+            let Some((_, t)) = held else {
+                r.inspecting = None;
+                continue;
+            };
+            let since = match r.inspecting {
+                Some((ship, since)) if ship == t => since,
+                _ => {
+                    r.inspecting = Some((t, w.time));
+                    w.time
+                }
+            };
+            if w.time - since >= how.time as f64 {
+                r.inspecting = None;
+                r.inspected.push(t);
+                lines.push(how.line.replace("{name}", &w.ships[t.index as usize].name));
+            }
+        }
     }
 
     /// Referees one tick (call after `World::step`). Returns lines for the pilot's
@@ -464,6 +536,7 @@ impl MissionRun {
         }
         (self.kills, self.losses) = (kills, losses);
         self.destroyed = destroyed_classes;
+        self.inspect(w, &mut lines);
         // 2. Arrivals, waves, chatter and optional objectives.
         let check = |run: &mut MissionRun, w: &World, e: &crate::script::Expr| {
             let cx = BattleCx { world: w, run, rng: Cell::new(run.rng) };
@@ -720,6 +793,34 @@ mod tests {
         assert!(lines.contains(&"Well flown".to_string()) && lines.contains(&"MISSION ACCOMPLISHED".to_string()));
         assert_eq!(d.kills, 3);
         assert_eq!(d.destroyed.len(), 3, "one class id per enemy destroyed");
+    }
+
+    /// Holding a craft as the target within range for the time inspects it, once.
+    #[test]
+    fn craft_are_inspected_by_holding_them_in_range() {
+        let (mut w, mut m) = mission(
+            "player: {class: fighter}\nroles:\n  boats: {class: fighter, ai: idle, count: 2, at: {distance: 300m, spread: 100m}, inspect: {range: 400m, time: 1s, line: \"Looked at {name}\"}}\n\
+             objectives: {win: inspected(boats) == 2}\n",
+        );
+        run(&mut w, &mut m, 1.5);
+        assert!(m.roles[0].inspected.is_empty(), "nothing targeted");
+        let (a, b) = (m.roles[0].members[0], m.roles[0].members[1]);
+        w.get_mut(m.player).unwrap().target = Some(a);
+        run(&mut w, &mut m, 0.5);
+        assert!(m.roles[0].inspected.is_empty(), "not long enough");
+        let lines = run(&mut w, &mut m, 1.0);
+        assert!(lines.iter().any(|l| l.starts_with("Looked at boats.1")), "{lines:?}");
+        let lines = run(&mut w, &mut m, 2.0);
+        assert!(lines.is_empty() && m.debrief.is_none(), "once each");
+        // Out of range the second does not count; back in range it does, and wins.
+        let near = w.get(b).unwrap().position;
+        w.get_mut(b).unwrap().position = near * 5.0;
+        w.get_mut(m.player).unwrap().target = Some(b);
+        run(&mut w, &mut m, 1.5);
+        assert_eq!(m.roles[0].inspected.len(), 1);
+        w.get_mut(b).unwrap().position = near;
+        run(&mut w, &mut m, 1.5);
+        assert_eq!(m.debrief.as_ref().map(|d| d.result.as_str()), Some("win"));
     }
 
     #[test]

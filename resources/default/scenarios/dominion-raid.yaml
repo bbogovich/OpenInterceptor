@@ -35,31 +35,37 @@ objects:
   disc:
     class: dreadnought
     ai: enemy
+    goal: {attack: station}
     position: [0, 400, -9000]
     speed: 150
   raider1:
     class: raider_saucer
     ai: enemy
+    goal: {attack: station, leash: 3.5km}
     position: [-1200, 500, -6000]
     speed: 300
   raider2:
     class: raider_saucer
     ai: enemy
+    goal: {attack: station, leash: 3.5km}
     position: [1200, 200, -6200]
     speed: 300
   robot1:
     class: robot_sentinel
     ai: enemy
+    goal: {attack: station, leash: 3.5km}
     position: [-400, 0, -5000]
     speed: 400
   robot2:
     class: robot_sentinel
     ai: enemy
+    goal: {attack: station, leash: 3.5km}
     position: [400, 100, -5100]
     speed: 400
   robot3:
     class: robot_sentinel
     ai: enemy
+    goal: {attack: station, leash: 3.5km}
     position: [0, -200, -5300]
     speed: 400
   mine1:

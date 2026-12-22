@@ -4230,6 +4230,7 @@ impl StrategyScreen {
             detected: true,
             route: Vec::new(),
             plan: None,
+            leaves_at: None,
         });
         if c.cheat_jump(id).is_ok() {
             if let Err(e) = c.start_offscreen(def, &ctx.content.rules, id) {

@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# The secret war (app 0.22.70): what the Guard learns from agents, defectors and captured
+# couriers. A won mission's intel(dominion_files) draws one entry whose `when` holds.
+#   advance(topic, share)  notes worth a share of a research topic
+#   reveal(system)         a hidden system goes on the map
+#   track(raid)            a flight's course and timing: a contact beyond radar range
+
+intelligence:
+  dominion_files:
+    # Papers for the laboratories, each found once.
+    - {once: true, weight: 2, when: not research(heat_rays), do: ["advance(heat_rays, 0.4)"]}
+    - {once: true, weight: 2, when: not research(deep_radar), do: ["advance(deep_radar, 0.5)"]}
+    - {once: true, weight: 2, when: research(saucer_hulls) and not research(saucer_propulsion), do: ["advance(saucer_propulsion, 0.35)"]}
+    - {once: true, weight: 2, when: research(saucer_hulls) and not research(saucer_alloys), do: ["advance(saucer_alloys, 0.4)"]}
+    - {once: true, weight: 2, when: research(ion_rays) and not research(disintegrators), do: ["advance(disintegrators, 0.3)"]}
+    - {once: true, weight: 2, when: research(robot_brains) and not research(regents_engine), do: ["advance(regents_engine, 0.4)"]}
+    # Where the Regent hides.
+    - {once: true, weight: 1.5, when: day >= 40, do: [reveal(dark_moon)]}
+    - {weight: 2, when: day >= 20, do: [track(hidden_outpost)]}
+    # Timetables: always worth having.
+    - {weight: 3, do: [track(supply_run)]}

@@ -29,4 +29,9 @@ scores:
   outpost_destroyed: 200
   raiders_destroyed: 70
   undefended: -100
+  agent_saved: 120
+  agent_lost: -80
+  courier_caught: 100
+  courier_escaped: -30
+  supplies_destroyed: 120
   engine_destroyed: 5000

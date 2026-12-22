@@ -20,7 +20,7 @@ ships:
     shields: 280
     shield_recharge: 6
     armor: 160
-    max_speed: 620
+    max_speed: 340
     acceleration: 170
     roll_rate: 220
     pitch_rate: 110
@@ -47,7 +47,7 @@ ships:
     shields: 440
     shield_recharge: 7
     armor: 360
-    max_speed: 560
+    max_speed: 310
     acceleration: 140
     roll_rate: 180
     pitch_rate: 90
@@ -74,7 +74,7 @@ ships:
     shields: 640
     shield_recharge: 8
     armor: 640
-    max_speed: 500
+    max_speed: 280
     acceleration: 110
     roll_rate: 150
     pitch_rate: 75
@@ -125,7 +125,7 @@ ships:
     hit_points: 320
     shields: 240
     armor: 80
-    max_speed: 680
+    max_speed: 370
     acceleration: 190
     roll_rate: 240
     pitch_rate: 120
@@ -137,6 +137,7 @@ ships:
     vct: true
     beams: [paralyzer_ray]
     behaviour: saucer_scout
+    personalities: {saucer_scout: 3, saucer_shy_scout: 2, saucer_bold: {per_level: [0, 1, 1, 2]}}
     engine_color: [0.5, 1.0, 0.3]
   raider_saucer:
     hover: true                # in an atmosphere: hovers on its drive (no wings)
@@ -148,7 +149,7 @@ ships:
     hit_points: 520
     shields: 400
     armor: 200
-    max_speed: 600
+    max_speed: 335
     acceleration: 160
     roll_rate: 200
     pitch_rate: 100
@@ -167,6 +168,7 @@ ships:
       - {tech: [3, 3], chance: 25%, per_level: 5%, beams: [hypno_ray, same, same]}
     systems+: [cloak]
     behaviour: saucer_raider
+    personalities: {saucer_raider: 3, saucer_cautious: {per_level: [3, 2, 2, 1]}, saucer_hunter: {per_level: [0, 2, 3, 3]}, saucer_bold: {per_level: [1, 2, 2, 3]}}
     engine_color: [0.5, 1.0, 0.3]
   dreadnought:
     hover: true                # in an atmosphere: hovers on its drive (no wings)
@@ -205,7 +207,7 @@ ships:
     kind: drone
     hit_points: 200
     armor: 120
-    max_speed: 720
+    max_speed: 390
     acceleration: 230
     roll_rate: 260
     pitch_rate: 140
@@ -291,6 +293,35 @@ ships:
     behaviour: gun_platform
     turret_arc: 180
     engine_color: [1.0, 0.7, 0.3]
+  # --- The secret war: a spy's rocket, a courier and a supply ship -------------------------
+  agent_rocket:
+    inherit: comet
+    name: "@ship.agent_rocket.name"
+    description: "@ship.agent_rocket.desc"
+    playable: false
+    hit_points: 900          # stripped of its guns for armour and tanks
+    shields: 500
+    max_speed: 200
+    beams: []
+    missiles: {}
+    behaviour: courier_run
+  dominion_courier:
+    inherit: scout_saucer
+    name: "@ship.dominion_courier.name"
+    description: "@ship.dominion_courier.desc"
+    hit_points: 700
+    shields: 400
+    max_speed: 190
+    beams: []
+    behaviour: courier_run
+    personalities: {courier_run: 1, saucer_scout: 0, saucer_shy_scout: 0, saucer_bold: 0}   # not a scout's
+  dominion_hauler:
+    inherit: cartel_freighter
+    name: "@ship.dominion_hauler.name"
+    description: "@ship.dominion_hauler.desc"
+    faction: dominion
+    max_speed: 110
+    behaviour: courier_run
   prospector_hauler:
     name: "@ship.prospector_hauler.name"
     description: "@ship.prospector_hauler.desc"
@@ -316,7 +347,7 @@ ships:
     hit_points: 360
     shields: 160
     armor: 120
-    max_speed: 650
+    max_speed: 355
     acceleration: 180
     roll_rate: 230
     pitch_rate: 110
@@ -328,4 +359,5 @@ ships:
     beams: [blaster, blaster]
     missiles: {seeker: 2}
     behaviour: raider_hotrod
+    personalities: {raider_hotrod: 3, raider_tailgater: {per_level: [1, 2, 3, 3]}}
     engine_color: [1.0, 0.35, 0.1]

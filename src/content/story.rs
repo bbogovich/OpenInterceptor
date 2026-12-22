@@ -119,6 +119,21 @@ pub struct AlienEconomy {
     pub tech_levels: Vec<[f32; 2]>,
 }
 
+/// One thing an intelligence table (`intelligence.<table>`) may reveal: drawn by
+/// `intel(<table>)` when `when` holds, by weight, and run (see [`crate::campaign::intel`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct IntelEntry {
+    pub when: Option<Expr>,
+    pub weight: f32,
+    /// Drawn at most once a campaign.
+    pub once: bool,
+    pub actions: Vec<action::Action>,
+}
+
+/// The actions an intelligence entry may not use: they take over the screen or end the
+/// campaign, and the entry is drawn while a debriefing is on it.
+const NOT_IN_INTEL: [&str; 7] = ["mission", "video", "play_cutscene", "card", "victory", "defeat", "intel"];
+
 /// `arcs.<id>`: events that fire in order.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ArcDef {
@@ -244,6 +259,8 @@ pub struct StoryDef {
     pub encyclopaedia: Vec<Entry>,
     /// The side-mission scheduler, if the campaign has one.
     pub side_missions: Option<SideMissions>,
+    /// What `intel(<table>)` may reveal (`intelligence:`).
+    pub intelligence: Vec<(String, Vec<IntelEntry>)>,
     /// The aliens' treasury and tech level, if the campaign models them.
     pub alien_economy: Option<AlienEconomy>,
 }
@@ -251,7 +268,7 @@ pub struct StoryDef {
 /// The dictionary sections of the story layer.
 pub const DEF_SECTIONS: [&str; 5] = ["events", "arcs", "plans", "endings", "encyclopaedia"];
 /// Its global sections.
-pub const GLOBALS: [&str; 4] = ["relations", "strategist", "campaign_end", "side_missions"];
+pub const GLOBALS: [&str; 5] = ["relations", "strategist", "campaign_end", "side_missions", "intelligence"];
 
 impl StoryDef {
     pub fn event(&self, id: &str) -> Option<usize> {
@@ -554,6 +571,27 @@ impl StoryDef {
                 .collect();
             SideMissions { every, list }
         });
+        let mut intelligence = Vec::new();
+        if let Some(n) = global("intelligence") {
+            for (table, list) in n.as_map().unwrap_or(&[]) {
+                let mut entries = Vec::new();
+                for (k, e) in list.as_seq().unwrap_or(&[]).iter().enumerate() {
+                    let at = format!("intelligence.{table}[{k}]");
+                    let g = Get(e);
+                    let actions = acts(g, "do", &at, errors);
+                    for a in actions.iter().filter(|a| NOT_IN_INTEL.contains(&a.name)) {
+                        errors.push(format!("{at}.do: {}(...) cannot be used in an intelligence table", a.name));
+                    }
+                    entries.push(IntelEntry {
+                        when: g.str("when").and_then(|t| cond(Some(t), &format!("{at}.when"), errors)),
+                        weight: g.num("weight").unwrap_or(1.0).max(0.0),
+                        once: g.bool("once").unwrap_or(false),
+                        actions,
+                    });
+                }
+                intelligence.push((table.clone(), entries));
+            }
+        }
         let alien_economy = global("strategist").and_then(|n| {
             let g = Get(&n).node("economy").map(Get)?;
             Some(AlienEconomy {
@@ -605,6 +643,7 @@ impl StoryDef {
             defeat,
             encyclopaedia,
             side_missions,
+            intelligence,
             alien_economy,
         }
     }
@@ -762,6 +801,20 @@ pub fn sections() -> Vec<super::schema::Field> {
                 ),
             ]),
             "the side-mission scheduler",
+        ),
+        f(
+            "intelligence",
+            dict(Ty::List(Box::new(Ty::Struct(vec![
+                f("when", Ty::Condition, "when it is of use"),
+                f("weight", Ty::Num, "how likely against the others of use (1)"),
+                f("once", Ty::Bool, "at most once a campaign (no)"),
+                f(
+                    "do",
+                    actions(),
+                    "what it reveals: advance(topic, share), discover, reveal(system), track(raid), ...",
+                ),
+            ])))),
+            "tables of secrets that intel(<table>) draws from",
         ),
         f(
             "campaign_end",

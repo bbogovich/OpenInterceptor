@@ -1162,3 +1162,43 @@ When the time is up the target is dropped and the ship breaks off (state 3).
 
 Because the pilots' beam choice (§5.1) never picks a Psi Blaster, and AlienType4 keeps its first
 selection, only AlienType3's third **turret** ever fires one at the player's side (derived).
+
+## 17. Whom the original's pilots go for (2026-12-22, app 0.22.70; verified unless marked)
+
+### 17.1 The team controller (`0x5849d1`, one per side)
+
+| Every | What | Code |
+|---|---|---|
+| 500 ms | the list of the other side's ships is refreshed | `0x584373` |
+| 1,750 ms | attackers are balanced | `0x582e91` |
+| 2,000 ms | a forced target list is checked | `0x5847a5` |
+
+At most `d / 2 + 1` ships (d = difficulty, 0–4) attack the player; a surplus one is moved to the enemy
+with the fewest attackers (`0x5837a6`). Side 9 also watches five mission objects (`0x7235a8`): when fewer
+than `d / 2 + 1` ships are on it, its nearest is sent, and with d > 2 and fewer than two, a second with an
+escort (`0x582c30`, 500 / 850 m).
+
+### 17.2 Choosing a target, by mission mode (`0x58323b`, jump table `0x58370a`)
+
+| Mode | Target |
+|---|---|
+| 1 | the mission object (`0x6fd784`) with 75 % while it has fewer than d + 2 attackers, else as 4–6 |
+| 2, 3 | the same while it has fewer than d |
+| 4–6, others | the nearest enemy nobody attacks (`0x5839de`), else the one with the fewest attackers |
+| 7 | protects its freighter: the nearest free enemy within 3,500 m of the ship, else the enemy nearest to the freighter, else formation at 500–2,500 m |
+| 8 | none |
+
+What sets the mode (`0x582a22`) was not traced; which mission has which is derived from what they do.
+
+### 17.3 Formation (state 4) and leaving it
+
+Orders in the struct at +0x23c (set by `0x587008`; defaults in `0x5886d8`: near 200 m, far 1,000 m).
+Beyond 1.25 × far: throttle × 1.25 until inside 0.6 × (near + far). Inside near: turns away, throttle 0.25,
+or 0.75 when within 45°. Between: matches the leader's heading (within 60°) and speed. An escort attacks when an
+enemy is nearer than 1,000 m and has fewer than `d / 2 + 1` attackers, and in 25 % of cases anyway.
+
+When a ship is lost, the nearest of its side goes for the killer with a chance of 35 + 2d % (a second roll:
+25 + 2d %; `0x5840c9`).
+
+There is no leash: nothing calls an attacker back because the fight has drifted, and no pilot has a character
+of its own beyond its record (§9). Both are this engine's additions.

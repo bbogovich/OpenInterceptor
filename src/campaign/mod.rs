@@ -24,6 +24,7 @@
 
 pub mod aliens;
 pub mod autoresolve;
+pub mod intel;
 pub mod logistics;
 pub mod orders;
 pub mod outposts;
@@ -226,6 +227,8 @@ pub struct Contact {
     pub route: Vec<[f32; 2]>,
     /// A shipment for a rival plan (index into `story.plans`): arriving adds a component.
     pub plan: Option<usize>,
+    /// A raid that `stays` (a hidden base, a depot): the hour it is gone again.
+    pub leaves_at: Option<f64>,
 }
 
 /// A delivery on its way.
@@ -2176,7 +2179,7 @@ impl Campaign {
         // Contacts move; sensors find them; unopposed arrivals hit their targets.
         let mut arrived = Vec::new();
         let fought: Vec<u32> = self.offscreen.iter().map(|o| o.contact).collect();
-        for c in self.contacts.iter_mut().filter(|c| !fought.contains(&c.id)) {
+        for c in self.contacts.iter_mut().filter(|c| !fought.contains(&c.id) && c.leaves_at.is_none()) {
             let step = def.raids[c.raid].speed * dt as f32;
             match c.route.first().copied() {
                 Some(next) => {
@@ -2228,6 +2231,7 @@ impl Campaign {
             }
         }
         self.reveal(def);
+        self.leave_stays(def, events);
         // Interceptions fly to their contacts; meeting one is a battle.
         for k in 0..self.craft.len() {
             let Some((id, mut pos)) = self.craft[k].away else { continue };
@@ -2354,9 +2358,18 @@ impl Campaign {
     }
 
     /// Puts a contact of raid `r` on the map.
-    fn launch(&mut self, def: &StrategyDef, r: usize) {
+    pub(crate) fn launch(&mut self, def: &StrategyDef, r: usize) {
         let raid = &def.raids[r];
+        // Something that stays in one place (`stays:`) is at a system without a base of
+        // the player's, if there is one the player can see.
+        let away: Vec<usize> = (0..self.systems.len())
+            .filter(|s| raid.stays.is_some() && !self.systems[*s].hidden && !self.bases.iter().any(|b| b.system == *s))
+            .collect();
         let (target_base, dest) = match raid.target {
+            _ if !away.is_empty() => {
+                let k = ((self.roll() * away.len() as f32) as usize).min(away.len() - 1);
+                (None, self.systems[away[k]].pos)
+            }
             RaidTarget::Base => {
                 let b = ((self.roll() * self.bases.len() as f32) as usize).min(self.bases.len() - 1);
                 (Some(b), self.systems[self.bases[b].system].pos)
@@ -2396,7 +2409,19 @@ impl Campaign {
             }
             Travel::Free => (pos, Vec::new()),
         };
-        self.contacts.push(Contact { id, raid: r, pos, dest, target_base, detected: false, route, plan: None });
+        let leaves_at = raid.stays.map(|h| self.hours + h as f64);
+        let (pos, route) = if leaves_at.is_some() { (dest, Vec::new()) } else { (pos, route) };
+        self.contacts.push(Contact {
+            id,
+            raid: r,
+            pos,
+            dest,
+            target_base,
+            detected: false,
+            route,
+            plan: None,
+            leaves_at,
+        });
     }
 
     /// Counts one alien (`who` 0) or X-COM (1) incursion this month in the grid cell at
@@ -2439,6 +2464,13 @@ impl Campaign {
             return;
         }
         let raid = &def.raids[c.raid];
+        // A flight with no quarrel here (`strikes: false`: a courier, a supply run).
+        if !raid.strikes {
+            if c.detected {
+                self.log(format!("{} got through", raid.name));
+            }
+            return;
+        }
         let place = c.target_base.map(|b| self.bases[b].name.clone()).unwrap_or_else(|| "a system".into());
         let text = format!("{} struck {place} unopposed", raid.name);
         self.log(text.clone());
@@ -2745,6 +2777,19 @@ impl Campaign {
                         // A stance that changes is announced as soon as the screen is back.
                         let mut events = Vec::new();
                         self.change_standing(def, f.trim(), by, &mut events);
+                        for e in events {
+                            if let Event::Notice(t, _) = e {
+                                self.notices.push(t);
+                            }
+                        }
+                    }
+                }
+                // What a mission learnt: the same actions as an event's (`campaign::intel`).
+                "intel" | "advance" | "discover" | "reveal" | "track" => {
+                    let table = crate::script::action::EVENT_ACTIONS;
+                    if let Ok(action) = crate::script::action::parse(a, table) {
+                        let mut events = Vec::new();
+                        self.apply_actions(def, &[action], &mut events);
                         for e in events {
                             if let Event::Notice(t, _) = e {
                                 self.notices.push(t);
@@ -3559,6 +3604,7 @@ pub(crate) mod tests {
             detected: true,
             route: Vec::new(),
             plan: None,
+            leaves_at: None,
         });
         c.battle_result(&d, 7, "win", &["salvage".into()], 1);
         let wreck = d.items.iter().position(|i| i.id == "wreck").unwrap();
@@ -3626,6 +3672,7 @@ pub(crate) mod tests {
             detected: true,
             route: Vec::new(),
             plan: None,
+            leaves_at: None,
         };
         // Off: a destroyed saucer opens nothing.
         let mut c = Campaign::new(&d, 0, 1);
@@ -3675,6 +3722,7 @@ pub(crate) mod tests {
             detected: true,
             route: Vec::new(),
             plan: None,
+            leaves_at: None,
         };
         // A won battle where a saucer was destroyed: its fit yields the torpedo round, which
         // opens the launcher-or-round topic. The first win of the raid opens nothing else.
@@ -4209,6 +4257,7 @@ pub(crate) mod tests {
             detected: false,
             route: Vec::new(),
             plan: None,
+            leaves_at: None,
         };
         // Out of range: unseen, on course.
         c.contacts.push(probe([0.0, 3500.0]));
@@ -4277,6 +4326,7 @@ pub(crate) mod tests {
             detected: true,
             route: Vec::new(),
             plan: None,
+            leaves_at: None,
         });
         c.craft[1].away = Some((99, [0.0, 0.0]));
         c.battle_result(&d, 99, "killed", &[], 0);
@@ -4345,6 +4395,7 @@ pub(crate) mod tests {
                 detected: id == 71,
                 route: Vec::new(),
                 plan: None,
+                leaves_at: None,
             });
         }
         assert_eq!(def.max_launch, 4, "the pack's `launch:` is read");
@@ -4430,6 +4481,7 @@ pub(crate) mod tests {
             detected: true,
             route: Vec::new(),
             plan: None,
+            leaves_at: None,
         });
         let k = c.cheat_jump(5).unwrap();
         assert_eq!(c.battle_party(5), vec![k]);
@@ -4457,6 +4509,7 @@ pub(crate) mod tests {
             detected: true,
             route: Vec::new(),
             plan: None,
+            leaves_at: None,
         });
         c.battle_result(&d, 7, "win", &["salvage".into()], 1);
         assert_eq!(c.salvaged, vec!["raid".to_string()]);
@@ -4673,6 +4726,7 @@ pub(crate) mod tests {
             detected: false,
             route: Vec::new(),
             plan: None,
+            leaves_at: None,
         });
         let money = c.money;
         c.dismantle_base(&d, 0).unwrap();

@@ -372,6 +372,11 @@ fn ship() -> Ty {
         ),
         f("cargo", Ty::Bool, "a cargo container: counted by the cargo(role) mission query"),
         f("behaviour", name(), "AI behaviour id"),
+        f(
+            "personalities",
+            Ty::Dict(Box::new(Ty::Num)),
+            "behaviours its AI pilots are drawn from, with weights: {bold: 3, cautious: 1}",
+        ),
         f("pilot_grade", Ty::Num, "AI ships of this class: their pilot's grade (flight.pilot_grades)"),
         f("auto_resolve", super::autoresolve::Weights::schema(), "campaign auto-resolve: base attack C and defence D"),
         f(
@@ -620,6 +625,22 @@ fn mission() -> Ty {
         f("faction", name(), "faction id (default: the class's)"),
         f("ai", Ty::Enum(&["enemy", "wingman", "target", "idle"]), "how it is flown (default enemy)"),
         f("behaviour", name(), "behaviour id instead of the class's"),
+        f(
+            "personalities",
+            Ty::Dict(Box::new(Ty::Num)),
+            "behaviours its pilots are drawn from, with weights: {bold: 3, cautious: 1}",
+        ),
+        f("goal", goal(), "whom the group attacks or guards (roles)"),
+        f(
+            "inspect",
+            Ty::Struct(vec![
+                f("range", dist(), "how near the player must hold it as the target (400 m)"),
+                f("time", time(), "for how long (2 s)"),
+                f("line", Ty::Text, "the message when it is done; {name}: the craft"),
+            ]),
+            "the player can inspect its members: conditions ask inspected(role)",
+        ),
+        f("flight", Ty::Bool, "they fly in formation until the enemy is near (the behaviour's tactics:)"),
         f("protect", Ty::Bool, "an objective the player must keep alive"),
         f("state", name(), "model-set state (a construction stage)"),
         f("hull", Ty::Qty(Unit::Fraction), "starting hull"),
@@ -697,6 +718,17 @@ fn mission() -> Ty {
     ])
 }
 
+/// `goal:` of a mission role or a scenario object.
+fn goal() -> Ty {
+    let who = || Ty::Either(Box::new(name()), Box::new(names()));
+    Ty::Struct(vec![
+        f("attack", who(), "destroy these; turn on a defender only near them"),
+        f("guard", who(), "stay with these and meet what comes near them"),
+        f("leash", dist(), "how far from them a fight may drift (default: the behaviour's tactics.leash)"),
+        f("respond", dist(), "enemies nearer than this are met (default: tactics.respond)"),
+    ])
+}
+
 fn behaviour() -> Ty {
     const MANOEUVRES: &[&str] =
         &["idle", "circle", "patrol", "attack", "evade", "retreat", "turret", "tow", "escort", "travel", "mine"];
@@ -744,6 +776,18 @@ fn behaviour() -> Ty {
             ]),
             "attack: a radio call on breaking off (never when the target is the player)",
         ),
+        f(
+            "close",
+            Ty::Enum(&["pass", "turn_away", "tail"]),
+            "attack: what it does close to the target: fly past (default), turn away before, or stay behind it",
+        ),
+        f("keep", dist(), "close: tail: the distance it keeps (350m)"),
+        f(
+            "turn_speed",
+            Ty::Qty(Unit::Fraction),
+            "attack: top speed while the target is over 60 deg off the nose (100 %)",
+        ),
+        f("come_about", dist(), "attack: a break-off ends beyond this distance (0 = after break_time only)"),
         f("break_off", dist(), "attack: break off closer than this (0 = 120 m + 0.15 × max_speed)"),
         f(
             "lock_cone",
@@ -834,6 +878,16 @@ fn behaviour() -> Ty {
                 f("clamp", Ty::Numbers(2), "the chance is held to this band (%)"),
                 f("no_pilot", Ty::Numbers(2), "a ship with no pilot record rolls its chance in this band ([50, 75])"),
             ]), "jump out by chance when every beam mount is gone"),
+        f(
+            "tactics",
+            Ty::Struct(vec![
+                f("respond", dist(), "with a goal: enemies nearer than this are turned on (2km)"),
+                f("leash", dist(), "with a goal: how far from its object a fight may drift (3km)"),
+                f("break_at", dist(), "in a flight: an enemy nearer than this breaks the formation (2km)"),
+                f("rejoin_at", dist(), "in a flight: forms up again with no enemy nearer than this (4km)"),
+            ]),
+            "distances for goals and formations",
+        ),
         f("dodge", Ty::Struct(vec![
                 f("chance", Ty::Qty(Unit::Fraction), "the chance a hit sets it off (50%)"),
                 f("per_level", Ty::Qty(Unit::Fraction), "added per difficulty level (0%)"),
@@ -956,6 +1010,14 @@ fn flight() -> Ty {
             "the battle runs on this long after the result before the debrief; 30s",
         ),
         f("formation", Ty::Name, "the formation wingmen fly in when a role names none (formations.<id>; vee)"),
+        f(
+            "attackers",
+            Ty::Struct(vec![
+                f("player", Ty::Num, "the most AI pilots on the player"),
+                f("other", Ty::Num, "the most on any other ship"),
+            ]),
+            "how many AI pilots go for one target at a time (default: no limit)",
+        ),
         f("formation_gap", Ty::Num, "wingman slots are at least this many x the combined radii from the leader; 3"),
         f("start_throttle", Ty::Qty(Unit::Fraction), "the throttle every ship starts at (0)"),
         f(
@@ -1308,6 +1370,7 @@ pub fn scenario() -> Ty {
         ),
         f("hull", Ty::Qty(Unit::Fraction), "starting hull fraction"),
         f("behaviour", name(), "behaviour id instead of the class's"),
+        f("goal", goal(), "whom it attacks or guards (objects)"),
         f(
             "pilot",
             Ty::Struct(vec![

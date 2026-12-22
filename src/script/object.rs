@@ -35,6 +35,9 @@ pub mod id {
     pub const TARGET_IS_PLAYER: u16 = 19;
     pub const MISSILES_INCOMING: u16 = 20;
     pub const VAR: u16 = 21;
+    pub const TARGET_SHIELDS: u16 = 22;
+    pub const ATTACKERS: u16 = 23;
+    pub const GOAL_DISTANCE: u16 = 24;
 }
 
 /// How many object variables a behaviour may declare (`vars: [phase, taunts]`). A fixed
@@ -116,6 +119,19 @@ pub const QUERIES: &[QueryDef] = &[
         result: Type::Num,
         doc: "an object variable the behaviour declares (vars: [phase]) and a script sets (set_var): var(phase)",
     },
+    QueryDef {
+        name: "target_shields",
+        args: &[],
+        result: Type::Num,
+        doc: "the target's shields, 0..1 (1 without a target)",
+    },
+    QueryDef { name: "attackers", args: &[], result: Type::Num, doc: "AI pilots that have this ship as their target" },
+    QueryDef {
+        name: "goal_distance",
+        args: &[],
+        result: Type::Num,
+        doc: "metres to the ship its goal names (very far without a goal): goal_distance > 3km",
+    },
 ];
 
 /// The object schema with the campaign's difficulty level names as constants.
@@ -157,6 +173,9 @@ mod tests {
             (id::TARGET_IS_PLAYER, "target_is_player"),
             (id::MISSILES_INCOMING, "missiles_incoming"),
             (id::VAR, "var"),
+            (id::TARGET_SHIELDS, "target_shields"),
+            (id::ATTACKERS, "attackers"),
+            (id::GOAL_DISTANCE, "goal_distance"),
         ];
         assert_eq!(ids.len(), QUERIES.len());
         for (i, name) in ids {

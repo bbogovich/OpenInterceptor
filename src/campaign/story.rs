@@ -262,6 +262,10 @@ impl Campaign {
                         }
                     }
                 }
+                "intel" => self.draw_intel(def, arg(0), events),
+                "advance" => self.advance_topic(def, arg(0), num(1), events),
+                "reveal" => self.reveal_system(arg(0), events),
+                "track" => self.track_raid(def, arg(0), events),
                 "mission" => events.push(Event::Mission { mission: arg(0).to_string() }),
                 "raid" => {
                     if let Some(r) = def.raids.iter().position(|x| x.id == arg(0)) {

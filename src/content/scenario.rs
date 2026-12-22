@@ -91,6 +91,63 @@ pub struct Placement {
     pub behaviour: Option<String>,
     /// The AI pilot's record (`pilot: {accuracy: 80, grade: 1, …}`); `None` = no record.
     pub pilot: Option<super::behaviour::PilotStats>,
+    /// Whom it attacks or guards (`goal:`); a mission's roles give theirs to the whole
+    /// group instead, so this is `None` there.
+    pub goal: Option<GoalDef>,
+}
+
+/// What a craft or a group was sent to do (`goal: {attack: clippers, leash: 3km}` or
+/// `goal: {guard: tugs}`): the names are roles in a mission, objects in a scenario.
+/// How a pilot acts on it is in [`crate::sim::tactics`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct GoalDef {
+    /// Guard the named ships (`true`) or attack them.
+    pub guard: bool,
+    pub names: Vec<String>,
+    /// Metres; `None` = the behaviour's `tactics:`.
+    pub leash: Option<f32>,
+    pub respond: Option<f32>,
+}
+
+impl GoalDef {
+    /// Reads `goal:` from a role or an object, if it has one.
+    pub fn parse(g: Get) -> Result<Option<GoalDef>, String> {
+        let Some(n) = g.node("goal").map(Get) else { return Ok(None) };
+        let list = |k: &str| match n.str(k) {
+            Some(one) => vec![one.to_ascii_lowercase()],
+            None => n.list(k).iter().map(|x| x.to_ascii_lowercase()).collect(),
+        };
+        let (attack, ward) = (list("attack"), list("guard"));
+        if attack.is_empty() == ward.is_empty() {
+            return Err("goal: needs attack: or guard: (one of them), naming whom".into());
+        }
+        let dist = |k: &str| n.qty(k, Unit::Distance).map(|v| v.max(0.0));
+        let guard = attack.is_empty();
+        Ok(Some(GoalDef {
+            guard,
+            names: if guard { ward } else { attack },
+            leash: dist("leash"),
+            respond: dist("respond"),
+        }))
+    }
+}
+
+/// Reads `personalities: {bold: 3, cautious: 1}`: behaviour ids and how often each is
+/// picked (a weight of 0 never is, so a difficulty level can leave one out).
+pub fn personalities(g: Get) -> Vec<(String, f32)> {
+    g.map("personalities")
+        .iter()
+        .map(|(id, n)| (id.clone(), n.as_str().and_then(|v| v.trim().parse().ok()).unwrap_or(1.0f32).max(0.0)))
+        .collect()
+}
+
+/// Picks one of `from` by weight, with `roll` in 0..1; `None` when all weights are 0.
+pub fn pick<T>(from: &[(T, f32)], roll: f32) -> Option<&T> {
+    let mut left = roll * from.iter().map(|(_, k)| k).sum::<f32>();
+    from.iter().filter(|(_, k)| *k > 0.0).find_map(|(x, k)| {
+        left -= k;
+        (left < 0.0).then_some(x)
+    })
 }
 
 /// A navigation point.
@@ -176,6 +233,7 @@ impl Scenario {
                 state: o.str("state").map(str::to_ascii_lowercase),
                 behaviour: o.str("behaviour").map(str::to_string),
                 pilot: o.node("pilot").map(|n| super::behaviour::PilotStats::parse(Get(n))),
+                goal: GoalDef::parse(o).map_err(|e| format!("objects.{name}: {e}"))?,
             });
         }
         let nav_points = g

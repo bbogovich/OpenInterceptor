@@ -555,6 +555,7 @@ pub fn write(c: &Campaign, campaign_id: &str, packs: &[PackRef]) -> String {
                         ("detected", s(k.detected)),
                         ("route", route(&k.route)),
                         ("plan", k.plan.map_or(Node::null(0), |p| n(p as f64))),
+                        ("leaves_at", k.leaves_at.map_or(Node::null(0), n)),
                     ])
                 })
                 .collect()),
@@ -864,6 +865,7 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
             detected: k.bool("detected").unwrap_or(false),
             route: k.node("route").map(waypoints).unwrap_or_default(),
             plan: opt(k, "plan").filter(|p| *p < def.story.plans.len()),
+            leaves_at: k.str("leaves_at").and_then(|t| t.parse().ok()),
         });
     }
     let mut deliveries = Vec::new();

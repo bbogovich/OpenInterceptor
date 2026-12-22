@@ -153,8 +153,65 @@ pub struct Params {
     /// with `chance`, from difficulty level `from_level`, and only when the target is not
     /// the player's craft.
     pub break_call: Option<RadioCall>,
+    /// Attack: what the pilot does once it is close (`close:`), and for `tail` the
+    /// distance it keeps, metres.
+    pub close: Close,
+    pub keep: f32,
+    /// Attack: at most this fraction of its top speed while the target is more than 60°
+    /// off the nose (`turn_speed:`): slower turns are tighter.
+    pub turn_speed: f32,
+    /// Attack: a break-off ends as soon as the target is farther than this, metres
+    /// (`come_about:`; 0 = only after `break_time`).
+    pub come_about: f32,
     /// Turret: the original's turret fire control (`aim:`), or the engine's.
     pub turret: TurretParams,
+}
+
+/// What an attacking pilot does when it gets close to its target (`close:`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Close {
+    /// Flies on past it and comes round again (the original's way).
+    #[default]
+    Pass,
+    /// Cautious: turns away before it gets there.
+    TurnAway,
+    /// Matches its speed and stays behind it.
+    Tail,
+}
+
+/// How far a pilot goes for its goal and its formation (`tactics:`; see
+/// [`crate::sim::tactics`]). Metres.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Tactics {
+    /// With a goal: an enemy nearer than this is worth turning on.
+    pub respond: f32,
+    /// With a goal: how far from its object a fight may drift before the pilot goes back.
+    pub leash: f32,
+    /// In a flight: an enemy nearer than this breaks the formation.
+    pub break_at: f32,
+    /// …and with none nearer than this it forms up again.
+    pub rejoin_at: f32,
+}
+
+impl Default for Tactics {
+    fn default() -> Self {
+        Tactics { respond: 2000.0, leash: 3000.0, break_at: 2000.0, rejoin_at: 4000.0 }
+    }
+}
+
+impl Tactics {
+    fn parse(g: Get) -> Tactics {
+        let d = Tactics::default();
+        let dist = |k: &str, d: f32| g.qty(k, Unit::Distance).unwrap_or(d).max(0.0);
+        let break_at = dist("break_at", d.break_at);
+        Tactics {
+            respond: dist("respond", d.respond),
+            leash: dist("leash", d.leash),
+            break_at,
+            // Never nearer than the breaking distance, or a pilot would do both at once.
+            rejoin_at: dist("rejoin_at", d.rejoin_at).max(break_at),
+        }
+    }
 }
 
 /// A radio call (`{chance, from_level, line, text}`): a voice line (`line`, from the
@@ -283,6 +340,10 @@ impl Default for Params {
             reengage_chance: 0.25,
             break_manoeuvre: 2.0,
             break_call: None,
+            close: Close::Pass,
+            keep: 350.0,
+            turn_speed: 1.0,
+            come_about: 0.0,
             turret: TurretParams {
                 lead_speed: 2000.0,
                 accuracy: [50.0, 50.0],
@@ -567,6 +628,8 @@ pub struct BehaviourDef {
     pub retreat_nova: Option<RetreatRule>,
     /// Throw the ship aside when hit (`dodge:`).
     pub dodge: Option<DodgeRule>,
+    /// Distances for goals and formations (`tactics:`).
+    pub tactics: Tactics,
 }
 
 /// Side thrusters that fire when the ship is hit, while it goes on flying and aiming as it
@@ -712,6 +775,7 @@ impl BehaviourDef {
             retreat_disarmed: None,
             retreat_nova: None,
             dodge: None,
+            tactics: Tactics::default(),
         }
     }
 
@@ -779,6 +843,15 @@ impl BehaviourDef {
                 reengage_chance: sg.qty("reengage_chance", Unit::Fraction).unwrap_or(d.reengage_chance).clamp(0.0, 1.0),
                 break_manoeuvre: sg.qty("break_manoeuvre", Unit::Time).unwrap_or(d.break_manoeuvre).max(0.1),
                 break_call: sg.node("break_call").map(|n| RadioCall::parse(Get(n))),
+                close: match sg.str("close") {
+                    None | Some("pass") => Close::Pass,
+                    Some("turn_away") => Close::TurnAway,
+                    Some("tail") => Close::Tail,
+                    Some(o) => return Err(format!("states.{name}.close: '{o}' is not pass, turn_away or tail")),
+                },
+                keep: sg.qty("keep", Unit::Distance).unwrap_or(d.keep).max(50.0),
+                turn_speed: sg.qty("turn_speed", Unit::Fraction).unwrap_or(d.turn_speed).clamp(0.1, 1.0),
+                come_about: sg.qty("come_about", Unit::Distance).unwrap_or(0.0).max(0.0),
                 turret: {
                     let t = d.turret;
                     let band = sg.nums("accuracy").filter(|v| v.len() == 2).map(|v| [v[0], v[1]]);
@@ -940,6 +1013,7 @@ impl BehaviourDef {
             vars,
             retreat_disarmed,
             retreat_nova,
+            tactics: g.node("tactics").map(|n| Tactics::parse(Get(n))).unwrap_or_default(),
             dodge: g.node("dodge").map(|n| {
                 let d = Get(n);
                 let push = d.nums("push").filter(|v| v.len() == 2).map_or([250.0, 450.0], |v| [v[0], v[1]]);

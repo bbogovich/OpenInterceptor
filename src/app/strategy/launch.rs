@@ -117,6 +117,7 @@ impl StrategyScreen {
             detected: true,
             route: Vec::new(),
             plan: None,
+            leaves_at: None,
         });
         self.picked = ready(&self.campaign, def, self.base);
         self.launching = Some(Act::Intercept(id));

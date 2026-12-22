@@ -67,6 +67,60 @@ pub struct SoakReport {
     /// Hits on the player's friends (wingmen, a defended station or freighter): a
     /// scenario whose enemies go for those shows its fight here, not in `hits_taken`.
     pub friends_hit: usize,
+    /// How spread out the fight was for the player, sampled twice a second.
+    pub spread: Spread,
+}
+
+/// Distances from the player to the enemy fighters during a run: what decides whether a
+/// person can find, follow and hit them.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Spread {
+    /// Metres to the nearest enemy craft at each sample.
+    nearest: Vec<f32>,
+    /// That craft's speed relative to the player at each sample, m/s.
+    closing: Vec<f32>,
+    /// The farthest an enemy craft ever was, metres.
+    pub farthest: f32,
+}
+
+impl Spread {
+    /// Adds one sample of the world as it is now.
+    fn sample(&mut self, w: &World, player: crate::sim::ShipId) {
+        let Some(me) = w.get(player) else { return };
+        let mut best: Option<(f32, f32)> = None;
+        for s in &w.ships {
+            if !s.alive || !w.rules.hostile(me.faction, s.faction) || w.rules.ship(s.class).max_speed < 1.0 {
+                continue;
+            }
+            let d = s.position.distance(me.position);
+            self.farthest = self.farthest.max(d);
+            if best.is_none_or(|(b, _)| d < b) {
+                best = Some((d, (s.velocity - me.velocity).length()));
+            }
+        }
+        if let Some((d, v)) = best {
+            self.nearest.push(d);
+            self.closing.push(v);
+        }
+    }
+
+    /// The value below which `part` (0..1) of the samples lie; 0 without samples.
+    fn quantile(v: &[f32], part: f32) -> f32 {
+        let mut v = v.to_vec();
+        v.sort_by(f32::total_cmp);
+        v.get(((v.len() as f32 * part) as usize).min(v.len().saturating_sub(1))).copied().unwrap_or(0.0)
+    }
+
+    /// `nearest enemy 900 m (90 %: 2400 m), relative speed 310 m/s, farthest 4100 m`.
+    pub fn summary(&self) -> String {
+        format!(
+            "nearest enemy {:.0} m (90 %: {:.0} m), relative speed {:.0} m/s, farthest {:.0} m",
+            Self::quantile(&self.nearest, 0.5),
+            Self::quantile(&self.nearest, 0.9),
+            Self::quantile(&self.closing, 0.5),
+            self.farthest
+        )
+    }
 }
 
 impl SoakReport {
@@ -83,6 +137,7 @@ impl SoakReport {
             "; {} hits on friends; {}/{} enemies destroyed",
             self.friends_hit, self.kills, self.enemies
         ));
+        out.push_str(&format!("; {}", self.spread.summary()));
         out
     }
 }
@@ -126,9 +181,13 @@ pub fn run_mission(
         }
     }
     let ticks = (seconds / TICK) as usize;
-    for _ in 0..ticks {
+    let mut spread = Spread::default();
+    for k in 0..ticks {
         drive(&mut w, player, pilot);
         w.step();
+        if k % 30 == 0 {
+            spread.sample(&w, player);
+        }
         run.update(&mut w);
         if run.debrief.is_some() {
             break;
@@ -145,6 +204,7 @@ pub fn run_mission(
         hull: (s.hull / w.rules.ship(s.class).hull.max(1.0)).clamp(0.0, 1.0),
         first_hit: None,
         friends_hit: 0,
+        spread,
     };
     Ok((report, d.map(|d| d.result)))
 }
@@ -208,11 +268,15 @@ pub fn run(
         hull: 1.0,
         first_hit: None,
         friends_hit: 0,
+        spread: Spread::default(),
     };
     let ticks = (seconds / TICK) as usize;
     for k in 0..ticks {
         drive(&mut w, player, pilot);
         w.step();
+        if k % 30 == 0 {
+            report.spread.sample(&w, player);
+        }
         for e in &w.events {
             match e {
                 SimEvent::Hit { ship, .. } if *ship == player => {
@@ -257,19 +321,33 @@ mod tests {
     }
 
     /// The balance promise of the default campaign: at cadet, an undefended rocket is not
-    /// shot down in the first minute of the Dominion raid, and the enemy is clearly
-    /// deadlier at space_ace than at cadet.
+    /// shot down in the first minute of the Dominion raid (whose enemies are after the
+    /// station), and enemies that are after the rocket itself hit it far more at space_ace
+    /// than at cadet. Three seeds each: which personalities the pilots draw differs.
     #[test]
     fn default_campaign_difficulty_scales_enemy_lethality() {
         let easy = run(&content("cadet"), "dominion-raid", Some("meteor"), 60.0, SoakPilot::Passive, None).unwrap();
-        let hard = run(&content("space_ace"), "dominion-raid", Some("meteor"), 60.0, SoakPilot::Passive, None).unwrap();
         assert!(easy.destroyed_at.is_none(), "cadet: {}", easy.summary());
-        assert!(
-            hard.hits_taken > easy.hits_taken * 2 || hard.destroyed_at.is_some(),
-            "cadet {} / ace {}",
-            easy.summary(),
-            hard.summary()
-        );
+        let hits = |level: &str| -> usize {
+            let c = content(level);
+            let one = |s| run(&c, "duel-raider-saucer", Some("meteor"), 60.0, SoakPilot::Passive, Some(s));
+            (1..=3).map(|s| one(s).unwrap().hits_taken).sum()
+        };
+        let (cadet, ace) = (hits("cadet"), hits("space_ace"));
+        assert!(ace > cadet * 2, "hits in three duels: cadet {cadet}, space_ace {ace}");
+    }
+
+    /// The default campaign keeps its fights together: the nearest enemy is within 1.2 km
+    /// for at least half of a duel, and never more than a few kilometres off. (Before
+    /// app 0.22.70 that median was up to 3 km.)
+    #[test]
+    fn default_duels_stay_within_reach() {
+        let c = content("cadet");
+        for sc in ["duel-scout-saucer", "duel-raider-saucer", "duel-hotrod"] {
+            let r = run(&c, sc, None, 90.0, SoakPilot::Ai, Some(1)).unwrap();
+            let (half, most) = (Spread::quantile(&r.spread.nearest, 0.5), Spread::quantile(&r.spread.nearest, 0.9));
+            assert!(half < 1200.0 && most < 2500.0, "{sc}: {}", r.summary());
+        }
     }
 
     /// The balance promise for defence missions: at the easiest level the defended

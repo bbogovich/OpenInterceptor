@@ -42,7 +42,7 @@
 //! it is compiled here against this mission's battle context (its roles included) and
 //! runs at the end of the battle, before the debrief, with the outcome's own actions.
 
-use super::scenario::AiRole;
+use super::scenario::{personalities, AiRole, GoalDef};
 use super::schema::{Get, Unit};
 use crate::script::{self, action, Expr};
 use glam::Vec3;
@@ -90,8 +90,27 @@ pub struct RoleDef {
     pub formation: Option<String>,
     /// Escorts: the role whose newest member they fly in formation on (`escort: tugs`).
     pub escort: Option<String>,
+    /// Whom the group attacks or guards (`goal: {attack: clippers}`); names are roles.
+    pub goal: Option<GoalDef>,
+    /// How the player inspects its members (`inspect: {range: 400m, time: 2s}`).
+    pub inspect: Option<InspectDef>,
+    /// They arrive as one flight, in formation until the enemy is near (`flight: true`).
+    pub flight: bool,
+    /// Behaviours its pilots are drawn from (`personalities: {bold: 3, cautious: 1}`);
+    /// empty = the class's.
+    pub personalities: Vec<(String, f32)>,
     /// When it arrives: `None` = at the start.
     pub arrive: Option<Expr>,
+}
+
+/// What it takes to inspect a craft: hold it as the target within `range` metres for
+/// `time` seconds (X-Wing's cargo inspections). Conditions ask `inspected(role)`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct InspectDef {
+    pub range: f32,
+    pub time: f32,
+    /// Shown when a member has been inspected; `{name}` is the craft's name.
+    pub line: String,
 }
 
 /// More craft of a role, when a condition first holds.
@@ -309,6 +328,17 @@ impl MissionDef {
                 },
                 formation: r.str("formation").map(str::to_string),
                 escort: r.str("escort").map(str::to_ascii_lowercase),
+                goal: GoalDef::parse(r).map_err(at)?,
+                inspect: r.node("inspect").map(|n| {
+                    let g = Get(n);
+                    InspectDef {
+                        range: g.qty("range", Unit::Distance).unwrap_or(400.0),
+                        time: g.qty("time", Unit::Time).unwrap_or(2.0),
+                        line: g.str("line").unwrap_or("Inspected: {name}").to_string(),
+                    }
+                }),
+                flight: r.bool("flight").unwrap_or(false),
+                personalities: personalities(r),
                 arrive: match r.str("arrive") {
                     Some(t) => Some(cond(t, &at("arrive".into()))?),
                     None => None,
@@ -398,6 +428,11 @@ impl MissionDef {
         for r in &roles {
             if let Some(e) = r.escort.as_ref().filter(|e| !roles.iter().any(|x| &x.name == *e)) {
                 return Err(format!("roles.{}.escort: no role '{e}'", r.name));
+            }
+            for n in r.goal.iter().flat_map(|g| &g.names) {
+                if !roles.iter().any(|x| &x.name == n) {
+                    return Err(format!("roles.{}.goal: no role '{n}'", r.name));
+                }
             }
         }
         Ok(MissionDef {

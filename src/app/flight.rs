@@ -198,6 +198,7 @@ pub fn apply_command(world: &mut World, player: ShipId, cmd: Command) -> Vec<Str
         Command::NextTarget => targeting::cycle(world, player, current, true),
         Command::PrevTarget => targeting::cycle(world, player, current, false),
         Command::NearestEnemy => targeting::nearest_hostile(world, player),
+        Command::NearestAttacker => targeting::nearest_attacker(world, player),
         Command::TargetInSights => targeting::in_sights(world, player, 15.0),
         Command::WingFireAtWill => return order(world, player, ai::WingOrder::FireAtWill, "WINGMEN: FIRE AT WILL"),
         Command::WingAttackMyTarget => {

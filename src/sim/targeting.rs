@@ -51,15 +51,30 @@ pub fn nearest_hostile(w: &World, me: ShipId) -> Option<ShipId> {
         .map(|(id, _)| id)
 }
 
+/// The closest hostile that has `me` as its target: who is on my tail (X-Wing's E key).
+pub fn nearest_attacker(w: &World, me: ShipId) -> Option<ShipId> {
+    preferred_among(w, me, &[], |id| w.get(id).is_some_and(|s| s.target == Some(me))).map(|(id, _)| id)
+}
+
 /// The hostile an AI pilot would pick: the nearest, with each candidate's distance
 /// divided by the weights of the preferences it matches (see
 /// [`crate::content::behaviour::BehaviourDef::prefer`]). With no preferences this is
 /// [`nearest_hostile`]. Returns the ship and its *true* distance.
 pub fn preferred_hostile(w: &World, me: ShipId, prefer: &[(Selector, f32)]) -> Option<(ShipId, f32)> {
+    preferred_among(w, me, prefer, |_| true)
+}
+
+/// [`preferred_hostile`] among the hostiles `allow` accepts.
+pub fn preferred_among(
+    w: &World,
+    me: ShipId,
+    prefer: &[(Selector, f32)],
+    allow: impl Fn(ShipId) -> bool,
+) -> Option<(ShipId, f32)> {
     let my_faction = w.get(me)?.faction;
     others(w, me)
         .into_iter()
-        .filter(|(id, _)| fair_game(w, my_faction, &w.ships[id.index as usize]))
+        .filter(|(id, _)| fair_game(w, my_faction, &w.ships[id.index as usize]) && allow(*id))
         .map(|(id, d)| {
             let s = &w.ships[id.index as usize];
             let weight: f32 = prefer.iter().filter(|(sel, _)| matches(w, s, sel)).map(|(_, k)| k).product();
@@ -143,6 +158,14 @@ mod tests {
     fn nearest_hostile_ignores_friends() {
         let (w, me, _, _, near) = setup();
         assert_eq!(nearest_hostile(&w, me), Some(near));
+    }
+
+    #[test]
+    fn nearest_attacker_is_the_one_after_me() {
+        let (mut w, me, _, far, _) = setup();
+        assert_eq!(nearest_attacker(&w, me), None);
+        w.get_mut(far).unwrap().target = Some(me);
+        assert_eq!(nearest_attacker(&w, me), Some(far), "not the nearer one, which is after nobody");
     }
 
     #[test]

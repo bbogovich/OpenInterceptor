@@ -107,6 +107,7 @@ mod tests {
         "leftcontrol",
         "space",
         "x",
+        "v",
         "w",
         "t",
         "y",

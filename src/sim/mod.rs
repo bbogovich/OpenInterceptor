@@ -35,6 +35,7 @@ pub mod hazards;
 pub mod psi;
 pub mod stations;
 pub mod systems;
+pub mod tactics;
 pub mod targeting;
 
 use crate::content::equipment::{Efficiency, SystemId, SystemKind};
@@ -829,6 +830,9 @@ pub struct World {
     /// The formation the player's wingmen were last ordered into (an id in
     /// `rules.formations`; `None` = the mission's own).
     pub wing_formation: Option<String>,
+    /// Groups of ships that goals and flights name by index ([`tactics`]): a mission's
+    /// roles, in its order, or whatever a scenario's `goal:` keys name.
+    pub groups: Vec<Vec<ShipId>>,
     /// Where the battle is: open space, or an atmosphere over a ground (see [`env`]).
     pub env: env::Env,
     /// Deterministic random-number state (xorshift), for AI variety.
@@ -873,6 +877,7 @@ impl World {
             contacts: Vec::new(),
             hazards: Default::default(),
             wing_formation: None,
+            groups: Vec::new(),
             env: Default::default(),
             fit_context: Default::default(),
             fits_made: Vec::new(),
@@ -1424,6 +1429,14 @@ impl World {
         if let (Some(b), Pilot::Ai(state)) = (&p.behaviour, &mut pilot) {
             state.def = Some(rules.behaviour_id(b).ok_or(format!("object {}: unknown behaviour '{b}'", p.name))?);
         }
+        // Without a behaviour of its own, a pilot of a class with `personalities:` draws one.
+        let drawn = rules.ship(class).personalities.as_slice();
+        if p.behaviour.is_none() && p.ai == AiRole::Enemy && !drawn.is_empty() {
+            let roll = self.random();
+            if let Pilot::Ai(state) = &mut pilot {
+                state.def = crate::content::scenario::pick(drawn, roll).copied();
+            }
+        }
         if let Pilot::Ai(state) = &mut pilot {
             state.pilot = p.pilot;
         }
@@ -1509,6 +1522,21 @@ impl World {
                 if let Some(Ship { pilot: Pilot::Ai(state), .. }) = w.get_mut(me) {
                     state.leader = Some(lid);
                 }
+            }
+        }
+        // Goals the same way: each names its ships, which become a group of the world.
+        for (p, (_, me)) in scenario.objects.iter().zip(&named[1..]) {
+            let Some(g) = &p.goal else { continue };
+            let mut group = Vec::new();
+            for n in &g.names {
+                let found = named.iter().find(|(x, _)| x.eq_ignore_ascii_case(n));
+                group.push(found.ok_or(format!("object {}: goal: no object '{n}'", p.name))?.1);
+            }
+            let kind = if g.guard { tactics::GoalKind::Guard } else { tactics::GoalKind::Attack };
+            let goal = tactics::Goal { kind, group: w.groups.len(), leash: g.leash, respond: g.respond };
+            w.groups.push(group);
+            if let Some(Ship { pilot: Pilot::Ai(state), .. }) = w.get_mut(*me) {
+                state.goal = Some(goal);
             }
         }
         w.apply_hazards(&scenario.hazards)?;
@@ -1878,8 +1906,7 @@ mod tests {
     #[test]
     fn cargo_modules_count_until_torn_off_destroyed_or_jumped_away_with_the_hub() {
         let (mut w, hub) = cargo_fort();
-        let role =
-            crate::mission::RoleRun { members: vec![hub], arrived: true, destroyed: 0, retreated: 0, captured: 0 };
+        let role = crate::mission::RoleRun { members: vec![hub], arrived: true, ..Default::default() };
         assert_eq!(crate::mission::cargo_share(&w, &role), 1.0);
         // The hub moving does not drag on its own modules (no hub-module collisions).
         w.get_mut(hub).unwrap().velocity = Vec3::new(0.0, 0.0, -40.0);

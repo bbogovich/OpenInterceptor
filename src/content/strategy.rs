@@ -817,6 +817,12 @@ pub struct Raid {
     /// The chance that a contact, once a base's sensors see it, turns on that base
     /// (`react_on_detect`, per level; the original: 25 + 10 × level %). 0: never.
     pub react_on_detect: f32,
+    /// Arriving unopposed it attacks what is there (`strikes`, default yes). No: a courier
+    /// or a supply run, which just gets through.
+    pub strikes: bool,
+    /// It does not fly: it is at one system for this many hours (`stays: 20d`), such as a
+    /// hidden outpost the player has learnt of.
+    pub stays: Option<f32>,
     /// Artefacts a won battle may recover: `(item, goodies table)` — each
     /// rolled once with the table's chance at the campaign's difficulty (RQ-S-03).
     pub salvage_items: Vec<(String, String)>,
@@ -1022,6 +1028,19 @@ pub const DEF_SECTIONS: [&str; 11] = [
 ];
 
 impl StrategyDef {
+    /// Whether an intelligence action names something this campaign does not have: what
+    /// is wrong, for a load error.
+    pub fn unknown_name(&self, a: &script::action::Action) -> Option<String> {
+        let name = a.args.first()?;
+        let (known, what) = match a.name {
+            "track" => (self.raids.iter().any(|r| &r.id == name), "raid"),
+            "intel" => (self.story.intelligence.iter().any(|(t, _)| t == name), "intelligence table"),
+            "advance" => (self.topic(name).is_some(), "research topic"),
+            _ => return None,
+        };
+        (!known).then(|| format!("{}: no {what} '{name}'", a.name))
+    }
+
     /// Index of a name in the expression name table.
     pub fn name_index(&self, name: &str) -> Option<usize> {
         self.names.iter().position(|n| n == name)
@@ -1572,6 +1591,8 @@ impl StrategyDef {
                 },
                 speed: g.num("speed").unwrap_or(600.0).max(1.0),
                 react_on_detect: g.qty("react_on_detect", Unit::Fraction).unwrap_or(0.0).clamp(0.0, 1.0),
+                strikes: g.bool("strikes").unwrap_or(true),
+                stays: hours(g, "stays").filter(|h| *h > 0.0),
                 kinds: g.list("kinds"),
                 salvage_items: g
                     .node("salvage_items")
@@ -1918,6 +1939,19 @@ impl StrategyDef {
 
     /// Cross-references: everything named must exist.
     fn check(&self, errors: &mut Vec<String>) {
+        // The intelligence actions of every event, choice and table.
+        let events = self.story.events.iter().map(|e| (format!("events.{}", e.id), &e.actions));
+        let choices = self
+            .story
+            .events
+            .iter()
+            .flat_map(|e| e.choices.iter().map(move |c| (format!("events.{}.choices", e.id), &c.actions)));
+        let tables = self.story.intelligence.iter().flat_map(|(t, list)| {
+            list.iter().enumerate().map(move |(k, e)| (format!("intelligence.{t}[{k}]"), &e.actions))
+        });
+        for (at, actions) in events.chain(choices).chain(tables) {
+            errors.extend(actions.iter().filter_map(|a| self.unknown_name(a)).map(|e| format!("{at}.do: {e}")));
+        }
         let mut bad = |at: String, what: &str, id: &str| errors.push(format!("{at}: unknown {what} '{id}'"));
         for (i, b) in self.start.bases.iter().enumerate() {
             if self.base_type(&b.base_type).is_none() {
@@ -2311,6 +2345,8 @@ fn sections_core() -> Vec<super::schema::Field> {
                 f("target", Ty::Enum(&["base", "system"]), "what it heads for"),
                 f("react_on_detect", Ty::Qty(Unit::Fraction), "chance it turns on the base whose sensors see it (per_level allowed)"),
                 f("speed", Ty::Num, "map units per hour"),
+                f("strikes", Ty::Bool, "attacks what it reaches unopposed (default yes); no: a courier or supply run"),
+                f("stays", Ty::Qty(Unit::Time), "does not fly: it is at one system for this long (a hidden base)"),
                 f(
                     "salvage_items",
                     Ty::List(Box::new(Ty::Struct(vec![

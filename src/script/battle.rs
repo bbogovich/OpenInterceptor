@@ -47,6 +47,7 @@ pub mod id {
     pub const MEMBER_DISTANCE: u16 = 20;
     pub const NOVA_TIME: u16 = 21;
     pub const BATTLE_OVER: u16 = 22;
+    pub const INSPECTED: u16 = 23;
 }
 
 /// The battle context's queries (index = id above).
@@ -154,6 +155,12 @@ pub static QUERIES: &[QueryDef] = &[
     },
     QueryDef { name: "nova_time", args: &[], result: Type::Num, doc: "seconds since a Nova bomb went off (-1 before)" },
     QueryDef { name: "battle_over", args: &[], result: Type::Bool, doc: "a Nova bomb's ends_battle_after has run out" },
+    QueryDef {
+        name: "inspected",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "how many of the role the player has inspected (roles.<id>.inspect), lost ones included",
+    },
 ];
 
 /// The battle schema for a mission: its role names and the campaign's difficulty level
@@ -196,6 +203,7 @@ mod tests {
             (id::MEMBER_DISTANCE, "member_distance"),
             (id::NOVA_TIME, "nova_time"),
             (id::BATTLE_OVER, "battle_over"),
+            (id::INSPECTED, "inspected"),
         ];
         assert_eq!(names.len(), QUERIES.len());
         for (i, n) in names {

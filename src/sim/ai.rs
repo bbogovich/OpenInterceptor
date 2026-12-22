@@ -55,7 +55,7 @@
 
 use super::{targeting, Controls, Pilot, Ship, ShipId, SimEvent, World, TICK};
 use crate::content::behaviour::{
-    BehaviourDef, BehaviourId, Manoeuvre, Params, PilotStats, Selector, Skill, StateScript, Steer, TurretAim,
+    BehaviourDef, BehaviourId, Close, Manoeuvre, Params, PilotStats, Skill, StateScript, Steer, TurretAim,
 };
 use crate::content::equipment::SystemKind;
 use crate::script::action::Action;
@@ -164,6 +164,14 @@ pub struct AiState {
     pub call: Option<crate::content::behaviour::RadioCall>,
     /// A psi attack at work on this pilot ([`super::psi`]).
     pub spell: Option<super::psi::Spell>,
+    /// What the pilot was sent to do ([`super::tactics`]); `None`: fight whoever is near.
+    pub goal: Option<super::tactics::Goal>,
+    /// The flight it arrived with (a group of the world), and whether it has left the
+    /// formation to fight.
+    pub flight: Option<usize>,
+    pub loose: bool,
+    /// Seconds until it next looks whether its target has too many attackers.
+    pub retarget_clock: f32,
 }
 
 impl AiState {
@@ -201,6 +209,10 @@ impl AiState {
             break_started: 0.0,
             call: None,
             spell: None,
+            goal: None,
+            flight: None,
+            loose: false,
+            retarget_clock: 0.0,
         }
     }
 }
@@ -217,6 +229,12 @@ pub(super) fn next_random(state: &mut u64) -> f32 {
 pub const ENGAGE_RADIUS: f32 = 3000.0;
 /// How far an enemy looks for prey, metres.
 pub const HUNT_RADIUS: f32 = 8000.0;
+/// A flight's leader flies at this fraction of the speed it wants while others follow it.
+const LEAD_SPEED: f32 = 0.8;
+/// `close: tail`: how strongly the pilot corrects its distance, m/s per metre, and its
+/// slowest speed as a fraction of the top speed.
+const TAIL_GAIN: f32 = 0.5;
+const TAIL_SLOWEST: f32 = 0.2;
 
 /// The fastest this AI ship flies, m/s: under `flight.drive` its drive factor S over the
 /// drag (the original's terminal speed S × throttle / 2 at full throttle), else its
@@ -326,6 +344,16 @@ impl Context for ObjectContext<'_> {
                         && m.position.distance(s.position) <= args[0]
                 })
                 .count() as f32),
+            id::TARGET_SHIELDS => {
+                n(target.map(|t| frac(t.shield_fore + t.shield_aft, 2.0 * t.shield_max)).unwrap_or(1.0))
+            }
+            id::ATTACKERS => n(super::tactics::attackers_on(w, self.me, None) as f32),
+            id::GOAL_DISTANCE => n(match &s.pilot {
+                Pilot::Ai(a) => a.goal.and_then(|g| super::tactics::objective(w, self.me, &g)),
+                Pilot::External => None,
+            }
+            .and_then(|o| w.get(o))
+            .map_or(1e9, |o| o.position.distance(s.position))),
             id::VAR => n(self.vars.get(args[0].max(0.0) as usize).copied().unwrap_or(0.0)),
             _ => b(false),
         }
@@ -495,7 +523,7 @@ fn run_behaviour(
         }
     }
     let state = &def.states[st.state];
-    let (mut c, t) = fly(w, me, st, state.manoeuvre, &state.params, &def.skill, &def.prefer);
+    let (mut c, t) = fly(w, me, st, state.manoeuvre, &state.params, def);
     if let Some(call) = st.call.take() {
         if let Some(line) = call.line {
             said.push(SimEvent::RadioLine { ship: me, line: line.as_str().to_string(), wingmen: false });
@@ -631,10 +659,10 @@ fn fly(
     st: &mut AiState,
     m: Manoeuvre,
     p: &Params,
-    skill: &Skill,
-    prefer: &[(Selector, f32)],
+    def: &BehaviourDef,
 ) -> (Controls, Option<ShipId>) {
     let ship = w.get(me).expect("think only visits live ships");
+    let (skill, prefer) = (&def.skill, &def.prefer[..]);
     let hunt = |within: f32| {
         ship.target
             .filter(|t| w.get(*t).is_some_and(|o| systems_ok_target(w, ship, o)))
@@ -652,19 +680,57 @@ fn fly(
             let (pitch, yaw, roll, _) = steer_towards(ship, point);
             (Controls { pitch, yaw, roll, hold_speed: Some(speed), ..Default::default() }, None)
         }
-        Manoeuvre::Attack => match hunt(HUNT_RADIUS) {
-            Some(t) => (attack(w, me, t, st, p, skill), Some(t)),
-            None => {
-                let speed = 0.5 * top_speed(w, ship);
-                (Controls { yaw: 0.05, hold_speed: Some(speed), ..Default::default() }, None)
+        Manoeuvre::Attack => {
+            // In formation until the enemy is near (`tactics:`), then every pilot for itself.
+            if let Some((l, leader)) =
+                super::tactics::flight_leader(w, me, st, &def.tactics).and_then(|l| w.get(l).map(|s| (l, s)))
+            {
+                debug_assert!(l != me, "a flight's leader does not follow itself");
+                let slot = formation_slot(w, ship, leader, st.offset);
+                return (fly_to_slot(w, ship, leader, slot), None);
             }
-        },
+            if let Some(t) = super::tactics::choose(w, me, st, &def.tactics, prefer, HUNT_RADIUS) {
+                let mut c = attack(w, me, t, st, p, skill);
+                if super::tactics::has_followers(w, me, st) {
+                    c.hold_speed = c.hold_speed.map(|v| v * LEAD_SPEED);
+                }
+                return (c, Some(t));
+            }
+            // Nobody to attack here. A guard keeps station on its charge; anyone else makes
+            // for the fight, however far off it is.
+            if let Some(ward) = st.goal.and_then(|g| super::tactics::objective(w, me, &g)).and_then(|o| w.get(o)) {
+                let slot = formation_slot(w, ship, ward, st.offset);
+                return (fly_to_slot(w, ship, ward, slot), None);
+            }
+            match targeting::preferred_hostile(w, me, prefer) {
+                Some((t, _)) => {
+                    let (pitch, yaw, roll, _) = steer_towards(ship, w.ships[t.index as usize].position);
+                    (Controls { pitch, yaw, roll, hold_speed: Some(top_speed(w, ship)), ..Default::default() }, None)
+                }
+                None => {
+                    let speed = 0.5 * top_speed(w, ship);
+                    (Controls { yaw: 0.05, hold_speed: Some(speed), ..Default::default() }, None)
+                }
+            }
+        }
         Manoeuvre::Evade => (evade(w, me, ship.position), ship.target),
         Manoeuvre::Retreat => (retreat(w, me, p.jump), None),
-        Manoeuvre::Turret => match hunt(p.range) {
-            Some(t) => (turret(w, me, t, st, p, skill), Some(t)),
-            None => (Controls::default(), None),
-        },
+        Manoeuvre::Turret => {
+            let target = hunt(p.range);
+            let mut c = match target {
+                Some(t) => turret(w, me, t, st, p, skill),
+                None => Controls::default(),
+            };
+            // A gun platform with engines and a goal closes on it until its guns reach, and
+            // stops there (without one it keeps the course and speed it came with).
+            let object = st.goal.and_then(|g| super::tactics::objective(w, me, &g)).and_then(|o| w.get(o));
+            if let Some(o) = object.filter(|_| top_speed(w, ship) > 1.0) {
+                (c.pitch, c.yaw, c.roll, _) = steer_towards(ship, o.position);
+                let gap = ship.position.distance(o.position) - p.range * 0.6;
+                c.hold_speed = Some((gap * 0.2).clamp(0.0, top_speed(w, ship)));
+            }
+            (c, target)
+        }
         Manoeuvre::Tow => tow(w, me, st, p),
         Manoeuvre::Escort => escort(w, me, st, p, skill),
         Manoeuvre::Travel => (travel(w, me, st, p), None),
@@ -1112,6 +1178,10 @@ pub(super) fn attack(w: &World, me: ShipId, target: ShipId, st: &mut AiState, p:
             st.break_timer = p.break_manoeuvre + TICK;
         }
     }
+    // `come_about`: far enough away already.
+    if p.come_about > 0.0 && dist > p.come_about {
+        st.break_timer = 0.0;
+    }
     if st.break_timer > 0.0 {
         // Breaking off: turn away and accelerate, then come round again.
         let away = ship.position + (ship.position - t.position).normalize_or(Vec3::Y) * 500.0 + ship.up() * 200.0;
@@ -1142,6 +1212,24 @@ pub(super) fn attack(w: &World, me: ShipId, target: ShipId, st: &mut AiState, p:
         if sprints && dist > g.sprint_beyond {
             c.hold_speed = Some(top * g.sprint_throttle);
         }
+    }
+    // How fast the two come together, m/s (negative: apart).
+    let to = (t.position - ship.position).normalize_or_zero();
+    let closing = (ship.velocity - t.velocity).dot(to);
+    if ahead < 0.5 {
+        // The target is well off the nose: a slower ship comes round in less space.
+        c.hold_speed = c.hold_speed.map(|v| v.min(top * p.turn_speed));
+    } else if p.close == Close::Tail && dist < p.keep + 2500.0 {
+        // On its tail: the target's own speed, corrected towards the distance to keep.
+        // Never faster than it can still brake from in the way left (v² = 2·a·d, with
+        // half the engine's push in hand because the drag and the turn take some).
+        let gap = dist - p.keep;
+        let brake = (class.acceleration.max(20.0) * gap.max(0.0)).sqrt();
+        let v = t.velocity.dot(ship.forward()) + (gap * TAIL_GAIN).min(brake);
+        // A little way on, so as not to hang there as a target - but behind a slower ship
+        // still less than its speed, or the pursuer would slide into it.
+        let slowest = (top * TAIL_SLOWEST).min(t.velocity.length() * 0.8);
+        c.hold_speed = Some(v.clamp(slowest, (top * p.speed).max(slowest)));
     }
     let firing = in_burst(st, p);
     c.fire_beams = firing && ahead >= p.fire_cone.to_radians().cos() && dist < p.range.min(reach * 0.95);
@@ -1187,8 +1275,22 @@ pub(super) fn attack(w: &World, me: ShipId, target: ShipId, st: &mut AiState, p:
         c.fire_missile = true;
         st.missile_timer = p.missile_interval * (0.75 + 0.5 * next_random(&mut st.rng));
     }
-    let breaks =
-        if p.break_off > 0.0 { dist < p.break_off } else { dist < 120.0 + class.max_speed * 0.15 && ahead > 0.5 };
+    let near = 120.0 + class.max_speed * 0.15;
+    let breaks = match p.close {
+        Close::Pass if p.break_off > 0.0 => dist < p.break_off,
+        Close::Pass => dist < near && ahead > 0.5,
+        // Turns early enough not to be carried past: the way it still goes while its nose
+        // comes round (about 0.8 s) and then while its engine stops the closing.
+        Close::TurnAway => {
+            let off = if p.break_off > 0.0 { p.break_off } else { near * 2.0 };
+            let v = closing.max(0.0);
+            let stop = v * 0.8 + v * v / (2.0 * class.acceleration.max(20.0));
+            dist < off + stop.min(off * 3.0)
+        }
+        // Stays behind; a head-on meeting makes it swerve, and so does a target that has
+        // stopped or turned back until it is much too near.
+        Close::Tail => (dist < near && closing > top * 0.5) || dist < p.keep * 0.4,
+    };
     if breaks {
         st.break_timer = if p.reengage_beyond > 0.0 { p.break_manoeuvre } else { p.break_time };
         st.break_started = w.time;
@@ -2583,5 +2685,35 @@ behaviours:
         assert_eq!(grades(&w), 0, "before its month");
         w.campaign_month(2); // 50 % + 2 x 25 % = certain
         assert_eq!(grades(&w), 20);
+    }
+
+    /// The three closing styles, coming up from behind on a cruising target: how near each gets.
+    #[test]
+    fn closing_styles_pass_turn_away_or_stay_behind() {
+        let nearest = |close: Close| {
+            let mut w = world();
+            let (c, r) = (w.rules.ship_id("raider").unwrap(), w.rules.faction_id("red").unwrap());
+            let (f, b) = (w.rules.ship_id("fighter").unwrap(), w.rules.faction_id("blue").unwrap());
+            // Flown from outside: the test itself hands over what `attack` decides.
+            let me = w.spawn(c, r, "me", Vec3::new(0.0, 0.0, 2500.0), glam::Quat::IDENTITY, Pilot::External);
+            let t = w.spawn(f, b, "t", Vec3::ZERO, glam::Quat::IDENTITY, Pilot::External);
+            let p = Params { close, break_off: 400.0, keep: 300.0, missile_interval: 0.0, ..Params::default() };
+            let mut st = AiState::new(Behaviour::Enemy, None, Vec3::ZERO);
+            let mut best = f32::MAX;
+            for _ in 0..60 * 40 {
+                w.get_mut(me).unwrap().controls =
+                    Controls { fire_beams: false, ..attack(&w, me, t, &mut st, &p, &Skill::default()) };
+                // The target cruises straight on, away from the pursuer.
+                w.get_mut(t).unwrap().controls = Controls { hold_speed: Some(80.0), ..Default::default() };
+                w.step();
+                best = best.min(w.get(me).unwrap().position.distance(w.get(t).unwrap().position));
+            }
+            (best, w.get(me).unwrap().position.distance(w.get(t).unwrap().position))
+        };
+        let (pass, _) = nearest(Close::Pass);
+        let (away, _) = nearest(Close::TurnAway);
+        let (tail, end) = nearest(Close::Tail);
+        assert!(away > 200.0 && away > pass + 100.0, "turned away at {away} m, passed at {pass} m");
+        assert!(tail > 100.0 && (end - 300.0).abs() < 200.0, "tail: nearest {tail} m, at the end {end} m");
     }
 }
