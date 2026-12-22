@@ -434,6 +434,75 @@ screens:
   # DERIVED: the panels and every other position and size, the other graphs' fitted y
   # ranges, the activity colours, the series line's colour, the table's columns, the lists
   # beside the activity maps, and the player status title (no text key found).
+  briefing:   # Mission briefing (25)
+    design: [640, 480]
+    clock: pause
+    background: original:WrappersDLL.dll#6800
+    widgets:
+      # The two gauges at (51, 18) and (565, 18), their last frames (VERIFIED), and the grid
+      # over the display (6852; its place on the display DERIVED).
+      gauge_left: {kind: image, pos: [51, 18], image: "original:WrappersDLL.dll#6834"}
+      gauge_right: {kind: image, pos: [565, 18], image: "original:WrappersDLL.dll#6851"}
+      grid: {kind: image, pos: [62, 23], image: "original:WrappersDLL.dll#6852"}
+      # The display [70,30,568,282] (VERIFIED) with the original's icons 6853-6891; which is
+      # which class DERIVED from the pictures, and so is the layout: ours left, theirs right.
+      forces:
+        kind: map
+        source: battle
+        rect: [80, 52, 480, 228]
+        font: body
+        markers:
+          xcom_base: "original:WrappersDLL.dll#6864"
+          alien_base: "original:WrappersDLL.dll#6866"
+          xcom_outpost: "original:WrappersDLL.dll#6869"
+          alien_outpost: "original:WrappersDLL.dll#6872"
+          xcom_opp: "original:WrappersDLL.dll#6875"
+          alien_opp: "original:WrappersDLL.dll#6877"
+          science_station: "original:WrappersDLL.dll#6880"
+          patton: "original:WrappersDLL.dll#6882"
+          pirate_base: "original:WrappersDLL.dll#6883"
+          corporate_lightning: "original:WrappersDLL.dll#6853"
+          corporate_firestar: "original:WrappersDLL.dll#6854"
+          corporate_avenger: "original:WrappersDLL.dll#6855"
+          pirate_lightning: "original:WrappersDLL.dll#6853"
+          pirate_firestar: "original:WrappersDLL.dll#6854"
+          pirate_avenger: "original:WrappersDLL.dll#6855"
+          rogue_freighter: "original:WrappersDLL.dll#6856"
+          xcom_freighter: "original:WrappersDLL.dll#6885"
+          wraith: "original:WrappersDLL.dll#6857"
+          spectre: "original:WrappersDLL.dll#6858"
+          phantasm: "original:WrappersDLL.dll#6859"
+          drone: "original:WrappersDLL.dll#6860"
+          spirit: "original:WrappersDLL.dll#6861"
+          harbinger: "original:WrappersDLL.dll#6890"
+          lightning: "original:WrappersDLL.dll#6886"
+          firestar: "original:WrappersDLL.dll#6887"
+          avenger: "original:WrappersDLL.dll#6888"
+      mission: {kind: value, value: mission, rect: [80, 34, 480, 14], font: readout, at: [319, 41], align: centre}
+      # The green text box [102,327,498,430] (VERIFIED) and its two arrows at (522, 400 / 415).
+      text: {kind: text, value: briefing, rect: [102, 345, 396, 95], font: body}
+      up: {kind: image, pos: [522, 400], image: "original:WrappersDLL.dll#6923"}
+      down: {kind: image, pos: [522, 415], image: "original:WrappersDLL.dll#6924"}
+      text_up: {kind: button, rect: [518, 396, 28, 16], action: list(text_up), repeat: [20, 5]}
+      text_down: {kind: button, rect: [518, 413, 28, 16], action: list(text_down), repeat: [20, 5]}
+      # The red button launches (208 / 209); its last frame while pressed (6817, DERIVED). The
+      # small red lever at the left aborts (210's place is unknown).
+      launch: {kind: button, rect: [584, 410, 50, 60], action: battle(launch), tip: "@orig.S_CSD_LAUNCHMISSION"}
+      abort: {kind: button, rect: [4, 350, 24, 38], action: battle(abort), tip: "@orig.S_CANCEL"}
+
+  debriefing:   # Mission debriefing (26)
+    design: [640, 480]
+    clock: pause
+    background: original:WrappersDLL.dll#6900
+    widgets:
+      result: {kind: value, value: result, rect: [102, 334, 438, 14], font: readout, at: [319, 341], align: centre}
+      # The original's list is on the display [70,22,570,290] with its arrows at (548, 42) and
+      # (548, 67) (VERIFIED).
+      text: {kind: text, value: debriefing, rect: [84, 48, 450, 230], font: body}
+      text_up: {kind: button, pos: [548, 42], images: {up: "original:WrappersDLL.dll#6917", down: "original:WrappersDLL.dll#6918"}, action: list(text_up), repeat: [20, 5]}
+      text_down: {kind: button, pos: [548, 67], images: {up: "original:WrappersDLL.dll#6920", down: "original:WrappersDLL.dll#6921"}, action: list(text_down), repeat: [20, 5]}
+      close: {kind: button, rect: [584, 410, 50, 60], action: back, tip: "@orig.S_CONTINUE"}
+
   reports:   # Income (32)
     design: [640, 480]
     clock: pause

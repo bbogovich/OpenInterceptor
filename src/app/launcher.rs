@@ -315,7 +315,7 @@ impl Launcher {
                 "Rebind every action to keys or gamepad buttons (hold LB for the second layer), and set stick and mouse options.".to_string()
             }
             Entry::Scenario(k) => content.scenarios[*k].description.clone(),
-            Entry::Mission(k) => content.rules.missions[*k].briefing.clone(),
+            Entry::Mission(k) => content.rules.missions[*k].brief(&|_| None),
         };
         if first > 0 {
             ui.text_in("^ more", 44.0, top - 6.0, 16.0, ui.colour("dim"));

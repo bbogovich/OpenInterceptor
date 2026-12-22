@@ -576,7 +576,8 @@ fn mission() -> Ty {
     ]);
     Ty::Def(vec![
         f("name", Ty::Text, "shown in the launcher (a @key)"),
-        f("briefing", Ty::Text, "the briefing text (a @key)"),
+        f("briefing", Ty::Text, "the briefing text (a @key); {system}, {base}, {enemy} and {raid} are filled in"),
+        f("briefing_names", Ty::List(Box::new(Ty::Name)), "what the %s of an original briefing text name, in order"),
         f("order", Ty::Num, "sort key in the launcher"),
         f("cargo", name(), "the role whose cargo containers count: the debrief reports the share still aboard"),
         f("starfield_seed", Ty::Num, "the star field"),
@@ -1139,6 +1140,12 @@ fn campaign() -> Ty {
                 name(),
                 "the first of the original-style strategy screens (screens.<id>); none: the testbed layout",
             ),
+            f(
+                "briefing_screen",
+                name(),
+                "the screen shown before a campaign battle (screens.<id>); none: straight to it",
+            ),
+            f("debriefing_screen", name(), "the screen shown after a campaign battle (screens.<id>); none: a notice"),
         ]
         .into_iter()
         .chain(super::front::fields())

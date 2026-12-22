@@ -794,6 +794,7 @@ fn resolve_text(t: &text::TextTable, rules: &mut rules::Ruleset, scenarios: &mut
         let id = m.id.clone();
         fix(&mut m.name, &format!("missions.{id}.name"));
         fix(&mut m.briefing, &format!("missions.{id}.briefing"));
+        m.name_briefing();
         for (r, t) in &mut m.debrief {
             fix(t, &format!("missions.{id}.debrief.{r}"));
         }

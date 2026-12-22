@@ -10,6 +10,7 @@ missions:
   xcom_base_defense:
     name: "@orig.BRIEFING_TYPE_1"
     briefing: "@orig.BRIEFING_TEXT_1"
+    briefing_names: [base]
     order: 1
     starfield_seed: 31
     player: {class: choose}
@@ -32,6 +33,7 @@ missions:
   defend_freighter_convoy:
     name: "@orig.BRIEFING_TYPE_11"
     briefing: "@orig.BRIEFING_TEXT_11"
+    briefing_names: [system]
     order: 2
     starfield_seed: 44
     player: {class: choose, position: [0, 60, 300]}
@@ -90,6 +92,7 @@ missions:
   destroy_alien_probe:
     name: "@orig.BRIEFING_TYPE_28"
     briefing: "@orig.BRIEFING_TEXT_28"
+    briefing_names: [probe]
     order: 5
     starfield_seed: 12
     player: {class: choose}
@@ -112,6 +115,7 @@ missions:
   xcom_base_defense_heavy:
     name: "@orig.BRIEFING_TYPE_3"
     briefing: "@orig.BRIEFING_TEXT_3"
+    briefing_names: [base]
     order: 10
     starfield_seed: 32
     player: {class: choose}
@@ -132,6 +136,7 @@ missions:
   defend_corporate_outpost:
     name: "@orig.BRIEFING_TYPE_4"
     briefing: "@orig.BRIEFING_TEXT_4"
+    briefing_names: [system, corporation]
     order: 11
     starfield_seed: 33
     player: {class: choose}
@@ -152,6 +157,7 @@ missions:
   defend_corporate_outpost_heavy:
     name: "@orig.BRIEFING_TYPE_5"
     briefing: "@orig.BRIEFING_TEXT_5"
+    briefing_names: [corporation, system]
     order: 12
     starfield_seed: 34
     player: {class: choose}
@@ -172,6 +178,7 @@ missions:
   defend_opp:
     name: "@orig.BRIEFING_TYPE_7"
     briefing: "@orig.BRIEFING_TEXT_7"
+    briefing_names: [system, corporation]
     order: 13
     starfield_seed: 35
     player: {class: choose}
@@ -192,6 +199,7 @@ missions:
   defend_opp_raid:
     name: "@orig.BRIEFING_TYPE_8"
     briefing: "@orig.BRIEFING_TEXT_8"
+    briefing_names: [corporation, system]
     order: 14
     starfield_seed: 36
     player: {class: choose}
@@ -212,6 +220,7 @@ missions:
   defend_opp_heavy:
     name: "@orig.BRIEFING_TYPE_9"
     briefing: "@orig.BRIEFING_TEXT_9"
+    briefing_names: [system, corporation]
     order: 15
     starfield_seed: 37
     player: {class: choose}
@@ -232,6 +241,7 @@ missions:
   defend_science_station:
     name: "@orig.BRIEFING_TYPE_29"
     briefing: "@orig.BRIEFING_TEXT_29"
+    briefing_names: [science_station, system]
     order: 16
     starfield_seed: 38
     player: {class: choose}
@@ -252,6 +262,7 @@ missions:
   defend_freighter_convoy_large:
     name: "@orig.BRIEFING_TYPE_12"
     briefing: "@orig.BRIEFING_TEXT_12"
+    briefing_names: [system]
     order: 17
     starfield_seed: 45
     player: {class: choose}
@@ -270,6 +281,7 @@ missions:
   defend_freighter_convoy_pirates:
     name: "@orig.BRIEFING_TYPE_13"
     briefing: "@orig.BRIEFING_TEXT_13"
+    briefing_names: [system]
     order: 18
     starfield_seed: 46
     player: {class: choose}
@@ -303,6 +315,7 @@ missions:
   deep_space_encounter_heavy:
     name: "@orig.BRIEFING_TYPE_16"
     briefing: "@orig.BRIEFING_TEXT_16"
+    briefing_names: [system]
     order: 20
     starfield_seed: 9
     player: {class: choose}
@@ -333,6 +346,7 @@ missions:
   ambush_alien_freighters:
     name: "@orig.BRIEFING_TYPE_19"
     briefing: "@orig.BRIEFING_TEXT_19"
+    briefing_names: [system]
     order: 22
     starfield_seed: 11
     player: {class: choose}
@@ -367,6 +381,7 @@ missions:
   ambush_alien_freighters_large:
     name: "@orig.BRIEFING_TYPE_21"
     briefing: "@orig.BRIEFING_TEXT_21"
+    briefing_names: [system]
     order: 24
     starfield_seed: 13
     player: {class: choose}
@@ -400,6 +415,7 @@ missions:
   attack_alien_mining_platform_heavy:
     name: "@orig.BRIEFING_TYPE_23"
     briefing: "@orig.BRIEFING_TEXT_23"
+    briefing_names: [system]
     order: 26
     starfield_seed: 60
     player: {class: choose}
@@ -449,6 +465,7 @@ missions:
   attack_alien_base_heavy:
     name: "@orig.BRIEFING_TYPE_27"
     briefing: "@orig.BRIEFING_TEXT_27"
+    briefing_names: [system]
     order: 29
     starfield_seed: 63
     player: {class: choose}
@@ -466,6 +483,7 @@ missions:
   destroy_doomsday_weapon:
     name: "@orig.BRIEFING_TYPE_30"
     briefing: "@orig.BRIEFING_TEXT_30"
+    briefing_names: [system]
     order: 30
     starfield_seed: 64
     player: {class: choose}

@@ -1161,6 +1161,10 @@ pub struct Ruleset {
     /// The first screen of the campaign's original-style strategy screens
     /// (`campaign.strategy_screen`); `None`: the testbed's single-screen layout.
     pub strategy_screen: Option<String>,
+    /// The screens of the set shown before and after a campaign battle
+    /// (`campaign.briefing_screen`, `campaign.debriefing_screen`).
+    pub briefing_screen: Option<String>,
+    pub debriefing_screen: Option<String>,
     /// A video played before a new campaign (`campaign.intro_video`).
     pub intro_video: Option<String>,
     /// The main menu and credits (`campaign.menu`, `campaign.credits`; Stage 6.2).
@@ -2343,6 +2347,8 @@ pub fn build_with(
             strategy,
             intro: campaign.as_ref().and_then(|c| Get(c).str("intro")).map(str::to_string),
             strategy_screen: campaign.as_ref().and_then(|c| Get(c).str("strategy_screen")).map(str::to_string),
+            briefing_screen: campaign.as_ref().and_then(|c| Get(c).str("briefing_screen")).map(str::to_string),
+            debriefing_screen: campaign.as_ref().and_then(|c| Get(c).str("debriefing_screen")).map(str::to_string),
             intro_video: campaign.as_ref().and_then(|c| Get(c).str("intro_video")).map(str::to_string),
             menu: super::front::MenuDef::parse(campaign.as_ref().and_then(|c| Get(c).node("menu")).map(Get)),
             credits: super::front::CreditsDef::parse(campaign.as_ref().and_then(|c| Get(c).node("credits")).map(Get)),

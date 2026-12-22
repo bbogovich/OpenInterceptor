@@ -486,7 +486,8 @@
         }}},
     "missions": {"description": "mission types by id", "type": "object", "additionalProperties": {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
           "name": {"description": "shown in the launcher (a @key)", "type": "string"},
-          "briefing": {"description": "the briefing text (a @key)", "type": "string"},
+          "briefing": {"description": "the briefing text (a @key); {system}, {base}, {enemy} and {raid} are filled in", "type": "string"},
+          "briefing_names": {"description": "what the %s of an original briefing text name, in order", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
           "order": {"description": "sort key in the launcher", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "cargo": {"description": "the role whose cargo containers count: the debrief reports the share still aboard", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "starfield_seed": {"description": "the star field", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -708,8 +709,8 @@
                       "sprite": {"description": "a sprite's base image (original:sprite#N): state k is row N+k", "type": "string"},
                       "states": {"description": "how many states the sprite has (1: nothing drawn when up)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                     }},
-                  "action": {"description": "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove), order(submit|cancel), base(prev|next), overlay(normal|defences|damage), category(prev|next), new_base, destination, hide(<panel>), show(<panel>)", "type": "string"},
-                  "value": {"description": "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, destination, craft, craft_pilot", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                  "action": {"description": "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove), order(submit|cancel), base(prev|next), overlay(normal|defences|damage), category(prev|next), battle(launch|abort), new_base, destination, hide(<panel>), show(<panel>)", "type": "string"},
+                  "value": {"description": "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, mission, briefing, result, debriefing, destination, craft, craft_pilot", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                   "source": {"description": "a list: bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production, topics, modules, construct, base_info, base_costs", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                   "text": {"description": "fixed text (a text key)", "type": "string"},
                   "label": {"description": "a button's caption when it has no images", "type": "string"},
@@ -777,7 +778,7 @@
                   "months": {"description": "a graph's month names, January first", "type": "array", "items": {"type": "string"}},
                   "panel": {"description": "the panel the widget belongs to (hide(panel) / show(panel))", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                   "outpost_marker": {"description": "a map's marker under a star with an outpost", "type": "string"},
-                  "markers": {"description": "a map's icons: base, alien_base, alien_outpost, freighter, contact", "type": "object", "additionalProperties": {"type": "string"}},
+                  "markers": {"description": "a map's icons: base, alien_base, alien_outpost, freighter, contact; with source: battle, a picture per ship class", "type": "object", "additionalProperties": {"type": "string"}},
                   "y_range": {"description": "a graph's fixed y range (default: fitted to the values)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                   "y_steps": {"description": "a graph's y grid steps (fixed: default 18; fitted: about 6)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                   "base_portraits": {"description": "a map's level-2 picture of a system with a base: x-com, enemy", "type": "array", "items": {"type": "string"}},
@@ -1063,6 +1064,8 @@
         "intro": {"description": "the cutscene played before a new campaign (cutscenes/<id>)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
         "intro_video": {"description": "a video played before a new campaign", "type": "string"},
         "strategy_screen": {"description": "the first of the original-style strategy screens (screens.<id>); none: the testbed layout", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+        "briefing_screen": {"description": "the screen shown before a campaign battle (screens.<id>); none: straight to it", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+        "debriefing_screen": {"description": "the screen shown after a campaign battle (screens.<id>); none: a notice", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
         "menu": {"description": "the main menu (Stage 6.2)", "type": "object", "additionalProperties": false, "properties": {
             "title": {"description": "the title (default: the campaign's name)", "type": "string"},
             "subtitle": {"description": "a line under it", "type": "string"},

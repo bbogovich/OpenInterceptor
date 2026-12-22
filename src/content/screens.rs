@@ -156,6 +156,9 @@ pub enum UiAction {
     Overlay(u8),
     /// `category(prev)`, `category(next)`: the databank's heading.
     Category(i32),
+    /// `battle(launch)`: flies the battle the briefing is about; `battle(abort)`: back to
+    /// the prompt it was started from.
+    Battle(bool),
     /// `new_base`: opens the campaign's first screen (its map) to choose a site.
     NewBase,
     /// `destination`: the next base to send transfers to.
@@ -235,6 +238,11 @@ impl UiAction {
                 "next" => Ok(UiAction::Category(1)),
                 _ => Err(format!("category({arg}): expected category(prev) or category(next)")),
             },
+            "battle" => match arg {
+                "launch" => Ok(UiAction::Battle(true)),
+                "abort" => Ok(UiAction::Battle(false)),
+                _ => Err(format!("battle({arg}): expected battle(launch) or battle(abort)")),
+            },
             "new_base" => Ok(UiAction::NewBase),
             "destination" => Ok(UiAction::Destination),
             "list" => match arg {
@@ -260,7 +268,7 @@ impl UiAction {
                 _ => Err(format!("craft({arg}): expected craft(best), craft(clear) or craft(remove)")),
             },
             _ => Err(format!(
-                "'{s}' is not open(<screen>), menu(<screen>), replace(<screen>), back, speed(n), save, menu, testbed, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove), order(submit|cancel), base(prev|next), overlay(normal|defences|damage), category(prev|next), new_base, destination, hide(<panel>) or show(<panel>)"
+                "'{s}' is not open(<screen>), menu(<screen>), replace(<screen>), back, speed(n), save, menu, testbed, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove), order(submit|cancel), base(prev|next), overlay(normal|defences|damage), category(prev|next), battle(launch|abort), new_base, destination, hide(<panel>) or show(<panel>)"
             )),
         }
     }
@@ -278,6 +286,8 @@ pub struct WidgetDef {
     pub action: Option<UiAction>,
     /// A value's name, a list's source, a text's text.
     pub source: Option<String>,
+    /// A `text` widget shows a live value (`value:`), scrolled in its rectangle.
+    pub live: bool,
     /// Text size in design pixels.
     pub size: f32,
     pub colour: Option<[f32; 4]>,
@@ -567,6 +577,7 @@ impl WidgetDef {
             ],
             action: g.str("action").map(UiAction::parse).transpose()?,
             source: g.str("source").or_else(|| g.str("value")).or_else(|| g.str("text")).map(str::to_string),
+            live: kind == WidgetKind::Text && g.str("value").is_some(),
             size: g.num("size").unwrap_or(12.0).max(4.0),
             colour,
             align: g.str("align").unwrap_or("left").to_string(),
@@ -880,9 +891,9 @@ pub fn schema() -> Ty {
                     f(
                         "action",
                         Ty::Text,
-                        "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove), order(submit|cancel), base(prev|next), overlay(normal|defences|damage), category(prev|next), new_base, destination, hide(<panel>), show(<panel>)",
+                        "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove), order(submit|cancel), base(prev|next), overlay(normal|defences|damage), category(prev|next), battle(launch|abort), new_base, destination, hide(<panel>), show(<panel>)",
                     ),
-                    f("value", Ty::Name, "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, destination, craft, craft_pilot"),
+                    f("value", Ty::Name, "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, mission, briefing, result, debriefing, destination, craft, craft_pilot"),
                     f("source", Ty::Name, "a list: bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production, topics, modules, construct, base_info, base_costs"),
                     f("text", Ty::Text, "fixed text (a text key)"),
                     f("label", Ty::Text, "a button's caption when it has no images"),
@@ -968,7 +979,7 @@ pub fn schema() -> Ty {
                     f("months", Ty::List(Box::new(Ty::Text)), "a graph's month names, January first"),
                     f("panel", Ty::Name, "the panel the widget belongs to (hide(panel) / show(panel))"),
                     f("outpost_marker", Ty::Asset, "a map's marker under a star with an outpost"),
-                    f("markers", Ty::Dict(Box::new(Ty::Asset)), "a map's icons: base, alien_base, alien_outpost, freighter, contact"),
+                    f("markers", Ty::Dict(Box::new(Ty::Asset)), "a map's icons: base, alien_base, alien_outpost, freighter, contact; with source: battle, a picture per ship class"),
                     f("y_range", Ty::Numbers(2), "a graph's fixed y range (default: fitted to the values)"),
                     f("y_steps", Ty::Num, "a graph's y grid steps (fixed: default 18; fitted: about 6)"),
                     f("base_portraits", Ty::List(Box::new(Ty::Asset)), "a map's level-2 picture of a system with a base: x-com, enemy"),

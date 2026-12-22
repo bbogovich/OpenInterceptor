@@ -526,7 +526,7 @@ impl FlightSession {
             Some(m) => crate::content::scenario::Scenario {
                 id: m.id.clone(),
                 title: m.name.clone(),
-                description: m.briefing.clone(),
+                description: m.brief(&|_| None),
                 player_class: m.player_class.clone(),
                 player_position: m.player_position,
                 player_rotation: Vec3::ZERO,
@@ -795,7 +795,9 @@ impl FlightSession {
             }
         } else if self.debrief_shown() && self.campaign_battle {
             // A campaign battle: any key returns to the campaign with the result.
-            if raw.pressed.contains("enter") || raw.pressed.contains("escape") {
+            // (at once when it has a debriefing screen of its own).
+            let screen = ctx.content.rules.debriefing_screen.is_some() && ctx.content.rules.strategy_screen.is_some();
+            if screen || raw.pressed.contains("enter") || raw.pressed.contains("escape") {
                 if let Some(d) = self.mission.as_ref().and_then(|m| m.debrief.as_ref()) {
                     // The outcome's actions, and each prize the tractor beam brought home
                     // (kept only if the outcome says `capture`).
@@ -807,6 +809,10 @@ impl FlightSession {
                     let pilot_health = self.world.ships.get(self.player.index as usize).and_then(|s| s.pilot_health);
                     ctx.battle_report = Some(super::strategy::BattleReport {
                         result: d.result.clone(),
+                        text: d.text.clone(),
+                        losses: d.losses,
+                        seconds: d.seconds,
+                        optional: d.optional.clone(),
                         actions,
                         kills: d.kills,
                         cargo: d.cargo,
@@ -859,9 +865,9 @@ impl FlightSession {
                     result: "retreat".into(),
                     actions: Vec::new(),
                     kills: 0,
-                    cargo: None,
                     pilot_health: self.world.get(self.player).and_then(|s| s.pilot_health),
                     condition: self.condition(),
+                    ..Default::default()
                 });
                 return Next::Strategy;
             } else if raw.pressed.contains("l") || raw.pressed.contains("q") {

@@ -38,6 +38,8 @@ use super::text;
 mod facts;
 mod forms;
 
+mod battle;
+pub use battle::mission_of;
 pub use facts::Overlay;
 
 use super::ui::Ui;
@@ -334,9 +336,15 @@ pub enum PendingBattle {
 }
 
 /// What a campaign battle hands back (filled in by the flight screen).
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct BattleReport {
     pub result: String,
+    /// The mission's words for the result, the player's side's losses, how long it took
+    /// and its optional objectives (the debriefing screen).
+    pub text: String,
+    pub losses: u32,
+    pub seconds: f32,
+    pub optional: Vec<(String, bool)>,
     pub actions: Vec<String>,
     pub kills: u32,
     /// The share of the mission's cargo that got through (convoy escorts).
@@ -442,6 +450,9 @@ pub struct StrategyScreen {
     dropdown: Option<(usize, usize)>,
     menu_open: bool,
     placing: bool,
+    /// The battle waiting on the briefing screen, and what the debriefing screen says.
+    briefing: Option<battle::Briefing>,
+    debriefing: battle::Debriefing,
     /// The databank's heading (a position in the open ones) and its name, the first line
     /// shown of the selected row's text and whose text that was, and the row's picture.
     category: usize,
@@ -604,6 +615,9 @@ impl StrategyScreen {
             }
             self.history = Some(h);
         }
+        if let (Some(def), true) = (&rules.strategy, rules.briefing_screen.as_deref() == Some(id)) {
+            self.preview_briefing(rules, def);
+        }
     }
 
     /// The saved campaign of the current campaign, if there is one.
@@ -671,6 +685,8 @@ impl StrategyScreen {
             dropdown: None,
             menu_open: false,
             placing: false,
+            briefing: None,
+            debriefing: Default::default(),
             category: 0,
             category_name: String::new(),
             text_line: 0,
@@ -749,6 +765,7 @@ impl StrategyScreen {
                 self.campaign.pilot_back(def, k, h);
             }
         }
+        let noted = self.campaign.messages.len();
         match self.flying.take() {
             Some(PendingBattle::Contact(id)) => {
                 self.campaign.battle_result(def, id, &report.result, &report.actions, report.kills);
@@ -805,6 +822,7 @@ impl StrategyScreen {
             }
             None => {}
         }
+        self.debrief(&ctx.content.rules, &report, noted);
         // A battle can end the campaign.
         let mut events = Vec::new();
         crate::campaign::story::check_end(&mut self.campaign, def, &mut events);
@@ -1978,7 +1996,8 @@ impl StrategyScreen {
         self.prompt_up = prompting;
         if prompting {
             if let Some(n) = self.prompts(ctx, def, &input) {
-                return n;
+                // A battle waits on the briefing screen, if there is one.
+                return self.brief(&ctx.content.rules, def, n);
             }
         }
 
@@ -2143,6 +2162,15 @@ impl StrategyScreen {
 
     /// The keyboard: time, panels, rows, save, leave, and the testbed cheats.
     fn keys(&mut self, ctx: &AppContext, def: &StrategyDef) -> Option<Next> {
+        // On a screen set: Escape leaves the screen (a briefing: back to its prompt), and
+        // only the first screen leaves the campaign. Enter answers a briefing.
+        let set = ctx.content.rules.strategy_screen.is_some() && !self.testbed;
+        if is_key_pressed(KeyCode::Enter) && set && self.briefing.is_some() {
+            return self.launch();
+        }
+        if is_key_pressed(KeyCode::Escape) && set && (self.abort() || self.history.as_mut().is_some_and(|h| h.back())) {
+            return Some(Next::Stay);
+        }
         if is_key_pressed(KeyCode::Escape) {
             let _ = self.save(ctx);
             return Some(Next::Menu);
@@ -2465,7 +2493,10 @@ impl StrategyScreen {
                             Some("selected") => self.picture.clone(),
                             _ => wd.sprite.clone().or_else(|| wd.images[0].clone()),
                         };
-                        if let Some(tex) = img.and_then(|i| self.image(ctx, &i, screen.pack)) {
+                        // An original image drawn at its own size is a sprite: its corner
+                        // colour is its key.
+                        let keyed = |i: &str| wd.place.is_some() && i.starts_with("original:");
+                        if let Some(tex) = img.and_then(|i| self.image_keyed(ctx, &i, screen.pack, keyed(&i))) {
                             draw_widget_image(&tex, wd, &layout);
                         }
                     }
@@ -2671,6 +2702,10 @@ impl StrategyScreen {
                             place_text(&ctx.ui, &v);
                         }
                     }
+                    WidgetKind::Text if wd.live => {
+                        let v = self.value(def, wd.source.as_deref().unwrap_or(""));
+                        self.draw_live_text(&ctx.ui, wd, &v, &layout, &input);
+                    }
                     WidgetKind::Text => {
                         let text = wd.source.clone().unwrap_or_default();
                         let text = ctx.content.text.resolve(&text).unwrap_or(text);
@@ -2684,6 +2719,9 @@ impl StrategyScreen {
                     }
                     WidgetKind::Map if wd.source.as_deref().is_some_and(|s| s.starts_with("activity_")) => {
                         self.draw_activity_map(ctx, def, wd, r, &layout);
+                    }
+                    WidgetKind::Map if wd.source.as_deref() == Some("battle") => {
+                        self.draw_forces(ctx, wd, &layout, screen.pack, top);
                     }
                     WidgetKind::Map if wd.source.as_deref() == Some("minimap") => {
                         // The whole map, small, in its own (round) window: the view's
@@ -2813,6 +2851,10 @@ impl StrategyScreen {
                     h.replace(&to);
                 }
             }
+            Some(UiAction::Battle(true)) => next = self.launch(),
+            // (A briefing left by its Back button is an abort.)
+            Some(UiAction::Battle(false) | UiAction::Back) if self.abort() => {}
+            Some(UiAction::Battle(false)) => {}
             Some(UiAction::Back) => {
                 if let Some(h) = self.history.as_mut() {
                     h.back();
@@ -2968,6 +3010,10 @@ impl StrategyScreen {
                 (None, used) => format!("{used:.0}"),
             },
             "category" => self.category_name.clone(),
+            "mission" => self.briefing.as_ref().map(|b| b.title.clone()).unwrap_or_default(),
+            "briefing" => self.briefing.as_ref().map(|b| b.text.clone()).unwrap_or_default(),
+            "result" => self.debriefing.result.clone(),
+            "debriefing" => self.debriefing.text.clone(),
             "craft" => self.chosen_craft().map(|k| c.craft[k].name.clone()).unwrap_or_default(),
             "craft_pilot" => self
                 .chosen_craft()

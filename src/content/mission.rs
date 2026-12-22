@@ -124,11 +124,16 @@ pub struct ChatterDef {
 }
 
 /// A mission type.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct MissionDef {
     pub id: String,
     pub name: String,
+    /// Its briefing; `{system}`, `{base}`, `{enemy}` … stand for names
+    /// ([`MissionDef::brief`]).
     pub briefing: String,
+    /// What the `%s`s of an original briefing text name, in order
+    /// (`briefing_names: [system, corporation]`).
+    pub briefing_names: Vec<String>,
     /// The player's ship class; `None` = chosen in the launcher.
     pub player_class: Option<String>,
     pub player_position: Vec3,
@@ -202,6 +207,44 @@ fn arrival(g: Get, roles: &[String]) -> Result<Arrival, String> {
 }
 
 impl MissionDef {
+    /// Turns the `%s`s of an original briefing text into the names `briefing_names` gives
+    /// them (`{system}` …), so that every briefing reads the same way afterwards.
+    pub fn name_briefing(&mut self) {
+        let mut names = self.briefing_names.iter();
+        let mut parts = self.briefing.split("%s");
+        let mut text = parts.next().unwrap_or_default().to_string();
+        for part in parts {
+            if let Some(n) = names.next() {
+                text += &format!("{{{n}}}");
+            }
+            text += part;
+        }
+        self.briefing = text;
+    }
+
+    /// The briefing with its names filled in: `name("system")` answers for `{system}`, and
+    /// a name nobody knows (a mission flown outside a campaign) reads as plain words.
+    pub fn brief(&self, name: &dyn Fn(&str) -> Option<String>) -> String {
+        let mut out = String::new();
+        let mut rest = self.briefing.as_str();
+        while let Some((before, (key, after))) =
+            rest.split_once('{').and_then(|(b, a)| a.split_once('}').map(|x| (b, x)))
+        {
+            out += before;
+            out += &name(key).unwrap_or_else(|| match key {
+                "system" => "frontier".to_string(),
+                "enemy" => "craft".to_string(),
+                "base" | "corporation" | "raid" => format!("the {key}"),
+                other => other.replace('_', " "),
+            });
+            rest = after;
+        }
+        out += rest;
+        // A name may open the text.
+        let mut c = out.chars();
+        c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+    }
+
     /// Builds a mission from its resolved definition. `classes` are the known ship and
     /// object ids; `levels` the campaign's difficulty level names.
     pub fn parse(id: &str, g: Get, pack: usize, classes: &[String], levels: &[String]) -> Result<MissionDef, String> {
@@ -361,6 +404,7 @@ impl MissionDef {
             id: id.to_string(),
             name: g.str("name").unwrap_or(id).to_string(),
             briefing: g.str("briefing").unwrap_or_default().to_string(),
+            briefing_names: g.list("briefing_names"),
             player_class: player.and_then(|p| p.str("class")).filter(|c| *c != "choose").map(str::to_string),
             player_position: player.map(|p| vec3(p, "position", Vec3::ZERO)).unwrap_or(Vec3::ZERO),
             roles,
@@ -462,6 +506,22 @@ mod tests {
         let doc = yaml::parse(text).unwrap();
         let classes = vec!["comet".to_string(), "saucer".to_string(), "station".to_string()];
         MissionDef::parse("m", Get(&doc), 0, &classes, &["cadet".into(), "ace".into()])
+    }
+
+    #[test]
+    fn a_briefing_fills_in_its_names() {
+        let mut m = MissionDef {
+            briefing: "%s asks for help near the %s system. %s waits.".into(),
+            briefing_names: vec!["corporation".into(), "system".into()],
+            ..Default::default()
+        };
+        m.name_briefing();
+        assert_eq!(m.briefing, "{corporation} asks for help near the {system} system.  waits.");
+        let known = |k: &str| (k == "system").then(|| "Vega".to_string());
+        assert_eq!(m.brief(&known), "The corporation asks for help near the Vega system.  waits.");
+        assert_eq!(m.brief(&|_| None), "The corporation asks for help near the frontier system.  waits.");
+        m.briefing = "An open { stays".into();
+        assert_eq!(m.brief(&|_| None), "An open { stays");
     }
 
     #[test]

@@ -218,7 +218,7 @@ impl Simulator {
             draw_text(n, 40.0, y - 8.0, 20.0, Color::new(1.0, 0.5, 0.4, 1.0));
         }
         let y = y + 20.0;
-        for (i, line) in wrap(&def.briefing, 90).iter().take(6).enumerate() {
+        for (i, line) in wrap(&def.brief(&|_| None), 90).iter().take(6).enumerate() {
             draw_text(line, 40.0, y + i as f32 * 22.0, 18.0, Color::new(0.7, 0.9, 0.7, 1.0));
         }
         Next::Stay
