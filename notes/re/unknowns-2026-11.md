@@ -952,3 +952,16 @@ normal mission types.
 * The two small ints per outpost/OPP chart (§8).
 * The byte layout inside each save chunk (only tags, order and record sizes were read).
 * Where xcgen fills the `al-base01` attach slots 1–3 (tendril objects) from.
+
+## 18. Endings, their films and the load box (verified 2026-12-22 in `Interceptor.exe`)
+
+* **Final mission (flight type 18), evaluator `0x4dee7d`**, outcome in `+0x4e94`: Nova fired
+  (`0x684768`) and a Patton (hull 19) still in the battle → 0; Nova fired, no Patton → 2; Nova not
+  fired → 1 (lost).
+* **Films by outcome (`0x53eba0`):** 0 → `animation2.smk` (`0x4b3d70`), 2 → `animation2-5.smk`
+  (`0x4b3f06`), both then screen 10, the credits; 1 → `animation3.smk` (`0x4b3bd5`).
+* **`animation3.smk` is also the film of the other defeats:** no X-COM base left (`0x570d88`) and the
+  Doomsday completed: `0x57b33a` shows `DD_TOOLATE` with a system's name (`0x5a3620`) and sets
+  `0x6a3e04`, which `0x5a1545` reads; its result −1 plays the film (`0x5533de`).
+* **`Nbd_fin.smk` (`0x4b43c8`) is not an ending:** played once from `0x534bb7` when UFOpedia topic 43 (0x2b) opens.
+* **Load / Save Game dialog (`0x465af4`):** a box of 400 × 300 in the middle of the screen, ten rows (records of 0x60 bytes in the dialog).

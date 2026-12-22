@@ -14,8 +14,9 @@ campaign:
   loading: {screens: [loading], time: 1.2s}
   debriefing_screen: debriefing
   # The main menu and credits (Stage 6.2).
-  menu: {screen: title, options_screen: options, simulator_screen: simulator, subtitle: "A serial of the space frontier, in twelve chapters", showcase: comet, starfield_seed: 31}
+  menu: {screen: title, options_screen: options, simulator_screen: simulator, load_screen: load, subtitle: "A serial of the space frontier, in twelve chapters", showcase: comet, starfield_seed: 31}
   credits:
+    screen: credits
     lines:
       - "# Perils of the Void"
       - the default campaign of OpenInterceptor

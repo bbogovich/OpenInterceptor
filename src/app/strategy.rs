@@ -582,6 +582,8 @@ pub struct StrategyScreen {
     card: Option<(String, String)>,
     /// A video to hand to the app on the next frame (an ending reached after a battle).
     pending_video: Option<String>,
+    /// The screen the ending reached is shown on, once it has been drawn.
+    end_page: Option<super::pages::Page>,
     /// The battle being flown.
     pub flying: Option<PendingBattle>,
     /// The craft flying it (its pilot comes back hurt or not: `Campaign::pilot_back`).
@@ -687,6 +689,14 @@ impl StrategyScreen {
             return;
         }
         let rules = &ctx.content.rules;
+        // `ending:<id>` shows that ending as if it had been reached (without its film).
+        if let (Some(def), "ending", Some(name)) = (&rules.strategy, id, mission) {
+            match def.story.ending(name) {
+                Some(e) => self.ending = Some(e),
+                None => eprintln!("--screen: the campaign has no ending '{name}' (endings.<id>)"),
+            }
+            return;
+        }
         if !rules.screens.iter().any(|s| s.id == id) {
             eprintln!("--screen: the campaign has no screen '{id}' (screens.<id>)");
             return;
@@ -828,6 +838,7 @@ impl StrategyScreen {
             ending: None,
             card: None,
             pending_video: None,
+            end_page: None,
             flying: None,
             flying_craft: None,
             flash: None,
@@ -927,8 +938,7 @@ impl StrategyScreen {
         let mut events = Vec::new();
         crate::campaign::story::check_end(&mut self.campaign, def, &mut events);
         if let Some(crate::campaign::Event::Ending { ending }) = events.first() {
-            self.ending = Some(*ending);
-            self.pending_video = def.story.endings[*ending].video.clone();
+            self.reach_ending(def, *ending);
         }
         // Back from a battle: the clock drops to its event speed (`clock.on_event`).
         self.speed = def.clock.on_event;
@@ -1053,7 +1063,7 @@ impl StrategyScreen {
                         Event::Choice { event } => self.choice = Some(event),
                         Event::Mission { mission } => self.offer = Some(mission),
                         Event::Card { title, text } => self.card = Some((title, text)),
-                        Event::Ending { ending } => self.ending = Some(ending),
+                        Event::Ending { ending } => self.reach_ending(def, ending),
                         _ => {}
                     }
                 }

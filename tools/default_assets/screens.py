@@ -378,19 +378,7 @@ def title():
     # A ringed planet.
     p.disc(580, 52, 26, ramp((0, (230, 170, 120)), (1, (110, 40, 60))))
     p.poly([(535, 66), (625, 35), (627, 39), (537, 70)], GOLD, 0.8)
-    # Two ranks of setback towers.
-    for rank, (base, c) in enumerate(((0.62, (74, 34, 62)), (1.0, (26, 16, 40)))):
-        for i in range(17):
-            w = 26 + (i * 7 + rank * 5) % 16
-            x = i * 40 - 14 + rank * 18
-            h = (60 + (i * 53 + rank * 31) % 90) * base
-            for s, t in ((1.0, 0.6), (0.7, 0.82), (0.4, 1.0)):
-                p.rect(x + w * (1 - s) / 2, 360 - h * t, w * s, h * t, c)
-            p.rect(x + w / 2 - 0.5, 360 - h - 14, 1, 14, c)
-            if rank:
-                for row in range(int(h * 0.55) // 7):
-                    if (row * 5 + i) % 3:
-                        p.rect(x + 5, 356 - 7 * row, w - 10, 1.6, (255, 206, 110), 0.7)
+    towers(p, ((0.62, (74, 34, 62)), (1.0, (26, 16, 40))))
     for d in (40, 28, 16):
         p.disc(320, 352, d, (255, 220, 150), 0.25)
     rocket(p, 320, 96, 170)
@@ -399,6 +387,109 @@ def title():
         p.step(x, 176, 150, 148, 10, NIGHT, 0.55)
         p.step(x, 176, 150, 2, 0, BRASS)
         p.step(x, 322, 150, 2, 0, BRASS)
+    return p
+
+
+def towers(p, ranks, lit=True):
+    """Two ranks of setback towers along the foot, the near one with lit windows."""
+    for rank, (base, c) in enumerate(ranks):
+        for i in range(17):
+            w = 26 + (i * 7 + rank * 5) % 16
+            x = i * 40 - 14 + rank * 18
+            h = (60 + (i * 53 + rank * 31) % 90) * base
+            for s, t in ((1.0, 0.6), (0.7, 0.82), (0.4, 1.0)):
+                p.rect(x + w * (1 - s) / 2, 360 - h * t, w * s, h * t, c)
+            p.rect(x + w / 2 - 0.5, 360 - h - 14, 1, 14, c)
+            if rank and lit:
+                for row in range(int(h * 0.55) // 7):
+                    if (row * 5 + i) % 3:
+                        p.rect(x + 5, 356 - 7 * row, w - 10, 1.6, (255, 206, 110), 0.7)
+
+
+def load():
+    """The load page: the flight log's glass, and a rocket waiting on its pad in a port."""
+    p = hull((510, 180))
+    fascia(p, True, readouts=False)
+    glass(p, 14, 38, 390, 284, 8, True)
+    p.disc(515, 170, 104, NIGHT, 0.5)
+    p.disc(515, 168, 102, BRASS)
+    p.disc(515, 168, 94, NIGHT)
+    p.disc(515, 168, 91, ramp((0, (18, 22, 60)), (0.6, (86, 40, 74)), (1, (214, 110, 60))))
+    for i in range(30):
+        a, d = i * 2.4, 14 + (i * 31) % 70
+        p.disc(515 + d * math.cos(a), 160 + d * math.sin(a) * 0.8, 0.6 + (i % 3) * 0.3, CREAM, 0.8)
+    rocket(p, 515, 92, 140, flame=False)
+    for i in range(12):
+        a = math.tau * i / 12
+        p.disc(515 + 98 * math.cos(a), 168 + 98 * math.sin(a), 2, NIGHT)
+    speed_lines(p, 424, 300, 90)
+    speed_lines(p, 606, 300, 90, flip=True)
+    return p
+
+
+def credits():
+    """The credits: a picture palace's screen between its curtains."""
+    p = Plate(640, 360)
+    p.rect(0, 0, 640, 360, ramp((0, (40, 10, 16)), (1, (18, 6, 12))))
+    # Curtains: folds, darker towards the screen.
+    for i in range(16):
+        for x in (i * 9, 631 - i * 9):
+            p.rect(x, 0, 9, 330, ramp((0, (120 - 4 * i, 22, 26)), (1, (60 - 2 * i, 10, 16))))
+            p.rect(x + 3, 0, 2.5, 330, (214, 70, 58), 0.35)
+    # The screen in its stepped arch.
+    for k, c in enumerate((NIGHT, BRASS, NIGHT)):
+        p.step(144 + 3 * k, 22 + 3 * k, 352 - 6 * k, 292 - 6 * k, 14, c)
+    p.step(153, 31, 334, 274, 12, ramp((0, (20, 26, 58)), (0.5, (12, 16, 36)), (1, (20, 26, 58))))
+    for i in range(60):
+        p.disc(160 + (i * 131) % 320, 38 + (i * 73) % 260, 0.5 + (i % 3) * 0.25, CREAM, 0.45)
+    # The stage's edge with its footlights.
+    p.rect(0, 326, 640, 34, ramp((0, (70, 40, 24)), (1, (26, 14, 12))))
+    p.rect(0, 325, 640, 1.5, BRASS)
+    for i in range(16):
+        p.disc(20 + i * 40, 334, 5, (255, 206, 110), 0.25)
+        p.disc(20 + i * 40, 334, 2.6, (255, 226, 160))
+    return p
+
+
+def plaque(p, x):
+    """An ending's plaque: the heading's plate, the text's glass, the record's strip."""
+    p.step(x, 24, 380, 44, 10, BRASS)
+    p.step(x + 2, 26, 376, 40, 9, ENAMEL)
+    glass(p, x, 84, 380, 164, 8)
+    glass(p, x, 262, 380, 18, 3)
+
+
+def victory():
+    """The happy ending: the rocket home over a bright city at sunrise."""
+    p = Plate(640, 360)
+    p.rect(0, 0, 640, 360, ramp((0, (40, 60, 120)), (0.5, (120, 120, 150)), (0.8, (244, 180, 104)), (1, (255, 224, 150))))
+    for i in range(48):
+        a0, a1 = math.pi + math.pi * i / 48, math.pi + math.pi * (i + 0.5) / 48
+        p.poly([(110, 350), (110 + 900 * math.cos(a0), 350 + 900 * math.sin(a0)),
+                (110 + 900 * math.cos(a1), 350 + 900 * math.sin(a1))], (255, 240, 180), 0.16)
+    towers(p, ((0.62, (150, 96, 104)), (0.8, (70, 40, 66))))
+    for d in (60, 44, 28):
+        p.disc(110, 330, d, (255, 236, 180), 0.25)
+    rocket(p, 110, 60, 200)
+    plaque(p, 236)
+    return p
+
+
+def defeat():
+    """The unhappy one: the sun put out over a dark city."""
+    p = Plate(640, 360)
+    p.rect(0, 0, 640, 360, ramp((0, (10, 8, 18)), (0.6, (44, 12, 20)), (1, (96, 22, 18))))
+    for i in range(60):
+        p.disc((i * 197) % 640, (i * 89) % 220, 0.5 + (i % 3) * 0.3, CREAM, 0.6)
+    for i in range(24):
+        a0, a1 = math.tau * i / 24, math.tau * (i + 0.4) / 24
+        p.poly([(110, 130), (110 + 150 * math.cos(a0), 130 + 150 * math.sin(a0)),
+                (110 + 150 * math.cos(a1), 130 + 150 * math.sin(a1))], (220, 70, 40), 0.16)
+    for r, k in ((84, 0.2), (76, 0.35), (70, 1.0)):
+        p.disc(110, 130, r, (232, 96, 48), k)
+    p.disc(112, 129, 67, (6, 5, 12))
+    towers(p, ((0.62, (40, 14, 24)), (1.0, (12, 7, 16))), lit=False)
+    plaque(p, 236)
     return p
 
 
@@ -613,13 +704,17 @@ LOOKS = {"up": (NAVY_FACE, BRASS, None), "hover": (NAVY_FACE, CHROME, GOLD), "on
 LEVER = {"up": ENAMEL, "hover": ENAMEL, "on": ramp((0, (255, 170, 90)), (1, RED))}
 
 
+PICTURES = {"bridge": bridge, "briefing": briefing, "title": title, "loading": loading,
+            "load": load, "credits": credits, "victory": victory, "defeat": defeat}
+
+
 def paint(name):
     """Paints and writes the image `ui_<name>.png`."""
     kind, _, rest = name.partition("_")
     if name in GLASSES:
         p = panel(name)
-    elif kind in ("bridge", "briefing", "title", "loading"):
-        p = {"bridge": bridge, "briefing": briefing, "title": title, "loading": loading}[kind]()
+    elif kind in PICTURES:
+        p = PICTURES[kind]()
     elif kind == "lamps":
         p = lamps(int(rest))
     elif name in ("options", "simulator"):
@@ -643,7 +738,7 @@ def paint(name):
 def build_all():
     """Paints every screen, button and socket, four at a time (each is independent, and a
     full screen takes seconds). Returns the list of written files."""
-    names = ["title", "loading", "briefing", "bridge", "options", "simulator", *GLASSES, "slider"]
+    names = [*PICTURES, "options", "simulator", *GLASSES, "slider"]
     names += [f"{k}_{look}" for k in ("plate", "bar", "lever") for look in LOOKS]
     names += [f"arrow_{k}{on}" for k in ("up", "down", "left", "right") for on in ("", "_on")]
     names += [f"socket_{k}" for k in ("beam", "missile", "armor", "shield", "empty", "none")]

@@ -3,6 +3,54 @@
 //! turn; a method returns `None` when its box is not up (`?` on the `Option` field).
 
 use super::*;
+use crate::app::pages::{Facts, Look, Page};
+use crate::campaign::story;
+use crate::content::screens::UiAction;
+
+/// The campaign's record in one line, for its ending.
+fn record_of(c: &Campaign, def: &StrategyDef) -> String {
+    format!(
+        "{}  -  final score {:.0}  -  {} battles won  -  {} bases, {} craft",
+        c.date(def),
+        c.score,
+        c.story.battles_won,
+        c.bases.len(),
+        c.craft.len()
+    )
+}
+
+/// What an ending's screen can show.
+struct EndingFacts<'a> {
+    campaign: &'a Campaign,
+    def: &'a StrategyDef,
+    ending: usize,
+}
+
+impl Facts for EndingFacts<'_> {
+    fn look(&self, _: &UiAction) -> Look {
+        Look { usable: true, on: false }
+    }
+
+    fn value(&self, name: &str) -> Option<String> {
+        let c = self.campaign;
+        Some(match name {
+            "ending" => story::ending_text(c, self.def, self.ending),
+            "record" => {
+                format!("{}  -  score {:.0}  -  battles won {}", c.date(self.def), c.score, c.story.battles_won)
+            }
+            "date" => c.date(self.def).to_string(),
+            "score" => format!("{:.0}", c.score),
+            "battles_won" => c.story.battles_won.to_string(),
+            "bases" => c.bases.len().to_string(),
+            "craft" => c.craft.len().to_string(),
+            _ => return None,
+        })
+    }
+
+    fn level(&self, _: &str) -> f32 {
+        0.0
+    }
+}
 
 impl StrategyScreen {
     /// The modal prompts (an interception, a convoy, a choice, an offer, the ending, a
@@ -115,12 +163,55 @@ impl StrategyScreen {
         }
     }
 
-    /// The ending screen, over everything, with the way out of the campaign.
+    /// The campaign ends with ending `e`: its film, then its page.
+    pub(super) fn reach_ending(&mut self, def: &StrategyDef, e: usize) {
+        self.ending = Some(e);
+        self.pending_video = def.story.endings[e].video.clone();
+    }
+
+    /// The ending screen, over everything, with the way out of the campaign: the screen the
+    /// ending names, else the engine's own page.
     fn ending_screen(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) -> Option<Next> {
         let e = self.ending?;
+        ctx.ui.focus.layer("ending");
+        let next = match self.ending_page(ctx, def, input, e) {
+            Some(next) => next,
+            None => self.plain_ending(ctx, def, input, e),
+        };
+        if !matches!(next, Next::Stay) {
+            let _ = self.save(ctx);
+        }
+        Some(next)
+    }
+
+    /// The ending on the pack's own screen; `None` when it names none.
+    fn ending_page(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input, e: usize) -> Option<Next> {
+        let id = def.story.endings[e].screen.as_deref()?;
+        if self.end_page.as_ref().is_none_or(|p| p.id() != id) {
+            self.end_page = Page::find(ctx, Some(id));
+        }
+        // Taken out while it is drawn: its facts borrow the campaign.
+        let mut page = self.end_page.take()?;
+        page.draw(ctx, &EndingFacts { campaign: &self.campaign, def, ending: e });
+        // The keys start on the way out, so that Enter leaves.
+        page.places().for_each(|(action, r)| ctx.ui.focus.spot_at(*r, *action == UiAction::Menu));
+        let pressed = page.at(input.mouse).filter(|_| input.clicked).cloned();
+        let next = match pressed {
+            Some(UiAction::Title(item)) if item == "credits" => Next::Credits,
+            Some(action) if page.scroll(&action) => Next::Stay,
+            Some(_) => Next::Menu,
+            // (Enter while no button is marked; on a mark it is a press of that button.)
+            None if input.escape || input.enter => Next::Menu,
+            None => Next::Stay,
+        };
+        self.end_page = Some(page);
+        Some(next)
+    }
+
+    /// The engine's own ending page: the title and text over the whole window, the
+    /// campaign's record, then the credits or the menu.
+    fn plain_ending(&self, ctx: &AppContext, def: &StrategyDef, input: &Input, e: usize) -> Next {
         let ui = &ctx.ui;
-        // The ending screen: the ending's title and text over the whole window, the
-        // campaign's record, then the credits or the menu.
         let end = &def.story.endings[e];
         let (w, h) = (screen_width(), screen_height());
         draw_rectangle(0.0, 0.0, w, h, Color::new(0.0, 0.0, 0.0, 0.85));
@@ -138,39 +229,20 @@ impl StrategyScreen {
             if end.victory { ui.colour("border") } else { ui.colour("accent") },
         );
         let size = 20.0 * k;
-        let lines = widgets::wrap(&end.text, pw - 80.0 * k, &|s| ui.measure(s, size));
+        let lines = widgets::wrap(&story::ending_text(&self.campaign, def, e), pw - 80.0 * k, &|s| ui.measure(s, size));
         for (i, l) in lines.iter().enumerate() {
             ui.text_in(l, px + 40.0 * k, py + 130.0 * k + i as f32 * size * 1.35, size, ui.colour("text"));
         }
-        let c = &self.campaign;
-        let won = c.story.battles_won;
-        let record = format!(
-            "{}  -  final score {:.0}  -  {won} battles won  -  {} bases, {} craft",
-            c.date(def),
-            c.score,
-            c.bases.len(),
-            c.craft.len()
-        );
+        let record = record_of(&self.campaign, def);
         ui.text_in(&record, px + 40.0 * k, py + ph - 90.0 * k, 16.0 * k, ui.colour("dim"));
         let bh = 34.0 * k;
-        ui.focus.layer("ending");
         let row = [px + pw - 40.0 * k - 2.0 * 200.0 * k - 12.0, py + ph - bh - 30.0 * k, 2.0 * 200.0 * k + 12.0, bh];
         match widgets::button_row(ui, input, row, &[("Credits", true), ("Main menu", true)], 200.0 * k, 12.0) {
-            Some(0) => {
-                let _ = self.save(ctx);
-                return Some(Next::Credits);
-            }
-            Some(_) => {
-                let _ = self.save(ctx);
-                return Some(Next::Menu);
-            }
-            None if input.enter || input.escape => {
-                let _ = self.save(ctx);
-                return Some(Next::Menu);
-            }
-            None => {}
+            Some(0) => Next::Credits,
+            Some(_) => Next::Menu,
+            None if input.enter || input.escape => Next::Menu,
+            None => Next::Stay,
         }
-        Some(Next::Stay)
     }
 
     /// A decision a story event asks for.
@@ -185,7 +257,7 @@ impl StrategyScreen {
             self.choice = None;
             for e in self.campaign.choose(def, ev, k) {
                 if let crate::campaign::Event::Ending { ending } = e {
-                    self.ending = Some(ending);
+                    self.reach_ending(def, ending);
                 }
             }
         }

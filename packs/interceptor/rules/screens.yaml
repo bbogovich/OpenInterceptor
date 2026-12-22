@@ -475,6 +475,51 @@ screens:
       # The options and the save slots open over the porthole (an engine choice).
       page: {kind: info, rect: [150, 160, 340, 250]}
 
+  # Load Game (0x465af4): a box of 400 x 300 in the middle and its caption, VERIFIED; the rows
+  # are this engine's slots (the original has ten).
+  load:
+    design: [640, 480]
+    dialog: true
+    frame: [120, 90, 400, 300]
+    frame_style: 0
+    widgets:
+      title: {kind: text, text: "@orig.S_U4_LOADGAME", rect: [140, 138, 360, 20], font: readout, at: [320, 150], align: centre}
+      list: {kind: info, rect: [150, 166, 340, 145], font: body, row_height: 29}
+
+  # Credits (10): the original's picture, 320 x 240 (VERIFIED), under a roll of ours, shown
+  # when the credits film is not there.
+  credits:
+    design: [640, 480]
+    widgets:
+      picture: {kind: image, rect: [160, 24, 320, 240], image: "original:WrappersDLL.dll#8132"}
+      roll: {kind: info, rect: [120, 280, 400, 180], font: body, row_height: 20}
+
+  # The endings: the original plays a film and shows no page of its own (VERIFIED), so this
+  # one, in its message box's look, is this engine's.
+  victory:
+    design: [640, 480]
+    dialog: true
+    frame: [100, 90, 440, 300]
+    frame_style: 0
+    widgets:
+      heading: {kind: text, text: VICTORY, rect: [130, 138, 380, 20], font: readout, at: [320, 150], align: centre}
+      text: {kind: text, value: ending, rect: [134, 168, 372, 84], font: body}
+      record: {kind: value, value: record, rect: [130, 256, 380, 14], font: body, at: [320, 268], align: centre}
+      credits: {kind: button, rect: [190, 284, 120, 20], label: "@orig.S_MAIN_CREDITS", font: readout, at: [250, 294], align: centre, action: title(credits)}
+      menu: {kind: button, rect: [330, 284, 120, 20], label: "MAIN MENU", font: readout, at: [390, 294], align: centre, action: menu}
+
+  defeat:
+    design: [640, 480]
+    dialog: true
+    frame: [100, 90, 440, 300]
+    frame_style: 0
+    widgets:
+      heading: {kind: text, text: DEFEAT, rect: [130, 138, 380, 20], font: readout, at: [320, 150], align: centre}
+      text: {kind: text, value: ending, rect: [134, 168, 372, 84], font: body}
+      record: {kind: value, value: record, rect: [130, 256, 380, 14], font: body, at: [320, 268], align: centre}
+      credits: {kind: button, rect: [190, 284, 120, 20], label: "@orig.S_MAIN_CREDITS", font: readout, at: [250, 294], align: centre, action: title(credits)}
+      menu: {kind: button, rect: [330, 284, 120, 20], label: "MAIN MENU", font: readout, at: [390, 294], align: centre, action: menu}
+
   options:   # Game configuration (3), MainConfig.cpp: rects VERIFIED (notes/re/wrappers/screens.yaml)
     design: [640, 480]
     background: original:WrappersDLL.dll#7020

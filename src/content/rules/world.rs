@@ -213,6 +213,8 @@ pub(super) fn check_screen_names(screens: &[ScreenLayout], campaign: Option<&Nod
             ("menu.screen", menu.and_then(|m| m.str("screen"))),
             ("menu.options_screen", menu.and_then(|m| m.str("options_screen"))),
             ("menu.simulator_screen", menu.and_then(|m| m.str("simulator_screen"))),
+            ("menu.load_screen", menu.and_then(|m| m.str("load_screen"))),
+            ("credits.screen", c.node("credits").and_then(|n| Get(n).str("screen"))),
         ];
         let loading = crate::content::front::LoadingDef::parse(c.node("loading").map(Get));
         let loading = loading.screens.iter().map(|id| ("loading.screens", Some(id.as_str())));
@@ -220,6 +222,19 @@ pub(super) fn check_screen_names(screens: &[ScreenLayout], campaign: Option<&Nod
             if let Some(id) = id.filter(|id| !screens.iter().any(|s| s.id == *id)) {
                 errors.push(format!("campaign.{key}: no screen '{id}'"));
             }
+        }
+    }
+}
+
+/// Checks that every ending's `screen:` exists.
+pub(super) fn check_ending_screens(
+    screens: &[ScreenLayout],
+    endings: &[crate::content::story::Ending],
+    errors: &mut Vec<String>,
+) {
+    for e in endings {
+        if let Some(id) = e.screen.as_ref().filter(|id| !screens.iter().any(|s| s.id == **id)) {
+            errors.push(format!("endings.{}: no screen '{id}'", e.id));
         }
     }
 }
@@ -269,5 +284,28 @@ pub(super) fn check_formation_names(
         if !formations.is_empty() && !formations.iter().any(|x| x.id == f) {
             errors.push(format!("{at}: unknown formation '{f}'"));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::content::story::Ending;
+
+    #[test]
+    fn an_ending_must_name_a_screen_there_is() {
+        let screens = [crate::content::screens::default_starmap()];
+        let ending = |screen: Option<&str>| Ending {
+            id: "lost".into(),
+            text: String::new(),
+            victory: false,
+            video: None,
+            screen: screen.map(str::to_string),
+        };
+        let mut errors = Vec::new();
+        check_ending_screens(&screens, &[ending(None), ending(Some("starmap"))], &mut errors);
+        assert!(errors.is_empty());
+        check_ending_screens(&screens, &[ending(Some("curtain"))], &mut errors);
+        assert_eq!(errors, ["endings.lost: no screen 'curtain'"]);
     }
 }

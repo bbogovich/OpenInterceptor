@@ -132,10 +132,10 @@ strategist:
     tech_levels: [[600000, 1200000], [500000, 1000000], [400000, 800000]]
 
 endings:
-  engine_destroyed: {victory: true, text: "The Eclipse Engine is a cloud of glittering wreckage, the Regent flees into the dark, and the inner worlds keep their sun."}
-  engine_lit: {text: "The Eclipse Engine blazes into life and night falls on the inner worlds. The Regent's ultimatum is answered."}
-  last_base: {text: "The Guard's last base has fallen. The frontier belongs to the Dominion."}
-  senate_recognises: {text: "The Senate has recognised the Regent and cut the Guard loose. Without funds, the Guard stands down."}
+  engine_destroyed: {victory: true, text: "The Eclipse Engine is a cloud of glittering wreckage, the Regent flees into the dark, and the inner worlds keep their sun.", screen: victory}
+  engine_lit: {text: "The Eclipse Engine blazes into life and night falls on the inner worlds. The Regent's ultimatum is answered.", screen: defeat}
+  last_base: {text: "The Guard's last base has fallen. The frontier belongs to the Dominion.", screen: defeat}
+  senate_recognises: {text: "The Senate has recognised the Regent and cut the Guard loose. Without funds, the Guard stands down.", screen: defeat}
 
 campaign_end:
   defeat:

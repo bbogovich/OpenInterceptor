@@ -435,6 +435,46 @@ screens:
       window: {kind: button, rect: [346, 288, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: "FULL SCREEN", font: body, at: [411, 299], align: centre, action: option(fullscreen)}
       done: {kind: button, rect: [482, 288, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: DONE, font: body, at: [547, 299], align: centre, action: back}
 
+  # The load page: the slots' rows are the menu's.
+  load:
+    design: [640, 360]
+    background: textures/ui_load.png
+    widgets:
+      title: {kind: text, text: "FLIGHT LOG", rect: [21, 4, 140, 16], font: title, at: [91, 12], align: centre}
+      back: {kind: button, rect: [612, 2, 20, 20], action: back}
+      list: {kind: info, rect: [24, 50, 370, 262], font: body, row_height: 36, bar: [0.62, 0.20, 0.12]}
+
+  # The credits roll through the picture palace's screen.
+  credits:
+    design: [640, 360]
+    background: textures/ui_credits.png
+    widgets:
+      roll: {kind: info, rect: [160, 38, 320, 260], font: body, row_height: 17}
+
+  victory:   # The endings: the last reel of the serial.
+    design: [640, 360]
+    background: textures/ui_victory.png
+    widgets:
+      heading: {kind: text, text: "THE END", rect: [246, 28, 360, 36], size: 28, colour: [1.0, 0.92, 0.6], align: centre}
+      text: {kind: text, value: ending, rect: [250, 96, 332, 142], font: body}
+      text_up: {kind: button, rect: [594, 90, 14, 14], images: {up: textures/ui_arrow_up.png, down: textures/ui_arrow_up_on.png}, action: list(text_up)}
+      text_down: {kind: button, rect: [594, 228, 14, 14], images: {up: textures/ui_arrow_down.png, down: textures/ui_arrow_down_on.png}, action: list(text_down)}
+      record: {kind: value, value: record, rect: [240, 264, 372, 14], font: body, at: [426, 271], align: centre}
+      credits: {kind: button, rect: [286, 300, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: CREDITS, font: body, at: [351, 311], align: centre, action: title(credits)}
+      menu: {kind: button, rect: [436, 300, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: "MAIN MENU", font: body, at: [501, 311], align: centre, action: menu}
+
+  defeat:   # The ending of every defeat.
+    design: [640, 360]
+    background: textures/ui_defeat.png
+    widgets:
+      heading: {kind: text, text: "DARKNESS FALLS", rect: [246, 28, 360, 36], size: 28, colour: [1.0, 0.72, 0.5], align: centre}
+      text: {kind: text, value: ending, rect: [250, 96, 332, 142], font: body}
+      text_up: {kind: button, rect: [594, 90, 14, 14], images: {up: textures/ui_arrow_up.png, down: textures/ui_arrow_up_on.png}, action: list(text_up)}
+      text_down: {kind: button, rect: [594, 228, 14, 14], images: {up: textures/ui_arrow_down.png, down: textures/ui_arrow_down_on.png}, action: list(text_down)}
+      record: {kind: value, value: record, rect: [240, 264, 372, 14], font: body, at: [426, 271], align: centre}
+      credits: {kind: button, rect: [286, 300, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: CREDITS, font: body, at: [351, 311], align: centre, action: title(credits)}
+      menu: {kind: button, rect: [436, 300, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: "MAIN MENU", font: body, at: [501, 311], align: centre, action: menu}
+
   simulator:
     design: [640, 360]
     background: textures/ui_simulator.png

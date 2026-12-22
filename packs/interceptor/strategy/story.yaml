@@ -135,10 +135,13 @@ strategist:
     downlinks: 3
     tech_levels: [[1000000, 1500000], [800000, 1300000], [700000, 1100000], [600000, 1050000], [500000, 900000]]
 
+# The films VERIFIED (0x53eba0, 0x5533e4, 0x570df9): animation2 when the final mission is won
+# and the Patton is still there, animation3 for every defeat. animation2-5 (won, the Patton
+# lost) waits for a final mission with the Patton and its Nova Bomb.
 endings:
-  doomsday_destroyed: {victory: true, text: "The Doomsday weapon is destroyed. The frontier is safe.", video: "original:credits_sm2a.smk"}
-  doomsday_complete: {text: "@orig.DD_TOOLATE"}
-  last_base: {text: "@orig.S_LASTBASEDEAD"}
+  doomsday_destroyed: {victory: true, text: "The Doomsday weapon is destroyed. The frontier is safe.", video: "original:animation2.smk", screen: victory}
+  doomsday_complete: {text: "@orig.DD_TOOLATE", video: "original:animation3.smk", screen: defeat}
+  last_base: {text: "@orig.S_LASTBASEDEAD", video: "original:animation3.smk", screen: defeat}
 
 campaign_end:
   defeat: [{when: "bases == 0", ending: last_base}]

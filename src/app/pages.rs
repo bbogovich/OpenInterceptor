@@ -1,8 +1,9 @@
 //! # Menu pages laid out by a pack
 //!
-//! The main menu, its options and the simulator's setup can each be drawn with a screen of
-//! the campaign's packs (`campaign.menu.screen`, `options_screen`, `simulator_screen`), as
-//! the strategy screens are. A [`Page`] is such a screen: it draws the pictures, texts,
+//! The main menu, its options and load pages, the simulator's setup, the credits and the
+//! endings can each be drawn with a screen of the campaign's packs (`campaign.menu.screen`,
+//! `options_screen`, `load_screen`, `simulator_screen`, `campaign.credits.screen`,
+//! `endings.<id>.screen`), as the strategy screens are. A [`Page`] is such a screen: it draws the pictures, texts,
 //! gauges and buttons, and says which button the mouse is over.
 //!
 //! What the widgets *mean* belongs to the menu that owns the page, so drawing asks it
@@ -98,6 +99,21 @@ impl Page {
         Layout::new(vec2(screen_width(), screen_height()), vec2(w, h))
     }
 
+    /// Whether the screen is a dialog: a box over whatever was drawn before it.
+    pub fn is_dialog(&self) -> bool {
+        self.screen.dialog
+    }
+
+    /// The screen's id.
+    pub fn id(&self) -> &str {
+        &self.screen.id
+    }
+
+    /// The usable buttons as last drawn: what each does and where it is, in window pixels.
+    pub fn places(&self) -> impl Iterator<Item = &(UiAction, [f32; 4])> {
+        self.buttons.iter()
+    }
+
     /// The screen's design size.
     pub fn design(&self) -> [f32; 2] {
         self.screen.design
@@ -105,9 +121,14 @@ impl Page {
 
     /// Draws the screen (all but the rows of its `info` widget).
     pub fn draw(&mut self, ctx: &AppContext, facts: &dyn Facts) {
-        clear_background(ctx.ui.colour("background"));
+        if !self.screen.dialog {
+            clear_background(ctx.ui.colour("background"));
+        }
         let layout = self.layout();
         let pack = self.screen.pack;
+        if let Some(f) = self.screen.frame {
+            super::caption::dialog_frame(&ctx.ui, f.map(|v| v as i32), self.screen.frame_style, &layout);
+        }
         if let Some(t) = self.screen.background.as_ref().and_then(|b| self.images.get(ctx, b, pack, false)) {
             let r = layout.full();
             let size = DrawTextureParams { dest_size: Some(vec2(r[2], r[3])), ..Default::default() };

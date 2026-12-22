@@ -34,6 +34,8 @@ pub struct MenuDef {
     /// the menu, and the engine's own page.
     pub options_screen: Option<String>,
     pub simulator_screen: Option<String>,
+    /// The screen of the load page (a dialog: over the menu); `None`: a list over the menu.
+    pub load_screen: Option<String>,
 }
 
 /// The screens shown while a battle is set up (`campaign.loading`).
@@ -59,6 +61,9 @@ impl LoadingDef {
 pub struct CreditsDef {
     pub lines: Vec<String>,
     pub video: Option<String>,
+    /// The screen (`screens.<id>`) whose `info` widget the lines roll through; `None`: they
+    /// roll over the stars.
+    pub screen: Option<String>,
 }
 
 /// Lines every credits roll ends with.
@@ -77,6 +82,7 @@ impl MenuDef {
             screen: g.str("screen").map(str::to_string),
             options_screen: g.str("options_screen").map(str::to_string),
             simulator_screen: g.str("simulator_screen").map(str::to_string),
+            load_screen: g.str("load_screen").map(str::to_string),
         }
     }
 }
@@ -94,6 +100,7 @@ impl CreditsDef {
                 .map(|l| l.as_str().unwrap_or("").to_string())
                 .collect(),
             video: g.str("video").map(str::to_string),
+            screen: g.str("screen").map(str::to_string),
         }
     }
 
@@ -133,6 +140,7 @@ pub fn fields() -> Vec<super::schema::Field> {
                 f("screen", Ty::Name, "the screen (screens.<id>) that lays it out, with title(<item>) buttons"),
                 f("options_screen", Ty::Name, "the screen of the options page, with option(<row>) buttons and gauges"),
                 f("simulator_screen", Ty::Name, "the screen of the simulator's setup"),
+                f("load_screen", Ty::Name, "the screen of the load page; its info widget holds the save slots"),
             ]),
             "the main menu (Stage 6.2)",
         ),
@@ -140,6 +148,7 @@ pub fn fields() -> Vec<super::schema::Field> {
             "credits",
             Ty::Struct(vec![
                 f("video", Ty::Asset, "a credits film, played instead of the scroll"),
+                f("screen", Ty::Name, "the screen whose info widget the lines scroll through"),
                 f("lines", Ty::List(Box::new(Ty::Text)), "lines to scroll; '# ' starts a heading"),
             ]),
             "the credits",
@@ -159,8 +168,11 @@ mod tests {
         let m = MenuDef::parse(Some(Get(&n)));
         assert_eq!((m.title.as_deref(), m.showcase.as_deref(), m.starfield_seed), (Some("T"), Some("comet"), 31));
         assert_eq!(m.screen.as_deref(), Some("title"));
-        let n = yaml::parse("lines: ['# Story', A. Modder]").unwrap();
+        let n = yaml::parse("load_screen: slots").unwrap();
+        assert_eq!(MenuDef::parse(Some(Get(&n))).load_screen.as_deref(), Some("slots"));
+        let n = yaml::parse("screen: reel\nlines: ['# Story', A. Modder]").unwrap();
         let c = CreditsDef::parse(Some(Get(&n)));
+        assert_eq!(c.screen.as_deref(), Some("reel"));
         let roll = c.roll();
         assert_eq!(&roll[..2], &["# Story".to_string(), "A. Modder".to_string()]);
         assert_eq!(

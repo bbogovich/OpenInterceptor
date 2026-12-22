@@ -11,7 +11,7 @@
 //! tested; the screen only reads input and draws.
 //!
 //! A pack can lay the menu and its options out as screens of its own
-//! (`campaign.menu.screen`, `options_screen`); they are drawn by [`super::pages`].
+//! (`campaign.menu.screen`, `options_screen`, `load_screen`); they are drawn by [`super::pages`].
 
 use super::launcher::{step_campaign, step_difficulty};
 use super::pages::{Facts, Look, Page, Row};
@@ -188,6 +188,7 @@ pub struct MainMenu {
     /// The pack's own layouts of the menu and of its options.
     page: Option<Page>,
     options_page: Option<Page>,
+    load_page: Option<Page>,
     /// The music's volume before `music_on` switched it off.
     muted: f32,
     /// Where the rows or buttons were drawn last frame, in window pixels: what the mouse
@@ -306,6 +307,7 @@ impl MainMenu {
         let rules = &ctx.content.rules;
         let page = Page::find(ctx, rules.menu.screen.as_deref());
         let options_page = Page::find(ctx, rules.menu.options_screen.as_deref());
+        let load_page = Page::find(ctx, rules.menu.load_screen.as_deref());
         let items = match &page {
             Some(p) => p.actions().filter_map(button_item).collect(),
             None => items(has_save, has_slots),
@@ -323,6 +325,7 @@ impl MainMenu {
             campaign: id,
             page,
             options_page,
+            load_page,
             muted: 0.0,
             hits: Vec::new(),
         }
@@ -361,8 +364,16 @@ impl MainMenu {
 
     /// The design size of the page shown: what `--click`'s points are measured in.
     pub fn design(&self) -> [f32; 2] {
-        let page = if self.options.is_some() { self.options_page.as_ref() } else { self.page.as_ref() };
-        page.map_or([1280.0, 720.0], |p| p.design())
+        self.shown().map_or([1280.0, 720.0], |p| p.design())
+    }
+
+    /// The pack's page on top, if it has one: the load page's own, the options', the menu's.
+    fn shown(&self) -> Option<&Page> {
+        match (self.load, self.options) {
+            (Some(_), _) => self.load_page.as_ref().or(self.page.as_ref()),
+            (None, Some(_)) => self.options_page.as_ref(),
+            (None, None) => self.page.as_ref(),
+        }
     }
 
     /// One frame.
@@ -383,8 +394,9 @@ impl MainMenu {
         let right_click = is_mouse_button_pressed(MouseButton::Right) && self.options.is_some();
         let mut left = left;
         // On a page laid out by the pack a click may be on one of its buttons.
-        let shown = if self.options.is_some() { self.options_page.as_ref() } else { self.page.as_ref() };
-        let button = shown.filter(|_| left_click && self.load.is_none()).and_then(|p| p.at(mouse)).cloned();
+        // (Without a page of its own the load list lies over the menu, whose buttons then rest.)
+        let live = left_click && (self.load.is_none() || self.load_page.is_some());
+        let button = self.shown().filter(|_| live).and_then(|p| p.at(mouse)).cloned();
         if let Some(k) = over.filter(|_| left_click || right_click || ctx.input.moved) {
             match (&mut self.load, &mut self.options) {
                 (Some(row), _) | (None, Some(row)) => *row = k,
@@ -412,7 +424,7 @@ impl MainMenu {
             if up || down {
                 self.load = Some(wrap_step(row, n, down));
             }
-            if back || (enter && row == n - 1) {
+            if back || button == Some(UiAction::Back) || (enter && row == n - 1) {
                 self.load = None;
             } else if enter && self.ages.get(row).is_some_and(Option::is_some) {
                 return Next::LoadSlot { slot: row };
@@ -544,9 +556,22 @@ impl MainMenu {
 
     /// Draws the page of the pack that is shown, with its rows. `false`: there is none.
     fn draw_page(&mut self, ctx: &AppContext, rows: &[Setting]) -> bool {
+        let loading = self.load.is_some() && self.load_page.is_some();
         let own = self.options.is_some() && self.load.is_none() && self.options_page.is_some();
+        // A load page that is a dialog lies over the menu.
+        if loading && self.load_page.as_ref().is_some_and(Page::is_dialog) {
+            if let Some(mut under) = self.page.take() {
+                under.draw(ctx, &MenuFacts { menu: self, ctx, rows });
+                self.page = Some(under);
+            }
+        }
         // Taken out while it is drawn, so that it can ask the menu (`self`) for its facts.
-        let Some(mut page) = (if own { self.options_page.take() } else { self.page.take() }) else { return false };
+        let taken = match (loading, own) {
+            (true, _) => self.load_page.take(),
+            (_, true) => self.options_page.take(),
+            _ => self.page.take(),
+        };
+        let Some(mut page) = taken else { return false };
         page.draw(ctx, &MenuFacts { menu: self, ctx, rows });
         self.hits.clear();
         if self.load.is_some() || self.options.is_some() {
@@ -572,10 +597,10 @@ impl MainMenu {
         if let Some(e) = &self.error {
             ctx.ui.text_in(e, 12.0, screen_height() - 12.0, 18.0, RED);
         }
-        if own {
-            self.options_page = Some(page);
-        } else {
-            self.page = Some(page);
+        match (loading, own) {
+            (true, _) => self.load_page = Some(page),
+            (_, true) => self.options_page = Some(page),
+            _ => self.page = Some(page),
         }
         true
     }

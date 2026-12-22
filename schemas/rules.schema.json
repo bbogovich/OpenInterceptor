@@ -1246,10 +1246,12 @@
             "starfield_seed": {"description": "the stars behind it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
             "screen": {"description": "the screen (screens.<id>) that lays it out, with title(<item>) buttons", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
             "options_screen": {"description": "the screen of the options page, with option(<row>) buttons and gauges", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
-            "simulator_screen": {"description": "the screen of the simulator's setup", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+            "simulator_screen": {"description": "the screen of the simulator's setup", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+            "load_screen": {"description": "the screen of the load page; its info widget holds the save slots", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
           }},
         "credits": {"description": "the credits", "type": "object", "additionalProperties": false, "properties": {
             "video": {"description": "a credits film, played instead of the scroll", "type": "string"},
+            "screen": {"description": "the screen whose info widget the lines scroll through", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
             "lines": {"description": "lines to scroll; '# ' starts a heading", "type": "array", "items": {"type": "string"}}
           }},
         "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
@@ -1832,6 +1834,7 @@
           "text": {"description": "ending text", "type": "string"},
           "victory": {"description": "a victory", "type": "boolean"},
           "video": {"description": "a video played at the end (credits)", "type": "string"},
+          "screen": {"description": "the screen that shows the ending (screens.<id>), after its video", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
           "delete": {"type": "boolean"},
           "variants": {"type": "object", "description": "per difficulty level: keys that differ"}

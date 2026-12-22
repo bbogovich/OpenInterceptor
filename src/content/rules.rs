@@ -1243,6 +1243,9 @@ pub fn build_with(
     let battle = Battle { factions: &factions, ships: &ships, missions: &missions, screens: &screens };
     let strategy =
         campaign::strategy_layer(&resolved, &strategy_globals, &battle, &difficulty_levels, scripts, &mut errors);
+    if let Some(s) = &strategy {
+        world::check_ending_screens(&screens, &s.story.endings, &mut errors);
+    }
     errors.extend(cues.errors);
     (
         Ruleset {

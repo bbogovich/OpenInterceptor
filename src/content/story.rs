@@ -223,6 +223,8 @@ pub struct Ending {
     pub victory: bool,
     /// A video played when the campaign ends this way (credits, a cut-scene).
     pub video: Option<String>,
+    /// The screen (`screens.<id>`) that shows it; `None`: the engine's own page.
+    pub screen: Option<String>,
 }
 
 /// An encyclopaedia entry.
@@ -568,6 +570,7 @@ fn endings(rd: &Reader) -> Vec<Ending> {
             text: g.str("text").unwrap_or("").to_string(),
             victory: g.bool("victory").unwrap_or(false),
             video: g.str("video").map(str::to_string),
+            screen: g.str("screen").map(str::to_string),
         })
         .collect()
 }
@@ -797,6 +800,7 @@ pub fn sections() -> Vec<super::schema::Field> {
                 f("text", Ty::Text, "ending text"),
                 f("victory", Ty::Bool, "a victory"),
                 f("video", Ty::Asset, "a video played at the end (credits)"),
+                f("screen", Ty::Name, "the screen that shows the ending (screens.<id>), after its video"),
             ])),
             "endings",
         ),

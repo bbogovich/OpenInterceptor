@@ -582,6 +582,15 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
     }
 }
 
+/// The text of ending `e`, its `%s` (an original text) or `{system}` filled in: the black
+/// hole the rival's plan was after, which is a hidden system; without one, the frontier.
+pub fn ending_text(c: &Campaign, def: &StrategyDef, e: usize) -> String {
+    let text = &def.story.endings[e].text;
+    let gate = c.systems.iter().find(|s| s.class == "black_hole");
+    let name = gate.map_or("frontier", |s| s.name.as_str());
+    text.replace("{system}", name).replace("%s", name)
+}
+
 /// Checks the campaign's victory and defeat conditions (defeats first).
 pub fn check_end(c: &mut Campaign, def: &StrategyDef, events: &mut Vec<Event>) {
     if c.story.ending.is_some() {
@@ -591,7 +600,7 @@ pub fn check_end(c: &mut Campaign, def: &StrategyDef, events: &mut Vec<Event>) {
     for (cond, ending) in s.defeat.iter().chain(&s.victory) {
         if c.holds(def, Some(cond)) {
             c.story.ending = Some(*ending);
-            let t = s.endings[*ending].text.clone();
+            let t = ending_text(c, def, *ending);
             c.messages.push(Message { hour: c.hours, text: t, kind: Default::default() });
             events.push(Event::Ending { ending: *ending });
             return;
@@ -815,5 +824,19 @@ encyclopaedia: {e1: {title: Act one, text: It began, unlock: arc(main) >= 1}}
         let packs = [crate::campaign::save::PackRef { id: "p".into(), version: "1".into() }];
         let text = crate::campaign::save::write(&c, "x", &packs);
         assert_eq!(crate::campaign::save::read(&text, &d, &packs).unwrap(), c);
+    }
+
+    #[test]
+    fn an_ending_names_the_black_hole_it_happened_at() {
+        let mut def = build(&story_sample()).0.unwrap();
+        def.story.endings[0].text = "It came from %s.".into();
+        def.story.endings[1].text = "Peace at {system}.".into();
+        let mut c = Campaign::new(&def, 0, 1);
+        c.systems.iter_mut().for_each(|s| s.class = "yellow".into());
+        assert_eq!(ending_text(&c, &def, 0), "It came from frontier.", "no black hole: plain words");
+        c.systems[0].class = "black_hole".into();
+        c.systems[0].name = "Vega".into();
+        assert_eq!(ending_text(&c, &def, 0), "It came from Vega.");
+        assert_eq!(ending_text(&c, &def, 1), "Peace at Vega.");
     }
 }

@@ -41,7 +41,11 @@ pub(super) async fn switch(
         Next::Credits => match ctx.content.rules.credits.video.clone() {
             Some(r) => match video::VideoPlayer::open(&ctx.content, &r, 0).await {
                 Ok(v) => *screen = Screen::Video(Box::new(v)),
-                Err(e) => eprintln!("credits video {r}: {e}"),
+                // The roll stands in for a film that is missing (an installed copy has none).
+                Err(e) => {
+                    eprintln!("credits video {r}: {e}");
+                    *screen = Screen::Credits(Box::new(credits::Credits::new(ctx)));
+                }
             },
             None => *screen = Screen::Credits(Box::new(credits::Credits::new(ctx))),
         },
