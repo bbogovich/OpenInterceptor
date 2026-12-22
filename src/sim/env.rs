@@ -34,9 +34,6 @@ pub struct Env {
     pub arena: Option<f32>,
 }
 
-/// The hardest touchdown that is a landing rather than a crash, m/s into the ground.
-pub const LANDING_SPEED: f32 = 25.0;
-
 impl World {
     /// Sets the battle's environment from the rules (`environments.<id>`).
     pub fn set_environment(&mut self, id: &str) -> Result<(), String> {
@@ -116,12 +113,14 @@ pub fn ground_and_ceiling(w: &mut World) {
             continue;
         }
         let n = ground.normal_at(s.position.x, s.position.z);
+        // The hardest touchdown that is a landing rather than a crash.
+        let hardest = w.rules.flight.physics.landing_speed;
         let s = &mut w.ships[i];
         s.position.y = h + clearance;
         let into = -s.velocity.dot(n);
         if into > 0.0 {
             let upright = s.up().dot(n) > 0.7;
-            if into > LANDING_SPEED || !upright {
+            if into > hardest || !upright {
                 crashes.push((i, into));
                 // Bounce off, losing most of the speed.
                 s.velocity += n * into * 1.3;

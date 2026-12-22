@@ -817,6 +817,10 @@ pub struct FlightRules {
     /// The original's turn model (`flight: {turning: {…}}`), if the campaign uses it;
     /// otherwise turn rates are degrees per second, smoothed by `AngularDamp`.
     pub turning: Option<Turning>,
+    /// The smaller numbers, in groups (see [`super::tuning`]).
+    pub ai: super::tuning::AiTuning,
+    pub missiles: super::tuning::MissileTuning,
+    pub physics: super::tuning::PhysicsTuning,
 }
 
 /// The original Interceptor's motion model (`flight.drive`; Interceptor.exe and
@@ -1467,10 +1471,10 @@ impl Ruleset {
     pub fn cockpit(&self, id: &str) -> Option<&CockpitDef> {
         self.cockpits.iter().find(|c| c.id.eq_ignore_ascii_case(id))
     }
-    /// True when the player may choose Simple physics: only on the campaign's first three
-    /// difficulty levels (R-FLT-013); higher levels always fly Realistic.
+    /// True when the player may choose Simple physics: only on the campaign's first
+    /// `flight.physics.simple_levels` difficulty levels (R-FLT-013); higher levels always fly Realistic.
     pub fn simple_physics_allowed(&self) -> bool {
-        self.difficulty < 3
+        (self.difficulty as f32) < self.flight.physics.simple_levels
     }
 
     /// What `other` is to `me`: its own side, an enemy or neutral.
@@ -2258,6 +2262,9 @@ pub fn build_with(
         finish_own: fl.and_then(|g| g.qty("finish_own", Unit::Fraction)).unwrap_or(0.0).clamp(0.0, 1.0),
         formation: fl.and_then(|g| g.str("formation")).unwrap_or("vee").to_string(),
         debrief_delay: fl.and_then(|g| g.qty("debrief_delay", Unit::Time)).unwrap_or(30.0).max(0.0),
+        ai: super::tuning::AiTuning::parse(fl.and_then(|g| g.node("ai")).map(Get)),
+        missiles: super::tuning::MissileTuning::parse(fl.and_then(|g| g.node("missiles")).map(Get)),
+        physics: super::tuning::PhysicsTuning::parse(fl.and_then(|g| g.node("physics")).map(Get)),
         turning: fl.and_then(|g| g.node("turning")).map(|n| Turning::parse(Get(n))),
         drive: fl.and_then(|g| g.node("drive")).map(|n| Drive::parse(Get(n))),
         pilot_grades: fl.and_then(|g| g.node("pilot_grades")).map(|n| PilotGrades::parse(Get(n))),

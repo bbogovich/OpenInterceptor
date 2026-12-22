@@ -48,11 +48,6 @@ use crate::content::equipment::SystemKind;
 use crate::content::rules::{Drive, FlightModel, FlightRules, Ruleset, ShipClass, Turning};
 use glam::{Quat, Vec3};
 
-/// Fraction of max speed the VCT can slide at in the assisted model.
-pub const VCT_SPEED_FRACTION: f32 = 0.25;
-/// VCT thrust as a fraction of the main engine's acceleration (newtonian model).
-pub const VCT_THRUST_FRACTION: f32 = 0.5;
-
 /// How much of the turn rate remains at `speed` (1 at rest, 0 at `lock_speed`).
 pub fn turn_factor(speed: f32, lock_speed: f32) -> f32 {
     if lock_speed <= 0.0 {
@@ -232,7 +227,8 @@ fn newtonian(ship: &mut Ship, class: &ShipClass, rules: &FlightRules, c: &Contro
     }
     if class.vct {
         let vct = ship.efficiency(SystemKind::Vct);
-        thrust += (ship.right() * c.slide.x + ship.up() * c.slide.y) * class.acceleration * VCT_THRUST_FRACTION * vct;
+        thrust +=
+            (ship.right() * c.slide.x + ship.up() * c.slide.y) * class.acceleration * rules.physics.vct_thrust * vct;
     }
     let before = ship.velocity.length();
     ship.velocity += thrust * dt;
@@ -322,7 +318,7 @@ fn assisted(ship: &mut Ship, class: &ShipClass, rules: &FlightRules, c: &Control
     let accel = class.acceleration * ship.thrust_factor() * dt;
     local.z = approach(local.z, -target_forward, accel * if ship.afterburning { 2.0 } else { 1.0 });
     let slide = if class.vct {
-        c.slide.clamp_length_max(1.0) * class.max_speed * VCT_SPEED_FRACTION * ship.efficiency(SystemKind::Vct)
+        c.slide.clamp_length_max(1.0) * class.max_speed * rules.physics.vct_speed * ship.efficiency(SystemKind::Vct)
     } else {
         glam::Vec2::ZERO
     };
@@ -339,7 +335,7 @@ fn assisted(ship: &mut Ship, class: &ShipClass, rules: &FlightRules, c: &Control
 fn simple(ship: &mut Ship, class: &ShipClass, rules: &FlightRules, c: &Controls, dt: f32) {
     assisted(ship, class, rules, c, dt);
     let slide = if class.vct {
-        c.slide.clamp_length_max(1.0) * class.max_speed * VCT_SPEED_FRACTION * ship.efficiency(SystemKind::Vct)
+        c.slide.clamp_length_max(1.0) * class.max_speed * rules.physics.vct_speed * ship.efficiency(SystemKind::Vct)
     } else {
         glam::Vec2::ZERO
     };

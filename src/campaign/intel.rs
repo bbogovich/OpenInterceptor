@@ -18,10 +18,6 @@ use super::{distance, Campaign, Event, NoticeKind};
 use crate::content::story::IntelEntry;
 use crate::content::strategy::StrategyDef;
 
-/// The share of a topic that notes alone can ever give: the last bit is the player's own
-/// laboratories' work, so a topic is always *finished* the usual way (with its events).
-const MOST_LEARNT: f32 = 0.9;
-
 impl Campaign {
     /// Draws one useful entry of intelligence table `table` and runs its actions.
     /// Nothing useful left: the papers are old news, and the log says so.
@@ -58,7 +54,7 @@ impl Campaign {
     pub(super) fn advance_topic(&mut self, def: &StrategyDef, topic: &str, share: f32, events: &mut Vec<Event>) {
         let Some(t) = def.topic(topic).filter(|t| !self.known[*t]) else { return };
         let size = def.research[t].size;
-        let most = size * MOST_LEARNT;
+        let most = size * def.research_model.notes_limit;
         self.progress[t] = (self.progress[t] + size * share.clamp(0.0, 1.0)).min(most.max(self.progress[t]));
         let done = self.progress[t] / size.max(1.0) * 100.0;
         notice(self, format!("Intelligence: notes on {} ({done:.0} % known)", def.research[t].name), events);

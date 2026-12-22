@@ -47,13 +47,6 @@ pub struct Mind {
     pub bravery: f32,
 }
 
-/// The bravery a pilot without a record rolls (the original's generator: 25 + rand % 75).
-const ROLLED_BRAVERY: [f32; 2] = [25.0, 100.0];
-
-/// Chance per tick that a panicking pilot pulls the trigger: 10 % a frame in the original,
-/// taken at 30 frames a second (derived), so 5 % at the simulation's 60 ticks.
-const PANIC_FIRE: f32 = 0.05;
-
 /// The psionics and bravery of the pilot of `id`: a station module's or turret's are its
 /// carrier's. `None` when nobody is aboard to have any.
 pub fn mind_of(w: &mut World, id: ShipId) -> Option<Mind> {
@@ -74,10 +67,11 @@ pub fn mind_of(w: &mut World, id: ShipId) -> Option<Mind> {
     let record = record.filter(|r| PilotStats { grade: None, ..*r } != PilotStats::NONE);
     let grades = w.rules.flight.pilot_grades.as_ref();
     let range = grades.and_then(|g| g.psionics.get(grade? as usize).copied().flatten()).unwrap_or([50.0, 50.0]);
+    let bravery = [w.rules.flight.ai.bravery_min, w.rules.flight.ai.bravery_max];
     let mut roll = |[lo, hi]: [f32; 2]| lo + (hi - lo) * w.random();
     let mind = Mind {
         psionics: record.and_then(|r| r.psionics).unwrap_or_else(|| roll(range)),
-        bravery: record.map(|r| r.bravery).unwrap_or_else(|| roll(ROLLED_BRAVERY)),
+        bravery: record.map(|r| r.bravery).unwrap_or_else(|| roll(bravery)),
     };
     w.get_mut(id)?.mind = Some(mind);
     Some(mind)
@@ -184,7 +178,9 @@ pub fn fly(w: &World, me: ShipId, st: &mut AiState) -> Option<(Controls, Option<
         (Some(t), Some((d, s))) => super::ai::attack(w, me, t, st, &s.params, &d.skill),
         _ => Controls { yaw: 0.3, hold_speed: Some(0.5 * super::ai::top_speed(w, ship)), ..Default::default() },
     };
-    if spell.effect == Effect::Panicked && super::ai::next_random(&mut st.rng) < PANIC_FIRE {
+    if spell.effect == Effect::Panicked
+        && super::ai::next_random(&mut st.rng) < w.rules.flight.ai.panic_fire * super::TICK
+    {
         c.fire_beams = true;
     }
     Some((c, spell.target))

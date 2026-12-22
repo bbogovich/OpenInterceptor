@@ -28,8 +28,6 @@ use crate::content::equipment::SystemKind;
 use crate::content::rules::{DamageMode, DamageModel, DestroyedWhen};
 use glam::Vec3;
 
-/// Seconds between missile launches.
-pub const MISSILE_REFIRE: f32 = 0.6;
 /// Fraction of the bounding radius used for fighter-to-fighter collisions.
 pub const BODY_RADIUS_FRACTION: f32 = 0.6;
 
@@ -372,7 +370,7 @@ fn handle_missile_controls(w: &mut World, i: usize, id: ShipId, dt: f32) {
     // refire; a launcher at half health or less reloads twice as slowly.
     let refire = match rules.missile(class).launcher_rate {
         r if r > 0.0 => 1.0 / r,
-        _ => MISSILE_REFIRE,
+        _ => rules.flight.missiles.refire,
     };
     s.missile_cooldown = refire / rate.max(0.5);
     // Homing on a sensor lock, or on an AI pilot's own lock (`lock_cone`).
@@ -528,11 +526,8 @@ fn move_bolts(w: &mut World, dt: f32) {
     }
 }
 
-/// The mass, kg, a weapon's `knock` is given for.
-const KNOCK_MASS: f32 = 10_000.0;
-
-/// A hit at `at` shoves ship `id` straight away from there: `strength` m/s for a 10-tonne
-/// ship, less for a heavier one (the original's `0x45127b`, flight README §16, verified).
+/// A hit at `at` shoves ship `id` straight away from there: `strength` m/s for a ship of
+/// `flight.physics.knock_mass` (10 t), less for a heavier one (the original's `0x45127b`, flight README §16, verified).
 /// The drive then brings the ship back to its course. Stations and what is mounted on a
 /// ship stay put.
 pub fn knock(w: &mut World, id: ShipId, at: Vec3, strength: f32) {
@@ -541,7 +536,7 @@ pub fn knock(w: &mut World, id: ShipId, at: Vec3, strength: f32) {
     if rules.ship(s.class).kind.is_static() || s.mount.is_some() {
         return;
     }
-    s.velocity += (s.position - at).normalize_or_zero() * strength * KNOCK_MASS / s.mass.max(1.0);
+    s.velocity += (s.position - at).normalize_or_zero() * strength * rules.flight.physics.knock_mass / s.mass.max(1.0);
 }
 
 /// Rotates unit vector `from` towards unit vector `to` by at most `max_angle` radians.

@@ -2499,10 +2499,10 @@ impl Campaign {
         events.push(Event::Notice(text, NoticeKind::Other));
         // Losing a base's module: the raid damaged it (the newest finished module) —
         // unless the base's `defence` turns it away: each point of its modules' defence
-        // drives off 15 % of raids on its own (1 - 0.85^points in all).
+        // drives off `economy.defence_point` of raids on its own (15 %: 1 - 0.85^points in all).
         let defended = c.target_base.is_some_and(|b| {
             let points = self.effect(def, b, "defence");
-            let d = 1.0 - 0.85f32.powf(points.max(0.0));
+            let d = 1.0 - (1.0 - def.defence_point).powf(points.max(0.0));
             d > 0.0 && self.roll() < d
         });
         if defended {

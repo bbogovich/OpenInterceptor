@@ -33,13 +33,6 @@ use super::{targeting, ShipId, World, TICK};
 use crate::content::behaviour::{Selector, Tactics};
 use crate::content::scenario::Share;
 
-/// Seconds between two looks at whether a target has too many attackers (the original's
-/// 1,750 ms).
-pub const RETARGET_EVERY: f32 = 1.75;
-
-/// How long after a hit a pilot counts as under attack, seconds.
-const UNDER_FIRE: f32 = 3.0;
-
 /// What a pilot was sent to do. The ships are named by a *group*, an index into
 /// [`World::groups`], not listed here: more of them may arrive during the battle.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -256,12 +249,13 @@ pub fn intercept(w: &World, me: ShipId, st: &mut AiState) -> Option<(BombDuty, g
 /// Decided once each time a craft is crippled by a hit.
 pub fn finish_crippled(w: &mut World) {
     let chance = w.rules.flight.finish_own;
+    let under_fire = w.rules.flight.ai.under_fire;
     if chance <= 0.0 {
         return;
     }
     for i in 0..w.ships.len() {
         let s = &mut w.ships[i];
-        let (alive, disabled, hit) = (s.alive, s.disabled, s.since_hit < UNDER_FIRE);
+        let (alive, disabled, hit) = (s.alive, s.disabled, s.since_hit < under_fire);
         let (at, faction) = (s.position, s.faction);
         let super::Pilot::Ai(a) = &mut s.pilot else { continue };
         if !disabled {
@@ -315,7 +309,7 @@ fn fight(
     }
     // Pilots look at different moments, so two of them do not both leave a target that has
     // only one attacker too many.
-    st.retarget_clock = RETARGET_EVERY * (0.8 + 0.4 * ((me.index % 5) as f32 / 4.0));
+    st.retarget_clock = w.rules.flight.ai.retarget_every * (0.8 + 0.4 * ((me.index % 5) as f32 / 4.0));
     let free =
         targeting::preferred_among(w, me, prefer, |t| allow(t) && !crowded(w, me, t)).filter(|(_, d)| *d < within);
     // Nobody free: stay, or join the crowd (the original does the same).
@@ -360,7 +354,7 @@ fn with_goal(w: &World, me: ShipId, goal: &Goal, object: ShipId, tactics: &Tacti
                 match goal.kind {
                     // Raiders turn on whoever comes for them.
                     GoalKind::Attack => {
-                        let after_me = o.target == Some(me) || ship.since_hit < UNDER_FIRE;
+                        let after_me = o.target == Some(me) || ship.since_hit < w.rules.flight.ai.under_fire;
                         after_me && o.position.distance(ship.position) < respond
                     }
                     // Guards meet what is near their charge or near them, or has it in its sights.
@@ -392,7 +386,7 @@ pub fn flight_leader(w: &World, me: ShipId, st: &mut AiState, tactics: &Tactics)
     }
     let near = targeting::nearest_hostile(w, me)
         .map_or(f32::MAX, |t| w.ships[t.index as usize].position.distance(ship.position));
-    let hit = mates.iter().any(|&id| w.get(id).is_some_and(|s| s.since_hit < UNDER_FIRE));
+    let hit = mates.iter().any(|&id| w.get(id).is_some_and(|s| s.since_hit < w.rules.flight.ai.under_fire));
     if near < tactics.break_at || hit {
         st.loose = true;
     } else if near > tactics.rejoin_at {

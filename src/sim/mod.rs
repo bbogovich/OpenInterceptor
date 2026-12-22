@@ -261,7 +261,7 @@ pub struct SystemState {
     pub max: f32,
     pub destroyed: bool,
     /// Knocked out (hit points reached zero) and not yet repaired back to
-    /// [`SystemState::ONLINE_AT`]. Remembered separately so that the first moments of
+    /// `online_at`. Remembered separately so that the first moments of
     /// repair do not bring a wrecked system straight back.
     pub offline: bool,
     /// Switched on (tractor, cloak, ECM).
@@ -271,12 +271,11 @@ pub struct SystemState {
     pub curve: Efficiency,
     /// Hits never take it below this (`min_hit_points:`).
     pub min_hp: f32,
+    /// The share of its hit points at which it works again (`online_at:`).
+    pub online_at: f32,
 }
 
 impl SystemState {
-    /// A knocked-out system works again once repaired to this fraction of its hit points.
-    pub const ONLINE_AT: f32 = 0.25;
-
     /// An undamaged, switched-off system with the engine's standard damage table.
     pub fn new(id: SystemId, kind: SystemKind, max: f32) -> SystemState {
         SystemState {
@@ -289,6 +288,7 @@ impl SystemState {
             on: false,
             curve: Efficiency::Standard,
             min_hp: 0.0,
+            online_at: 0.25,
         }
     }
 
@@ -297,6 +297,7 @@ impl SystemState {
         SystemState {
             curve: d.efficiency,
             min_hp: d.min_hit_points.min(d.hit_points),
+            online_at: d.online_at,
             ..SystemState::new(id, d.kind, d.hit_points)
         }
     }
@@ -320,7 +321,7 @@ impl SystemState {
         self.hp = floored.min(self.max);
         if self.hp <= 0.0 {
             self.offline = true;
-        } else if self.hp >= self.max * Self::ONLINE_AT {
+        } else if self.hp >= self.max * self.online_at {
             self.offline = false;
         }
     }

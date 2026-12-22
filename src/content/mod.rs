@@ -46,6 +46,7 @@ pub mod smallfont;
 pub mod story;
 pub mod strategy;
 pub mod text;
+pub mod tuning;
 pub mod vfs;
 
 use crate::formats::{ini::Ini, obj, tga, wav, xmsh, xtxr};

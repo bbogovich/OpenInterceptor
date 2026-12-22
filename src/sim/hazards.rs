@@ -19,13 +19,6 @@ pub struct ActiveHazards {
     pub ion_storm: Option<f32>,
 }
 
-/// The largest pull, as a multiple of the pull at 1 km (so craft very near the hole are
-/// not flung about by an enormous number in one tick).
-const PULL_CAP: f32 = 20.0;
-
-/// Nothing is placed nearer than this to a craft already in the battle, metres.
-const CLEARANCE: f32 = 300.0;
-
 impl World {
     /// Puts a battle's hazards in place: spawns the asteroid field and the minefield, and
     /// switches on the black hole and the ion storm. An unknown class is an error.
@@ -59,7 +52,8 @@ impl World {
             let dir = Vec3::new(self.random() * 2.0 - 1.0, self.random() * 2.0 - 1.0, self.random() * 2.0 - 1.0);
             let Some(dir) = dir.try_normalize() else { continue };
             let p = s.center + dir * s.radius * self.random().cbrt();
-            if self.ships.iter().any(|o| o.alive && o.position.distance(p) < CLEARANCE) {
+            if self.ships.iter().any(|o| o.alive && o.position.distance(p) < self.rules.flight.physics.hazard_clearance)
+            {
                 continue;
             }
             let rot = Quat::from_euler(
@@ -88,11 +82,12 @@ impl World {
 }
 
 /// The black hole's acceleration on something at `p`: towards the hole, `pull` at 1 km,
-/// growing with 1/d², capped at [`PULL_CAP`] × `pull`.
-pub fn black_hole_accel(b: &BlackHole, p: Vec3) -> Vec3 {
+/// growing with 1/d², capped at `cap` × `pull` (`flight.physics.black_hole_cap`),
+/// so that craft very near the hole are not flung about by an enormous number in one tick.
+pub fn black_hole_accel(b: &BlackHole, p: Vec3, cap: f32) -> Vec3 {
     let to = b.position - p;
     let d = to.length().max(1.0);
-    let strength = (b.pull * (1000.0 / d).powi(2)).min(b.pull * PULL_CAP);
+    let strength = (b.pull * (1000.0 / d).powi(2)).min(b.pull * cap);
     to / d * strength
 }
 
@@ -100,19 +95,20 @@ pub fn black_hole_accel(b: &BlackHole, p: Vec3) -> Vec3 {
 /// what crosses its radius. (The ion storm acts through the radar and lock code.)
 pub fn step(w: &mut World, dt: f32) {
     let Some(b) = w.hazards.black_hole else { return };
+    let cap = w.rules.flight.physics.black_hole_cap;
     let mut swallowed = Vec::new();
     for i in 0..w.ships.len() {
         let s = &mut w.ships[i];
         if !s.alive || w.rules.ship(s.class).kind.is_static() {
             continue;
         }
-        s.velocity += black_hole_accel(&b, s.position) * dt;
+        s.velocity += black_hole_accel(&b, s.position, cap) * dt;
         if s.position.distance(b.position) < b.radius {
             swallowed.push(i);
         }
     }
     for m in &mut w.missiles {
-        m.velocity += black_hole_accel(&b, m.position) * dt;
+        m.velocity += black_hole_accel(&b, m.position, cap) * dt;
     }
     for i in swallowed {
         let id = w.id_of(i);
@@ -152,7 +148,10 @@ mod tests {
         assert_eq!(rocks.len(), 25);
         for r in &rocks {
             assert!(r.position.distance(Vec3::new(0.0, 0.0, -5000.0)) <= 2000.0 + 1e-2, "inside the sphere");
-            assert!(r.position.distance(w.ships[0].position) >= CLEARANCE, "clear of the player");
+            assert!(
+                r.position.distance(w.ships[0].position) >= w.rules.flight.physics.hazard_clearance,
+                "clear of the player"
+            );
             assert!(r.angular_velocity.length() <= 6f32.to_radians() * 3f32.sqrt() + 1e-4);
         }
         assert!(rocks.iter().all(|r| r.scenery && !r.is_player()), "a rock is not the player");
@@ -174,9 +173,9 @@ mod tests {
     #[test]
     fn a_black_hole_pulls_harder_when_near_and_swallows_what_crosses_its_radius() {
         let b = BlackHole { position: Vec3::ZERO, pull: 10.0, radius: 300.0 };
-        assert!((black_hole_accel(&b, Vec3::new(1000.0, 0.0, 0.0)) - Vec3::new(-10.0, 0.0, 0.0)).length() < 1e-4);
-        assert!((black_hole_accel(&b, Vec3::new(2000.0, 0.0, 0.0)).length() - 2.5).abs() < 1e-4, "1/d²");
-        assert!((black_hole_accel(&b, Vec3::new(10.0, 0.0, 0.0)).length() - 200.0).abs() < 1e-3, "capped");
+        assert!((black_hole_accel(&b, Vec3::new(1000.0, 0.0, 0.0), 20.0) - Vec3::new(-10.0, 0.0, 0.0)).length() < 1e-4);
+        assert!((black_hole_accel(&b, Vec3::new(2000.0, 0.0, 0.0), 20.0).length() - 2.5).abs() < 1e-4, "1/d²");
+        assert!((black_hole_accel(&b, Vec3::new(10.0, 0.0, 0.0), 20.0).length() - 200.0).abs() < 1e-3, "capped");
         let mut w = world();
         let fighter = w.rules.ship_id("fighter").unwrap();
         let far = w.spawn(fighter, FactionId(0), "far", Vec3::new(3000.0, 0.0, 0.0), Quat::IDENTITY, Pilot::External);

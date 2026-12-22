@@ -267,6 +267,9 @@ pub enum ResearchMode {
 /// `research_model:`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ResearchModel {
+    /// The share of a topic that notes alone can ever give (`notes_limit: 90%`): the last bit is
+    /// the player's own laboratories' work, so a topic is finished the usual way.
+    pub notes_limit: f32,
     pub mode: ResearchMode,
     /// Work units per hour at one base (evaluated per base).
     pub rate: Expr,
@@ -311,8 +314,9 @@ pub struct OutpostRules {
     pub growth_max: u32,
     /// Outposts at the start, in the systems nearest the first base (`[min, max]`).
     pub start_count: [u32; 2],
-    /// OPPs per outpost: one per planet of its system, at least `min_opps`, at most 20.
+    /// OPPs per outpost: one per planet of its system, at least `min_opps`, at most `max_opps`.
     pub min_opps: u32,
+    pub max_opps: u32,
 }
 
 impl OutpostRules {
@@ -998,6 +1002,9 @@ pub struct StrategyDef {
     pub dismantle_refund: f32,
     /// The share of a module's cost and build time a repair takes (`economy.repair`).
     pub repair_share: f32,
+    /// The share of unopposed raids each point of a base's `defence` turns away
+    /// (`economy.defence_point`).
+    pub defence_point: f32,
     /// The chance a delivery is lost on the way (`economy.delivery_loss`).
     pub delivery_loss: f32,
     /// Hours for a purchase to arrive.
@@ -1330,6 +1337,7 @@ impl StrategyDef {
                     _ => ResearchMode::Download,
                 },
                 rate: num_expr(g.and_then(|g| g.str("rate")).or(Some("10")), "research_model.rate", errors),
+                notes_limit: g.and_then(|g| g.qty("notes_limit", Unit::Fraction)).unwrap_or(0.9).clamp(0.0, 1.0),
                 switching_loses: g.and_then(|g| g.str("switching")) == Some("lose_progress"),
                 score_by_level: g.and_then(|g| g.nums("score_by_level")).unwrap_or_default(),
             }
@@ -1423,6 +1431,11 @@ impl StrategyDef {
                 growth_max: gr.and_then(|e| e.num("max")).map_or(16, |v| v as u32),
                 start_count: pair("start", [0.0, 0.0]).map(|v| v.max(0.0) as u32),
                 min_opps: g.num("min_opps").map_or(1, |v| v.max(0.0) as u32),
+                // (Never below the least, or there would be no number to pick.)
+                max_opps: g
+                    .num("max_opps")
+                    .map_or(20, |v| v.max(1.0) as u32)
+                    .max(g.num("min_opps").map_or(1, |v| v.max(0.0) as u32)),
             }
         });
         // Salvage chances: `chances: [..]` in per cent, or the original's keys Beginner …
@@ -1897,6 +1910,11 @@ impl StrategyDef {
                 .and_then(|n| Get(n).qty("dismantle", Unit::Fraction))
                 .unwrap_or(0.5)
                 .clamp(0.0, 1.0),
+            defence_point: economy
+                .as_ref()
+                .and_then(|n| Get(n).qty("defence_point", Unit::Fraction))
+                .unwrap_or(0.15)
+                .clamp(0.0, 1.0),
             repair_share: economy
                 .as_ref()
                 .and_then(|n| Get(n).qty("repair", Unit::Fraction))
@@ -2219,6 +2237,7 @@ fn sections_core() -> Vec<super::schema::Field> {
                 ),
                 f("start", Ty::Numbers(2), "[min, max] outposts at the start"),
                 f("min_opps", Ty::Num, "OPPs per outpost at least (one per planet otherwise)"),
+                f("max_opps", Ty::Num, "OPPs per outpost at most (20)"),
             ]),
             "corporate outposts as campaign objects",
         ),
@@ -2227,6 +2246,7 @@ fn sections_core() -> Vec<super::schema::Field> {
             Ty::Struct(vec![
                 f("mode", Ty::Enum(&["download", "labs"]), "how research is described"),
                 f("rate", expr(), "work units per hour at one base"),
+                f("notes_limit", Ty::Qty(Unit::Fraction), "the most of a topic that advance(topic, share) can give (90%)"),
                 f("switching", Ty::Enum(&["keep_progress", "lose_progress"]), "switching topics"),
                 f("score_by_level", Ty::List(Box::new(Ty::Num)), "score for a finished topic by its Level (0, 1, 2, 3)"),
             ]),
@@ -2278,7 +2298,7 @@ fn sections_core() -> Vec<super::schema::Field> {
                 f(
                     "effects",
                     nums(),
-                    "research_rate, production_rate, sensor_range, hangar, quarters (pilots housed), storage (store capacity, item sizes), defence (points: each turns away 15 % of unopposed raids); income is a tag for incomes: formulas (module_count)",
+                    "research_rate, production_rate, sensor_range, hangar, quarters (pilots housed), storage (store capacity, item sizes), defence (points: each turns away economy.defence_point of unopposed raids); income is a tag for incomes: formulas (module_count)",
                 ),
                 f("requires", expr(), "available when this holds"),
                 f(
@@ -2521,6 +2541,7 @@ fn sections_core() -> Vec<super::schema::Field> {
                 f("delivery", Ty::Qty(Unit::Time), "time for a purchase to arrive"),
                 f("dismantle", Ty::Qty(Unit::Fraction), "share of a module's or base's cost refunded when dismantled (50 %)"),
                 f("repair", Ty::Qty(Unit::Fraction), "share of a module's cost and build time a repair takes (50 %)"),
+                f("defence_point", Ty::Qty(Unit::Fraction), "share of unopposed raids each point of defence turns away (15 %)"),
                 f("delivery_loss", Ty::Qty(Unit::Fraction), "chance a purchase is lost on the way (0 %)"),
                 f("salvage_per_kill", Ty::Num, "money per enemy destroyed when an outcome says salvage"),
                 f(

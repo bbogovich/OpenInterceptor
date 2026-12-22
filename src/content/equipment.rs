@@ -243,6 +243,9 @@ pub struct SystemDef {
     /// afterburner and cloak off (`disables_below: 15%`; 0 = only the engine's built-in
     /// rule, engines and manoeuvring both out).
     pub disables_below: f32,
+    /// Knocked out, it works again once repaired to this share of its hit points
+    /// (`online_at: 25%`).
+    pub online_at: f32,
 }
 
 impl SystemDef {
@@ -286,6 +289,7 @@ impl SystemDef {
             efficiency: Efficiency::Standard,
             min_hit_points: 0.0,
             disables_below: 0.0,
+            online_at: 0.25,
         }
     }
 
@@ -325,6 +329,7 @@ impl SystemDef {
             },
             min_hit_points: g.num("min_hit_points").unwrap_or(0.0).max(0.0),
             disables_below: g.qty("disables_below", Unit::Fraction).unwrap_or(0.0).clamp(0.0, 1.0),
+            online_at: g.qty("online_at", Unit::Fraction).unwrap_or(0.25).clamp(0.0, 1.0),
         })
     }
 }

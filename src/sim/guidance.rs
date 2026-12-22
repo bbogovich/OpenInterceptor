@@ -29,11 +29,6 @@ use super::{ai, Missile, Pilot, ShipId, SimEvent, World};
 use crate::content::rules::{DamageMode, Guidance, Ruleset};
 use glam::Vec3;
 
-/// Distance within which decoys can lure a missile, metres.
-pub const LURE_RANGE: f32 = 2500.0;
-/// Chance per second that a decoy in range lures a missile.
-pub const LURE_CHANCE: f32 = 0.8;
-
 /// Drops the countdown lines of a bomb that was stopped in flight.
 pub(super) fn silence(w: &mut World, m: &Missile) {
     if w.rules.missile(m.class).fuse > 0.0 {
@@ -179,18 +174,6 @@ type Blast = (Option<usize>, Vec3, f32, DamageMode, Burst);
 /// What an explosion looks like, and how hard it shoves per point of damage (`knock`).
 type Burst = (Option<crate::content::looks::EffectId>, f32);
 
-/// Targets slower than this get no lead (m/s; the original's 50).
-pub const LEAD_MIN_SPEED: f32 = 50.0;
-/// Closer than this, a missile flies straight at its target (m; the original's 100).
-pub const LEAD_MIN_DISTANCE: f32 = 100.0;
-
-/// The least a missile with the original's flight pushes, m/s².
-pub const MIN_PUSH: f32 = 250.0;
-/// How hard, and for how long, a dropped cloaking torpedo is pushed clear (m/s², verified;
-/// s: the original's straight flight, derived for this type).
-const EJECT_PUSH: f32 = 75.0;
-const EJECT_TIME: f32 = 0.25;
-
 /// One step of motion under acceleration `a` and drag `k` per second: the exact solution of
 /// `dv/dt = a − k·v`, so the result does not depend on the length of the step.
 pub fn dragged(v: Vec3, a: Vec3, k: f32, dt: f32) -> Vec3 {
@@ -206,6 +189,7 @@ pub fn lead_aim(target: Vec3, target_velocity: Vec3, distance: f32, lead_speed: 
 
 /// Moves, steers and detonates every missile for one tick (see the module docs).
 pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
+    let tune = &rules.flight.missiles;
     if !w.decoy_pulls.is_empty() {
         decoy_pulls(w);
     }
@@ -269,8 +253,8 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
         // Luring: a missile chasing a ship whose decoys are near may chase them instead.
         if m.lured_by.is_none() {
             if let Some(t) = m.target {
-                let near = decoys.iter().any(|(o, p)| *o == t && p.distance(m.position) < LURE_RANGE);
-                if near && w.random() < LURE_CHANCE * dt {
+                let near = decoys.iter().any(|(o, p)| *o == t && p.distance(m.position) < tune.lure_range);
+                if near && w.random() < tune.lure_chance * dt {
                     m.lured_by = Some(t);
                 }
             }
@@ -287,8 +271,8 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
         }
         // Cloaked wait: drift to a stop, then wake for the first hostile that comes close.
         if class.guidance == Guidance::CloakedWait && !m.armed {
-            if class.original_flight && class.drag > 0.0 && m.age < EJECT_TIME {
-                m.velocity = dragged(m.velocity, m.nose * EJECT_PUSH, class.drag, dt);
+            if class.original_flight && class.drag > 0.0 && m.age < tune.eject_time {
+                m.velocity = dragged(m.velocity, m.nose * tune.eject_push, class.drag, dt);
             } else {
                 m.velocity *= (-dt * 0.8).exp();
             }
@@ -353,7 +337,7 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
         if let (Some(p), true, None) = (aim, class.lead_speed > 0.0, lure) {
             let tv = m.target.and_then(|t| w.get(t)).map(|t| t.velocity).unwrap_or(Vec3::ZERO);
             let d = p.distance(m.position);
-            if tv.length() >= LEAD_MIN_SPEED && d >= LEAD_MIN_DISTANCE {
+            if tv.length() >= tune.lead_min_speed && d >= tune.lead_min_distance {
                 aim = Some(lead_aim(p, tv, d, class.lead_speed, class.speed));
             }
         }
@@ -419,7 +403,7 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
             // its nose at max(throttle × Speed, 250) m/s², or flat out while it flies straight
             // or has lost its target, and space drags on it as on any ship. It settles at
             // push / drag, and slides through its turns.
-            let push = if steer && aim.is_some() { (m.throttle * class.speed).max(MIN_PUSH) } else { class.speed };
+            let push = if steer && aim.is_some() { (m.throttle * class.speed).max(tune.min_push) } else { class.speed };
             let mut a = new_dir * push;
             if let (Some((per_degree, beyond)), Some(p), true) = (class.side_thrust, aim, off > 0.0) {
                 if off > beyond {

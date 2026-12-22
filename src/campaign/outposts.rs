@@ -205,10 +205,10 @@ impl Campaign {
     }
 
     /// Founds an outpost in system `sys`: funding `start_funding`, one OPP per planet of the
-    /// system (at least `min_opps`, at most 20), each of a random body class and richness
+    /// system (at least `min_opps`, at most `max_opps`), each of a random body class and richness
     /// (DERIVED: the original's per-body classes are not read).
     pub fn found_outpost(&mut self, rules: &OutpostRules, sys: usize) {
-        let n = (self.systems[sys].planets as u32).max(rules.min_opps).min(20);
+        let n = (self.systems[sys].planets as u32).clamp(rules.min_opps, rules.max_opps);
         let opps = (0..n).map(|_| (roll(&mut self.rng, 1, 3) as u8, roll(&mut self.rng, 0, 4) as u8)).collect();
         self.outposts.push(Outpost {
             system: sys,

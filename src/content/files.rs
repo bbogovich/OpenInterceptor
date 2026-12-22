@@ -606,6 +606,7 @@ fn system() -> Ty {
             Ty::Qty(Unit::Fraction),
             "engines: below this share of hit points the ship is disabled (0 = off)",
         ),
+        f("online_at", Ty::Qty(Unit::Fraction), "knocked out, it works again once repaired to this share (25%)"),
     ])
 }
 
@@ -1034,6 +1035,9 @@ fn flight() -> Ty {
             ]),
             "how many AI pilots go for one target at a time (default: no limit)",
         ),
+        f("ai", Ty::Struct(super::tuning::AiTuning::schema()), "AI pilots: distances, times and habits"),
+        f("missiles", Ty::Struct(super::tuning::MissileTuning::schema()), "launching, luring and missile flight"),
+        f("physics", Ty::Struct(super::tuning::PhysicsTuning::schema()), "how craft move and touch"),
         f("finish_own", Ty::Qty(Unit::Fraction), "chance that the nearest mate destroys an AI craft shot helpless (0)"),
         f("formation_gap", Ty::Num, "wingman slots are at least this many x the combined radii from the leader; 3"),
         f("start_throttle", Ty::Qty(Unit::Fraction), "the throttle every ship starts at (0)"),

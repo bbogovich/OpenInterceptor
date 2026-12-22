@@ -217,9 +217,6 @@ pub fn known(c: &Campaign, def: &StrategyDef, sys: usize) -> bool {
     (0..c.bases.len()).any(|b| distance(c.systems[c.bases[b].system].pos, p) <= c.sensor_range(def, b))
 }
 
-/// The piece-work update period: 20 game hours (`0x57b746`).
-const PIECE_UPDATE: f64 = 20.0;
-
 /// Whether plan `p` is built by piece work (`plans.<id>.work` with `alien_bases`): its
 /// rolls then do not apply; [`step`] does the work.
 pub fn plan_work(def: &StrategyDef, p: usize) -> bool {
@@ -232,7 +229,8 @@ pub fn plan_work(def: &StrategyDef, p: usize) -> bool {
 /// from an alien base) and the next begins.
 fn piece_work(c: &mut Campaign, def: &StrategyDef) {
     let elapsed = c.hours - c.aliens.piece_clock;
-    if elapsed < PIECE_UPDATE {
+    let every = def.alien_bases.as_ref().map_or(20.0, |a| a.piece_every);
+    if elapsed < every as f64 {
         return;
     }
     c.aliens.piece_clock = c.hours;
@@ -509,8 +507,8 @@ fn found_outpost(c: &mut Campaign, def: &StrategyDef, a: &AlienBasesDef) -> bool
         close[((c.roll() * close.len() as f32) as usize).min(close.len() - 1)]
     };
     let now = c.hours;
-    let least = def.outposts.as_ref().map_or(1, |o| o.min_opps);
-    let opps = (c.systems[s].planets as u32).clamp(least, 20);
+    let (least, most) = def.outposts.as_ref().map_or((1, 20), |o| (o.min_opps, o.max_opps));
+    let opps = (c.systems[s].planets as u32).clamp(least, most);
     c.aliens.outposts.push(AlienOutpost { system: s, founded: now, opps });
     true
 }
@@ -560,8 +558,9 @@ fn plan_raid(c: &mut Campaign, def: &StrategyDef, a: &AlienBasesDef, month: f32,
             } else {
                 ((c.roll() * c.outposts.len() as f32) as usize).min(c.outposts.len() - 1)
             };
-            // A random one of 20 platform places: the platform there, if any.
-            let slot = (c.roll() * 20.0) as usize;
+            // A random one of the platform places (`max_opps`): the platform there, if any.
+            let places = def.outposts.as_ref().map_or(20, |o| o.max_opps);
+            let slot = (c.roll() * places as f32) as usize;
             let at_opp = opp_too && slot < c.outposts[o].opps.len();
             let id = if at_opp { a.opp_raid.as_deref() } else { a.outpost_raid.as_deref() };
             if let Some(r) = id.and_then(raid_id) {

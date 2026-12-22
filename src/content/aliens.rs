@@ -36,6 +36,9 @@ pub struct AlienBasesDef {
     pub base_distance: f32,
     /// An outpost is founded within this of an alien base.
     pub outpost_range: f32,
+    /// Hours between updates of the work on plan pieces (`piece_every: 20h`, the original's
+    /// `0x57b746`).
+    pub piece_every: f32,
     /// The 20-hour check for a new base: its period, the most bases, the least time
     /// between two foundings.
     pub expand_every: f32,
@@ -141,6 +144,7 @@ impl AlienBasesDef {
             start_outposts: num(start, "outposts", 2.0).max(0.0) as u32,
             base_distance: g.num("base_distance").unwrap_or(15000.0).max(0.0),
             outpost_range: g.num("outpost_range").unwrap_or(15000.0).max(0.0),
+            piece_every: hours(Some(g), "piece_every", 20.0),
             expand_every: hours(exp, "every", 20.0),
             max_bases: num(exp, "max_bases", 8.0).max(0.0) as u32,
             expand_gap: hours(exp, "min_gap", 300.0),
@@ -260,6 +264,7 @@ impl AlienBasesDef {
             ),
             f("base_distance", Ty::Num, "a new base this far at least from every player base (15000)"),
             f("outpost_range", Ty::Num, "a new outpost within this of an alien base (15000)"),
+            f("piece_every", Ty::Qty(Unit::Time), "between updates of the work on plan pieces (20h)"),
             f(
                 "expansion",
                 Ty::Struct(vec![

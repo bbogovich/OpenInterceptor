@@ -90,16 +90,8 @@ pub enum WingOrder {
     Retreat,
 }
 
-/// How long an evasive order lasts, seconds.
-pub const EVASIVE_TIME: f32 = 10.0;
 /// How often behaviour transitions are checked.
 pub const CHECKS_PER_SECOND: f32 = 4.0;
-/// With `skill.accuracy`, a frame that fails the accuracy roll turns at this share of
-/// the usual rate (the original's 0.06).
-pub const SLUGGISH: f32 = 0.06;
-/// Largest aim error, at skill `aim = 0`, degrees.
-pub const MAX_AIM_ERROR: f32 = 8.0;
-
 /// Per-ship AI memory.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AiState {
@@ -234,17 +226,6 @@ pub(super) fn next_random(state: &mut u64) -> f32 {
     *state ^= *state << 17;
     (*state >> 40) as f32 / (1u64 << 24) as f32
 }
-
-/// Engagement radius around a leader for `FireAtWill`, metres.
-pub const ENGAGE_RADIUS: f32 = 3000.0;
-/// How far an enemy looks for prey, metres.
-pub const HUNT_RADIUS: f32 = 8000.0;
-/// A flight's leader flies at this fraction of the speed it wants while others follow it.
-const LEAD_SPEED: f32 = 0.8;
-/// `close: tail`: how strongly the pilot corrects its distance, m/s per metre, and its
-/// slowest speed as a fraction of the top speed.
-const TAIL_GAIN: f32 = 0.5;
-const TAIL_SLOWEST: f32 = 0.2;
 
 /// The fastest this AI ship flies, m/s: under `flight.drive` its drive factor S over the
 /// drag (the original's terminal speed S × throttle / 2 at full throttle), else its
@@ -697,7 +678,7 @@ fn fly(
                 Some((BombDuty::Shoot, at, velocity)) => return (shoot_at_point(w, ship, at, velocity, p), None),
                 Some((BombDuty::Cover, at, _)) => {
                     let (pitch, yaw, roll, _) = steer_towards(ship, at);
-                    let far = ship.position.distance(at) > COVER_DISTANCE;
+                    let far = ship.position.distance(at) > w.rules.flight.ai.cover_distance;
                     let speed = top_speed(w, ship) * if far { 1.0 } else { 0.3 };
                     return (Controls { pitch, yaw, roll, hold_speed: Some(speed), ..Default::default() }, None);
                 }
@@ -714,10 +695,10 @@ fn fly(
                 let slot = formation_slot(w, ship, leader, st.offset);
                 return (fly_to_slot(w, ship, leader, slot), None);
             }
-            if let Some(t) = super::tactics::choose(w, me, st, &def.tactics, prefer, HUNT_RADIUS) {
+            if let Some(t) = super::tactics::choose(w, me, st, &def.tactics, prefer, w.rules.flight.ai.hunt_radius) {
                 let mut c = attack(w, me, t, st, p, skill);
                 if super::tactics::has_followers(w, me, st) {
-                    c.hold_speed = c.hold_speed.map(|v| v * LEAD_SPEED);
+                    c.hold_speed = c.hold_speed.map(|v| v * w.rules.flight.ai.lead_speed);
                 }
                 return (c, Some(t));
             }
@@ -775,10 +756,6 @@ fn fly(
     }
 }
 
-/// How near a pilot covering a bomb's attacker keeps to it, metres (the original's
-/// `0x582c30`: 500 to 850).
-const COVER_DISTANCE: f32 = 850.0;
-
 /// Flies at a moving point and fires its beams at it: a bomb in flight, which is no ship
 /// and so cannot be a target.
 fn shoot_at_point(w: &World, ship: &Ship, at: Vec3, velocity: Vec3, p: &Params) -> Controls {
@@ -828,7 +805,9 @@ fn wingman(w: &World, me: ShipId, state: &mut AiState) -> (Controls, Option<Ship
     state.order_time += TICK;
     match state.order {
         WingOrder::Retreat => return (retreat(w, me, true), None),
-        WingOrder::Evasive if state.order_time < EVASIVE_TIME => return (evade(w, me, leader.position), None),
+        WingOrder::Evasive if state.order_time < w.rules.flight.ai.evasive_time => {
+            return (evade(w, me, leader.position), None)
+        }
         WingOrder::Evasive => {
             state.order = WingOrder::Formation;
             state.order_time = 0.0;
@@ -842,7 +821,7 @@ fn wingman(w: &World, me: ShipId, state: &mut AiState) -> (Controls, Option<Ship
             leader.target.filter(|t| w.get(*t).is_some_and(|s| w.rules.hostile(ship.faction, s.faction)))
         }
         WingOrder::FireAtWill => targeting::nearest_hostile(w, me)
-            .filter(|t| w.ships[t.index as usize].position.distance(leader.position) < ENGAGE_RADIUS),
+            .filter(|t| w.ships[t.index as usize].position.distance(leader.position) < w.rules.flight.ai.engage_radius),
     };
     if let Some(t) = engage {
         return (attack(w, me, t, state, &params, &skill), Some(t));
@@ -999,12 +978,9 @@ pub fn avoid_ahead(w: &World, me: ShipId, lookahead: f32) -> Option<Controls> {
     Some(Controls { pitch, yaw, roll, hold_speed: Some(hold), ..Default::default() })
 }
 
-/// How far ahead collision avoidance looks, seconds.
-pub const AVOID_HORIZON: f32 = 2.5;
-
 /// Collision avoidance, for every AI pilot. Each other object's path is projected
 /// against ours (both at constant velocity) to its **closest approach** within
-/// [`AVOID_HORIZON`] seconds; if that miss distance would be under 1.5 × the combined
+/// `flight.ai.avoid_ahead` seconds; if that miss distance would be under 1.5 × the combined
 /// radii plus 10 m (for a static object, the combined radii plus 30 m), or something is already inside twice the combined radii and
 /// closing, the pilot steers to widen the miss and, if the danger is ahead, eases off.
 /// Returns the controls to use instead of the normal ones, or `None` when the way is clear.
@@ -1038,14 +1014,14 @@ pub fn avoid_collision(w: &World, me: ShipId) -> Option<Controls> {
         let r = o.position - ship.position;
         let v = o.velocity - ship.velocity;
         let dist = r.length();
-        if dist < 1e-3 || dist > both + v.length() * AVOID_HORIZON + 50.0 {
+        if dist < 1e-3 || dist > both + v.length() * w.rules.flight.ai.avoid_ahead + 50.0 {
             continue; // cannot reach us within the horizon
         }
         let is_static = w.rules.ship(o.class).kind.is_static();
         // Statics and the pilot's own target are attacked head-on, so they are only
         // avoided at the last moment: a firing pass must not be broken off early.
         let attacking = ship.target == Some(w.id_of(i));
-        let horizon = if is_static || attacking { 1.0 } else { AVOID_HORIZON };
+        let horizon = if is_static || attacking { 1.0 } else { w.rules.flight.ai.avoid_ahead };
         let t = if v.length_squared() > 1e-6 { -r.dot(v) / v.length_squared() } else { 0.0 };
         if t > horizon {
             continue; // the closest approach is further off than we look
@@ -1110,8 +1086,8 @@ fn aim_point(w: &World, me: &Ship, target: ShipId, st: &mut AiState, skill: &Ski
             };
             st.aim_error = Vec2::new(scale, off);
         } else {
-            // A new aim error, uniform over a disc of radius (1 − aim) × MAX_AIM_ERROR.
-            let max = (1.0 - skill.aim).clamp(0.0, 1.0) * MAX_AIM_ERROR.to_radians();
+            // A new aim error, uniform over a disc of radius (1 − aim) × `flight.ai.max_aim_error`.
+            let max = (1.0 - skill.aim).clamp(0.0, 1.0) * w.rules.flight.ai.max_aim_error.to_radians();
             let (r, a) = (next_random(&mut st.rng).sqrt() * max, next_random(&mut st.rng) * std::f32::consts::TAU);
             st.aim_error = Vec2::new(a.cos(), a.sin()) * r;
         }
@@ -1194,7 +1170,7 @@ pub fn steer_original(w: &World, ship: &Ship, point: Vec3, sluggish: bool) -> (f
         None => [class.pitch_rate.to_radians(), class.yaw_rate.to_radians()],
     };
     let (pitch, yaw) = aim_errors(ship, point);
-    let k = if sluggish { SLUGGISH } else { 1.0 };
+    let k = if sluggish { w.rules.flight.ai.sluggish } else { 1.0 };
     // Rate wanted = error° × k (rad/s); the stick is that over the axis maximum.
     ((pitch * k / max_pitch.max(1e-3)).clamp(-1.0, 1.0), (yaw * k / max_yaw.max(1e-3)).clamp(-1.0, 1.0))
 }
@@ -1249,7 +1225,8 @@ pub(super) fn attack(w: &World, me: ShipId, target: ShipId, st: &mut AiState, p:
     match skill.steer {
         Steer::Original => (c.pitch, c.yaw) = steer_original(w, ship, aim, sluggish),
         Steer::Smooth if sluggish => {
-            (c.pitch, c.yaw, c.roll) = (c.pitch * SLUGGISH, c.yaw * SLUGGISH, c.roll * SLUGGISH)
+            let k = w.rules.flight.ai.sluggish;
+            (c.pitch, c.yaw, c.roll) = (c.pitch * k, c.yaw * k, c.roll * k)
         }
         Steer::Smooth => {}
     }
@@ -1274,10 +1251,10 @@ pub(super) fn attack(w: &World, me: ShipId, target: ShipId, st: &mut AiState, p:
         // half the engine's push in hand because the drag and the turn take some).
         let gap = dist - p.keep;
         let brake = (class.acceleration.max(20.0) * gap.max(0.0)).sqrt();
-        let v = t.velocity.dot(ship.forward()) + (gap * TAIL_GAIN).min(brake);
+        let v = t.velocity.dot(ship.forward()) + (gap * w.rules.flight.ai.tail_gain).min(brake);
         // A little way on, so as not to hang there as a target - but behind a slower ship
         // still less than its speed, or the pursuer would slide into it.
-        let slowest = (top * TAIL_SLOWEST).min(t.velocity.length() * 0.8);
+        let slowest = (top * w.rules.flight.ai.tail_slowest).min(t.velocity.length() * 0.8);
         c.hold_speed = Some(v.clamp(slowest, (top * p.speed).max(slowest)));
     }
     let firing = in_burst(st, p);
@@ -1385,9 +1362,6 @@ fn turret(w: &World, me: ShipId, target: ShipId, st: &mut AiState, p: &Params, s
     Controls { aim: Some(dir), fire_beams: firing && dist < p.range.min(reach * 0.95), ..Default::default() }
 }
 
-/// How far a turret's line of sight reaches, metres (the original's 5,000 m check).
-pub const TURRET_SIGHT: f32 = 5000.0;
-
 /// The original's station and freighter turrets (`aim: fixed | gimballed`; flight README
 /// §8.6, §8.8 and notes/re/unknowns-2026-11.md §6, verified):
 ///
@@ -1493,7 +1467,7 @@ fn original_turret(w: &World, me: ShipId, target: ShipId, st: &mut AiState, p: &
 fn sight_clear(w: &World, me: ShipId, ship: &Ship, target: ShipId, dir: Vec3) -> bool {
     // Start just outside the turret itself, so the ray does not catch its own hull.
     let from = ship.position + dir * (w.shapes[ship.class.0 as usize].radius + 1.0);
-    match super::combat::first_hit(w, from, from + dir * TURRET_SIGHT, me) {
+    match super::combat::first_hit(w, from, from + dir * w.rules.flight.ai.turret_sight, me) {
         None => true,
         Some((j, _)) => {
             let o = &w.ships[j];
