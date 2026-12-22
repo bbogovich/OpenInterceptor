@@ -77,12 +77,13 @@ graphics:
   brightness: 1.2           # 1 = as authored; 0.5 (darker) to 2 (brighter)
   fullscreen: false         # start full screen (app 0.16.14; --windowed overrides)
 console:
-  enabled: true             # serve the tablet control console (default false)
+  disabled: false           # true: do not serve the tablet control console
   port: 8765                # 1–65535; anything else is ignored
 ```
 
-`console.enabled` accepts `true`, `yes` or `on`; `--console` and `--console-port N` turn it on
-for one run ([Remote console](remote.md)).
+`console.disabled` accepts `true`, `yes` or `on`; `--console` and `--console-port N` serve it
+for one run all the same. `console.enabled` is not read since app 0.22.66: every save before that wrote
+it as `false`, so it does not tell a choice from the old default ([Remote console](remote.md)).
 
 `graphics.brightness` (app 0.3.1) is read once at start-up into `Renderer::brightness` and
 applied as a gamma of 1 / brightness in the lit shader ([Rendering](rendering.md)); values

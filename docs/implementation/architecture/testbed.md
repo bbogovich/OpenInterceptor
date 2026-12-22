@@ -120,12 +120,12 @@ stateDiagram-v2
 
     Stage 3 interlude additions:
 
-    - **Tablet console** (C1, app 0.4.0): when the console is on (`--console`,
-      `console.enabled`), `app::start_console` starts a `remote::server::ConsoleServer` into
+    - **Tablet console** (C1, app 0.4.0): unless the settings switch it off
+      (`console.disabled`), `app::start_console` starts a `remote::server::ConsoleServer` into
       `AppContext::console` (a taken port is reported and the game carries on without it).
       Each frame `FlightSession::console_frame` merges the console's input into `RawInput`,
       sends `welcome` and the `catalogue` (again when the player's craft class changes) and
-      20 Hz `telemetry`. Until a console pairs, and while the menu is open, the bottom-left
+      20 Hz `telemetry`. While the menu is open, the bottom-left
       corner shows `CONSOLE <url>   CODE <code>`. See [Remote console](remote.md).
 
 ### The simulator (app 0.6.3)

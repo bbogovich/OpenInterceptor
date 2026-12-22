@@ -12,36 +12,33 @@ which you can tap a craft to target it (0.4.15), and a look that follows the cam
 cockpit you fly (0.5.0). A physical panel over USB (C5) comes later
 ([Stage 3 interlude](../implementation/plan/stage-3-interlude.md)).
 
-## Turn it on
+## The address and the code
 
-The console is **off by default**. Turn it on for one run:
+The console is **on** whenever the game runs (since app 0.22.66; before, it had to be switched on).
+The address to open and the **6-digit pairing code** are on the main menu's **Options** page, under
+*Tablet console*:
 
-```sh
-target/release/openinterceptor --console                 # port 8765
-target/release/openinterceptor --console-port 9000       # another port (implies --console)
+```text
+Tablet console                          On
+http://192.168.1.20:8765       Code 123456
 ```
 
-or for every run, in `settings.yaml` in the user data folder ([Settings](settings.md)):
+They are also on the launcher, in the flight menu (Esc), and in the terminal. A new code is chosen
+each time the console starts.
+
+*Tablet console* on the Options page switches it off, which lets a paired tablet go at once, and on
+again. The choice is kept in `settings.yaml` ([Settings](settings.md)), where the port can be changed too:
 
 ```yaml
 console:
-  enabled: true
+  disabled: false
   port: 8765          # change it if another program already uses 8765
 ```
 
-When the game starts it prints the address and a **6-digit pairing code** in the terminal:
-
-```text
-console: open http://192.168.1.20:8765 on the tablet; pairing code 123456
-```
-
-The launcher shows the console's status and address too, and in flight the same line
-(`CONSOLE  http://…   CODE …`) is shown at the bottom left of the screen until a tablet pairs,
-and again whenever the menu (Esc) is open. A new code is chosen
-each time the game starts.
-
-If the port is taken, the game says so (`console: port 8765 is not available …`) and carries
-on without the console; pick another port.
+`--console` serves it for one run even when it is switched off, and `--console-port 9000` does so on
+another port. If the port is taken, the Options page says *Port 8765 cannot be used* and the game carries
+on without the console: pick another port. Your computer's firewall may ask once whether the game may
+accept connections; the tablet needs that.
 
 ## Pair a tablet
 
@@ -53,7 +50,7 @@ on without the console; pick another port.
    no need for Enter, which an iPad's number pad does not have. It shows *Connecting…*, then
    the console.
 
-You can pair from the **launcher** or during a battle. On the launcher the console shows
+You can pair from any screen, the menus included, or during a battle. On the launcher the console shows
 *Not flying (launcher)* and every button; they start working when a battle starts.
 
 The address can also carry the code: `http://192.168.1.20:8765/?code=123456` pairs straight

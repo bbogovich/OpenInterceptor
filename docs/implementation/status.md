@@ -824,3 +824,7 @@ over every control of both campaigns' screens and prompts (`app::focus`), and a 
 centres the map. Checked by unit tests and by `--keys` runs in both campaigns; no gamepad was used, and
 manual test MT-6-51 is not yet run. Left out of R-UI-014: rebinding these keys, a pack's own `focus`
 order and a skin's `focus` image. Left out of R-UI-010: the main map's view marked on the minimap.
+
+**Tablet console on by default** (app 0.22.66; user request; branch `strategy/remote-address`): the options
+page of both campaigns shows the console's address and pairing code and switches it on and off. Checked by
+unit tests (a real socket is let go, the port reused) and scripted clicks; manual test MT-6-52 not yet run.

@@ -383,7 +383,7 @@ music_slider: {kind: gauge, source: music, rect: [372, 64, 24, 24], image: textu
 
 | Page | Rows | Also |
 |---|---|---|
-| Options | `campaign`, `difficulty`, `physics`, `music`, `effects`, `fullscreen`, `controls` | `music_on` switches the music off, and on again as loud as it was. `back` closes the page. Gauges: all but `campaign` and `controls`. |
+| Options | `campaign`, `difficulty`, `physics`, `music`, `effects`, `fullscreen`, `tablet`, `controls` | `tablet` switches the [tablet console](../user-guide/console.md) (app 0.22.66); `{kind: value, value: tablet_address}` shows its address and pairing code. The `info` list has both by itself. `music_on` switches the music off, and on again as loud as it was. `back` closes the page. Gauges: all but `campaign` and `controls`. |
 | Simulator | `mission`, `ship`, `environment`, `asteroids`, `minefield`, `black_hole`, `ion_storm`, `force` | `battle(launch)` flies it, `back` leaves. A `text` widget with `value: briefing` shows the mission's briefing, or why it cannot be flown; `list(text_up)` and `list(text_down)` scroll it. |
 
 A row the campaign does not offer (`physics` without Simple physics) leaves its button dark.

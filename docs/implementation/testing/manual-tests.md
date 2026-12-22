@@ -2537,3 +2537,11 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.65 or later; both campaigns; a gamepad. |
 | Steps | 1. With the keyboard only: buy two items through the order form, fit one to a ship, start research, save. 2. Run the clock, intercept a contact with the launch dialog, and answer the briefing. 3. Do the same with the gamepad only. 4. Hold a direction in a long list. 5. Move the map with the right stick, zoom with the triggers, turn a 3D view. 6. Press B on the first screen, then Back. 7. Click the minimap. |
 | Expected | 1 – 3: every control can be reached and the frame is always visible; nothing is bought twice. 4: the list scrolls and the selection follows. 5: smooth, in the direction pushed. 6: B does nothing; Back saves and leaves. 7: the map shows that part. |
+
+### MT-6-52 — The tablet console from the options
+
+| Field | |
+|---|---|
+| Preconditions | App 0.22.66 or later; both campaigns; a tablet on the same network. |
+| Steps | 1. Start the game without any option and open Options. 2. Open the address on the tablet and type the code. 3. Switch *Tablet console* off, then on. 4. Pair again with the new code and fly a battle; press Esc. 5. Switch it off, quit and start again. |
+| Expected | 1: the address and code are listed. 2: the tablet pairs. 3: the tablet goes back to its code page; a new code is shown. 4: the buttons work; the address shows only with the menu open. 5: it is still off. |

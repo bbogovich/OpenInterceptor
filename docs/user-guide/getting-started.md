@@ -95,8 +95,8 @@ target/release/openinterceptor --data resources/xcom --scenario flight-test --sh
 # ... and start in the chase view:
 target/release/openinterceptor --data resources/xcom --scenario flight-test --ship firestar --view chase
 
-# Serve the tablet control console (the game shows the URL and pairing code):
-target/release/openinterceptor --console
+# Serve the tablet control console on another port (it is on by default; the options show its address):
+target/release/openinterceptor --console-port 9000
 
 # Headless validation of every campaign, pack, model and texture; list what loaded:
 target/release/openinterceptor --check
@@ -122,7 +122,7 @@ scripts/check.sh
 | `--data <PATH>` | Your original data: an installed *Interceptor* or the CD. Without it: `OPENINTERCEPTOR_DATA`, then `settings.yaml`, then `<user data>/original`, then `resources/xcom` (installed copy) and `resources/xcom-cd` (CD copy) in a checkout. |
 | `--mods <DIR>` | Folder of user mods (default: `settings.yaml` `paths: {mods: …}`, else `mods/` in the user data folder). |
 | `--packs <DIR>` | Folder of bundled mods (default: `packs/` next to the program, or the source tree). It replaces only that folder: `resources/` (the default campaign) is always loaded first. |
-| `--console` | Serve the [tablet control console](console.md) (settings: `console.enabled`). |
+| `--console` | Serve the [tablet control console](console.md) even if the settings switch it off (`console.disabled`). |
 | `--console-port <N>` | The console's port (default 8765; settings: `console.port`); implies `--console`. |
 | `--no-original` | Ignore the original data even if available. |
 | `--campaign <ID>` | Load this campaign (default: the last one chosen in the launcher, else `interceptor` when the data is available, else `default`). |

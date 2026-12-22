@@ -33,7 +33,7 @@ graphics:
   brightness: 1.2
   fullscreen: false
 console:
-  enabled: true
+  disabled: false
   port: 8765
 audio:
   music: 70%
@@ -51,7 +51,7 @@ audio:
 | `game.physics` | `realistic` | `simple`: the player's craft always flies where its nose points, with no drift, like a traditional space fighter game. Used only on a campaign's first three difficulty levels; higher levels always fly `realistic`. The launcher's **P** key switches it ([R-FLT-013](../specification/requirements/flight.md#r-flt-013-simple-physics-mode)). |
 | `graphics.brightness` | 1 | The picture's brightness: 1 is as authored, from 0.5 (darker) to 2 (brighter); values outside are clamped. It lifts dark tones more than bright ones (a gamma), so ships in shadow become easier to see without washing out lit faces. The HUD and cockpit art are not changed. Read when the game starts. |
 | `graphics.fullscreen` | `false` | Start full screen (app 0.16.14). The main menu's *Options › Full screen* switches it at once and writes it here; `--fullscreen` starts full screen for one run whatever it says, and `--windowed` starts in a window. |
-| `console.enabled` | `false` | Serve the [tablet control console](console.md) (`--console` turns it on for one run). |
+| `console.disabled` | `false` | `true`: do not serve the [tablet control console](console.md). *Options › Tablet console* writes it; `--console` serves it for one run anyway. The older key `console.enabled` is no longer read (app 0.22.66). |
 | `console.port` | 8765 | The console's port; change it if another program uses 8765 (`--console-port` overrides it). |
 | `audio.music` | 70% | The music volume, 0% to 100% (app 0.12.1): battle and strategy-screen [music](../modding/music.md) and its stingers. The launcher's **M** key steps it. |
 | `audio.effects` | 100% | The volume of every other sound, 0% to 100%: weapons, explosions, voices, the computer voice and cutscene sounds (app 0.12.1), and since app 0.14.1 films' soundtracks. The launcher's **V** key steps it. |
@@ -80,5 +80,6 @@ volume and **V** the effects volume up by a quarter — 0, 25, 50, 75, 100 % —
 to 0 (a value in between, such as the default 70 %, goes up past the nearest quarter: 70 % → 100 %).
 Each press is saved in `settings.yaml` at once and takes effect immediately.
 
-Brightness and the console are still set in this file; the controls have their own menu in
+Brightness and the console's port are still set in this file; the console has its row in the main
+menu's options (app 0.22.66); the controls have their own menu in
 flight, in the launcher and (since app 0.16.14) in the main menu's options.

@@ -143,9 +143,9 @@ A key MUST toggle an in-flight overlay listing the actions by group with their c
 
 ### R-CON-009 Console server
 
-The game MUST be able to serve the console page and a WebSocket endpoint. The console MUST be off by default, MUST accept connections from the local network only, MUST require a pairing code, and MUST listen on port 8765 by default, with the port changeable in the settings if it conflicts.
+The game MUST be able to serve the console page and a WebSocket endpoint. The console MUST be on by default, MUST show its address and pairing code on the options page, MUST be possible to switch off there, MUST accept connections from the local network only, MUST require a pairing code, and MUST listen on port 8765 by default, with the port changeable in the settings if it conflicts.
 
-*Rationale:* Decision D2: safe by default.
+*Rationale:* Decision D2, revised by the user on 2026-12-22: "tablet console should be enabled by default, no reason to disable it". The local-network check and the pairing code keep it safe.
 
 - Implements: [F-CON-004](../../definition/control-console.md#f-con-004-tablet-control-console)
 - Status: implemented
@@ -154,6 +154,9 @@ The game MUST be able to serve the console page and a WebSocket endpoint. The co
 
 !!! note "Resolved (C1, app 0.4.0)"
     **Settings keys:** `console: {enabled, port}` in `settings.yaml` (default off, 8765), and `--console` / `--console-port N` for one run. **Local network only:** each accepted connection's peer address is checked (`remote::server::is_local`): private, link-local, IPv6 unique-local and loopback addresses (and IPv4-mapped forms of them) are served; any other connection is dropped without an answer. **Pairing code:** six digits chosen at start-up, printed in the terminal and shown at the bottom left of the flight screen with the URL until a console pairs (and while the menu is open); three wrong codes close the connection.
+
+!!! note "As built (app 0.22.66): on by default"
+    `console.disabled` replaces `console.enabled`, which every save had written as `false` whether chosen or not. The options have the rows *Tablet console* and its address and code (`Setting::Tablet`, `TabletAddress`); switching it off closes the paired consoles' connections and frees the port. In flight the address shows only while the menu is open.
 
 !!! note "As built (app 0.4.7, main `c42d773`)"
     **Pairing works on every screen.** The server's connection thread answers a right code with `welcome {version}` itself, at once, so the page knows it is paired even when no battle is running (before 0.4.7 only the flight screen answered, and a tablet paired from the launcher waited for ever). The page pairs as soon as the sixth digit is typed (an iPad's number pad has no Enter key), shows *Connecting…* and its errors (*Could not reach the game*, a wrong code, *Disconnected*), and accepts the code in the address (`/?code=123456`, for a future QR code).

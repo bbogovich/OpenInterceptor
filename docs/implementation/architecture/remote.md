@@ -282,7 +282,9 @@ letting go does not release another's buttons.
 
 ### Safety (R-CON-009)
 
-- **Off by default**: `--console`, `--console-port N` or `console: {enabled: true}`.
+- **On by default** (app 0.22.66), with a switch: `app::switch_console` drops the server, which ends
+  every connection (each thread watches `stop`) and joins the accepting thread, so that the port is free
+  when the console is switched on again.
 - **Local network only**: `accept_loop` checks every peer with `is_local`: IPv4 private
   (10/8, 172.16/12, 192.168/16), link-local (169.254/16) and loopback; IPv6 loopback,
   unique-local (fc00::/7) and link-local (fe80::/10); IPv4-mapped IPv6 by its IPv4 address.
