@@ -5129,6 +5129,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-order-of-the-focus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The order of the focus
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#how-the-set-differs-from-the-format-design" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7202,6 +7213,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-order-of-the-focus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The order of the focus
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#how-the-set-differs-from-the-format-design" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7266,8 +7288,10 @@ Every key with its type: <a href="../reference/#screens">Mod file reference › 
 reads it: <a href="../../implementation/architecture/presentation/#widgets-and-screen-layouts-appwidgets-contentscreens">Architecture › Presentation › Widgets and screen layouts</a>.</p>
 <p>A layout comes in two forms:</p>
 <ul>
-<li><strong>The testbed layout</strong> — <code>screens.starmap</code> moves the five widgets of the engine's single-grid
-  strategy screen (below). Every campaign has it.</li>
+<li><strong>The testbed layout</strong> — <code>testbed_layout</code> (app 0.22.76) moves the five widgets of the engine's single-grid
+  strategy screen (below). Every campaign has it. In a campaign with a screen set the player
+  chooses between the two with <em>Options › Strategy layout</em>, remembered per campaign. Its older
+  place, <code>screens.starmap</code>, still works; <code>--check</code> asks you to move it.</li>
 <li><strong>A screen set</strong> (app 0.17.0, plan item 6.9) — a campaign's strategy interface as several
   screens, as the original game has: each screen a background and widgets the pack defines itself,
   linked by buttons (<a href="#screen-sets-app-0170">Screen sets</a>).</li>
@@ -7304,27 +7328,25 @@ reads it: <a href="../../implementation/architecture/presentation/#widgets-and-s
 </tbody>
 </table>
 <p>The engine's own layout, in a 1280 × 720 design space:</p>
-<div class="highlight"><pre><span></span><code><span class="nt">screens</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">starmap</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">design</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1280</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">720</span><span class="p p-Indicator">]</span>
-<span class="w">    </span><span class="nt">widgets</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">top</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1280</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">44</span><span class="p p-Indicator">]</span><span class="w">        </span><span class="c1"># x, y, width, height</span>
-<span class="w">      </span><span class="nt">map</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">8</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">52</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">790</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">660</span><span class="p p-Indicator">]</span>
-<span class="w">      </span><span class="nt">nav</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">806</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">52</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">466</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">72</span><span class="p p-Indicator">]</span>
-<span class="w">      </span><span class="nt">info</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">806</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">132</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">466</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">212</span><span class="p p-Indicator">]</span>
-<span class="w">      </span><span class="nt">panel</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">806</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">352</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">466</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">360</span><span class="p p-Indicator">]</span>
+<div class="highlight"><pre><span></span><code><span class="nt">testbed_layout</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">design</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1280</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">720</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">widgets</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">top</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1280</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">44</span><span class="p p-Indicator">]</span><span class="w">          </span><span class="c1"># x, y, width, height</span>
+<span class="w">    </span><span class="nt">map</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">8</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">52</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">790</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">660</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">nav</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">806</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">52</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">466</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">72</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">info</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">806</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">132</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">466</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">212</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">panel</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">806</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">352</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">466</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">360</span><span class="p p-Indicator">]</span>
 </code></pre></div>
 <h2 id="moving-a-widget">Moving a widget<a class="headerlink" href="#moving-a-widget" title="Permanent link">&para;</a></h2>
-<p>Put a <code>screens</code> section in any rules file of your pack (for example <code>rules/screens.yaml</code>).
+<p>Put a <code>testbed_layout</code> section in any rules file of your pack (for example <code>rules/screens.yaml</code>).
 Name only what you move; the rest keep the engine's places:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># rules/screens.yaml — the map on the right, the lists on the left</span>
-<span class="nt">screens</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">starmap</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">widgets</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">map</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">482</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">52</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">790</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">660</span><span class="p p-Indicator">]</span>
-<span class="w">      </span><span class="nt">nav</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">8</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">52</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">466</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">72</span><span class="p p-Indicator">]</span>
-<span class="w">      </span><span class="nt">info</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">8</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">132</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">466</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">212</span><span class="p p-Indicator">]</span>
-<span class="w">      </span><span class="nt">panel</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">8</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">352</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">466</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">360</span><span class="p p-Indicator">]</span>
+<span class="nt">testbed_layout</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">widgets</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">map</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">482</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">52</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">790</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">660</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">nav</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">8</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">52</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">466</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">72</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">info</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">8</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">132</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">466</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">212</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">panel</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">8</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">352</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">466</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">360</span><span class="p p-Indicator">]</span>
 </code></pre></div>
 <p>A later pack changes a layout the same way, so an addon can move one panel of a campaign's
 screen without restating the others.</p>
@@ -7335,15 +7357,14 @@ window's width and height separately, so a rectangle at the right edge stays at 
 any window shape. Text and button heights scale by the smaller of the two stretches (never below
 half size), so they stay legible on a small window.</p>
 <p>Write a new <code>design</code> when you lay a screen out from scratch at another size:</p>
-<div class="highlight"><pre><span></span><code><span class="nt">screens</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">starmap</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">design</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1920</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1080</span><span class="p p-Indicator">]</span>
-<span class="w">    </span><span class="nt">widgets</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">top</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1920</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">60</span><span class="p p-Indicator">]</span>
-<span class="w">      </span><span class="nt">map</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">12</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">72</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1200</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">996</span><span class="p p-Indicator">]</span>
-<span class="w">      </span><span class="nt">nav</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1224</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">72</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">684</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">96</span><span class="p p-Indicator">]</span>
-<span class="w">      </span><span class="nt">info</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1224</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">180</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">684</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">320</span><span class="p p-Indicator">]</span>
-<span class="w">      </span><span class="nt">panel</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1224</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">512</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">684</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">556</span><span class="p p-Indicator">]</span>
+<div class="highlight"><pre><span></span><code><span class="nt">testbed_layout</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">design</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1920</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1080</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">widgets</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">top</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1920</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">60</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">map</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">12</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">72</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1200</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">996</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">nav</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1224</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">72</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">684</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">96</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">info</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1224</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">180</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">684</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">320</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">panel</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1224</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">512</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">684</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">556</span><span class="p p-Indicator">]</span>
 </code></pre></div>
 <p>When you change <code>design</code>, give every widget a rectangle in the new space: one left out keeps the
 engine's 1280 × 720 numbers, which are then read in your space.</p>
@@ -7353,7 +7374,7 @@ nine-slice frame's corners, the title, a few lines and a row of buttons.</p>
 <p><code>background: images/ui/starmap_frame.png</code> names an image drawn over the whole window, stretched
 to fit, behind every widget (app 0.16.2; in 0.16.0 it was read but not drawn). It is loaded the
 first time the screen draws; an image that cannot be loaded is reported once on standard error
-(<code>screens.starmap.background &lt;file&gt;: …</code>) and the screen falls back to the skin's <code>background</code>
+(<code>screens.starmap.background &lt;file&gt;: …</code>, its internal name) and the screen falls back to the skin's <code>background</code>
 colour. Leave room in the picture where the map and panels sit, since they draw over it.</p>
 <h2 id="screen-sets-app-0170">Screen sets (app 0.17.0)<a class="headerlink" href="#screen-sets-app-0170" title="Permanent link">&para;</a></h2>
 <p>Set <code>strategy_screen</code> in the campaign file to the id of the first screen, and the strategy layer
@@ -7884,6 +7905,10 @@ quantity of each row is set there, and nothing happens until a button runs <code
 <tr>
 <td><code>testbed</code></td>
 <td>Switches to the testbed layout.</td>
+</tr>
+<tr>
+<td><code>traffic</code></td>
+<td>Shows or hides the supply ships' routes on the map (app 0.22.76); the button is lit while they show. The <em>Supply traffic</em> key (V) does the same on every screen with a map.</td>
 </tr>
 <tr>
 <td><code>hide(&lt;panel&gt;)</code>, <code>show(&lt;panel&gt;)</code></td>
@@ -8722,6 +8747,18 @@ brass frames, red enamel. The design space is 640 × 360 and the art is painted 
   (<code>textures/ui_*.png</code>). The rectangles of the dark glasses are at its top; move one there and its
   widgets here. <code>make_all.py</code> runs it with the other generators.</li>
 </ul>
+<h3 id="the-order-of-the-focus">The order of the focus<a class="headerlink" href="#the-order-of-the-focus" title="Permanent link">&para;</a></h3>
+<p>With the keyboard or a gamepad the player moves a frame, the <em>focus</em>, from control to control. It
+goes to the nearest one in the direction pressed, which suits most layouts. Where it does not, give
+the screen its own order (app 0.22.76):</p>
+<div class="highlight"><pre><span></span><code><span class="nt">screens</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">order_desk</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">focus</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">list</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">amount_less</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">amount_more</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">submit</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">cancel</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<p>Down, Right and Tab then go on along the list; Up, Left and Shift+Tab go back. Inside a list or a
+map the arrows still move between its rows or stars. At either end, and on a widget the list
+leaves out, the nearest control is taken again, so nothing becomes unreachable. The frame's look is
+the skin's <a href="../reference/#skins"><code>focus</code></a>.</p>
 <h3 id="how-the-set-differs-from-the-format-design">How the set differs from the format design<a class="headerlink" href="#how-the-set-differs-from-the-format-design" title="Permanent link">&para;</a></h3>
 <p>The screen sets were <a href="../../specification/design/format-interface/#screen-sets-screens-and-widgets">specified</a>
 before they were built, and the first build differs: widgets have <code>kind</code>, not <code>type</code>; values are
@@ -8732,9 +8769,8 @@ and there are no toggles, labels, frames, lamps, clocks or model views yet
 <h2 id="not-built-yet">Not built yet<a class="headerlink" href="#not-built-yet" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Layouts for the launcher, the controls page and the prompts: they are placed in code.</li>
-<li>In a screen set: a <code>focus</code> order written by the pack, image parts
-  (<code>original:…@[x, y, w, h]</code>), the campaign <code>interface</code> keys, the Options switch between the set
-  and the testbed layout, and the fallback to a built-in screen for one a set lacks.</li>
+<li>In a screen set: image parts
+  (<code>original:…@[x, y, w, h]</code>), the campaign <code>interface</code> keys, and the fallback to a built-in screen for one a set lacks.</li>
 <li>Not checked at load: a <code>value</code>'s name (shown as <code>?&lt;name&gt;</code>). Since app 0.22.56 every screen the
   campaign file names must exist.
   <code>--screen</code> with an unknown id shows an empty screen too.</li>
@@ -8750,16 +8786,20 @@ and there are no toggles, labels, frames, lamps, clocks or model views yet
 </thead>
 <tbody>
 <tr>
-<td><code>screens.starmap: widgets.x: not one of top, map, nav, info, panel</code></td>
+<td><code>testbed_layout: widgets.x: not one of top, map, nav, info, panel</code></td>
 <td>A widget the screen does not have.</td>
 </tr>
 <tr>
-<td><code>screens.starmap: widgets.x: expected [x, y, w, h]</code></td>
+<td><code>testbed_layout: widgets.x: expected [x, y, w, h]</code></td>
 <td>A rectangle without four numbers.</td>
 </tr>
 <tr>
-<td><code>screens.starmap: design: expected [width, height]</code></td>
+<td><code>testbed_layout: design: expected [width, height]</code></td>
 <td><code>design</code> is not two positive numbers.</td>
+</tr>
+<tr>
+<td><code>screens.x: focus: the screen has no widget 'z'</code></td>
+<td>A <code>focus</code> list names a widget the screen does not have.</td>
 </tr>
 <tr>
 <td><code>screens.x: widgets.y: kind: 'z' is not one of image, button, value, text, list, map, info</code></td>

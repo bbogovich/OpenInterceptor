@@ -7824,7 +7824,7 @@ a strip of digit images.</p>
 <p><em>Rationale:</em> The CSD: round star map, hover box, minimap, globe with status lamps, clock.</p>
 <ul>
 <li>Implements: <a href="../../../definition/interface/#f-ui-001-original-style-strategy-screens">F-UI-001</a>, <a href="../../../definition/interface/#f-ui-002-screens-and-widgets-as-mod-data">F-UI-002</a></li>
-<li>Status: partly built (app 0.22.65): the minimap centres the map on a click; its view is not marked on the minimap</li>
+<li>Status: partly built (app 0.22.65, 0.22.76): the minimap marks the main map's view and centres it on a click</li>
 <li>Verified by: Planned.</li>
 <li>See: <a href="../../design/format-interface/#widgets">Format › Widgets</a></li>
 </ul>
@@ -7888,7 +7888,7 @@ so they can be rebound.</p>
 <p><em>Rationale:</em> The engine is played with a gamepad from the couch as well as with the mouse.</p>
 <ul>
 <li>Implements: <a href="../../../definition/interface/#f-ui-003-keyboard-and-gamepad-on-every-screen">F-UI-003</a></li>
-<li>Status: partly built (app 0.22.65, <code>app::focus</code>): not rebindable, no <code>focus</code> order or skin image</li>
+<li>Status: built (app 0.22.65, 0.22.76; <code>app::focus</code>, <code>input::Bindings::screens</code>); a widget's own <code>key</code> is not</li>
 <li>Verified by: Planned.</li>
 <li>See: <a href="../../design/format-interface/#focus-and-keys">Format › Focus</a>, <a href="../../../implementation/architecture/input/">Input and gamepads</a></li>
 </ul>
@@ -7946,7 +7946,7 @@ warning.</p>
 <p><em>Rationale:</em> The user: "The gridded layout currently present is fine for testing".</p>
 <ul>
 <li>Implements: <a href="../../../definition/interface/#f-ui-004-the-testbed-layout-as-an-option">F-UI-004</a></li>
-<li>Status: planned</li>
+<li>Status: built (app 0.22.76): the switch applies when a campaign is started or loaded; Ctrl+T switches at any time</li>
 <li>Verified by: Planned.</li>
 <li>See: <a href="../../design/format-interface/#two-layouts">Format › Two layouts</a>, <a href="../../../modding/screens/">Screen layouts (modding)</a></li>
 </ul>
@@ -8179,7 +8179,7 @@ game's options (audio, graphics, the layout switch of R-UI-018).</p>
 <p><em>Rationale:</em> The original's Options screen with its keyboard configuration.</p>
 <ul>
 <li>Implements: <a href="../../../definition/interface/#f-ui-001-original-style-strategy-screens">F-UI-001</a>, <a href="../../../definition/interface/#f-ui-004-the-testbed-layout-as-an-option">F-UI-004</a></li>
-<li>Status: planned</li>
+<li>Status: partly built (app 0.22.76): every option is there; the controls page has the engine's own look</li>
 <li>Verified by: Planned.</li>
 <li>See: <a href="../campaigns/#r-cpn-011-screens-and-skins">R-CPN-011</a></li>
 </ul>

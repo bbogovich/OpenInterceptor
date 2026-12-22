@@ -6645,6 +6645,8 @@ the CD).</p>
 <span class="nt">graphics</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">brightness</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.2</span>
 <span class="w">  </span><span class="nt">fullscreen</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="nt">interface</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">layout</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">default</span><span class="p">:</span><span class="w"> </span><span class="nv">testbed</span><span class="p p-Indicator">}</span>
 <span class="nt">console</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">disabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 <span class="w">  </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8765</span>
@@ -6705,6 +6707,11 @@ the CD).</p>
 <td><code>graphics.fullscreen</code></td>
 <td><code>false</code></td>
 <td>Start full screen (app 0.16.14). The main menu's <em>Options › Full screen</em> switches it at once and writes it here; <code>--fullscreen</code> starts full screen for one run whatever it says, and <code>--windowed</code> starts in a window.</td>
+</tr>
+<tr>
+<td><code>interface.layout.&lt;campaign&gt;</code></td>
+<td><code>screens</code></td>
+<td><code>testbed</code>: play that campaign's strategy on the single-screen layout (app 0.22.76). <em>Options › Strategy layout</em> writes it; the row is there when the campaign has screens of its own. It takes effect when a campaign is started or loaded; the saved game is the same in both.</td>
 </tr>
 <tr>
 <td><code>console.disabled</code></td>

@@ -3601,6 +3601,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#supply-traffic-and-the-minimaps-mark" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Supply traffic and the minimap's mark
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-single-screen-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The single-screen layout
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#sheet-fonts-and-text-anchors-formatssheetfont-apptext" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6856,6 +6878,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#supply-traffic-and-the-minimaps-mark" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Supply traffic and the minimap's mark
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-single-screen-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The single-screen layout
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#sheet-fonts-and-text-anchors-formatssheetfont-apptext" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7332,6 +7376,20 @@ moves the pointer, so no control has a second code path for keys.</p>
 <li><code>Ui</code> is shared as <code>&amp;Ui</code> while drawing, so the spots are in a <code>RefCell</code> (interior mutability).</li>
 <li><code>--keys</code> plays keys through the same path. Unit tests cover the moves, presses, layers and scrolling.</li>
 </ul>
+<p>Since app 0.22.76 the keys come from the action table: <code>Bindings::screens</code> turns the devices into a
+<code>ScreenInput</code> and <code>Keys::read</code> into a <code>Nav</code>. The actions of <code>Group::Screens</code> are read only on these
+screens, so <code>input::compete</code> lets one key serve a battle and a screen; the controls menu takes a key
+away only from an action it competes with. <code>ScreenLayout::focus</code> gives a widget its place in the
+pack's own order (<code>focus::ordered</code>), and <code>Ui::focus_image</code> the skin's frame.</p>
+<h3 id="supply-traffic-and-the-minimaps-mark">Supply traffic and the minimap's mark<a class="headerlink" href="#supply-traffic-and-the-minimaps-mark" title="Permanent link">&para;</a></h3>
+<p><code>campaign::traffic</code> answers what is under way: <code>Campaign::supply_traffic</code> lists the freighters and
+convoys with the way ahead and the hours left. <code>StrategyScreen::draw_traffic</code> draws them while the
+view is on. <code>map_widget</code> leaves what it showed in <code>main_view</code>, and <code>minimap_widget</code> outlines it.
+<code>clip_segment</code> cuts every line on the map at the edge of its window, round or not.</p>
+<h3 id="the-single-screen-layout">The single-screen layout<a class="headerlink" href="#the-single-screen-layout" title="Permanent link">&para;</a></h3>
+<p><code>testbed_layout</code> is merged as the definition <code>screens.starmap</code> (<code>rules::merge</code>), so both spellings
+meet in one place; <code>old_ways</code> finds the older one for <code>--check</code>. <code>app::single_screen</code> reads the
+player's choice when a <code>StrategyScreen</code> is made.</p>
 <h3 id="sheet-fonts-and-text-anchors-formatssheetfont-apptext">Sheet fonts and text anchors (<code>formats::sheetfont</code>, <code>app::text</code>)<a class="headerlink" href="#sheet-fonts-and-text-anchors-formatssheetfont-apptext" title="Permanent link">&para;</a></h3>
 <p><em>App 0.22.50, branch <code>parity/m2</code> (plan M2, issue #122; RQ-UI-03/04).</em> The original strategy
 screens draw text with bitmap <strong>sheet fonts</strong> placed by two routines; the engine had guessed

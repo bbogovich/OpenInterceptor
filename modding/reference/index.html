@@ -10174,6 +10174,12 @@ section: <code>skins: {&lt;skin id&gt;: {…}}</code>; <code>campaign.skin</code
 <td>Roles <code>background</code>, <code>panel</code>, <code>border</code>, <code>text</code>, <code>dim</code>, <code>accent</code>, <code>highlight</code>; an unknown role is an error.</td>
 </tr>
 <tr>
+<td><code>focus</code></td>
+<td><code>{image, slice}</code></td>
+<td>an outline in the text colour</td>
+<td>The frame round the control the keyboard or gamepad is on: a nine-slice image as for <code>panel</code>, its corners <code>slice</code> pixels (app 0.22.76).</td>
+</tr>
+<tr>
 <td><code>panel.image</code></td>
 <td>asset</td>
 <td>none</td>
@@ -10225,7 +10231,7 @@ section: <code>skins: {&lt;skin id&gt;: {…}}</code>; <code>campaign.skin</code
 </table>
 <h3 id="screens"><code>screens</code><a class="headerlink" href="#screens" title="Permanent link">&para;</a></h3>
 <p>Screen layouts (app 0.16.0; guide: <a href="../screens/">Screen layouts</a>). A definition section:
-<code>screens: {&lt;screen id&gt;: {…}}</code>. <code>starmap</code> is the testbed layout of the strategy screen; any other id is a screen of the campaign's <strong>screen set</strong> (app 0.17.0; guide: <a href="../screens/#screen-sets-app-0170">Screen sets</a>), opened from <code>campaign.strategy_screen</code> or by a button's <code>open(&lt;id&gt;)</code>.</p>
+<code>screens: {&lt;screen id&gt;: {…}}</code>. <code>testbed_layout</code>, a section of its own with the same keys (app 0.22.76; before, and still read, <code>screens.starmap</code>), places the testbed layout of the strategy screen; an id here is a screen of the campaign's <strong>screen set</strong> (app 0.17.0; guide: <a href="../screens/#screen-sets-app-0170">Screen sets</a>), opened from <code>campaign.strategy_screen</code> or by a button's <code>open(&lt;id&gt;)</code>.</p>
 <table>
 <thead>
 <tr>
@@ -10252,7 +10258,13 @@ section: <code>skins: {&lt;skin id&gt;: {…}}</code>; <code>campaign.skin</code
 <td><code>widgets</code></td>
 <td>mapping name: <code>[x, y, w, h]</code> or widget</td>
 <td>the engine's places</td>
-<td>Where each widget goes, in the design space. <code>starmap</code>: <code>top</code>, <code>map</code>, <code>nav</code>, <code>info</code>, <code>panel</code>; another name is a load error. A widget left out keeps the engine's place. In a screen set each entry is a full widget (below).</td>
+<td>Where each widget goes, in the design space. <code>testbed_layout</code>: <code>top</code>, <code>map</code>, <code>nav</code>, <code>info</code>, <code>panel</code>; another name is a load error. A widget left out keeps the engine's place. In a screen set each entry is a full widget (below).</td>
+</tr>
+<tr>
+<td><code>focus</code></td>
+<td>list of widget names</td>
+<td>by place</td>
+<td>The order the keyboard and gamepad go through the widgets in (<a href="../screens/#the-order-of-the-focus">The order of the focus</a>; app 0.22.76). A name the screen lacks is a load error.</td>
 </tr>
 <tr>
 <td><code>dialog</code></td>
@@ -10314,7 +10326,7 @@ keeps its shape (one scale factor, centred) instead of stretching.</p>
 <td><code>action</code></td>
 <td>text</td>
 <td>none</td>
-<td>A button's action: <code>open(&lt;screen&gt;)</code> (the screen must exist), <code>menu(&lt;screen&gt;)</code>, <code>replace(&lt;screen&gt;)</code> (app 0.22.12; <a href="../screens/#history-and-the-clock">History and the clock</a>), <code>back</code>, <code>speed(n)</code> (an index into the campaign's <a href="../strategy/#clock"><code>clock.speeds</code></a>, 0 = the first; a number past the last picks the last), <code>save</code>, <code>menu</code>, <code>testbed</code>. Another is a load error.</td>
+<td>A button's action: <code>open(&lt;screen&gt;)</code> (the screen must exist), <code>menu(&lt;screen&gt;)</code>, <code>replace(&lt;screen&gt;)</code> (app 0.22.12; <a href="../screens/#history-and-the-clock">History and the clock</a>), <code>back</code>, <code>speed(n)</code> (an index into the campaign's <a href="../strategy/#clock"><code>clock.speeds</code></a>, 0 = the first; a number past the last picks the last), <code>save</code>, <code>menu</code>, <code>testbed</code>, <code>traffic</code> (app 0.22.76). Another is a load error.</td>
 </tr>
 <tr>
 <td><code>value</code></td>
