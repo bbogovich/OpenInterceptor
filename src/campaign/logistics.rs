@@ -26,7 +26,7 @@
 //! The state lives in [`Logistics`] inside the campaign; [`step`] runs one slice of time.
 
 use super::{distance, travel, Campaign, Event, Message, NoticeKind};
-use crate::content::logistics::{LogisticsDef, Role};
+use crate::content::logistics::{FacilityType, LogisticsDef, Role};
 use crate::content::strategy::StrategyDef;
 
 /// Where goods go: a base or a facility (indices).
@@ -391,12 +391,25 @@ impl Campaign {
     }
 }
 
-/// One slice of logistics time (called from [`Campaign::advance`]).
+/// One slice of logistics time (called from [`Campaign::advance`]). The parts run in this
+/// order, which fixes the order of the random rolls.
 pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event>) {
     let Some(l) = def.logistics.as_ref() else { return };
     let now = c.hours;
     let dtf = dt as f32;
     c.logistics.base_goods.resize(c.bases.len(), Vec::new());
+    announce_finished(c, l, now, dt, events);
+    roll_strikes(c, l, now, dtf, events);
+    order_components(c, l);
+    work_facilities(c, def, l, dtf, events);
+    dispatch_convoys(c, def, l);
+    move_convoys(c, l, dtf, events);
+    start_hull_jobs(c, l);
+    move_surveys(c, def, l, dtf, events);
+}
+
+/// Announces the facilities whose building ended in this slice.
+fn announce_finished(c: &mut Campaign, l: &LogisticsDef, now: f64, dt: f64, events: &mut Vec<Event>) {
     // Facilities finished.
     for f in 0..c.logistics.facilities.len() {
         let fac = &c.logistics.facilities[f];
@@ -406,6 +419,10 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
             events.push(Event::Notice(t, NoticeKind::ModuleBuilt));
         }
     }
+}
+
+/// Rolls for enemy strikes on the facilities under construction.
+fn roll_strikes(c: &mut Campaign, l: &LogisticsDef, now: f64, dtf: f32, events: &mut Vec<Event>) {
     // Strikes on construction sites (R-STR-023): from `from` progress, at most `max`
     // per location, `chance` a day.
     if let Some(s) = &l.strikes {
@@ -421,6 +438,10 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
             }
         }
     }
+}
+
+/// Bases order the components their waiting hull jobs lack.
+fn order_components(c: &mut Campaign, l: &LogisticsDef) {
     // 1. Demand at bases: hull jobs waiting for components.
     for b in 0..c.bases.len() {
         let needs: Vec<(String, f32)> = c.bases[b]
@@ -440,6 +461,11 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
             c.want(l, &goods, n - have - inbound, Dest::Base(b));
         }
     }
+}
+
+/// Gives each finished facility its slice of work, by its role.
+fn work_facilities(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, dtf: f32, events: &mut Vec<Event>) {
+    let now = c.hours;
     // 2. Facilities at work.
     for f in 0..c.logistics.facilities.len() {
         if c.logistics.facilities[f].ready_at > now {
@@ -447,94 +473,116 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
         }
         let ft = &l.facility_types[c.logistics.facilities[f].ftype];
         match ft.role {
-            Role::Mining => {
-                let sys = c.logistics.facilities[f].system;
-                for (k, d) in l.systems[sys].deposits.iter().enumerate() {
-                    let room = (ft.storage - total(&c.logistics.facilities[f].store)).max(0.0);
-                    let left = c.logistics.reserves[sys][k].unwrap_or(f32::MAX);
-                    let got = (d.rate / 24.0 * dtf).min(room).min(left);
-                    if got > 0.0 {
-                        add(&mut c.logistics.facilities[f].store, &d.resource, got);
-                        if let Some(r) = &mut c.logistics.reserves[sys][k] {
-                            *r -= got;
-                        }
-                    }
-                }
-            }
-            Role::Manufacturing => {
-                // Running lines.
-                let mut done = Vec::new();
-                for line in &mut c.logistics.facilities[f].lines {
-                    line.hours_left -= dtf;
-                    if line.hours_left <= 0.0 {
-                        done.push(line.recipe);
-                    }
-                }
-                c.logistics.facilities[f].lines.retain(|line| line.hours_left > 0.0);
-                for r in done {
-                    let rc = &l.recipes[r];
-                    add(&mut c.logistics.facilities[f].store, &rc.component, rc.output);
-                }
-                // For each order it must fill: make what is short.
-                let wanted: Vec<(String, f32)> =
-                    c.logistics.orders.iter().filter(|o| o.source == f).map(|o| (o.goods.clone(), o.amount)).collect();
-                for (goods, n) in wanted {
-                    let Some(rc) = l.recipe_for(&goods) else { continue };
-                    let r = l.recipes.iter().position(|x| x.id == rc.id).expect("found above");
-                    let making =
-                        c.logistics.facilities[f].lines.iter().filter(|x| x.recipe == r).count() as f32 * rc.output;
-                    if amount(&c.logistics.facilities[f].store, &goods) + making >= n {
-                        continue;
-                    }
-                    let free = (c.logistics.facilities[f].lines.len() as u32) < ft.lines;
-                    let ready = rc.inputs.iter().all(|(g, a)| amount(&c.logistics.facilities[f].store, g) >= *a);
-                    // The output needs room once the inputs are used (storage stops
-                    // production when full).
-                    let inputs: f32 = rc.inputs.iter().map(|(_, a)| a).sum();
-                    let fits = c.facility_room(l, f) + inputs >= rc.output - 1e-4;
-                    if free && ready && fits {
-                        for (g, a) in &rc.inputs {
-                            add(&mut c.logistics.facilities[f].store, g, -a);
-                        }
-                        c.logistics.facilities[f].lines.push(Line { recipe: r, hours_left: rc.hours });
-                    } else if !ready {
-                        for (g, a) in rc.inputs.clone() {
-                            let have = amount(&c.logistics.facilities[f].store, &g) + inbound(c, Dest::Facility(f), &g);
-                            c.want(l, &g, a - have, Dest::Facility(f));
-                        }
-                    }
-                }
-            }
-            Role::Research => {
-                let Some((topic, started)) = c.logistics.facilities[f].project else { continue };
-                let Some(st) = l.station_topics.get(topic).cloned().flatten() else { continue };
-                if !started {
-                    let ready = st.start_cost.iter().all(|(g, a)| amount(&c.logistics.facilities[f].store, g) >= *a);
-                    if ready {
-                        for (g, a) in &st.start_cost {
-                            add(&mut c.logistics.facilities[f].store, g, -a);
-                        }
-                        c.logistics.facilities[f].project = Some((topic, true));
-                    } else {
-                        for (g, a) in st.start_cost {
-                            let have = amount(&c.logistics.facilities[f].store, &g) + inbound(c, Dest::Facility(f), &g);
-                            c.want(l, &g, a - have, Dest::Facility(f));
-                        }
-                    }
-                } else {
-                    c.progress[topic] += ft.research_rate * dtf;
-                    if c.progress[topic] >= def.research[topic].size {
-                        c.learn(topic);
-                        c.research_score(def, topic);
-                        c.logistics.facilities[f].project = None;
-                        let t = format!("Research complete: {}", def.research[topic].name);
-                        c.messages.push(Message { hour: now, text: t.clone(), kind: Default::default() });
-                        events.push(Event::Notice(t, NoticeKind::ResearchComplete));
-                    }
-                }
+            Role::Mining => mine(c, l, f, ft, dtf),
+            Role::Manufacturing => manufacture(c, l, f, ft, dtf),
+            Role::Research => station_work(c, def, l, f, ft, dtf, events),
+        }
+    }
+}
+
+/// A mining facility digs its system's deposits into its store.
+fn mine(c: &mut Campaign, l: &LogisticsDef, f: usize, ft: &FacilityType, dtf: f32) {
+    let sys = c.logistics.facilities[f].system;
+    for (k, d) in l.systems[sys].deposits.iter().enumerate() {
+        let room = (ft.storage - total(&c.logistics.facilities[f].store)).max(0.0);
+        let left = c.logistics.reserves[sys][k].unwrap_or(f32::MAX);
+        let got = (d.rate / 24.0 * dtf).min(room).min(left);
+        if got > 0.0 {
+            add(&mut c.logistics.facilities[f].store, &d.resource, got);
+            if let Some(r) = &mut c.logistics.reserves[sys][k] {
+                *r -= got;
             }
         }
     }
+}
+
+/// A manufacturing center runs its lines, then makes (or orders inputs for) what its
+/// orders are short of.
+fn manufacture(c: &mut Campaign, l: &LogisticsDef, f: usize, ft: &FacilityType, dtf: f32) {
+    // Running lines.
+    let mut done = Vec::new();
+    for line in &mut c.logistics.facilities[f].lines {
+        line.hours_left -= dtf;
+        if line.hours_left <= 0.0 {
+            done.push(line.recipe);
+        }
+    }
+    c.logistics.facilities[f].lines.retain(|line| line.hours_left > 0.0);
+    for r in done {
+        let rc = &l.recipes[r];
+        add(&mut c.logistics.facilities[f].store, &rc.component, rc.output);
+    }
+    // For each order it must fill: make what is short.
+    let wanted: Vec<(String, f32)> =
+        c.logistics.orders.iter().filter(|o| o.source == f).map(|o| (o.goods.clone(), o.amount)).collect();
+    for (goods, n) in wanted {
+        let Some(rc) = l.recipe_for(&goods) else { continue };
+        let r = l.recipes.iter().position(|x| x.id == rc.id).expect("found above");
+        let making = c.logistics.facilities[f].lines.iter().filter(|x| x.recipe == r).count() as f32 * rc.output;
+        if amount(&c.logistics.facilities[f].store, &goods) + making >= n {
+            continue;
+        }
+        let free = (c.logistics.facilities[f].lines.len() as u32) < ft.lines;
+        let ready = rc.inputs.iter().all(|(g, a)| amount(&c.logistics.facilities[f].store, g) >= *a);
+        // The output needs room once the inputs are used (storage stops
+        // production when full).
+        let inputs: f32 = rc.inputs.iter().map(|(_, a)| a).sum();
+        let fits = c.facility_room(l, f) + inputs >= rc.output - 1e-4;
+        if free && ready && fits {
+            for (g, a) in &rc.inputs {
+                add(&mut c.logistics.facilities[f].store, g, -a);
+            }
+            c.logistics.facilities[f].lines.push(Line { recipe: r, hours_left: rc.hours });
+        } else if !ready {
+            for (g, a) in rc.inputs.clone() {
+                let have = amount(&c.logistics.facilities[f].store, &g) + inbound(c, Dest::Facility(f), &g);
+                c.want(l, &g, a - have, Dest::Facility(f));
+            }
+        }
+    }
+}
+
+/// A research station starts its project once the materials are in, then advances it.
+fn station_work(
+    c: &mut Campaign,
+    def: &StrategyDef,
+    l: &LogisticsDef,
+    f: usize,
+    ft: &FacilityType,
+    dtf: f32,
+    events: &mut Vec<Event>,
+) {
+    let now = c.hours;
+    let Some((topic, started)) = c.logistics.facilities[f].project else { return };
+    let Some(st) = l.station_topics.get(topic).cloned().flatten() else { return };
+    if !started {
+        let ready = st.start_cost.iter().all(|(g, a)| amount(&c.logistics.facilities[f].store, g) >= *a);
+        if ready {
+            for (g, a) in &st.start_cost {
+                add(&mut c.logistics.facilities[f].store, g, -a);
+            }
+            c.logistics.facilities[f].project = Some((topic, true));
+        } else {
+            for (g, a) in st.start_cost {
+                let have = amount(&c.logistics.facilities[f].store, &g) + inbound(c, Dest::Facility(f), &g);
+                c.want(l, &g, a - have, Dest::Facility(f));
+            }
+        }
+    } else {
+        c.progress[topic] += ft.research_rate * dtf;
+        if c.progress[topic] >= def.research[topic].size {
+            c.learn(topic);
+            c.research_score(def, topic);
+            c.logistics.facilities[f].project = None;
+            let t = format!("Research complete: {}", def.research[topic].name);
+            c.messages.push(Message { hour: now, text: t.clone(), kind: Default::default() });
+            events.push(Event::Notice(t, NoticeKind::ResearchComplete));
+        }
+    }
+}
+
+/// Filled orders leave as convoys, each rolling its own ambush.
+fn dispatch_convoys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef) {
     // 3. Filled orders leave as convoys: as many as the order needs, each carrying at
     // most `vessels × cargo_capacity` (decision D1).
     let per_convoy = l.cargo_capacity.map_or(f32::INFINITY, |c| c * l.vessels as f32);
@@ -581,70 +629,14 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
             k += 1;
         }
     }
+}
+
+/// Moves the convoys along, then unloads those that arrived.
+fn move_convoys(c: &mut Campaign, l: &LogisticsDef, dtf: f32, events: &mut Vec<Event>) {
     // 4. Convoys travel; ambushes; deliveries.
     let mut arrived = Vec::new();
     for v in 0..c.logistics.convoys.len() {
-        let step = l.convoy_speed * dtf;
-        let cv = &mut c.logistics.convoys[v];
-        if cv.held {
-            continue;
-        }
-        let before = cv.pos;
-        let at_end = match cv.route.first().copied() {
-            Some(next) => {
-                if travel(&mut cv.pos, next, step) {
-                    cv.route.remove(0);
-                }
-                cv.route.is_empty() && cv.pos == next
-            }
-            None => true,
-        };
-        let moved = distance(before, cv.pos);
-        if let Some(left) = cv.ambush_in.as_mut() {
-            *left -= moved;
-            if *left <= 0.0 {
-                cv.ambush_in = None;
-                // `cv` borrows only the `convoys` field, so the separate `stats` field
-                // can be updated while `cv` is in use (disjoint field borrows).
-                c.logistics.stats.ambushes += 1;
-                let cv = &mut c.logistics.convoys[v];
-                // With an ambush mission the player may fly the escort: the convoy waits.
-                if l.ambush_mission.is_some() {
-                    cv.held = true;
-                    let what = cv
-                        .cargo
-                        .iter()
-                        .map(|(g, a)| format!("{a:.0} {}", l.goods_name(g)))
-                        .collect::<Vec<_>>()
-                        .join(", ");
-                    c.messages.push(Message {
-                        hour: now,
-                        text: format!("Supply convoy ({what}) under attack"),
-                        kind: Default::default(),
-                    });
-                    events.push(Event::Convoy { convoy: v });
-                    continue;
-                }
-                // Auto-resolved: each vessel may be lost.
-                let n = cv.vessels;
-                let mut lost = 0;
-                for _ in 0..n {
-                    if super::next_random(&mut c.rng) < l.ambush_loss {
-                        lost += 1;
-                    }
-                }
-                let cv = &mut c.logistics.convoys[v];
-                cv.vessels -= lost;
-                c.logistics.stats.vessels_lost += lost;
-                let cv = &c.logistics.convoys[v];
-                let what =
-                    cv.cargo.iter().map(|(g, a)| format!("{a:.0} {}", l.goods_name(g))).collect::<Vec<_>>().join(", ");
-                let t = format!("Supply convoy ({what}) ambushed: {lost} of {n} vessels lost");
-                c.messages.push(Message { hour: now, text: t.clone(), kind: Default::default() });
-                events.push(Event::Notice(t, NoticeKind::Damage));
-            }
-        }
-        if at_end {
+        if advance_convoy(c, l, v, dtf, events) {
             arrived.push(v);
         }
     }
@@ -660,6 +652,73 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
             }
         }
     }
+}
+
+/// Flies convoy `v` for one slice, springing its ambush on the way. Returns whether it
+/// has arrived; a convoy held for its escort battle has not.
+fn advance_convoy(c: &mut Campaign, l: &LogisticsDef, v: usize, dtf: f32, events: &mut Vec<Event>) -> bool {
+    let now = c.hours;
+    let step = l.convoy_speed * dtf;
+    let cv = &mut c.logistics.convoys[v];
+    if cv.held {
+        return false;
+    }
+    let before = cv.pos;
+    let at_end = match cv.route.first().copied() {
+        Some(next) => {
+            if travel(&mut cv.pos, next, step) {
+                cv.route.remove(0);
+            }
+            cv.route.is_empty() && cv.pos == next
+        }
+        None => true,
+    };
+    let moved = distance(before, cv.pos);
+    if let Some(left) = cv.ambush_in.as_mut() {
+        *left -= moved;
+        if *left <= 0.0 {
+            cv.ambush_in = None;
+            // `cv` borrows only the `convoys` field, so the separate `stats` field
+            // can be updated while `cv` is in use (disjoint field borrows).
+            c.logistics.stats.ambushes += 1;
+            let cv = &mut c.logistics.convoys[v];
+            // With an ambush mission the player may fly the escort: the convoy waits.
+            if l.ambush_mission.is_some() {
+                cv.held = true;
+                let what =
+                    cv.cargo.iter().map(|(g, a)| format!("{a:.0} {}", l.goods_name(g))).collect::<Vec<_>>().join(", ");
+                c.messages.push(Message {
+                    hour: now,
+                    text: format!("Supply convoy ({what}) under attack"),
+                    kind: Default::default(),
+                });
+                events.push(Event::Convoy { convoy: v });
+                return false;
+            }
+            // Auto-resolved: each vessel may be lost.
+            let n = cv.vessels;
+            let mut lost = 0;
+            for _ in 0..n {
+                if super::next_random(&mut c.rng) < l.ambush_loss {
+                    lost += 1;
+                }
+            }
+            let cv = &mut c.logistics.convoys[v];
+            cv.vessels -= lost;
+            c.logistics.stats.vessels_lost += lost;
+            let cv = &c.logistics.convoys[v];
+            let what =
+                cv.cargo.iter().map(|(g, a)| format!("{a:.0} {}", l.goods_name(g))).collect::<Vec<_>>().join(", ");
+            let t = format!("Supply convoy ({what}) ambushed: {lost} of {n} vessels lost");
+            c.messages.push(Message { hour: now, text: t.clone(), kind: Default::default() });
+            events.push(Event::Notice(t, NoticeKind::Damage));
+        }
+    }
+    at_end
+}
+
+/// Starts the hull jobs whose components have arrived, using them up.
+fn start_hull_jobs(c: &mut Campaign, l: &LogisticsDef) {
     // 5. Hull jobs whose components are in: they start (the components are used).
     for b in 0..c.bases.len() {
         for j in 0..c.bases[b].jobs.len() {
@@ -679,6 +738,11 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
             }
         }
     }
+}
+
+/// Flies the survey ships; one that arrives reports, or fights first if attacked.
+fn move_surveys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, dtf: f32, events: &mut Vec<Event>) {
+    let now = c.hours;
     // 6. Survey ships. An attacked one stops at the site: with a survey mission the
     // player may fly its battle (it waits, like an ambushed convoy); without one the
     // attack is auto-resolved at once (decision D3).
