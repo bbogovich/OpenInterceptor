@@ -63,6 +63,9 @@ screen; the red knob at the top right goes back.
 | **Archive** | Everything known so far, by heading. |
 | **Reports** | Income, finance, the Dominion's and the Guard's activity, the rocketeers' record. |
 
+Ordering an interception or an attack opens a list of the base's craft: click the ones to send, then
+launch (app 0.22.57). Click a squadron on the map twice to call it home or give it another target.
+
 In both campaigns a **briefing** opens before a battle (app 0.22.53): who will be there and what is
 at stake, with a button to launch and one to call it off. A **debriefing** follows the battle.
 

@@ -2505,3 +2505,11 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.56 or later; both campaigns. |
 | Steps | 1. Main menu → Options: change the music and the effects with the arrows beside their gauges, then with Left and Right on the list. 2. Press the music switch twice. 3. Turn the difficulty. 4. Open the controls from the page and come back. 5. Main menu → Simulator: step the mission, ship and place with the left and the right button; scroll a long briefing; launch; leave the battle. |
 | Expected | 1: gauge, list and sound agree. 2: silence, then music as loud as before. 3: the page stays open at the new level. 4: the menu is back. 5: the right button undoes the left one; the briefing stays inside its display; the battle is the one set up. |
+
+### MT-6-48 — Launching a mission and orders on the map
+
+| Field | |
+|---|---|
+| Preconditions | App 0.22.57 or later; both campaigns. |
+| Steps | 1. Run the clock until a contact appears; click it twice and choose Intercept. 2. Leave one craft out, take it again, then leave it out and launch. 3. Click the squadron on the map twice and choose Return to base. 4. Launch again; with two contacts on the map, choose Select new target and click the other. 5. Open the dialog once more and cancel it. |
+| Expected | 1: the dialog lists the base's craft over the map, the ready ones chosen; the clock stands still. 2: only the chosen craft leave. 3: they turn round and are in the hangar later. 4: they turn to the other contact and the battle is with that one. 5: nobody leaves. |

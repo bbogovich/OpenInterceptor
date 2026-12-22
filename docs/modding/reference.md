@@ -828,6 +828,7 @@ A `scatter` entry:
 | `intro` | id | none | A [cutscene](cutscenes.md) played before a new campaign's strategy screen (app 0.13.0). |
 | `strategy_screen` | id | none | The first screen of the campaign's [screen set](screens.md#screen-sets-app-0170) (`screens.<id>`, app 0.17.0); none: the testbed layout. Ctrl+T switches between them. An unknown id is an error (app 0.22.56). `interceptor`: `csd`. |
 | `briefing_screen`, `debriefing_screen` | id | none | The screens [before and after a battle](screens.md#briefing-and-debriefing) (app 0.22.53); none: the battle starts at once, and its result is a notice. |
+| `launch_screen` | id | none | The [dialog that chooses the craft of a mission](screens.md#the-launch-dialog) (app 0.22.57); none: all that are ready. |
 | `menu.screen` | id | none | The [screen the main menu is drawn with](screens.md#the-main-menu-as-a-screen) (app 0.22.54); none: the built-in menu. |
 | `menu.options_screen`, `menu.simulator_screen` | id | none | The [screens of the options and of the simulator's setup](screens.md#the-options-and-the-simulator) (app 0.22.56). |
 | `menu.title` | text | the campaign's `name` | The main menu's title (app 0.14.0). |

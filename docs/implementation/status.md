@@ -800,5 +800,7 @@ original's title screen for `interceptor` and the mouse in every menu; the defau
 set of screens with generated art. Checked by unit tests, `--check` and screenshots of the screens.
 Clicking through them, and the debriefing after a real battle, are manual tests MT-6-44 to MT-6-46,
 not yet run. App 0.22.56 adds the options and the simulator as screens in both campaigns (DEV-107,
-MT-6-47). Still in the built-in style for `interceptor`: the campaign start screen, the flight
-loading screen and the launch dialogs.
+MT-6-47). App 0.22.57 (#100) adds the launch dialog, the limit of craft per mission, and orders to a
+squadron on the map (`Campaign::recall`, `redirect`; MT-6-48). Still in the built-in style for
+`interceptor`: the campaign start screen and the flight loading screen; the transmission's film plays
+full screen, not inside a dialog.

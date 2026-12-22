@@ -143,6 +143,8 @@ screens:
 | `design` | `[width, height]` | `[1280, 720]` | The space the rectangles are written in. |
 | `background` | asset | none | Drawn over the whole design space, under the widgets. Any asset reference: a pack file or `original:<file>#<id>`. |
 | `dialog` | bool | `false` | Drawn over the screen under it instead of on its own. |
+| `frame` | `[x, y, w, h]` | none | A box in the look of the skin's [prompts](skins.md), drawn under the widgets, with what is under the dialog dimmed (app 0.22.57). |
+| `frame_style` | 0 – 3 | 0 | Which of the skin's `dialog.kits` the box has: 0 is `rows2`, 1 – 3 are `style1` – `style3`. A skin without kits draws its panel. |
 | `clock` | `run`, `pause` | `run` | Whether the campaign clock runs while this screen is on top (app 0.22.12). |
 | `history` | whole number | 29 | On the first screen: how many screens Back remembers (app 0.22.12). |
 | `widgets` | map name → widget | none | Drawn in the order written. |
@@ -264,6 +266,7 @@ quantity of each row is set there, and nothing happens until a button runs `orde
 | `category(prev)`, `category(next)` | Since app 0.22.52: the databank's heading. |
 | `new_base` | Since app 0.22.52: opens the set's first screen to choose a site for a new base. |
 | `battle(launch)`, `battle(abort)` | Since app 0.22.53: on the [briefing](#briefing-and-debriefing), flies the battle, or goes back to the prompt it was started from. |
+| `mission(launch)`, `mission(cancel)` | Since app 0.22.57: in the [launch dialog](#the-launch-dialog), sends the chosen craft, or nobody. |
 | `title(<item>)` | Since app 0.22.54: an item of the [main menu](#the-main-menu-as-a-screen): `continue`, `new`, `load`, `battles`, `simulator`, `options`, `intro`, `credits` or `quit`. |
 | `option(<row>)`, `option_back(<row>)` | Since app 0.22.56: steps a row of the [options or of the simulator](#the-options-and-the-simulator) on, or back. |
 
@@ -291,6 +294,28 @@ needs `back`. Two widgets are made for them:
 What the text may name is described with the mission's [`briefing`](missions.md). To see the screen
 without playing up to a battle, `openinterceptor --strategy --screen briefing` shows the campaign's
 first raid.
+
+### The launch dialog
+
+Since app 0.22.57 `campaign.launch_screen` names a dialog that opens when the player orders an
+interception or an attack, to choose the craft:
+
+```yaml
+# campaign/campaign.yaml
+campaign: {launch_screen: launch}
+# strategy/raids.yaml
+launch: {max_craft: 4}      # the most one mission takes; without it there is no limit
+```
+
+Its list, `source: launch`, has the craft of the current base with the columns name, pilot and state.
+A click on a row takes the craft or leaves it out; those taken have the bar. The dialog opens with as
+many ready craft chosen as the mission takes. `mission(launch)` sends them, and `mission(cancel)` or
+`back` closes the dialog. Without a `launch_screen` all ready craft fly, up to the same limit.
+`openinterceptor --strategy --screen launch` shows it.
+
+A squadron already on the map has its own menu (click it twice): *Return to base*, and *Select new
+target*, after which the next contact clicked is its target. This needs nothing from the pack; where
+[`clock.notices`](strategy.md#clock) is `ask`, a second button also slows the clock.
 
 ### The main menu as a screen
 
@@ -358,6 +383,7 @@ A row the campaign does not offer (`physics` without Simple physics) leaves its 
 | `craft`, `craft_pilot` | The chosen craft and its pilot (app 0.22.51). |
 | `category` | The databank's heading (app 0.22.52). |
 | `mission`, `briefing` | The name of the battle about to be flown, and its briefing (app 0.22.53). |
+| `target`, `chosen` | In the launch dialog: what the mission is against, and how many craft are chosen, `2 of 5` (app 0.22.57). |
 | `result`, `debriefing` | How the last battle ended, and its report (app 0.22.53). |
 
 A long value goes in a `text` widget with `value:` instead of `text:` (app 0.22.53): it wraps to the
@@ -774,6 +800,7 @@ brass frames, red enamel. The design space is 640 × 360 and the art is painted 
 | `reports` | `report_finance`, `report_alien`, `report_xcom`, `report_player` | The graphs and reports. |
 | `briefing`, `debriefing`, `title` | | Either side of a battle, and the main menu. |
 | `options`, `simulator` | | The menu's other pages (app 0.22.56). |
+| `launch` | | The dialog that chooses the craft of a mission (app 0.22.57). |
 
 Two habits in it are worth copying:
 
