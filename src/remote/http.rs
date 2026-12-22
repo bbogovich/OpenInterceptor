@@ -16,6 +16,7 @@ pub struct Request {
 }
 
 impl Request {
+    /// The value of header `name`, given in lower case.
     pub fn header(&self, name: &str) -> Option<&str> {
         self.headers.iter().find(|(k, _)| k == name).map(|(_, v)| v.as_str())
     }

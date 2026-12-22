@@ -23,6 +23,7 @@ pub enum Tab {
 impl Tab {
     const ALL: [Tab; 3] = [Tab::Textures, Tab::Images, Tab::Sounds];
 
+    /// The tab after this one, going round.
     pub fn next(self) -> Tab {
         Self::ALL[(Self::ALL.iter().position(|t| *t == self).unwrap_or(0) + 1) % Self::ALL.len()]
     }
@@ -86,6 +87,7 @@ pub struct AssetBrowser {
 }
 
 impl AssetBrowser {
+    /// Opens the browser on its first tab.
     pub fn new(ctx: &AppContext) -> AssetBrowser {
         AssetBrowser {
             tab: Tab::Textures,

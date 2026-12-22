@@ -150,6 +150,7 @@ impl AlienState {
 }
 
 impl StoryState {
+    /// The story at the start of a campaign: nothing has fired yet.
     pub fn new(def: &StrategyDef) -> StoryState {
         let s = &def.story;
         StoryState {

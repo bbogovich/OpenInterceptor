@@ -39,6 +39,7 @@ pub struct ExtractReport {
 }
 
 impl ExtractReport {
+    /// One line for the console: what was written and what was not.
     pub fn summary(&self) -> String {
         format!(
             "{} models, {} textures, {} images, {} sounds, {} reference files; {} errors",

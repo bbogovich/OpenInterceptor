@@ -104,6 +104,7 @@ pub struct AlienBasesDef {
 }
 
 impl AlienBasesDef {
+    /// Reads `alien_bases:`; `None` when the campaign has none.
     pub fn parse(g: Option<Get>) -> Option<AlienBasesDef> {
         let g = g?;
         let sub = |k: &str| g.node(k).map(Get);
@@ -248,6 +249,7 @@ impl AlienBasesDef {
         (r + self.base_per_level * d as f32).clamp(0.0, 1.0)
     }
 
+    /// The schema of `alien_bases:`.
     pub fn schema() -> Ty {
         let rows = |n| Ty::List(Box::new(Ty::Numbers(n)));
         Ty::Struct(vec![

@@ -199,6 +199,7 @@ impl Facts for SimFacts<'_> {
 }
 
 impl Simulator {
+    /// Opens the simulator's set-up screen.
     pub fn new(ctx: &AppContext) -> Simulator {
         Simulator {
             setup: SimSetup { force: 1, ..Default::default() },

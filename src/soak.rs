@@ -124,6 +124,7 @@ impl Spread {
 }
 
 impl SoakReport {
+    /// One line for the console.
     pub fn summary(&self) -> String {
         let fate = match self.destroyed_at {
             Some(t) => format!("destroyed at {t:.1} s"),

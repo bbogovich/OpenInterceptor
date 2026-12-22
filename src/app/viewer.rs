@@ -232,6 +232,7 @@ impl ModelViewer {
         v
     }
 
+    /// Opens the viewer on the first model.
     pub fn new(ctx: &AppContext) -> ModelViewer {
         ModelViewer {
             entries: entries(&ctx.content),
@@ -248,6 +249,7 @@ impl ModelViewer {
         }
     }
 
+    /// One frame: input, then drawing. Returns what comes next.
     pub fn frame(&mut self, ctx: &mut AppContext) -> Next {
         let raw = ctx.devices.read();
         let pressed = |k: &str| raw.pressed.contains(k);

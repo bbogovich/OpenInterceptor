@@ -295,6 +295,7 @@ pub fn kept_row(before: Option<usize>, rows: usize) -> usize {
 }
 
 impl MainMenu {
+    /// Opens the main menu in the campaign's look.
     pub fn new(ctx: &AppContext) -> MainMenu {
         let id = ctx.content.campaign.clone().unwrap_or_default();
         let ages = slot_ages(&id);
@@ -325,11 +326,6 @@ impl MainMenu {
             muted: 0.0,
             hits: Vec::new(),
         }
-    }
-
-    /// Opens straight on the options page (after a reload made from it).
-    pub fn on_options(self) -> MainMenu {
-        self.on_options_at(0)
     }
 
     /// The options page with row `row` selected (kept across a content reload, #144).

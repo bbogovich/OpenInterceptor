@@ -304,6 +304,7 @@ pub fn skip_pressed(ctx: &mut AppContext) -> bool {
         || pad(Button::B)
 }
 
+/// Saves the player's physics choice in their settings file.
 pub fn remember_physics(simple: bool) {
     let Some(dir) = crate::cli::user_data_dir() else { return };
     let mut s = crate::settings::Settings::load(&dir);

@@ -30,6 +30,7 @@ impl Json {
         }
     }
 
+    /// The text, if this is a string.
     pub fn as_str(&self) -> Option<&str> {
         match self {
             Json::Str(s) => Some(s),
@@ -37,6 +38,7 @@ impl Json {
         }
     }
 
+    /// The number, if this is one.
     pub fn as_f64(&self) -> Option<f64> {
         match self {
             Json::Num(n) => Some(*n),
@@ -252,6 +254,7 @@ impl Default for Obj {
 }
 
 impl Obj {
+    /// Starts an empty object.
     pub fn new() -> Obj {
         Obj { out: String::from("{"), first: true }
     }
@@ -265,18 +268,21 @@ impl Obj {
         self.out.push(':');
     }
 
+    /// Adds a text field.
     pub fn str(mut self, k: &str, v: &str) -> Obj {
         self.key(k);
         write_str(&mut self.out, v);
         self
     }
 
+    /// Adds a number field.
     pub fn num(mut self, k: &str, v: f64) -> Obj {
         self.key(k);
         write_num(&mut self.out, v);
         self
     }
 
+    /// Adds a true/false field.
     pub fn bool(mut self, k: &str, v: bool) -> Obj {
         self.key(k);
         self.out.push_str(if v { "true" } else { "false" });
@@ -290,6 +296,7 @@ impl Obj {
         self
     }
 
+    /// Adds a list of numbers.
     pub fn nums(mut self, k: &str, v: &[f64]) -> Obj {
         self.key(k);
         self.out.push('[');
@@ -303,6 +310,7 @@ impl Obj {
         self
     }
 
+    /// Closes the object and returns its text.
     pub fn end(mut self) -> String {
         self.out.push('}');
         self.out

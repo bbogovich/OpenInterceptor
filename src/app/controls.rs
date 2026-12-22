@@ -27,6 +27,7 @@ pub struct ControlsMenu {
 }
 
 impl ControlsMenu {
+    /// Opens the controls screen with the current bindings.
     pub fn new(ctx: &AppContext) -> ControlsMenu {
         ControlsMenu { editor: Editor::new(&ctx.bindings), scroll: 0, capture_started: 0.0 }
     }

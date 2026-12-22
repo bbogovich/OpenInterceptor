@@ -638,11 +638,6 @@ impl Content {
         self.original.as_ref().map(|o| o.resource_names("XMSH")).unwrap_or_default()
     }
 
-    /// Reads a raw original resource (used by `--check` to validate every asset).
-    pub fn original_resource(&self, kind: &str, name: &str) -> Option<&[u8]> {
-        self.original.as_ref()?.resource(kind, None, name)
-    }
-
     /// Finds a scenario by id.
     pub fn scenario(&self, id: &str) -> Option<&Scenario> {
         self.scenarios.iter().find(|s| s.id.eq_ignore_ascii_case(id))
@@ -843,6 +838,7 @@ fn resolve_text(t: &text::TextTable, rules: &mut rules::Ruleset, scenarios: &mut
     errors
 }
 
+/// The YAML files in `dir`, in a fixed order.
 pub fn yaml_files(dir: &Path) -> Vec<PathBuf> {
     let mut v = files_with_ext(dir, "yaml");
     v.extend(files_with_ext(dir, "yml"));

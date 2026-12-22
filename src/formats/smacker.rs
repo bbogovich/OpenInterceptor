@@ -56,15 +56,18 @@ pub struct Bits<'a> {
 }
 
 impl<'a> Bits<'a> {
+    /// Starts at the first bit of `data`.
     pub fn new(data: &'a [u8]) -> Bits<'a> {
         Bits { data, pos: 0 }
     }
+    /// The next bit (each byte is read from its lowest bit).
     pub fn bit(&mut self) -> Result<u32> {
         let byte = *self.data.get(self.pos / 8).ok_or_else(|| SmkError("bitstream ended early".into()))?;
         let b = (byte >> (self.pos % 8)) & 1;
         self.pos += 1;
         Ok(b as u32)
     }
+    /// The next `n` bits as a number, lowest bit first.
     pub fn bits(&mut self, n: u32) -> Result<u32> {
         let mut v = 0;
         for i in 0..n {

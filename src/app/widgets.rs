@@ -83,6 +83,7 @@ impl Clicks {
     const LEAD: usize = 10;
     const EACH: usize = 12;
 
+    /// Clicks to replay, in order (`--click`); empty = the real mouse.
     pub fn new(at: Vec<[f32; 2]>) -> Clicks {
         Clicks { at, frame: 0 }
     }
@@ -228,12 +229,8 @@ pub fn grid(r: Rect4, n: usize, cols: usize, gap: f32) -> Vec<Rect4> {
 }
 
 /// A modal prompt over the whole screen: a title, wrapped text and a row of buttons.
-/// Returns the button clicked; Enter chooses the first, Esc the last.
-pub fn modal(ui: &Ui, input: &Input, title: &str, body: &str, buttons: &[&str]) -> Option<usize> {
-    modal_kind(ui, input, "default", title, body, buttons)
-}
-
-/// [`modal`] for a kind of prompt (`interception`, a notice kind such as `report` …),
+/// Returns the button clicked; Enter chooses the first, Esc the last. `kind` is the kind of
+/// prompt (`default`, `interception`, a notice kind such as `report` …),
 /// which picks the skin's message-box style for it (`dialog.styles`).
 pub fn modal_kind(ui: &Ui, input: &Input, kind: &str, title: &str, body: &str, buttons: &[&str]) -> Option<usize> {
     ui.focus.layer(kind);

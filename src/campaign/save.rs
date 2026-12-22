@@ -630,6 +630,7 @@ pub fn difficulty_of(text: &str) -> Option<usize> {
     Get(&doc).num("difficulty").map(|d| d.max(0.0) as usize)
 }
 
+/// A save's campaign id and packs, without loading the rest.
 pub fn header(text: &str) -> Result<(String, Vec<PackRef>), String> {
     let doc = yaml::parse(text).map_err(|e| format!("save: {e}"))?;
     let g = Get(&doc);

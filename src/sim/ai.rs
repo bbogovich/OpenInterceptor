@@ -181,6 +181,7 @@ pub struct AiState {
 }
 
 impl AiState {
+    /// A pilot flying `behaviour`; a wingman keeps `offset` from `leader`.
     pub fn new(behaviour: Behaviour, leader: Option<ShipId>, offset: Vec3) -> AiState {
         AiState {
             behaviour,

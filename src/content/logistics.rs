@@ -187,15 +187,15 @@ pub struct Strikes {
 }
 
 impl LogisticsDef {
-    pub fn facility_type(&self, id: &str) -> Option<usize> {
-        self.facility_types.iter().position(|f| f.id == id)
-    }
+    /// The recipe that makes `component`.
     pub fn recipe_for(&self, component: &str) -> Option<&Recipe> {
         self.recipes.iter().find(|r| r.component == component)
     }
+    /// Whether `id` is a raw resource (not a component or an item).
     pub fn is_resource(&self, id: &str) -> bool {
         self.resources.iter().any(|r| r.0 == id)
     }
+    /// The display name of the goods `id`.
     pub fn goods_name(&self, id: &str) -> String {
         self.resources
             .iter()

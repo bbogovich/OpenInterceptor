@@ -119,15 +119,19 @@ impl PadState {
         }
     }
 
+    /// Left stick, sideways.
     pub fn axis_lx(&self) -> f32 {
         norm(self.lx)
     }
+    /// Left stick, up and down.
     pub fn axis_ly(&self) -> f32 {
         norm(self.ly)
     }
+    /// Right stick, sideways.
     pub fn axis_rx(&self) -> f32 {
         norm(self.rx)
     }
+    /// Right stick, up and down.
     pub fn axis_ry(&self) -> f32 {
         norm(self.ry)
     }

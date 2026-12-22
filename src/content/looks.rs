@@ -180,6 +180,7 @@ impl EffectDef {
         }
     }
 
+    /// Reads one entry of `effects:`.
     pub fn parse(id: &str, g: Get, pack: usize) -> EffectDef {
         let d = EffectDef::builtin(id);
         EffectDef {
@@ -206,6 +207,7 @@ fn range(g: Get, key: &str, default: (f32, f32)) -> (f32, f32) {
 }
 
 impl DebrisSet {
+    /// Reads one entry of `debris:`.
     pub fn parse(id: &str, g: Get, pack: usize) -> DebrisSet {
         let pieces = g.list("pieces");
         let n = pieces.len() as f32;

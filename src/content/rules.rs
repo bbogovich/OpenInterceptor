@@ -1197,6 +1197,7 @@ impl Default for RadarColors {
 }
 
 impl RadarColors {
+    /// The blip colour for relation `r`.
     pub fn of(&self, r: Relation) -> [f32; 3] {
         match r {
             Relation::Friendly => self.friendly,
@@ -1410,39 +1411,51 @@ impl Ruleset {
         }
     }
 
+    /// The beam class of a handle.
     pub fn beam(&self, id: BeamId) -> &BeamClass {
         &self.beams[id.0 as usize]
     }
+    /// The missile class of a handle.
     pub fn missile(&self, id: MissileId) -> &MissileClass {
         &self.missiles[id.0 as usize]
     }
+    /// The faction of a handle.
     pub fn faction(&self, id: FactionId) -> &Faction {
         &self.factions[id.0 as usize]
     }
+    /// The faction called `id` (any case).
     pub fn faction_id(&self, id: &str) -> Option<FactionId> {
         self.factions.iter().position(|f| f.id.eq_ignore_ascii_case(id)).map(|i| FactionId(i as u16))
     }
+    /// The equipment of a handle.
     pub fn system(&self, id: SystemId) -> &SystemDef {
         &self.systems[id.0 as usize]
     }
+    /// The equipment called `id` (any case).
     pub fn system_id(&self, id: &str) -> Option<SystemId> {
         self.systems.iter().position(|s| s.id.eq_ignore_ascii_case(id)).map(|i| SystemId(i as u16))
     }
+    /// The model set of a handle.
     pub fn model_set(&self, id: ModelSetId) -> &ModelSet {
         &self.model_sets[id.0 as usize]
     }
+    /// The debris set of a handle.
     pub fn debris_set(&self, id: DebrisId) -> &DebrisSet {
         &self.debris_sets[id.0 as usize]
     }
+    /// The effect of a handle.
     pub fn effect(&self, id: EffectId) -> &EffectDef {
         &self.effects[id.0 as usize]
     }
+    /// The effect called `id` (any case).
     pub fn effect_id(&self, id: &str) -> Option<EffectId> {
         self.effects.iter().position(|e| e.id.eq_ignore_ascii_case(id)).map(|i| EffectId(i as u16))
     }
+    /// The behaviour of a handle.
     pub fn behaviour(&self, id: BehaviourId) -> &BehaviourDef {
         &self.behaviours[id.0 as usize]
     }
+    /// The behaviour called `id` (any case).
     pub fn behaviour_id(&self, id: &str) -> Option<BehaviourId> {
         self.behaviours.iter().position(|b| b.id.eq_ignore_ascii_case(id)).map(|i| BehaviourId(i as u16))
     }
@@ -1450,18 +1463,17 @@ impl Ruleset {
     pub fn object_schema(&self) -> crate::script::Schema {
         crate::script::object::schema(&self.difficulty_levels)
     }
+    /// The cockpit called `id`.
     pub fn cockpit(&self, id: &str) -> Option<&CockpitDef> {
         self.cockpits.iter().find(|c| c.id.eq_ignore_ascii_case(id))
     }
-    /// True if `a` treats `b` as an enemy (either side declaring hostility is enough).
-    /// What faction `other` is to faction `me`: its own side, an enemy (either side
-    /// hostile to the other), or neutral.
     /// True when the player may choose Simple physics: only on the campaign's first three
     /// difficulty levels (R-FLT-013); higher levels always fly Realistic.
     pub fn simple_physics_allowed(&self) -> bool {
         self.difficulty < 3
     }
 
+    /// What `other` is to `me`: its own side, an enemy or neutral.
     pub fn relation(&self, me: FactionId, other: FactionId) -> Relation {
         if me == other {
             Relation::Friendly
@@ -1472,6 +1484,7 @@ impl Ruleset {
         }
     }
 
+    /// Whether the two are enemies: either one listing the other is enough.
     pub fn hostile(&self, a: FactionId, b: FactionId) -> bool {
         let (fa, fb) = (self.faction(a), self.faction(b));
         fa.hostile.iter().any(|h| h.eq_ignore_ascii_case(&fb.id))
@@ -1490,13 +1503,13 @@ impl Ruleset {
         }
     }
 
-    /// Classes a player can choose to fly, in definition order.
     /// A formation by id; an unknown id (or a campaign with none) gets the built-in vee.
     pub fn formation(&self, id: Option<&str>) -> super::formation::FormationDef {
         let id = id.unwrap_or(&self.flight.formation);
         self.formations.iter().find(|f| f.id == id).cloned().unwrap_or_else(super::formation::FormationDef::fallback)
     }
 
+    /// Classes a player can choose to fly, in definition order.
     pub fn playable_ships(&self) -> Vec<ShipClassId> {
         (0..self.ships.len()).filter(|&i| self.ships[i].playable).map(|i| ShipClassId(i as u16)).collect()
     }

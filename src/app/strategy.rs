@@ -106,6 +106,7 @@ pub const REPORTS: [&str; 6] =
     ["report_income", "report_finance", "report_alien", "report_xcom", "report_outpost", "report_player"];
 
 impl Tab {
+    /// Every tab, in screen order.
     pub const ALL: [Tab; 12] = [
         Tab::Bases,
         Tab::Research,
@@ -4554,7 +4555,7 @@ fn history_limit(rules: &crate::content::rules::Ruleset, first: &str) -> usize {
     rules.screens.iter().find(|s| s.id == first).and_then(|s| s.history).unwrap_or(super::history::DEFAULT_LIMIT)
 }
 
-/// A prompt (`widgets::modal`) that plays the skin's sound for its button when one is
+/// A prompt (`widgets::modal_kind`) that plays the skin's sound for its button when one is
 /// chosen by a click: a capsule's, else a text button's (RQ-UI-09).
 fn ask(ctx: &AppContext, input: &Input, kind: &str, title: &str, body: &str, buttons: &[&str]) -> Option<usize> {
     let chosen = widgets::modal_kind(&ctx.ui, input, kind, title, body, buttons);

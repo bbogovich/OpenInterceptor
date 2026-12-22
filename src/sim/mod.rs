@@ -325,6 +325,7 @@ impl SystemState {
         }
     }
 
+    /// How damaged the system is, in words.
     pub fn condition(&self) -> Condition {
         if self.destroyed {
             Condition::Destroyed
@@ -473,9 +474,11 @@ impl Ship {
     pub fn forward(&self) -> Vec3 {
         self.rotation * Vec3::NEG_Z
     }
+    /// The ship's up direction in the world.
     pub fn up(&self) -> Vec3 {
         self.rotation * Vec3::Y
     }
+    /// The ship's right direction in the world.
     pub fn right(&self) -> Vec3 {
         self.rotation * Vec3::X
     }
@@ -1269,6 +1272,7 @@ impl World {
         self.generations.get(id.index as usize) == Some(&id.generation)
     }
 
+    /// The live ship `id`; `None` once it is destroyed or gone.
     pub fn get(&self, id: ShipId) -> Option<&Ship> {
         let i = id.index as usize;
         (self.generations.get(i) == Some(&id.generation)).then(|| &self.ships[i]).filter(|s| s.alive)

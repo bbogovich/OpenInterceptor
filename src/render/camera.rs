@@ -20,6 +20,7 @@ use glam::{Mat4, Quat, Vec2, Vec3};
 /// Near and far clip planes, metres. The near plane is small for the cockpit view; the
 /// far plane fits the largest scenario.
 pub const Z_NEAR: f32 = 1.0;
+/// The far clipping distance, metres: nothing beyond it is drawn.
 pub const Z_FAR: f32 = 200_000.0;
 
 /// Camera state for one frame.

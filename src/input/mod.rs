@@ -122,6 +122,7 @@ pub enum Group {
 }
 
 impl Group {
+    /// The group's heading on the controls screen.
     pub fn title(self) -> &'static str {
         match self {
             Group::Flight => "Flight",
@@ -180,6 +181,7 @@ use Group as G;
 /// modifier for the second layer.
 // One action per line reads as a table, so `cargo fmt` is told to leave it alone
 // (`rustfmt::skip`); otherwise it would split each long entry over nine lines.
+/// Every action that can be bound, with its name and group.
 #[rustfmt::skip]
 pub const ACTIONS: &[ActionInfo] = &[
     a("pitch_up", A::PitchUp, "Down", "", G::Flight, "Nose up", "Pulls the nose up to climb."),

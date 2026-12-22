@@ -73,6 +73,7 @@ fn err<T>(line: u32, message: impl Into<String>) -> Result<T> {
 }
 
 impl Node {
+    /// An empty value at `line`.
     pub fn null(line: u32) -> Node {
         Node { value: Value::Null, line }
     }
@@ -111,6 +112,7 @@ impl Node {
         self.as_map()?.iter().find(|(k, _)| k == key).map(|(_, v)| v)
     }
 
+    /// Whether the value is empty (`~`, `null` or nothing).
     pub fn is_null(&self) -> bool {
         self.value == Value::Null
     }

@@ -8,6 +8,7 @@ use crate::content::ContentConfig;
 use crate::settings::{resolve_original, Settings};
 use std::path::{Path, PathBuf};
 
+/// The text `--help` prints.
 pub const USAGE: &str = "\
 OpenInterceptor — moddable space-combat engine
 

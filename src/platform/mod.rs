@@ -26,6 +26,7 @@ pub struct Gamepads {
 }
 
 impl Gamepads {
+    /// Starts gamepad support for this system.
     pub fn new() -> Gamepads {
         Gamepads::default()
     }

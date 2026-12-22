@@ -267,19 +267,20 @@ pub struct StoryDef {
 
 /// The dictionary sections of the story layer.
 pub const DEF_SECTIONS: [&str; 5] = ["events", "arcs", "plans", "endings", "encyclopaedia"];
-/// Its global sections.
-pub const GLOBALS: [&str; 5] = ["relations", "strategist", "campaign_end", "side_missions", "intelligence"];
-
 impl StoryDef {
+    /// The index of the event `id`.
     pub fn event(&self, id: &str) -> Option<usize> {
         self.events.iter().position(|e| e.id == id)
     }
+    /// The index of the arc `id`.
     pub fn arc(&self, id: &str) -> Option<usize> {
         self.arcs.iter().position(|a| a.id == id)
     }
+    /// The index of the plan `id`.
     pub fn plan(&self, id: &str) -> Option<usize> {
         self.plans.iter().position(|p| p.id == id)
     }
+    /// The index of the ending `id`.
     pub fn ending(&self, id: &str) -> Option<usize> {
         self.endings.iter().position(|e| e.id == id)
     }

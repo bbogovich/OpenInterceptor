@@ -262,6 +262,7 @@ pub fn texture_url(width: u32, height: u32, rgba: &[u8]) -> String {
     format!("data:image/png;base64,{}", super::ws::base64(&crate::formats::png::encode_rgba(w, h, &small)))
 }
 
+/// The mean colour of a picture's opaque pixels, each channel 0 to 1; grey if it has none.
 pub fn average_color(rgba: &[u8]) -> [f32; 3] {
     let (mut sum, mut n) = ([0u64; 3], 0u64);
     for p in rgba.chunks_exact(4).filter(|p| p[3] > 16) {

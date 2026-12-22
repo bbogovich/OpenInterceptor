@@ -50,6 +50,7 @@ impl Default for ChaseOrbit {
 }
 
 impl ChaseOrbit {
+    /// Turns and zooms the chase camera by this frame's input.
     pub fn apply(&mut self, input: &ChaseInput, dt: f32) {
         if input.reset {
             *self = ChaseOrbit::default();
@@ -192,6 +193,7 @@ pub fn wingman_voice(world: &World, player: ShipId, except: Option<ShipId>, line
     })
 }
 
+/// Carries out one of the player's commands; returns the lines to show on the message display.
 pub fn apply_command(world: &mut World, player: ShipId, cmd: Command) -> Vec<String> {
     let Some(current) = world.get(player).map(|s| s.target) else { return Vec::new() };
     let new_target = match cmd {
@@ -696,6 +698,7 @@ impl FlightSession {
         }
     }
 
+    /// One frame of flight: input, simulation ticks, drawing. Returns what comes next.
     pub fn frame(&mut self, ctx: &mut AppContext) -> Next {
         // Music: one of the campaign's sets, chosen by the battle's seed; its state from
         // the nearest hostile on the radar.

@@ -57,7 +57,7 @@ use crate::content::Content;
 use crate::sim::{ShipId, World};
 use camera::SpaceCamera;
 use effects::{explosion_curve, Effects};
-use glam::{Mat4, Quat, Vec2, Vec3};
+use glam::{Quat, Vec2, Vec3};
 use gpu::{GpuModel, ModelCache};
 use macroquad::miniquad::{
     BlendFactor, BlendState, BlendValue, Comparison, CullFace, Equation, FrontFaceOrder, PipelineParams, TextureWrap,
@@ -1054,11 +1054,6 @@ fn set_mipmapped(texture: &Texture2D) {
     );
 }
 
-/// Identity transform, re-exported for callers drawing in camera space.
-pub fn identity() -> Mat4 {
-    Mat4::IDENTITY
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1122,6 +1117,5 @@ mod tests {
     fn colour_helpers_clamp() {
         assert_eq!(rgb8([1.0, 0.5, 2.0], 1.0), [255, 127, 255, 255]);
         assert_eq!(rgb8([1.0, 1.0, 1.0], 0.0), [0, 0, 0, 255]);
-        assert_eq!(identity(), Mat4::IDENTITY);
     }
 }

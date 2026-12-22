@@ -21,10 +21,12 @@ pub struct Devices {
 }
 
 impl Devices {
+    /// Finds the connected input devices.
     pub fn new() -> Devices {
         Devices { pads: Gamepads::new(), previous_pad: None }
     }
 
+    /// This frame's keys, mouse and gamepads, as plain data.
     pub fn read(&mut self) -> RawInput {
         let held = get_keys_down().into_iter().map(key_name).collect();
         let pressed = get_keys_pressed().into_iter().map(key_name).collect();

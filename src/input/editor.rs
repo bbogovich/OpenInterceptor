@@ -30,9 +30,11 @@ pub enum Setting {
 }
 
 impl Setting {
+    /// Every setting, in screen order.
     pub const ALL: [Setting; 5] =
         [Setting::DeadZone, Setting::InvertPitch, Setting::StickLayout, Setting::MouseRange, Setting::MouseInvert];
 
+    /// The name on the screen.
     pub fn label(self) -> &'static str {
         match self {
             Setting::DeadZone => "Gamepad stick dead zone",

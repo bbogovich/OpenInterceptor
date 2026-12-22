@@ -82,9 +82,6 @@ pub fn f(name: &'static str, ty: Ty, doc: &'static str) -> Field {
     Field { name, ty, doc }
 }
 
-/// Keys every definition may use besides its fields.
-pub const DEF_META: [&str; 3] = ["inherit", "delete", "variants"];
-
 /// A validation problem.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Problem {
@@ -343,18 +340,23 @@ fn edit_distance(a: &str, b: &str) -> usize {
 pub struct Get<'a>(pub &'a Node);
 
 impl<'a> Get<'a> {
+    /// The value of `key`, as it was parsed.
     pub fn node(&self, key: &str) -> Option<&'a Node> {
         self.0.get(key).filter(|n| !n.is_null())
     }
+    /// The value of `key` as text.
     pub fn str(&self, key: &str) -> Option<&'a str> {
         self.node(key)?.as_str().filter(|s| !s.is_empty())
     }
+    /// The value of `key` as a plain number.
     pub fn num(&self, key: &str) -> Option<f32> {
         self.str(key)?.parse().ok()
     }
+    /// The value of `key` in the engine's unit for `unit` (`2km` = 2000, `75%` = 0.75).
     pub fn qty(&self, key: &str, unit: Unit) -> Option<f32> {
         quantity(self.str(key)?, unit).ok()
     }
+    /// The value of `key` as true or false.
     pub fn bool(&self, key: &str) -> Option<bool> {
         boolean(self.str(key)?)
     }
@@ -365,10 +367,12 @@ impl<'a> Get<'a> {
             .map(|s| s.iter().filter_map(|i| i.as_str().map(str::to_string)).collect())
             .unwrap_or_default()
     }
+    /// The value of `key` as a list of numbers.
     pub fn nums(&self, key: &str) -> Option<Vec<f32>> {
         let items = self.node(key)?.as_seq()?;
         items.iter().map(|i| i.as_str()?.parse().ok()).collect()
     }
+    /// The entries of the mapping `key`, in file order; empty if there is none.
     pub fn map(&self, key: &str) -> &'a [(String, Node)] {
         self.node(key).and_then(|n| n.as_map()).unwrap_or(&[])
     }

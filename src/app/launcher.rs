@@ -42,6 +42,7 @@ pub struct Menu {
 }
 
 impl Menu {
+    /// The list of what can be started from the loaded content.
     pub fn new(content: &Content) -> Menu {
         // A campaign with a strategy layer is played first of all: its entries lead.
         let mut entries = Vec::new();
@@ -125,10 +126,12 @@ pub struct Launcher {
 }
 
 impl Launcher {
+    /// Opens the launcher.
     pub fn new(ctx: &AppContext) -> Launcher {
         Launcher { menu: Menu::new(&ctx.content), error: None, spin: 0.0 }
     }
 
+    /// One frame: input, then drawing. Returns what comes next.
     pub fn frame(&mut self, ctx: &mut AppContext) -> Next {
         super::console_idle(ctx, "launcher");
         let raw = ctx.devices.read();

@@ -1041,25 +1041,27 @@ impl StrategyDef {
         (!known).then(|| format!("{}: no {what} '{name}'", a.name))
     }
 
-    /// Index of a name in the expression name table.
-    pub fn name_index(&self, name: &str) -> Option<usize> {
-        self.names.iter().position(|n| n == name)
-    }
+    /// The index of the research topic `id`.
     pub fn topic(&self, id: &str) -> Option<usize> {
         self.research.iter().position(|t| t.id == id)
     }
+    /// The index of the item `id`.
     pub fn item(&self, id: &str) -> Option<usize> {
         self.items.iter().position(|t| t.id == id)
     }
+    /// The index of the hull `id`.
     pub fn hull(&self, id: &str) -> Option<usize> {
         self.hulls.iter().position(|t| t.id == id)
     }
+    /// The index of the base module `id`.
     pub fn module(&self, id: &str) -> Option<usize> {
         self.modules.iter().position(|t| t.id == id)
     }
+    /// The index of the base type `id`.
     pub fn base_type(&self, id: &str) -> Option<usize> {
         self.base_types.iter().position(|t| t.id == id)
     }
+    /// The points for the event `id`; 0 if it scores nothing.
     pub fn score(&self, id: &str) -> f32 {
         self.scores.iter().find(|(k, _)| k == id).map(|(_, v)| *v).unwrap_or(0.0)
     }

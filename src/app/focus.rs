@@ -122,6 +122,7 @@ impl Keys {
     const LEAD: usize = 10;
     const EACH: usize = 12;
 
+    /// Key presses to replay, one name per press (`--keys`); empty = the real keyboard.
     pub fn new(script: Vec<String>) -> Keys {
         Keys { script, ..Default::default() }
     }

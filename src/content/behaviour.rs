@@ -235,6 +235,7 @@ pub struct ShortName {
 }
 
 impl ShortName {
+    /// Stores `s`, cut to what fits.
     pub fn new(s: &str) -> ShortName {
         let mut bytes = [0u8; 32];
         // Cut at a character boundary so the stored bytes stay valid UTF-8.
@@ -245,6 +246,7 @@ impl ShortName {
         bytes[..n].copy_from_slice(&s.as_bytes()[..n]);
         ShortName { bytes, len: n as u8 }
     }
+    /// The name as text.
     pub fn as_str(&self) -> &str {
         std::str::from_utf8(&self.bytes[..self.len as usize]).unwrap_or("")
     }

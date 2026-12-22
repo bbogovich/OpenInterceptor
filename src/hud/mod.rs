@@ -399,6 +399,7 @@ pub struct MessageLog {
 pub const MESSAGE_TIME: f64 = 4.0;
 
 impl MessageLog {
+    /// Adds a line that arrived at time `now`.
     pub fn push(&mut self, now: f64, text: impl Into<String>) {
         self.entries.push((now, text.into()));
         self.total += 1;
@@ -429,12 +430,6 @@ impl MessageLog {
             self.entries.iter().filter(|(t, _)| now - t < MESSAGE_TIME).map(|(_, s)| s.as_str()).collect();
         recent[recent.len().saturating_sub(n)..].to_vec()
     }
-}
-
-/// Faction colour as RGBA floats.
-pub fn faction_color(rules: &Ruleset, f: FactionId) -> [f32; 4] {
-    let c = rules.faction(f).color;
-    [c[0], c[1], c[2], 1.0]
 }
 
 /// The radar colour of a contact of faction `other` seen by faction `me`: friend, foe

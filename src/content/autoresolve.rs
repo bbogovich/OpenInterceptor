@@ -195,6 +195,7 @@ pub struct Weights {
 }
 
 impl Weights {
+    /// Reads the weights; `None` if there are none.
     pub fn parse(g: Get) -> Option<Weights> {
         let n = g.node("auto_resolve")?;
         let a = Get(n);
@@ -205,6 +206,7 @@ impl Weights {
         })
     }
 
+    /// The schema of these weights.
     pub fn schema() -> Ty {
         Ty::Struct(vec![
             f("attack", Ty::Num, "attack C (a hull's base; a module's share of its station's)"),
@@ -230,6 +232,7 @@ pub struct StationDef {
 }
 
 impl StationDef {
+    /// Reads a station's strength; `None` if it has none.
     pub fn parse(g: Get) -> Option<StationDef> {
         let n = g.node("auto_resolve")?;
         let a = Get(n);
@@ -244,6 +247,7 @@ impl StationDef {
         })
     }
 
+    /// The schema of a station's strength.
     pub fn schema() -> Ty {
         Ty::Struct(vec![
             f("hull", Ty::Num, "hull in the simulation (the chart's HP1)"),
@@ -264,6 +268,7 @@ pub struct CraftDamage {
 }
 
 impl CraftDamage {
+    /// Reads how craft come back damaged; `None` if it is not set.
     pub fn parse(g: Option<Get>) -> Option<CraftDamage> {
         let g = g?;
         if g.bool("persist") == Some(false) {
@@ -272,6 +277,7 @@ impl CraftDamage {
         Some(CraftDamage { repair_per_day: g.qty("repair_per_day", Unit::Fraction).unwrap_or(0.1).clamp(0.0, 1.0) })
     }
 
+    /// The schema of the damage keys.
     pub fn schema() -> Ty {
         Ty::Struct(vec![
             f("persist", Ty::Bool, "battle damage stays on the craft (true)"),

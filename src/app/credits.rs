@@ -33,6 +33,7 @@ pub fn finished(n: usize, t: f32, h: f32, line: f32) -> bool {
 }
 
 impl Credits {
+    /// Builds the credits from the loaded packs.
     pub fn new(ctx: &AppContext) -> Credits {
         Credits { lines: ctx.content.rules.credits.roll(), time: 0.0 }
     }
