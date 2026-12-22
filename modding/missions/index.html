@@ -4273,6 +4273,8 @@
       
         
       
+        
+      
     
     
     
@@ -4802,6 +4804,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#capital-ships-colonists-and-prisoners-app-02277" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Capital ships, colonists and prisoners (app 0.22.77)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-secret-war-app-02270" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5014,6 +5027,34 @@
     
   
     Strategy layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../capital-ships/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capital ships, colony ships and prisoners
   
 
     
@@ -6783,6 +6824,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#capital-ships-colonists-and-prisoners-app-02277" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Capital ships, colonists and prisoners (app 0.22.77)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-secret-war-app-02270" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7226,7 +7278,7 @@ whoever is nearest. Scenario objects take <code>goal:</code> too, naming objects
 <tr>
 <td><code>at_least</code></td>
 <td>0</td>
-<td>While fewer than this are on it, the next pilot to choose goes, without the <code>chance</code> roll (app 0.22.72).</td>
+<td>While fewer than this are on it, the next pilot to choose goes, without the <code>chance</code> roll (app 0.22.72). Without <code>chance</code> and <code>attackers</code> (app 0.22.77) everyone is after the goal, and this many stay on it whoever comes to its defence.</td>
 </tr>
 </tbody>
 </table>
@@ -7585,6 +7637,39 @@ the debrief now and will be applied by the strategy layer (Stage 4).</p>
 </tr>
 </tbody>
 </table>
+<h3 id="capital-ships-colonists-and-prisoners-app-02277">Capital ships, colonists and prisoners (app 0.22.77)<a class="headerlink" href="#capital-ships-colonists-and-prisoners-app-02277" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Mission</th>
+<th>The player</th>
+<th>Shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>defend_capital</code></td>
+<td>keeps the raiders off a carrier, destroyer or frigate</td>
+<td>a campaign object in a protected role, with the modules the player fitted</td>
+</tr>
+<tr>
+<td><code>colony_ship_boarders</code></td>
+<td>stops pirates from boarding a colony ship</td>
+<td><code>do: dock</code>, <code>docked(role)</code></td>
+</tr>
+<tr>
+<td><code>colony_ship_defence</code></td>
+<td>keeps grapplers from towing the habitats away</td>
+<td><code>prisoners: true</code>, <code>taken(role)</code></td>
+</tr>
+<tr>
+<td><code>rescue_station</code>, <code>rescue_prison_ship</code>, <code>rescue_fort</code></td>
+<td>silences the guns so that a transport can take the prisoners off</td>
+<td><code>armed(role)</code>, an <code>arrive</code> condition with a time and an event</td>
+</tr>
+</tbody>
+</table>
+<p>How the campaign uses them: <a href="../capital-ships/">Capital ships, colony ships and prisoners</a>.</p>
 <h3 id="the-secret-war-app-02270">The secret war (app 0.22.70)<a class="headerlink" href="#the-secret-war-app-02270" title="Permanent link">&para;</a></h3>
 <p>Four default-campaign missions whose reward is what the Guard <em>learns</em>
 (<a href="../story/#intelligence">intelligence tables</a>):</p>

@@ -4638,6 +4638,8 @@
       
         
       
+        
+      
     
     
     
@@ -5155,6 +5157,34 @@
     
   
     Strategy layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/capital-ships/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capital ships, colony ships and prisoners
   
 
     
@@ -7951,6 +7981,21 @@ menu's <em>Load game</em> page (<a href="../presentation/#the-main-menu-and-cred
 <td><code>Campaign::strike_result</code>, <code>remove_facility</code>, <code>lane_hops</code>, <code>logistics_query</code>, <code>Facility::attacks</code></td>
 <td><code>campaign/logistics.rs</code></td>
 <td>Settling a construction strike; losing a facility safely; lane jumps; the logistics queries (app 0.16.3 – 0.16.4).</td>
+</tr>
+<tr>
+<td><code>CapitalDef</code>; <code>ShipState</code>, <code>Duty</code>, <code>Offer</code>, <code>Campaign::buy_ship</code>, <code>sail</code>, <code>build_part</code>, <code>fit_part</code>, <code>station_craft</code>, <code>ship_in_battle</code>, <code>escorts_near</code>, <code>lose_ship</code></td>
+<td><code>content/strategy/capital.rs</code>, <code>campaign/capital.rs</code></td>
+<td>Capital ships (app 0.22.77): a <code>Base</code> whose <code>ship</code> is <code>Some</code>, so every index into <code>bases</code> may mean a ship.</td>
+</tr>
+<tr>
+<td><code>ColonyShipsDef</code>, <code>PrisonersDef</code>; <code>Colonies</code>, <code>ColonyShip</code>, <code>Captives</code>, <code>Campaign::colony_result</code>, <code>take_prisoners</code>, <code>rescue_result</code>, <code>is_transport</code></td>
+<td><code>content/strategy/colony.rs</code>, <code>campaign/colony.rs</code></td>
+<td>Colony ships and prisoners (app 0.22.77). <code>Event::Colony</code> asks for a battle, <code>PendingBattle::Colony</code> brings its result back; a prison is a contact made by <code>track_raid</code>.</td>
+</tr>
+<tr>
+<td><code>app::strategy::fleet</code></td>
+<td><code>app/strategy/fleet.rs</code></td>
+<td>The lists <code>fleet</code>, <code>refit</code> and <code>wings</code>, the ships on the map and their orders.</td>
 </tr>
 <tr>
 <td><code>Campaign::fire_event</code>, <code>campaign::autoplay_to_chapter</code></td>

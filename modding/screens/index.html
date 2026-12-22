@@ -4273,6 +4273,8 @@
       
         
       
+        
+      
     
     
     
@@ -5156,6 +5158,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#capital-ships-on-the-screens" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Capital ships on the screens
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#not-built-yet" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5229,6 +5242,34 @@
     
   
     Strategy layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../capital-ships/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capital ships, colony ships and prisoners
   
 
     
@@ -7240,6 +7281,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#capital-ships-on-the-screens" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Capital ships on the screens
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#not-built-yet" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8766,6 +8818,12 @@ named with <code>value</code>, not <code>bind</code>; the minimap is a <code>map
 is <code>label</code>; the first screen is <code>campaign.strategy_screen</code>, not the <code>campaign.interface</code> keys;
 and there are no toggles, labels, frames, lamps, clocks or model views yet
 (<a href="../../implementation/deviations/">DEV-062</a>).</p>
+<h2 id="capital-ships-on-the-screens">Capital ships on the screens<a class="headerlink" href="#capital-ships-on-the-screens" title="Permanent link">&para;</a></h2>
+<p>App 0.22.77. Three list sources serve <a href="../capital-ships/">capital ships</a>: <code>fleet</code> (ships to buy, the player's
+ships, where they are, their orders and duty), <code>refit</code> (parts to build at the current base and to hand
+to a ship in its system) and <code>wings</code> (craft to station aboard). They are there only when the
+campaign has such ships. A map's <code>markers</code> take the kind <code>ship</code>, an icon for each of them.
+Colony ships, colonies and prisons need nothing: the map draws them in every campaign that has them.</p>
 <h2 id="not-built-yet">Not built yet<a class="headerlink" href="#not-built-yet" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Layouts for the launcher, the controls page and the prompts: they are placed in code.</li>

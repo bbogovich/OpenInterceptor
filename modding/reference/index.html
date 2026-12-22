@@ -4273,6 +4273,8 @@
       
         
       
+        
+      
     
     
     
@@ -4790,6 +4792,34 @@
     
   
     Strategy layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../capital-ships/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capital ships, colony ships and prisoners
   
 
     
@@ -7475,6 +7505,12 @@ definitions produce the editor JSON Schemas in <code>schemas/</code> and validat
 may also use <code>inherit</code>, <code>delete: true</code>, <code>variants: {&lt;level&gt;: {…}}</code> and list edits
 <code>&lt;key&gt;+: […]</code> / <code>&lt;key&gt;-: […]</code> (<a href="../rulesets/#layering-inherit-delete-and-list-edits">Rulesets</a>).
 "—" in the Default column means no default (the key is optional unless marked <em>required</em>).</p>
+<div class="admonition note">
+<p class="admonition-title">App 0.22.77</p>
+<p>The keys of <code>capital:</code>, <code>colony_ships</code>, <code>prisoners</code>, <code>hulls.&lt;id&gt;.transport</code> and <code>habitable</code>, a role's <code>modules</code>, a
+mission's <code>prisoners</code> and the manoeuvres <code>stand_off</code> and <code>dock</code> are on
+<a href="../capital-ships/">Capital ships, colony ships and prisoners</a>.</p>
+</div>
 <h2 id="packyaml"><code>pack.yaml</code><a class="headerlink" href="#packyaml" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -8750,7 +8786,7 @@ original's first targeting system: 2.5 s, 2.5° and 3 km (verified). See
 <td><code>tactics</code></td>
 <td><code>{respond, leash, break_at, rejoin_at}</code></td>
 <td>2 km, 3 km, 2 km, 4 km</td>
-<td>App 0.22.70: distances for goals and flights (<a href="../behaviours/#goals-leashes-and-flights">Behaviours</a>).</td>
+<td>App 0.22.70: distances for goals and flights (<a href="../behaviours/#goals-leashes-and-flights">Behaviours</a>). <code>modules_first</code> (bool, no; app 0.22.77): shoot a capital ship's modules off before its hull.</td>
 </tr>
 <tr>
 <td><code>transitions</code></td>
@@ -8785,7 +8821,7 @@ original's first targeting system: 2.5 s, 2.5° and 3 km (verified). See
 <tbody>
 <tr>
 <td><code>do</code></td>
-<td><code>idle</code>, <code>circle</code>, <code>patrol</code>, <code>attack</code>, <code>evade</code>, <code>retreat</code>, <code>turret</code>, <code>tow</code>, <code>escort</code>, <code>travel</code>, <code>mine</code>, <code>script</code></td>
+<td><code>idle</code>, <code>circle</code>, <code>patrol</code>, <code>attack</code>, <code>evade</code>, <code>retreat</code>, <code>turret</code>, <code>tow</code>, <code>escort</code>, <code>travel</code>, <code>mine</code>, <code>stand_off</code>, <code>dock</code>, <code>script</code></td>
 <td><em>required</em></td>
 <td>The manoeuvre (<a href="../behaviours/#manoeuvres">Manoeuvres</a>; <code>escort</code> and <code>travel</code> app 0.9.2), or <code>script</code>: a <a href="../scripts/">Tier 2 script</a> decides while the ship flies <code>fly:</code> (app 0.18.0).</td>
 </tr>
