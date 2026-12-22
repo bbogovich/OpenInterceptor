@@ -47,6 +47,9 @@ use super::schema::{Get, Unit};
 use crate::script::{self, action, Expr};
 use glam::Vec3;
 
+mod jump;
+pub use jump::{HomeDef, JumpDef};
+
 /// Where (and when) a role's craft enter the battle.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Arrival {
@@ -237,6 +240,10 @@ pub struct MissionDef {
     /// What the enemy carries off of the `cargo` role are people (`prisoners: true`): the
     /// campaign then has prisoners to rescue.
     pub prisoners: bool,
+    /// Its second part (`jump:`).
+    pub jump: Option<JumpDef>,
+    /// Once this holds the battle is won, but it goes on until the player leaves.
+    pub secured: Option<Expr>,
 }
 
 /// The results a mission can end with.
@@ -441,7 +448,8 @@ impl MissionDef {
             }
         };
         let (win, lose, draw) = (objective("win")?, objective("lose")?, objective("draw")?);
-        if win.is_none() && lose.is_none() && g.node("timer").is_none() {
+        let secured = objective("secured")?;
+        if win.is_none() && secured.is_none() && lose.is_none() && g.node("timer").is_none() {
             return Err("objectives: a mission needs win, lose or a timer to end".into());
         }
         let mut optional = Vec::new();
@@ -534,6 +542,8 @@ impl MissionDef {
             pack,
             cargo,
             prisoners: g.bool("prisoners").unwrap_or(false),
+            jump: JumpDef::parse(g, &role_names, cond)?,
+            secured,
         })
     }
 

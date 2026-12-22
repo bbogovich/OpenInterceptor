@@ -33,6 +33,8 @@ use glam::{Quat, Vec3};
 use std::cell::Cell;
 use std::sync::Arc;
 
+mod jump;
+
 /// One role during the battle.
 #[derive(Debug, Clone, Default)]
 pub struct RoleRun {
@@ -68,6 +70,8 @@ pub struct ShipReport {
 pub struct Debrief {
     /// `win`, `lose`, `draw`, `retreat` or `killed` (the player's craft destroyed).
     pub result: String,
+    /// The player's craft was destroyed, whatever the result (a battle can be won with it).
+    pub player_lost: bool,
     pub text: String,
     /// `(optional objective, achieved)`.
     pub optional: Vec<(String, bool)>,
@@ -109,6 +113,11 @@ pub struct MissionRun {
     /// And those of the player's side.
     lost: Vec<String>,
     losses: u32,
+    /// The way to the second part is open; the battle is in it.
+    jump_ready: bool,
+    pub jumped: bool,
+    /// `objectives.secured` has held: the battle is won and goes on.
+    pub secured: bool,
     /// Set when the battle ends.
     pub debrief: Option<Debrief>,
     /// Voice clips of chatter lines said since the screen last took them (indices into
@@ -207,9 +216,19 @@ impl Context for BattleCx<'_> {
                     }),
                 }
             }
+            id::JUMPED => b(self.run.jumped),
+            id::NOVA_BOMBS => n(nova_bombs(w, w.ships[self.run.player.index as usize].faction) as f32),
             _ => b(false),
         }
     }
+}
+
+/// The missiles with a fuse `side` still has: in its ships' racks and in flight.
+fn nova_bombs(w: &World, side: crate::content::rules::FactionId) -> u32 {
+    let fused = |m: crate::content::rules::MissileId| w.rules.missile(m).fuse > 0.0;
+    let racks = w.ships.iter().filter(|s| s.alive && s.faction == side).flat_map(|s| &s.missiles);
+    let aboard: u32 = racks.filter(|(m, _)| fused(*m)).map(|(_, n)| n).sum();
+    aboard + w.missiles.iter().filter(|m| m.faction == side && !m.decoy && fused(m.class)).count() as u32
 }
 
 /// What a `script(...)` outcome runs against: the battle's queries, with its actions
@@ -348,6 +367,9 @@ impl MissionRun {
             destroyed: Vec::new(),
             lost: Vec::new(),
             losses: 0,
+            jump_ready: false,
+            jumped: false,
+            secured: false,
             debrief: None,
             voices: Vec::new(),
         };
@@ -572,6 +594,15 @@ impl MissionRun {
         }
     }
 
+    /// Whether condition `e` holds now.
+    fn holds(&mut self, w: &World, e: &crate::script::Expr) -> bool {
+        let cx = BattleCx { world: w, run: self, rng: Cell::new(self.rng) };
+        let ok = e.test(&cx);
+        let r = cx.rng.get();
+        self.rng = r;
+        ok
+    }
+
     /// Referees one tick (call after `World::step`). Returns lines for the pilot's
     /// message display (chatter and battle actions).
     pub fn update(&mut self, w: &mut World) -> Vec<String> {
@@ -623,13 +654,8 @@ impl MissionRun {
         (self.destroyed, self.lost) = (destroyed_classes, lost_classes);
         self.inspect(w, &mut lines);
         // 2. Arrivals, waves, chatter and optional objectives.
-        let check = |run: &mut MissionRun, w: &World, e: &crate::script::Expr| {
-            let cx = BattleCx { world: w, run, rng: Cell::new(run.rng) };
-            let ok = e.test(&cx);
-            let r = cx.rng.get();
-            run.rng = r;
-            ok
-        };
+        self.second_part(w, &mut lines);
+        let check = MissionRun::holds;
         for i in 0..self.def.roles.len() {
             let arrive = self.def.roles[i].arrive.clone();
             if let Some(cond) = arrive.filter(|_| !self.roles[i].arrived) {
@@ -679,7 +705,14 @@ impl MissionRun {
         // new ship later, and that ship's state says nothing about the player.
         // A dead pilot (`damage.pilot_injury`) loses the craft as surely as its hull.
         let player_killed = !w.same_slot(self.player) || !me.alive || me.pilot_health.is_some_and(|h| h < 0.0);
-        let result = if player_gone {
+        if !self.secured && self.def.secured.clone().is_some_and(|c| check(self, w, &c)) {
+            self.secured = true;
+        }
+        let over = w.battle_over_at.is_some_and(|t| w.time >= t);
+        let result = if self.secured {
+            // Won whatever comes now; it only has to end.
+            (player_gone || player_killed || over).then_some("win")
+        } else if player_gone {
             Some("retreat")
         } else if player_killed {
             // Checked before the mission's own conditions, so the debrief says what
@@ -694,7 +727,7 @@ impl MissionRun {
             Some("draw")
         } else if let Some(t) = self.def.timer.as_ref().filter(|(after, _)| time >= *after) {
             Some(t.1.as_str())
-        } else if w.battle_over_at.is_some_and(|t| w.time >= t) {
+        } else if over {
             // A Nova bomb's battle end (`ends_battle_after`) with no objective deciding it:
             // the flight ends as a draw (derived: the original's evaluators decide; write
             // `win: battle_over and …` for a mission that knows).
@@ -742,6 +775,7 @@ impl MissionRun {
             let prisoners =
                 self.def.cargo.filter(|_| self.def.prisoners).and_then(|r| self.roles.get(r)).map_or(0, |r| r.taken);
             self.debrief = Some(Debrief {
+                player_lost: player_killed && !player_gone,
                 cargo,
                 prisoners,
                 ships: self.ship_reports(w),

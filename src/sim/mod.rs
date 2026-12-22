@@ -710,6 +710,10 @@ pub enum SimEvent {
     Disabled {
         ship: ShipId,
     },
+    /// The countdown of the ship in [`World::jump_held`] has ended.
+    JumpHeld {
+        ship: ShipId,
+    },
     /// A ship jumped out of the battle.
     Departed {
         ship: ShipId,
@@ -859,6 +863,9 @@ pub struct World {
     /// When the battle is over (a Nova's `ends_battle_after`); the `battle_over` mission
     /// query turns true then.
     pub battle_over_at: Option<f64>,
+    /// The ship whose hyperdrive does not take it out of the battle: when its countdown ends
+    /// it stays, and [`SimEvent::JumpHeld`] tells the mission.
+    pub jump_held: Option<ShipId>,
     /// Radio lines due at a world time (a Nova's `warnings`): `(time, speaker, voice line,
     /// text)`.
     pub timed_lines: Vec<(f64, ShipId, Option<String>, String)>,
@@ -868,6 +875,24 @@ pub struct World {
 }
 
 impl World {
+    /// Takes a ship and its modules out of the battle as if it had jumped.
+    pub fn leave(&mut self, id: ShipId) {
+        systems::depart(self, id);
+    }
+
+    /// Takes everything that is not a ship out of the battle: shots, wrecks, hazards and what
+    /// was still to come of them. The clock and the ships stay.
+    pub fn clear_battlefield(&mut self) {
+        self.bolts.clear();
+        self.missiles.clear();
+        self.wrecks.clear();
+        self.contacts.clear();
+        self.timed_lines.clear();
+        self.decoy_pulls.clear();
+        self.hazards = Default::default();
+        (self.nova_at, self.battle_over_at) = (None, None);
+    }
+
     /// An empty world.
     pub fn new(rules: Arc<Ruleset>, shapes: Arc<Vec<Shape>>, seed: u64) -> World {
         World {
@@ -876,6 +901,7 @@ impl World {
             harmless: Vec::new(),
             nova_at: None,
             battle_over_at: None,
+            jump_held: None,
             timed_lines: Vec::new(),
             decoy_pulls: Vec::new(),
             ships: Vec::new(),

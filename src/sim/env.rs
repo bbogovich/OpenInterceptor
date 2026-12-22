@@ -61,6 +61,17 @@ impl World {
         Ok(())
     }
 
+    /// [`World::set_environment`], or open space for `None`.
+    pub fn set_place(&mut self, id: Option<&str>) -> Result<(), String> {
+        match id {
+            Some(id) => self.set_environment(id),
+            None => {
+                self.env = Env::default();
+                Ok(())
+            }
+        }
+    }
+
     /// The ground height under `(x, z)`, if the battle has a ground.
     pub fn ground_height(&self, x: f32, z: f32) -> Option<f32> {
         self.env.ground.as_ref().map(|g| g.height_at(x, z))

@@ -965,3 +965,54 @@ normal mission types.
   `0x6a3e04`, which `0x5a1545` reads; its result −1 plays the film (`0x5533de`).
 * **`Nbd_fin.smk` (`0x4b43c8`) is not an ending:** played once from `0x534bb7` when UFOpedia topic 43 (0x2b) opens.
 * **Load / Save Game dialog (`0x465af4`):** a box of 400 × 300 in the middle of the screen, ten rows (records of 0x60 bytes in the dialog).
+
+## 19. The final mission's two parts (verified 2026-12-22 in `Interceptor.exe`, unless marked)
+
+One flight, in two parts; `0x684740` is 0 in the first and 1 in the second. Flight type 18 is chosen
+(`0x4e7b81`) when the X-COM squad flies to the portal's system (`0x5a3620`).
+
+* **First part, evaluator `0x4dc478`** (outcome in `+0x4e4c`: 1 won, 2 lost). Won when no alien ship is
+  left (faction 9; ships that jumped out or are flagged +0x41 bit 0x20 do not count). Lost when no Patton
+  (hull 19) is left, or when no ship carries a Nova Bomb (`0x4daf40`: a mount of missile type 4 with
+  exactly 1 round). Winning sets `0x684734`, which lets the player jump.
+* **The jump** (`0x60977d`): in the first part the player presses the jump key once `0x684734` is set;
+  the text is `S_GREP_164`, and at the end of the warp `0x4e8291` builds the second part.
+* **What the change does (`0x4e8291`):** every X-COM ship is repaired (`0x40da2a`: shields and armour to
+  full, among others) and its power set to 1000 on **every** level; below level 3 (Beginner to Veteran)
+  every missile mount except the Nova's is also filled up. (The guide has it the other way round.) The
+  X-COM ships, the Patton among them, stand in a row from (0, 0, −12000), 125 m apart along x.
+* **The second part's place:** the alien base named `BARADA KLAATU` (`0x4d7f74`) at the origin, and the
+  alien squad found at a location of kind 6, up to 25 ships, by index:
+
+  | Ships | x (m) | y (m) | z (m) |
+  |---|---|---|---|
+  | 0–2 | ±0–500 | ±0–500 | −8250 to −7750 |
+  | 3–5 | −2200 to −1800 | ±100–500 | 4000 to 4500 |
+  | 6–8 | 1800 to 2200 | ±100–500 | 4000 to 4500 |
+  | 9–11 | −6200 to −5800 | ±100–500 | ±100–500 |
+  | 12–14 | 5800 to 6200 | ±100–500 | ±100–500 |
+  | 15–24 | ±1000–2000 | ±1000–2500 | ±1000–2500 |
+
+* **Second part, evaluator `0x4dc204`** and the ending `0x4dee7d` (§18): won as soon as the Nova has gone
+  off, anywhere (no distance to a target is tested). Lost when no Nova is left, neither on a ship nor in
+  flight (an object of rt type 15). The Patton's loss is not a defeat here (`FINAL2_MACDEAD`); it only
+  takes away the way home (`0x684734` = 0).
+* **Going home (`0x609823`):** once `0x684734` is set, the player jumps only within **1000 m** of the
+  Patton (`0x6635a8`); farther away the text is `S_COMECLOSER`.
+* **The two squads (`0x5799c0`, `0x579ea0`), made by the Doomsday agent**, one at the portal and one
+  inside, with the same tables. Total = base + rand[0, r); by level:
+
+  | | Beginner | Experienced | Veteran | Genius | Superhuman |
+  |---|---|---|---|---|---|
+  | base (`0x67c510`) | 8 | 10 | 11 | 14 | 16 |
+  | r (`0x67c528`) | 2 | 3 | 3 | 2 | 2 |
+  | hull 8, at most (`0x67c4c8`) | 1 | 1 | 1 | 2 | 2 |
+  | hull 7, at most (`0x67c4b0`) | 2 | 2 | 3 | 3 | 3 |
+  | hull 6, at most (`0x67c498`) | 2 | 3 | 3 | 4 | 4 |
+  | hull 5, a batch (`0x67c480`) | 3 | 4 | 4 | 5 | 5 |
+
+  It loops until the total is reached: each round draws rand[0, n) of hulls 8, 7 and 6 up to their most,
+  then rand[0, n) of hull 5 with no limit, so hull 5 makes up the rest.
+* **The MacArthur's arrival:** 24–48 hours after the request (`0x562bd9`). When it arrives and the player
+  does not fly at once it waits, with the text `MAC_PROMPT2`. *Unknown:* whether the prompts
+  `MAC_PROMPT3`–`6` (it is attacked while waiting) are ever shown: the program holds no reference to them.

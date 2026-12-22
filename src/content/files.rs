@@ -706,9 +706,15 @@ fn mission() -> Ty {
                 f("win", Ty::Condition, "the player wins when this holds"),
                 f("lose", Ty::Condition, "the player loses when this holds (checked first)"),
                 f("draw", Ty::Condition, "a draw"),
+                f(
+                    "secured",
+                    Ty::Condition,
+                    "once this holds the battle is won, but it goes on until the player leaves or is lost",
+                ),
             ]),
             "how the battle ends",
         ),
+        f("jump", Ty::Struct(super::mission::JumpDef::schema()), "a second part of the battle, in another place"),
         f("optional", Ty::Dict(Box::new(Ty::Condition)), "optional objectives, reported on the debrief"),
         f(
             "timer",

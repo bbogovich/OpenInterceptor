@@ -928,6 +928,12 @@ fn hyperdrives(w: &mut World, dt: f32) {
             s.hyperspace = Some(left);
             continue;
         }
+        // The mission has another use for this ship's jump (`World::jump_held`).
+        if w.jump_held == Some(id) {
+            w.ships[i].hyperspace = None;
+            w.events.push(SimEvent::JumpHeld { ship: id });
+            continue;
+        }
         // Jump: a disabled, capturable ship in the tractor beam - or anything towable (a
         // cargo container) - comes along as a prize.
         let prize = s.towing.filter(|t| {
@@ -951,7 +957,7 @@ pub(crate) fn depart_for_test(w: &mut World, id: ShipId) {
 }
 
 /// Takes a ship out of the battle by hyperspace.
-fn depart(w: &mut World, id: ShipId) {
+pub(super) fn depart(w: &mut World, id: ShipId) {
     let Some(s) = w.get_mut(id) else { return };
     s.alive = false;
     s.departed = true;

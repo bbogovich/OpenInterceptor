@@ -52,6 +52,8 @@ pub mod id {
     pub const MODULES_LOST: u16 = 25;
     pub const ARMED: u16 = 26;
     pub const TAKEN: u16 = 27;
+    pub const JUMPED: u16 = 28;
+    pub const NOVA_BOMBS: u16 = 29;
 }
 
 /// The battle context's queries (index = id above).
@@ -189,6 +191,13 @@ pub static QUERIES: &[QueryDef] = &[
         result: Type::Num,
         doc: "modules of the role an enemy has carried off (containers, habitats)",
     },
+    QueryDef { name: "jumped", args: &[], result: Type::Bool, doc: "the battle is in its second part (jump:)" },
+    QueryDef {
+        name: "nova_bombs",
+        args: &[],
+        result: Type::Num,
+        doc: "missiles with a fuse the player's side still has, aboard or in flight",
+    },
 ];
 
 /// The battle schema for a mission: its role names and the campaign's difficulty level
@@ -236,6 +245,8 @@ mod tests {
             (id::MODULES_LOST, "modules_lost"),
             (id::ARMED, "armed"),
             (id::TAKEN, "taken"),
+            (id::JUMPED, "jumped"),
+            (id::NOVA_BOMBS, "nova_bombs"),
         ];
         assert_eq!(names.len(), QUERIES.len());
         for (i, n) in names {
