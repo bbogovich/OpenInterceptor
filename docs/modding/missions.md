@@ -123,6 +123,7 @@ A `goal` keeps a battle about something, and in one place (app 0.22.70):
 ```yaml
 raiders: {class: raider_saucer, flight: true, goal: {attack: clippers, respond: 2.5km, leash: 3km}}
 guards:  {class: raider_saucer, goal: {guard: outpost, respond: 3km, leash: 4km}}
+escorts: {class: raider_saucer, goal: {guard: clippers, near_me: 3.5km, leash: 40km}}
 ```
 
 - **`attack`**: they go for the named roles. An enemy within `respond`, or one that shoots at
@@ -130,6 +131,9 @@ guards:  {class: raider_saucer, goal: {guard: outpost, respond: 3km, leash: 4km}
   farther, they return to the goal, until the defenders come back.
 - **`guard`**: they keep formation on the named roles, meet hostiles that come within
   `respond` of them, and go back beyond `leash`.
+- **`guard` with `near_me`** (app 0.22.72): a guard takes the nearest enemy that nobody attacks
+  within `near_me` of itself; if there is none, the enemy nearest to what it guards. `respond` then
+  does nothing; `leash` still counts.
 
 Without `respond` or `leash` the pilot's own [`tactics:`](behaviours.md#goals-leashes-and-flights)
 count. With several names each member takes one in turn. When no goal ship is left, they fight
@@ -145,11 +149,13 @@ raiders: {class: wraith, count: 6, goal: {attack: base, chance: 75%, attackers: 
 |---|---|---|
 | `chance` | 100 % | How likely a pilot that needs a target takes the goal. |
 | `attackers` | no limit | No more than this many go for it at a time. `0` = none does. |
+| `at_least` | 0 | While fewer than this are on it, the next pilot to choose goes, without the `chance` roll (app 0.22.72). |
 
 A pilot chooses when it has no target, or when too many others are on the one it has. Whoever is on the
-goal stays on it, and the rest pick the nearest hostile outside the goal's roles. Either key makes the
+goal stays on it, and the rest pick the nearest hostile outside the goal's roles. Any of these keys makes the
 goal a shared one: `respond` and `leash` then do nothing. They go with `attack`, not `guard`. The
-`interceptor` campaign uses this for raids on bases, outposts and mining platforms, as the original does.
+`interceptor` campaign uses this for raids on bases, outposts and mining platforms, as the original does, except that at least one
+raider always goes for an outpost or platform (the original sends none on the first level).
 
 ### Waves
 

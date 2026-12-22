@@ -848,6 +848,12 @@ AI pilot turn on its side, panic or flee (new module `sim::psi`). The Phantasm h
 the default campaign's Dominion gets a hypno ray. AI pilots that fire "all mounts" now fire all of one
 type, as the original. Checked by unit tests and simulated duels; not flown by a person (MT-6-55).
 
+**The original's reactions** (app 0.22.72; user request; branch `ai/original-reactions`): alien ships shoot down
+Nova Bombs in flight, may destroy a mate that was shot helpless, and Wraiths and Spectres break off from a missile;
+a freighter's escorts choose as the original's do. At least one raider always attacks an outpost or mining
+platform. New keys `goal: {at_least, near_me}`, `intercept`, `flight.finish_own`. The limit of raiders on a
+target now holds when several choose at once. Not flown yet (MT-6-60, MT-6-61).
+
 **Raids that go for their target** (app 0.22.71; user request; branch `ai/mission-rules`): which mission uses which of
 the original's target rules is traced (flight README §17.2) and in the X-COM pack: raiders on a base, outpost or
 mining platform split between it and the ships by level, and escorts stay with their freighters. New mission keys

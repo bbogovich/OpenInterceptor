@@ -2606,6 +2606,14 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 
 | | |
 |---|---|
-| Preconditions | App 0.22.71 or later; the X-COM data. |
+| Preconditions | App 0.22.72 or later; the X-COM data. |
 | Steps | Fly the base defence, a corporate outpost defence and an alien freighter ambush on the first and the last difficulty level. In the ambush, stay away from the freighters for a minute first. |
-| Expected | Base: some raiders attack the base while others come for you; many more on the last level, where the base can fall. Outpost, first level: every raider comes for you and none attacks the outpost; last level: several attack it. Ambush: the escorts come for you wherever you are. |
+| Expected | Base: some raiders attack the base while others come for you; many more on the last level, where the base can fall. Outpost, first level: one raider attacks the outpost and the others come for you; last level: several attack it. Ambush: the escorts come for you wherever you are. |
+
+### MT-6-61 — Aliens react as the original's do
+
+| | |
+|---|---|
+| Preconditions | App 0.22.72 or later; the X-COM data; a craft that carries a Nova Bomb. |
+| Steps | 1. Fire a Nova Bomb with several aliens near, on the first and the last level. 2. Fire homing missiles at a Wraith from 2 km. 3. On the last level, shoot out an alien's engines while another is near, and repeat with several aliens. |
+| Expected | 1. The nearest alien (up to three on the last level, with one more flying along) turns to the bomb and shoots at it; if it is destroyed, its warnings stop and the battle does not end by it. 2. The Wraith breaks off as the missile closes. 3. About half the time another alien comes and destroys the drifting one. |

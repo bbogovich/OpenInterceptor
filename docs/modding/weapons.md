@@ -117,7 +117,8 @@ A missile with a `fuse` is a Nova bomb: it never goes off on contact; it flies o
 sets the `nova_time` mission query running, sends every pilot with `retreat_on_nova` to its roll,
 and `ends_battle_after` later turns `battle_over` true — the battle then ends as a draw unless an
 objective decides it (app 0.22.19). Its `warnings` are voice lines of the launcher's wingmen and/or
-texts at given times:
+texts at given times. With `intercept` the other side's nearest craft go and shoot it down
+(app 0.22.72); a bomb shot down does not count as detonated, and its remaining warnings are dropped:
 
 ```yaml
 missiles:
@@ -125,6 +126,7 @@ missiles:
     inherit: original:GameSettings.ini/NovaBomb
     fuse: 60s
     ends_battle_after: 60s
+    intercept: {ships: {per_level: [1, 1, 2, 2, 3]}, escorts: {per_level: [0, 0, 0, 1, 1]}}
     warnings: [{at: 30s, line: wave33}, {at: 60s, line: wave34}, {at: 88s, line: wave35}, {at: 107s, line: wave36}]
 ```
 

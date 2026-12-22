@@ -703,7 +703,14 @@ faster than 80 % of a slower target's speed once in place, or it would slide int
 
 **Shared goals** (app 0.22.71). `Goal::share` (`content::scenario::Share`, from `chance:` and `attackers:`) replaces the
 leash with the original's raid rule: `share_of` rolls when the pilot has no target or a crowded one, counts who is on
-the group already, and otherwise calls `fight` for everyone outside it.
+the group already, and otherwise calls `fight` for everyone outside it. All pilots think before any choice is
+stored, so several could take the last place in one tick; `my_turn` gives each ship its own tick to choose
+(app 0.22.72).
+
+**Errands** (app 0.22.72) come before goals and fights. `intercept` sends the nearest craft at a bomb in flight
+(`AiState::bomb`); a missile is not a ship and cannot be a target, so `ai::shoot_at_point` flies at its
+position. `finish_crippled` runs once per tick after `think`, decides once per crippled craft
+(`AiState::given_up`) and gives the nearest mate `AiState::finish`.
 
 ## Key Symbols
 
@@ -790,7 +797,8 @@ the group already, and otherwise calls `fight` for everyone outside it.
 - `ai::think`, `ai::order_wingmen(world, leader, WingOrder) -> usize`,
   `ai::wing_status(world, leader) -> Vec<String>`, `steer_towards`, `lead_point`,
   `ai::nearest_prize(world, me, within) -> Option<ShipId>`.
-- `tactics::choose`, `with_goal`, `objective`, `attackers_on`, `flight_leader` (app 0.22.70).
+- `tactics::choose`, `with_goal`, `objective`, `attackers_on`, `flight_leader` (app 0.22.70);
+  `intercept`, `finish_crippled`, `to_finish` (app 0.22.72).
 - `targeting::cycle`, `nearest_hostile`, `nearest_attacker(world, me)`, `in_sights(world, me, max_angle_deg)`, `off_nose_angle`.
 - `collision::segment_sphere`, `segment_triangle` (Möller–Trumbore), `segment_shape`.
 - `ship.body_velocity() -> Vec3` — velocity in body axes (x right, y up, z forward).
