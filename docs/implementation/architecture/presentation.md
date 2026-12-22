@@ -636,6 +636,27 @@ play without it.
 - A cutscene caption that shows a key: the key is missing for the language (`--check` reports
   `text: missing key … (cutscenes/<id>)`).
 
+### The glyph atlas at start-up (`hud::glyphs`)
+
+macroquad keeps every glyph of its built-in font in one texture, the atlas, which doubles when a glyph
+does not fit. Two faults of macroquad 0.4.14 make growing dangerous, so `glyphs::warm` fills the atlas once
+at start-up: text drawn after a growth in the middle of a frame can turn into dark boxes, and a glyph that
+ends one pixel before a row's end doubles the atlas for no reason. Until app 0.22.62 the second one could
+repeat until the texture was 32768 pixels wide, and about one start in seventy ended with
+`assertion left == right failed, left: 0, right: 4294967296` in miniquad's `gl.rs`.
+
+`warm` now adds one very wide underscore first (`WIDE`), so the still empty atlas grows to 4096 at once and
+nothing is packed again. The rest go in in a fixed order, and `WIDE` is a width with which none of them
+meets that pixel. After changing `SIZES`, `WIDE` or macroquad:
+
+1. Start the app 40 times with `/usr/bin/time -l` and `--frames 3 --screenshot`, and compare *maximum
+   resident set size*. The same value each time (about 400 MB on a 2× screen) is right; a much larger one
+   means the atlas still grows.
+2. If it does, replay the packing: copy `Atlas::cache_sprite`'s arithmetic from macroquad's
+   `text/atlas.rs` into a scratch program, take the glyph sizes from `fontdue`'s `Font::metrics` for
+   macroquad's `ProggyClean.ttf`, add them in `warm`'s order at scales 1 to 3, and choose a `WIDE` with
+   which the atlas stays at 4096 for all of them.
+
 ### Map labels (`app::maplabel`)
 
 The CSD labels only what is under the cursor (D-39, `notes/re/unknowns-2026-11.md` §1.3). The
