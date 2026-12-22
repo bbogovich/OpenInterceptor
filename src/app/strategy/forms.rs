@@ -72,6 +72,12 @@ pub(super) fn fitted(cr: &crate::campaign::Craft, kind: &str, n: usize) -> Optio
     cr.fit.iter().filter(|(k, _)| k == kind).map(|(_, i)| *i).nth(n)
 }
 
+/// A pilot's picture (`pilots.faces`; none without them).
+fn face_picture(def: &StrategyDef, p: &crate::campaign::Pilot) -> Option<String> {
+    let faces = &def.pilots.as_ref()?.faces;
+    faces.get(p.face.checked_rem(faces.len())?).cloned()
+}
+
 /// An item's icon among a list's `slot_icons`: by its id, else by its kind.
 pub(super) fn icon_of(
     style: &crate::content::screens::ListStyle,
@@ -234,12 +240,19 @@ impl StrategyScreen {
             }
             ctx.ui.focus.spot_at(sr, i == self.list.selected);
             if input.clicked_in(sr) {
+                let now = get_time();
+                let again = self.last_click.0 == i && now - self.last_click.1 < 0.4;
+                if !style.pick || again {
+                    hit = row.default_act();
+                }
+                self.last_click = (i, now);
                 self.list.selected = i;
-                hit = row.default_act();
             }
-            let icon = row.icon.and_then(|k| icon_of(style, &def.items[k]));
+            let icon = row.icon.and_then(|k| icon_of(style, &def.items[k])).or_else(|| row.picture.clone());
             let mut images = vec![(icon, 0.0)];
-            if inside {
+            if style.pick && i == self.list.selected {
+                images.push((style.slot_selected.clone(), 0.0));
+            } else if inside && !style.pick {
                 images.push((style.slot_selected.clone(), 1.0));
             }
             let mut drawn = false;
@@ -248,7 +261,10 @@ impl StrategyScreen {
                     continue;
                 };
                 drawn |= d == 0.0;
-                let r = layout.rect([at[0] - t.width() / 2.0 + d, at[1] - t.height() / 2.0 + d, t.width(), t.height()]);
+                // Portraits are painted larger than their cells, to stay sharp.
+                let fit = if style.pick { (w / t.width()).min(h / t.height()) } else { 1.0 };
+                let (tw, th) = (t.width() * fit, t.height() * fit);
+                let r = layout.rect([at[0] - tw / 2.0 + d, at[1] - th / 2.0 + d, tw, th]);
                 let size = DrawTextureParams { dest_size: Some(vec2(r[2], r[3])), ..Default::default() };
                 draw_texture_ex(&t, r[0], r[1], WHITE, size);
             }
@@ -259,7 +275,26 @@ impl StrategyScreen {
                 ctx.ui.draw_glyphs(sheet, &glyphs, layout, WHITE);
             }
         }
-        let selected = rows.get(shown.unwrap_or(self.list.selected));
+        // Cells nobody has, on the last page.
+        let used = rows.len() - self.list.first.min(rows.len());
+        if let Some(t) = style
+            .slot_empty
+            .clone()
+            .filter(|_| style.pick)
+            .and_then(|i| self.image_keyed(ctx, &i, pack, i.starts_with("original:")))
+        {
+            for at in style.grid.iter().skip(used) {
+                let [w, h] = style.grid_size;
+                let r = layout.rect([at[0] - w / 2.0, at[1] - h / 2.0, w, h]);
+                let size = DrawTextureParams { dest_size: Some(vec2(r[2], r[3])), ..Default::default() };
+                draw_texture_ex(&t, r[0], r[1], WHITE, size);
+            }
+        }
+        // The one selected, whoever the pointer passes, when its buttons are elsewhere.
+        let selected = rows.get(shown.filter(|_| !style.pick).unwrap_or(self.list.selected));
+        if style.pick {
+            self.picture = selected.and_then(|r| r.picture.clone());
+        }
         if let (Some(row), Some(d)) = (selected, style.detail) {
             let df = style.detail_font.as_deref().and_then(|f| ctx.ui.sheet(f)).unwrap_or(sheet);
             glyphs.clear();
@@ -517,7 +552,8 @@ impl StrategyScreen {
                             .with("Dismiss", Act::Dismiss(pi))
                             .with("Rename", Act::RenamePilot(pi))
                             .cells(vec![format!("{rank} {}", p.name), state])
-                            .detail(detail.trim_start().to_string()),
+                            .detail(detail.trim_start().to_string())
+                            .pictured(face_picture(def, p)),
                     );
                 }
             }
@@ -529,7 +565,8 @@ impl StrategyScreen {
                     for ((name, _), v) in rules.map(|r| r.stats.as_slice()).unwrap_or_default().iter().zip(&p.stats) {
                         detail += &format!("\n{} {v:.0}", name.replace('_', " "));
                     }
-                    let row = Row::new(p.name.clone(), Act::Hire(i));
+                    detail += &format!("\nFee {}", money(fee as f64));
+                    let row = Row::new(p.name.clone(), Act::Hire(i)).pictured(face_picture(def, p));
                     rows.push(row.cells(vec![p.name.clone(), money(fee as f64)]).detail(detail));
                 }
                 if rows.is_empty() {

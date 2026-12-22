@@ -717,7 +717,7 @@
                       "sprite": {"description": "a sprite's base image (original:sprite#N): state k is row N+k", "type": "string"},
                       "states": {"description": "how many states the sprite has (1: nothing drawn when up)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                     }},
-                  "action": {"description": "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage), category(prev|next), battle(launch|abort), new_base, destination, hide(<panel>), show(<panel>)", "type": "string"},
+                  "action": {"description": "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage), category(prev|next), battle(launch|abort), period(prev|next), new_base, destination, hide(<panel>), show(<panel>)", "type": "string"},
                   "value": {"description": "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, mission, briefing, result, debriefing, destination, craft, craft_pilot", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                   "source": {"description": "a list: bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production, topics, modules, construct, base_info, base_costs", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                   "text": {"description": "fixed text (a text key)", "type": "string"},
@@ -766,6 +766,13 @@
                   "bar": {"description": "compact: the pulsing selection bar's colour (default green)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
                   "slots": {"description": "sockets (centres) showing the selected craft's hard points", "type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}},
                   "grid": {"description": "cells (centres): the list drawn as icons (slot_icons) instead of rows; a click runs the row's first action", "type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}},
+                  "ring": {"description": "grid's cells round a circle instead", "type": "object", "additionalProperties": false, "properties": {
+                      "centre": {"description": "the circle's middle", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "radius": {"description": "to the cells' centres", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "count": {"description": "how many cells", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "start": {"description": "degrees from the top to the first, clockwise (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                    }},
+                  "pick": {"description": "a grid of portraits: a click selects (slot_selected marks it), a second acts; slot_empty fills free cells", "type": "boolean"},
                   "grid_size": {"description": "a cell's clickable size (default 64 x 56)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                   "slot_size": {"description": "a socket's clickable size (default 76 x 75)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                   "slot_icons": {"description": "a fitted item's icon by item id, else by item kind", "type": "object", "additionalProperties": {"type": "string"}},
@@ -1375,6 +1382,7 @@
         "recruit_fee": {"description": "cost to hire", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "pool": {"description": "candidates offered", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "names": {"description": "names to draw from", "type": "array", "items": {"type": "string"}},
+        "faces": {"description": "pilots' pictures: the k-th name has the k-th face", "type": "array", "items": {"type": "string"}},
         "name": {"description": "a name put together from parts: '{first} {last}'", "type": "string"},
         "name_parts": {"description": "part of a name: its list (original:<file>/<section> for a list of the player's data)", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
         "heal_days": {"description": "days to heal an injury", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},

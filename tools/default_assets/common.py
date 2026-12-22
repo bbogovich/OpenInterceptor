@@ -894,16 +894,21 @@ def write_model(model, folder=None, header="tools/default_assets/models.py"):
         fh.writelines(body)
 
 
-def png_bytes(width, height, rgb_rows):
+def png_bytes(width, height, rgb_rows, clear=None):
     """Encodes 8-bit RGB rows (each a bytes object of width*3) as a PNG file. A PNG is a
     signature then chunks (length, type, data, CRC); the pixels go in IDAT, each row
-    prefixed with filter type 0 ("none") and the whole stream zlib-compressed."""
+    prefixed with filter type 0 ("none") and the whole stream zlib-compressed. Pixels of the
+    colour `clear` are see-through (the file then has an alpha channel, colour type 6)."""
+    if clear is not None:
+        key = bytes(clear)
+        rgb_rows = [b"".join(r[i:i + 3] + (b"\x00" if r[i:i + 3] == key else b"\xff") for i in range(0, len(r), 3))
+                    for r in rgb_rows]
     raw = b"".join(b"\x00" + bytes(r) for r in rgb_rows)
 
     def chunk(t, d):
         return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
 
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2 if clear is None else 6, 0, 0, 0))
             + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
 

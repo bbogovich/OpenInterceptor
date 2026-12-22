@@ -847,6 +847,9 @@ pub struct PilotRules {
     /// Candidates offered at a time.
     pub pool: u32,
     pub names: Vec<String>,
+    /// Their pictures (`faces:`), the first name's first; other names take one by their
+    /// letters.
+    pub faces: Vec<String>,
     /// Names put together from lists instead (`name: '{first} {last}'`, `name_parts:
     /// {first: [..], last: [..]}`): the pattern, and each part's list.
     pub name: Option<String>,
@@ -1656,6 +1659,7 @@ impl StrategyDef {
                 recruit_fee: g.num("recruit_fee").unwrap_or(0.0),
                 pool: g.num("pool").unwrap_or(6.0) as u32,
                 names: g.list("names"),
+                faces: g.list("faces"),
                 name: g.str("name").map(str::to_string),
                 name_parts: {
                     let parts = g.map("name_parts");
@@ -2359,6 +2363,7 @@ fn sections_core() -> Vec<super::schema::Field> {
                 f("recruit_fee", Ty::Num, "cost to hire"),
                 f("pool", Ty::Num, "candidates offered"),
                 f("names", Ty::List(Box::new(Ty::Text)), "names to draw from"),
+                f("faces", Ty::List(Box::new(Ty::Asset)), "pilots' pictures: the k-th name has the k-th face"),
                 f("name", Ty::Text, "a name put together from parts: '{first} {last}'"),
                 f("name_parts", dict(Ty::List(Box::new(Ty::Text))), "part of a name: its list (original:<file>/<section> for a list of the player's data)"),
                 f("heal_days", Ty::Num, "days to heal an injury"),

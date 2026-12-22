@@ -162,6 +162,19 @@ pub struct Pilot {
     pub max_health: f32,
     /// Hours in training towards the next gain (`pilots.training.every`).
     pub trained: f32,
+    /// Which of `pilots.faces` is theirs (counted round when there are fewer). Kept with the
+    /// pilot, so that a new name does not change the face.
+    pub face: usize,
+}
+
+/// The face of someone called `name`: the name's place in `names`, so that a campaign can
+/// match faces to names; for other names a number made from the letters (FNV-1a), which is
+/// the same in every game and takes no roll of the campaign's dice.
+pub fn face_of(name: &str, names: &[String]) -> usize {
+    names
+        .iter()
+        .position(|n| n == name)
+        .unwrap_or_else(|| name.bytes().fold(0x811c_9dc5u32, |h, b| (h ^ b as u32).wrapping_mul(0x0100_0193)) as usize)
 }
 
 /// The most letters a name the player gives may have.
@@ -849,6 +862,7 @@ impl Campaign {
             None => 0.0,
         };
         Pilot {
+            face: face_of(&name, rules.map_or(&[], |r| &r.names)),
             name,
             stats,
             experience,
@@ -2400,10 +2414,11 @@ impl Campaign {
         }
     }
 
-    /// The activity of side `who` in all months, per grid cell (16 × 16).
-    pub fn activity_by_cell(&self, who: u8) -> Vec<u32> {
+    /// The activity of side `who` per grid cell (16 × 16), in one month (an index into
+    /// `history`; its length is the running month) or, with `None`, in all of them.
+    pub fn activity_by_cell(&self, who: u8, month: Option<usize>) -> Vec<u32> {
         let mut out = vec![0; ACTIVITY_GRID * ACTIVITY_GRID];
-        for a in self.activity.iter().filter(|a| a.who == who) {
+        for a in self.activity.iter().filter(|a| a.who == who && month.is_none_or(|m| a.month as usize == m)) {
             out[a.cell as usize] += a.count;
         }
         out
@@ -4670,5 +4685,13 @@ pub(crate) mod tests {
         // Half the hub's 500000 and the working modules' cost back.
         assert!(c.money >= money + 250_000.0, "{} vs {money}", c.money);
         c.advance(&d, 100.0); // and the game goes on
+    }
+
+    #[test]
+    fn a_face_goes_with_its_name_and_stays_the_same() {
+        let names = vec!["Ace".to_string(), "Vera".to_string()];
+        assert_eq!(face_of("Vera", &names), 1);
+        assert_eq!(face_of("Someone", &names), face_of("Someone", &[]), "from the letters");
+        assert_ne!(face_of("Someone", &[]), face_of("Another", &[]));
     }
 }

@@ -12,6 +12,9 @@ pilots:
   training: {gain: 0.4, cost: 400}   # stat points and money a day per pilot in training
   names: [Ace Halloran, Dixie Moreau, Buck Kowalski, Vera Strand, Sal Navarro, Penny Ito, Rex Calloway,
           Lulu Bianchi, Hank Osei, Mae Delacroix, Jet Ramirez, Nora Lindqvist, Clancy Obi, Ruby Fairweather]
+  faces: [textures/ui_face_0.png, textures/ui_face_1.png, textures/ui_face_2.png, textures/ui_face_3.png, textures/ui_face_4.png, textures/ui_face_5.png,
+          textures/ui_face_6.png, textures/ui_face_7.png, textures/ui_face_8.png, textures/ui_face_9.png, textures/ui_face_10.png,
+          textures/ui_face_11.png, textures/ui_face_12.png, textures/ui_face_13.png]
 
 scores:
   station_defended: 150

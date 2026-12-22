@@ -144,7 +144,7 @@ screens:
       clear:
       ship: {kind: value, value: craft, rect: [20, 48, 288, 12], font: title, at: [164, 52], align: centre}
       pilot: {kind: value, value: craft_pilot, rect: [66, 226, 196, 18], font: body, at: [164, 235], align: centre}
-      pilots: {kind: list, source: pilots, rect: [336, 56, 268, 172], font: body, style: compact, bar: [0.62, 0.20, 0.12], header: 14, title_font: body, columns: "ROCKETEER                 ~STATE", detail: [336, 250, 284, 52], buttons: [336, 304, 284, 16],
+      pilots: {kind: list, source: pilots, rect: [336, 56, 268, 172], font: body, style: compact, bar: [0.62, 0.20, 0.12], header: 14, title_font: body, columns: "ROCKETEER                 ~STATE", detail: [336, 250, 170, 74], buttons: [512, 250, 108, 72],
                up: {rect: [608, 74, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [608, 212, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
 
   market:
@@ -188,31 +188,48 @@ screens:
       to: {kind: button, rect: [504, 268, 116, 14], action: destination, tip: "Another base"}
       submit: {label: SEND}
 
-  recruits:
-    inherit: market
-    widgets:
-      market: {selected: false}
-      recruits: {selected: true}
-      list: {source: recruits, columns: "ROCKETEER                                         ~FEE"}
-      total_title:
-      total:
-      size_title:
-      size:
-      cancel:
-      submit: {label: HIRE, action: list(act)}
-
+  # The rocketeers' portraits round the chosen one (R-UI-013), who can be put in a craft.
   roster:
     inherit: market
+    background: textures/ui_roster.png
     widgets:
       market: {selected: false}
       roster: {selected: true}
-      list: {source: pilots, columns: "ROCKETEER                                         ~STATE"}
+      list:
+      store_title:
+      store:
       total_title:
       total:
       size_title:
       size:
-      cancel:
       submit:
+      cancel:
+      ships: {kind: list, source: ships, rect: [366, 182, 254, 80], font: body, style: compact, bar: [0.62, 0.20, 0.12]}
+      # (The list drawn last is the one the buttons act on.)
+      faces: {kind: list, source: pilots, rect: [14, 52, 330, 272], font: body, pick: true, ring: {centre: [179, 188], radius: 106, count: 8}, grid_size: [50, 50],
+              slot_empty: textures/ui_face_empty.png, slot_selected: textures/ui_face_chosen.png, detail: [368, 57, 250, 104]}
+      face: {kind: image, source: selected, rect: [131, 140, 96, 96]}
+      page_up: {kind: button, rect: [20, 58, 16, 16], images: {up: textures/ui_arrow_left.png, down: textures/ui_arrow_left_on.png}, action: list(page_up), tip: "The rocketeers before"}
+      page_down: {kind: button, rect: [322, 58, 16, 16], images: {up: textures/ui_arrow_right.png, down: textures/ui_arrow_right_on.png}, action: list(page_down), tip: "More rocketeers"}
+      assign: {kind: button, rect: [360, 276, 84, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: ASSIGN, font: body, action: list(1)}
+      unassign: {kind: button, rect: [451, 276, 84, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: UNASSIGN, font: body, action: list(2)}
+      train: {kind: button, rect: [542, 276, 84, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: TRAIN, font: body, action: list(3)}
+      rename: {kind: button, rect: [360, 302, 84, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: RENAME, font: body, action: list(5)}
+      dismiss: {kind: button, rect: [542, 302, 84, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: DISMISS, font: body, action: list(4)}
+
+  recruits:
+    inherit: roster
+    widgets:
+      roster: {selected: false}
+      recruits: {selected: true}
+      ships:
+      note: {kind: text, text: "New rocketeers report to this base. The roster puts them in a craft.", rect: [370, 184, 246, 76], font: body}
+      faces: {source: recruits}
+      assign: {label: HIRE}
+      unassign:
+      train:
+      rename:
+      dismiss:
 
   works:
     inherit: chassis
@@ -303,6 +320,9 @@ screens:
       report_alien: {kind: button, rect: [152, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: DOMINION, font: body, group: tabs, action: replace(report_alien)}
       report_xcom: {kind: button, rect: [221, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: GUARD, font: body, group: tabs, action: replace(report_xcom)}
       report_player: {kind: button, rect: [290, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: RECORD, font: body, group: tabs, action: replace(report_player)}
+      earlier: {kind: button, rect: [466, 32, 16, 16], images: {up: textures/ui_arrow_left.png, down: textures/ui_arrow_left_on.png}, action: period(prev), tip: "The month before"}
+      period: {kind: value, value: period, rect: [486, 31, 100, 18], font: body, at: [536, 40], align: centre}
+      later: {kind: button, rect: [590, 32, 16, 16], images: {up: textures/ui_arrow_right.png, down: textures/ui_arrow_right_on.png}, action: period(next), tip: "The month after"}
       graph: {kind: graph, source: income, rect: [18, 56, 604, 264], font: small, colour: [0.98, 0.85, 0.45], chart: {grid: [0.12, 0.17, 0.33], axis: [0.50, 0.38, 0.16], text: [0.94, 0.90, 0.78], mark: [0.72, 0.22, 0.14], levels: [[0.35, 0.38, 0.50], [0.35, 0.75, 0.80], [0.87, 0.71, 0.35], [0.86, 0.22, 0.14]]}, months: [JAN, FEB, MAR, APR, MAY, JUN, JUL, AUG, SEP, OCT, NOV, DEC]}
 
   report_finance:
@@ -336,6 +356,9 @@ screens:
     widgets:
       reports: {selected: false}
       report_player: {selected: true}
+      earlier:
+      period:
+      later:
       graph:
       report: {kind: list, source: report_player, rect: [24, 58, 590, 260], font: body, style: compact, bar: [0.62, 0.20, 0.12]}
 

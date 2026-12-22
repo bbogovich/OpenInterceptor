@@ -427,6 +427,7 @@ pub fn write(c: &Campaign, campaign_id: &str, packs: &[PackRef]) -> String {
             ("health", s(p.health)),
             ("max_health", s(p.max_health)),
             ("trained", s(p.trained)),
+            ("face", n(p.face as f64)),
         ])
     };
     let doc = map(vec![
@@ -728,6 +729,11 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
             health: f(p, "health") as f32,
             max_health: f(p, "max_health") as f32,
             trained: f(p, "trained") as f32,
+            // (Saves before app 0.22.67 have no faces.)
+            face: match p.num("face") {
+                Some(k) => k as usize,
+                None => super::face_of(p.str("name").unwrap_or(""), &[]),
+            },
         }
     };
     let systems: Vec<StarSystem> = list("systems")

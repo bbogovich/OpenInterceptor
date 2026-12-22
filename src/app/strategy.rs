@@ -39,6 +39,7 @@ mod facts;
 mod forms;
 mod launch;
 mod naming;
+mod period;
 
 mod battle;
 pub use battle::mission_of;
@@ -303,6 +304,12 @@ impl Row {
         self
     }
 
+    /// Gives the row a picture, for a grid of portraits and `kind: image, source: selected`.
+    fn pictured(mut self, image: Option<String>) -> Row {
+        self.picture = image;
+        self
+    }
+
     /// Makes the row a line of the order form: its editable column orders `p`.
     fn order(mut self, p: Product) -> Row {
         self.order = Some(p);
@@ -512,6 +519,8 @@ pub struct StrategyScreen {
     confirm: Option<(String, Act)>,
     /// What the base's 3D view points out.
     overlay: facts::Overlay,
+    /// The month the reports are about.
+    period: period::Period,
     /// How many rows the list in use shows at once (a page).
     page: usize,
     /// The order-form button being held: its product, side (- or +) and repeat timer.
@@ -763,6 +772,7 @@ impl StrategyScreen {
             config: 0,
             confirm: None,
             overlay: Default::default(),
+            period: Default::default(),
             stepping: None,
             lists: Default::default(),
             active: None,
@@ -1339,12 +1349,12 @@ impl StrategyScreen {
                 // The six status reports one after another, each under its name (D-27).
                 for k in 0..REPORTS.len() as u8 {
                     rows.push(Row::new(format!("-- {} --", Tab::Report(k).name()), Act::None));
-                    rows.extend(report_rows(c, def, k));
+                    rows.extend(report_rows(c, def, k, None));
                 }
             }
             // Built by `fact_rows`.
             Tab::Databank => {}
-            Tab::Report(k) => rows = report_rows(c, def, k),
+            Tab::Report(k) => rows = report_rows(c, def, k, self.period.month(c.history.len())),
             Tab::Debug => {
                 // Every story event: has it fired, does its condition hold now.
                 let s = &def.story;
@@ -3097,6 +3107,7 @@ impl StrategyScreen {
                 self.overlay =
                     [facts::Overlay::Normal, facts::Overlay::Defences, facts::Overlay::Damage][k as usize % 3];
             }
+            Some(UiAction::Period(by)) => self.period = self.period.step(by, self.campaign.history.len()),
             Some(UiAction::Category(by)) => {
                 let n = self.categories(def).len().max(1) as i32;
                 self.category = (self.category as i32 + by).rem_euclid(n) as usize;
@@ -3208,6 +3219,15 @@ impl StrategyScreen {
                 .filter(|(_, max)| *max > 0.0)
                 .map(|(h, max)| format!("HULL {} / {}", money(h as f64), money(max as f64)))
                 .unwrap_or_default(),
+            // The reports' month: "TO DATE" or "MAR 2084".
+            "period" => match self.period.month(c.history.len()) {
+                None => "TO DATE".into(),
+                Some(m) => {
+                    let first = def.start.date.month.max(1) as usize - 1 + m;
+                    let name = MONTHS[first % 12].to_uppercase();
+                    format!("{name} {}", def.start.date.year + (first / 12) as i32)
+                }
+            },
             "order_total" => format!("${}", money(self.order_total(def))),
             "order_size" => {
                 let size = self.order_size(def);
@@ -3851,7 +3871,10 @@ impl StrategyScreen {
             },
             ..graph::Axes::default()
         };
-        let g = graph::layout(wd.rect, &axes, &values);
+        // Back far enough for the chosen month to show.
+        let chosen = self.period.month(c.history.len());
+        let values = &values[..period::window_end(values.len(), axes.months, chosen)];
+        let g = graph::layout(wd.rect, &axes, values);
         let at = |x: f32, y: f32| vec2(layout.offset.x + x * px, layout.offset.y + y * px);
         let line = |x0: f32, y0: f32, x1: f32, y1: f32, c: Color| {
             let (a, b) = (at(x0, y0), at(x1, y1));
@@ -3878,9 +3901,7 @@ impl StrategyScreen {
         let names: Vec<String> = if wd.months.len() == 12 {
             wd.months.iter().map(|m| ctx.content.text.resolve(m).unwrap_or(m.clone())).collect()
         } else {
-            ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-                .map(String::from)
-                .to_vec()
+            MONTHS.map(String::from).to_vec()
         };
         let start = def.start.date.month.max(1) as usize - 1;
         for (x, i) in &g.months {
@@ -3898,6 +3919,10 @@ impl StrategyScreen {
             line(x0, bottom + 17.0, x0, bottom + 20.0, axis);
             line(x1, bottom + 17.0, x1, bottom + 20.0, axis);
             label(&t, mid, bottom + 25.0, text::Align::Centre);
+        }
+        // The month the figures are about.
+        if let Some((x, _)) = g.months.iter().find(|(_, i)| Some(*i) == chosen) {
+            line(*x, pt, *x, bottom, mark);
         }
         // Finance: the low and high lines of the months shown.
         if source == "finance" {
@@ -3943,9 +3968,10 @@ impl StrategyScreen {
     ) {
         let c = &self.campaign;
         let who = u8::from(wd.source.as_deref() == Some("activity_xcom"));
-        let cells = c.activity_by_cell(who);
+        let month = self.period.month(c.history.len());
+        let cells = c.activity_by_cell(who, month);
         let size = crate::campaign::activity_cell_size(def, &c.systems);
-        let months = c.history.len() + 1;
+        let months = if month.is_some() { 1 } else { c.history.len() + 1 };
         let colours = wd.chart.levels.map(|c| Color::new(c[0], c[1], c[2], c[3]));
         // The map fills the rectangle minus the legend's rows.
         let legend_h = if wd.legend.len() == 4 { 4.0 * 9.0 * layout.scale } else { 0.0 };
@@ -4533,15 +4559,24 @@ fn ask(ctx: &AppContext, input: &Input, kind: &str, title: &str, body: &str, but
     chosen
 }
 
-/// The rows of status report `k` (0 income … 5 player status) from the campaign's state.
-fn report_rows(c: &mut Campaign, def: &StrategyDef, k: u8) -> Vec<Row> {
+/// The months' short names.
+const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/// The rows of status report `k` (0 income … 5 player status) from the campaign's state,
+/// about one `month` (an index into its `history`) or, with `None`, up to now.
+fn report_rows(c: &mut Campaign, def: &StrategyDef, k: u8, month: Option<usize>) -> Vec<Row> {
     use crate::campaign::shown;
     let line = |s: String| Row::new(s, Act::None);
     let mut rows = Vec::new();
     match k {
         // Income: the monthly reports, newest first.
         0 => {
-            for m in c.messages.iter().rev().filter(|m| m.text.starts_with("Monthly report")) {
+            for m in c
+                .messages
+                .iter()
+                .rev()
+                .filter(|m| m.text.starts_with("Monthly report") && period::within(m.hour, month))
+            {
                 let d = def.start.date.plus_days((m.hour / 24.0) as u32);
                 rows.push(line(format!("{d}  {}", m.text.trim_start_matches("Monthly report: "))));
             }
@@ -4550,18 +4585,26 @@ fn report_rows(c: &mut Campaign, def: &StrategyDef, k: u8) -> Vec<Row> {
             }
         }
         // Finance: the five series the graph can show, picked by selecting a row (§13.1),
-        // with this month's figures so far.
+        // with the chosen month's figures, or this month's so far.
         1 => {
-            let m = &c.this_month;
+            // (A closed month's balance and score are in its record.)
+            let now = crate::campaign::MonthRecord { balance: c.money, score: c.month_score, ..c.this_month };
+            let m = month.and_then(|m| c.history.get(m)).unwrap_or(&now);
             rows.push(line(format!("Income: {}", money(shown(m.income)))));
             rows.push(line(format!("Expenditure: {}", money(shown(m.spent)))));
             rows.push(line(format!("Maintenance: {}", money(shown(m.maintenance)))));
-            rows.push(line(format!("Balance: {}", money(shown(c.money)))));
-            rows.push(line(format!("Score: {:+.0}", shown(c.month_score))));
+            rows.push(line(format!("Balance: {}", money(shown(m.balance)))));
+            rows.push(line(format!("Score: {:+.0}", shown(m.score))));
         }
         // Alien activity: the contacts on the sensors and the raids struck.
         2 => {
-            for kk in c.contacts.iter().filter(|kk| kk.detected) {
+            if let Some(m) = month {
+                let seen = c.history.get(m).unwrap_or(&c.this_month).alien;
+                rows.push(line(format!("Sightings: {seen}")));
+            }
+            // (The contacts are of now.)
+            let now = month.is_none_or(|m| m == c.history.len());
+            for kk in c.contacts.iter().filter(|kk| kk.detected && now) {
                 let to = kk.target_base.map(|b| format!(" -> {}", c.bases[b].name)).unwrap_or_default();
                 rows.push(line(format!("{}{to}", def.raids[kk.raid].name)));
             }
@@ -4569,6 +4612,7 @@ fn report_rows(c: &mut Campaign, def: &StrategyDef, k: u8) -> Vec<Row> {
                 .messages
                 .iter()
                 .rev()
+                .filter(|m| period::within(m.hour, month))
                 .filter(|m| m.text.contains("struck") || m.text.contains("drove the raid"))
                 .take(20)
             {
@@ -4580,6 +4624,11 @@ fn report_rows(c: &mut Campaign, def: &StrategyDef, k: u8) -> Vec<Row> {
         }
         // X-COM activity: battles, craft and pilots.
         3 => {
+            if let Some(m) = month {
+                let flown = c.history.get(m).unwrap_or(&c.this_month).xcom;
+                rows.push(line(format!("Missions launched: {flown}")));
+                return rows;
+            }
             rows.push(line(format!("Battles won: {}", c.story.battles_won)));
             for cr in &c.craft {
                 rows.push(line(format!("{} at {}", cr.name, c.bases[cr.base].name)));

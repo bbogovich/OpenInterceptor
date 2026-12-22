@@ -208,6 +208,8 @@ pub enum UiAction {
     NewBase,
     /// `destination`: the next base to send transfers to.
     Destination,
+    /// `period(prev)`, `period(next)`: the month the reports are about, earlier or later.
+    Period(i32),
 }
 
 /// The main menu's items, as `title(<item>)` names them.
@@ -346,6 +348,11 @@ impl UiAction {
                 Ok(UiAction::Option(arg.to_string(), name == "option"))
             }
             "option" | "option_back" => Err(format!("{name}({arg}): expected one of {}", OPTION_ROWS.join(", "))),
+            "period" => match arg {
+                "prev" => Ok(UiAction::Period(-1)),
+                "next" => Ok(UiAction::Period(1)),
+                _ => Err(format!("period({arg}): expected period(prev) or period(next)")),
+            },
             "new_base" => Ok(UiAction::NewBase),
             "destination" => Ok(UiAction::Destination),
             "list" => match arg {
@@ -374,7 +381,7 @@ impl UiAction {
                 _ => Err(format!("craft({arg}): expected craft(best|clear|remove|rename|save|delete)")),
             },
             _ => Err(format!(
-                "'{s}' is not open(<screen>), menu(<screen>), replace(<screen>), back, speed(n), save, menu, testbed, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage), category(prev|next), battle(launch|abort), new_base, destination, hide(<panel>) or show(<panel>)"
+                "'{s}' is not open(<screen>), menu(<screen>), replace(<screen>), back, speed(n), save, menu, testbed, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage), category(prev|next), battle(launch|abort), period(prev|next), new_base, destination, hide(<panel>) or show(<panel>)"
             )),
         }
     }
@@ -534,6 +541,10 @@ pub struct ListStyle {
     /// a click runs the row's first action, and the row under the cursor fills
     /// `detail`.
     pub grid: Vec<[f32; 2]>,
+    /// The cells hold portraits (`pick: true`): a click selects one, which `slot_selected`
+    /// then marks, a second click runs its first action; pictures are fitted into
+    /// `grid_size`, and a cell without a row shows `slot_empty`.
+    pub pick: bool,
     /// A cell's clickable size (`grid_size`).
     pub grid_size: [f32; 2],
     /// The editable column's - and + (`steppers: [up, pressed]`); none: drawn as text.
@@ -826,7 +837,11 @@ impl WidgetDef {
                 up: g.node("up").map(|n| Arrow::parse("up", n)).transpose()?,
                 down: g.node("down").map(|n| Arrow::parse("down", n)).transpose()?,
                 slots: points_of(&g, "slots")?,
-                grid: points_of(&g, "grid")?,
+                grid: match g.node("ring").map(Get) {
+                    Some(r) => ring_of(&r)?,
+                    None => points_of(&g, "grid")?,
+                },
+                pick: g.bool("pick").unwrap_or(false),
                 grid_size: match g.nums("grid_size").as_deref() {
                     Some([w, h]) => [*w, *h],
                     _ => [64.0, 56.0],
@@ -853,6 +868,25 @@ impl WidgetDef {
             zoom: g.num("zoom").filter(|z| *z > 0.0).unwrap_or(1.0),
         })
     }
+}
+
+/// `ring: {centre, radius, count, start}`: cells round a circle, clockwise from `start`
+/// degrees past the top.
+fn ring_of(g: &Get) -> Result<Vec<[f32; 2]>, String> {
+    let Some([x, y]) = g.nums("centre").as_deref().and_then(|v| <[f32; 2]>::try_from(v).ok()) else {
+        return Err("ring: centre: expected [x, y]".into());
+    };
+    let radius = g.num("radius").filter(|r| *r > 0.0).ok_or("ring: radius: expected a number above 0")?;
+    let count = g.num("count").filter(|n| (1.0..=64.0).contains(n) && n.fract() == 0.0);
+    let count = count.ok_or("ring: count: expected a whole number from 1 to 64")? as usize;
+    let start = g.num("start").unwrap_or(0.0);
+    Ok((0..count)
+        .map(|k| {
+            // Clockwise from the top, with y growing downwards: x = sin, y = -cos.
+            let (s, c) = (start + 360.0 * k as f32 / count as f32).to_radians().sin_cos();
+            [x + radius * s, y - radius * c]
+        })
+        .collect())
 }
 
 /// A list of `[x, y]` points under `key` (none: empty).
@@ -1043,7 +1077,7 @@ pub fn schema() -> Ty {
                     f(
                         "action",
                         Ty::Text,
-                        "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage), category(prev|next), battle(launch|abort), new_base, destination, hide(<panel>), show(<panel>)",
+                        "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage), category(prev|next), battle(launch|abort), period(prev|next), new_base, destination, hide(<panel>), show(<panel>)",
                     ),
                     f("value", Ty::Name, "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, mission, briefing, result, debriefing, destination, craft, craft_pilot"),
                     f("source", Ty::Name, "a list: bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production, topics, modules, construct, base_info, base_costs"),
@@ -1097,6 +1131,17 @@ pub fn schema() -> Ty {
                     f("bar", Ty::Numbers(3), "compact: the pulsing selection bar's colour (default green)"),
                     f("slots", Ty::List(Box::new(Ty::Numbers(2))), "sockets (centres) showing the selected craft's hard points"),
                     f("grid", Ty::List(Box::new(Ty::Numbers(2))), "cells (centres): the list drawn as icons (slot_icons) instead of rows; a click runs the row's first action"),
+                    f(
+                        "ring",
+                        Ty::Struct(vec![
+                            f("centre", Ty::Numbers(2), "the circle's middle"),
+                            f("radius", Ty::Num, "to the cells' centres"),
+                            f("count", Ty::Num, "how many cells"),
+                            f("start", Ty::Num, "degrees from the top to the first, clockwise (0)"),
+                        ]),
+                        "grid's cells round a circle instead",
+                    ),
+                    f("pick", Ty::Bool, "a grid of portraits: a click selects (slot_selected marks it), a second acts; slot_empty fills free cells"),
                     f("grid_size", Ty::Numbers(2), "a cell's clickable size (default 64 x 56)"),
                     f("slot_size", Ty::Numbers(2), "a socket's clickable size (default 76 x 75)"),
                     f("slot_icons", Ty::Dict(Box::new(Ty::Asset)), "a fitted item's icon by item id, else by item kind"),
@@ -1372,5 +1417,26 @@ mod tests {
         assert!(ScreenLayout::parse("starmap", Get(&bad), default_starmap(), &STARMAP_WIDGETS, 0)
             .unwrap_err()
             .contains("radar"));
+    }
+
+    #[test]
+    fn a_ring_of_portraits_starts_at_the_top_and_runs_clockwise() {
+        let parse = |t: &str| WidgetDef::parse("faces", Get(&crate::formats::yaml::parse(t).unwrap()));
+        let w = parse("{kind: list, source: pilots, rect: [0, 0, 9, 9], pick: true, ring: {centre: [100, 50], radius: 40, count: 4}}");
+        let l = w.unwrap().list;
+        assert!(l.pick);
+        for (at, want) in l.grid.iter().zip([[100.0, 10.0], [140.0, 50.0], [100.0, 90.0], [60.0, 50.0]]) {
+            assert!((at[0] - want[0]).abs() < 0.01 && (at[1] - want[1]).abs() < 0.01, "{at:?} {want:?}");
+        }
+        for bad in
+            ["{radius: 4, count: 4}", "{centre: [1, 2], radius: 0, count: 4}", "{centre: [1, 2], radius: 4, count: 0}"]
+        {
+            assert!(
+                parse(&format!("{{kind: list, source: pilots, rect: [0, 0, 9, 9], ring: {bad}}}")).is_err(),
+                "{bad}"
+            );
+        }
+        assert_eq!(UiAction::parse("period(prev)"), Ok(UiAction::Period(-1)));
+        assert!(UiAction::parse("period(2)").is_err());
     }
 }

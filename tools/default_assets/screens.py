@@ -50,6 +50,9 @@ ENAMEL = ramp((0, (120, 22, 18)), (0.25, (236, 92, 70)), (0.45, RED), (1, (74, 1
 class Plate:
     """An RGB image painted with spans. Coordinates are design units; a pixel is 1 / k of one."""
 
+    # The colour saved as see-through (none: the image has no transparency).
+    clear = None
+
     def __init__(self, w, h, k=2):
         self.k, self.w, self.h = k, w * k, h * k
         self.rows = [bytearray(3 * self.w) for _ in range(self.h)]
@@ -130,7 +133,7 @@ class Plate:
 
     def save(self, name):
         with open(os.path.join(OUT, name), "wb") as fh:
-            fh.write(png_bytes(self.w, self.h, [bytes(r) for r in self.rows]))
+            fh.write(png_bytes(self.w, self.h, [bytes(r) for r in self.rows], self.clear))
         return name, self.w, self.h
 
 
@@ -267,6 +270,7 @@ GLASSES = {
     "laboratory": [(14, 34, 298, 206, True), (330, 34, 296, 206, False), (14, 254, 612, 70, False)],
     "archive": [(14, 34, 298, 180, True), (330, 56, 296, 158, False), (14, 228, 612, 96, False)],
     "reports": [(14, 52, 612, 272, True)],
+    "roster": [(14, 52, 330, 272, False), (360, 52, 266, 112, False), (360, 178, 266, 88, False)],
 }
 
 
@@ -486,6 +490,123 @@ def socket(kind):
     return p
 
 
+# The rocketeers, in the order of `pilots.names` (strategy/pilots.yaml): skin, hair and its
+# cut, what they wear on the head, a moustache or lipstick, and the backdrop.
+TONES = {"fair": (236, 196, 164), "tan": (206, 154, 112), "brown": (150, 100, 66), "dark": (104, 68, 46)}
+HAIR = {"black": (34, 28, 32), "brown": (92, 56, 30), "blond": (226, 184, 92), "red": (176, 70, 32), "grey": (150, 150, 158)}
+SUIT = {"red": ENAMEL, "navy": (52, 62, 116), "gold": BRASS}
+FACES = [
+    ("fair", "blond", "short", "goggles", None, "red"),       # Ace Halloran
+    ("tan", "red", "waves", None, "lips", "navy"),            # Dixie Moreau
+    ("fair", "brown", "short", "cap", "moustache", "gold"),   # Buck Kowalski
+    ("fair", "black", "bob", None, "lips", "red"),            # Vera Strand
+    ("tan", "black", "short", None, "moustache", "navy"),     # Sal Navarro
+    ("fair", "black", "bob", "goggles", "lips", "gold"),      # Penny Ito
+    ("tan", "brown", "short", "helmet", None, "red"),         # Rex Calloway
+    ("tan", "brown", "waves", "goggles", "lips", "red"),      # Lulu Bianchi
+    ("dark", "black", "short", None, None, "gold"),           # Hank Osei
+    ("brown", "black", "waves", None, "lips", "navy"),        # Mae Delacroix
+    ("brown", "black", "short", "goggles", None, "navy"),     # Jet Ramirez
+    ("fair", "blond", "bob", "cap", "lips", "navy"),          # Nora Lindqvist
+    ("dark", "grey", "short", "cap", "moustache", "red"),     # Clancy Obi
+    ("fair", "red", "bob", "helmet", "lips", "gold"),         # Ruby Fairweather
+]
+
+
+def portrait(k):
+    """A rocketeer's portrait: head and shoulders before a sunburst, as a serial's title
+    card would show the cast."""
+    tone, hair, cut, hat, extra, suit = FACES[k]
+    skin, hair, suit = TONES[tone], HAIR[hair], SUIT[suit]
+    shade, line = mix(skin, (60, 24, 16), 0.35), mix(skin, (30, 12, 12), 0.75)
+    p = Plate(48, 48, 3)
+    p.rect(0, 0, 48, 48, ramp((0, (40, 72, 104)), (1, (18, 24, 52))))
+    for i in range(12):
+        a0, a1 = math.tau * i / 12, math.tau * (i + 0.5) / 12
+        p.poly([(24, 24), (24 + 50 * math.cos(a0), 24 + 50 * math.sin(a0)), (24 + 50 * math.cos(a1), 24 + 50 * math.sin(a1))], GOLD, 0.16)
+    # Hair that falls behind the head.
+    if cut == "bob":
+        p.rect(12.5, 12, 23, 22, hair, r=8)
+    elif cut == "waves":
+        for x, y, q in ((14, 20, 5), (34, 20, 5), (12.5, 27, 5), (35.5, 27, 5), (14, 33, 4), (34, 33, 4)):
+            p.disc(x, y, q, hair)
+    # The suit, its collar and the neck.
+    p.poly([(4, 48), (7, 40), (17, 36), (31, 36), (41, 40), (44, 48)], suit)
+    p.poly([(19, 30), (29, 30), (30, 38), (24, 43), (18, 38)], shade)
+    p.poly([(16, 35), (19, 34), (24, 43), (22, 46)], BRASS)
+    p.poly([(32, 35), (29, 34), (24, 43), (26, 46)], BRASS)
+    # The head: a round crown on a narrower jaw.
+    p.disc(14.6, 23.5, 2.2, shade)
+    p.disc(33.4, 23.5, 2.2, shade)
+    p.disc(24, 20, 9.4, skin)
+    p.poly([(14.6, 20), (33.4, 20), (32, 28), (27.5, 33.5), (20.5, 33.5), (16, 28)], skin)
+    p.poly([(29, 12), (33.4, 20), (32, 28), (27.5, 33.5), (29.5, 26)], shade, 0.45)
+    # Brows, eyes, nose and mouth.
+    for x in (19.8, 28.2):
+        p.rect(x - 2.3, 19.2, 4.6, 0.9, hair if hair != HAIR["blond"] else mix(hair, line, 0.4))
+        p.rect(x - 1.7, 21.3, 3.4, 1.9, (244, 240, 230), r=0.9)
+        p.disc(x, 22.2, 1.0, (30, 34, 48))
+    p.poly([(24, 21.5), (25.8, 26), (23, 26)], shade)
+    if extra == "lips":
+        p.poly([(21, 29.2), (23.2, 28.4), (24.8, 28.4), (27, 29.2), (24, 31.2)], (190, 42, 46))
+    else:
+        p.rect(21, 29.4, 6, 0.9, line)
+    if extra == "moustache":
+        p.poly([(24, 27), (28.6, 28.9), (24, 28.4), (19.4, 28.9)], hair)
+    # The hair on top, then what is worn over it.
+    if hat not in ("cap", "helmet"):
+        p.poly([(14, 21), (13.8, 14), (18, 9), (26, 7.6), (32, 10.4), (34.4, 15), (34, 21), (32, 16.4), (25, 14.4), (19, 16), (16, 17)], hair)
+        p.poly([(19, 11), (26, 9), (30, 11), (25, 11)], (255, 255, 255), 0.18)
+    if hat == "goggles":
+        p.rect(13.6, 12.4, 20.8, 2.4, (70, 44, 26))
+        for x in (19.4, 28.6):
+            p.disc(x, 13.4, 4.1, BRASS)
+            p.disc(x, 13.4, 2.9, ramp((0, (190, 230, 236)), (1, (44, 92, 112))))
+    elif hat == "cap":
+        leather = ramp((0, (150, 98, 54)), (1, (84, 50, 26)))
+        p.poly([(13, 28), (12.8, 15), (17, 8.6), (24, 6.8), (31, 8.6), (35.2, 15), (35, 28), (32.6, 27), (32, 17), (24, 15), (16, 17), (15.4, 27)], leather)
+        p.rect(23.4, 7, 1.2, 8, (60, 34, 18))
+        for x in (19.6, 28.4):
+            p.disc(x, 12.4, 3.6, BRASS)
+            p.disc(x, 12.4, 2.4, ramp((0, (190, 230, 236)), (1, (44, 92, 112))))
+    elif hat == "helmet":
+        p.poly([(13, 27), (12.6, 15), (17, 8.4), (24, 6.4), (31, 8.4), (35.4, 15), (35, 27), (32.4, 25), (32, 17.4), (24, 15.4), (16, 17.4), (15.6, 25)], CHROME)
+        p.poly([(22.6, 15), (22.8, 2.6), (25.2, 2.6), (25.4, 15)], ENAMEL)
+        for x in (13.6, 34.4):
+            p.disc(x, 22, 3, BRASS)
+    # The frame over it: its rim drawn as four stepped bands.
+    for x, y, w, h in ((0, 0, 48, 2), (0, 46, 48, 2), (0, 0, 2, 48), (46, 0, 2, 48)):
+        p.rect(x, y, w, h, GOLD)
+    for x, y in ((0, 0), (44, 0), (0, 44), (44, 44)):
+        p.rect(x, y, 4, 4, GOLD)
+    return p
+
+
+def empty_frame():
+    """A portrait nobody has yet: a dim frame round a helmet's outline."""
+    p = Plate(48, 48, 3)
+    p.rect(0, 0, 48, 48, BRONZE)
+    p.rect(2, 2, 44, 44, ramp((0, (16, 24, 40)), (1, GLASS)))
+    for x, y in ((0, 0), (44, 0), (0, 44), (44, 44)):
+        p.rect(x, y, 4, 4, BRONZE)
+    p.disc(24, 21, 9, (40, 50, 76))
+    p.poly([(8, 46), (12, 38), (20, 34), (28, 34), (36, 38), (40, 46)], (40, 50, 76))
+    return p
+
+
+def chosen_frame():
+    """The mark round the chosen portrait; its middle is see-through."""
+    p = Plate(48, 48, 3)
+    p.clear = (255, 0, 255)
+    p.rect(0, 0, 48, 48, p.clear)
+    for x, y, w, h in ((0, 0, 48, 3), (0, 45, 48, 3), (0, 0, 3, 48), (45, 0, 3, 48)):
+        p.rect(x, y, w, h, CREAM)
+    for x, y in ((0, 0), (42, 0), (0, 42), (42, 42)):
+        p.rect(x, y, 6, 6, RED)
+        p.rect(x + 1, y + 1, 4, 4, CREAM)
+    return p
+
+
 NAVY_FACE = ramp((0, (64, 72, 118)), (0.5, (36, 40, 76)), (1, (22, 24, 50)))
 # A button's looks: its face, its rim, and the lamp line at its foot.
 LOOKS = {"up": (NAVY_FACE, BRASS, None), "hover": (NAVY_FACE, CHROME, GOLD), "on": (ENAMEL, BRASS, CREAM)}
@@ -505,6 +626,8 @@ def paint(name):
         p = menu_page(name)
     elif kind == "slider":
         p = slider()
+    elif kind == "face":
+        p = {"empty": empty_frame, "chosen": chosen_frame}[rest]() if not rest.isdigit() else portrait(int(rest))
     elif kind == "socket":
         p = socket(rest)
     elif kind == "arrow":
@@ -524,6 +647,7 @@ def build_all():
     names += [f"{k}_{look}" for k in ("plate", "bar", "lever") for look in LOOKS]
     names += [f"arrow_{k}{on}" for k in ("up", "down", "left", "right") for on in ("", "_on")]
     names += [f"socket_{k}" for k in ("beam", "missile", "armor", "shield", "empty", "none")]
+    names += [f"face_{k}" for k in (*range(len(FACES)), "empty", "chosen")]
     names += [f"lamps_{n}" for n in range(6)]
     with ProcessPoolExecutor(4) as pool:
         return list(pool.map(paint, names))

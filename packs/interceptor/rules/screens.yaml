@@ -654,6 +654,10 @@ screens:
     background: original:WrappersDLL.dll#7700
     widgets:
       title: {kind: text, text: "@orig.INCOMEREPORT_TITLE", rect: [28, 64, 534, 20], font: readout, at: [296, 74], align: centre}
+      # The month the figures are about: the engine's own addition (the original has none).
+      earlier: {kind: button, rect: [440, 62, 24, 24], images: {up: "original:SpritesDLL.dll#27500", down: "original:SpritesDLL.dll#27501"}, action: period(prev), tip: "The month before"}
+      period: {kind: value, value: period, rect: [466, 64, 70, 20], font: caption, at: [500, 74], align: centre}
+      later: {kind: button, rect: [536, 62, 24, 24], images: {up: "original:SpritesDLL.dll#27503", down: "original:SpritesDLL.dll#27504"}, action: period(next), tip: "The month after"}
       graph_title: {kind: text, text: "@orig.INCOMEREPORT_GRAPHTITLE", rect: [40, 90, 520, 10], font: caption, at: [296, 94], align: centre}
       graph: {kind: graph, source: income, rect: [24, 76, 544, 371], font: caption, y_range: [0, 18000], y_steps: 18, months: ["@orig.S_MONTH_ABREV_JAN", "@orig.S_MONTH_ABREV_FEB", "@orig.S_MONTH_ABREV_MAR", "@orig.S_MONTH_ABREV_APR", "@orig.S_MONTH_ABREV_MAY", "@orig.S_MONTH_ABREV_JUN", "@orig.S_MONTH_ABREV_JUL", "@orig.S_MONTH_ABREV_AUG", "@orig.S_MONTH_ABREV_SEP", "@orig.S_MONTH_ABREV_OCT", "@orig.S_MONTH_ABREV_NOV", "@orig.S_MONTH_ABREV_DEC"]}
       next: {kind: button, centre: [620, 282], images: {sprite: "original:sprite#69", states: 2}, action: replace(report_finance)}
@@ -666,6 +670,10 @@ screens:
     background: original:WrappersDLL.dll#7700
     widgets:
       title: {kind: text, text: "@orig.FINANCEREPORT_TITLE", rect: [28, 64, 534, 20], font: readout, at: [296, 74], align: centre}
+      # The month the figures are about: the engine's own addition (the original has none).
+      earlier: {kind: button, rect: [440, 62, 24, 24], images: {up: "original:SpritesDLL.dll#27500", down: "original:SpritesDLL.dll#27501"}, action: period(prev), tip: "The month before"}
+      period: {kind: value, value: period, rect: [466, 64, 70, 20], font: caption, at: [500, 74], align: centre}
+      later: {kind: button, rect: [536, 62, 24, 24], images: {up: "original:SpritesDLL.dll#27503", down: "original:SpritesDLL.dll#27504"}, action: period(next), tip: "The month after"}
       graph: {kind: graph, source: finance, rect: [24, 76, 544, 290], font: caption, legend: ["@orig.S_FINANCEREPORT_LOW", "@orig.S_FINANCEREPORT_HIGH"], months: ["@orig.S_MONTH_ABREV_JAN", "@orig.S_MONTH_ABREV_FEB", "@orig.S_MONTH_ABREV_MAR", "@orig.S_MONTH_ABREV_APR", "@orig.S_MONTH_ABREV_MAY", "@orig.S_MONTH_ABREV_JUN", "@orig.S_MONTH_ABREV_JUL", "@orig.S_MONTH_ABREV_AUG", "@orig.S_MONTH_ABREV_SEP", "@orig.S_MONTH_ABREV_OCT", "@orig.S_MONTH_ABREV_NOV", "@orig.S_MONTH_ABREV_DEC"]}
       # The five rows pick the graph's series: income, expenditure, maintenance, balance, score.
       report: {kind: list, source: report_finance, rect: [84, 366, 400, 80], font: body, style: compact}
@@ -679,6 +687,10 @@ screens:
     background: original:WrappersDLL.dll#7700
     widgets:
       title: {kind: text, text: "@orig.ALIENREPORT_TITLE", rect: [28, 64, 534, 20], font: readout, at: [296, 74], align: centre}
+      # The month the figures are about: the engine's own addition (the original has none).
+      earlier: {kind: button, rect: [440, 62, 24, 24], images: {up: "original:SpritesDLL.dll#27500", down: "original:SpritesDLL.dll#27501"}, action: period(prev), tip: "The month before"}
+      period: {kind: value, value: period, rect: [466, 64, 70, 20], font: caption, at: [500, 74], align: centre}
+      later: {kind: button, rect: [536, 62, 24, 24], images: {up: "original:SpritesDLL.dll#27503", down: "original:SpritesDLL.dll#27504"}, action: period(next), tip: "The month after"}
       graph_title: {kind: text, text: "@orig.ALIENREPORT_GRAPHTITLE", rect: [40, 90, 520, 10], font: caption, at: [296, 94], align: centre}
       graph: {kind: graph, source: alien, rect: [24, 76, 544, 250], font: caption, months: ["@orig.S_MONTH_ABREV_JAN", "@orig.S_MONTH_ABREV_FEB", "@orig.S_MONTH_ABREV_MAR", "@orig.S_MONTH_ABREV_APR", "@orig.S_MONTH_ABREV_MAY", "@orig.S_MONTH_ABREV_JUN", "@orig.S_MONTH_ABREV_JUL", "@orig.S_MONTH_ABREV_AUG", "@orig.S_MONTH_ABREV_SEP", "@orig.S_MONTH_ABREV_OCT", "@orig.S_MONTH_ABREV_NOV", "@orig.S_MONTH_ABREV_DEC"]}
       activity: {kind: map, source: activity_alien, rect: [300, 326, 256, 118], font: caption, legend: ["@orig.S_AR_ALIEN_NOACTIV", "@orig.S_AR_ALIEN_1TO5", "@orig.S_AR_ALIEN_6TO15", "@orig.S_AR_ALIEN_16"]}
@@ -693,6 +705,10 @@ screens:
     background: original:WrappersDLL.dll#7700
     widgets:
       title: {kind: text, text: "@orig.XCOMREPORT_TITLE", rect: [28, 64, 534, 20], font: readout, at: [296, 74], align: centre}
+      # The month the figures are about: the engine's own addition (the original has none).
+      earlier: {kind: button, rect: [440, 62, 24, 24], images: {up: "original:SpritesDLL.dll#27500", down: "original:SpritesDLL.dll#27501"}, action: period(prev), tip: "The month before"}
+      period: {kind: value, value: period, rect: [466, 64, 70, 20], font: caption, at: [500, 74], align: centre}
+      later: {kind: button, rect: [536, 62, 24, 24], images: {up: "original:SpritesDLL.dll#27503", down: "original:SpritesDLL.dll#27504"}, action: period(next), tip: "The month after"}
       graph_title: {kind: text, text: "@orig.XCOMREPORT_GRAPHTITLE", rect: [40, 90, 520, 10], font: caption, at: [296, 94], align: centre}
       graph: {kind: graph, source: xcom, rect: [24, 76, 544, 250], font: caption, months: ["@orig.S_MONTH_ABREV_JAN", "@orig.S_MONTH_ABREV_FEB", "@orig.S_MONTH_ABREV_MAR", "@orig.S_MONTH_ABREV_APR", "@orig.S_MONTH_ABREV_MAY", "@orig.S_MONTH_ABREV_JUN", "@orig.S_MONTH_ABREV_JUL", "@orig.S_MONTH_ABREV_AUG", "@orig.S_MONTH_ABREV_SEP", "@orig.S_MONTH_ABREV_OCT", "@orig.S_MONTH_ABREV_NOV", "@orig.S_MONTH_ABREV_DEC"]}
       activity: {kind: map, source: activity_xcom, rect: [300, 326, 256, 118], font: caption, legend: ["@orig.S_AR_XCOM_NOACTIV", "@orig.S_AR_XCOM_1TO5", "@orig.S_AR_XCOM_6TO15", "@orig.S_AR_XCOM_16"]}
