@@ -33,7 +33,13 @@ flight:
   link_modes: original
   pilot_grades:
     lookahead: 250m
-    grades: [{lookahead: 225m, sprint: false}, {lookahead: 250m}, {lookahead: 100m}, {lookahead: 250m}, {lookahead: 250m}]
+    # Psionics by grade, for pilots without a record (unknowns §5, VERIFIED).
+    grades:
+      - {lookahead: 225m, sprint: false, psionics: [0, 100]}
+      - {lookahead: 250m, psionics: [0, 9]}
+      - {lookahead: 100m, psionics: [0, 0]}
+      - {lookahead: 250m, psionics: [50, 79]}
+      - {lookahead: 250m, psionics: [45, 69]}
     sprint: {beyond: 3km, throttle: 106.25%, from_level: 3}
   # newtonian: throttle is thrust, ships coast, Z reverses thrust, B brakes.
   # assisted: throttle is a target speed with automatic slowing (arcade feel).

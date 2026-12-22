@@ -32,6 +32,7 @@ pub mod env;
 pub mod flight;
 pub mod guidance;
 pub mod hazards;
+pub mod psi;
 pub mod stations;
 pub mod systems;
 pub mod targeting;
@@ -447,6 +448,9 @@ pub struct Ship {
     /// The pilot's health with `damage.pilot_injury` (`None`: pilots are never hurt). At
     /// 0 the pilot is unconscious and the ship drifts (`disabled`); below 0 dead.
     pub pilot_health: Option<f32>,
+    /// The pilot's psionics and bravery, once a psi attack has asked ([`psi::mind_of`]) or
+    /// the campaign has said.
+    pub mind: Option<psi::Mind>,
     /// Left the battle by hyperspace (no longer `alive`, but not destroyed).
     pub departed: bool,
     /// Decoys (doppelgangers): seconds until it vanishes.
@@ -546,6 +550,10 @@ pub struct Bolt {
     pub mode: crate::content::rules::DamageMode,
     /// With `effect: systems`: the struck ship's repair slowdown.
     pub repair_slowdown: f32,
+    /// How hard it shoves what it hits (the beam's `knock`).
+    pub knock: f32,
+    /// It strikes the pilot, not the ship (the beam's `psi`).
+    pub psi: Option<crate::content::rules::PsiRule>,
     pub color: [f32; 3],
     /// Seconds the bolt still moves in its owner's frame (`flight: {bolt_frame: ship}`);
     /// 0 for an ordinary bolt that flies in a straight line.
@@ -587,6 +595,9 @@ pub struct Missile {
     /// Where its nose points. It is the direction of `velocity` except with `drag`, when
     /// the missile slides on while it turns.
     pub nose: Vec3,
+    /// What is left of its launcher's sideways drift, part of `velocity` (`flight: original`
+    /// without `drag`, realistic physics): its motor cancels it.
+    pub drift: Vec3,
     /// The original's flight (`flight: original`): its throttle (0..1) and its age, s.
     pub throttle: f32,
     pub age: f32,
@@ -618,6 +629,7 @@ impl Missile {
             armed: true,
             hp: 10.0,
             nose: velocity.normalize_or(Vec3::NEG_Z),
+            drift: Vec3::ZERO,
             throttle: 1.0,
             age: 0.0,
             images_done: false,
@@ -879,6 +891,12 @@ impl World {
         }
     }
 
+    /// True when this battle is flown under Simple physics: the player's choice
+    /// ([`Ship::simple_physics`]) decides for every ship in it.
+    pub fn simple_flight(&self) -> bool {
+        self.ships.iter().any(|s| s.alive && s.simple_physics && s.pilot == Pilot::External)
+    }
+
     /// A deterministic pseudo-random number in 0..1 (xorshift64).
     pub fn random(&mut self) -> f32 {
         self.rng ^= self.rng << 13;
@@ -950,6 +968,7 @@ impl World {
                         c.shields = l.shields.unwrap_or(c.shields);
                         c.armor = l.armor.unwrap_or(c.armor);
                         c.accumulator_shields = l.accumulator_shields.unwrap_or(c.accumulator_shields);
+                        c.psi_guard = l.psi_guard.unwrap_or(c.psi_guard);
                         for s in l.systems.unwrap_or_default() {
                             if !c.systems.contains(&s) {
                                 c.systems.push(s);
@@ -1056,6 +1075,7 @@ impl World {
             hyperspace: None,
             disabled: false,
             pilot_health: None,
+            mind: None,
             departed: false,
             expires: None,
             pd_cooldown: 0.0,

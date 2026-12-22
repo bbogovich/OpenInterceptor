@@ -24,7 +24,7 @@
 //! (a chance each second) and from then on chases the nearest decoy instead; when the
 //! decoys are gone it returns to its target.
 
-use super::combat::{apply_damage_mode, first_hit, roll_damage, rotate_towards};
+use super::combat::{apply_damage_mode, first_hit, knock, roll_damage, rotate_towards};
 use super::{ai, Missile, Pilot, ShipId, SimEvent, World};
 use crate::content::rules::{DamageMode, Guidance, Ruleset};
 use glam::Vec3;
@@ -168,7 +168,9 @@ fn decoy_pulls(w: &mut World) {
 }
 
 /// A warhead going off: `(ship hit, if any; where; damage; how it lands; its effect)`.
-type Blast = (Option<usize>, Vec3, f32, DamageMode, Option<crate::content::looks::EffectId>);
+type Blast = (Option<usize>, Vec3, f32, DamageMode, Burst);
+/// What an explosion looks like, and how hard it shoves per point of damage (`knock`).
+type Burst = (Option<crate::content::looks::EffectId>, f32);
 
 /// Targets slower than this get no lead (m/s; the original's 50).
 pub const LEAD_MIN_SPEED: f32 = 50.0;
@@ -206,7 +208,7 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
     // Warheads with `blast:`: (where, impact radius, radius, impact damage, proximity
     // damage, how it lands, its effect).
     #[allow(clippy::type_complexity)]
-    let mut areas: Vec<(Vec3, f32, f32, f32, f32, DamageMode, Option<crate::content::looks::EffectId>)> = Vec::new();
+    let mut areas: Vec<(Vec3, f32, f32, f32, f32, DamageMode, Burst)> = Vec::new();
     // The decoys in flight, for luring: (launcher, position).
     let decoys: Vec<(ShipId, Vec3)> = w.missiles.iter().filter(|m| m.decoy).map(|m| (m.owner, m.position)).collect();
     // `take` the list so the loop can use `w` (for targets and its random numbers) freely.
@@ -226,9 +228,9 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
                     class.impact_damage * scale,
                     class.proximity_damage * scale,
                     class.damage_mode,
-                    class.explosion,
+                    (class.explosion, class.knock),
                 )),
-                None => blasts.push((None, m.position, 0.0, DamageMode::Normal, class.explosion)),
+                None => blasts.push((None, m.position, 0.0, DamageMode::Normal, (class.explosion, class.knock))),
             }
             continue;
         }
@@ -330,7 +332,7 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
         // Steering.
         // With drag the nose leads and the path follows; otherwise they are one.
         let slides = class.original_flight && class.drag > 0.0;
-        let dir = if slides { m.nose } else { m.velocity.normalize_or(m.nose) };
+        let dir = if class.original_flight { m.nose } else { m.velocity.normalize_or(m.nose) };
         let mut turn = class.turn_rate.to_radians();
         let mut aim = target_pos;
         // `lead_speed`: the original's lead, which assumes the target flies at a fixed speed
@@ -387,7 +389,9 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
             // Speed, 250) m/s² towards it.
             let want = m.throttle * class.speed;
             let push = (m.throttle * class.speed).max(250.0) * dt;
-            let v = m.velocity.length();
+            // (Its speed along its nose; a launcher's drift is worn down below.)
+            let v = (m.velocity - m.drift).length();
+            m.drift -= m.drift.clamp_length_max(push);
             if v < want {
                 (v + push).min(want)
             } else {
@@ -413,7 +417,7 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
             }
             dragged(m.velocity, a, class.drag, dt)
         } else {
-            new_dir * speed
+            new_dir * speed + m.drift
         };
         let next = m.position + m.velocity * dt;
         // A Nova bomb (`fuse`) ignores contact and its proximity fuse: it flies on until
@@ -431,7 +435,7 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
                     w.battle_over_at.get_or_insert(now + class.ends_battle_after as f64);
                 }
                 w.events.push(SimEvent::NovaDetonated { ship: m.owner, position: m.position });
-                blasts.push((None, m.position, 0.0, DamageMode::Normal, class.explosion));
+                blasts.push((None, m.position, 0.0, DamageMode::Normal, (class.explosion, class.knock)));
             }
             continue;
         }
@@ -445,7 +449,7 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
                     class.impact_damage * scale,
                     class.proximity_damage * scale,
                     class.damage_mode,
-                    class.explosion,
+                    (class.explosion, class.knock),
                 ));
                 continue;
             }
@@ -454,7 +458,7 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
                 m.position.lerp(next, t),
                 class.impact_damage * scale,
                 class.damage_mode,
-                class.explosion,
+                (class.explosion, class.knock),
             ));
             continue;
         }
@@ -470,14 +474,14 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
                         class.impact_damage * scale,
                         class.proximity_damage * scale,
                         class.damage_mode,
-                        class.explosion,
+                        (class.explosion, class.knock),
                     )),
                     None => blasts.push((
                         m.target.map(|t| t.index as usize),
                         m.position,
                         class.proximity_damage * scale,
                         class.damage_mode,
-                        class.explosion,
+                        (class.explosion, class.knock),
                     )),
                 }
                 let _ = tp;
@@ -494,7 +498,7 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
                     m.position,
                     class.proximity_damage * scale,
                     class.damage_mode,
-                    class.explosion,
+                    (class.explosion, class.knock),
                 ));
                 continue;
             }
@@ -503,7 +507,7 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
         if m.life > 0.0 {
             keep.push(m);
         } else if !class.dud_on_expiry {
-            blasts.push((None, m.position, 0.0, DamageMode::Normal, class.explosion));
+            blasts.push((None, m.position, 0.0, DamageMode::Normal, (class.explosion, class.knock)));
         }
         // (`dud_on_expiry`: out of fuel it simply vanishes, the original's dud.)
     }
@@ -512,7 +516,7 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
     // `blast:` warheads (the original's `0x455dfa`, verified): impact damage to every
     // object within the impact radius, proximity damage out to the radius, no falloff and
     // no side filter; a station's modules take no proximity damage.
-    for (at, ri, r, impact, prox, mode, effect) in areas {
+    for (at, ri, r, impact, prox, mode, (effect, shove)) in areas {
         w.events.push(SimEvent::MissileExploded { position: at, effect });
         let hits: Vec<(ShipId, f32)> = (0..w.ships.len())
             .filter(|&i| w.ships[i].alive)
@@ -535,15 +539,17 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
         for (id, dmg) in hits {
             let dmg = roll_damage(w, dmg);
             apply_damage_mode(w, id, dmg, at, mode);
+            knock(w, id, at, dmg * shove);
         }
     }
-    for (slot, pos, dmg, mode, effect) in blasts {
+    for (slot, pos, dmg, mode, (effect, shove)) in blasts {
         w.events.push(SimEvent::MissileExploded { position: pos, effect });
         if let Some(j) = slot {
             let id = w.id_of(j);
             // Missile damage varies like beam damage (`damage.spread`).
             let dmg = roll_damage(w, dmg);
             apply_damage_mode(w, id, dmg, pos, mode);
+            knock(w, id, pos, dmg * shove);
         }
     }
 }

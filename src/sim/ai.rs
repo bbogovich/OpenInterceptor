@@ -162,6 +162,8 @@ pub struct AiState {
     pub break_started: f64,
     /// A radio call decided this tick (`break_call`), for `think` to send.
     pub call: Option<crate::content::behaviour::RadioCall>,
+    /// A psi attack at work on this pilot ([`super::psi`]).
+    pub spell: Option<super::psi::Spell>,
 }
 
 impl AiState {
@@ -198,12 +200,13 @@ impl AiState {
             nova_rolled: false,
             break_started: 0.0,
             call: None,
+            spell: None,
         }
     }
 }
 
 /// xorshift64 step: a number in 0..1.
-fn next_random(state: &mut u64) -> f32 {
+pub(super) fn next_random(state: &mut u64) -> f32 {
     *state ^= *state << 13;
     *state ^= *state >> 7;
     *state ^= *state << 17;
@@ -415,7 +418,10 @@ pub fn think(w: &mut World) {
             decisions.push((i, Controls::default(), ship.target, state));
             continue;
         }
+        // Under a psi attack the pilot is not itself.
+        let spell = super::psi::fly(w, id, &mut state);
         let (controls, target) = match state.behaviour {
+            _ if spell.is_some() => spell.unwrap_or_default(),
             Behaviour::Idle => (Controls::default(), ship.target),
             Behaviour::Target => (circle(w, ship), None),
             Behaviour::Wingman => wingman(w, id, &mut state),
@@ -1079,7 +1085,7 @@ pub fn steer_original(w: &World, ship: &Ship, point: Vec3, sluggish: bool) -> (f
 }
 
 /// Dogfighting against `target` (the `attack` manoeuvre).
-fn attack(w: &World, me: ShipId, target: ShipId, st: &mut AiState, p: &Params, skill: &Skill) -> Controls {
+pub(super) fn attack(w: &World, me: ShipId, target: ShipId, st: &mut AiState, p: &Params, skill: &Skill) -> Controls {
     let ship = w.get(me).expect("think only visits live ships");
     let Some(t) = w.get(target) else { return Controls::default() };
     let skill = &pilot_skill(w, ship, st, skill);
@@ -1145,7 +1151,12 @@ fn attack(w: &World, me: ShipId, target: ShipId, st: &mut AiState, p: &Params, s
     if skill.fire_mode_from_pilot {
         let rec = st.pilot.unwrap_or(PilotStats::NONE);
         let all = yaw_err.abs() < 5.0 && next_random(&mut st.rng) * 100.0 < (rec.intelligence + rec.accuracy) * 0.5;
-        c.link = Some(if all { super::LinkMode::Full } else { super::LinkMode::Unlinked });
+        // (With `flight.link_modes: original`, "linked" is every mount of the type.)
+        let group = match w.rules.flight.link_modes {
+            crate::content::rules::LinkModes::Original => super::LinkMode::Linked,
+            _ => super::LinkMode::Full,
+        };
+        c.link = Some(if all { group } else { super::LinkMode::Unlinked });
     }
     // Missiles: only once closing in (2.5× the attack range, at least 2 km) — a pilot
     // does not empty its racks from the edge of radar.
@@ -1437,7 +1448,7 @@ fn evade(w: &World, me: ShipId, centre: Vec3) -> Controls {
 
 /// Running away: away from the nearest hostile at full speed (burning while energy
 /// lasts), starting the hyperdrive when `jump` is set and the ship has one.
-fn retreat(w: &World, me: ShipId, jump: bool) -> Controls {
+pub(super) fn retreat(w: &World, me: ShipId, jump: bool) -> Controls {
     let ship = w.get(me).expect("think only visits live ships");
     let class = w.rules.ship(ship.class);
     let away = match targeting::nearest_hostile(w, me) {

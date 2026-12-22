@@ -12,6 +12,7 @@ beams:
   heavy_laser:
     inherit: original:GameSettings.ini/HeavyLaser
     name: Heavy Laser
+    knock: 2   # m/s for a 10-tonne ship (0x45127b; README §16, VERIFIED)
     color: [1.0, 0.5, 0.1]
     sound: cue:Beam2
   gatling_laser:
@@ -33,8 +34,16 @@ beams:
   plasma_cannon:
     inherit: original:GameSettings.ini/PlasmaCannon
     name: Plasma Cannon
+    knock: 2   # as the Heavy Laser's
     color: [0.3, 1.0, 0.3]
     sound: cue:Beam6
+  psi_blaster:
+    inherit: original:GameSettings.ini/PsiBlaster
+    name: Psi Blaster
+    # No damage: it strikes the pilot (0x452bd0; README §4.4 and §16, VERIFIED).
+    psi: {bonus: 10, panic_above: 40, control_above: 80, lasts: [30s, 120s]}
+    color: [1.0, 0.4, 0.7]
+    sound: cue:Beam8   # DERIVED
   tachyon_pulser:
     inherit: original:GameSettings.ini/TachyonPulser
     name: Tachyon Pulser
@@ -63,6 +72,7 @@ missiles:
     drag: 2   # settles at Speed / 2 and slides through turns (README §15, VERIFIED)
     pass_fuse: 25m
     blast: {impact: 15m, radius: 200m}   # every object round it, no falloff
+    knock: 0.01   # damage / 100, m/s for a 10-tonne ship (README §16, VERIFIED)
     dud_on_expiry: true
     lose_lock_beyond: 170
     mass: 85   # kg per round (Interceptor.exe)
@@ -78,6 +88,7 @@ missiles:
     flight: original   # straight 250 ms; no drag: it alone sets its speed outright (README §5.2, VERIFIED)
     pass_fuse: 25m
     blast: {impact: 15m, radius: 200m}   # every object round it, no falloff
+    knock: 0.01   # damage / 100, m/s for a 10-tonne ship (README §16, VERIFIED)
     dud_on_expiry: true
     lose_lock_beyond: 170
     mass: 370   # kg per round (Interceptor.exe)
@@ -95,6 +106,7 @@ missiles:
     drag: 2   # settles at Speed / 2 and slides through turns (README §15, VERIFIED)
     pass_fuse: 25m
     blast: {impact: 15m, radius: 200m}   # every object round it, no falloff
+    knock: 0.01   # damage / 100, m/s for a 10-tonne ship (README §16, VERIFIED)
     dud_on_expiry: true
     lose_lock_beyond: 170
     mass: 230   # kg per round (Interceptor.exe)
@@ -113,6 +125,7 @@ missiles:
     drag: 2   # settles at Speed / 2 and slides through turns (README §15, VERIFIED)
     pass_fuse: 25m
     blast: {impact: 15m, radius: 200m}   # every object round it, no falloff
+    knock: 0.01   # damage / 100, m/s for a 10-tonne ship (README §16, VERIFIED)
     dud_on_expiry: true
     lose_lock_beyond: 170
     mass: 940   # kg per round (Interceptor.exe)
@@ -129,6 +142,7 @@ missiles:
     drag: 2   # settles at Speed / 2 and slides through turns (README §15, VERIFIED)
     pass_fuse: 25m
     blast: {impact: 15m, radius: 200m}   # every object round it, no falloff
+    knock: 0.01   # damage / 100, m/s for a 10-tonne ship (README §16, VERIFIED)
     dud_on_expiry: true
     lose_lock_beyond: 170
     mass: 70   # kg per round (Interceptor.exe)
@@ -145,6 +159,7 @@ missiles:
     drag: 2   # settles at Speed / 2 and slides through turns (README §15, VERIFIED)
     pass_fuse: 25m
     blast: {impact: 15m, radius: 200m}   # every object round it, no falloff
+    knock: 0.01   # damage / 100, m/s for a 10-tonne ship (README §16, VERIFIED)
     dud_on_expiry: true
     mass: 670   # kg per round (Interceptor.exe)
     name: Enveloping Fusion Torpedo
@@ -161,6 +176,7 @@ missiles:
     drag: 2   # settles at Speed / 2 and slides through turns (README §15, VERIFIED)
     pass_fuse: 25m
     blast: {impact: 15m, radius: 200m}   # every object round it, no falloff
+    knock: 0.01   # damage / 100, m/s for a 10-tonne ship (README §16, VERIFIED)
     dud_on_expiry: true
     lose_lock_beyond: 170
     mass: 210   # kg per round (Interceptor.exe)
@@ -179,6 +195,7 @@ missiles:
     drag: 2   # settles at Speed / 2 and slides through turns (README §15, VERIFIED)
     pass_fuse: 25m
     blast: {impact: 15m, radius: 200m}   # every object round it, no falloff
+    knock: 0.01   # damage / 100, m/s for a 10-tonne ship (README §16, VERIFIED)
     dud_on_expiry: true
     mass: 440   # kg per round (Interceptor.exe)
     name: Passive Cloaking Torpedo
@@ -197,6 +214,7 @@ missiles:
     drag: 2   # settles at Speed / 2 and slides through turns (README §15, VERIFIED)
     pass_fuse: 25m
     blast: {impact: 15m, radius: 200m}   # every object round it, no falloff
+    knock: 0.01   # damage / 100, m/s for a 10-tonne ship (README §16, VERIFIED)
     dud_on_expiry: true
     lose_lock_beyond: 170
     mass: 1145   # kg per round (Interceptor.exe)

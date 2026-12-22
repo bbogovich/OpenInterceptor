@@ -287,6 +287,8 @@ fn fire_beams(w: &mut World, i: usize, id: ShipId, dt: f32) {
             shield_factor: beam.shield_factor,
             mode: beam.damage_mode,
             repair_slowdown: beam.repair_slowdown,
+            knock: beam.knock,
+            psi: beam.psi,
             color: beam.color,
             carry,
             // `conjugate` undoes a rotation (for a unit quaternion it is the inverse):
@@ -326,6 +328,7 @@ pub fn rack_rate(rules: &crate::content::rules::Ruleset, ship: &super::Ship, k: 
 
 fn handle_missile_controls(w: &mut World, i: usize, id: ShipId, dt: f32) {
     let rules = w.rules.clone();
+    let simple = w.simple_flight();
     let s = &mut w.ships[i];
     s.missile_cooldown -= dt;
     if s.controls.cycle_missile && !s.missiles.is_empty() {
@@ -373,17 +376,17 @@ fn handle_missile_controls(w: &mut World, i: usize, id: ShipId, dt: f32) {
     s.missile_cooldown = refire / rate.max(0.5);
     // Homing on a sensor lock, or on an AI pilot's own lock (`lock_cone`).
     let target = if s.lock.locked || s.controls.guide_missile { s.target } else { None };
-    let speed = w.rules.missile(class).speed;
-    let duration = w.rules.missile(class).duration;
+    let mc = rules.missile(class);
+    let duration = mc.duration;
     let radius = w.shapes[s.class.0 as usize].radius;
     let forward = s.forward();
-    // The original's launch: along the nose at the launcher's own speed that way (at least
-    // 1 m/s), then its motor takes over. The engine's own missiles leave at half speed.
-    let velocity = if rules.missile(class).original_flight {
-        forward * s.velocity.dot(forward).max(1.0)
-    } else {
-        s.velocity + forward * speed * 0.5
-    };
+    // What the missile keeps of its launcher's motion depends on the battle's physics
+    // (`World::simple_flight`). Simple: the original's rule, only the launcher's speed along
+    // its nose (at least 1 m/s). Realistic: all of its velocity, drift included, as anything
+    // let go of a moving ship does. The missile's motor then takes over.
+    let ship = if simple { forward * s.velocity.dot(forward).max(1.0) } else { s.velocity };
+    // The engine's own missiles are also thrown out at half their speed.
+    let velocity = if mc.original_flight { ship } else { ship + forward * mc.speed * 0.5 };
     let mut m = Missile::new(
         class,
         id,
@@ -393,12 +396,17 @@ fn handle_missile_controls(w: &mut World, i: usize, id: ShipId, dt: f32) {
         velocity,
         duration,
     );
-    if rules.missile(class).original_flight
-        && rules.missile(class).guidance == crate::content::rules::Guidance::CloakedWait
-    {
-        // The original's PassiveCloaking torpedo is pushed out below the launcher.
-        m.nose = -s.up();
-        m.velocity = m.nose;
+    if mc.original_flight {
+        // It points where its launcher does, wherever it is drifting.
+        m.nose = forward;
+        if mc.guidance == crate::content::rules::Guidance::CloakedWait {
+            // The original's PassiveCloaking torpedo is pushed out below the launcher.
+            m.nose = -s.up();
+            m.velocity = if simple { m.nose } else { s.velocity + m.nose };
+        } else if mc.drag <= 0.0 {
+            // No drag to wear the drift off (the Permeator): its motor has to.
+            m.drift = velocity - forward * velocity.dot(forward);
+        }
     }
     let pos = s.position;
     s.lock = Default::default();
@@ -432,9 +440,8 @@ fn move_bolts(w: &mut World, dt: f32) {
     let rules_hit_missiles = w.rules.flight.beams_hit_missiles;
     // Bolts that met a missile: (missile index, damage).
     let mut missile_hits: Vec<(usize, f32)> = Vec::new();
-    // (ship index, where, damage, shield factor, who fired, how it lands, repair slowdown)
-    #[allow(clippy::type_complexity)]
-    let mut hits: Vec<(usize, Vec3, f32, f32, ShipId, DamageMode, f32)> = Vec::new();
+    // (ship index, where, damage, the bolt)
+    let mut hits: Vec<(usize, Vec3, f32, Bolt)> = Vec::new();
     let mut keep = Vec::with_capacity(w.bolts.len());
     for mut b in std::mem::take(&mut w.bolts) {
         // A bolt still carried in its owner's frame (`bolt_frame: ship`) is placed from
@@ -480,7 +487,7 @@ fn move_bolts(w: &mut World, dt: f32) {
             // A harmless owner's bolt still hits (for the effect) but does no damage.
             Some((j, t)) => {
                 let dmg = if w.harmless.contains(&b.owner) { 0.0 } else { b.damage };
-                hits.push((j, b.position.lerp(next, t), dmg, b.shield_factor, b.owner, b.mode, b.repair_slowdown))
+                hits.push((j, b.position.lerp(next, t), dmg, b))
             }
             None if b.life > dt => keep.push(Bolt { position: next, life: b.life - dt, age: b.age + dt, ..b }),
             None => {}
@@ -500,15 +507,40 @@ fn move_bolts(w: &mut World, dt: f32) {
     }
     // Phase 2: apply damage (mutates ships).
     // Each hit rolls its damage (`damage.spread`) and takes the difficulty factors.
-    for (j, pos, dmg, factor, owner, mode, slowdown) in hits {
+    for (j, pos, dmg, b) in hits {
         let id = w.id_of(j);
-        let dmg = roll_damage(w, dmg) * beam_factor(w, owner, id);
-        if mode == DamageMode::Systems {
-            tachyon_hit(w, id, dmg, pos, slowdown);
-        } else {
-            apply_hit(w, id, dmg, pos, mode, factor);
+        if let Some(rule) = b.psi {
+            // Nothing touches the hull; the flash is drawn as a shield's.
+            w.events.push(SimEvent::Hit { ship: id, position: pos, shield: true });
+            if !w.harmless.contains(&b.owner) {
+                super::psi::psi_hit(w, b.owner, id, &rule);
+            }
+            continue;
         }
+        let dmg = roll_damage(w, dmg) * beam_factor(w, b.owner, id);
+        if b.mode == DamageMode::Systems {
+            tachyon_hit(w, id, dmg, pos, b.repair_slowdown);
+        } else {
+            apply_hit(w, id, dmg, pos, b.mode, b.shield_factor);
+        }
+        knock(w, id, pos, b.knock);
     }
+}
+
+/// The mass, kg, a weapon's `knock` is given for.
+const KNOCK_MASS: f32 = 10_000.0;
+
+/// A hit at `at` shoves ship `id` straight away from there: `strength` m/s for a 10-tonne
+/// ship, less for a heavier one (the original's `0x45127b`, flight README §16, verified).
+/// The drive then brings the ship back to its course. Stations and what is mounted on a
+/// ship stay put.
+pub fn knock(w: &mut World, id: ShipId, at: Vec3, strength: f32) {
+    let rules = w.rules.clone();
+    let Some(s) = w.get_mut(id).filter(|_| strength > 0.0) else { return };
+    if rules.ship(s.class).kind.is_static() || s.mount.is_some() {
+        return;
+    }
+    s.velocity += (s.position - at).normalize_or_zero() * strength * KNOCK_MASS / s.mass.max(1.0);
 }
 
 /// Rotates unit vector `from` towards unit vector `to` by at most `max_angle` radians.
@@ -1536,16 +1568,49 @@ mod tests {
 
     /// The original's missiles leave along the nose at the launcher's own forward speed.
     #[test]
-    fn original_missiles_leave_at_the_launchers_speed() {
+    fn a_missile_keeps_the_launchers_motion_as_the_physics_mode_says() {
+        // The ship points along −Z but drifts to the right as well.
+        let drift = Vec3::new(50.0, 0.0, -120.0);
+        for (simple, original, drag, expect) in [
+            (true, true, 2.0, Vec3::NEG_Z * 120.0), // the original: only the speed along the nose
+            (false, true, 2.0, drift),              // realistic: all of it
+            (false, true, 0.0, drift),
+            (true, false, 0.0, Vec3::NEG_Z * 520.0), // the engine's own: plus half of 800 m/s
+            (false, false, 0.0, drift + Vec3::NEG_Z * 400.0),
+        ] {
+            let (mut w, me, _) = duel();
+            let mut r = (*w.rules).clone();
+            (r.missiles[0].original_flight, r.missiles[0].drag) = (original, drag);
+            w.rules = Arc::new(r);
+            let s = w.get_mut(me).unwrap();
+            (s.pilot, s.simple_physics, s.velocity) = (Pilot::External, simple, drift);
+            s.controls.fire_missile = true;
+            handle_missile_controls(&mut w, me.index as usize, me, TICK);
+            let m = &w.missiles[0];
+            assert!((m.velocity - expect).length() < 1e-3, "{simple} {original} {drag}: {:?}", m.velocity);
+            if original {
+                assert!((m.nose - Vec3::NEG_Z).length() < 1e-5, "it points where the ship does");
+            }
+        }
+    }
+
+    #[test]
+    fn a_missile_without_drag_kills_its_launchers_drift_with_its_motor() {
         let (mut w, me, _) = duel();
         let mut r = (*w.rules).clone();
-        (r.missiles[0].original_flight, r.missiles[0].drag) = (true, 2.0);
+        (r.missiles[0].original_flight, r.missiles[0].drag) = (true, 0.0);
         w.rules = Arc::new(r);
         w.get_mut(me).unwrap().velocity = Vec3::new(50.0, 0.0, -120.0);
         w.get_mut(me).unwrap().controls.fire_missile = true;
         handle_missile_controls(&mut w, me.index as usize, me, TICK);
+        let rules = w.rules.clone();
+        crate::sim::guidance::step(&mut w, TICK, &rules);
+        assert!(w.missiles[0].velocity.x > 20.0, "still drifting");
+        for _ in 0..20 {
+            crate::sim::guidance::step(&mut w, TICK, &rules);
+        }
         let v = w.missiles[0].velocity;
-        assert!((v - Vec3::NEG_Z * 120.0).length() < 1e-3, "{v:?}");
+        assert!(v.x.abs() < 1e-3 && v.z < -300.0, "straight along its nose: {v:?}");
     }
 
     #[test]
@@ -1787,6 +1852,21 @@ mod tests {
         let s = w.get(me).unwrap();
         assert!(s.velocity.z > 0.0, "bounced back");
         assert!(w.get(st).is_some());
+    }
+
+    #[test]
+    fn a_hit_shoves_a_light_ship_more_than_a_heavy_one() {
+        let (mut w, _, foe) = duel();
+        let at = w.get(foe).unwrap().position + Vec3::X * 5.0;
+        for (mass, expect) in [(5_000.0, 4.0), (20_000.0, 1.0)] {
+            let s = w.get_mut(foe).unwrap();
+            (s.mass, s.velocity) = (mass, Vec3::ZERO);
+            knock(&mut w, foe, at, 2.0);
+            let v = w.get(foe).unwrap().velocity;
+            assert!((v - Vec3::NEG_X * expect).length() < 1e-4, "{v}");
+        }
+        knock(&mut w, foe, at, 0.0);
+        assert!((w.get(foe).unwrap().velocity.x + 1.0).abs() < 1e-4, "no knock, no shove");
     }
 
     #[test]

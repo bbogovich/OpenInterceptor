@@ -846,6 +846,10 @@ pub async fn run(options: Options) {
                                 s.pilot_health = Some(h);
                             }
                         }
+                        // And what psi beams weigh: they fire one, and others fire at them.
+                        if let (Some(p), Some(s)) = (pilot, f.world.get_mut(f.player)) {
+                            s.mind = p.psionics.map(|n| crate::sim::psi::Mind { psionics: n, bravery: p.bravery });
+                        }
                         screen = Screen::Flight(Box::new(f));
                     }
                     Err(e) => {

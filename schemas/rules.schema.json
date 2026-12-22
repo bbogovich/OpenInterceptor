@@ -21,6 +21,13 @@
           "hit_points": {"description": "a mount's hit points, struck by damage.system_table (0 = cannot be damaged)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "effect": {"description": "systems: the struck shield absorbs 1:1 and the rest strikes systems only (the Tachyon Pulser)", "enum": ["normal", "systems"]},
           "repair_slowdown": {"description": "effect: systems: the target repairs this many times more slowly (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+          "knock": {"description": "how hard a hit shoves the ship: m/s for a 10-tonne ship (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+          "psi": {"description": "hits do no damage and strike the pilot's mind (never the player's own)", "type": "object", "additionalProperties": false, "properties": {
+              "bonus": {"description": "added to attacker's minus target's psionics for the chance, % (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "panic_above": {"description": "100 - bravery above this panics, below it flees (40)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "control_above": {"description": "100 - bravery above this turns on its own side (80)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "lasts": {"description": "[shortest, longest] effect ([30s, 120s])", "type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}}
+            }},
           "color": {"description": "bolt colour", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
           "sound": {"description": "firing sound", "type": "string"},
           "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
@@ -33,6 +40,7 @@
           "duration": {"description": "flight time before self-destruct", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
           "impact_damage": {"description": "damage on a direct hit", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "proximity_damage": {"description": "damage from the proximity fuse", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+          "knock": {"description": "how hard it shoves what it damages: m/s for a 10-tonne ship, per point of damage (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "proximity_radius": {"description": "proximity fuse radius", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
           "mass": {"description": "kg per round carried (flight.drive)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "launcher_hit_points": {"description": "a launcher's hit points, struck by damage.system_table (0 = cannot be damaged)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -124,6 +132,7 @@
                     "armor": {"description": "the armour it carries", "type": "string"}
                   }},
                 "accumulator_shields": {"description": "its shields drink ordinary hits", "type": "boolean"},
+                "psi_guard": {"description": "taken off a psi beam's chance, %", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "systems": {"description": "systems added to the class's own", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}
               }}},
           "mass": {"description": "hull mass in kg, before shields, missiles and systems (flight.drive)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -174,6 +183,7 @@
               "per_month": {"description": "added per month", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
               "grade": {"description": "the grade", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
             }},
+          "psi_guard": {"description": "taken off the chance of a psi beam working on its pilot, % (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "accumulator_shields": {"description": "an ordinary hit on a raised shield bank does no damage and adds a quarter of itself to it", "type": "boolean"},
           "turret_arc": {"description": "beams can aim this far off the nose (turrets)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(deg)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(deg)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
           "debris": {"description": "wreckage models", "type": "array", "items": {"type": "string"}},
@@ -265,6 +275,7 @@
                     "armor": {"description": "the armour it carries", "type": "string"}
                   }},
                 "accumulator_shields": {"description": "its shields drink ordinary hits", "type": "boolean"},
+                "psi_guard": {"description": "taken off a psi beam's chance, %", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "systems": {"description": "systems added to the class's own", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}
               }}},
           "mass": {"description": "hull mass in kg, before shields, missiles and systems (flight.drive)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -315,6 +326,7 @@
               "per_month": {"description": "added per month", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
               "grade": {"description": "the grade", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
             }},
+          "psi_guard": {"description": "taken off the chance of a psi beam working on its pilot, % (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "accumulator_shields": {"description": "an ordinary hit on a raised shield bank does no damage and adds a quarter of itself to it", "type": "boolean"},
           "turret_arc": {"description": "beams can aim this far off the nose (turrets)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(deg)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(deg)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
           "debris": {"description": "wreckage models", "type": "array", "items": {"type": "string"}},
@@ -995,7 +1007,8 @@
             "lookahead": {"description": "obstacle look-ahead with no grade or one not listed (250m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
             "grades": {"description": "per grade, from 0", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
                   "lookahead": {"description": "how far ahead along its course the pilot looks for obstacles", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
-                  "sprint": {"description": "sprints at long range (true)", "type": "boolean"}
+                  "sprint": {"description": "sprints at long range (true)", "type": "boolean"},
+                  "psionics": {"description": "[from, to]: psionics of a pilot without a record (50)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}
                 }}},
             "sprint": {"description": "the long-range sprint", "type": "object", "additionalProperties": false, "properties": {
                 "beyond": {"description": "sprint when the target is farther than this (3km)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},

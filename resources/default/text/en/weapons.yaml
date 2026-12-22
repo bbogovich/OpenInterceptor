@@ -9,6 +9,7 @@ text:
   beam.ion_ray.name: "Ion ray"
   beam.paralyzer_ray.name: "Paralyzer ray"
   beam.death_ray.name: "Death ray"
+  beam.hypno_ray.name: "Hypno ray"
   missile.seeker.name: "Seeker rocket"
   missile.atomic_torpedo.name: "Atomic torpedo"
   missile.cluster_rocket.name: "Cluster rocket"

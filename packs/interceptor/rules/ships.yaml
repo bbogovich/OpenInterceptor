@@ -191,6 +191,7 @@ ships:
     modules:
       - {at: [0, -2, 0], facing: [0, -1, 0], class: phantasm_phase}
       - {at: [0, -4.25, 0], facing: [0, -1, 0], class: phantasm_plasma_low}
+      - {at: [0, 3, 0], facing: [0, 1, 0], class: phantasm_psi}
       - {at: [0, 4.25, 0], facing: [0, 1, 0], class: phantasm_plasma_top}
     # What it carries, by the aliens' tech level (Interceptor.exe 0x5a3657; README §15, VERIFIED).
     fits:
@@ -198,11 +199,11 @@ ships:
       - {level: [2, 4], fitted: {armor: original:GameSettings.ini/ArmorType1}}
       - {fitted: {shield: original:GameSettings.ini/ShieldType1}}
       - {level: [2, 4], fitted: {shield: original:GameSettings.ini/ShieldType2}}
-      # Its third mount is a Psi Blaster in the original, which the engine does not have yet:
-      # the mount is left empty. Three launchers of three enveloping torpedoes.
+      # Its third mount is a Psi Blaster, which its pilot never selects (README §5.1): only
+      # the turret on its back fires one (modules above). Three launchers of three enveloping torpedoes.
       - {beams: [phase_cannon, plasma_cannon, plasma_cannon], missiles: {enveloping_torpedo: 9}}
       - {tech: [2, 2], fitted: {shield: original:GameSettings.ini/ShieldType2}, systems: [cloak]}
-      - {tech: [3, 3], fitted: {shield: original:GameSettings.ini/ShieldType3}, systems: [cloak]}
+      - {tech: [3, 3], fitted: {shield: original:GameSettings.ini/ShieldType3}, systems: [cloak], psi_guard: 50}
   shade:
     auto_resolve: {attack: 150, defence: 100}   # off-screen battles (flight README §13.2, VERIFIED)
     inherit: original:GameSettings.ini/Ship_AlienType4
@@ -234,7 +235,7 @@ ships:
     fits:
       - {armor: 0}
       - {level: [2, 4], fitted: {armor: original:GameSettings.ini/ArmorType1}}
-      # And a Psi Blaster, which the engine does not have yet.
+      # And a Psi Blaster its pilot never selects (README §5.1), so it is left out here.
       - {beams: [phase_cannon, phase_cannon, tracer_cannon, tracer_cannon], missiles: {cloaking_torpedo: 3, fusion: 3}}
       - {tech: [3, 3], missiles: {cloaking_torpedo: 4, fusion: 4}}
   harbinger:

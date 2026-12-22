@@ -404,6 +404,8 @@ pub struct PilotStats {
     pub flying: f32,
     pub bravery: f32,
     pub stamina: f32,
+    /// For `psi:` beams; `None`: rolled by the pilot's grade when first needed.
+    pub psionics: Option<f32>,
     pub grade: Option<u8>,
     /// The pilot's rank, 0 (rookie) upwards (`rank:`; 0 when unset).
     pub rank: Option<u8>,
@@ -420,6 +422,7 @@ impl PilotStats {
         flying: 50.0,
         bravery: 50.0,
         stamina: 50.0,
+        psionics: None,
         grade: None,
         rank: None,
         health: None,
@@ -435,6 +438,7 @@ impl PilotStats {
             flying: stat("flying", n.flying),
             bravery: stat("bravery", n.bravery),
             stamina: stat("stamina", n.stamina),
+            psionics: g.num("psionics").map(|v| v.clamp(0.0, 100.0)),
             grade: g.num("grade").map(|v| v.clamp(0.0, 255.0) as u8),
             rank: g.num("rank").map(|v| v.clamp(0.0, 255.0) as u8),
             health: g.num("health"),

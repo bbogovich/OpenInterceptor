@@ -24,6 +24,7 @@ beams:
     sound: sounds/heat_ray.wav
   disintegrator:
     name: "@beam.disintegrator.name"
+    knock: 2
     damage: 60
     energy_cost: 26
     rate_of_fire: 1.6
@@ -52,6 +53,7 @@ beams:
     sound: sounds/ion_ray.wav
   death_ray:
     name: "@beam.death_ray.name"
+    knock: 1
     damage: 45
     energy_cost: 18
     rate_of_fire: 2.2
@@ -59,11 +61,23 @@ beams:
     range: 2.8km
     color: [0.45, 1.0, 0.3]
     sound: sounds/disintegrator.wav
+  hypno_ray:
+    name: "@beam.hypno_ray.name"
+    # No damage: it bends the pilot's will (see Modding > Psi beams).
+    damage: 0
+    psi: {bonus: 10, panic_above: 40, control_above: 80, lasts: [15s, 40s]}
+    energy_cost: 90
+    rate_of_fire: 0.4
+    speed: 1500
+    range: 2km
+    color: [1.0, 0.45, 0.85]
+    sound: sounds/ion_ray.wav
 
 missiles:
   # --- Rockets ----------------------------------------------------------------------------
   seeker:
     name: "@missile.seeker.name"
+    knock: 0.02
     speed: 900
     duration: 8
     impact_damage: 150

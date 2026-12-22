@@ -1077,6 +1077,8 @@ d is the difficulty index 0–4.
 * It is launched with velocity = nose × max(ship velocity · nose, 1 m/s). PassiveCloaking is pushed
   out sideways instead: velocity 1, acceleration 75, both against the launcher's axis.
 * With its target lost it pushes along the nose at full Speed.
+* OpenInterceptor uses this launch under Simple physics only; under Realistic the missile keeps the ship's
+  whole velocity (the developer's decision, 2026-12-22).
 
 ### 15.2 ECM
 
@@ -1101,8 +1103,7 @@ only above 20 m/s and only against objects of more than 4 m radius.
 | AlienType4 | `0x59036a` | breaks off only while searching, or 75 % in state 4; not while attacking |
 
 AlienType3's thrust follows a direction of travel (+0x2c0) that is separate from its nose.
-Hits also knock the ship (`0x45127b`): missiles by damage / 100 × 10,000 / mass, beams by
-2 × 10,000 / mass, plus a small spin.
+Hits also knock the ship (§16.1).
 
 ### 15.5 What the aliens carry (`0x5a3657`)
 
@@ -1125,3 +1126,39 @@ with 25 % (65), else 2 with 50 % (68), else 1 (PirateType3 always 2); shield 2 w
 sensor 2 with 50 % (29). Each pair of beams: Gatling with (25 + 5d) % (34), else Plasma with
 (15 + 5d) % (48), else Laser. Missiles only at d ≥ 2, a random type up to the best X-COM knows; a
 launcher is empty with 25 / 15 / 10 % by type. No ECM and no damage control.
+
+## 16. Knock-back and the Psi Blaster's effects (2026-12-22, app 0.22.69; verified unless marked)
+
+### 16.1 Knock-back (`0x45127b`)
+
+`velocity += normalise(ship − hit point) × strength × 10,000 / mass` for ships (kind 1); kinds 6–8 are
+shoved without the mass factor, everything else not at all. The callers also pass three random spins,
+which the routine scales and then **never uses**: a hit does not turn a ship (§15.4 said otherwise
+before).
+
+| Caller | Strength |
+|---|---|
+| HeavyLaser and PlasmaCannon hits (`0x4539d7`) | 2 |
+| missile hits, impact and proximity (`0x453cad`) | damage / 100 |
+| explosions with falloff (`0x451482`: damage × (1 − distance / radius)) | damage × 10 |
+| `0x4593aa` | damage |
+
+`0x4593aa` belongs to a list of up to 50 objects of type 1 that go off when a ship of another side comes
+within 200 m and then damage everything within 200 m (derived: the explosive mines). It and the callers
+of `0x451482` (seven, `0x4a1f8d`–`0x4a55d5`) were not traced further.
+
+### 16.2 What a Psi attack does (`0x585f0c` sets, `0x586014` runs it every frame)
+
+While it lasts the pilot skips its own target choice and its retreat rolls, and still flies its attack
+routine. +0x3c is the nearest ship of an allied side, +0x4c the nearest of any other.
+
+| Mode | Effect |
+|---|---|
+| 1 panic | every 5–10 s: 50 % target the nearest other, else the nearest ally; each frame 10 % fire the beams. A 5 % missile shot is coded but can never happen (it tests bit 0 of the time shifted left by 10) |
+| 2 control | every 10–25 s: target the nearest ally |
+| 3 flee | runs (state 5), as from a lost fight |
+
+When the time is up the target is dropped and the ship breaks off (state 3).
+
+Because the pilots' beam choice (§5.1) never picks a Psi Blaster, and AlienType4 keeps its first
+selection, only AlienType3's third **turret** ever fires one at the player's side (derived).

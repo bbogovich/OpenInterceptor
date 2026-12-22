@@ -909,6 +909,7 @@ impl Campaign {
             flying: stat("flying", n.flying),
             bravery: stat("bravery", n.bravery),
             stamina: stat("stamina", n.stamina),
+            psionics: r.stats.iter().position(|(s, _)| s == "psionics").and_then(|i| p.stats.get(i)).copied(),
             grade: Some(0),
             rank: Some(Self::rank(def, p).min(255) as u8),
             health: r.health.is_some().then_some(p.health),

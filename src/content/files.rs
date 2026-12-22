@@ -69,6 +69,17 @@ fn beam() -> Ty {
             "systems: the struck shield absorbs 1:1 and the rest strikes systems only (the Tachyon Pulser)",
         ),
         f("repair_slowdown", Ty::Num, "effect: systems: the target repairs this many times more slowly (1)"),
+        f("knock", Ty::Num, "how hard a hit shoves the ship: m/s for a 10-tonne ship (0)"),
+        f(
+            "psi",
+            Ty::Struct(vec![
+                f("bonus", Ty::Num, "added to attacker's minus target's psionics for the chance, % (10)"),
+                f("panic_above", Ty::Num, "100 - bravery above this panics, below it flees (40)"),
+                f("control_above", Ty::Num, "100 - bravery above this turns on its own side (80)"),
+                f("lasts", Ty::List(Box::new(time())), "[shortest, longest] effect ([30s, 120s])"),
+            ]),
+            "hits do no damage and strike the pilot's mind (never the player's own)",
+        ),
         f("color", rgb(), "bolt colour"),
         f("sound", Ty::Asset, "firing sound"),
     ])
@@ -81,6 +92,7 @@ fn missile() -> Ty {
         f("duration", time(), "flight time before self-destruct"),
         f("impact_damage", Ty::Num, "damage on a direct hit"),
         f("proximity_damage", Ty::Num, "damage from the proximity fuse"),
+        f("knock", Ty::Num, "how hard it shoves what it damages: m/s for a 10-tonne ship, per point of damage (0)"),
         f("proximity_radius", dist(), "proximity fuse radius"),
         f("mass", Ty::Num, "kg per round carried (flight.drive)"),
         f(
@@ -296,6 +308,7 @@ fn ship() -> Ty {
                     "equipment whose protection sets shields/armor",
                 ),
                 f("accumulator_shields", Ty::Bool, "its shields drink ordinary hits"),
+                f("psi_guard", Ty::Num, "taken off a psi beam's chance, %"),
                 f("systems", Ty::List(Box::new(name())), "systems added to the class's own"),
             ]))),
             "what each ship really carries: layers, each replacing what it names when it applies",
@@ -371,6 +384,7 @@ fn ship() -> Ty {
             ]),
             "campaign battles: AI pilots of the class may fly at a higher grade later on",
         ),
+        f("psi_guard", Ty::Num, "taken off the chance of a psi beam working on its pilot, % (0)"),
         f(
             "accumulator_shields",
             Ty::Bool,
@@ -966,6 +980,7 @@ fn flight() -> Ty {
                     Ty::List(Box::new(Ty::Struct(vec![
                         f("lookahead", dist(), "how far ahead along its course the pilot looks for obstacles"),
                         f("sprint", Ty::Bool, "sprints at long range (true)"),
+                        f("psionics", Ty::Numbers(2), "[from, to]: psionics of a pilot without a record (50)"),
                     ]))),
                     "per grade, from 0",
                 ),
@@ -1301,6 +1316,7 @@ pub fn scenario() -> Ty {
                 f("flying", Ty::Num, "0–100 (50)"),
                 f("bravery", Ty::Num, "0–100 (50)"),
                 f("stamina", Ty::Num, "0–100 (50)"),
+                f("psionics", Ty::Num, "0–100: attacks and defends with psi beams (rolled by the grade)"),
                 f("grade", Ty::Num, "the pilot's grade (flight.pilot_grades; default the class's)"),
                 f("rank", Ty::Num, "the pilot's rank, 0 upwards (retreat rolls)"),
                 f("health", Ty::Num, "the pilot's health (damage.pilot_injury; default rolled)"),

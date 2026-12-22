@@ -411,6 +411,9 @@ pub struct ShipClass {
     /// ShieldType4): while the struck bank holds points, an ordinary hit does no damage
     /// and a quarter of it is added to that bank (flight README §4, verified).
     pub accumulator_shields: bool,
+    /// Taken off the chance of a `psi:` beam working on its pilot, percentage points
+    /// (`psi_guard: 50`; the original's ShieldType3).
+    pub psi_guard: f32,
     /// The grade of the pilot an AI ship of this class carries (`pilot_grade:`), unless a
     /// scenario gives it a pilot of its own ([`crate::content::behaviour::PilotStats`]).
     pub pilot_grade: Option<u8>,
@@ -455,6 +458,7 @@ pub struct FitLayer {
     pub shields: Option<f32>,
     pub armor: Option<f32>,
     pub accumulator_shields: Option<bool>,
+    pub psi_guard: Option<f32>,
     /// The class's systems with these added.
     pub systems: Option<Vec<SystemId>>,
 }
@@ -531,6 +535,46 @@ pub struct BeamClass {
     /// `effect: systems` beams: a ship they hit repairs this many times more slowly until
     /// nothing is left to repair (`repair_slowdown: 10`, the Tachyon Pulser; 1 = no effect).
     pub repair_slowdown: f32,
+    /// How hard a hit shoves the ship it strikes (`knock:`): the change of speed, m/s, of a
+    /// 10-tonne ship; a heavier one moves less ([`crate::sim::combat::knock`]).
+    pub knock: f32,
+    /// Its hits strike the pilot's mind instead of the ship (`psi:`).
+    pub psi: Option<PsiRule>,
+}
+
+/// A beam that attacks the pilot (`psi:`; the original's Psi Blaster, `0x452bd0`, flight
+/// README §4.4 and §16, verified). It does no damage. It works when a roll of 0–99 is not above
+/// `attacker's psionics + bonus − target's psionics − the target's psi_guard`; what the
+/// pilot then does follows from `b = 100 − bravery`: above `control_above` they turn on
+/// their own side, between `panic_above` and `control_above` they panic, below
+/// `panic_above` they flee. It never takes the player's own craft.
+///
+/// ```yaml
+/// psi: {bonus: 10, panic_above: 40, control_above: 80, lasts: [30s, 120s]}
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PsiRule {
+    pub bonus: f32,
+    pub panic_above: f32,
+    pub control_above: f32,
+    /// Shortest and longest effect, seconds.
+    pub lasts: [f32; 2],
+}
+
+impl PsiRule {
+    fn parse(g: Get) -> PsiRule {
+        let times: Vec<f32> = g.list("lasts").iter().filter_map(|t| quantity(t, Unit::Time).ok()).collect();
+        let lasts = match times[..] {
+            [a, b] => [a.max(0.0), b.max(a.max(0.0))],
+            _ => [30.0, 120.0],
+        };
+        PsiRule {
+            bonus: g.num("bonus").unwrap_or(10.0),
+            panic_above: g.num("panic_above").unwrap_or(40.0),
+            control_above: g.num("control_above").unwrap_or(80.0),
+            lasts,
+        }
+    }
 }
 
 /// A missile or torpedo.
@@ -543,6 +587,9 @@ pub struct MissileClass {
     pub duration: f32,
     pub impact_damage: f32,
     pub proximity_damage: f32,
+    /// How hard its explosion shoves the ships it damages (`knock:`): m/s for a 10-tonne
+    /// ship, per point of damage.
+    pub knock: f32,
     /// Distance at which the proximity fuse triggers, metres.
     pub proximity_radius: f32,
     /// Kilograms each round adds to the carrying ship's mass (`flight.drive` only).
@@ -870,6 +917,9 @@ pub struct PilotGrades {
     pub lookahead: f32,
     /// Per grade, from 0: `(lookahead in metres, sprints)`.
     pub grades: Vec<(f32, bool)>,
+    /// Per grade: the range a pilot without a full record rolls its psionics in
+    /// (`psionics: [50, 80]`; `None`: 50).
+    pub psionics: Vec<Option<[f32; 2]>>,
     pub sprint_beyond: f32,
     pub sprint_throttle: f32,
     /// Difficulty level index from which every pilot sprints (`usize::MAX` = never).
@@ -889,10 +939,18 @@ impl PilotGrades {
                 (gr.qty("lookahead", Unit::Distance).unwrap_or(lookahead).max(0.0), gr.bool("sprint").unwrap_or(true))
             })
             .collect();
+        let psionics = g
+            .node("grades")
+            .and_then(|n| n.as_seq())
+            .unwrap_or(&[])
+            .iter()
+            .map(|item| Get(item).nums("psionics").filter(|v| v.len() == 2).map(|v| [v[0], v[1].max(v[0])]))
+            .collect();
         let sp = g.node("sprint").map(Get);
         PilotGrades {
             lookahead,
             grades,
+            psionics,
             sprint_beyond: sp.and_then(|s| s.qty("beyond", Unit::Distance)).unwrap_or(3000.0).max(0.0),
             sprint_throttle: sp.and_then(|s| s.qty("throttle", Unit::Fraction)).unwrap_or(1.0625).clamp(0.0, 1.25),
             sprint_from_level: sp.and_then(|s| s.num("from_level")).map(|l| l.max(0.0) as usize).unwrap_or(usize::MAX),
@@ -1729,6 +1787,8 @@ pub fn build_with(
                     _ => DamageMode::Normal,
                 },
                 repair_slowdown: g.num("repair_slowdown").unwrap_or(1.0).max(1.0),
+                knock: g.num("knock").unwrap_or(0.0).max(0.0),
+                psi: g.node("psi").map(|n| PsiRule::parse(Get(n))),
                 color: rgb(g, "color", [1.0, 0.2, 0.2]),
                 sound: g.str("sound").map(|x| sound_ref(x, &format!("beams.{id}.sound"))),
                 pack: e.pack,
@@ -1794,6 +1854,7 @@ pub fn build_with(
                     })
                     .collect(),
                 drag: g.num("drag").unwrap_or(0.0).max(0.0),
+                knock: g.num("knock").unwrap_or(0.0).max(0.0),
                 side_thrust: g.node("side_thrust").map(|n| {
                     let t = Get(n);
                     (t.num("per_degree").unwrap_or(2.5).max(0.0), t.num("beyond").unwrap_or(10.0).clamp(0.0, 180.0))
@@ -3077,6 +3138,7 @@ fn ship_class(
             }
         }),
         accumulator_shields: g.bool("accumulator_shields").unwrap_or(false),
+        psi_guard: g.num("psi_guard").unwrap_or(0.0),
         fits,
     })
 }
@@ -3166,6 +3228,7 @@ fn fit_layer(
         shields: g.num("shields").map(|v| v.max(0.0)),
         armor: g.num("armor").map(|v| v.max(0.0)),
         accumulator_shields: g.bool("accumulator_shields"),
+        psi_guard: g.num("psi_guard"),
         systems: added,
     })
 }

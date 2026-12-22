@@ -164,6 +164,7 @@ ships:
     fits:
       - {tech: [2, 3], chance: 40%, per_level: 5%, beams: [paralyzer_ray, death_ray, death_ray]}
       - {tech: [3, 3], shields: 520, missiles: {seeker: 4}}
+      - {tech: [3, 3], chance: 25%, per_level: 5%, beams: [hypno_ray, same, same]}
     systems+: [cloak]
     behaviour: saucer_raider
     engine_color: [0.5, 1.0, 0.3]
