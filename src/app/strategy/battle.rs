@@ -99,15 +99,12 @@ pub fn forces(rules: &Ruleset, m: &MissionDef, ship: Option<&str>, stances: &[(S
     out
 }
 
-/// Cells for `n` pictures in the rectangle `r` (x, y, w, h): as square as they can be, a
-/// short last row centred.
-pub fn cells(r: [f32; 4], n: usize) -> Vec<[f32; 4]> {
-    // The number of columns whose cells hold the largest square.
-    let side = |cols: usize| {
-        let rows = n.div_ceil(cols);
-        (r[2] / cols as f32).min(r[3] / rows as f32)
-    };
-    let cols = (1..=n).max_by(|a, b| side(*a).total_cmp(&side(*b)).then(b.cmp(a))).unwrap_or(1);
+/// Space around a picture and its caption in a cell, design units.
+const GAP: f32 = 4.0;
+
+/// The cells of `n` pictures in the rectangle `r` (x, y, w, h), in `cols` columns; a short
+/// last row is centred.
+fn grid(r: [f32; 4], n: usize, cols: usize) -> Vec<[f32; 4]> {
     let rows = n.div_ceil(cols).max(1);
     let (w, h) = (r[2] / cols as f32, r[3] / rows as f32);
     (0..n)
@@ -118,6 +115,80 @@ pub fn cells(r: [f32; 4], n: usize) -> Vec<[f32; 4]> {
             [left + col as f32 * w, r[1] + row as f32 * h, w, h]
         })
         .collect()
+}
+
+/// A picture's place on the battle display and its caption's lines under it.
+#[derive(Debug, PartialEq)]
+struct Slot {
+    room: [f32; 4],
+    /// Each line with the middle of its place.
+    lines: Vec<(String, [f32; 2])>,
+}
+
+/// Places a side's pictures in `r` with their captions wrapped to their own cells, so that
+/// neighbours never run into each other. Of the possible numbers of columns it takes the one
+/// that leaves the largest pictures; one whose cells are too narrow for a word is taken only
+/// when all are. The captions get room for `least` lines or more. `width` measures a text, `line` is a line's height.
+///
+/// (Rust: `&dyn Fn` is a borrowed closure of any kind, so that a test can measure without a
+/// font.)
+fn arrange(r: [f32; 4], captions: &[String], line: f32, least: usize, width: &dyn Fn(&str) -> f32) -> Vec<Slot> {
+    let n = captions.len();
+    let wrapped = |cols: usize| -> Vec<Vec<String>> {
+        captions.iter().map(|c| wrap_words(c, r[2] / cols as f32 - 2.0 * GAP, width)).collect()
+    };
+    // The side of the picture's square, and whether every word fits its cell.
+    let score = |cols: usize| {
+        let (w, h) = (r[2] / cols as f32, r[3] / n.div_ceil(cols) as f32);
+        let lines = wrapped(cols);
+        let most = lines.iter().map(Vec::len).max().unwrap_or(1).max(least);
+        let fits = lines.iter().flatten().all(|l| width(l) <= w - 2.0 * GAP);
+        (fits, (w - 2.0 * GAP).min(h - most as f32 * line - 2.0 * GAP))
+    };
+    let better = |a: &usize, b: &usize| {
+        let (x, y) = (score(*a), score(*b));
+        x.0.cmp(&y.0).then(x.1.total_cmp(&y.1)).then(b.cmp(a))
+    };
+    let Some(cols) = (1..=n).max_by(better) else { return Vec::new() };
+    let texts = wrapped(cols);
+    // The captions of all start on one height, whatever their number of lines.
+    let most = texts.iter().map(Vec::len).max().unwrap_or(1).max(least) as f32;
+    grid(r, n, cols)
+        .into_iter()
+        .zip(texts)
+        .map(|(c, text)| {
+            let top = c[1] + c[3] - GAP - most * line;
+            let middle = |k: usize| [c[0] + c[2] * 0.5, top + (k as f32 + 0.5) * line];
+            Slot {
+                room: [c[0] + GAP, c[1] + GAP, c[2] - 2.0 * GAP, (top - c[1] - 2.0 * GAP).max(1.0)],
+                lines: text.into_iter().enumerate().map(|(k, l)| (l, middle(k))).collect(),
+            }
+        })
+        .collect()
+}
+
+/// `s` in lines no wider than `max`, broken at spaces. (A word wider than that stays whole.)
+fn wrap_words(s: &str, max: f32, width: &dyn Fn(&str) -> f32) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    for word in s.split_whitespace() {
+        match lines.last_mut() {
+            Some(l) if width(&format!("{l} {word}")) <= max => {
+                l.push(' ');
+                l.push_str(word);
+            }
+            _ => lines.push(word.to_string()),
+        }
+    }
+    lines
+}
+
+/// Our side's share of the display's width: a third, more when we bring more kinds of craft.
+fn our_share(ours: usize, theirs: usize) -> f32 {
+    match (ours, theirs) {
+        (_, 0) => 1.0,
+        (0 | 1, _) => 0.34,
+        (o, t) => (o as f32 / (o + t) as f32).clamp(0.34, 0.6),
+    }
 }
 
 /// The debriefing's text: the mission's own words, the figures, then what the campaign
@@ -174,15 +245,34 @@ impl StrategyScreen {
         Next::Stay
     }
 
-    /// `--screen <the briefing screen>`: something to show on it, the first raid's mission.
-    pub(super) fn preview_briefing(&mut self, rules: &Ruleset, def: &StrategyDef) {
-        let Some(m) = def.raids.first().and_then(|r| rules.missions.iter().find(|m| m.id == r.mission)) else {
+    /// `--screen <the briefing screen>[:<mission>]`: something to show on it, the named mission
+    /// or the first raid's.
+    pub(super) fn preview_briefing(&mut self, rules: &Ruleset, def: &StrategyDef, mission: Option<&str>) {
+        let Some(id) = mission.or(def.raids.first().map(|r| r.mission.as_str())) else { return };
+        let Some(m) = rules.missions.iter().find(|m| m.id == id) else {
+            eprintln!("--screen: the campaign has no mission '{id}'");
             return;
         };
         let ship = self.campaign.craft.first().map(|c| def.hulls[c.hull].id.as_str());
         let forces = forces(rules, m, ship, &[]);
         let text = self.brief_text(def, m, &forces);
         self.briefing = Some(Briefing { next: None, mission: m.id.clone(), title: m.name.clone(), text, forces });
+    }
+
+    /// `--screen <the debriefing screen>`: a made-up result to show on it.
+    pub(super) fn preview_debriefing(&mut self) {
+        let report = BattleReport {
+            result: "win".into(),
+            text: "The mission's own words about how it ended stand here.".into(),
+            kills: 4,
+            losses: 1,
+            seconds: 312.0,
+            optional: vec![("an_optional_objective".into(), true)],
+            ..Default::default()
+        };
+        let notes: Vec<String> = (1..=8).map(|n| format!("What the campaign noted, line {n}")).collect();
+        self.debriefing =
+            Debriefing { result: result_title(&report.result).into(), text: debrief_text(&report, &notes) };
     }
 
     /// The mission's briefing with the names of this battle: where it is, which base is
@@ -261,7 +351,7 @@ impl StrategyScreen {
     }
 
     /// The briefing's battle display (`kind: map, source: battle`): our side's craft on the
-    /// left third, the other side's on the rest, each class as its picture (`markers:
+    /// left, the other side's on the rest, each class as its picture (`markers:
     /// {<class>: image}`) or, without one, its turning model.
     pub(super) fn draw_forces(
         &mut self,
@@ -275,14 +365,28 @@ impl StrategyScreen {
         let r = wd.rect;
         // (Cloned so that `self` is free for the image cache below.)
         let (theirs, ours): (Vec<Force>, Vec<Force>) = b.forces.iter().cloned().partition(|f| f.hostile);
-        let split = if theirs.is_empty() { 1.0 } else { 0.34 };
+        let split = our_share(ours.len(), theirs.len());
         let left = [r[0], r[1], r[2] * split, r[3]];
         let right = [r[0] + r[2] * split, r[1], r[2] * (1.0 - split), r[3]];
-        for (side, area) in [(ours, left), (theirs, right)] {
-            for (f, cell) in side.iter().zip(cells(area, side.len())) {
-                // The caption's line at the cell's foot, the picture above it.
-                let line = 16.0;
-                let room = [cell[0] + 4.0, cell[1] + 4.0, cell[2] - 8.0, cell[3] - line - 8.0];
+        let sheet = wd.font.as_deref().and_then(|f| ctx.ui.sheet(f));
+        // Measured in the design space, with the font `caption` draws in.
+        let width = |s: &str| match sheet {
+            Some(sheet) => text::width(&sheet.face(), s, false) as f32,
+            None => ctx.ui.measure(s, wd.size * layout.scale) / layout.scale,
+        };
+        let line = sheet.map_or(wd.size * 1.2, |s| s.font.line_height as f32 + 1.0);
+        let sides = [(ours, left), (theirs, right)].map(|(side, area)| {
+            let captions: Vec<String> = side.iter().map(Force::caption).collect();
+            (side, area, captions)
+        });
+        // Both sides give their captions the same number of lines, so that they line up.
+        let most = |(_, area, captions): &(Vec<Force>, [f32; 4], Vec<String>)| {
+            arrange(*area, captions, line, 0, &width).iter().map(|s| s.lines.len()).max().unwrap_or(0)
+        };
+        let least = sides.iter().map(most).max().unwrap_or(0);
+        for (side, area, captions) in sides {
+            for (f, slot) in side.iter().zip(arrange(area, &captions, line, least, &width)) {
+                let room = slot.room;
                 let picture = wd.markers.iter().find(|(c, _)| *c == f.class).map(|(_, i)| i.clone());
                 let tex = picture.and_then(|i| self.image_keyed(ctx, &i, pack, i.starts_with("original:")));
                 if let Some(tex) = tex {
@@ -302,8 +406,9 @@ impl StrategyScreen {
                         pitch: wd.pitch.to_radians(),
                     });
                 }
-                let at = [cell[0] + cell[2] * 0.5, cell[1] + cell[3] - line * 0.5];
-                self.caption(&ctx.ui, wd, &f.caption(), at, layout);
+                for (text, at) in &slot.lines {
+                    self.caption(&ctx.ui, wd, text, *at, layout);
+                }
             }
         }
     }
@@ -368,13 +473,44 @@ mod tests {
         assert_eq!((f((1, 1)), f((3, 3)), f((2, 4))), ("RAIDER".into(), "RAIDER x3".into(), "RAIDER x2-4".into()));
     }
 
+    /// Every letter six units wide.
+    fn six(s: &str) -> f32 {
+        s.len() as f32 * 6.0
+    }
+
     #[test]
-    fn cells_are_as_square_as_they_can_be_and_stay_inside() {
-        assert!(cells([0.0, 0.0, 10.0, 10.0], 0).is_empty());
-        assert_eq!(cells([0.0, 0.0, 30.0, 10.0], 3)[2], [20.0, 0.0, 10.0, 10.0], "a wide box: one row");
-        assert_eq!(cells([0.0, 0.0, 10.0, 30.0], 3)[2], [0.0, 20.0, 10.0, 10.0], "a tall one: one column");
-        // Three in a square: two by two, the last one centred.
-        assert_eq!(cells([0.0, 0.0, 20.0, 20.0], 3)[2], [5.0, 10.0, 10.0, 10.0]);
+    fn a_grid_centres_its_short_last_row() {
+        assert!(grid([0.0, 0.0, 10.0, 10.0], 0, 1).is_empty());
+        assert_eq!(grid([0.0, 0.0, 20.0, 20.0], 3, 2)[2], [5.0, 10.0, 10.0, 10.0]);
+    }
+
+    #[test]
+    fn captions_stay_in_their_own_cells() {
+        let names: Vec<String> =
+            ["DOMINION RAIDER SAUCER x2-4", "SCOUT SAUCER x3", "PROSPECTOR HAULER x3", "TUG"].map(String::from).into();
+        for area in [[0.0, 0.0, 350.0, 170.0], [50.0, 58.0, 182.0, 170.0]] {
+            for n in 1..=names.len() {
+                let slots = arrange(area, &names[..n], 11.0, 0, &six);
+                assert_eq!(slots.len(), n);
+                for (slot, name) in slots.iter().zip(&names) {
+                    let (l, r) = (slot.room[0], slot.room[0] + slot.room[2]);
+                    assert!(l >= area[0] && r <= area[0] + area[2] && slot.room[3] > 20.0, "{slot:?}");
+                    for (text, at) in &slot.lines {
+                        assert!(at[0] - six(text) / 2.0 >= l && at[0] + six(text) / 2.0 <= r, "{text} leaves {slot:?}");
+                        assert!(at[1] > slot.room[1] + slot.room[3] && at[1] < area[1] + area[3]);
+                    }
+                    let whole: Vec<&str> = slot.lines.iter().map(|(t, _)| t.as_str()).collect();
+                    assert_eq!(whole.join(" "), *name, "nothing is cut");
+                }
+            }
+        }
+        assert!(arrange([0.0, 0.0, 10.0, 10.0], &[], 11.0, 0, &six).is_empty());
+    }
+
+    #[test]
+    fn our_side_gets_more_room_when_it_brings_more() {
+        assert_eq!((our_share(1, 0), our_share(1, 3), our_share(2, 2)), (1.0, 0.34, 0.5));
+        assert_eq!(our_share(9, 1), 0.6);
     }
 
     #[test]

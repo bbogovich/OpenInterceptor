@@ -369,10 +369,12 @@ screens:
     widgets:
       title: {kind: text, text: "BRIEFING", rect: [21, 4, 140, 16], font: title, at: [91, 12], align: centre}
       date: {kind: value, value: date_long, rect: [206, 5, 100, 14], font: body, at: [256, 12], align: centre}
-      mission: {kind: value, value: mission, rect: [440, 5, 160, 14], font: body, at: [520, 12], align: centre}
+      base: {kind: value, value: base, rect: [440, 5, 160, 14], font: body, at: [520, 12], align: centre}
+      # (Over the display: a long name does not fit a plate of the bar.)
+      mission: {kind: value, value: mission, rect: [52, 60, 536, 16], font: title, at: [320, 70], align: centre}
       funds: {kind: value, value: money, rect: [314, 5, 116, 14], font: body, at: [372, 12], align: centre}
       back: {kind: button, rect: [612, 2, 20, 20], action: battle(abort), tip: "Call it off"}
-      forces: {kind: map, source: battle, rect: [52, 58, 536, 170], font: body, spin: 24, pitch: 18}
+      forces: {kind: map, source: battle, rect: [52, 80, 536, 150], font: body, spin: 24, pitch: 18}
       text: {kind: text, value: briefing, rect: [52, 256, 396, 64], font: body}
       text_up: {kind: button, rect: [454, 256, 14, 14], images: {up: textures/ui_arrow_up.png, down: textures/ui_arrow_up_on.png}, action: list(text_up), repeat: [20, 5]}
       text_down: {kind: button, rect: [454, 304, 14, 14], images: {up: textures/ui_arrow_down.png, down: textures/ui_arrow_down_on.png}, action: list(text_down), repeat: [20, 5]}
@@ -386,8 +388,8 @@ screens:
       back: {action: back, tip: "Back to the bridge"}
       forces:
       launch: {label: DISMISS, action: back}
-      text: {value: debriefing, rect: [54, 62, 520, 160]}
-      text_up: {rect: [576, 60, 14, 14]}
+      text: {value: debriefing, rect: [54, 90, 520, 132]}
+      text_up: {rect: [576, 88, 14, 14]}
       text_down: {rect: [576, 212, 14, 14]}
 
   title:

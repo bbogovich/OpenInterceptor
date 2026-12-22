@@ -679,6 +679,8 @@ impl StrategyScreen {
 
     /// Opens screen `id` of the campaign's set over its first screen (`--screen`).
     pub fn open_screen(&mut self, ctx: &AppContext, id: &str) {
+        // `briefing:<mission>` previews that mission's briefing.
+        let (id, mission) = id.split_once(':').map_or((id, None), |(i, m)| (i, Some(m)));
         // `--screen testbed`: the testbed's single-screen layout (as Ctrl+T).
         if id == "testbed" {
             self.testbed = true;
@@ -698,7 +700,10 @@ impl StrategyScreen {
             self.history = Some(h);
         }
         if let (Some(def), true) = (&rules.strategy, rules.briefing_screen.as_deref() == Some(id)) {
-            self.preview_briefing(rules, def);
+            self.preview_briefing(rules, def, mission);
+        }
+        if rules.debriefing_screen.as_deref() == Some(id) {
+            self.preview_debriefing();
         }
         if let (Some(def), true) = (&rules.strategy, rules.launch_screen.as_deref() == Some(id)) {
             self.preview_launch(def);

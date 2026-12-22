@@ -32,7 +32,8 @@ OPTIONS:
     --mission <ID>      Start this mission directly, skipping the launcher
     --strategy          Start a new campaign's strategy layer directly
     --chapter <N>       With --strategy: play the new campaign forward to story chapter N
-    --screen <ID>       With --strategy: open this strategy screen (screens.<id>)
+    --screen <ID>       With --strategy: open this strategy screen (screens.<id>);
+                        <briefing screen>:<MISSION> previews that mission's briefing
     --notice <TEXT>     With --strategy: show TEXT in a prompt at start (to try the
                         skin's dialog look); KIND|TEXT for a notice of a kind, as
                         research_complete|TEXT
