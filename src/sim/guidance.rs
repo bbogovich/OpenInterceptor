@@ -26,7 +26,8 @@
 
 use super::combat::{apply_damage_mode, first_hit, knock, roll_damage, rotate_towards};
 use super::{ai, Missile, Pilot, ShipId, SimEvent, World};
-use crate::content::rules::{DamageMode, Guidance, Ruleset};
+use crate::content::rules::{DamageMode, Guidance, MissileClass, Ruleset};
+use crate::content::tuning::MissileTuning;
 use glam::Vec3;
 
 /// Drops the countdown lines of a bomb that was stopped in flight.
@@ -189,331 +190,453 @@ pub fn lead_aim(target: Vec3, target_velocity: Vec3, distance: f32, lead_speed: 
 
 /// Moves, steers and detonates every missile for one tick (see the module docs).
 pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
-    let tune = &rules.flight.missiles;
     if !w.decoy_pulls.is_empty() {
         decoy_pulls(w);
     }
-    let mut keep: Vec<Missile> = Vec::with_capacity(w.missiles.len());
-    let mut spawned: Vec<Missile> = Vec::new();
-    let mut blasts: Vec<Blast> = Vec::new();
-    // Warheads with `blast:`: (where, impact radius, radius, impact damage, proximity
-    // damage, how it lands, its effect).
-    #[allow(clippy::type_complexity)]
-    let mut areas: Vec<(Vec3, f32, f32, f32, f32, DamageMode, Burst)> = Vec::new();
+    let mut out = Outcome {
+        keep: Vec::with_capacity(w.missiles.len()),
+        spawned: Vec::new(),
+        blasts: Vec::new(),
+        areas: Vec::new(),
+    };
     // The decoys in flight, for luring: (launcher, position).
     let decoys: Vec<(ShipId, Vec3)> = w.missiles.iter().filter(|m| m.decoy).map(|m| (m.owner, m.position)).collect();
     // `take` the list so the loop can use `w` (for targets and its random numbers) freely.
-    for mut m in std::mem::take(&mut w.missiles) {
-        let class = rules.missile(m.class);
-        m.life -= dt;
-        m.age += dt;
-        // A harmless owner's missile explodes but does no damage.
-        let scale = if w.harmless.contains(&m.owner) { 0.0 } else { 1.0 };
-        // Shot down by a beam bolt (`beams_hit_missiles`): it goes off where it is.
-        if m.hp <= 0.0 && !m.decoy {
-            // A bomb stopped in flight: its countdown is not read out any more.
-            silence(w, &m);
-            match class.blast {
-                Some((ri, r)) => areas.push((
-                    m.position,
-                    ri,
-                    r,
-                    class.impact_damage * scale,
-                    class.proximity_damage * scale,
-                    class.damage_mode,
-                    (class.explosion, class.knock),
-                )),
-                None => blasts.push((None, m.position, 0.0, DamageMode::Normal, (class.explosion, class.knock))),
-            }
-            continue;
+    for m in std::mem::take(&mut w.missiles) {
+        advance(w, m, dt, rules, &decoys, &mut out);
+    }
+    out.keep.extend(out.spawned);
+    w.missiles = out.keep;
+    burst_areas(w, out.areas);
+    burst(w, out.blasts);
+}
+
+/// What one tick's flying leaves behind: the missiles still in flight and the warheads
+/// that went off. They are applied to the world only after every missile has moved.
+struct Outcome {
+    /// Missiles that fly on.
+    keep: Vec<Missile>,
+    /// Missiles put out this tick (decoy images, submunitions); added after `keep`.
+    spawned: Vec<Missile>,
+    /// Warheads that strike one ship or nothing.
+    blasts: Vec<Blast>,
+    /// Warheads with `blast:`, which damage everything round them.
+    areas: Vec<Area>,
+}
+
+/// A warhead with `blast:` going off.
+struct Area {
+    at: Vec3,
+    /// Within this distance a ship takes `impact` damage.
+    impact_radius: f32,
+    /// Within this distance a ship takes `proximity` damage.
+    radius: f32,
+    impact: f32,
+    proximity: f32,
+    mode: DamageMode,
+    burst: Burst,
+}
+
+/// The area warhead of `class` going off at `at`; `radii` is its `blast:` pair and
+/// `scale` is 0 for a harmless owner's missile.
+fn area_warhead(class: &MissileClass, at: Vec3, radii: (f32, f32), scale: f32) -> Area {
+    Area {
+        at,
+        impact_radius: radii.0,
+        radius: radii.1,
+        impact: class.impact_damage * scale,
+        proximity: class.proximity_damage * scale,
+        mode: class.damage_mode,
+        burst: (class.explosion, class.knock),
+    }
+}
+
+/// An explosion at `at` that damages nothing.
+fn harmless_blast(class: &MissileClass, at: Vec3) -> Blast {
+    (None, at, 0.0, DamageMode::Normal, (class.explosion, class.knock))
+}
+
+/// One missile's tick. It ends up in `out`: still flying, or as a warhead going off (or
+/// in neither, when it just vanishes).
+fn advance(w: &mut World, mut m: Missile, dt: f32, rules: &Ruleset, decoys: &[(ShipId, Vec3)], out: &mut Outcome) {
+    let tune = &rules.flight.missiles;
+    let class = rules.missile(m.class);
+    m.life -= dt;
+    m.age += dt;
+    // A harmless owner's missile explodes but does no damage.
+    let scale = if w.harmless.contains(&m.owner) { 0.0 } else { 1.0 };
+    // Shot down by a beam bolt (`beams_hit_missiles`): it goes off where it is.
+    if m.hp <= 0.0 && !m.decoy {
+        // A bomb stopped in flight: its countdown is not read out any more.
+        silence(w, &m);
+        match class.blast {
+            Some(radii) => out.areas.push(area_warhead(class, m.position, radii, scale)),
+            None => out.blasts.push(harmless_blast(class, m.position)),
         }
-        // Decoy images (`images`, the original's Parallax): put out once, beside it.
-        if let (Some((count, offset, after)), false) = (class.images, m.images_done) {
-            if m.age >= after && !m.decoy {
-                m.images_done = true;
-                let fwd = m.velocity.normalize_or(Vec3::NEG_Z);
-                let side = fwd.any_orthonormal_vector();
-                for k in 0..count {
-                    let mut d = m.clone();
-                    let sign = if k % 2 == 0 { 1.0 } else { -1.0 };
-                    d.position = m.position + side * offset * sign * (1 + k / 2) as f32;
-                    d.decoy = true;
-                    d.target = None;
-                    spawned.push(d);
-                }
+        return;
+    }
+    put_out_images(&mut m, class, &mut out.spawned);
+    if m.decoy {
+        m.position += m.velocity * dt;
+        if m.life > 0.0 {
+            out.keep.push(m);
+        }
+        return;
+    }
+    let lure = lured_towards(w, &mut m, tune, decoys, dt);
+    if class.guidance == Guidance::CloakedWait && !m.armed {
+        lie_in_wait(w, m, class, rules, dt, &mut out.keep);
+        return;
+    }
+    let target_pos = lure.or_else(|| m.target.and_then(|t| w.get(t)).map(|t| t.position));
+    if split_cluster(w, &m, class, rules, target_pos, &mut out.spawned) {
+        return;
+    }
+    let off = steer_and_drive(w, &mut m, class, tune, target_pos, lure.is_some(), dt);
+    let next = m.position + m.velocity * dt;
+    if class.fuse > 0.0 {
+        burn_fuse(w, m, class, next, out);
+        return;
+    }
+    let approach = Approach { next, target_pos, lured: lure.is_some(), off, scale };
+    impact_or_fly_on(w, m, class, approach, out);
+}
+
+/// Decoy images (`images`, the original's Parallax): put out once, beside it.
+fn put_out_images(m: &mut Missile, class: &MissileClass, spawned: &mut Vec<Missile>) {
+    let (Some((count, offset, after)), false) = (class.images, m.images_done) else { return };
+    if m.age >= after && !m.decoy {
+        m.images_done = true;
+        let fwd = m.velocity.normalize_or(Vec3::NEG_Z);
+        let side = fwd.any_orthonormal_vector();
+        for k in 0..count {
+            let mut d = m.clone();
+            let sign = if k % 2 == 0 { 1.0 } else { -1.0 };
+            d.position = m.position + side * offset * sign * (1 + k / 2) as f32;
+            d.decoy = true;
+            d.target = None;
+            spawned.push(d);
+        }
+    }
+}
+
+/// Luring: a missile chasing a ship whose decoys are near may chase them instead.
+/// Returns the position of the decoy it chases this tick, if any.
+fn lured_towards(
+    w: &mut World,
+    m: &mut Missile,
+    tune: &MissileTuning,
+    decoys: &[(ShipId, Vec3)],
+    dt: f32,
+) -> Option<Vec3> {
+    if m.lured_by.is_none() {
+        if let Some(t) = m.target {
+            let near = decoys.iter().any(|(o, p)| *o == t && p.distance(m.position) < tune.lure_range);
+            if near && w.random() < tune.lure_chance * dt {
+                m.lured_by = Some(t);
             }
         }
-        if m.decoy {
-            m.position += m.velocity * dt;
-            if m.life > 0.0 {
-                keep.push(m);
-            }
-            continue;
+    }
+    let lure = m.lured_by.and_then(|o| {
+        decoys
+            .iter()
+            .filter(|(owner, _)| *owner == o)
+            .map(|(_, p)| *p)
+            .min_by(|a, b| a.distance(m.position).total_cmp(&b.distance(m.position)))
+    });
+    if m.lured_by.is_some() && lure.is_none() {
+        m.lured_by = None; // the decoys are gone: back to the target
+    }
+    lure
+}
+
+/// Cloaked wait: drift to a stop, then wake for the first hostile that comes close.
+fn lie_in_wait(w: &World, mut m: Missile, class: &MissileClass, rules: &Ruleset, dt: f32, keep: &mut Vec<Missile>) {
+    let tune = &rules.flight.missiles;
+    if class.original_flight && class.drag > 0.0 && m.age < tune.eject_time {
+        m.velocity = dragged(m.velocity, m.nose * tune.eject_push, class.drag, dt);
+    } else {
+        m.velocity *= (-dt * 0.8).exp();
+    }
+    m.position += m.velocity * dt;
+    let prey = (0..w.ships.len())
+        .filter(|&i| w.ships[i].alive && rules.hostile(m.faction, w.ships[i].faction))
+        .map(|i| (i, w.ships[i].position.distance(m.position)))
+        .filter(|(_, d)| *d < class.trigger_range)
+        .min_by(|a, b| a.1.total_cmp(&b.1));
+    if let Some((i, _)) = prey {
+        m.armed = true;
+        m.target = Some(w.id_of(i));
+        m.nose = (w.ships[i].position - m.position).normalize_or(m.nose);
+        if class.max_life <= 0.0 {
+            m.life = class.duration;
         }
-        // Luring: a missile chasing a ship whose decoys are near may chase them instead.
-        if m.lured_by.is_none() {
-            if let Some(t) = m.target {
-                let near = decoys.iter().any(|(o, p)| *o == t && p.distance(m.position) < tune.lure_range);
-                if near && w.random() < tune.lure_chance * dt {
-                    m.lured_by = Some(t);
-                }
+    }
+    if m.life > 0.0 {
+        keep.push(m);
+    }
+}
+
+/// Cluster: split near the target (or half-way through its fuel). True if it split; the
+/// submunitions are then in `spawned` and the missile itself is gone.
+fn split_cluster(
+    w: &mut World,
+    m: &Missile,
+    class: &MissileClass,
+    rules: &Ruleset,
+    target_pos: Option<Vec3>,
+    spawned: &mut Vec<Missile>,
+) -> bool {
+    let (Guidance::Cluster, Some((sub, count))) = (class.guidance, class.cluster) else { return false };
+    let close = target_pos.is_some_and(|p| p.distance(m.position) < class.split_range);
+    if !(close || m.life < class.duration * 0.5) {
+        return false;
+    }
+    let fwd = m.velocity.normalize_or(Vec3::NEG_Z);
+    let side = fwd.any_orthonormal_vector();
+    for k in 0..count {
+        let a = k as f32 / count as f32 * std::f32::consts::TAU;
+        let spread = (side * a.cos() + fwd.cross(side) * a.sin()) * 0.25;
+        let sub_class = rules.missile(sub);
+        let mut s = Missile::new(
+            sub,
+            m.owner,
+            m.faction,
+            m.target,
+            m.position,
+            (fwd + spread).normalize() * m.velocity.length(),
+            sub_class.duration,
+        );
+        s.lured_by = m.lured_by;
+        s.hp = sub_class.hit_points;
+        if sub_class.max_life > 0.0 {
+            s.life = s.life.min(sub_class.max_life);
+        }
+        spawned.push(s);
+    }
+    w.events.push(SimEvent::MissileExploded { position: m.position, effect: class.explosion });
+    true
+}
+
+/// Turns the missile towards its aim and sets its velocity for this tick. Returns how
+/// far the aim point was off the nose, degrees (0 without one).
+fn steer_and_drive(
+    w: &World,
+    m: &mut Missile,
+    class: &MissileClass,
+    tune: &MissileTuning,
+    target_pos: Option<Vec3>,
+    lured: bool,
+    dt: f32,
+) -> f32 {
+    // With drag the nose leads and the path follows; otherwise they are one.
+    let dir = if class.original_flight { m.nose } else { m.velocity.normalize_or(m.nose) };
+    let (mut aim, turn) = aim_point(w, m, class, tune, target_pos, lured, dir);
+    // How far the aim point is off the nose, degrees.
+    let off = aim.map(|p| dir.angle_between((p - m.position).normalize_or(dir)).to_degrees()).unwrap_or(0.0);
+    // `lose_lock_beyond`: a target this far behind the nose is lost (the original: 170°).
+    if class.lose_lock_beyond > 0.0 && off > class.lose_lock_beyond && !lured {
+        m.target = None;
+        aim = None;
+    }
+    // The original's flight: straight for 250 ms.
+    let steer = !(class.original_flight && m.age < 0.25);
+    let new_dir = match (class.guidance, aim) {
+        (Guidance::Dumbfire, _) | (_, None) => dir,
+        _ if !steer => dir,
+        (_, Some(p)) => rotate_towards(dir, (p - m.position).normalize_or(dir), turn * dt),
+    };
+    let speed = commanded_speed(m, class, target_pos, off, dt);
+    m.nose = new_dir;
+    let slides = class.original_flight && class.drag > 0.0;
+    m.velocity = if slides {
+        // The original's motion (flight README §5.2 and §15, verified): it pushes along
+        // its nose at max(throttle × Speed, 250) m/s², or flat out while it flies straight
+        // or has lost its target, and space drags on it as on any ship. It settles at
+        // push / drag, and slides through its turns.
+        let push = if steer && aim.is_some() { (m.throttle * class.speed).max(tune.min_push) } else { class.speed };
+        let mut a = new_dir * push;
+        if let (Some((per_degree, beyond)), Some(p), true) = (class.side_thrust, aim, off > 0.0) {
+            if off > beyond {
+                // Straight across the nose, towards the target.
+                let to = p - m.position;
+                a += (to - new_dir * to.dot(new_dir)).normalize_or_zero() * per_degree * off;
             }
         }
-        let lure = m.lured_by.and_then(|o| {
-            decoys
-                .iter()
-                .filter(|(owner, _)| *owner == o)
-                .map(|(_, p)| *p)
-                .min_by(|a, b| a.distance(m.position).total_cmp(&b.distance(m.position)))
-        });
-        if m.lured_by.is_some() && lure.is_none() {
-            m.lured_by = None; // the decoys are gone: back to the target
+        dragged(m.velocity, a, class.drag, dt)
+    } else {
+        new_dir * speed + m.drift
+    };
+    off
+}
+
+/// The point the missile steers for (none without a target) and its turn rate for this
+/// tick, radians per second. `dir` is where it heads now.
+fn aim_point(
+    w: &World,
+    m: &Missile,
+    class: &MissileClass,
+    tune: &MissileTuning,
+    target_pos: Option<Vec3>,
+    lured: bool,
+    dir: Vec3,
+) -> (Option<Vec3>, f32) {
+    let mut turn = class.turn_rate.to_radians();
+    let mut aim = target_pos;
+    // `lead_speed`: the original's lead, which assumes the target flies at a fixed speed
+    // along its heading (not its real speed); none for slow or very close targets.
+    if let (Some(p), true, false) = (aim, class.lead_speed > 0.0, lured) {
+        let tv = m.target.and_then(|t| w.get(t)).map(|t| t.velocity).unwrap_or(Vec3::ZERO);
+        let d = p.distance(m.position);
+        if tv.length() >= tune.lead_min_speed && d >= tune.lead_min_distance {
+            aim = Some(lead_aim(p, tv, d, class.lead_speed, class.speed));
         }
-        // Cloaked wait: drift to a stop, then wake for the first hostile that comes close.
-        if class.guidance == Guidance::CloakedWait && !m.armed {
-            if class.original_flight && class.drag > 0.0 && m.age < tune.eject_time {
-                m.velocity = dragged(m.velocity, m.nose * tune.eject_push, class.drag, dt);
-            } else {
-                m.velocity *= (-dt * 0.8).exp();
-            }
-            m.position += m.velocity * dt;
-            let prey = (0..w.ships.len())
-                .filter(|&i| w.ships[i].alive && rules.hostile(m.faction, w.ships[i].faction))
-                .map(|i| (i, w.ships[i].position.distance(m.position)))
-                .filter(|(_, d)| *d < class.trigger_range)
-                .min_by(|a, b| a.1.total_cmp(&b.1));
-            if let Some((i, _)) = prey {
-                m.armed = true;
-                m.target = Some(w.id_of(i));
-                m.nose = (w.ships[i].position - m.position).normalize_or(m.nose);
-                if class.max_life <= 0.0 {
-                    m.life = class.duration;
-                }
-            }
-            if m.life > 0.0 {
-                keep.push(m);
-            }
-            continue;
-        }
-        let target_pos = lure.or_else(|| m.target.and_then(|t| w.get(t)).map(|t| t.position));
-        // Cluster: split near the target (or half-way through its fuel).
-        if let (Guidance::Cluster, Some((sub, count))) = (class.guidance, class.cluster) {
-            let close = target_pos.is_some_and(|p| p.distance(m.position) < class.split_range);
-            if close || m.life < class.duration * 0.5 {
-                let fwd = m.velocity.normalize_or(Vec3::NEG_Z);
-                let side = fwd.any_orthonormal_vector();
-                for k in 0..count {
-                    let a = k as f32 / count as f32 * std::f32::consts::TAU;
-                    let spread = (side * a.cos() + fwd.cross(side) * a.sin()) * 0.25;
-                    let sub_class = rules.missile(sub);
-                    let mut s = Missile::new(
-                        sub,
-                        m.owner,
-                        m.faction,
-                        m.target,
-                        m.position,
-                        (fwd + spread).normalize() * m.velocity.length(),
-                        sub_class.duration,
-                    );
-                    s.lured_by = m.lured_by;
-                    s.hp = sub_class.hit_points;
-                    if sub_class.max_life > 0.0 {
-                        s.life = s.life.min(sub_class.max_life);
-                    }
-                    spawned.push(s);
-                }
-                w.events.push(SimEvent::MissileExploded { position: m.position, effect: class.explosion });
-                continue;
-            }
-        }
-        // Steering.
-        // With drag the nose leads and the path follows; otherwise they are one.
-        let slides = class.original_flight && class.drag > 0.0;
-        let dir = if class.original_flight { m.nose } else { m.velocity.normalize_or(m.nose) };
-        let mut turn = class.turn_rate.to_radians();
-        let mut aim = target_pos;
-        // `lead_speed`: the original's lead, which assumes the target flies at a fixed speed
-        // along its heading (not its real speed); none for slow or very close targets.
-        if let (Some(p), true, None) = (aim, class.lead_speed > 0.0, lure) {
-            let tv = m.target.and_then(|t| w.get(t)).map(|t| t.velocity).unwrap_or(Vec3::ZERO);
+    }
+    if class.guidance == Guidance::Sidestep && class.side_thrust.is_none() {
+        if let Some(p) = target_pos {
             let d = p.distance(m.position);
-            if tv.length() >= tune.lead_min_speed && d >= tune.lead_min_distance {
-                aim = Some(lead_aim(p, tv, d, class.lead_speed, class.speed));
+            if d < 600.0 {
+                turn *= 2.0;
+                // Weave across the line of sight: hard to dodge, and it still arrives.
+                let side = dir.any_orthonormal_vector();
+                aim = Some(p + side * (m.life * 9.0).sin() * d * 0.15);
             }
         }
-        if class.guidance == Guidance::Sidestep && class.side_thrust.is_none() {
-            if let Some(p) = target_pos {
-                let d = p.distance(m.position);
-                if d < 600.0 {
-                    turn *= 2.0;
-                    // Weave across the line of sight: hard to dodge, and it still arrives.
-                    let side = dir.any_orthonormal_vector();
-                    aim = Some(p + side * (m.life * 9.0).sin() * d * 0.15);
-                }
-            }
-        }
-        // How far the aim point is off the nose, degrees.
-        let off = aim.map(|p| dir.angle_between((p - m.position).normalize_or(dir)).to_degrees()).unwrap_or(0.0);
-        // `lose_lock_beyond`: a target this far behind the nose is lost (the original: 170°).
-        if class.lose_lock_beyond > 0.0 && off > class.lose_lock_beyond && lure.is_none() {
-            m.target = None;
-            aim = None;
-        }
-        // The original's flight: straight for 250 ms.
-        let steer = !(class.original_flight && m.age < 0.25);
-        let new_dir = match (class.guidance, aim) {
-            (Guidance::Dumbfire, _) | (_, None) => dir,
-            _ if !steer => dir,
-            (_, Some(p)) => rotate_towards(dir, (p - m.position).normalize_or(dir), turn * dt),
-        };
-        let speed = if class.original_flight {
-            // The throttle falls in hard turns (within 7.5 km) and recovers on target
-            // (flight README §5.2, verified per frame; here per tick at the same 60 Hz).
-            let d = target_pos.map_or(f32::MAX, |p| p.distance(m.position));
-            if off > 5.0 && d < 7500.0 && m.throttle > 0.2 {
-                m.throttle -= if off > 15.0 {
-                    0.1
-                } else if off > 10.0 {
-                    0.05
-                } else {
-                    0.025
-                };
-            } else if off <= 2.0 && m.throttle <= 0.9 {
-                m.throttle += 0.05;
-            }
-            m.throttle = m.throttle.clamp(0.0, 1.0);
-            // Without `drag` it flies at the commanded speed, pushing at max(throttle ×
-            // Speed, 250) m/s² towards it.
-            let want = m.throttle * class.speed;
-            let push = (m.throttle * class.speed).max(250.0) * dt;
-            // (Its speed along its nose; a launcher's drift is worn down below.)
-            let v = (m.velocity - m.drift).length();
-            m.drift -= m.drift.clamp_length_max(push);
-            if v < want {
-                (v + push).min(want)
-            } else {
-                (v - push).max(want)
-            }
+    }
+    (aim, turn)
+}
+
+/// The speed the motor gives this tick (used by every missile that does not slide);
+/// the original's flight also moves its throttle and wears down its drift here.
+fn commanded_speed(m: &mut Missile, class: &MissileClass, target_pos: Option<Vec3>, off: f32, dt: f32) -> f32 {
+    if !class.original_flight {
+        return (m.velocity.length() + class.speed * dt).min(class.speed);
+    }
+    // The throttle falls in hard turns (within 7.5 km) and recovers on target
+    // (flight README §5.2, verified per frame; here per tick at the same 60 Hz).
+    let d = target_pos.map_or(f32::MAX, |p| p.distance(m.position));
+    if off > 5.0 && d < 7500.0 && m.throttle > 0.2 {
+        m.throttle -= if off > 15.0 {
+            0.1
+        } else if off > 10.0 {
+            0.05
         } else {
-            (m.velocity.length() + class.speed * dt).min(class.speed)
+            0.025
         };
-        m.nose = new_dir;
-        m.velocity = if slides {
-            // The original's motion (flight README §5.2 and §15, verified): it pushes along
-            // its nose at max(throttle × Speed, 250) m/s², or flat out while it flies straight
-            // or has lost its target, and space drags on it as on any ship. It settles at
-            // push / drag, and slides through its turns.
-            let push = if steer && aim.is_some() { (m.throttle * class.speed).max(tune.min_push) } else { class.speed };
-            let mut a = new_dir * push;
-            if let (Some((per_degree, beyond)), Some(p), true) = (class.side_thrust, aim, off > 0.0) {
-                if off > beyond {
-                    // Straight across the nose, towards the target.
-                    let to = p - m.position;
-                    a += (to - new_dir * to.dot(new_dir)).normalize_or_zero() * per_degree * off;
-                }
-            }
-            dragged(m.velocity, a, class.drag, dt)
-        } else {
-            new_dir * speed + m.drift
-        };
-        let next = m.position + m.velocity * dt;
-        // A Nova bomb (`fuse`) ignores contact and its proximity fuse: it flies on until
-        // its fuse runs out, then goes off — the battle's end is counted from then (the
-        // original's `0x596dea`, flight README §12, verified). What its blast does to the
-        // ships round it is not traced: here it damages nothing.
-        if class.fuse > 0.0 {
-            m.position = next;
-            if m.life > 0.0 {
-                keep.push(m);
-            } else {
-                let now = w.time;
-                w.nova_at.get_or_insert(now);
-                if class.ends_battle_after > 0.0 {
-                    w.battle_over_at.get_or_insert(now + class.ends_battle_after as f64);
-                }
-                w.events.push(SimEvent::NovaDetonated { ship: m.owner, position: m.position });
-                blasts.push((None, m.position, 0.0, DamageMode::Normal, (class.explosion, class.knock)));
-            }
-            continue;
+    } else if off <= 2.0 && m.throttle <= 0.9 {
+        m.throttle += 0.05;
+    }
+    m.throttle = m.throttle.clamp(0.0, 1.0);
+    // Without `drag` it flies at the commanded speed, pushing at max(throttle ×
+    // Speed, 250) m/s² towards it.
+    let want = m.throttle * class.speed;
+    let push = (m.throttle * class.speed).max(250.0) * dt;
+    // (Its speed along its nose; a launcher's drift is worn down below.)
+    let v = (m.velocity - m.drift).length();
+    m.drift -= m.drift.clamp_length_max(push);
+    if v < want {
+        (v + push).min(want)
+    } else {
+        (v - push).max(want)
+    }
+}
+
+/// A Nova bomb (`fuse`) ignores contact and its proximity fuse: it flies on until its
+/// fuse runs out, then goes off — the battle's end is counted from then (the original's
+/// `0x596dea`, flight README §12, verified). What its blast does to the ships round it is
+/// not traced: here it damages nothing.
+fn burn_fuse(w: &mut World, mut m: Missile, class: &MissileClass, next: Vec3, out: &mut Outcome) {
+    m.position = next;
+    if m.life > 0.0 {
+        out.keep.push(m);
+    } else {
+        let now = w.time;
+        w.nova_at.get_or_insert(now);
+        if class.ends_battle_after > 0.0 {
+            w.battle_over_at.get_or_insert(now + class.ends_battle_after as f64);
         }
-        if let Some((j, t)) = first_hit(w, m.position, next, m.owner) {
-            if let Some((ri, r)) = class.blast {
-                let at = m.position.lerp(next, t);
-                areas.push((
-                    at,
-                    ri,
-                    r,
-                    class.impact_damage * scale,
-                    class.proximity_damage * scale,
-                    class.damage_mode,
-                    (class.explosion, class.knock),
-                ));
-                continue;
-            }
-            blasts.push((
-                Some(j),
-                m.position.lerp(next, t),
-                class.impact_damage * scale,
+        w.events.push(SimEvent::NovaDetonated { ship: m.owner, position: m.position });
+        out.blasts.push(harmless_blast(class, m.position));
+    }
+}
+
+/// What a missile's move this tick is judged by.
+struct Approach {
+    /// Where it would be at the end of the tick.
+    next: Vec3,
+    /// Where its target (or the decoy it chases) is.
+    target_pos: Option<Vec3>,
+    /// It is chasing a decoy.
+    lured: bool,
+    /// How far the aim point is off the nose, degrees.
+    off: f32,
+    /// Damage factor: 0 for a harmless owner's missile.
+    scale: f32,
+}
+
+/// Impact and the fuses: detonates the missile on a hit or a near miss, else moves it and
+/// keeps it while it has fuel.
+fn impact_or_fly_on(w: &World, mut m: Missile, class: &MissileClass, a: Approach, out: &mut Outcome) {
+    let Approach { next, target_pos, lured, off, scale } = a;
+    if let Some((j, t)) = first_hit(w, m.position, next, m.owner) {
+        if let Some(radii) = class.blast {
+            let at = m.position.lerp(next, t);
+            out.areas.push(area_warhead(class, at, radii, scale));
+            return;
+        }
+        out.blasts.push((
+            Some(j),
+            m.position.lerp(next, t),
+            class.impact_damage * scale,
+            class.damage_mode,
+            (class.explosion, class.knock),
+        ));
+        return;
+    }
+    // The original's passing fuse: within `pass_fuse` of the target and more than 45°
+    // off it (flight README §5.2, verified).
+    if class.pass_fuse > 0.0 && target_pos.is_some_and(|p| p.distance(m.position) < class.pass_fuse && off > 45.0) {
+        match class.blast {
+            Some(radii) => out.areas.push(area_warhead(class, m.position, radii, scale)),
+            None => out.blasts.push((
+                m.target.map(|t| t.index as usize),
+                m.position,
+                class.proximity_damage * scale,
+                class.damage_mode,
+                (class.explosion, class.knock),
+            )),
+        }
+        return;
+    }
+    // Proximity fuse: detonate on a near *miss* — inside the fuse radius and starting
+    // to move away from the target (a direct hit was handled just above).
+    if let (Some(tid), Some(tp), true) = (m.target.filter(|_| !lured), target_pos, class.pass_fuse <= 0.0) {
+        let (now, then) = (m.position.distance(tp), next.distance(tp));
+        if now < class.proximity_radius && then > now {
+            out.blasts.push((
+                Some(tid.index as usize),
+                m.position,
+                class.proximity_damage * scale,
                 class.damage_mode,
                 (class.explosion, class.knock),
             ));
-            continue;
+            return;
         }
-        // The original's passing fuse: within `pass_fuse` of the target and more than 45°
-        // off it (flight README §5.2, verified).
-        if class.pass_fuse > 0.0 {
-            if let Some(tp) = target_pos.filter(|p| p.distance(m.position) < class.pass_fuse && off > 45.0) {
-                match class.blast {
-                    Some((ri, r)) => areas.push((
-                        m.position,
-                        ri,
-                        r,
-                        class.impact_damage * scale,
-                        class.proximity_damage * scale,
-                        class.damage_mode,
-                        (class.explosion, class.knock),
-                    )),
-                    None => blasts.push((
-                        m.target.map(|t| t.index as usize),
-                        m.position,
-                        class.proximity_damage * scale,
-                        class.damage_mode,
-                        (class.explosion, class.knock),
-                    )),
-                }
-                let _ = tp;
-                continue;
-            }
-        }
-        // Proximity fuse: detonate on a near *miss* — inside the fuse radius and starting
-        // to move away from the target (a direct hit was handled just above).
-        if let (Some(tid), Some(tp), true) = (m.target.filter(|_| lure.is_none()), target_pos, class.pass_fuse <= 0.0) {
-            let (now, then) = (m.position.distance(tp), next.distance(tp));
-            if now < class.proximity_radius && then > now {
-                blasts.push((
-                    Some(tid.index as usize),
-                    m.position,
-                    class.proximity_damage * scale,
-                    class.damage_mode,
-                    (class.explosion, class.knock),
-                ));
-                continue;
-            }
-        }
-        m.position = next;
-        if m.life > 0.0 {
-            keep.push(m);
-        } else if !class.dud_on_expiry {
-            blasts.push((None, m.position, 0.0, DamageMode::Normal, (class.explosion, class.knock)));
-        }
-        // (`dud_on_expiry`: out of fuel it simply vanishes, the original's dud.)
     }
-    keep.extend(spawned);
-    w.missiles = keep;
-    // `blast:` warheads (the original's `0x455dfa`, verified): impact damage to every
-    // object within the impact radius, proximity damage out to the radius, no falloff and
-    // no side filter; a station's modules take no proximity damage.
-    for (at, ri, r, impact, prox, mode, (effect, shove)) in areas {
+    m.position = next;
+    if m.life > 0.0 {
+        out.keep.push(m);
+    } else if !class.dud_on_expiry {
+        out.blasts.push(harmless_blast(class, m.position));
+    }
+    // (`dud_on_expiry`: out of fuel it simply vanishes, the original's dud.)
+}
+
+/// `blast:` warheads (the original's `0x455dfa`, verified): impact damage to every
+/// object within the impact radius, proximity damage out to the radius, no falloff and
+/// no side filter; a station's modules take no proximity damage.
+fn burst_areas(w: &mut World, areas: Vec<Area>) {
+    for Area { at, impact_radius, radius, impact, proximity, mode, burst: (effect, shove) } in areas {
         w.events.push(SimEvent::MissileExploded { position: at, effect });
         let hits: Vec<(ShipId, f32)> = (0..w.ships.len())
             .filter(|&i| w.ships[i].alive)
@@ -524,10 +647,10 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
                 let centre = s.position.distance(at);
                 let touching = centre - w.shapes[s.class.0 as usize].radius < 1.0;
                 let d = if touching { 0.0 } else { centre };
-                if d < ri {
+                if d < impact_radius {
                     Some((w.id_of(i), impact))
-                } else if d < r && s.mount.is_none() {
-                    Some((w.id_of(i), prox))
+                } else if d < radius && s.mount.is_none() {
+                    Some((w.id_of(i), proximity))
                 } else {
                     None
                 }
@@ -539,6 +662,10 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
             knock(w, id, at, dmg * shove);
         }
     }
+}
+
+/// Explodes the other warheads, damaging the ship each one struck.
+fn burst(w: &mut World, blasts: Vec<Blast>) {
     for (slot, pos, dmg, mode, (effect, shove)) in blasts {
         w.events.push(SimEvent::MissileExploded { position: pos, effect });
         if let Some(j) = slot {
