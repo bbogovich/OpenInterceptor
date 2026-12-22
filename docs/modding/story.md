@@ -251,7 +251,16 @@ encyclopaedia:
 ```
 
 Each entry has a `title` (default the id), a `text` and an `unlock` condition; entries whose
-condition holds are listed on the strategy screen's **Archive** tab.
+condition holds are listed on the strategy screen's **Archive** tab and in a `databank` list. Since app
+0.22.52 an entry may also have:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `category` | `General` | The heading it is listed under (text or `@key`). A `databank` list shows one heading at a time, in the order the entries first name them; `category(next)` turns the page. |
+| `picture` | none | An image shown by an `image` widget with `source: selected`. |
+| `topic` | none | The research topic it is about. Without an `unlock`, the entry opens when that topic is known; it replaces the topic's own row, and the research screen shows its picture. |
+
+A known topic that no entry is about is listed under `General` with its own description.
 
 ## Actions
 

@@ -157,7 +157,7 @@ and kept; one that cannot be loaded is reported on standard error once
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `kind` | `image`, `button`, `value`, `text`, `list`, `map`, `info`, `check`, `anim`, `graph`, `knob` | `image` | What the widget is (below). |
+| `kind` | `image`, `button`, `value`, `text`, `list`, `map`, `info`, `check`, `anim`, `graph`, `knob`, `model`, `dropdown` | `image` | What the widget is (below). |
 | `rect` | `[x, y, w, h]` | *required* | Where it goes, in the design space. |
 | `image` | asset | none | An `image` widget's picture; a button's `up` image. |
 | `images` | `{up, down, hover, disabled}` | none | A button's state images; a missing state draws `up`. |
@@ -206,6 +206,37 @@ and kept; one that cannot be loaded is reported on standard error once
 | `check` | A check row (app 0.22.10): a lamp at its left that a click toggles — `images: {sprite, states: 2}` (off, on) or `{up, down}` — and its `label` 20 px to the right in the skin's text-button font. |
 | `graph` | A status report's line graph of a month-by-month `source` (app 0.22.21, [Report graphs](#report-graphs)). |
 | `knob` | A view knob that sets a `map`'s zoom level (app 0.22.22, [Zoom levels](#zoom-levels)). |
+| `model` | A turning 3D model in its rectangle (app 0.22.51, [3D views](#3d-views)). |
+| `dropdown` | The current base in a box; a click drops down the list of bases (app 0.22.52). |
+
+#### 3D views
+
+A `model` widget (app 0.22.51) draws a class's own model, lit, in its rectangle:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `source` | *required* | `base`: the current base with its modules ([`base_types.<id>.view`](strategy.md#the-bases-3d-view)); `selected`: what the screen's list has selected (an item, a hull, a module, or a topic's [`shows`](strategy.md#research-and-research_model)); `craft`: the chosen craft. |
+| `spin` | 20 | Turning speed, degrees a second; 0 is still. |
+| `pitch` | 20 | The angle it is seen from, degrees above its horizon. |
+| `zoom` | 1 | At 1 it always fits its rectangle as it turns; more is larger. |
+
+Something without a class draws nothing. `overlay(defences)` tints the base's defence modules and
+`overlay(damage)` those that are damaged or still being built; `overlay(normal)` shows it plain.
+
+An `image` widget with `source: selected` (app 0.22.52) shows the selected row's picture: a databank
+entry's [`picture`](story.md#encyclopaedia), or on a research list that of the entry about the topic.
+
+#### Order forms and icon grids
+
+Since app 0.22.51 a list with an editable column (`#` in its `columns`) is an **order form**: the
+quantity of each row is set there, and nothing happens until a button runs `order(submit)`.
+
+| Key of the `list` | Default | Meaning |
+|---|---|---|
+| `steppers` | text − and + | The editable column's buttons: `[normal, pressed]` images. |
+| `grid` | none | Cell centres: the rows are drawn as icons (`slot_icons`) instead. A click runs the row's first action, and the row under the cursor fills `detail`. |
+| `grid_size` | `[64, 56]` | A cell's clickable size. |
+| `kinds` | all | The slot kinds the sockets and a `fit` list are about (`[beam, missile]`), so one screen can show weapons and another equipment. |
 
 ### Actions
 
@@ -222,6 +253,15 @@ and kept; one that cannot be loaded is reported on standard error once
 | `hide(<panel>)`, `show(<panel>)` | Since app 0.22.23: hides or shows the widgets with that `panel:` (hidden ones are neither drawn nor clicked), e.g. Bases' side panel. |
 | `list(prev)`, `list(next)`, `list(act)` | Since app 0.22.22: moves the screen's list selection up or down a row, or runs the selected row's first action (the original's one-at-a-time panels: Bases' previous, next and close-panel buttons). |
 
+| `list(page_up)`, `list(page_down)`, `list(<n>)` | Since app 0.22.51: a page up or down, or the selected row's n-th action (0 = the first). |
+| `list(text_up)`, `list(text_down)` | Since app 0.22.52: scrolls the selected row's text in `detail` by a line. |
+| `order(submit)`, `order(cancel)` | Since app 0.22.51: places or clears the order form. |
+| `craft(best)`, `craft(clear)`, `craft(remove)` | Since app 0.22.51: fits the chosen craft with the best in store, empties all its hard points, or empties the chosen one. |
+| `base(prev)`, `base(next)`, `destination` | Since app 0.22.51: the current base; the next base that transfers go to. |
+| `overlay(normal)`, `overlay(defences)`, `overlay(damage)` | Since app 0.22.52: what the base's [3D view](#3d-views) points out. |
+| `category(prev)`, `category(next)` | Since app 0.22.52: the databank's heading. |
+| `new_base` | Since app 0.22.52: opens the set's first screen to choose a site for a new base. |
+
 ### Values
 
 | Value | Shows |
@@ -236,6 +276,11 @@ and kept; one that cannot be loaded is reported on standard error once
 | `base_hull` | The current base's hull, `HULL 5,400 / 6,000`; empty when its type has none (app 0.22.39). |
 | `speed` | The clock speed in words: the speed's `clock.labels` entry (`paused`, `1 hour/s`, `5 secs/s` …). |
 | `selection` | The name of what is selected on the map. |
+| `store` | The current base's store, used and available (app 0.22.51). |
+| `order_total`, `order_size` | The order form's cost and storage size (app 0.22.51). |
+| `destination` | The base transfers go to; empty with one base (app 0.22.51). |
+| `craft`, `craft_pilot` | The chosen craft and its pilot (app 0.22.51). |
+| `category` | The databank's heading (app 0.22.52). |
 
 A name the engine does not know shows as `?<name>`.
 
@@ -310,6 +355,16 @@ lists that fill columns, in this order:
 | `market` | name, size, cost, stores (craft: name, —, cost) |
 | `factory` | name, size, build time (production units), stores (craft: name, —, units) |
 | `hangar` | craft, pilot, base and state (pilots and recruits span the row) |
+| `fit` | equipment that goes on the chosen craft, how many in store |
+| `pilots` | rank and name, state |
+| `recruits` | name, fee |
+| `sell`, `transfer` | name, in store, quantity, price (or size) |
+| `modules` | the current base's modules, state |
+| `construct` | what can be built: name, cost, days |
+| `base_info`, `base_costs` | what, how much |
+
+`ships` (the craft), `production` (jobs under way) and `topics` (research, one row a topic) have a
+line of text each. A `source` the engine does not know is a load error since app 0.22.52.
 
 ```yaml
 # packs/interceptor/rules/screens.yaml: Equipment & Personnel's list box
@@ -348,6 +403,10 @@ items: {kind: list, source: market, rect: [18, 272, 538, 188], font: body, style
   (CommunicationsProbe 1418 and CommunicationsJammerProbe 1417 are not in `interceptor`'s items);
   the ECM, Intel and IntelJammer probes have none.
 - Research keeps its rows on the art's slots.
+- Since app 0.22.52 the UFOpedia has the original's nine categories: `strategy/databank.yaml`, written by
+  `tools/interceptor_databank.py` from the player's own `Interceptor.exe` (**verified**: the tables at
+  0x52eb7b), holds text keys, picture numbers and topic ids only. 24 entries are left out: the exe opens
+  them by a number that is not a research topic, and what sets it is **unknown**.
 
 A `button` with a `label` and no images is drawn as a **text button** when the skin has
 `text_button`: its caption is centred on its own rectangle in the caption font.
@@ -630,7 +689,7 @@ and there are no toggles, labels, frames, lamps, clocks or model views yet
   (`original:…@[x, y, w, h]`), the campaign `interface` keys, the Options switch between the set
   and the testbed layout, and the fallback to a built-in screen for one a set lacks.
 - Not checked at load: `campaign.strategy_screen` naming a screen that does not exist (the
-  strategy layer then shows an empty screen — use Ctrl+T), a `list`'s `source` and a `value`'s
+  strategy layer then shows an empty screen — use Ctrl+T) and a `value`'s
   name (shown as `?<name>`). `--screen` with an unknown id shows an empty screen too.
 - Custom panels bound to campaign queries.
 - The `default` campaign's set (6.9.13).

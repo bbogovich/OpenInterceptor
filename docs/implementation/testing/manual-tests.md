@@ -2465,3 +2465,11 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.50 or later; the player's Interceptor data for steps 1 – 2. |
 | Steps | 1. `openinterceptor --campaign interceptor --scenario duel-drone --ship lightning --view cockpit` (then `firestar`, `avenger`). 2. Take hull damage. 3. `--campaign default --scenario debris-showcase --ship comet --view cockpit` (then `meteor`, `thunderbolt`). |
 | Expected | 1: inside the innermost shield ring is the art's own small craft, tinted green — no drawn aeroplane over it. 2: the craft turns amber, then red, as the hull falls. 3: the ship status bezel shows the flown craft's own shape from above (the comet's rounded hull and fins), not an aeroplane. |
+
+### MT-6-43 — Order forms, fitting and the databank in the original's screens
+
+| Field | |
+|---|---|
+| Preconditions | App 0.22.52 or later; the player's Interceptor data. |
+| Steps | 1. `openinterceptor --campaign interceptor --strategy --screen purchase`; set quantities with the − and + buttons, then place the order, then cancel another. 2. `--screen equip_ships`: click a socket, then an icon; use best, remove and clear. 3. `--screen bases`: pick a base from the drop-down; press the three view buttons; press new base and click a system twice. 4. `--screen ufopedia`: page through the categories, select entries, scroll a long article with the wheel and with the arrows. |
+| Expected | 1: the total and size follow the quantities; funds change only when the order is placed. 2: the icon appears in the socket and leaves the store. 3: the turning base tints its defences, then its damaged modules; the CSD opens and the second click offers to build there. 4: only headings with a known entry appear; each entry shows its picture; the article stops at its last line and a new entry starts from its top. |

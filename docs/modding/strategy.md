@@ -191,6 +191,7 @@ yet.
 | `hidden` | bool | `false` | Not offered at all until a story event's [`discover(<topic>)`](story.md#actions) action has run (then its `requires` must still hold; a notice says *New research possible: <name>*). The discovery is kept as the campaign flag `discovered.<topic>` (app 0.16.6). |
 | `unlocks` | list | none | What finishing it makes available: `items.<id>`, `hulls.<id>`, `modules.<id>` (or `base_modules.<id>`), `base_types.<id>`. Something a topic unlocks cannot be bought, made or built until the topic is known. |
 | `description` | text | empty | Encyclopaedia text (Stage 5 shows it). |
+| `shows` | ship or object class | the first hull it unlocks | What a screen's [3D view](screens.md#3d-views) shows for the topic (app 0.22.51). |
 | `prereq1`, `prereq2`, `prereq3` | numbers | none | The original's numeric prerequisites, read through inheritance; with a [`tech_ids`](#tech_ids) table and no `requires`, they become `research(a) and research(b)` (app 0.8.0). |
 | `requires_all` | list of topic ids | none | App 0.22.50: topics that must **all** be known as well — `research(a) and research(b)` joined to `requires` (and to the translated `prereq*`). `interceptor`: Nova Bomb's five extra prerequisites, which the original's code adds to its INI ones (**verified**). |
 | `level` | number | 0 | App 0.22.50: the original's `Level` (read through inheritance); a finished topic earns `research_model.score_by_level` at its level. |
@@ -717,6 +718,27 @@ prerequisites by **number**. A topic's `prereq1` – `prereq3`, and an item's, h
 - Without a `tech_ids` table the numeric keys are ignored.
 - The research ids are checked like any other name: a table entry naming an unknown topic is a
   load error once a condition uses it.
+
+### The base's 3D view
+
+`base_types.<id>.view` (app 0.22.51) says how a screen's [`model` widget](screens.md#3d-views) shows a
+base; without it nothing is drawn.
+
+| Key | Meaning |
+|---|---|
+| `class` | The hub's object class. |
+| `slots` | The hub's attachment points in the order modules fill them: indices, or an OBJ model's `slot_<name>` names. Modules past the last are not shown. |
+| `modules` | Module id, module group or `default` → the class that stands for it, looked up in that order. |
+| `defences` | The module groups that `overlay(defences)` points out (app 0.22.52). |
+
+```yaml
+# resources/default/strategy/economy.yaml
+view:
+  class: guard_station
+  slots: [shield1, turret1, turret2, turret3, turret4, turret5, turret6, shield2]
+  defences: [defence]
+  modules: {defence: guard_turret, default: guard_shield_generator}
+```
 
 ## How a campaign plays the data
 

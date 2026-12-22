@@ -786,3 +786,10 @@ rebuilt `dist/<app>` in place, so a copy running from `dist/` lost its Resources
 built beside it and renamed into place. Also: pack folders resolve to absolute paths; a failed
 reload keeps the content and its screen and names the folders searched; Options Left steps back
 and Right forward, and the selected row survives the reload. Manual test MT-6-41.
+
+**Screens, third round** (app 0.22.51 and 0.22.52; #101, #102, #104 – #107; branch `strategy/screens`): order forms
+(purchase, sell, transfer, manufacture), hiring, assignment and hard-point fitting on the original's
+screens, turning 3D views (`kind: model`), the base drop-down, the three base view modes, base
+statistics pages, the UFOpedia's nine categories with pictures and articles, new bases started from
+the map. Unit tests cover the orders, the overlays, the databank and the list sources; clicking through them is
+manual test MT-6-43, not yet run.
