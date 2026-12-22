@@ -324,7 +324,7 @@ impl Campaign {
         };
         let sv = self.logistics.surveys.remove(s);
         let text = self.survey_report(def, &sv, lost);
-        self.messages.push(Message { hour: self.hours, text: text.clone() });
+        self.messages.push(Message { hour: self.hours, text: text.clone(), kind: Default::default() });
         self.notices.push(text);
     }
 
@@ -402,7 +402,7 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
         let fac = &c.logistics.facilities[f];
         if fac.ready_at > now - dt && fac.ready_at <= now {
             let t = format!("{} at {} is complete", l.facility_types[fac.ftype].name, c.systems[fac.system].name);
-            c.messages.push(Message { hour: now, text: t.clone() });
+            c.messages.push(Message { hour: now, text: t.clone(), kind: Default::default() });
             events.push(Event::Notice(t, NoticeKind::ModuleBuilt));
         }
     }
@@ -528,7 +528,7 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
                         c.research_score(def, topic);
                         c.logistics.facilities[f].project = None;
                         let t = format!("Research complete: {}", def.research[topic].name);
-                        c.messages.push(Message { hour: now, text: t.clone() });
+                        c.messages.push(Message { hour: now, text: t.clone(), kind: Default::default() });
                         events.push(Event::Notice(t, NoticeKind::ResearchComplete));
                     }
                 }
@@ -617,7 +617,11 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
                         .map(|(g, a)| format!("{a:.0} {}", l.goods_name(g)))
                         .collect::<Vec<_>>()
                         .join(", ");
-                    c.messages.push(Message { hour: now, text: format!("Supply convoy ({what}) under attack") });
+                    c.messages.push(Message {
+                        hour: now,
+                        text: format!("Supply convoy ({what}) under attack"),
+                        kind: Default::default(),
+                    });
                     events.push(Event::Convoy { convoy: v });
                     continue;
                 }
@@ -636,7 +640,7 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
                 let what =
                     cv.cargo.iter().map(|(g, a)| format!("{a:.0} {}", l.goods_name(g))).collect::<Vec<_>>().join(", ");
                 let t = format!("Supply convoy ({what}) ambushed: {lost} of {n} vessels lost");
-                c.messages.push(Message { hour: now, text: t.clone() });
+                c.messages.push(Message { hour: now, text: t.clone(), kind: Default::default() });
                 events.push(Event::Notice(t, NoticeKind::Damage));
             }
         }
@@ -695,7 +699,7 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
             if l.survey_mission.is_some() {
                 let t = format!("Survey ship under attack at {}", c.systems[sv.system].name);
                 c.logistics.surveys[s].held = true;
-                c.messages.push(Message { hour: now, text: t });
+                c.messages.push(Message { hour: now, text: t, kind: Default::default() });
                 events.push(Event::Survey { survey: s });
                 continue;
             }
@@ -703,7 +707,7 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
         let sv = c.logistics.surveys.remove(s);
         let lost = sv.attacked && c.roll() < l.survey_loss;
         let t = c.survey_report(def, &sv, lost);
-        c.messages.push(Message { hour: now, text: t.clone() });
+        c.messages.push(Message { hour: now, text: t.clone(), kind: Default::default() });
         events.push(Event::Notice(t, NoticeKind::Report));
     }
 }
@@ -796,7 +800,7 @@ impl Campaign {
                 format!("{name} was struck: construction set back {:.0} days", time * setback / 24.0)
             }
         };
-        self.messages.push(Message { hour: self.hours, text: text.clone() });
+        self.messages.push(Message { hour: self.hours, text: text.clone(), kind: Default::default() });
         self.notices.push(text);
     }
 
@@ -906,7 +910,7 @@ impl Campaign {
                 format!("The convoy fought through alone: {lost} of {n} vessels lost")
             }
         };
-        self.messages.push(Message { hour: self.hours, text });
+        self.messages.push(Message { hour: self.hours, text, kind: Default::default() });
     }
 }
 

@@ -609,7 +609,18 @@ pub fn write(c: &Campaign, campaign_id: &str, packs: &[PackRef]) -> String {
         ("month_score", n(c.month_score)),
         ("flags", seq(c.flags.iter().map(s).collect())),
         ("salvaged", seq(c.salvaged.iter().map(s).collect())),
-        ("messages", seq(c.messages.iter().map(|m| map(vec![("hour", n(m.hour)), ("text", s(&m.text))])).collect())),
+        (
+            "messages",
+            seq(c
+                .messages
+                .iter()
+                .map(|m| {
+                    let kind =
+                        super::MessageKind::NAMES.iter().find(|(_, k)| *k == m.kind).map_or("other", |(x, _)| *x);
+                    map(vec![("hour", n(m.hour)), ("text", s(&m.text)), ("kind", s(kind))])
+                })
+                .collect()),
+        ),
         ("next_contact", n(c.next_contact as f64)),
         ("logistics", write_logistics(&c.logistics)),
         ("story", write_story(&c.story)),
@@ -955,7 +966,11 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         salvaged: strings("salvaged"),
         messages: list("messages")
             .iter()
-            .map(|m| Message { hour: f(Get(m), "hour"), text: Get(m).str("text").unwrap_or("").to_string() })
+            .map(|m| {
+                let text = Get(m).str("text").unwrap_or("").to_string();
+                let kind = super::MessageKind::of_save(Get(m).str("kind"), &text);
+                Message { hour: f(Get(m), "hour"), text, kind }
+            })
             .collect(),
         next_contact: f(g, "next_contact") as u32,
         // The reports' history (since app NEXT; older saves have none).
@@ -1386,6 +1401,15 @@ mod tests {
             at = end;
         }
         assert!(tried > 100, "{tried}");
+    }
+
+    #[test]
+    fn messages_of_an_old_save_find_their_report_by_their_text() {
+        use super::super::MessageKind as K;
+        assert_eq!(K::of_save(None, "Monthly report: score +3"), K::Monthly);
+        assert_eq!(K::of_save(None, "Raiders struck Home unopposed"), K::Raid);
+        assert_eq!(K::of_save(None, "Home's defences drove the raid off"), K::Raid);
+        assert_eq!(K::of_save(Some("other"), "Monthly report of a mod's own"), K::Other);
     }
 
     #[test]

@@ -14,3 +14,16 @@ campaign:
   launch_screen: launch   # which craft fly, up to launch.max_craft
   menu: {screen: title, options_screen: options, simulator_screen: simulator}
   credits: {video: 'original:credits_sm2a.smk'}   # the menu's Credits plays the CD's credits film
+
+# What the strategy texts call the two sides.
+words:
+  rival_base: Alien base
+  rival_outpost: Alien outpost
+  rival_place: "Held by the aliens in the {system} system."
+  rival_activity: Alien activity
+  own_activity: X-COM activity
+  nothing_seen: No alien activity seen
+  base_destroyed: "The alien base at {system} is destroyed"
+  outpost_destroyed: "The alien outpost at {system} is destroyed"
+  freighter_attacked: "Aliens are attacking a freighter bound for {base}"
+  freighter_caught: "Aliens caught a freighter bound for {base}: its cargo is lost"

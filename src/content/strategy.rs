@@ -1002,6 +1002,8 @@ pub struct StrategyDef {
     pub dismantle_refund: f32,
     /// The share of a module's cost and build time a repair takes (`economy.repair`).
     pub repair_share: f32,
+    /// What the texts call the two sides (`words:`).
+    pub words: super::words::Words,
     /// The share of unopposed raids each point of a base's `defence` turns away
     /// (`economy.defence_point`).
     pub defence_point: f32,
@@ -1923,6 +1925,7 @@ impl StrategyDef {
             delivery,
             salvage,
             clock: ClockDef::parse(global("clock").as_ref(), errors),
+            words: super::words::Words::parse(global("words").as_ref().map(Get)),
             story: {
                 let raid_ids: Vec<String> = raids_for_story;
                 super::story::StoryDef::build(defs, global, &schema, &raid_ids, scripts, errors)
@@ -2508,6 +2511,7 @@ fn sections_core() -> Vec<super::schema::Field> {
             Ty::List(Box::new(Ty::Name)),
             "campaign flags conditions may test with flag(x) (set_flag names are added)",
         ),
+        f("words", Ty::Struct(super::words::Words::schema()), "what the strategy texts call the two sides"),
         f(
             "clock",
             Ty::Struct(vec![

@@ -22,6 +22,7 @@
 use super::{distance, Campaign, Contact, Event, NoticeKind};
 use crate::content::aliens::AlienBasesDef;
 use crate::content::strategy::{RaidTarget, StrategyDef};
+use crate::content::words::fill;
 
 /// An alien base on the map.
 #[derive(Debug, Clone, PartialEq)]
@@ -143,7 +144,7 @@ fn c_system(bases: &[AlienBase], k: usize) -> Option<usize> {
 /// A battle at a place the player attacked: won, the place is gone; otherwise the attack
 /// is over and may be made again. Called from
 /// `battle_result`; returns whether `contact` was an assault.
-pub fn assault_result(c: &mut Campaign, contact: u32, result: &str) -> bool {
+pub fn assault_result(c: &mut Campaign, def: &StrategyDef, contact: u32, result: &str) -> bool {
     let Some(k) = c.aliens.assaults.iter().position(|x| x.contact == contact) else { return false };
     let s = c.aliens.assaults.remove(k);
     if result != "win" {
@@ -154,10 +155,10 @@ pub fn assault_result(c: &mut Campaign, contact: u32, result: &str) -> bool {
     let name = c.systems[s.system].name.clone();
     if s.base {
         c.aliens.bases.retain(|b| b.system != s.system);
-        c.log(format!("The alien base at {name} is destroyed"));
+        c.log(fill(&def.words.base_destroyed, "system", &name));
     } else {
         c.aliens.outposts.retain(|o| o.system != s.system);
-        c.log(format!("The alien outpost at {name} is destroyed"));
+        c.log(fill(&def.words.outpost_destroyed, "system", &name));
     }
     true
 }
@@ -682,7 +683,7 @@ fn met(c: &mut Campaign, def: &StrategyDef, contact: u32, events: &mut Vec<Event
     }
     h.met = true;
     let base = h.base;
-    let t = format!("Aliens are attacking a freighter bound for {}", c.bases[base].name);
+    let t = fill(&def.words.freighter_attacked, "base", &c.bases[base].name);
     c.log(t.clone());
     events.push(Event::Notice(t, NoticeKind::Other));
     if c.fighting(contact) || !c.battle_party(contact).is_empty() {
@@ -736,7 +737,7 @@ fn caught(c: &mut Campaign, def: &StrategyDef, h: &Hunt, events: &mut Vec<Event>
     }
     c.deliveries.retain(|d| !aboard(d));
     if c.deliveries.len() < before {
-        let t = format!("Aliens caught a freighter bound for {}: its cargo is lost", c.bases[h.base].name);
+        let t = fill(&def.words.freighter_caught, "base", &c.bases[h.base].name);
         c.log(t.clone());
         events.push(Event::Notice(t, NoticeKind::Other));
     }

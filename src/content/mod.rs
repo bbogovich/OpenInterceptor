@@ -48,6 +48,7 @@ pub mod strategy;
 pub mod text;
 pub mod tuning;
 pub mod vfs;
+pub mod words;
 
 use crate::formats::{ini::Ini, obj, tga, wav, xmsh, xtxr};
 use crate::model::Model;
@@ -752,6 +753,9 @@ fn resolve_text(t: &text::TextTable, rules: &mut rules::Ruleset, scenarios: &mut
         }
         for x in &mut s.raids {
             fix(&mut x.name, &format!("raids.{}.name", x.id));
+        }
+        for (key, text) in s.words.texts_mut() {
+            fix(text, &format!("words.{key}"));
         }
         let story = &mut s.story;
         let texty = |a: &crate::script::action::Action| matches!(a.name, "message" | "transmission" | "news" | "card");

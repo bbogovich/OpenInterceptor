@@ -244,11 +244,39 @@ pub struct Delivery {
     pub from_parts: bool,
 }
 
+/// What a message is about, for the reports that pick theirs from the log.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum MessageKind {
+    #[default]
+    Other,
+    /// A month's report.
+    Monthly,
+    /// A raid that struck, or was driven off.
+    Raid,
+}
+
+impl MessageKind {
+    /// Each kind's name in a save.
+    pub const NAMES: [(&'static str, MessageKind); 3] =
+        [("other", MessageKind::Other), ("monthly", MessageKind::Monthly), ("raid", MessageKind::Raid)];
+
+    /// The kind a save names. Saves from before app 0.22.74 name none: their texts tell.
+    pub fn of_save(name: Option<&str>, text: &str) -> MessageKind {
+        match name {
+            Some(n) => Self::NAMES.iter().find(|(x, _)| *x == n).map_or(MessageKind::Other, |(_, k)| *k),
+            None if text.starts_with("Monthly report") => MessageKind::Monthly,
+            None if text.contains(" struck ") || text.contains("drove the raid") => MessageKind::Raid,
+            None => MessageKind::Other,
+        }
+    }
+}
+
 /// A line in the message log.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Message {
     pub hour: f64,
     pub text: String,
+    pub kind: MessageKind,
 }
 
 pub use crate::content::strategy::NoticeKind;
@@ -719,7 +747,11 @@ impl Campaign {
     }
 
     fn log(&mut self, text: String) {
-        self.messages.push(Message { hour: self.hours, text });
+        self.log_as(MessageKind::Other, text);
+    }
+
+    fn log_as(&mut self, kind: MessageKind, text: String) {
+        self.messages.push(Message { hour: self.hours, text, kind });
     }
 
     pub(crate) fn roll(&mut self) -> f32 {
@@ -2151,7 +2183,8 @@ impl Campaign {
             );
             self.month_score = 0.0;
             self.refresh_recruits(def);
-            notice(self, t, NoticeKind::Report, events);
+            self.log_as(MessageKind::Monthly, t.clone());
+            events.push(Event::Notice(t, NoticeKind::Report));
         }
         // Pilots heal (with `pilots.health`, by their health above; one who ejected unhurt
         // has only the days off).
@@ -2495,7 +2528,7 @@ impl Campaign {
         }
         let place = c.target_base.map(|b| self.bases[b].name.clone()).unwrap_or_else(|| "a system".into());
         let text = format!("{} struck {place} unopposed", raid.name);
-        self.log(text.clone());
+        self.log_as(MessageKind::Raid, text.clone());
         events.push(Event::Notice(text, NoticeKind::Other));
         // Losing a base's module: the raid damaged it (the newest finished module) —
         // unless the base's `defence` turns it away: each point of its modules' defence
@@ -2507,7 +2540,7 @@ impl Campaign {
         });
         if defended {
             let t = format!("{place}'s defences drove the raid off");
-            self.log(t.clone());
+            self.log_as(MessageKind::Raid, t.clone());
             events.push(Event::Notice(t, NoticeKind::Other));
             return;
         }
@@ -2652,7 +2685,7 @@ impl Campaign {
     /// (`score(x)`, `money(n)`, `salvage`, `set_flag(x)`, `lose(class)`, …).
     pub fn battle_result(&mut self, def: &StrategyDef, contact: u32, result: &str, actions: &[String], kills: u32) {
         // An attack on one of the rival's places: won, the place is gone.
-        aliens::assault_result(self, contact, result);
+        aliens::assault_result(self, def, contact, result);
         // A raid's battle with the freighter it hunted: lost, so is the cargo.
         let mut hunt_events = Vec::new();
         aliens::hunt_result(self, def, contact, result, &mut hunt_events);

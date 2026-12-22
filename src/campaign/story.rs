@@ -592,7 +592,7 @@ pub fn check_end(c: &mut Campaign, def: &StrategyDef, events: &mut Vec<Event>) {
         if c.holds(def, Some(cond)) {
             c.story.ending = Some(*ending);
             let t = s.endings[*ending].text.clone();
-            c.messages.push(Message { hour: c.hours, text: t });
+            c.messages.push(Message { hour: c.hours, text: t, kind: Default::default() });
             events.push(Event::Ending { ending: *ending });
             return;
         }

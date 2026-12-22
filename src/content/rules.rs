@@ -1751,6 +1751,7 @@ pub fn build_with(
         "evaluations",
         "economy",
         "clock",
+        "words",
         "flags",
         "tech_ids",
         "logistics",

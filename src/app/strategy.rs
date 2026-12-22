@@ -49,8 +49,9 @@ use super::ui::Ui;
 use super::widgets::{self, Input, ListView};
 use super::{view3d, AppContext, Next};
 use crate::campaign::aliens::AlienPlace;
-use crate::campaign::{save, Campaign, Event, PilotState, Product};
+use crate::campaign::{save, Campaign, Event, MessageKind, PilotState, Product};
 use crate::content::strategy::{NoticeClock, NoticeKind, StrategyDef};
+use crate::content::words::fill;
 use macroquad::prelude::*;
 
 /// The panel's tabs.
@@ -138,8 +139,8 @@ impl Tab {
             Tab::Databank => "Databank",
             Tab::Report(0) => "Income",
             Tab::Report(1) => "Finance",
-            Tab::Report(2) => "Alien activity",
-            Tab::Report(3) => "X-COM activity",
+            Tab::Report(2) => "Enemy activity",
+            Tab::Report(3) => "Our activity",
             Tab::Report(4) => "Outposts",
             Tab::Report(_) => "Player status",
             Tab::Ships => "Ships",
@@ -156,6 +157,15 @@ impl Tab {
             Tab::Construct => "Construct",
             Tab::BaseInfo => "Base_info",
             Tab::BaseCosts => "Base_costs",
+        }
+    }
+
+    /// The panel's title: its name, or the campaign's own (`words:`).
+    fn title(self, def: &StrategyDef) -> &str {
+        match self {
+            Tab::Report(2) => &def.words.rival_activity,
+            Tab::Report(3) => &def.words.own_activity,
+            _ => self.name(),
         }
     }
 }
@@ -1350,7 +1360,7 @@ impl StrategyScreen {
             Tab::Reports => {
                 // The six status reports one after another, each under its name (D-27).
                 for k in 0..REPORTS.len() as u8 {
-                    rows.push(Row::new(format!("-- {} --", Tab::Report(k).name()), Act::None));
+                    rows.push(Row::new(format!("-- {} --", Tab::Report(k).title(def)), Act::None));
                     rows.extend(report_rows(c, def, k, None));
                 }
             }
@@ -2059,18 +2069,17 @@ impl StrategyScreen {
             // The rival's place: attack it with the current base's ready craft (#142).
             Some(Sel::Alien(place)) => {
                 let (what, sys) = match place {
-                    AlienPlace::Base(k) => ("Alien base", c.aliens.bases.get(k).map(|b| b.system)),
-                    AlienPlace::Outpost(k) => ("Alien outpost", c.aliens.outposts.get(k).map(|o| o.system)),
+                    AlienPlace::Base(k) => (&def.words.rival_base, c.aliens.bases.get(k).map(|b| b.system)),
+                    AlienPlace::Outpost(k) => (&def.words.rival_outpost, c.aliens.outposts.get(k).map(|o| o.system)),
                 };
                 match sys {
                     Some(s) => {
                         let ready = c.craft.iter().filter(|cr| cr.base == base && cr.away.is_none()).count();
                         (
-                            what.into(),
+                            what.clone(),
                             format!(
-                                "The rival's {} in the {} system. {ready} craft ready at {}.",
-                                what.to_lowercase().trim_start_matches("alien "),
-                                c.systems[s].name,
+                                "{} {ready} craft ready at {}.",
+                                fill(&def.words.rival_place, "system", &c.systems[s].name),
                                 c.bases.get(base).map_or("-", |b| b.name.as_str())
                             ),
                             vec![("Attack".into(), Act::Attack(place))],
@@ -2277,7 +2286,7 @@ impl StrategyScreen {
                 }
                 match e {
                     Event::Notice(t, kind) => {
-                        if t.starts_with("Research complete") {
+                        if kind == NoticeKind::ResearchComplete {
                             ctx.music.stinger(&ctx.sounds, &ctx.content.rules, "good");
                         }
                         self.banner = Some(t);
@@ -3457,7 +3466,7 @@ impl StrategyScreen {
             if cols.is_empty() {
                 text::draw_text_rect(
                     &title_sheet.face(),
-                    self.tab.name(),
+                    self.tab.title(def),
                     strip(r[0] + 4, r[2] - 8),
                     text::Align::Left,
                     false,
@@ -3683,7 +3692,7 @@ impl StrategyScreen {
         let pad = 22.0 * k; // room for a nine-slice frame's corners
         let line = 21.0 * k;
         let size = 15.0 * k;
-        ui.text_in(self.tab.name(), r[0] + pad, r[1] + 34.0 * k, 20.0 * k, ui.colour("border"));
+        ui.text_in(self.tab.title(def), r[0] + pad, r[1] + 34.0 * k, 20.0 * k, ui.colour("border"));
         let detail_h = 3.0 * line + 34.0 * k;
         let list = [r[0] + pad, r[1] + 44.0 * k, r[2] - pad * 2.0 - 10.0 * k, r[3] - 44.0 * k - detail_h - pad];
         let visible = (list[3] / line).max(1.0) as usize;
@@ -4540,8 +4549,8 @@ impl StrategyScreen {
                     Sel::Convoy(_) => "Supply convoy".into(),
                     Sel::Survey(_) => "Survey ship".into(),
                     Sel::Craft(kk) => c.craft.get(kk).map(|x| x.name.clone()).unwrap_or_default(),
-                    Sel::Alien(AlienPlace::Base(_)) => "Alien base".into(),
-                    Sel::Alien(AlienPlace::Outpost(_)) => "Alien outpost".into(),
+                    Sel::Alien(AlienPlace::Base(_)) => def.words.rival_base.clone(),
+                    Sel::Alien(AlienPlace::Outpost(_)) => def.words.rival_outpost.clone(),
                 };
                 let tw = ui.measure(&name, 15.0 * k) + 12.0;
                 draw_rectangle(mx + 14.0, my - 4.0, tw, 22.0 * k, Color::new(0.0, 0.0, 0.0, 0.8));
@@ -4592,11 +4601,7 @@ fn report_rows(c: &mut Campaign, def: &StrategyDef, k: u8, month: Option<usize>)
     match k {
         // Income: the monthly reports, newest first.
         0 => {
-            for m in c
-                .messages
-                .iter()
-                .rev()
-                .filter(|m| m.text.starts_with("Monthly report") && period::within(m.hour, month))
+            for m in c.messages.iter().rev().filter(|m| m.kind == MessageKind::Monthly && period::within(m.hour, month))
             {
                 let d = def.start.date.plus_days((m.hour / 24.0) as u32);
                 rows.push(line(format!("{d}  {}", m.text.trim_start_matches("Monthly report: "))));
@@ -4617,7 +4622,7 @@ fn report_rows(c: &mut Campaign, def: &StrategyDef, k: u8, month: Option<usize>)
             rows.push(line(format!("Balance: {}", money(shown(m.balance)))));
             rows.push(line(format!("Score: {:+.0}", shown(m.score))));
         }
-        // Alien activity: the contacts on the sensors and the raids struck.
+        // The rival's activity: the contacts on the sensors and the raids struck.
         2 => {
             if let Some(m) = month {
                 let seen = c.history.get(m).unwrap_or(&c.this_month).alien;
@@ -4634,16 +4639,16 @@ fn report_rows(c: &mut Campaign, def: &StrategyDef, k: u8, month: Option<usize>)
                 .iter()
                 .rev()
                 .filter(|m| period::within(m.hour, month))
-                .filter(|m| m.text.contains("struck") || m.text.contains("drove the raid"))
+                .filter(|m| m.kind == MessageKind::Raid)
                 .take(20)
             {
                 rows.push(line(m.text.clone()));
             }
             if rows.is_empty() {
-                rows.push(line("No alien activity seen".into()));
+                rows.push(line(def.words.nothing_seen.clone()));
             }
         }
-        // X-COM activity: battles, craft and pilots.
+        // The player's side: battles, craft and pilots.
         3 => {
             if let Some(m) = month {
                 let flown = c.history.get(m).unwrap_or(&c.this_month).xcom;
