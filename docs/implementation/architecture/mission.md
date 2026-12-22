@@ -120,6 +120,14 @@ mission by id). See [Campaign › The stand-in](campaign.md#the-stand-in-a-campa
   it may come again; a wave that has come is skipped unless that time has passed and its `when`
   still holds.
 
+### Goals, flights and inspections (app 0.22.70)
+
+`spawn_role` hands each member its role's `goal` (an index into `World::groups`) and, for
+`flight: true`, a group of its own with formation slots behind the first member. A draw from
+`personalities` picks the behaviour. `MissionRun::inspect` watches the player's target each
+tick: held within `range` for `time`, it goes on the role's `inspected` list, which the battle
+query `inspected(role)` counts.
+
 ### AI changes made with missions
 
 Enemies now launch missiles only when closing in (within 2.5 × their attack `range`, at least

@@ -222,6 +222,39 @@ events are `check: scheduled`.
 each, and the month offset (the original's month value − 1), are *derived*; the Nova Bomb hijack
 and the recon mission are not built. `default`: Dominion scouts and a Black Comet ambush call.
 
+## `intelligence`
+
+What spies, defectors and captured papers reveal (app 0.22.70). The action `intel(<table>)`, in a
+mission's outcomes or an event's `do`, draws one entry of the table by weight, among those whose
+`when` holds, and runs its actions. With none left the player is told there was nothing new.
+
+```yaml
+intelligence:
+  dominion_files:
+    - {once: true, weight: 2, when: not research(deep_radar), do: ["advance(deep_radar, 0.5)"]}
+    - {once: true, when: day >= 40, do: [reveal(dark_moon)]}
+    - {weight: 3, do: [track(supply_run)]}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `when` | always | When it is of use. |
+| `weight` | 1 | How likely against the others of use. |
+| `once` | `false` | Drawn at most once a campaign (kept as the flag `intel.<table>.<n>`). |
+| `do` | *required* | The actions. Not `mission`, `card`, `video`, `play_cutscene`, `victory`, `defeat` or `intel`: the entry is drawn while a debriefing is on screen. |
+
+| Action | What the player learns |
+|---|---|
+| `advance(topic, share)` | Notes worth that share (0 to 1) of a topic's work. Never the last tenth: laboratories finish it. |
+| `discover(topic)` | A `hidden` topic can be researched. |
+| `reveal(system)` | A `hidden` system is on the map. |
+| `track(raid)` | The raid flies now and its contact is on the map from the start, however far from any radar, with its destination and hours to go. |
+
+`track` works best with two [raid](strategy.md#raids) keys: `strikes: false` for a flight that
+only passes through, and `stays: 20d` for something that does not move, such as a hidden outpost.
+With `chance: 0%` such a raid flies only when it is given away. A misspelt table, topic or raid
+is a load error.
+
 ## `endings` and `campaign_end`
 
 ```yaml

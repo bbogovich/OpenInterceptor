@@ -747,6 +747,7 @@ menu's *Load game* page ([Presentation](presentation.md#the-main-menu-and-credit
 | `StoryDef`, `EventDef`, `Check`, `Choice`, `ArcDef`, `PlanDef`, `Stage`, `Relations`, `Strategist`, `Ending`, `Entry` | `content/story.rs` | The story rules (app 0.10.0); `story::DEF_SECTIONS`, `GLOBALS`, `sections()` (the schema). |
 | `StoryState` | `campaign/story.rs` | The story state inside `Campaign::story`; `standing`, `plan_progress`. |
 | `story::step`, `story::check_end` | `campaign/story.rs` | One slice of story time; the end conditions. |
+| `Campaign::draw_intel`, `advance_topic`, `reveal_system`, `track_raid`, `leave_stays`; `IntelEntry`; `Raid::strikes`, `stays`; `Contact::leaves_at` | `campaign/intel.rs`, `content/story.rs`, `content/strategy.rs` | App 0.22.70: intelligence tables and what they reveal ([Story](../../modding/story.md#intelligence)). |
 | `Campaign::apply_actions`, `choose`, `mission_result`, `raids_allowed`, `encyclopaedia` | `campaign/story.rs` | Story actions; a choice; a story mission's result; whether a faction raids; unlocked entries. |
 | `Campaign::convoy_result`, `Convoy::held` | `campaign/logistics.rs` | Settling an ambushed convoy (app 0.9.2). |
 | `Campaign::strike_result`, `remove_facility`, `lane_hops`, `logistics_query`, `Facility::attacks` | `campaign/logistics.rs` | Settling a construction strike; losing a facility safely; lane jumps; the logistics queries (app 0.16.3 – 0.16.4). |

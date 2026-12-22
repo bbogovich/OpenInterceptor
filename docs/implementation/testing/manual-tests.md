@@ -2577,3 +2577,27 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.69 or later; one of a campaign's first three difficulty levels. |
 | Steps | 1. Physics: Realistic. Fly fast, turn 90° so that the craft drifts sideways, and fire a missile with no lock. 2. The same with Physics: Simple. 3. Repeat 1 with a Permeator. |
 | Expected | 1: the missile keeps sliding with the craft at first, then straightens along the line it was fired. 2: it leaves straight ahead. 3: as 1, straightening in well under a second. |
+
+### MT-6-57 — Fights stay within reach (default campaign)
+
+| | |
+|---|---|
+| Preconditions | App 0.22.70 or later; default campaign, first difficulty level. |
+| Steps | 1. Fly *Duel: Raider saucer* and *Duel: Scout saucer* a few times. 2. Fly *Convoy ambush*; draw the raiders away from the clippers. 3. Press **V** when shot at. |
+| Expected | 1: the enemy stays near enough to follow, and pilots differ between tries: some pass, some turn away before you, some sit behind you. 2: raiders arrive in formation, turn on you when you come near, and go back to the clippers when the chase leads some 3 km away. 3: the target is the ship that is after you, or *NO TARGET*. |
+
+### MT-6-58 — The secret war (default campaign)
+
+| | |
+|---|---|
+| Preconditions | App 0.22.70 or later; default campaign. |
+| Steps | 1. From the launcher fly *The agent who came in from the dark*, *The Regent's courier*, *Cargo inspection* and *Supply line*. 2. In a campaign, win one of the first three. 3. Intercept what the report gives away. |
+| Expected | 1: each can be won and lost as its briefing says; a freighter counts as inspected after three seconds as the target within 350 m. 2: the debriefing or a notice says what was learnt: notes on a topic, the Dark Moon, a hidden outpost, or a supply run with its destination and hours. 3: the contact is on the map outside radar range and can be flown to. |
+
+### MT-6-59 — X-COM enemies share their targets
+
+| | |
+|---|---|
+| Preconditions | App 0.22.70 or later; the X-COM data. |
+| Steps | Fly *Duel: Wraith* and a mission with three or more aliens and wingmen on the first and the last difficulty level. |
+| Expected | First level: one alien at a time goes for you while the others take your wingmen. Last level: up to three. With no one else to attack they still come for you. |

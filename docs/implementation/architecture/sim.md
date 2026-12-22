@@ -666,6 +666,41 @@ class's behaviour (its first `attack` state):
 `wing_status(world, leader)` returns one line per wingman: name, hull and shield percentages,
 current order, and `DISABLED` if so.
 
+### Tactics: whom a pilot goes for (`sim::tactics`, app 0.22.70)
+
+`ai` flies *at* something; `tactics` decides at what. It only reads the world; what a pilot
+remembers (`goal`, `flight`, `loose`, `retarget_clock`) is in its `AiState`.
+
+```mermaid
+flowchart TD
+    A[attack state] --> F{in a flight and<br/>not broken up?}
+    F -- yes --> S[hold the formation slot]
+    F -- "enemy within break_at, or hit" --> G{has a goal?}
+    G -- no --> N[nearest or preferred hostile<br/>not over flight.attackers]
+    G -- yes --> L{"enemy within respond or shooting at it,<br/>and fight within leash of the goal?"}
+    L -- yes --> N
+    L -- "no, attack" --> O[the nearest ship of the goal]
+    L -- "no, guard" --> K[keep station on the ward]
+```
+
+Groups are lists in `World::groups` (one per mission role, then one per flight), so a goal
+names a group and ships that arrive later belong to it. The attackers' limit is looked at every
+1.75 s, the original's interval.
+
+**Where the rules come from.** The attackers' limit, the preference for an enemy nobody attacks
+and formation that breaks near an enemy are the original's (**verified**, flight README §17). The
+original has no leash and no personalities. Those follow other simulators: FreeSpace's guard
+order engages near its ward and gives up when both have drifted off, and it limits attackers on
+the player by difficulty ([aicode.cpp](https://github.com/scp-fs2open/fs2open.github.com/blob/master/code/ai/aicode.cpp));
+TIE Fighter's flight groups have orders (attack, protect, escort, inspect) and skill ratings
+([Platform, Strings.cs](https://github.com/MikeG621/Platform/blob/master/Tie/Strings.cs)). Both
+checked 2026-12-22. How LucasArts' pilots break off and form up again is not documented anywhere
+we found, so nothing here claims to copy it.
+
+**Tailing.** `close: tail` flies at the target's speed plus half the gap a second, capped at the
+speed it can still brake from (v² = 2·a·d with half the acceleration in hand). It never flies
+faster than 80 % of a slower target's speed once in place, or it would slide into it.
+
 ## Key Symbols
 
 | Symbol | What it is |
@@ -751,7 +786,8 @@ current order, and `DISABLED` if so.
 - `ai::think`, `ai::order_wingmen(world, leader, WingOrder) -> usize`,
   `ai::wing_status(world, leader) -> Vec<String>`, `steer_towards`, `lead_point`,
   `ai::nearest_prize(world, me, within) -> Option<ShipId>`.
-- `targeting::cycle`, `nearest_hostile`, `in_sights(world, me, max_angle_deg)`, `off_nose_angle`.
+- `tactics::choose`, `with_goal`, `objective`, `attackers_on`, `flight_leader` (app 0.22.70).
+- `targeting::cycle`, `nearest_hostile`, `nearest_attacker(world, me)`, `in_sights(world, me, max_angle_deg)`, `off_nose_angle`.
 - `collision::segment_sphere`, `segment_triangle` (Möller–Trumbore), `segment_shape`.
 - `ship.body_velocity() -> Vec3` — velocity in body axes (x right, y up, z forward).
 - `sim::euler(Vec3 degrees)` — yaw/pitch/roll to a quaternion (positive yaw turns left).

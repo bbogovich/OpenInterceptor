@@ -40,6 +40,9 @@ type and default: [Mod file reference › scenario files](reference.md#scenario-
 | `pilot` | The AI pilot's record, `{accuracy, intelligence, flying, bravery, stamina, psionics, grade, rank, health}` (app 0.22.8; `health` app 0.22.28, for [`damage.pilot_injury`](reference.md#damage); [reference](reference.md#pilot-records-and-grades)) — an ace with `accuracy: 95`. |
 | `state` | Show the object in a model-set state, e.g. a construction stage (`state: build_60`); such an object has no modules or point defence ([Looks](looks.md#model-sets)). |
 
+An object may also have a `goal:` (`{attack: names}` or `{guard: names}`, naming objects), as a
+mission's role does: see [Goals and flights](missions.md#goals-and-flights) (app 0.22.70).
+
 ## Example
 
 Using the `default` campaign's classes:

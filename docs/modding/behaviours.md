@@ -68,7 +68,7 @@ All keys with types and defaults: [Mod file reference › behaviours](reference.
 | `idle` | Nothing (parked ships, unarmed stations). | — |
 | `circle` | A slow circle at 35 % of top speed; never shoots (practice targets). | — |
 | `patrol` | Circles its spawn point. | `range` (radius), `speed` |
-| `attack` | Pursues the target (its current one, else the nearest visible hostile within 8 km) with lead and aim error; fires in bursts inside `fire_cone` and `range` (and 95 % of its first beam's reach); launches a missile every `missiles` seconds when locked and within `missile_range`; breaks off for 2 s when about to ram; VCT hulls strafe when the target faces them. Without a target it cruises at half speed. | `range`, `fire_cone`, `burst`, `pause`, `missiles`, `missile_range`, `speed` |
+| `attack` | Pursues the target (its current one, else its [goal](#goals-leashes-and-flights), else the nearest visible hostile) with lead and aim error; fires in bursts inside `fire_cone` and `range` (and 95 % of its first beam's reach); launches a missile every `missiles` seconds when locked and within `missile_range`; breaks off for 2 s when about to ram; VCT hulls strafe when the target faces them. Without a target it cruises at half speed. | `range`, `fire_cone`, `burst`, `pause`, `missiles`, `missile_range`, `speed` |
 | `evade` | Weaves unpredictably at top speed (VCT hulls also slide). Leave it with a transition on `time_in_state`. | `duration` |
 | `retreat` | Runs from the nearest hostile at top speed, afterburning while energy lasts. | `jump: true` also starts the hyperdrive |
 | `turret` | Stays put; beams that can swivel (`turret_arc` on the ship class) track hostiles within `range` (and 95 % of the first beam's reach) and fire in bursts — or, with `aim: fixed` or `gimballed`, fire as the original's turrets do ([Turret fire control](#turret-fire-control)); a turret with missiles and no beams launches them. | `range`, `burst`, `pause`; `aim`, `lead_speed`, `accuracy`, `accuracy_factor`, `miss`, `miss_beyond`, `interval`, `interval_jitter`, `line_of_sight`, `free_fire`, `lock_time` |
@@ -142,6 +142,59 @@ first `attack` state).
 `hit_recently(0.3s) and random(0.2)` and left on `time_in_state > 2.5s`, with skill aim 0.5,
 reaction 0.7 s. A pack may define its own `builtin_attack` to change it.
 
+## Personalities: pilots that differ
+
+A class or a mission role may list several behaviours with weights; each craft draws one when
+it enters (app 0.22.70, `personalities:`). So two saucers of one flight need not fight alike.
+
+```yaml
+ships:
+  raider_saucer:
+    behaviour: saucer_raider        # flown where no personality applies
+    personalities:
+      saucer_raider: 3              # one pass after another
+      saucer_hunter: 2              # gets behind its target and stays there
+      saucer_cautious: {per_level: [3, 2, 1, 1]}
+      saucer_bold: {per_level: [0, 1, 2, 3]}    # weight 0: never at the first level
+```
+
+`behaviour:` on a role or an object wins over the class's personalities. A class that inherits
+from one with personalities inherits those too: give the unwanted ones weight 0.
+
+What sets one `attack` apart from another:
+
+| Parameter | Default | Effect |
+|---|---|---|
+| `close` | `pass` | What the pilot does near its target: `pass` flies on past it and comes round (the original's way), `turn_away` turns before it gets there (at `break_off`, earlier the faster it closes), `tail` matches the target's speed and stays behind it. |
+| `keep` | 350 m | `close: tail`: the distance it keeps. Nearer than 40 % of it, it swerves. |
+| `turn_speed` | 100 % | Top speed while the target is more than 60° off the nose. Slower turns are tighter, so the fight stays smaller. |
+| `come_about` | 0 | A break-off ends as soon as the target is this far away (0: only after `break_time`). |
+| `break_off`, `break_time`, `speed`, `range` | | As before: see [the reference](reference.md#behaviours). |
+
+A change of heart is a second `attack` state and a transition. The default campaign's cautious
+pilot keeps its distance once it is hurt, and its bold one goes for the kill:
+
+```yaml
+transitions:
+  - {from: engage, to: wary, when: "hull < 60% or attackers >= 2"}
+  - {from: engage, to: finish, when: "target_hull < 45% and target_distance < 1.5km"}
+```
+
+## Goals, leashes and flights
+
+`tactics:` on a behaviour sets four distances (app 0.22.70). The first two matter to craft with
+a [`goal:`](missions.md#goals-and-flights), the others to craft that arrive as a `flight`.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `respond` | 2 km | An enemy nearer than this is worth turning on. |
+| `leash` | 3 km | How far from the goal a fight may drift. Beyond it the pilot lets go and returns to the goal. |
+| `break_at` | 2 km | An enemy nearer than this (or a hit) breaks the formation. |
+| `rejoin_at` | 4 km | With no enemy nearer than this, it forms up again. |
+
+`flight.attackers: {player: 2, other: 3}` limits how many AI pilots go for one ship at a time;
+the next one takes another target or its goal. Both numbers take `per_level`.
+
 ## Skill and fire discipline
 
 | Setting | Effect |
@@ -202,6 +255,9 @@ Fractions are 0..1 (write `25%` or `0.25`), distances metres, times seconds.
 | `has_target` | true/false | The ship has a target. |
 | `target_distance` | number | Distance to the target, m (very large without one). |
 | `target_hull` | number | The target's hull fraction (1 without one). |
+| `target_shields` | number | The target's shields, 0..1 (1 without a target; app 0.22.70). |
+| `attackers` | number | AI pilots that have this ship as their target (app 0.22.70). |
+| `goal_distance` | distance | Metres to the nearest ship of its goal; very far without one (app 0.22.70). |
 | `target_disabled` | true/false | The target is disabled. |
 | `target_is_player` | true/false | The target is flown by the player. |
 | `time_in_state` | number | Seconds since the behaviour entered its state. |

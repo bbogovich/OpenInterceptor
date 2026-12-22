@@ -97,6 +97,10 @@ missions:
 | `speed` | number | 0 | Starting speed, m/s. |
 | `formation` | id | `flight.formation` (`vee`) | Wingmen (`ai: wingman`): the [formation](reference.md#formations) they fly in (app 0.6.6). Wingmen of every wingman role take successive slots of it, so two roles never share a slot. An unknown formation is a load error. Escorts (below) use it too. |
 | `escort` | role name | none | **Escorts** (app 0.9.2): each member flies in `formation` on the **newest live member** of that role (a tug), with a behaviour whose manoeuvre is [`escort`](behaviours.md#manoeuvres). A role that is not defined is a load error (`roles.x.escort: no role 'y'`). |
+| `goal` | `{attack: roles}` or `{guard: roles}` | none | What the group was sent to do ([below](#goals-and-flights)), with optional `respond` and `leash` distances (app 0.22.70). |
+| `flight` | bool | `false` | They arrive as one flight, in `formation` behind the first of them, until an enemy is near (app 0.22.70). |
+| `personalities` | id: weight | the class's | Behaviours each member draws from ([Behaviours](behaviours.md#personalities-pilots-that-differ), app 0.22.70). |
+| `inspect` | `{range, time, line}` | none | The player can inspect its members: keep one as the target within `range` (400 m) for `time` (2 s). `line` is shown then, `{name}` being the craft (app 0.22.70). |
 | `at` | arrival | the player's start | **Where** it enters (below). |
 | `arrive` | condition | at the start | **When** it enters: the role spawns the first time this holds. |
 
@@ -111,6 +115,25 @@ missions:
 
 Members face the player's start. A role placed `from` another role that has not arrived (or has
 no survivors) is placed relative to the player's start.
+
+### Goals and flights
+
+A `goal` keeps a battle about something, and in one place (app 0.22.70):
+
+```yaml
+raiders: {class: raider_saucer, flight: true, goal: {attack: clippers, respond: 2.5km, leash: 3km}}
+guards:  {class: raider_saucer, goal: {guard: outpost, respond: 3km, leash: 4km}}
+```
+
+- **`attack`**: they go for the named roles. An enemy within `respond`, or one that shoots at
+  them, is met, but only while the fight is within `leash` of the goal. Once it has drifted
+  farther, they return to the goal, until the defenders come back.
+- **`guard`**: they keep formation on the named roles, meet hostiles that come within
+  `respond` of them, and go back beyond `leash`.
+
+Without `respond` or `leash` the pilot's own [`tactics:`](behaviours.md#goals-leashes-and-flights)
+count. With several names each member takes one in turn. When no goal ship is left, they fight
+whoever is nearest. Scenario objects take `goal:` too, naming objects.
 
 ### Waves
 
@@ -205,6 +228,7 @@ misspelled role is an error with file and line. Difficulty level names are const
 | `near(role, d)` | true/false | A member is within distance `d` of the player: `near(attackers, 2km)`. |
 | `arrived(role)` | true/false | The role has entered the battle. |
 | `cargo(role)` | number | The share (0..1) of the role's cargo containers still aboard (app 0.9.2): modules of a `cargo: true` class, alive and mounted on a live member — or gone into hyperspace with it — over every cargo slot the members' classes have. A container shot off, torn away by a tractor or captured is no longer aboard. 0 when the role has no cargo. |
+| `inspected(role)` | number | How many of the role the player has inspected (`inspect:`), lost ones included (app 0.22.70). |
 | `player_alive` | true/false | The player's ship is still in the battle. |
 | `player_hull` | number | The player's hull fraction. |
 | `player_retreated` | true/false | The player jumped out. |
@@ -223,6 +247,8 @@ the debrief now and will be applied by the strategy layer (Stage 4).
 | Action | Arguments | Scope | Meaning |
 |---|---|---|---|
 | `message(text)` | text (a `@key` or words) | battle | Show a line on the message display. |
+| `intel(table)` | name | campaign | Reveal one useful entry of an [intelligence table](story.md#intelligence) (app 0.22.70). |
+| `advance(topic, share)`, `discover(topic)`, `reveal(system)`, `track(raid)` | names, number | campaign | The [story's actions](story.md#intelligence) of the same names (app 0.22.70). |
 | `score(name)` | id | campaign | Add a mission score entry. |
 | `money(n)` | number | campaign | Add (or take) money. |
 | `relation(faction, n)` | id, number | campaign | Change the player's standing with a faction (applied by the strategy layer since app 0.12.1, campaigns with dynamic relations only; a faction not in `relations.start` starts from 0 — the default campaign's `relation(guard, +5)` gives the player's own faction a standing nothing reads). |
@@ -243,6 +269,18 @@ Quote an action that contains a comma or a `+` sign in a YAML flow list:
 |---|---|
 | `default` | `defend_station`, `convoy_ambush`, `construction_defence`, `intercept_scouts`, and since app 0.6.4 `colony_defence`, `ground_strike`, `outpost_raid`, `asteroid_hunt`, `pocket_ambush`; since app 0.10.1 the serial's finale `eclipse_assault` ([Story layer](story.md#the-default-campaigns-serial)) (`missions/missions.yaml`; text in `text/en/missions.yaml`). Construction defence and convoy ambush are the [logistics](../specification/design/logistics.md) missions; the convoy ambush is flown from the strategy map since app 0.9.2 ([below](#the-convoy-ambush-app-092)), construction defence is not generated yet. The five from app 0.6.4 are worked examples of environments, hazards and ground installations (below). |
 | `interceptor` | `xcom_base_defense`, `defend_freighter_convoy`, `deep_space_encounter`, `attack_alien_outpost`, `destroy_alien_probe` — five of the original's 27 types, with the original's own names, briefings and debriefs by key (`@orig.BRIEFING_TYPE_1`, `@orig.DEBRIEF_XBASE_WIN` …, read from the CD); the force compositions are derived (DEV-041). `%s` in an original briefing is filled by the strategy layer later and shows as written for now. |
+
+### The secret war (app 0.22.70)
+
+Four default-campaign missions whose reward is what the Guard *learns*
+([intelligence tables](story.md#intelligence)):
+
+| Mission | The player | Shows |
+|---|---|---|
+| `rescue_agent` | keeps saucers off an unarmed rocket until it jumps | `goal: attack` with a short leash, `retreated_all` as the win |
+| `courier_hunt` | shoots down a courier before it jumps | `goal: guard` on a moving ship |
+| `cargo_inspection` | flies close to each of three freighters, then drives off a gang | `inspect:` and `inspected(role)` |
+| `supply_raid` | destroys two guarded supply ships beyond radar range | reached through `track(raid)` |
 
 ### Examples: environments, hazards and ground installations (app 0.6.4)
 
