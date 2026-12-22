@@ -136,7 +136,7 @@ scripts/check.sh
 | `--hover <X,Y>` | With `--strategy`: the map's hover labels act as if the cursor were at X,Y of the screen's design space (for screenshots). |
 | `--map-level <N>` | With `--strategy` (testbed): open the CSD at zoom level N; at 2, the picture of the star nearest your first base (app 0.22.47). |
 | `--map-demo` | With `--strategy` (testbed): a fixed-seed campaign with the rival's first base and outpost next to yours and shown, a purchase flying on an outpost freighter and a contact fought off-screen — the CSD's icons and labels for screenshots (app 0.22.40). |
-| `--notice <TEXT>` | With `--strategy`: show TEXT in a prompt at start, to try the skin's [dialog look](../modding/skins.md#text-buttons-and-dialogs-app-0227) (app 0.22.7). |
+| `--notice <TEXT>` | With `--strategy`: show TEXT in a prompt at start, to try the skin's [dialog look](../modding/skins.md#text-buttons-and-dialogs-app-0227) (app 0.22.7). `KIND\|TEXT` shows a notice of that kind, such as `research_complete\|…`, with its title and buttons (app 0.22.59). |
 | `--credits` | Open on the campaign's credits roll (or its credits film), then the main menu (app 0.14.0). |
 | `--cutscene <ID>` | Play this cutscene of the campaign, then open the main menu (or the launcher, for a campaign without a strategy layer) (app 0.13.0; [Cutscenes](../modding/cutscenes.md)). |
 | `--video <REF>` | Play this video, then open the main menu (or the launcher) (app 0.12.0): `original:<file>.smk` from your data (for example `original:alientrans1.smk`) or a pack path; Smacker files only. |

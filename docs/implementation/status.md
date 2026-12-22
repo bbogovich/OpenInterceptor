@@ -807,5 +807,6 @@ item at once, a long prompt ran off the original's screen (DEV-108), pilots shar
 the `default` prompts' buttons and notices were in the plain style. That pass went through ordering,
 selling, hiring, fitting, research, the launch dialog, the interception prompt and the briefing up to
 the flight; it does not replace the manual cases, which are still to be played. Still in the built-in style for
-`interceptor`: the campaign start screen and the flight loading screen; the transmission's film plays
-full screen, not inside a dialog.
+`interceptor`: the campaign start screen and the flight loading screen. App 0.22.59 (#100) gives research
+news and transmissions their buttons to the research screen and the encyclopaedia; the transmission's
+film plays full screen before its prompt.
