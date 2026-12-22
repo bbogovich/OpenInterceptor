@@ -1,0 +1,682 @@
+//! The schema of the strategy sections: what `--write-schemas` publishes and what rules
+//! files are checked against. One function per group of sections.
+
+use crate::content::schema::{f, Field, Ty, Unit};
+
+/// Every section of the strategy layer proper, in the order the schema lists them.
+pub(super) fn sections_core() -> Vec<Field> {
+    let mut all = vec![start_field()];
+    all.extend(map_fields());
+    all.extend(supply_fields());
+    all.extend(outpost_and_model_fields());
+    all.extend(hardware_fields());
+    all.extend(flow_fields());
+    all.extend(pilot_fields());
+    all.extend(rule_fields());
+    all.extend(clock_and_economy_fields());
+    all
+}
+
+/// A mapping of ids to `t`.
+fn dict(t: Ty) -> Ty {
+    Ty::Dict(Box::new(t))
+}
+
+/// An expression of the condition language.
+fn expr() -> Ty {
+    Ty::Condition
+}
+
+/// A mapping of names to numbers.
+fn nums() -> Ty {
+    Ty::Dict(Box::new(Ty::Num))
+}
+
+/// `start:`.
+fn start_field() -> Field {
+    f(
+        "start",
+        Ty::Struct(vec![
+            f("date", Ty::Text, "the first day, YYYY-MM-DD"),
+            f("money", Ty::Num, "starting money"),
+            f("map", Ty::Name, "the map (maps.<id>)"),
+            f(
+                "bases",
+                Ty::List(Box::new(Ty::Struct(vec![
+                    f("type", Ty::Name, "base type"),
+                    f("system", Ty::Name, "the system it is in"),
+                    f("name", Ty::Text, "its name"),
+                    f("modules", Ty::List(Box::new(Ty::Name)), "modules beyond the template"),
+                ]))),
+                "bases the player starts with",
+            ),
+            f(
+                "craft",
+                Ty::List(Box::new(Ty::Struct(vec![
+                    f("hull", Ty::Name, "hull id"),
+                    f("base", Ty::Num, "index into bases"),
+                    f("count", Ty::Num, "how many"),
+                ]))),
+                "craft the player starts with",
+            ),
+            f("pilots", Ty::Num, "pilots the player starts with"),
+            f("research", Ty::List(Box::new(Ty::Name)), "topics already known"),
+            f("stock", nums(), "items in stock at the first base"),
+            f("money_from", Ty::Text, "original:<file>/<key>: starting money from the difficulty level's section"),
+        ]),
+        "how a new campaign begins (no start: no strategy layer)",
+    )
+}
+
+/// `maps:` and `star_classes:`.
+fn map_fields() -> Vec<Field> {
+    vec![
+        f(
+            "maps",
+            dict(Ty::Def(vec![
+                f("kind", Ty::Enum(&["fixed", "generated"]), "hand-made or generated"),
+                f("system_counts", Ty::Dict(Box::new(Ty::Num)), "generated: system counts and their weights"),
+                f(
+                    "systems",
+                    Ty::Either(
+                        Box::new(Ty::Dict(Box::new(Ty::Struct(vec![
+                            f("name", Ty::Text, "display name"),
+                            f("pos", Ty::Numbers(2), "map position"),
+                            f("class", Ty::Name, "star class"),
+                            f("hidden", Ty::Bool, "not drawn until found"),
+                            f("bodies", Ty::List(Box::new(Ty::Text)), "planets, moons and belts (descriptive)"),
+                            f(
+                                "deposits",
+                                Ty::Dict(Box::new(Ty::Struct(vec![
+                                    f("rate", Ty::Num, "per day, for a mining facility"),
+                                    f("reserve", Ty::Text, "how much there is, or unlimited"),
+                                    f("body", Ty::Text, "which body (descriptive)"),
+                                ]))),
+                                "logistics: what can be mined here",
+                            ),
+                            f("features", Ty::List(Box::new(Ty::Name)), "logistics: tags for research sites"),
+                        ])))),
+                        Box::new(Ty::Either(Box::new(Ty::Numbers(2)), Box::new(Ty::Num))),
+                    ),
+                    "fixed: the systems; generated: [min, max] count",
+                ),
+                f(
+                    "lanes",
+                    Ty::List(Box::new(Ty::Struct(vec![f("between", Ty::List(Box::new(Ty::Name)), "two systems")]))),
+                    "lanes",
+                ),
+                f("travel", Ty::Enum(&["free", "lanes"]), "straight lines anywhere, or only along lanes"),
+                f("size", Ty::Numbers(2), "generated: width and height, map units"),
+                f("names", Ty::List(Box::new(Ty::Text)), "generated: system names to draw from"),
+                f("seed", Ty::Num, "generated: a fixed seed (default: new every campaign)"),
+                f(
+                    "black_holes",
+                    Ty::Either(Box::new(Ty::Num), Box::new(Ty::Numbers(2))),
+                    "generated: hidden black holes, a number or [min, max]",
+                ),
+                f("black_hole_spacing", Ty::Num, "generated: black holes picked at random this far apart"),
+                f("unit_ly", Ty::Num, "light years per map unit"),
+            ])),
+            "star maps",
+        ),
+        f(
+            "star_classes",
+            dict(Ty::Def(vec![
+                f("color", Ty::Numbers(3), "star colour"),
+                f("weight", Ty::Num, "relative frequency"),
+                f("icon", Ty::Asset, "an image for the star on the map instead of a dot"),
+                f("portrait", Ty::Asset, "the system picture of a map's zoom level 2"),
+                f("portrait_frames", Ty::Num, "the portrait's animation frames (rows N, N+1, ...)"),
+                f("planets", Ty::List(Box::new(Ty::Num)), "generated: planet counts to draw one from at random"),
+            ])),
+            "star classes",
+        ),
+    ]
+}
+
+/// Goodies, research, shipments, speed by mass, manufacture and salvage.
+fn supply_fields() -> Vec<Field> {
+    vec![
+        f(
+            "goodies",
+            dict(Ty::Def(vec![
+                f("chances", Ty::List(Box::new(Ty::Num)), "per cent by difficulty, Beginner first"),
+                f("beginner", Ty::Num, "per cent at Beginner (the original's key)"),
+                f("experienced", Ty::Num, "per cent at Experienced"),
+                f("veteran", Ty::Num, "per cent at Veteran"),
+                f("genius", Ty::Num, "per cent at Genius"),
+                f("superhuman", Ty::Num, "per cent at Superhuman"),
+            ])),
+            "salvage chance tables",
+        ),
+        f(
+            "research",
+            dict(Ty::Def(vec![
+                f("name", Ty::Text, "display name"),
+                f("size", Ty::Num, "work units"),
+                f("requires", expr(), "available when this holds"),
+                f("unlocks", Ty::List(Box::new(Ty::Text)), "items.x, hulls.x, modules.x, base_types.x"),
+                f(
+                    "requires_any",
+                    Ty::List(Box::new(Ty::Name)),
+                    "any one of these topics (joined to requires: with and)",
+                ),
+                f("hidden", Ty::Bool, "not offered until an event's discover(<topic>)"),
+                f("level", Ty::Num, "the original's Level: the score its completion earns"),
+                f(
+                    "requires_item",
+                    Ty::Either(Box::new(Ty::Name), Box::new(Ty::List(Box::new(Ty::Name)))),
+                    "artefact items (any of them): offered once one is recovered, while one is in a base's stores",
+                ),
+                f(
+                    "unlock_on",
+                    Ty::List(Box::new(Ty::Text)),
+                    "battle events that open it: destroyed(class), captured(class), won(raid), won(raid#n)",
+                ),
+                f("complete_on", Ty::List(Box::new(Ty::Text)), "battle events that finish it outright"),
+                f(
+                    "shows",
+                    Ty::Text,
+                    "what a 3D view shows for it: a ship or object class (default: the first hull it unlocks)",
+                ),
+                f("requires_all", Ty::List(Box::new(Ty::Name)), "topics that must all be known as well"),
+                f("description", Ty::Text, "encyclopaedia text"),
+                f("lab", Ty::Name, "logistics: only this facility type may research it"),
+                f("site", Ty::Name, "logistics: only at a station on this research site"),
+                f("start_cost", nums(), "logistics: materials delivered once to begin"),
+            ])),
+            "research topics",
+        ),
+        f(
+            "shipments",
+            Ty::Struct(vec![
+                f("capacity", Ty::Num, "cargo units a freighter holds (100)"),
+                f("speed", Ty::Num, "a freighter's map units an hour (135)"),
+                f("unload", Ty::Qty(Unit::Time), "unloading time (30 min)"),
+                f("refuel", Ty::Qty(Unit::Time), "refuelling time (1 h)"),
+            ]),
+            "deliveries carried by the outposts' freighters",
+        ),
+        f("speed_by_mass", Ty::List(Box::new(Ty::Numbers(2))), "[mass bound, map units a second] bands, rising"),
+        f(
+            "manufacture",
+            Ty::Struct(vec![
+                f("per_outpost", Ty::Num, "technicians an outpost gives (10)"),
+                f("per_opp", Ty::Num, "technicians each of its OPPs adds (10)"),
+            ]),
+            "production by outpost technicians",
+        ),
+        f(
+            "salvage_fits",
+            dict(Ty::List(Box::new(Ty::Struct(vec![
+                f("item", Ty::Name, "an item the class carries"),
+                f("goodies", Ty::Name, "the goodies table giving its chance"),
+            ])))),
+            "what a destroyed enemy of each class may yield",
+        ),
+    ]
+}
+
+/// `outposts:` and `research_model:`.
+fn outpost_and_model_fields() -> Vec<Field> {
+    vec![
+        f(
+            "outposts",
+            Ty::Struct(vec![
+                f("exchange_rate", Ty::Num, "credits per yield point"),
+                f(
+                    "exchange_rate_from",
+                    Ty::Text,
+                    "original:<file>/<key>: the exchange rate from the difficulty level's section",
+                ),
+                f(
+                    "yield_table",
+                    Ty::List(Box::new(Ty::List(Box::new(Ty::Num)))),
+                    "OPP yield by body class (rows) and richness (columns)",
+                ),
+                f("start_funding", Ty::Num, "a new outpost's funding (0.75)"),
+                f("max_funding", Ty::Num, "funding's ceiling (0.95)"),
+                f("min_age", Ty::Qty(Unit::Time), "age before an outpost pays"),
+                f("withdraw_below", Ty::Num, "funding below which an outpost withdraws (0.03)"),
+                f("withdraw_cost", Ty::Num, "money lost when one withdraws"),
+                f("withdraw_score", Ty::Num, "score moved to the aliens when one withdraws"),
+                f(
+                    "evaluation",
+                    Ty::Struct(vec![
+                        f("pool_weights", Ty::Numbers(2), "weights of the player's and the aliens' totals"),
+                        f("steps", Ty::List(Box::new(Ty::Numbers(2))), "[threshold, step] pairs, thresholds rising"),
+                    ]),
+                    "the monthly funding drift",
+                ),
+                f(
+                    "growth",
+                    Ty::Struct(vec![
+                        f(
+                            "per_level",
+                            Ty::List(Box::new(Ty::Numbers(2))),
+                            "[min, max] new outposts by difficulty level",
+                        ),
+                        f("max_per_month", Ty::Num, "new outposts a month at most"),
+                        f("max", Ty::Num, "outposts in all at most"),
+                    ]),
+                    "new outposts after a month the player out-scored the aliens",
+                ),
+                f("start", Ty::Numbers(2), "[min, max] outposts at the start"),
+                f("min_opps", Ty::Num, "OPPs per outpost at least (one per planet otherwise)"),
+                f("max_opps", Ty::Num, "OPPs per outpost at most (20)"),
+            ]),
+            "corporate outposts as campaign objects",
+        ),
+        f(
+            "research_model",
+            Ty::Struct(vec![
+                f("mode", Ty::Enum(&["download", "labs"]), "how research is described"),
+                f("rate", expr(), "work units per hour at one base"),
+                f(
+                    "notes_limit",
+                    Ty::Qty(Unit::Fraction),
+                    "the most of a topic that advance(topic, share) can give (90%)",
+                ),
+                f("switching", Ty::Enum(&["keep_progress", "lose_progress"]), "switching topics"),
+                f(
+                    "score_by_level",
+                    Ty::List(Box::new(Ty::Num)),
+                    "score for a finished topic by its Level (0, 1, 2, 3)",
+                ),
+            ]),
+            "how research progresses",
+        ),
+    ]
+}
+
+/// Items, hulls, base modules and base types.
+fn hardware_fields() -> Vec<Field> {
+    vec![
+        f(
+            "items",
+            dict(Ty::Def(vec![
+                f("name", Ty::Text, "display name"),
+                f(
+                    "kind",
+                    Ty::Name,
+                    "beam, launcher, missile, armor, shield, engine, sensor, special, probe, mine, goods",
+                ),
+                f("cost", Ty::Num, "purchase price"),
+                f("sell_price", Ty::Num, "sale price"),
+                f("prod_time", Ty::Num, "work units to manufacture (0: bought only)"),
+                f("size", Ty::Num, "storage space"),
+                f("requires", expr(), "available when this holds"),
+                f("rounds", Ty::Num, "missiles: rounds one missile slot holds"),
+                f("protection", Ty::Num, "shield: points per facing; armor: armour points"),
+                f("mass", Ty::Num, "mass it adds when fitted (speed_by_mass)"),
+                f("strategic_factor", Ty::Num, "an engine's strategic speed factor"),
+            ])),
+            "equipment and goods",
+        ),
+        f(
+            "hulls",
+            dict(Ty::Def(vec![
+                f("cost", Ty::Num, "purchase price"),
+                f("prod_time", Ty::Num, "work units to manufacture"),
+                f("upkeep", Ty::Num, "per month"),
+                f("speed", Ty::Num, "map units per hour"),
+                f("mass", Ty::Num, "mass, for speed_by_mass (0: speed)"),
+                f("slots", nums(), "slot kind: count"),
+                f("components", nums(), "logistics: components a main base builds one from"),
+                f("requires", expr(), "available when this holds"),
+            ])),
+            "the strategy side of ship classes",
+        ),
+        f(
+            "base_modules",
+            dict(Ty::Def(vec![
+                f("name", Ty::Text, "display name"),
+                f("group", Ty::Name, "limits group"),
+                f("cost", Ty::Num, "build price"),
+                f("build_time", Ty::Qty(Unit::Time), "time to build"),
+                f("maintenance", Ty::Num, "per month"),
+                f(
+                    "effects",
+                    nums(),
+                    "research_rate, production_rate, sensor_range, hangar, quarters (pilots housed), storage (store capacity, item sizes), defence (points: each turns away economy.defence_point of unopposed raids); income is a tag for incomes: formulas (module_count)",
+                ),
+                f("requires", expr(), "available when this holds"),
+                f(
+                    "on_destroyed",
+                    Ty::List(Box::new(Ty::Enum(&["craft", "pilots", "stock"]))),
+                    "lost when a raid wrecks it: craft over the hangar room, pilots over the quarters, stock over the store",
+                ),
+                f("auto_resolve", crate::content::autoresolve::Weights::schema(), "its part in an auto-resolved battle at its base"),
+            ])),
+            "base modules",
+        ),
+        f(
+            "base_types",
+            dict(Ty::Def(vec![
+                f("name", Ty::Text, "display name"),
+                f("cost", Ty::Num, "build price"),
+                f("build_time", Ty::Qty(Unit::Time), "time to build"),
+                f("max_bases", Ty::Num, "most bases of this type"),
+                f("limits", nums(), "group: most modules"),
+                f(
+                    "template",
+                    Ty::List(Box::new(Ty::Name)),
+                    "modules a new base comes with; a module group gives the best available module of it",
+                ),
+                f("sensor_range", Ty::Num, "the hub's sensor range, map units"),
+                f("hangar", Ty::Num, "craft the hub houses"),
+                f("storage", Ty::Num, "store capacity of the hub (item sizes; 0 = no limit at this base type)"),
+                f("quarters", Ty::Num, "pilots the hub houses"),
+                f("placement", expr(), "where a base may be built: a condition over the candidate system (anywhere)"),
+                f("price_share", Ty::Num, "a new base costs this share of hub_cost + its template's modules (0: cost)"),
+                f("hub_cost", Ty::Num, "the hub's cost, for price_share"),
+                f("hull", Ty::Num, "the hub's hull points (0: none)"),
+                f(
+                    "repair",
+                    Ty::Struct(vec![
+                        f("per_minute", Ty::Num, "hull points a game minute"),
+                        f("min_step", Ty::Num, "at least this many a step"),
+                        f("boost", nums(), "module: factor while one works"),
+                    ]),
+                    "hull repair",
+                ),
+                f("strike_damage", Ty::Num, "hull points an unopposed strike takes"),
+                f("auto_resolve", crate::content::autoresolve::StationDef::schema(), "its station in an auto-resolved battle"),
+                f(
+                    "view",
+                    Ty::Struct(vec![
+                        f("class", Ty::Name, "the hub's object class"),
+                        f("slots", Ty::List(Box::new(Ty::Name)), "its attachment points, in the order modules fill them"),
+                        f("defences", Ty::List(Box::new(Ty::Name)), "the module groups that defend the base (overlay(defences))"),
+                        f("modules", dict(Ty::Name), "module id, group or default: the class standing for it"),
+                    ]),
+                    "how a screen's 3D view (kind: model) shows a base",
+                ),
+            ])),
+            "base types",
+        ),
+    ]
+}
+
+/// `raids:`, `incomes:` and `expenses:`.
+fn flow_fields() -> Vec<Field> {
+    vec![
+        f(
+            "raids",
+            dict(Ty::Def(vec![
+                f("name", Ty::Text, "display name"),
+                f("mission", Ty::Name, "the battle when it is intercepted"),
+                f("faction", Ty::Name, "who flies it"),
+                f("every", Ty::Qty(Unit::Time), "time between rolls"),
+                f("chance", Ty::Qty(Unit::Fraction), "chance per roll"),
+                f("requires", expr(), "only while this holds"),
+                f("target", Ty::Enum(&["base", "system"]), "what it heads for"),
+                f(
+                    "react_on_detect",
+                    Ty::Qty(Unit::Fraction),
+                    "chance it turns on the base whose sensors see it (per_level allowed)",
+                ),
+                f("speed", Ty::Num, "map units per hour"),
+                f("strikes", Ty::Bool, "attacks what it reaches unopposed (default yes); no: a courier or supply run"),
+                f("stays", Ty::Qty(Unit::Time), "does not fly: it is at one system for this long (a hidden base)"),
+                f(
+                    "salvage_items",
+                    Ty::List(Box::new(Ty::Struct(vec![
+                        f("item", Ty::Name, "the artefact item"),
+                        f("goodies", Ty::Name, "the goodies table giving its chance"),
+                    ]))),
+                    "artefacts a won battle may recover",
+                ),
+                f("kinds", Ty::List(Box::new(Ty::Name)), "what each launch may be; a won battle reports kind(<kind>)"),
+            ])),
+            "enemy flights the campaign launches",
+        ),
+        f(
+            "incomes",
+            dict(Ty::Def(vec![
+                f("name", Ty::Text, "display name"),
+                f("every", Ty::Qty(Unit::Time), "period"),
+                f("amount", expr(), "amount each period"),
+            ])),
+            "recurring income",
+        ),
+        f(
+            "expenses",
+            dict(Ty::Def(vec![
+                f("name", Ty::Text, "display name"),
+                f("every", Ty::Qty(Unit::Time), "period"),
+                f("amount", expr(), "amount each period"),
+            ])),
+            "recurring costs (beyond maintenance, upkeep and salaries)",
+        ),
+    ]
+}
+
+/// `pilots:`.
+fn pilot_fields() -> Vec<Field> {
+    vec![f(
+        "pilots",
+        Ty::Struct(vec![
+            f("stats", Ty::Dict(Box::new(Ty::Numbers(2))), "stat: [min, max]"),
+            f("ranks", nums(), "rank: experience needed"),
+            f(
+                "salary",
+                Ty::Either(
+                    Box::new(Ty::Num),
+                    Box::new(Ty::Struct(vec![
+                        f("base", Ty::Num, "per month"),
+                        f("rank", Ty::List(Box::new(Ty::Num)), "a year's bonus by rank"),
+                        f(
+                            "brackets",
+                            Ty::Dict(Box::new(Ty::List(Box::new(Ty::Numbers(2))))),
+                            "stat: [[from, a year's bonus], ...]",
+                        ),
+                        f("kills", Ty::List(Box::new(Ty::Numbers(2))), "[[kills from, a year's bonus], ...]"),
+                        f(
+                            "max_health",
+                            Ty::List(Box::new(Ty::Numbers(2))),
+                            "[[maximum health from, a year's bonus], ...]",
+                        ),
+                    ])),
+                ),
+                "per month: a number, or the original's table (base + bonuses / 12)",
+            ),
+            f("recruit_fee", Ty::Num, "cost to hire"),
+            f("pool", Ty::Num, "candidates offered"),
+            f("names", Ty::List(Box::new(Ty::Text)), "names to draw from"),
+            f("faces", Ty::List(Box::new(Ty::Asset)), "pilots' pictures: the k-th name has the k-th face"),
+            f("name", Ty::Text, "a name put together from parts: '{first} {last}'"),
+            f(
+                "name_parts",
+                dict(Ty::List(Box::new(Ty::Text))),
+                "part of a name: its list (original:<file>/<section> for a list of the player's data)",
+            ),
+            f("heal_days", Ty::Num, "days to heal an injury"),
+            f(
+                "training",
+                Ty::Struct(vec![
+                    f("gain", Ty::Num, "stat points a day while training (up to each stat's maximum)"),
+                    f("cost", Ty::Num, "money a day per pilot training"),
+                    f("every", Ty::Qty(Unit::Time), "the original's training: gains come this often"),
+                    f("stats", Ty::List(Box::new(Ty::Name)), "with every: the stats that grow"),
+                    f("factor", Ty::Num, "with every: trunc(scale_by / 100 x stat x factor + add)"),
+                    f("add", Ty::Num, "with every: see factor (1)"),
+                    f("scale_by", Ty::Name, "with every: the stat that scales the gain"),
+                    f("capacity", Ty::Name, "with every: the base module effect that limits trainees"),
+                ]),
+                "pilot training",
+            ),
+            f("survive", Ty::Qty(Unit::Fraction), "chance a pilot shot down survives"),
+            f("stat_max", Ty::Num, "the most training or a generator bonus raises a stat to (each range's maximum)"),
+            f(
+                "generate",
+                Ty::Struct(vec![
+                    f("rank_roll", Ty::List(Box::new(Ty::Num)), "starting rank: thresholds on a 1-100 roll"),
+                    f(
+                        "bonus",
+                        Ty::Dict(Box::new(Ty::Either(
+                            Box::new(Ty::List(Box::new(Ty::Num))),
+                            Box::new(Ty::Struct(vec![
+                                f("add", Ty::List(Box::new(Ty::Num)), "by rank"),
+                                f("times", Ty::Name, "a stat: the bonus x stat / 100, truncated"),
+                            ])),
+                        ))),
+                        "stat: [by rank] or {add: [by rank], times: stat}",
+                    ),
+                ]),
+                "the original's recruit generator: starting rank and rank bonuses",
+            ),
+            f(
+                "health",
+                Ty::Struct(vec![
+                    f(
+                        "max",
+                        Ty::Struct(vec![
+                            f("base", Ty::Numbers(2), "whole-number range"),
+                            f("per_rank", Ty::Numbers(2), "added per rank, whole-number range"),
+                        ]),
+                        "a recruit's maximum health",
+                    ),
+                    f("per_day", Ty::Num, "healing a day (1)"),
+                    f("in_medical", Ty::Num, "healing a day in a medical bay (1)"),
+                    f("medical", Ty::Name, "the base module effect: medical bay places"),
+                    f("fly_from", Ty::Qty(Unit::Fraction), "grounded below this share of the maximum (100 %)"),
+                ]),
+                "pilot health: battle injuries, healing and death",
+            ),
+        ]),
+        "pilot rules",
+    )]
+}
+
+/// Launching, the rival, auto-resolve, damage, scores, evaluations, ids, flags and words.
+fn rule_fields() -> Vec<Field> {
+    vec![
+        f(
+            "launch",
+            Ty::Struct(vec![f(
+                "max_craft",
+                Ty::Num,
+                "the most craft one mission takes (default: no limit; the original: 5)",
+            )]),
+            "launching missions",
+        ),
+        f(
+            "alien_bases",
+            crate::content::aliens::AlienBasesDef::schema(),
+            "the rival's bases and outposts, its raid planner and expansion",
+        ),
+        f(
+            "auto_resolve",
+            crate::content::autoresolve::AutoResolveDef::schema(),
+            "the original's hourly auto-resolve (absent: one roll of odds)",
+        ),
+        f(
+            "craft_damage",
+            crate::content::autoresolve::CraftDamage::schema(),
+            "battle damage stays on craft and is repaired a day at a time",
+        ),
+        f("scores", nums(), "mission score names (score(x) in outcomes): points"),
+        f(
+            "evaluations",
+            Ty::List(Box::new(Ty::Struct(vec![
+                f("rating", Ty::Text, "the month's rating"),
+                f("when", Ty::Condition, "when it applies (first match; none: always)"),
+                f("do", Ty::List(Box::new(Ty::Text)), "actions: money(-50000), news(...), relation(...)"),
+            ]))),
+            "the monthly evaluation, first match wins",
+        ),
+        f(
+            "tech_ids",
+            Ty::Dict(Box::new(Ty::Name)),
+            "the original's numeric tech ids (Prereq1..3, TechRequired) to research ids",
+        ),
+        f(
+            "flags",
+            Ty::List(Box::new(Ty::Name)),
+            "campaign flags conditions may test with flag(x) (set_flag names are added)",
+        ),
+        f("words", Ty::Struct(crate::content::words::Words::schema()), "what the strategy texts call the two sides"),
+    ]
+}
+
+/// `clock:` and `economy:`.
+fn clock_and_economy_fields() -> Vec<Field> {
+    vec![
+        f(
+            "clock",
+            Ty::Struct(vec![
+                f(
+                    "speeds",
+                    Ty::List(Box::new(Ty::Qty(Unit::Time))),
+                    "game time per real second at each speed; 0 is a pause",
+                ),
+                f("labels", Ty::List(Box::new(Ty::Text)), "what the speed readout shows for each speed"),
+                f("on_event", Ty::Num, "the speed (0 = first) an event or alert drops the clock to"),
+                f("run", Ty::Num, "the speed the Space key toggles to"),
+                f(
+                    "notices",
+                    Ty::Enum(&["drop", "keep", "ask"]),
+                    "what a notice does to the speed: drop to on_event (default), keep it, or ask with two buttons",
+                ),
+                f(
+                    "notice_buttons",
+                    Ty::List(Box::new(Ty::Text)),
+                    "with ask: the two captions [keep the speed, drop to on_event]",
+                ),
+                f("first_key", Ty::Num, "the speed the number key 1 picks (default: the one after on_event)"),
+                f(
+                    "ask_for",
+                    Ty::List(Box::new(Ty::Enum(&[
+                        "base_built",
+                        "module_built",
+                        "research_complete",
+                        "delivery",
+                        "report",
+                        "contact",
+                        "damage",
+                        "transmission",
+                        "other",
+                    ]))),
+                    "with ask: the notice kinds that ask (default: all)",
+                ),
+                f("notice_titles", dict(Ty::Text), "notice kind: the title of its prompt (default Report)"),
+                f(
+                    "notice_links",
+                    dict(Ty::List(Box::new(Ty::Struct(vec![
+                        f("label", Ty::Text, "the button's caption"),
+                        f("open", Ty::Name, "the screen it opens (screens.<id>)"),
+                    ])))),
+                    "notice kind: more buttons on its prompt, each opening a screen",
+                ),
+            ]),
+            "the time controls (default: a pause, then 1 h, 6 h, 1 d and 5 d per second)",
+        ),
+        f(
+            "economy",
+            Ty::Struct(vec![
+                f("delivery", Ty::Qty(Unit::Time), "time for a purchase to arrive"),
+                f(
+                    "dismantle",
+                    Ty::Qty(Unit::Fraction),
+                    "share of a module's or base's cost refunded when dismantled (50 %)",
+                ),
+                f("repair", Ty::Qty(Unit::Fraction), "share of a module's cost and build time a repair takes (50 %)"),
+                f(
+                    "defence_point",
+                    Ty::Qty(Unit::Fraction),
+                    "share of unopposed raids each point of defence turns away (15 %)",
+                ),
+                f("delivery_loss", Ty::Qty(Unit::Fraction), "chance a purchase is lost on the way (0 %)"),
+                f("salvage_per_kill", Ty::Num, "money per enemy destroyed when an outcome says salvage"),
+                f(
+                    "cost_scale",
+                    Ty::Num,
+                    "multiplies every cost, price, upkeep and maintenance (the original's are thousands)",
+                ),
+                f("module_time", Ty::Enum(&["days"]), "modules without build_time take their prod_time in days"),
+            ]),
+            "economy settings",
+        ),
+    ]
+}

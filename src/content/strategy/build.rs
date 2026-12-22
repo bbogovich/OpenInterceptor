@@ -1,0 +1,182 @@
+//! [`StrategyDef::build`]: reads the sections in turn (one child module per group) and
+//! puts the strategy layer together.
+
+use super::source::*;
+use super::*;
+use super::{economy, hardware, maps, outposts, pilots, research, start};
+
+impl StrategyDef {
+    /// Builds the strategy layer from the resolved definitions (`(section, id, node)`) and
+    /// global sections. `None` when the campaign has no `start:` (no strategy layer).
+    /// Problems are added to `errors`; `extra_names` are ids from elsewhere (factions,
+    /// ship classes, missions) that expressions may also name; `scripts` are the packs'
+    /// script files, for `script(...)` entries in action lists.
+    pub fn build(
+        defs: &[(&str, &str, &Node)],
+        global: &dyn Fn(&str) -> Option<Node>,
+        levels: &[String],
+        extra_names: &[String],
+        scripts: &script::stmt::Library,
+        errors: &mut Vec<String>,
+    ) -> Option<StrategyDef> {
+        let start_node = global("start")?;
+        // 1. The name table, before any expression is parsed.
+        let names = name_table(defs, global, extra_names);
+        let schema = script::campaign::schema(&names, levels);
+        let src = Source::new(defs, global, schema);
+        // 2. Maps and star classes.
+        let maps = maps::maps(&src, errors);
+        let star_classes = maps::star_classes(&src);
+        // 3. Research.
+        let research = research::topics(&src, errors);
+        let research_model = research::model(&src, errors);
+        // Outposts (RQ-S-04/05): the original's values are the defaults where it has them.
+        let outposts = global("outposts").map(|n| outposts::outpost_rules(&n));
+        let goodies = research::goodies(&src);
+        // Money in the original's files is in thousands (`economy.cost_scale: 1000`), and
+        // its module build times are days (`economy.module_time: days`).
+        let economy = global("economy");
+        let scale = economy.as_ref().and_then(|n| Get(n).num("cost_scale")).unwrap_or(1.0);
+        let module_days = economy.as_ref().and_then(|n| Get(n).str("module_time")) == Some("days");
+        // 4. Items, hulls, modules, base types.
+        let items = hardware::items(&src, scale, errors);
+        let hulls = hardware::hulls(&src, scale, errors);
+        let modules = hardware::modules(&src, scale, module_days, errors);
+        let base_types = hardware::base_types(&src, errors);
+        let shipments = economy::shipments(&src);
+        let speed_by_mass = economy::speed_by_mass(&src);
+        let manufacture = economy::manufacture(&src);
+        // 5. Raids, incomes, expenses.
+        let raids = economy::raids(&src, errors);
+        let salvage_fits = economy::salvage_fits(&src);
+        economy::check_item_names(&salvage_fits, &raids, &research, &items, &goodies, errors);
+        let incomes = economy::flows(&src, "incomes", errors);
+        let expenses = economy::flows(&src, "expenses", errors);
+        // 6. Pilots and scores.
+        let pilots = global("pilots").map(|n| pilots::pilot_rules(&n));
+        let evaluations = economy::evaluations(&src, scripts, errors);
+        let scores = economy::scores(&src);
+        let delivery = economy.as_ref().and_then(|n| hours(Get(n), "delivery")).unwrap_or(48.0);
+        let salvage = economy.as_ref().and_then(|n| Get(n).num("salvage_per_kill")).unwrap_or(0.0);
+        // 7. The start.
+        let start = start::start(&start_node, &maps, errors);
+        let raid_ids: Vec<String> = raids.iter().map(|r| r.id.clone()).collect();
+        let start_map_id = start.map.clone();
+        let Some(map) = maps.iter().find(|m| m.id == start.map).cloned() else {
+            errors.push(format!("start.map: unknown map '{}'", start.map));
+            return None;
+        };
+        let def = StrategyDef {
+            names,
+            start,
+            map,
+            star_classes,
+            research,
+            research_model,
+            outposts,
+            manufacture,
+            shipments,
+            speed_by_mass,
+            items,
+            hulls,
+            modules,
+            base_types,
+            raids,
+            goodies,
+            salvage_fits,
+            incomes,
+            expenses,
+            pilots,
+            max_launch: global("launch")
+                .as_ref()
+                .and_then(|n| Get(n).num("max_craft"))
+                .map_or(0, |v| v.max(0.0) as usize),
+            alien_bases: crate::content::aliens::AlienBasesDef::parse(global("alien_bases").as_ref().map(Get)),
+            auto_resolve: crate::content::autoresolve::AutoResolveDef::parse(global("auto_resolve").as_ref().map(Get)),
+            craft_damage: crate::content::autoresolve::CraftDamage::parse(global("craft_damage").as_ref().map(Get)),
+            scores,
+            evaluations,
+            delivery_loss: economy::share(economy.as_ref(), "delivery_loss", 0.0),
+            dismantle_refund: economy::share(economy.as_ref(), "dismantle", 0.5),
+            defence_point: economy::share(economy.as_ref(), "defence_point", 0.15),
+            repair_share: economy::share(economy.as_ref(), "repair", 0.5),
+            delivery,
+            salvage,
+            clock: ClockDef::parse(global("clock").as_ref(), errors),
+            words: crate::content::words::Words::parse(global("words").as_ref().map(Get)),
+            story: crate::content::story::StoryDef::build(defs, global, &src.schema, &raid_ids, scripts, errors),
+            logistics: logistics(&src, &start_map_id, errors),
+        };
+        def.check(errors);
+        Some(def)
+    }
+}
+
+/// Every id an expression may name, sorted and without repeats. `extra_names` are ids
+/// from elsewhere (factions, ship classes, missions).
+fn name_table(defs: &[Def], global: &dyn Fn(&str) -> Option<Node>, extra_names: &[String]) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for s in DEF_SECTIONS.iter().chain(&crate::content::story::DEF_SECTIONS) {
+        for (id, _) in of(defs, s) {
+            names.push(id.to_string());
+        }
+    }
+    // Logistics ids, and the map's systems and their feature tags (for `deposit`,
+    // `feature`, `survey_known`, `owned`, `lane_distance`, … ).
+    for s in crate::content::logistics::DEF_SECTIONS {
+        for (id, _) in of(defs, s) {
+            names.push(id.to_string());
+        }
+    }
+    for (_, g) in of(defs, "maps") {
+        for (sid, n) in g.map("systems") {
+            names.push(sid.clone());
+            names.extend(Get(n).list("features"));
+        }
+    }
+    // Campaign flags (`flags: [..]`) are names too, for flag(x).
+    if let Some(fl) = global("flags") {
+        names.extend(fl.as_seq().unwrap_or(&[]).iter().filter_map(|x| x.as_str().map(str::to_string)));
+    }
+    if let Some(sc) = global("scores") {
+        names.extend(Get(&sc).0.as_map().unwrap_or(&[]).iter().map(|(k, _)| k.clone()));
+    }
+    names.extend(extra_names.iter().cloned());
+    // Words with a meaning of their own in system queries: the candidate `system` of a
+    // `placement:` condition, the `nearest_base`'s system, and `any` resource or site.
+    names.extend(script::campaign::RESERVED.iter().map(|s| s.to_string()));
+    names.sort();
+    names.dedup();
+    names
+}
+
+/// The logistics rules, with each facility type's `placement:` parsed against the
+/// campaign's names. `start_map_id` chooses whose systems are read.
+fn logistics(
+    src: &Source,
+    start_map_id: &str,
+    errors: &mut Vec<String>,
+) -> Option<crate::content::logistics::LogisticsDef> {
+    let defs = src.defs;
+    // The chosen map's systems (their deposits and features), the hulls' and
+    // topics' nodes in the same order as the lists above.
+    let map_node = defs.iter().find(|(s, id, _)| *s == "maps" && *id == start_map_id).map(|(_, _, n)| *n);
+    let systems: Vec<(String, Option<Node>)> = match map_node {
+        Some(n) => Get(n).map("systems").iter().map(|(id, sn)| (id.clone(), Some(sn.clone()))).collect(),
+        None => Vec::new(),
+    };
+    let hull_nodes: Vec<(&str, &Node)> = of(defs, "hulls").map(|(id, g)| (id, g.0)).collect();
+    let topic_nodes: Vec<(&str, &Node)> = of(defs, "research").map(|(id, g)| (id, g.0)).collect();
+    let mut l =
+        crate::content::logistics::LogisticsDef::build(defs, src.lookup, &systems, &hull_nodes, &topic_nodes, errors);
+    // Placement conditions need the campaign's name table, so they are parsed
+    // here: a facility type's own `placement:`, else its role's default rule.
+    if let Some(l) = l.as_mut() {
+        for ft in &mut l.facility_types {
+            let own = of(defs, "facility_types").find(|(id, _)| *id == ft.id).and_then(|(_, g)| g.str("placement"));
+            let text = own.unwrap_or(ft.role.default_placement());
+            ft.placement = src.cond(Some(text), &format!("facility_types.{}.placement", ft.id), errors);
+        }
+    }
+    l
+}
