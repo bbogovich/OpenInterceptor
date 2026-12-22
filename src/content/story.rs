@@ -43,7 +43,7 @@
 //! every action list is checked against [`crate::script::action::EVENT_ACTIONS`] when the
 //! rules load.
 
-use super::schema::{f, Get, Ty, Unit};
+use super::schema::{f, quantity, Get, Ty, Unit};
 use crate::formats::yaml::Node;
 use crate::script::{self, action, Expr};
 
@@ -296,343 +296,24 @@ impl StoryDef {
         scripts: &script::stmt::Library,
         errors: &mut Vec<String>,
     ) -> StoryDef {
-        fn of<'a>(
-            defs: &'a [(&'a str, &'a str, &'a Node)],
-            s: &'a str,
-        ) -> impl Iterator<Item = (&'a str, Get<'a>)> + 'a {
-            defs.iter().filter(move |(sec, _, _)| *sec == s).map(|(_, id, n)| (*id, Get(n)))
-        }
-        let cond = |text: Option<&str>, at: &str, errors: &mut Vec<String>| -> Option<Expr> {
-            match script::parse_condition(text?, schema) {
-                Ok(e) => Some(e),
-                Err(e) => {
-                    errors.push(format!("{at}: {e}"));
-                    None
-                }
-            }
-        };
-        let hooks = action::Hooks { library: scripts, schema, context: "campaign" };
-        let acts = |g: Get, key: &str, at: &str, errors: &mut Vec<String>| -> Vec<action::Action> {
-            let list: Vec<String> = match g.node(key) {
-                Some(n) => match (n.as_seq(), n.as_str()) {
-                    (Some(s), _) => s.iter().filter_map(|x| x.as_str().map(str::to_string)).collect(),
-                    (None, Some(one)) => vec![one.to_string()],
-                    _ => Vec::new(),
-                },
-                None => Vec::new(),
-            };
-            list.iter()
-                .filter_map(|a| match action::parse_with(a, action::EVENT_ACTIONS, Some(&hooks)) {
-                    Ok(x) => Some(x),
-                    Err(e) => {
-                        errors.push(format!("{at}.{key}: {e}"));
-                        None
-                    }
-                })
-                .collect()
-        };
-        let arc_ids: Vec<String> = of(defs, "arcs").map(|(id, _)| id.to_string()).collect();
-        let mut events: Vec<EventDef> = of(defs, "events")
-            .map(|(id, g)| {
-                let at = format!("events.{id}");
-                let check = match g.str("check").unwrap_or("daily") {
-                    "weekly" => Check::Weekly,
-                    "monthly" => Check::Monthly,
-                    "after_battle" => Check::AfterBattle,
-                    "on_research" => Check::OnResearch,
-                    "scheduled" => Check::Scheduled,
-                    "daily" => Check::Daily,
-                    other => {
-                        errors.push(format!(
-                            "{at}.check: '{other}' is not daily, weekly, monthly, after_battle, on_research or scheduled"
-                        ));
-                        Check::Daily
-                    }
-                };
-                let choices = g
-                    .node("choices")
-                    .and_then(|n| n.as_seq())
-                    .unwrap_or(&[])
-                    .iter()
-                    .map(|c| Choice {
-                        text: Get(c).str("text").unwrap_or("").to_string(),
-                        actions: acts(Get(c), "do", &format!("{at}.choices"), errors),
-                    })
-                    .collect();
-                let arc = g.str("arc").map(|a| {
-                    arc_ids.iter().position(|x| x == a).unwrap_or_else(|| {
-                        errors.push(format!("{at}.arc: unknown arc '{a}'"));
-                        usize::MAX
-                    })
-                });
-                EventDef {
-                    id: id.to_string(),
-                    when: cond(g.str("when"), &format!("{at}.when"), errors),
-                    chance: g.qty("chance", Unit::Fraction).unwrap_or(1.0).clamp(0.0, 1.0),
-                    check,
-                    actions: acts(g, "do", &at, errors),
-                    choices,
-                    once: g.bool("once").unwrap_or(true),
-                    cooldown: g.qty("cooldown", Unit::Time).map(|s| s / 3600.0).unwrap_or(0.0),
-                    arc: arc.filter(|a| *a != usize::MAX),
-                    delay: match g.node("delay").and_then(|n| n.as_seq()) {
-                        Some([a, b]) => {
-                            let h = |n: &Node| n.as_str().and_then(|t| super::schema::quantity(t, Unit::Time).ok()).map(|s| s / 3600.0);
-                            match (h(a), h(b)) {
-                                (Some(a), Some(b)) => Some([a.min(b), a.max(b)]),
-                                _ => {
-                                    errors.push(format!("{at}.delay: expected [min, max] times"));
-                                    None
-                                }
-                            }
-                        }
-                        Some(_) => {
-                            errors.push(format!("{at}.delay: expected [min, max] times"));
-                            None
-                        }
-                        None => None,
-                    },
-                }
-            })
-            .collect();
-        let arcs: Vec<ArcDef> = of(defs, "arcs")
-            .map(|(id, g)| ArcDef {
-                id: id.to_string(),
-                steps: g
-                    .list("steps")
-                    .iter()
-                    .filter_map(|s| {
-                        let k = events.iter().position(|e| &e.id == s);
-                        if k.is_none() {
-                            errors.push(format!("arcs.{id}.steps: unknown event '{s}'"));
-                        }
-                        k
-                    })
-                    .collect(),
-            })
-            .collect();
+        let rd = Reader { defs, schema, hooks: action::Hooks { library: scripts, schema, context: "campaign" } };
+        let mut events = events(&rd, errors);
+        let arcs = arcs(&rd, &events, errors);
         // An event listed as an arc's step belongs to that arc even without `arc:`.
         for (a, arc) in arcs.iter().enumerate() {
             for &s in &arc.steps {
                 events[s].arc = Some(a);
             }
         }
-        let plans = of(defs, "plans")
-            .map(|(id, g)| {
-                let at = format!("plans.{id}");
-                PlanDef {
-                    id: id.to_string(),
-                    owner: g.str("owner").unwrap_or("").to_string(),
-                    stages: g
-                        .node("stages")
-                        .and_then(|n| n.as_seq())
-                        .unwrap_or(&[])
-                        .iter()
-                        .map(|s| Stage {
-                            name: Get(s).str("name").unwrap_or("").to_string(),
-                            count: Get(s).num("count").unwrap_or(1.0).max(1.0) as u32,
-                        })
-                        .collect(),
-                    start_when: cond(g.str("start_when"), &format!("{at}.start_when"), errors),
-                    every: g.qty("every", Unit::Time).map(|s| s / 3600.0).unwrap_or(168.0).max(1.0),
-                    chance: g.qty("chance", Unit::Fraction).unwrap_or(1.0).clamp(0.0, 1.0),
-                    work: g.num("work").unwrap_or(0.0).max(0.0),
-                    raid: g.str("raid").and_then(|r| {
-                        let k = raids.iter().position(|x| x == r);
-                        if k.is_none() {
-                            errors.push(format!("{at}.raid: unknown raid '{r}'"));
-                        }
-                        k
-                    }),
-                    warnings: g
-                        .node("warnings")
-                        .and_then(|n| n.as_seq())
-                        .unwrap_or(&[])
-                        .iter()
-                        .map(|w| {
-                            let wg = Get(w);
-                            (
-                                wg.qty("at", Unit::Fraction).unwrap_or(0.5),
-                                acts(wg, "do", &format!("{at}.warnings"), errors),
-                            )
-                        })
-                        .collect(),
-                    complete: acts(g, "complete", &at, errors),
-                }
-            })
-            .collect();
-        let relations = global("relations").map(|n| {
-            let g = Get(&n);
-            let pairs = |k: &str| -> Vec<(String, f32)> {
-                g.map(k).iter().filter_map(|(a, v)| Some((a.clone(), v.as_str()?.trim().parse().ok()?))).collect()
-            };
-            let mut stances = pairs("stances");
-            if stances.is_empty() {
-                stances = vec![
-                    ("hostile".into(), -40.0),
-                    ("wary".into(), -10.0),
-                    ("neutral".into(), 20.0),
-                    ("friendly".into(), 60.0),
-                ];
-            }
-            stances.sort_by(|a, b| a.1.total_cmp(&b.1));
-            Relations {
-                dynamic: g.bool("dynamic").unwrap_or(false),
-                start: pairs("start"),
-                drift: g.num("drift").unwrap_or(0.0),
-                stances,
-            }
-        });
-        let strategist = global("strategist")
-            .map(|n| {
-                let g = Get(&n);
-                let a = g.node("aggression").map(Get);
-                let num = |k: &str, d: f32| a.and_then(|a| a.num(k)).unwrap_or(d);
-                Strategist {
-                    start: num("start", 1.0),
-                    min: num("min", 0.5),
-                    max: num("max", 2.0),
-                    up: num("up", 0.1),
-                    down: num("down", 0.1),
-                    calm_after_wins: g.num("calm_after_wins").unwrap_or(2.0) as u32,
-                }
-            })
-            .unwrap_or_default();
-        let endings: Vec<Ending> = of(defs, "endings")
-            .map(|(id, g)| Ending {
-                id: id.to_string(),
-                text: g.str("text").unwrap_or("").to_string(),
-                victory: g.bool("victory").unwrap_or(false),
-                video: g.str("video").map(str::to_string),
-            })
-            .collect();
-        let mut victory = Vec::new();
-        let mut defeat = Vec::new();
-        if let Some(n) = global("campaign_end") {
-            for (key, out) in [("victory", &mut victory), ("defeat", &mut defeat)] {
-                for c in Get(&n).node(key).and_then(|x| x.as_seq()).unwrap_or(&[]) {
-                    let c = Get(c);
-                    let at = format!("campaign_end.{key}");
-                    let ending = c.str("ending").unwrap_or("");
-                    match (cond(c.str("when"), &at, errors), endings.iter().position(|e| e.id == ending)) {
-                        (Some(w), Some(e)) => out.push((w, e)),
-                        (_, None) => errors.push(format!("{at}: unknown ending '{ending}'")),
-                        _ => {}
-                    }
-                }
-            }
-        }
-        let encyclopaedia = of(defs, "encyclopaedia")
-            .map(|(id, g)| Entry {
-                id: id.to_string(),
-                title: g.str("title").unwrap_or(id).to_string(),
-                text: g.str("text").unwrap_or("").to_string(),
-                unlock: match (g.str("unlock"), g.str("topic")) {
-                    (None, Some(t)) => {
-                        cond(Some(&format!("research({t})")), &format!("encyclopaedia.{id}.topic"), errors)
-                    }
-                    (u, _) => cond(u, &format!("encyclopaedia.{id}.unlock"), errors),
-                },
-                category: g.str("category").map(str::to_string),
-                picture: g.str("picture").map(str::to_string),
-                shows: g.str("shows").map(str::to_string),
-                topic: g.str("topic").map(str::to_string),
-            })
-            .collect();
-        let hours_of = |g: Get, k: &str| -> Option<f32> { g.qty(k, Unit::Time).map(|s| s / 3600.0) };
-        let side_missions = global("side_missions").map(|n| {
-            let g = Get(&n);
-            let every = match g.node("check_every").and_then(|n| n.as_seq()) {
-                Some([a, b]) => {
-                    let h = |n: &Node| {
-                        n.as_str().and_then(|t| super::schema::quantity(t, Unit::Time).ok()).map(|s| s / 3600.0)
-                    };
-                    [h(a).unwrap_or(144.0), h(b).unwrap_or(216.0)]
-                }
-                _ => [144.0, 216.0],
-            };
-            let list = g
-                .node("list")
-                .and_then(|n| n.as_seq())
-                .unwrap_or(&[])
-                .iter()
-                .filter_map(|e| {
-                    let e = Get(e);
-                    let id = e.str("event").unwrap_or("");
-                    let Some(k) = events.iter().position(|x| x.id == id) else {
-                        errors.push(format!("side_missions.list: unknown event '{id}'"));
-                        return None;
-                    };
-                    let months = match e.nums("months").as_deref() {
-                        Some([a, b]) => [*a, *b],
-                        _ => [0.0, f32::MAX],
-                    };
-                    Some(SideMission { event: k, months, chance: e.qty("chance", Unit::Fraction).unwrap_or(1.0) })
-                })
-                .collect();
-            SideMissions { every, list }
-        });
-        let mut intelligence = Vec::new();
-        if let Some(n) = global("intelligence") {
-            for (table, list) in n.as_map().unwrap_or(&[]) {
-                let mut entries = Vec::new();
-                for (k, e) in list.as_seq().unwrap_or(&[]).iter().enumerate() {
-                    let at = format!("intelligence.{table}[{k}]");
-                    let g = Get(e);
-                    let actions = acts(g, "do", &at, errors);
-                    for a in actions.iter().filter(|a| NOT_IN_INTEL.contains(&a.name)) {
-                        errors.push(format!("{at}.do: {}(...) cannot be used in an intelligence table", a.name));
-                    }
-                    entries.push(IntelEntry {
-                        when: g.str("when").and_then(|t| cond(Some(t), &format!("{at}.when"), errors)),
-                        weight: g.num("weight").unwrap_or(1.0).max(0.0),
-                        once: g.bool("once").unwrap_or(false),
-                        actions,
-                    });
-                }
-                intelligence.push((table.clone(), entries));
-            }
-        }
-        let alien_economy = global("strategist").and_then(|n| {
-            let g = Get(&n).node("economy").map(Get)?;
-            Some(AlienEconomy {
-                income_every: hours_of(g, "income_every").unwrap_or(600.0).max(1.0),
-                income: match g.str("income").map(|t| script::parse(t, schema)) {
-                    Some(Ok((e, _))) => e,
-                    Some(Err(e)) => {
-                        errors.push(format!("strategist.economy.income: {e}"));
-                        script::parse("0", schema).expect("0 parses").0
-                    }
-                    None => script::parse("125000 * (difficulty + 1)", schema).expect("the default parses").0,
-                },
-                split_every: hours_of(g, "split_every").unwrap_or(150.0).max(1.0),
-                ratios: match g.nums("ratios").as_deref() {
-                    Some([r, gd, d]) => [*r, *gd, *d],
-                    _ => [0.3, 0.4, 0.3],
-                },
-                spend_every: hours_of(g, "spend_every").unwrap_or(20.0).max(1.0),
-                research_per_downlink: g.num("research_per_downlink").unwrap_or(20000.0),
-                downlinks: g.num("downlinks").unwrap_or(0.0),
-                tech_levels: g
-                    .node("tech_levels")
-                    .and_then(|n| n.as_seq())
-                    .unwrap_or(&[])
-                    .iter()
-                    .filter_map(|r| {
-                        match r
-                            .as_seq()?
-                            .iter()
-                            .filter_map(|v| v.as_str()?.trim().parse().ok())
-                            .collect::<Vec<f32>>()
-                            .as_slice()
-                        {
-                            [a, b] => Some([*a, *b]),
-                            _ => None,
-                        }
-                    })
-                    .collect(),
-            })
-        });
+        let plans = of(defs, "plans").map(|(id, g)| plan(&rd, id, g, raids, errors)).collect();
+        let relations = global("relations").map(|n| relations(&n));
+        let strategist = global("strategist").map(|n| strategist(&n)).unwrap_or_default();
+        let endings = endings(&rd);
+        let (victory, defeat) = campaign_end(&rd, global("campaign_end"), &endings, errors);
+        let encyclopaedia = encyclopaedia(&rd, errors);
+        let side_missions = global("side_missions").map(|n| side_missions(&n, &events, errors));
+        let intelligence = intelligence(&rd, global("intelligence"), errors);
+        let alien_economy = global("strategist").and_then(|n| alien_economy(&n, schema, errors));
         StoryDef {
             events,
             arcs,
@@ -648,6 +329,397 @@ impl StoryDef {
             alien_economy,
         }
     }
+}
+
+/// The definitions of one section, as `(id, accessor)`. (A plain function rather than a
+/// closure, so its signature can tie the iterator's lifetime to `defs`.)
+fn of<'a>(defs: &'a [(&'a str, &'a str, &'a Node)], s: &'a str) -> impl Iterator<Item = (&'a str, Get<'a>)> + 'a {
+    defs.iter().filter(move |(sec, _, _)| *sec == s).map(|(_, id, n)| (*id, Get(n)))
+}
+
+/// What the story sections are read with.
+struct Reader<'a> {
+    /// The resolved definitions.
+    defs: &'a [(&'a str, &'a str, &'a Node)],
+    /// The campaign context of the condition language.
+    schema: &'a script::Schema,
+    /// Lets `script(...)` entries of action lists be compiled.
+    hooks: action::Hooks<'a>,
+}
+
+impl Reader<'_> {
+    /// Parses a condition, if one is written; `at` names the key for the message.
+    fn cond(&self, text: Option<&str>, at: &str, errors: &mut Vec<String>) -> Option<Expr> {
+        match script::parse_condition(text?, self.schema) {
+            Ok(e) => Some(e),
+            Err(e) => {
+                errors.push(format!("{at}: {e}"));
+                None
+            }
+        }
+    }
+
+    /// Parses the action list (or single action) under `key`.
+    fn actions(&self, g: Get, key: &str, at: &str, errors: &mut Vec<String>) -> Vec<action::Action> {
+        let list: Vec<String> = match g.node(key) {
+            Some(n) => match (n.as_seq(), n.as_str()) {
+                (Some(s), _) => s.iter().filter_map(|x| x.as_str().map(str::to_string)).collect(),
+                (None, Some(one)) => vec![one.to_string()],
+                _ => Vec::new(),
+            },
+            None => Vec::new(),
+        };
+        list.iter()
+            .filter_map(|a| match action::parse_with(a, action::EVENT_ACTIONS, Some(&self.hooks)) {
+                Ok(x) => Some(x),
+                Err(e) => {
+                    errors.push(format!("{at}.{key}: {e}"));
+                    None
+                }
+            })
+            .collect()
+    }
+}
+
+/// A `…_time` value in hours.
+fn hours_of(g: Get, k: &str) -> Option<f32> {
+    g.qty(k, Unit::Time).map(|s| s / 3600.0)
+}
+
+/// The `events:` section.
+fn events(rd: &Reader, errors: &mut Vec<String>) -> Vec<EventDef> {
+    let arc_ids: Vec<String> = of(rd.defs, "arcs").map(|(id, _)| id.to_string()).collect();
+    of(rd.defs, "events").map(|(id, g)| event(rd, id, g, &arc_ids, errors)).collect()
+}
+
+/// One event.
+fn event(rd: &Reader, id: &str, g: Get, arc_ids: &[String], errors: &mut Vec<String>) -> EventDef {
+    let at = format!("events.{id}");
+    let check = match g.str("check").unwrap_or("daily") {
+        "weekly" => Check::Weekly,
+        "monthly" => Check::Monthly,
+        "after_battle" => Check::AfterBattle,
+        "on_research" => Check::OnResearch,
+        "scheduled" => Check::Scheduled,
+        "daily" => Check::Daily,
+        other => {
+            errors.push(format!(
+                "{at}.check: '{other}' is not daily, weekly, monthly, after_battle, on_research or scheduled"
+            ));
+            Check::Daily
+        }
+    };
+    let choices = g
+        .node("choices")
+        .and_then(|n| n.as_seq())
+        .unwrap_or(&[])
+        .iter()
+        .map(|c| Choice {
+            text: Get(c).str("text").unwrap_or("").to_string(),
+            actions: rd.actions(Get(c), "do", &format!("{at}.choices"), errors),
+        })
+        .collect();
+    let arc = g.str("arc").map(|a| {
+        arc_ids.iter().position(|x| x == a).unwrap_or_else(|| {
+            errors.push(format!("{at}.arc: unknown arc '{a}'"));
+            usize::MAX
+        })
+    });
+    EventDef {
+        id: id.to_string(),
+        when: rd.cond(g.str("when"), &format!("{at}.when"), errors),
+        chance: g.qty("chance", Unit::Fraction).unwrap_or(1.0).clamp(0.0, 1.0),
+        check,
+        actions: rd.actions(g, "do", &at, errors),
+        choices,
+        once: g.bool("once").unwrap_or(true),
+        cooldown: g.qty("cooldown", Unit::Time).map(|s| s / 3600.0).unwrap_or(0.0),
+        arc: arc.filter(|a| *a != usize::MAX),
+        delay: event_delay(g, &at, errors),
+    }
+}
+
+/// An event's `delay: [min, max]`, in hours.
+fn event_delay(g: Get, at: &str, errors: &mut Vec<String>) -> Option<[f32; 2]> {
+    match g.node("delay").and_then(|n| n.as_seq()) {
+        Some([a, b]) => {
+            let h = |n: &Node| n.as_str().and_then(|t| quantity(t, Unit::Time).ok()).map(|s| s / 3600.0);
+            match (h(a), h(b)) {
+                (Some(a), Some(b)) => Some([a.min(b), a.max(b)]),
+                _ => {
+                    errors.push(format!("{at}.delay: expected [min, max] times"));
+                    None
+                }
+            }
+        }
+        Some(_) => {
+            errors.push(format!("{at}.delay: expected [min, max] times"));
+            None
+        }
+        None => None,
+    }
+}
+
+/// The `arcs:` section; each step is an event.
+fn arcs(rd: &Reader, events: &[EventDef], errors: &mut Vec<String>) -> Vec<ArcDef> {
+    of(rd.defs, "arcs")
+        .map(|(id, g)| ArcDef {
+            id: id.to_string(),
+            steps: g
+                .list("steps")
+                .iter()
+                .filter_map(|s| {
+                    let k = events.iter().position(|e| &e.id == s);
+                    if k.is_none() {
+                        errors.push(format!("arcs.{id}.steps: unknown event '{s}'"));
+                    }
+                    k
+                })
+                .collect(),
+        })
+        .collect()
+}
+
+/// One rival plan of `plans:`. `raids` are the strategy's raid ids.
+fn plan(rd: &Reader, id: &str, g: Get, raids: &[String], errors: &mut Vec<String>) -> PlanDef {
+    let at = format!("plans.{id}");
+    PlanDef {
+        id: id.to_string(),
+        owner: g.str("owner").unwrap_or("").to_string(),
+        stages: g
+            .node("stages")
+            .and_then(|n| n.as_seq())
+            .unwrap_or(&[])
+            .iter()
+            .map(|s| Stage {
+                name: Get(s).str("name").unwrap_or("").to_string(),
+                count: Get(s).num("count").unwrap_or(1.0).max(1.0) as u32,
+            })
+            .collect(),
+        start_when: rd.cond(g.str("start_when"), &format!("{at}.start_when"), errors),
+        every: g.qty("every", Unit::Time).map(|s| s / 3600.0).unwrap_or(168.0).max(1.0),
+        chance: g.qty("chance", Unit::Fraction).unwrap_or(1.0).clamp(0.0, 1.0),
+        work: g.num("work").unwrap_or(0.0).max(0.0),
+        raid: g.str("raid").and_then(|r| {
+            let k = raids.iter().position(|x| x == r);
+            if k.is_none() {
+                errors.push(format!("{at}.raid: unknown raid '{r}'"));
+            }
+            k
+        }),
+        warnings: g
+            .node("warnings")
+            .and_then(|n| n.as_seq())
+            .unwrap_or(&[])
+            .iter()
+            .map(|w| {
+                let wg = Get(w);
+                (wg.qty("at", Unit::Fraction).unwrap_or(0.5), rd.actions(wg, "do", &format!("{at}.warnings"), errors))
+            })
+            .collect(),
+        complete: rd.actions(g, "complete", &at, errors),
+    }
+}
+
+/// The `relations:` section.
+fn relations(n: &Node) -> Relations {
+    let g = Get(n);
+    let pairs = |k: &str| -> Vec<(String, f32)> {
+        g.map(k).iter().filter_map(|(a, v)| Some((a.clone(), v.as_str()?.trim().parse().ok()?))).collect()
+    };
+    let mut stances = pairs("stances");
+    if stances.is_empty() {
+        stances = vec![
+            ("hostile".into(), -40.0),
+            ("wary".into(), -10.0),
+            ("neutral".into(), 20.0),
+            ("friendly".into(), 60.0),
+        ];
+    }
+    stances.sort_by(|a, b| a.1.total_cmp(&b.1));
+    Relations {
+        dynamic: g.bool("dynamic").unwrap_or(false),
+        start: pairs("start"),
+        drift: g.num("drift").unwrap_or(0.0),
+        stances,
+    }
+}
+
+/// `strategist.aggression:`: the rival's mood.
+fn strategist(n: &Node) -> Strategist {
+    let g = Get(n);
+    let a = g.node("aggression").map(Get);
+    let num = |k: &str, d: f32| a.and_then(|a| a.num(k)).unwrap_or(d);
+    Strategist {
+        start: num("start", 1.0),
+        min: num("min", 0.5),
+        max: num("max", 2.0),
+        up: num("up", 0.1),
+        down: num("down", 0.1),
+        calm_after_wins: g.num("calm_after_wins").unwrap_or(2.0) as u32,
+    }
+}
+
+/// The `endings:` section.
+fn endings(rd: &Reader) -> Vec<Ending> {
+    of(rd.defs, "endings")
+        .map(|(id, g)| Ending {
+            id: id.to_string(),
+            text: g.str("text").unwrap_or("").to_string(),
+            victory: g.bool("victory").unwrap_or(false),
+            video: g.str("video").map(str::to_string),
+        })
+        .collect()
+}
+
+/// `(condition, ending index)` pairs.
+type EndConditions = Vec<(Expr, usize)>;
+
+/// `campaign_end:`: the victory and the defeat conditions.
+fn campaign_end(
+    rd: &Reader,
+    node: Option<Node>,
+    endings: &[Ending],
+    errors: &mut Vec<String>,
+) -> (EndConditions, EndConditions) {
+    let mut victory = Vec::new();
+    let mut defeat = Vec::new();
+    if let Some(n) = node {
+        for (key, out) in [("victory", &mut victory), ("defeat", &mut defeat)] {
+            for c in Get(&n).node(key).and_then(|x| x.as_seq()).unwrap_or(&[]) {
+                let c = Get(c);
+                let at = format!("campaign_end.{key}");
+                let ending = c.str("ending").unwrap_or("");
+                match (rd.cond(c.str("when"), &at, errors), endings.iter().position(|e| e.id == ending)) {
+                    (Some(w), Some(e)) => out.push((w, e)),
+                    (_, None) => errors.push(format!("{at}: unknown ending '{ending}'")),
+                    _ => {}
+                }
+            }
+        }
+    }
+    (victory, defeat)
+}
+
+/// The `encyclopaedia:` section.
+fn encyclopaedia(rd: &Reader, errors: &mut Vec<String>) -> Vec<Entry> {
+    of(rd.defs, "encyclopaedia")
+        .map(|(id, g)| Entry {
+            id: id.to_string(),
+            title: g.str("title").unwrap_or(id).to_string(),
+            text: g.str("text").unwrap_or("").to_string(),
+            unlock: match (g.str("unlock"), g.str("topic")) {
+                (None, Some(t)) => {
+                    rd.cond(Some(&format!("research({t})")), &format!("encyclopaedia.{id}.topic"), errors)
+                }
+                (u, _) => rd.cond(u, &format!("encyclopaedia.{id}.unlock"), errors),
+            },
+            category: g.str("category").map(str::to_string),
+            picture: g.str("picture").map(str::to_string),
+            shows: g.str("shows").map(str::to_string),
+            topic: g.str("topic").map(str::to_string),
+        })
+        .collect()
+}
+
+/// `side_missions:`: how often one is offered and which events they are.
+fn side_missions(n: &Node, events: &[EventDef], errors: &mut Vec<String>) -> SideMissions {
+    let g = Get(n);
+    let every = match g.node("check_every").and_then(|n| n.as_seq()) {
+        Some([a, b]) => {
+            let h = |n: &Node| n.as_str().and_then(|t| quantity(t, Unit::Time).ok()).map(|s| s / 3600.0);
+            [h(a).unwrap_or(144.0), h(b).unwrap_or(216.0)]
+        }
+        _ => [144.0, 216.0],
+    };
+    let list = g
+        .node("list")
+        .and_then(|n| n.as_seq())
+        .unwrap_or(&[])
+        .iter()
+        .filter_map(|e| {
+            let e = Get(e);
+            let id = e.str("event").unwrap_or("");
+            let Some(k) = events.iter().position(|x| x.id == id) else {
+                errors.push(format!("side_missions.list: unknown event '{id}'"));
+                return None;
+            };
+            let months = match e.nums("months").as_deref() {
+                Some([a, b]) => [*a, *b],
+                _ => [0.0, f32::MAX],
+            };
+            Some(SideMission { event: k, months, chance: e.qty("chance", Unit::Fraction).unwrap_or(1.0) })
+        })
+        .collect();
+    SideMissions { every, list }
+}
+
+/// `intelligence:`: the tables `intel(<table>)` draws from.
+fn intelligence(rd: &Reader, node: Option<Node>, errors: &mut Vec<String>) -> Vec<(String, Vec<IntelEntry>)> {
+    let mut intelligence = Vec::new();
+    if let Some(n) = node {
+        for (table, list) in n.as_map().unwrap_or(&[]) {
+            let mut entries = Vec::new();
+            for (k, e) in list.as_seq().unwrap_or(&[]).iter().enumerate() {
+                let at = format!("intelligence.{table}[{k}]");
+                let g = Get(e);
+                let actions = rd.actions(g, "do", &at, errors);
+                for a in actions.iter().filter(|a| NOT_IN_INTEL.contains(&a.name)) {
+                    errors.push(format!("{at}.do: {}(...) cannot be used in an intelligence table", a.name));
+                }
+                entries.push(IntelEntry {
+                    when: g.str("when").and_then(|t| rd.cond(Some(t), &format!("{at}.when"), errors)),
+                    weight: g.num("weight").unwrap_or(1.0).max(0.0),
+                    once: g.bool("once").unwrap_or(false),
+                    actions,
+                });
+            }
+            intelligence.push((table.clone(), entries));
+        }
+    }
+    intelligence
+}
+
+/// `strategist.economy:`: the aliens' treasury and tech level.
+fn alien_economy(n: &Node, schema: &script::Schema, errors: &mut Vec<String>) -> Option<AlienEconomy> {
+    let g = Get(n).node("economy").map(Get)?;
+    Some(AlienEconomy {
+        income_every: hours_of(g, "income_every").unwrap_or(600.0).max(1.0),
+        income: match g.str("income").map(|t| script::parse(t, schema)) {
+            Some(Ok((e, _))) => e,
+            Some(Err(e)) => {
+                errors.push(format!("strategist.economy.income: {e}"));
+                script::parse("0", schema).expect("0 parses").0
+            }
+            None => script::parse("125000 * (difficulty + 1)", schema).expect("the default parses").0,
+        },
+        split_every: hours_of(g, "split_every").unwrap_or(150.0).max(1.0),
+        ratios: match g.nums("ratios").as_deref() {
+            Some([r, gd, d]) => [*r, *gd, *d],
+            _ => [0.3, 0.4, 0.3],
+        },
+        spend_every: hours_of(g, "spend_every").unwrap_or(20.0).max(1.0),
+        research_per_downlink: g.num("research_per_downlink").unwrap_or(20000.0),
+        downlinks: g.num("downlinks").unwrap_or(0.0),
+        tech_levels: g
+            .node("tech_levels")
+            .and_then(|n| n.as_seq())
+            .unwrap_or(&[])
+            .iter()
+            .filter_map(|r| {
+                match r
+                    .as_seq()?
+                    .iter()
+                    .filter_map(|v| v.as_str()?.trim().parse().ok())
+                    .collect::<Vec<f32>>()
+                    .as_slice()
+                {
+                    [a, b] => Some([*a, *b]),
+                    _ => None,
+                }
+            })
+            .collect(),
+    })
 }
 
 /// The schema of the story sections.
