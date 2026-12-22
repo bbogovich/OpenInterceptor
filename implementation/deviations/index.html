@@ -6789,7 +6789,7 @@ one looks like a bug.</p>
 </tr>
 <tr>
 <td>DEV-055</td>
-<td><strong>The <code>interceptor</code> films as built</strong>: <code>animation1.smk</code> opens a new campaign (<em>derived</em>: which of the CD's films is the original's opening), the five alien transmissions play full screen as each message arrives (<code>alientrans1</code> – <code>5</code>), and the victory plays <code>credits_sm2a.smk</code>. Films play letterboxed in the window, skippable with Enter, Esc or a click.</td>
+<td><strong>The <code>interceptor</code> films as built</strong>: <code>animation1.smk</code> opens a new campaign (<em>derived</em>: which of the CD's films is the original's opening), the five alien transmissions play full screen as each message arrives (<code>alientrans1</code> – <code>5</code>), and the endings play theirs (since app 0.22.75, <strong>verified</strong> in the program: <code>animation2</code> when the final mission is won and the Patton survives, <code>animation3</code> for every defeat; until then the victory wrongly played the credits film). Not used yet: <code>animation2-5</code> (won, but the Patton lost), which needs a final mission with the Patton and its Nova Bomb, and <code>NBD_FIN</code> (topic 43 of the encyclopaedia, opened from its research). Films play letterboxed in the window, skippable with Enter, Esc or a click.</td>
 <td>App 0.12.0 – 0.13.0. How and where the original showed each film has not been compared side by side (<em>unknown</em>); every choice is a line of story or campaign data.</td>
 <td>6</td>
 </tr>
@@ -7128,6 +7128,12 @@ one looks like a bug.</p>
 <td><strong>Whom AI pilots go for</strong> (app 0.22.70). The limit of attackers on the player by level is the original's (<strong>verified</strong>, flight README §17). In raids the pilots' choice between the station and the ships is the original's too, by mission (app 0.22.71, <strong>verified</strong>, §17.2): 75 % while fewer than level + 2 are on a base, or fewer than level on an outpost or OPP. <strong>On purpose different</strong> (app 0.22.72, the owner's wish): at least one raider always goes for an outpost or OPP; the original sends none on the first level. Also the original's since app 0.22.72 (<strong>verified</strong>, §15.4, §17): alien ships go for a Nova Bomb in flight, may destroy a mate shot helpless, and Wraiths and Spectres break off from a missile. Different: goals with a leash, personalities, <code>close:</code> styles and flights that form up again are the engine's own, used by the default campaign; <code>interceptor</code> uses the limits and the raid rule. Not built: a pilot in formation leaving it by its order's far distance with a 25 % exception (here <code>break_at</code>); the evasive manoeuvre that may follow a missile break-off; the side missions' rules wait for those missions.</td>
 <td>The rest is small in effect.</td>
 <td></td>
+</tr>
+<tr>
+<td>DEV-112</td>
+<td><strong>The load box and the endings' page</strong> (app 0.22.75). The original's load box has ten slots in a box of 400 × 300 (<strong>verified</strong>, <code>0x465af4</code>); ours has that box with the engine's automatic save and three slots. After an ending's film the original goes to its credits (victory) or a new game; here a page in the message box's look follows, with the text, the record and the way to the credits or the menu. Which black hole the last message names is <em>derived</em>: the first on the map.</td>
+<td>App 0.22.75. The page keeps a finished campaign readable; the slots are the engine's in every pack.</td>
+<td>6</td>
 </tr>
 </tbody>
 </table>

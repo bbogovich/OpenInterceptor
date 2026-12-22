@@ -7372,11 +7372,11 @@ is a load error.</p>
 </code></pre></div>
 <p>An ending has a <code>text</code> (a <code>@key</code> or words), <code>victory</code> (default <code>false</code>) and, since app 0.12.1,
 an optional <code>video</code> — an asset played full screen when the campaign ends this way, before its
-text (the X-COM victory plays the original's closing credits, <code>original:credits_sm2a.smk</code>). <code>campaign_end</code>
+text (X-COM's victory and defeats play the original's films). <code>screen</code> names the <a href="../screens/#the-load-page-the-credits-and-the-endings">screen that shows the ending</a> (app 0.22.75). <code>campaign_end</code>
 lists conditions for each: they are checked every day and after every battle, <strong>defeats
 first</strong>, and the first that holds ends the campaign. The <code>victory(&lt;ending&gt;)</code> and
 <code>defeat(&lt;ending&gt;)</code> actions end it at once. Once ended, the campaign stops; the screen shows
-<em>VICTORY.</em> or <em>DEFEAT.</em> with the text, and Enter saves and leaves. Continuing a finished campaign
+the ending's own screen, or <em>VICTORY</em> or <em>DEFEAT</em> with the text, and Enter saves and leaves. Continuing a finished campaign
 shows its ending again (app 0.12.1). A partial victory is simply another ending with
 <code>victory: true</code> and its own condition.</p>
 <h2 id="encyclopaedia"><code>encyclopaedia</code><a class="headerlink" href="#encyclopaedia" title="Permanent link">&para;</a></h2>
@@ -7636,8 +7636,8 @@ guide describes. Every estimate is marked <code>DERIVED</code> in the file.</p>
   pirates stay as a <em>derived</em> stand-in for the minor missions.</li>
 <li><strong>Strategist</strong>: aggression from 0.7 (rise and fall <em>derived</em>) and the <a href="#strategist">aliens' economy</a>.</li>
 <li><strong>Videos</strong> (app 0.12.0): each alien message also plays the original's transmission film,
-  <code>video(original:alientrans1.smk)</code> – <code>alientrans5.smk</code>; the victory ending plays the credits
-  film (<code>video: original:credits_sm2a.smk</code>, app 0.12.1); and a new campaign opens with
+  <code>video(original:alientrans1.smk)</code> – <code>alientrans5.smk</code>; the endings play the original's
+  films (since app 0.22.75, <strong>verified</strong>: <code>animation2.smk</code> for the victory, <code>animation3.smk</code> for every defeat); and a new campaign opens with
   <code>campaign.intro_video: original:animation1.smk</code> (app 0.13.0) — which of the CD's films is the
   original's opening is <em>derived</em>.</li>
 <li><strong>Endings</strong>: <code>doomsday_destroyed</code> (victory), <code>doomsday_complete</code> and <code>last_base</code>.</li>

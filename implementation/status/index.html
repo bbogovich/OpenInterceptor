@@ -8424,6 +8424,12 @@ missiles shove ships by their mass (<code>knock</code>), and a <a href="../../mo
 AI pilot turn on its side, panic or flee (new module <code>sim::psi</code>). The Phantasm has its Psi Blaster turret;
 the default campaign's Dominion gets a hypno ray. AI pilots that fire "all mounts" now fire all of one
 type, as the original. Checked by unit tests and simulated duels; not flown by a person (MT-6-55).</p>
+<p><strong>Load page, credits and endings as screens</strong> (app 0.22.75; #109, #110; branch <code>strategy/pages</code>). Both campaigns
+draw these three on <a href="../../modding/screens/#the-load-page-the-credits-and-the-endings">screens of their own</a>: a flight log,
+a picture palace and two last reels in the default campaign; the original's load box and message box, and its credits
+picture, in <code>interceptor</code>. The X-COM endings play the original's films, found in the program (DEV-055). A credits film that is
+missing no longer leaves the button without effect, and an ending reached through a decision plays its film too. Not played
+by a person yet (MT-6-65).</p>
 <p><strong>What the audit had left</strong> (app 0.22.74; user request; branch <code>chore/pack-values</code>). <em>Values</em>: about forty that were
 fixed in the code are pack keys with the same defaults
 (<a href="../../modding/reference/#flightai-flightmissiles-and-flightphysics"><code>flight.ai</code>, <code>flight.missiles</code>, <code>flight.physics</code></a>

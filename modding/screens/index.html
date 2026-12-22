@@ -4969,6 +4969,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-load-page-the-credits-and-the-endings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The load page, the credits and the endings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#values" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7031,6 +7042,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-load-page-the-credits-and-the-endings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The load page, the credits and the endings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#values" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7944,7 +7966,7 @@ pages directly.</p>
 <p>Since app 0.22.56 these two pages can be screens of their own:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># campaign/campaign.yaml</span>
 <span class="nt">campaign</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">menu</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">screen</span><span class="p">:</span><span class="w"> </span><span class="nv">title</span><span class="p p-Indicator">,</span><span class="nt"> options_screen</span><span class="p">:</span><span class="w"> </span><span class="nv">options</span><span class="p p-Indicator">,</span><span class="nt"> simulator_screen</span><span class="p">:</span><span class="w"> </span><span class="nv">simulator</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">menu</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">screen</span><span class="p">:</span><span class="w"> </span><span class="nv">title</span><span class="p p-Indicator">,</span><span class="nt"> options_screen</span><span class="p">:</span><span class="w"> </span><span class="nv">options</span><span class="p p-Indicator">,</span><span class="nt"> simulator_screen</span><span class="p">:</span><span class="w"> </span><span class="nv">simulator</span><span class="p p-Indicator">,</span><span class="nt"> load_screen</span><span class="p">:</span><span class="w"> </span><span class="nv">load</span><span class="p p-Indicator">}</span>
 </code></pre></div>
 <p>Without <code>options_screen</code> the options open as a list over the menu; without <code>simulator_screen</code> the
 engine's own setup page is used. The parts for them:</p>
@@ -7986,6 +8008,69 @@ engine's own setup page is used. The parts for them:</p>
 </table>
 <p>A row the campaign does not offer (<code>physics</code> without Simple physics) leaves its button dark.
 <code>openinterceptor --screen simulator</code> opens the simulator directly.</p>
+<h3 id="the-load-page-the-credits-and-the-endings">The load page, the credits and the endings<a class="headerlink" href="#the-load-page-the-credits-and-the-endings" title="Permanent link">&para;</a></h3>
+<p>Since app 0.22.75 the last three pages of the engine's own can be screens of a set too:</p>
+<table>
+<thead>
+<tr>
+<th>Page</th>
+<th>Named by</th>
+<th>What it needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The load page</td>
+<td><code>campaign.menu.load_screen</code></td>
+<td>An <code>info</code> widget: the save slots' rows go there, drawn as the options' rows are. A button with <code>action: back</code> closes it.</td>
+</tr>
+<tr>
+<td>The credits roll</td>
+<td><code>campaign.credits.screen</code></td>
+<td>An <code>info</code> widget: the lines roll through its rectangle, <code>row_height</code> apart (16 when not given), fading at its edges. Any press leaves.</td>
+</tr>
+<tr>
+<td>An ending</td>
+<td><code>endings.&lt;id&gt;.screen</code></td>
+<td>Texts and buttons, below. Several endings may share one screen.</td>
+</tr>
+</tbody>
+</table>
+<p>Without the key, or for credits without an <code>info</code> widget, the engine draws the page its own way.
+With <code>dialog: true</code> a load page lies over the main menu and an ending over the campaign's screen;
+<code>frame:</code> then gives it the skin's box.</p>
+<p>An ending's screen can show these values, with <code>kind: value</code>, or <code>kind: text</code> and <code>value: ending</code>
+for the wrapped and scrolled text:</p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ending</code></td>
+<td>The ending's text. <code>{system}</code>, or the <code>%s</code> of an original text, is the first black hole system of the map, or "frontier".</td>
+</tr>
+<tr>
+<td><code>record</code></td>
+<td>Date, score and battles won, in one line.</td>
+</tr>
+<tr>
+<td><code>date</code>, <code>score</code>, <code>battles_won</code>, <code>bases</code>, <code>craft</code></td>
+<td>Each on its own.</td>
+</tr>
+</tbody>
+</table>
+<p><code>action: title(credits)</code> goes to the credits, <code>list(text_up)</code> and <code>list(text_down)</code> scroll the
+text, and any other button leaves for the main menu, as Esc does. The campaign is saved on the
+way out.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">endings</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">engine_lit</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">text</span><span class="p">:</span><span class="w"> </span><span class="s">"Night</span><span class="nv"> </span><span class="s">falls</span><span class="nv"> </span><span class="s">on</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">inner</span><span class="nv"> </span><span class="s">worlds."</span><span class="p p-Indicator">,</span><span class="nt"> screen</span><span class="p">:</span><span class="w"> </span><span class="nv">defeat</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p>To look at them without playing: <code>--screen load</code>, <code>--credits</code>, and
+<code>--strategy --screen ending:&lt;id&gt;</code>.</p>
 <h3 id="values">Values<a class="headerlink" href="#values" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -8646,7 +8731,7 @@ and there are no toggles, labels, frames, lamps, clocks or model views yet
 (<a href="../../implementation/deviations/">DEV-062</a>).</p>
 <h2 id="not-built-yet">Not built yet<a class="headerlink" href="#not-built-yet" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Layouts for the launcher, the credits, the controls page and the prompts: they are placed in code.</li>
+<li>Layouts for the launcher, the controls page and the prompts: they are placed in code.</li>
 <li>In a screen set: a <code>focus</code> order written by the pack, image parts
   (<code>original:…@[x, y, w, h]</code>), the campaign <code>interface</code> keys, the Options switch between the set
   and the testbed layout, and the fallback to a built-in screen for one a set lacks.</li>

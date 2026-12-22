@@ -7600,7 +7600,7 @@ Esc, from leaving the strategy screen, from the end of a film or cutscene with n
 and from the credits — goes there too, or to the launcher for a campaign without one.</p>
 <ul>
 <li><strong>Data:</strong> <code>content::front::MenuDef</code> (<code>campaign.menu</code>: <code>title</code>, <code>subtitle</code>, <code>showcase</code>,
-  <code>starfield_seed</code>, default 7) and <code>CreditsDef</code> (<code>campaign.credits</code>: <code>lines</code>, <code>video</code>), on
+  <code>starfield_seed</code>, default 7, and the screens of its pages) and <code>CreditsDef</code> (<code>campaign.credits</code>: <code>lines</code>, <code>video</code>, <code>screen</code>), on
   <code>Ruleset::menu</code> and <code>Ruleset::credits</code>. <code>CreditsDef::roll()</code> is the campaign's lines, two blank
   lines, then <code>ENGINE_CREDITS</code>.</li>
 <li><strong>Menu:</strong> three pages. The pure functions <code>items(has_save, has_slots)</code> (Continue only with the
@@ -7624,7 +7624,16 @@ and from the credits — goes there too, or to the launcher for a campaign witho
 <li><strong>Credits:</strong> <code>Next::Credits</code> plays <code>credits.video</code> through the video player when there is one,
   else <code>Screen::Credits</code>: the roll rises from below the screen at a fixed speed (<code>line_y</code>), headings
   in the skin's <code>accent</code>, and ends when its last line passes the top (<code>finished</code>) or on Esc or
-  Enter. <code>--credits</code> opens on it.</li>
+  Enter. <code>--credits</code> opens on it. A film that cannot be opened leaves the roll in its place.</li>
+<li><strong>Pages of a pack</strong> (app 0.22.75): with <code>menu.load_screen</code>, <code>credits.screen</code> and
+  <code>endings.&lt;id&gt;.screen</code> the load list, the roll and an ending are drawn by <code>pages::Page</code>, as the
+  menu and the options are. <code>MainMenu::shown</code> is the page on top; a page whose screen is a
+  <code>dialog</code> does not clear the window, so the menu draws its title page first. <code>Credits</code> fades the
+  lines at the edges of the <code>info</code> widget (<code>credits::solidity</code>). <code>StrategyScreen::ending_page</code>
+  asks its page for the buttons' places and gives them to the focus, so that keys and pad work
+  it; <code>EndingFacts</code> answers for its values. Every way to an ending goes through
+  <code>StrategyScreen::reach_ending</code> or the campaign's step, and both play the ending's film first.
+  <code>campaign::story::ending_text</code> fills in the system's name.</li>
 <li><strong>Save slots</strong> (app 0.16.14): <code>strategy::slot_path(campaign, slot)</code> — slot 0 is the automatic
   save <code>&lt;user data&gt;/saves/&lt;campaign&gt;.yaml</code> (F5, leaving the map, the ending), slot <em>n</em> is
   <code>&lt;campaign&gt;-&lt;n&gt;.yaml</code> beside it. The strategy screen's <em>Save</em> button sets
