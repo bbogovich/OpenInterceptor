@@ -11,8 +11,10 @@ reads it: [Architecture › Presentation › Widgets and screen layouts](../impl
 
 A layout comes in two forms:
 
-- **The testbed layout** — `screens.starmap` moves the five widgets of the engine's single-grid
-  strategy screen (below). Every campaign has it.
+- **The testbed layout** — `testbed_layout` (app 0.22.76) moves the five widgets of the engine's single-grid
+  strategy screen (below). Every campaign has it. In a campaign with a screen set the player
+  chooses between the two with *Options › Strategy layout*, remembered per campaign. Its older
+  place, `screens.starmap`, still works; `--check` asks you to move it.
 - **A screen set** (app 0.17.0, plan item 6.9) — a campaign's strategy interface as several
   screens, as the original game has: each screen a background and widgets the pack defines itself,
   linked by buttons ([Screen sets](#screen-sets-app-0170)).
@@ -30,31 +32,29 @@ A layout comes in two forms:
 The engine's own layout, in a 1280 × 720 design space:
 
 ```yaml
-screens:
-  starmap:
-    design: [1280, 720]
-    widgets:
-      top: [0, 0, 1280, 44]        # x, y, width, height
-      map: [8, 52, 790, 660]
-      nav: [806, 52, 466, 72]
-      info: [806, 132, 466, 212]
-      panel: [806, 352, 466, 360]
+testbed_layout:
+  design: [1280, 720]
+  widgets:
+    top: [0, 0, 1280, 44]          # x, y, width, height
+    map: [8, 52, 790, 660]
+    nav: [806, 52, 466, 72]
+    info: [806, 132, 466, 212]
+    panel: [806, 352, 466, 360]
 ```
 
 ## Moving a widget
 
-Put a `screens` section in any rules file of your pack (for example `rules/screens.yaml`).
+Put a `testbed_layout` section in any rules file of your pack (for example `rules/screens.yaml`).
 Name only what you move; the rest keep the engine's places:
 
 ```yaml
 # rules/screens.yaml — the map on the right, the lists on the left
-screens:
-  starmap:
-    widgets:
-      map: [482, 52, 790, 660]
-      nav: [8, 52, 466, 72]
-      info: [8, 132, 466, 212]
-      panel: [8, 352, 466, 360]
+testbed_layout:
+  widgets:
+    map: [482, 52, 790, 660]
+    nav: [8, 52, 466, 72]
+    info: [8, 132, 466, 212]
+    panel: [8, 352, 466, 360]
 ```
 
 A later pack changes a layout the same way, so an addon can move one panel of a campaign's
@@ -71,15 +71,14 @@ half size), so they stay legible on a small window.
 Write a new `design` when you lay a screen out from scratch at another size:
 
 ```yaml
-screens:
-  starmap:
-    design: [1920, 1080]
-    widgets:
-      top: [0, 0, 1920, 60]
-      map: [12, 72, 1200, 996]
-      nav: [1224, 72, 684, 96]
-      info: [1224, 180, 684, 320]
-      panel: [1224, 512, 684, 556]
+testbed_layout:
+  design: [1920, 1080]
+  widgets:
+    top: [0, 0, 1920, 60]
+    map: [12, 72, 1200, 996]
+    nav: [1224, 72, 684, 96]
+    info: [1224, 180, 684, 320]
+    panel: [1224, 512, 684, 556]
 ```
 
 When you change `design`, give every widget a rectangle in the new space: one left out keeps the
@@ -93,7 +92,7 @@ nine-slice frame's corners, the title, a few lines and a row of buttons.
 `background: images/ui/starmap_frame.png` names an image drawn over the whole window, stretched
 to fit, behind every widget (app 0.16.2; in 0.16.0 it was read but not drawn). It is loaded the
 first time the screen draws; an image that cannot be loaded is reported once on standard error
-(`screens.starmap.background <file>: …`) and the screen falls back to the skin's `background`
+(`screens.starmap.background <file>: …`, its internal name) and the screen falls back to the skin's `background`
 colour. Leave room in the picture where the map and panels sit, since they draw over it.
 
 ## Screen sets (app 0.17.0)
@@ -266,6 +265,7 @@ quantity of each row is set there, and nothing happens until a button runs `orde
 | `save` | The save prompt, as the testbed layout's *Save*. |
 | `menu` | Saves and returns to the main menu. |
 | `testbed` | Switches to the testbed layout. |
+| `traffic` | Shows or hides the supply ships' routes on the map (app 0.22.76); the button is lit while they show. The *Supply traffic* key (V) does the same on every screen with a map. |
 | `hide(<panel>)`, `show(<panel>)` | Since app 0.22.23: hides or shows the widgets with that `panel:` (hidden ones are neither drawn nor clicked), e.g. Bases' side panel. |
 | `list(prev)`, `list(next)`, `list(act)` | Since app 0.22.22: moves the screen's list selection up or down a row, or runs the selected row's first action (the original's one-at-a-time panels: Bases' previous, next and close-panel buttons). |
 
@@ -878,6 +878,23 @@ Two habits in it are worth copying:
   (`textures/ui_*.png`). The rectangles of the dark glasses are at its top; move one there and its
   widgets here. `make_all.py` runs it with the other generators.
 
+### The order of the focus
+
+With the keyboard or a gamepad the player moves a frame, the *focus*, from control to control. It
+goes to the nearest one in the direction pressed, which suits most layouts. Where it does not, give
+the screen its own order (app 0.22.76):
+
+```yaml
+screens:
+  order_desk:
+    focus: [list, amount_less, amount_more, submit, cancel]
+```
+
+Down, Right and Tab then go on along the list; Up, Left and Shift+Tab go back. Inside a list or a
+map the arrows still move between its rows or stars. At either end, and on a widget the list
+leaves out, the nearest control is taken again, so nothing becomes unreachable. The frame's look is
+the skin's [`focus`](reference.md#skins).
+
 ### How the set differs from the format design
 
 The screen sets were [specified](../specification/design/format-interface.md#screen-sets-screens-and-widgets)
@@ -890,9 +907,8 @@ and there are no toggles, labels, frames, lamps, clocks or model views yet
 ## Not built yet
 
 - Layouts for the launcher, the controls page and the prompts: they are placed in code.
-- In a screen set: a `focus` order written by the pack, image parts
-  (`original:…@[x, y, w, h]`), the campaign `interface` keys, the Options switch between the set
-  and the testbed layout, and the fallback to a built-in screen for one a set lacks.
+- In a screen set: image parts
+  (`original:…@[x, y, w, h]`), the campaign `interface` keys, and the fallback to a built-in screen for one a set lacks.
 - Not checked at load: a `value`'s name (shown as `?<name>`). Since app 0.22.56 every screen the
   campaign file names must exist.
   `--screen` with an unknown id shows an empty screen too.
@@ -902,9 +918,10 @@ and there are no toggles, labels, frames, lamps, clocks or model views yet
 
 | Message | Cause |
 |---|---|
-| `screens.starmap: widgets.x: not one of top, map, nav, info, panel` | A widget the screen does not have. |
-| `screens.starmap: widgets.x: expected [x, y, w, h]` | A rectangle without four numbers. |
-| `screens.starmap: design: expected [width, height]` | `design` is not two positive numbers. |
+| `testbed_layout: widgets.x: not one of top, map, nav, info, panel` | A widget the screen does not have. |
+| `testbed_layout: widgets.x: expected [x, y, w, h]` | A rectangle without four numbers. |
+| `testbed_layout: design: expected [width, height]` | `design` is not two positive numbers. |
+| `screens.x: focus: the screen has no widget 'z'` | A `focus` list names a widget the screen does not have. |
 | `screens.x: widgets.y: kind: 'z' is not one of image, button, value, text, list, map, info` | A widget kind the engine does not have. |
 | `screens.x: widgets.y: rect: expected [x, y, w, h]` | A full widget without a four-number `rect`. |
 | `screens.x: widgets.y: 'z' is not open(<screen>), back, speed(n), save, menu or testbed` | An unknown action. |

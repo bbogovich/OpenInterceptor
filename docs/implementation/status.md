@@ -855,6 +855,13 @@ picture, in `interceptor`. The X-COM endings play the original's films, found in
 missing no longer leaves the button without effect, and an ending reached through a decision plays its film too. Not played
 by a person yet (MT-6-65).
 
+**Supply traffic, layout option and rebindable screen keys** (app 0.22.76; #99, #111, #98; branch
+`strategy/traffic-layout-keys`). The map can show every supply ship's route and arrival time, and the
+minimap marks the main map's view. *Options › Strategy layout* chooses the campaign's screens or
+the single screen, per campaign; the latter's data key is now `testbed_layout`. The keys and
+buttons of the campaign's screens are actions of the controls menu; a screen may give its own
+`focus` order and a skin its frame. Not played by a person yet (MT-6-66).
+
 **What the audit had left** (app 0.22.74; user request; branch `chore/pack-values`). *Values*: about forty that were
 fixed in the code are pack keys with the same defaults
 ([`flight.ai`, `flight.missiles`, `flight.physics`](../modding/reference.md#flightai-flightmissiles-and-flightphysics)

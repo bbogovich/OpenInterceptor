@@ -32,6 +32,8 @@ game:
 graphics:
   brightness: 1.2
   fullscreen: false
+interface:
+  layout: {default: testbed}
 console:
   disabled: false
   port: 8765
@@ -51,6 +53,7 @@ audio:
 | `game.physics` | `realistic` | `simple`: the player's craft always flies where its nose points, with no drift, like a traditional space fighter game. Used only on a campaign's first three difficulty levels; higher levels always fly `realistic`. The launcher's **P** key switches it ([R-FLT-013](../specification/requirements/flight.md#r-flt-013-simple-physics-mode)). |
 | `graphics.brightness` | 1 | The picture's brightness: 1 is as authored, from 0.5 (darker) to 2 (brighter); values outside are clamped. It lifts dark tones more than bright ones (a gamma), so ships in shadow become easier to see without washing out lit faces. The HUD and cockpit art are not changed. Read when the game starts. |
 | `graphics.fullscreen` | `false` | Start full screen (app 0.16.14). The main menu's *Options › Full screen* switches it at once and writes it here; `--fullscreen` starts full screen for one run whatever it says, and `--windowed` starts in a window. |
+| `interface.layout.<campaign>` | `screens` | `testbed`: play that campaign's strategy on the single-screen layout (app 0.22.76). *Options › Strategy layout* writes it; the row is there when the campaign has screens of its own. It takes effect when a campaign is started or loaded; the saved game is the same in both. |
 | `console.disabled` | `false` | `true`: do not serve the [tablet control console](console.md). *Options › Tablet console* writes it; `--console` serves it for one run anyway. The older key `console.enabled` is no longer read (app 0.22.66). |
 | `console.port` | 8765 | The console's port; change it if another program uses 8765 (`--console-port` overrides it). |
 | `audio.music` | 70% | The music volume, 0% to 100% (app 0.12.1): battle and strategy-screen [music](../modding/music.md) and its stingers. The launcher's **M** key steps it. |

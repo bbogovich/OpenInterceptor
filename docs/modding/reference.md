@@ -823,6 +823,7 @@ section: `skins: {<skin id>: {…}}`; `campaign.skin` chooses one.
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `colours` | map of role → `[r, g, b]` or `[r, g, b, a]` | the plain look | Roles `background`, `panel`, `border`, `text`, `dim`, `accent`, `highlight`; an unknown role is an error. |
+| `focus` | `{image, slice}` | an outline in the text colour | The frame round the control the keyboard or gamepad is on: a nine-slice image as for `panel`, its corners `slice` pixels (app 0.22.76). |
 | `panel.image` | asset | none | A nine-slice frame image for panels and title cards. |
 | `panel.slice` | number | 16 | Its corner size, pixels. |
 | `font` | asset | the built-in font | A TrueType font for every skinned text. |
@@ -835,13 +836,14 @@ section: `skins: {<skin id>: {…}}`; `campaign.skin` chooses one.
 ### `screens`
 
 Screen layouts (app 0.16.0; guide: [Screen layouts](screens.md)). A definition section:
-`screens: {<screen id>: {…}}`. `starmap` is the testbed layout of the strategy screen; any other id is a screen of the campaign's **screen set** (app 0.17.0; guide: [Screen sets](screens.md#screen-sets-app-0170)), opened from `campaign.strategy_screen` or by a button's `open(<id>)`.
+`screens: {<screen id>: {…}}`. `testbed_layout`, a section of its own with the same keys (app 0.22.76; before, and still read, `screens.starmap`), places the testbed layout of the strategy screen; an id here is a screen of the campaign's **screen set** (app 0.17.0; guide: [Screen sets](screens.md#screen-sets-app-0170)), opened from `campaign.strategy_screen` or by a button's `open(<id>)`.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `design` | 2 numbers | 1280, 720 | The design space the rectangles are written in. It is stretched to the window. |
 | `background` | asset | none | An image stretched over the whole window behind the screen's widgets (drawn since app 0.16.2; a file that cannot be loaded is reported on standard error once and left out). |
-| `widgets` | mapping name: `[x, y, w, h]` or widget | the engine's places | Where each widget goes, in the design space. `starmap`: `top`, `map`, `nav`, `info`, `panel`; another name is a load error. A widget left out keeps the engine's place. In a screen set each entry is a full widget (below). |
+| `widgets` | mapping name: `[x, y, w, h]` or widget | the engine's places | Where each widget goes, in the design space. `testbed_layout`: `top`, `map`, `nav`, `info`, `panel`; another name is a load error. A widget left out keeps the engine's place. In a screen set each entry is a full widget (below). |
+| `focus` | list of widget names | by place | The order the keyboard and gamepad go through the widgets in ([The order of the focus](screens.md#the-order-of-the-focus); app 0.22.76). A name the screen lacks is a load error. |
 | `dialog` | bool | `false` | A screen set's dialog: drawn over the screen under it (app 0.17.0). |
 | `clock` | `run`, `pause` | `run` | Whether the campaign clock runs while this screen is on top (app 0.22.12; `interceptor`: the CSD only). Another value is a load error. |
 | `history` | number | 29 | On the first screen: how many screens Back remembers (app 0.22.12; at least 1). |
@@ -855,7 +857,7 @@ keeps its shape (one scale factor, centred) instead of stretching.
 | `rect` | 4 numbers | *required* | x, y, w, h in the screen's design space. |
 | `image` | asset | none | An `image`'s picture (a button's `up` image). |
 | `images` | `{up, down, hover, disabled}` | none | A button's state images; a missing state draws `up`. |
-| `action` | text | none | A button's action: `open(<screen>)` (the screen must exist), `menu(<screen>)`, `replace(<screen>)` (app 0.22.12; [History and the clock](screens.md#history-and-the-clock)), `back`, `speed(n)` (an index into the campaign's [`clock.speeds`](strategy.md#clock), 0 = the first; a number past the last picks the last), `save`, `menu`, `testbed`. Another is a load error. |
+| `action` | text | none | A button's action: `open(<screen>)` (the screen must exist), `menu(<screen>)`, `replace(<screen>)` (app 0.22.12; [History and the clock](screens.md#history-and-the-clock)), `back`, `speed(n)` (an index into the campaign's [`clock.speeds`](strategy.md#clock), 0 = the first; a number past the last picks the last), `save`, `menu`, `testbed`, `traffic` (app 0.22.76). Another is a load error. |
 | `value` | name | none | A `value`'s value: `date`, `date_long`, `weekday` (both app 0.17.1), `time`, `money` (or `funds`), `score`, `base`, `speed`, `selection`. Not checked: an unknown name shows as `?<name>`. |
 | `source` | name | none | A `list`'s list: `bases`, `research`, `build`, `market`, `factory`, `hangar`, `contacts`, `supply`, `archive`, `reports`, `messages`. On a `map`: `minimap`, the whole map small, without names (app 0.17.1). Not checked at load. |
 | `text` | text | none | A `text` widget's text (a `@key` is resolved), wrapped. |

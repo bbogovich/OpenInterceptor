@@ -251,7 +251,7 @@ a strip of digit images.
 *Rationale:* The CSD: round star map, hover box, minimap, globe with status lamps, clock.
 
 - Implements: [F-UI-001](../../definition/interface.md#f-ui-001-original-style-strategy-screens), [F-UI-002](../../definition/interface.md#f-ui-002-screens-and-widgets-as-mod-data)
-- Status: partly built (app 0.22.65): the minimap centres the map on a click; its view is not marked on the minimap
+- Status: partly built (app 0.22.65, 0.22.76): the minimap marks the main map's view and centres it on a click
 - Verified by: Planned.
 - See: [Format › Widgets](../design/format-interface.md#widgets)
 
@@ -322,7 +322,7 @@ so they can be rebound.
 *Rationale:* The engine is played with a gamepad from the couch as well as with the mouse.
 
 - Implements: [F-UI-003](../../definition/interface.md#f-ui-003-keyboard-and-gamepad-on-every-screen)
-- Status: partly built (app 0.22.65, `app::focus`): not rebindable, no `focus` order or skin image
+- Status: built (app 0.22.65, 0.22.76; `app::focus`, `input::Bindings::screens`); a widget's own `key` is not
 - Verified by: Planned.
 - See: [Format › Focus](../design/format-interface.md#focus-and-keys), [Input and gamepads](../../implementation/architecture/input.md)
 
@@ -388,7 +388,7 @@ warning.
 *Rationale:* The user: "The gridded layout currently present is fine for testing".
 
 - Implements: [F-UI-004](../../definition/interface.md#f-ui-004-the-testbed-layout-as-an-option)
-- Status: planned
+- Status: built (app 0.22.76): the switch applies when a campaign is started or loaded; Ctrl+T switches at any time
 - Verified by: Planned.
 - See: [Format › Two layouts](../design/format-interface.md#two-layouts), [Screen layouts (modding)](../../modding/screens.md)
 
@@ -659,7 +659,7 @@ game's options (audio, graphics, the layout switch of R-UI-018).
 *Rationale:* The original's Options screen with its keyboard configuration.
 
 - Implements: [F-UI-001](../../definition/interface.md#f-ui-001-original-style-strategy-screens), [F-UI-004](../../definition/interface.md#f-ui-004-the-testbed-layout-as-an-option)
-- Status: planned
+- Status: partly built (app 0.22.76): every option is there; the controls page has the engine's own look
 - Verified by: Planned.
 - See: [R-CPN-011](campaigns.md#r-cpn-011-screens-and-skins)
 

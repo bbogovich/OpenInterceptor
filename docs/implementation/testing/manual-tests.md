@@ -2649,3 +2649,11 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.75 or later; both campaigns (X-COM with the CD's data, and once with an installed copy without films); a save in a numbered slot. |
 | Steps | 1. Open **Load game** from the menu, with the mouse, the keys and a gamepad; go back; load the slot. 2. Open **Credits** and let them run to the end; open them again and leave with a click. 3. Start with `--strategy --screen ending:last_base`, and choose each button with the mouse, the keys and a gamepad. 4. Finish a campaign each way (Ctrl+D in the testbed layout helps). |
 | Expected | Each page has the look of its campaign and no text crosses a frame. The credits roll inside the screen and fade at its edges; X-COM plays its film, or without it shows the picture over the roll. An X-COM ending plays its film first (one for the victory, another for a defeat). *Main menu* and *Credits* lead there, and *Continue* shows the ending again. |
+
+### MT-6-66 — Supply traffic, the layout option and the screens' keys
+
+| | |
+|---|---|
+| Preconditions | App 0.22.76 or later; both campaigns; a gamepad. |
+| Steps | 1. With an outpost's freighter on its way, press V (and on the default bridge the *Supply lines* button); zoom and pan. Let a convoy be attacked and look again. 2. In X-COM turn the view knob, pan, and watch the minimap. 3. In *Options* change *Strategy layout*, load the campaign, then change it back and load again. 4. In *Controls › Campaign screens* give *Move up/down/left/right* W, S, A and D and *Press* another pad button; use the screens; rename a base with those letters in its name; fly a battle. |
+| Expected | 1. A gold line leads from each ship to its base with the time left, red for the one attacked; no line crosses the map's edge; the line at the foot counts them. 2. The outline on the minimap follows the map. 3. The campaign continues in the other layout with nothing lost, and the other campaign keeps its own choice. 4. The new keys move the frame; the letters go into the name; the battle's keys are unchanged. |

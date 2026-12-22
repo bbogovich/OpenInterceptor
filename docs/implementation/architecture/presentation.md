@@ -292,6 +292,25 @@ flowchart LR
 - `Ui` is shared as `&Ui` while drawing, so the spots are in a `RefCell` (interior mutability).
 - `--keys` plays keys through the same path. Unit tests cover the moves, presses, layers and scrolling.
 
+Since app 0.22.76 the keys come from the action table: `Bindings::screens` turns the devices into a
+`ScreenInput` and `Keys::read` into a `Nav`. The actions of `Group::Screens` are read only on these
+screens, so `input::compete` lets one key serve a battle and a screen; the controls menu takes a key
+away only from an action it competes with. `ScreenLayout::focus` gives a widget its place in the
+pack's own order (`focus::ordered`), and `Ui::focus_image` the skin's frame.
+
+### Supply traffic and the minimap's mark
+
+`campaign::traffic` answers what is under way: `Campaign::supply_traffic` lists the freighters and
+convoys with the way ahead and the hours left. `StrategyScreen::draw_traffic` draws them while the
+view is on. `map_widget` leaves what it showed in `main_view`, and `minimap_widget` outlines it.
+`clip_segment` cuts every line on the map at the edge of its window, round or not.
+
+### The single-screen layout
+
+`testbed_layout` is merged as the definition `screens.starmap` (`rules::merge`), so both spellings
+meet in one place; `old_ways` finds the older one for `--check`. `app::single_screen` reads the
+player's choice when a `StrategyScreen` is made.
+
 ### Sheet fonts and text anchors (`formats::sheetfont`, `app::text`)
 
 *App 0.22.50, branch `parity/m2` (plan M2, issue #122; RQ-UI-03/04).* The original strategy

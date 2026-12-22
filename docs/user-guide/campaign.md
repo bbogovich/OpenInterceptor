@@ -159,6 +159,9 @@ the screen with buttons; nothing else can be clicked until you answer.
 
 The mouse does everything, and since app 0.22.65 so do the keyboard and a gamepad: on the campaign's
 own screens they move a bright frame, the *focus*, from control to control.
+All of these can be changed in the [controls menu](controls.md#rebinding), under *Campaign
+screens* (app 0.22.76). A key may have one meaning there and another in battle. While a name is
+typed the standard keys apply. The sticks are fixed.
 
 | Keyboard | Gamepad | Does |
 |---|---|---|
@@ -168,6 +171,7 @@ own screens they move a bright frame, the *focus*, from control to control.
 | Esc | B, Back | Close the prompt, dialog or screen. On the first screen Esc and Back save and leave; B does nothing |
 | Shift + arrows | Right stick | Move the map, or turn a 3D view that has the focus |
 | Page Up / Page Down | RT / LT | Map closer / away (the cursor or the focus is on the map) |
+| V | Y | Supply traffic: show or hide the supply ships' routes, with the time to each arrival. The default campaign's bridge has a button for it. |
 
 Moving the mouse hides the frame; the next key shows it where it was. These keys cannot be rebound yet.
 A name can only be typed on a keyboard. The other keys:
