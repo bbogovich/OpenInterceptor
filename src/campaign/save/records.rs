@@ -1,0 +1,302 @@
+//! Reading a save's records: one function for each kind of thing in the document, each
+//! checking its indices against the loaded rules. [`super::read`] puts them together.
+
+use super::super::*;
+use crate::content::schema::Get;
+use crate::content::strategy::StrategyDef;
+use crate::formats::yaml::Node;
+
+use super::SECTIONS;
+
+/// Refuses a save with a section of another version than this app reads.
+pub(super) fn check_sections(g: Get) -> Result<(), String> {
+    // Each subsystem's version must be the one this app reads (saves made before the
+    // sections were versioned have none and load as before).
+    if let Some(sec) = g.node("sections").map(Get) {
+        for (name, version) in SECTIONS {
+            if let Some(v) = sec.num(name) {
+                if v as u32 != version {
+                    return Err(format!("save: its {name} section is version {v}; this app reads version {version}"));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The refusal of a save that names something the loaded rules do not have.
+pub(super) fn bad(what: &str) -> String {
+    format!("save: {what} does not match the loaded rules (was a mod changed?)")
+}
+
+/// The number at `k`, or 0 when it is missing or unreadable.
+pub(super) fn field(g: Get, k: &str) -> f64 {
+    g.str(k).and_then(|t| t.parse::<f64>().ok()).unwrap_or(0.0)
+}
+
+/// The index at `k`, refused unless it is below `len`.
+fn index(g: Get, k: &str, len: usize, what: &str) -> Result<usize, String> {
+    let i = field(g, k) as usize;
+    if i < len {
+        Ok(i)
+    } else {
+        Err(bad(what))
+    }
+}
+
+/// The sequence at `key` (empty when there is none).
+pub(super) fn list<'a>(g: Get<'a>, key: &str) -> &'a [Node] {
+    g.node(key).and_then(|n| n.as_seq()).unwrap_or(&[])
+}
+
+/// The numbers of a sequence; what is not a number is left out.
+pub(super) fn numbers(node: &Node) -> Vec<f64> {
+    node.as_seq().unwrap_or(&[]).iter().filter_map(|x| x.as_str()?.parse().ok()).collect()
+}
+
+/// Map points from a flat list of coordinates.
+fn waypoints(node: &Node) -> Vec<[f32; 2]> {
+    numbers(node).chunks_exact(2).map(|p| [p[0] as f32, p[1] as f32]).collect()
+}
+
+/// A product written as `item:3`, `hull:0` or `pilot:2`.
+fn product(t: &str, def: &StrategyDef) -> Result<Product, String> {
+    match t.split_once(':') {
+        Some(("item", i)) => i.parse::<usize>().ok().filter(|i| *i < def.items.len()).map(Product::Item),
+        Some(("hull", h)) => h.parse::<usize>().ok().filter(|h| *h < def.hulls.len()).map(Product::Hull),
+        Some(("pilot", p)) => p.parse::<usize>().ok().map(Product::Pilot),
+        _ => None,
+    }
+    .ok_or_else(|| bad("a product"))
+}
+
+/// The index at `k`, if there is one.
+fn optional(g: Get, k: &str) -> Option<usize> {
+    g.str(k).and_then(|t| t.parse::<usize>().ok())
+}
+
+/// A pilot or a recruit.
+pub(super) fn pilot(p: &Node, def: &StrategyDef) -> Pilot {
+    let p = Get(p);
+    Pilot {
+        name: p.str("name").unwrap_or("").to_string(),
+        stats: {
+            let saved = p.node("stats").map(numbers).unwrap_or_default();
+            // A stat the save does not know (a mod added it) starts at its lowest.
+            let all = def.pilots.as_ref().map_or(&[][..], |r| &r.stats);
+            let mut v: Vec<f32> = saved.into_iter().map(|x| x as f32).collect();
+            v.extend(all.iter().skip(v.len()).map(|(_, range)| range[0]));
+            v
+        },
+        experience: field(p, "experience") as f32,
+        kills: field(p, "kills") as u32,
+        missions: field(p, "missions") as u32,
+        state: match p.str("state").unwrap_or("ready") {
+            "dead" => PilotState::Dead,
+            "arriving" => PilotState::Arriving,
+            t => match t.strip_prefix("injured:").and_then(|h| h.parse().ok()) {
+                Some(h) => PilotState::Injured(h),
+                None => PilotState::Ready,
+            },
+        },
+        craft: optional(p, "craft"),
+        // Saves from before 0.16.7 have no flag: not training.
+        training: p.str("training") == Some("yes"),
+        health: field(p, "health") as f32,
+        max_health: field(p, "max_health") as f32,
+        trained: field(p, "trained") as f32,
+        // (Saves before app 0.22.67 have no faces.)
+        face: match p.num("face") {
+            Some(k) => k as usize,
+            None => super::face_of(p.str("name").unwrap_or(""), &[]),
+        },
+    }
+}
+
+/// A star system of the map.
+pub(super) fn system(x: &Node) -> StarSystem {
+    let x = Get(x);
+    let p = x.node("pos").map(numbers).unwrap_or_default();
+    StarSystem {
+        id: x.str("id").unwrap_or("").into(),
+        name: x.str("name").unwrap_or("").into(),
+        pos: [p.first().copied().unwrap_or(0.0) as f32, p.get(1).copied().unwrap_or(0.0) as f32],
+        class: x.str("class").unwrap_or("").into(),
+        hidden: x.bool("hidden").unwrap_or(false),
+        planets: x.num("planets").map_or(0, |n| n.clamp(0.0, 255.0) as u8),
+    }
+}
+
+/// A base with its modules, queue and store. `systems` is how many the map has.
+pub(super) fn base(b: &Node, def: &StrategyDef, systems: usize) -> Result<Base, String> {
+    let b = Get(b);
+    let mut modules = Vec::new();
+    for m in b.node("modules").and_then(|n| n.as_seq()).unwrap_or(&[]) {
+        let v = numbers(m);
+        let module = v.first().copied().unwrap_or(f64::MAX) as usize;
+        if module >= def.modules.len() {
+            return Err(bad("a module"));
+        }
+        modules.push(ModuleInst {
+            module,
+            ready_at: v.get(1).copied().unwrap_or(0.0),
+            wrecked: v.get(2).is_some_and(|w| *w != 0.0),
+        });
+    }
+    let mut jobs = Vec::new();
+    for j in b.node("jobs").and_then(|n| n.as_seq()).unwrap_or(&[]) {
+        let j = Get(j);
+        jobs.push(Job {
+            product: product(j.str("product").unwrap_or(""), def)?,
+            left: field(j, "left") as f32,
+            count: field(j, "count") as u32,
+            started: j.bool("started").unwrap_or(false),
+        });
+        jobs.retain(|j| j.count > 0);
+    }
+    let mut stock = Vec::new();
+    for st in b.node("stock").and_then(|n| n.as_seq()).unwrap_or(&[]) {
+        let v = numbers(st);
+        let item = v.first().copied().unwrap_or(f64::MAX) as usize;
+        if item >= def.items.len() {
+            return Err(bad("an item in store"));
+        }
+        stock.push((item, v.get(1).copied().unwrap_or(0.0) as u32));
+    }
+    let research = optional(b, "research");
+    if research.is_some_and(|t| t >= def.research.len()) {
+        return Err(bad("a research topic"));
+    }
+    Ok(Base {
+        name: b.str("name").unwrap_or("").into(),
+        base_type: index(b, "type", def.base_types.len(), "a base type")?,
+        system: index(b, "system", systems, "a system")?,
+        modules,
+        research,
+        jobs,
+        stock,
+        ready_at: field(b, "ready_at"),
+        // The hub's hull (app NEXT; older saves: whole).
+        hull: b.num("hull").unwrap_or_else(|| def.base_types.get(field(b, "type") as usize).map_or(0.0, |t| t.hull)),
+    })
+}
+
+/// A fit, as [`super::fit_node`] writes it.
+fn fit_of(k: Get, def: &StrategyDef) -> Result<Vec<(String, usize)>, String> {
+    let mut fit = Vec::new();
+    for x in k.node("fit").and_then(|n| n.as_seq()).unwrap_or(&[]) {
+        let item = index(Get(x), "item", def.items.len(), "a fitted item")?;
+        fit.push((Get(x).str("slot").unwrap_or("").to_string(), item));
+    }
+    Ok(fit)
+}
+
+/// A saved ship configuration.
+pub(super) fn config(k: &Node, def: &StrategyDef) -> Result<ShipConfig, String> {
+    let k = Get(k);
+    let hull = index(k, "hull", def.hulls.len(), "a hull")?;
+    Ok(ShipConfig { name: k.str("name").unwrap_or("").into(), hull, fit: fit_of(k, def)? })
+}
+
+/// A craft, based at one of the `bases` bases.
+pub(super) fn craft(k: &Node, def: &StrategyDef, bases: usize) -> Result<Craft, String> {
+    let k = Get(k);
+    let fit = fit_of(k, def)?;
+    let away = k.node("away").filter(|n| !n.is_null()).map(numbers).map(|v| {
+        (
+            v.first().copied().unwrap_or(0.0) as u32,
+            [v.get(1).copied().unwrap_or(0.0) as f32, v.get(2).copied().unwrap_or(0.0) as f32],
+        )
+    });
+    Ok(Craft {
+        name: k.str("name").unwrap_or("").into(),
+        hull: index(k, "hull", def.hulls.len(), "a hull")?,
+        base: index(k, "base", bases, "a craft's base")?,
+        fit,
+        away,
+        route: k.node("route").map(waypoints).unwrap_or_default(),
+        condition: k
+            .node("condition")
+            .filter(|n| !n.is_null())
+            .map(numbers)
+            .filter(|v| v.len() == 5)
+            .map(|v| [v[0] as f32, v[1] as f32, v[2] as f32, v[3] as f32, v[4] as f32]),
+    })
+}
+
+/// An enemy contact on the map.
+pub(super) fn contact(k: &Node, def: &StrategyDef) -> Result<Contact, String> {
+    let k = Get(k);
+    let p = k.node("pos").map(numbers).unwrap_or_default();
+    let d = k.node("dest").map(numbers).unwrap_or_default();
+    Ok(Contact {
+        id: field(k, "id") as u32,
+        raid: index(k, "raid", def.raids.len(), "a raid")?,
+        pos: [p.first().copied().unwrap_or(0.0) as f32, p.get(1).copied().unwrap_or(0.0) as f32],
+        dest: [d.first().copied().unwrap_or(0.0) as f32, d.get(1).copied().unwrap_or(0.0) as f32],
+        target_base: optional(k, "target_base"),
+        detected: k.bool("detected").unwrap_or(false),
+        route: k.node("route").map(waypoints).unwrap_or_default(),
+        plan: optional(k, "plan").filter(|p| *p < def.story.plans.len()),
+        leaves_at: k.str("leaves_at").and_then(|t| t.parse().ok()),
+    })
+}
+
+/// A delivery on its way to one of the `bases` bases.
+pub(super) fn delivery(d: &Node, def: &StrategyDef, bases: usize) -> Result<Delivery, String> {
+    let d = Get(d);
+    Ok(Delivery {
+        product: product(d.str("product").unwrap_or(""), def)?,
+        base: index(d, "base", bases, "a delivery's base")?,
+        count: field(d, "count") as u32,
+        arrive_at: field(d, "arrive_at"),
+        held: d.bool("held").unwrap_or(false),
+        from_parts: d.bool("from_parts").unwrap_or(false),
+    })
+}
+
+/// A logged message.
+pub(super) fn message(m: &Node) -> Message {
+    let text = Get(m).str("text").unwrap_or("").to_string();
+    let kind = super::MessageKind::of_save(Get(m).str("kind"), &text);
+    Message { hour: field(Get(m), "hour"), text, kind }
+}
+
+/// One of the player's outposts; `systems` is how many the map has.
+pub(super) fn outpost(o: &Node, systems: usize) -> super::super::outposts::Outpost {
+    let g = Get(o);
+    super::super::outposts::Outpost {
+        system: (field(g, "system") as usize).min(systems.saturating_sub(1)),
+        funding: field(g, "funding") as f32,
+        founded: field(g, "founded"),
+        freighter_free: field(g, "freighter_free"),
+        opps: g
+            .node("opps")
+            .and_then(|n| n.as_seq())
+            .unwrap_or(&[])
+            .iter()
+            .filter_map(|p| match numbers(p).as_slice() {
+                [k, r] => Some((*k as u8, *r as u8)),
+                _ => None,
+            })
+            .collect(),
+    }
+}
+
+/// One cell of the alien activity grid; a damaged entry is left out.
+pub(super) fn activity(a: &Node) -> Option<ActivityCell> {
+    match numbers(a).as_slice() {
+        [m, cell, who, n] if (0.0..(ACTIVITY_GRID * ACTIVITY_GRID) as f64).contains(cell) => {
+            Some(ActivityCell { month: *m as u32, cell: *cell as u16, who: *who as u8, count: *n as u32 })
+        }
+        _ => None,
+    }
+}
+
+/// A pair of numbers; anything else reads as two zeros.
+pub(super) fn pair(node: &Node) -> [f64; 2] {
+    match numbers(node).as_slice() {
+        [a, b] => [*a, *b],
+        _ => [0.0, 0.0],
+    }
+}

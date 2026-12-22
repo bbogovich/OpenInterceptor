@@ -21,6 +21,9 @@
 use super::*;
 use crate::content::schema::Get;
 use crate::formats::yaml::{self, Node, Value as Y};
+use records::{bad, field, list, numbers};
+
+mod records;
 
 /// The save format version.
 pub const FORMAT: u32 = 1;
@@ -708,226 +711,38 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         .collect();
     let doc = yaml::parse(text).map_err(|e| format!("save: {e}"))?;
     let g = Get(&doc);
-    // Each subsystem's version must be the one this app reads (saves made before the
-    // sections were versioned have none and load as before).
-    if let Some(sec) = g.node("sections").map(Get) {
-        for (name, version) in SECTIONS {
-            if let Some(v) = sec.num(name) {
-                if v as u32 != version {
-                    return Err(format!("save: its {name} section is version {v}; this app reads version {version}"));
-                }
-            }
-        }
-    }
-    // Field readers with bounds checks against the rules now loaded.
-    let bad = |what: &str| format!("save: {what} does not match the loaded rules (was a mod changed?)");
-    let f = |g: Get, k: &str| g.str(k).and_then(|t| t.parse::<f64>().ok()).unwrap_or(0.0);
-    let idx = |g: Get, k: &str, len: usize, what: &str| -> Result<usize, String> {
-        let i = f(g, k) as usize;
-        if i < len {
-            Ok(i)
-        } else {
-            Err(bad(what))
-        }
-    };
-    let list = |key: &str| -> &[Node] { g.node(key).and_then(|n| n.as_seq()).unwrap_or(&[]) };
-    let numbers = |node: &Node| -> Vec<f64> {
-        node.as_seq().unwrap_or(&[]).iter().filter_map(|x| x.as_str()?.parse().ok()).collect()
-    };
-    let waypoints =
-        |node: &Node| -> Vec<[f32; 2]> { numbers(node).chunks_exact(2).map(|p| [p[0] as f32, p[1] as f32]).collect() };
-    let product = |t: &str| -> Result<Product, String> {
-        match t.split_once(':') {
-            Some(("item", i)) => i.parse::<usize>().ok().filter(|i| *i < def.items.len()).map(Product::Item),
-            Some(("hull", h)) => h.parse::<usize>().ok().filter(|h| *h < def.hulls.len()).map(Product::Hull),
-            Some(("pilot", p)) => p.parse::<usize>().ok().map(Product::Pilot),
-            _ => None,
-        }
-        .ok_or_else(|| bad("a product"))
-    };
-    let opt = |g: Get, k: &str| g.str(k).and_then(|t| t.parse::<usize>().ok());
-    let pilot = |p: &Node| -> Pilot {
-        let p = Get(p);
-        Pilot {
-            name: p.str("name").unwrap_or("").to_string(),
-            stats: {
-                let saved = p.node("stats").map(numbers).unwrap_or_default();
-                // A stat the save does not know (a mod added it) starts at its lowest.
-                let all = def.pilots.as_ref().map_or(&[][..], |r| &r.stats);
-                let mut v: Vec<f32> = saved.into_iter().map(|x| x as f32).collect();
-                v.extend(all.iter().skip(v.len()).map(|(_, range)| range[0]));
-                v
-            },
-            experience: f(p, "experience") as f32,
-            kills: f(p, "kills") as u32,
-            missions: f(p, "missions") as u32,
-            state: match p.str("state").unwrap_or("ready") {
-                "dead" => PilotState::Dead,
-                "arriving" => PilotState::Arriving,
-                t => match t.strip_prefix("injured:").and_then(|h| h.parse().ok()) {
-                    Some(h) => PilotState::Injured(h),
-                    None => PilotState::Ready,
-                },
-            },
-            craft: opt(p, "craft"),
-            // Saves from before 0.16.7 have no flag: not training.
-            training: p.str("training") == Some("yes"),
-            health: f(p, "health") as f32,
-            max_health: f(p, "max_health") as f32,
-            trained: f(p, "trained") as f32,
-            // (Saves before app 0.22.67 have no faces.)
-            face: match p.num("face") {
-                Some(k) => k as usize,
-                None => super::face_of(p.str("name").unwrap_or(""), &[]),
-            },
-        }
-    };
-    let systems: Vec<StarSystem> = list("systems")
-        .iter()
-        .map(|x| {
-            let x = Get(x);
-            let p = x.node("pos").map(numbers).unwrap_or_default();
-            StarSystem {
-                id: x.str("id").unwrap_or("").into(),
-                name: x.str("name").unwrap_or("").into(),
-                pos: [p.first().copied().unwrap_or(0.0) as f32, p.get(1).copied().unwrap_or(0.0) as f32],
-                class: x.str("class").unwrap_or("").into(),
-                hidden: x.bool("hidden").unwrap_or(false),
-                planets: x.num("planets").map_or(0, |n| n.clamp(0.0, 255.0) as u8),
-            }
-        })
-        .collect();
+    records::check_sections(g)?;
+    let systems: Vec<StarSystem> = list(g, "systems").iter().map(records::system).collect();
     let systems_len = systems.len();
     let mut bases = Vec::new();
-    for b in list("bases") {
-        let b = Get(b);
-        let mut modules = Vec::new();
-        for m in b.node("modules").and_then(|n| n.as_seq()).unwrap_or(&[]) {
-            let v = numbers(m);
-            let module = v.first().copied().unwrap_or(f64::MAX) as usize;
-            if module >= def.modules.len() {
-                return Err(bad("a module"));
-            }
-            modules.push(ModuleInst {
-                module,
-                ready_at: v.get(1).copied().unwrap_or(0.0),
-                wrecked: v.get(2).is_some_and(|w| *w != 0.0),
-            });
-        }
-        let mut jobs = Vec::new();
-        for j in b.node("jobs").and_then(|n| n.as_seq()).unwrap_or(&[]) {
-            let j = Get(j);
-            jobs.push(Job {
-                product: product(j.str("product").unwrap_or(""))?,
-                left: f(j, "left") as f32,
-                count: f(j, "count") as u32,
-                started: j.bool("started").unwrap_or(false),
-            });
-            jobs.retain(|j| j.count > 0);
-        }
-        let mut stock = Vec::new();
-        for st in b.node("stock").and_then(|n| n.as_seq()).unwrap_or(&[]) {
-            let v = numbers(st);
-            let item = v.first().copied().unwrap_or(f64::MAX) as usize;
-            if item >= def.items.len() {
-                return Err(bad("an item in store"));
-            }
-            stock.push((item, v.get(1).copied().unwrap_or(0.0) as u32));
-        }
-        let research = opt(b, "research");
-        if research.is_some_and(|t| t >= def.research.len()) {
-            return Err(bad("a research topic"));
-        }
-        bases.push(Base {
-            name: b.str("name").unwrap_or("").into(),
-            base_type: idx(b, "type", def.base_types.len(), "a base type")?,
-            system: idx(b, "system", systems.len(), "a system")?,
-            modules,
-            research,
-            jobs,
-            stock,
-            ready_at: f(b, "ready_at"),
-            // The hub's hull (app NEXT; older saves: whole).
-            hull: b.num("hull").unwrap_or_else(|| def.base_types.get(f(b, "type") as usize).map_or(0.0, |t| t.hull)),
-        });
+    for b in list(g, "bases") {
+        bases.push(records::base(b, def, systems.len())?);
     }
-    let known: Vec<bool> = list("known").iter().map(|k| k.as_str() == Some("true")).collect();
+    let known: Vec<bool> = list(g, "known").iter().map(|k| k.as_str() == Some("true")).collect();
     let progress: Vec<f32> =
         g.node("progress").map(numbers).unwrap_or_default().into_iter().map(|x| x as f32).collect();
     if known.len() != def.research.len() || progress.len() != def.research.len() {
         return Err(bad("the research list"));
     }
-    let fit_of = |k: Get| -> Result<Vec<(String, usize)>, String> {
-        let mut fit = Vec::new();
-        for x in k.node("fit").and_then(|n| n.as_seq()).unwrap_or(&[]) {
-            let item = idx(Get(x), "item", def.items.len(), "a fitted item")?;
-            fit.push((Get(x).str("slot").unwrap_or("").to_string(), item));
-        }
-        Ok(fit)
-    };
     // (Saves from before 0.22.61 have none.)
     let mut configs = Vec::new();
-    for k in list("configs") {
-        let k = Get(k);
-        let hull = idx(k, "hull", def.hulls.len(), "a hull")?;
-        configs.push(ShipConfig { name: k.str("name").unwrap_or("").into(), hull, fit: fit_of(k)? });
+    for k in list(g, "configs") {
+        configs.push(records::config(k, def)?);
     }
     let mut craft = Vec::new();
-    for k in list("craft") {
-        let k = Get(k);
-        let fit = fit_of(k)?;
-        let away = k.node("away").filter(|n| !n.is_null()).map(numbers).map(|v| {
-            (
-                v.first().copied().unwrap_or(0.0) as u32,
-                [v.get(1).copied().unwrap_or(0.0) as f32, v.get(2).copied().unwrap_or(0.0) as f32],
-            )
-        });
-        craft.push(Craft {
-            name: k.str("name").unwrap_or("").into(),
-            hull: idx(k, "hull", def.hulls.len(), "a hull")?,
-            base: idx(k, "base", bases.len(), "a craft's base")?,
-            fit,
-            away,
-            route: k.node("route").map(waypoints).unwrap_or_default(),
-            condition: k
-                .node("condition")
-                .filter(|n| !n.is_null())
-                .map(numbers)
-                .filter(|v| v.len() == 5)
-                .map(|v| [v[0] as f32, v[1] as f32, v[2] as f32, v[3] as f32, v[4] as f32]),
-        });
+    for k in list(g, "craft") {
+        craft.push(records::craft(k, def, bases.len())?);
     }
     let mut contacts = Vec::new();
-    for k in list("contacts") {
-        let k = Get(k);
-        let p = k.node("pos").map(numbers).unwrap_or_default();
-        let d = k.node("dest").map(numbers).unwrap_or_default();
-        contacts.push(Contact {
-            id: f(k, "id") as u32,
-            raid: idx(k, "raid", def.raids.len(), "a raid")?,
-            pos: [p.first().copied().unwrap_or(0.0) as f32, p.get(1).copied().unwrap_or(0.0) as f32],
-            dest: [d.first().copied().unwrap_or(0.0) as f32, d.get(1).copied().unwrap_or(0.0) as f32],
-            target_base: opt(k, "target_base"),
-            detected: k.bool("detected").unwrap_or(false),
-            route: k.node("route").map(waypoints).unwrap_or_default(),
-            plan: opt(k, "plan").filter(|p| *p < def.story.plans.len()),
-            leaves_at: k.str("leaves_at").and_then(|t| t.parse().ok()),
-        });
+    for k in list(g, "contacts") {
+        contacts.push(records::contact(k, def)?);
     }
     let mut deliveries = Vec::new();
-    for d in list("deliveries") {
-        let d = Get(d);
-        deliveries.push(Delivery {
-            product: product(d.str("product").unwrap_or(""))?,
-            base: idx(d, "base", bases.len(), "a delivery's base")?,
-            count: f(d, "count") as u32,
-            arrive_at: f(d, "arrive_at"),
-            held: d.bool("held").unwrap_or(false),
-            from_parts: d.bool("from_parts").unwrap_or(false),
-        });
+    for d in list(g, "deliveries") {
+        deliveries.push(records::delivery(d, def, bases.len())?);
     }
     let strings =
-        |key: &str| -> Vec<String> { list(key).iter().filter_map(|x| x.as_str().map(str::to_string)).collect() };
+        |key: &str| -> Vec<String> { list(g, key).iter().filter_map(|x| x.as_str().map(str::to_string)).collect() };
     let next_flow = g.node("next_flow").map(numbers).unwrap_or_default();
     let next_raid = g.node("next_raid").map(numbers).unwrap_or_default();
     if next_flow.len() != def.incomes.len() + def.expenses.len() || next_raid.len() != def.raids.len() {
@@ -940,88 +755,43 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         removed_craft: Vec::new(),
         logistics,
         story: read_story(g.node("story"), def)?,
-        hours: f(g, "hours"),
-        money: f(g, "money"),
-        difficulty: f(g, "difficulty") as usize,
+        hours: field(g, "hours"),
+        money: field(g, "money"),
+        difficulty: field(g, "difficulty") as usize,
         rng: g.str("rng").and_then(|t| t.parse().ok()).unwrap_or(1),
         systems,
         bases,
         known,
         progress,
         craft,
-        pilots: list("pilots").iter().map(pilot).collect(),
-        recruits: list("recruits").iter().map(pilot).collect(),
+        pilots: list(g, "pilots").iter().map(|p| records::pilot(p, def)).collect(),
+        recruits: list(g, "recruits").iter().map(|p| records::pilot(p, def)).collect(),
         configs,
         contacts,
-        offscreen: list("offscreen").iter().map(read_offscreen).collect(),
+        offscreen: list(g, "offscreen").iter().map(read_offscreen).collect(),
         autoplay_capture: false,
         battle_rules: Default::default(),
         aliens: g.node("aliens").map(|n| read_aliens(n, system_count, base_count)).unwrap_or_default(),
         deliveries,
         next_flow,
         next_raid,
-        next_month: f(g, "next_month"),
-        score: f(g, "score"),
-        month_score: f(g, "month_score"),
+        next_month: field(g, "next_month"),
+        score: field(g, "score"),
+        month_score: field(g, "month_score"),
         flags: strings("flags"),
         salvaged: strings("salvaged"),
-        messages: list("messages")
-            .iter()
-            .map(|m| {
-                let text = Get(m).str("text").unwrap_or("").to_string();
-                let kind = super::MessageKind::of_save(Get(m).str("kind"), &text);
-                Message { hour: f(Get(m), "hour"), text, kind }
-            })
-            .collect(),
-        next_contact: f(g, "next_contact") as u32,
+        messages: list(g, "messages").iter().map(records::message).collect(),
+        next_contact: field(g, "next_contact") as u32,
         // The reports' history (since app NEXT; older saves have none).
-        history: list("history").iter().map(|m| MonthRecord::from_nums(&numbers(m))).collect(),
+        history: list(g, "history").iter().map(|m| MonthRecord::from_nums(&numbers(m))).collect(),
         this_month: g.node("this_month").map(|m| MonthRecord::from_nums(&numbers(m))).unwrap_or_default(),
         // The outposts and the month's system scores (app NEXT; older saves have none).
-        outposts: list("outposts")
-            .iter()
-            .map(|o| {
-                let g = Get(o);
-                super::outposts::Outpost {
-                    system: (f(g, "system") as usize).min(systems_len.saturating_sub(1)),
-                    funding: f(g, "funding") as f32,
-                    founded: f(g, "founded"),
-                    freighter_free: f(g, "freighter_free"),
-                    opps: g
-                        .node("opps")
-                        .and_then(|n| n.as_seq())
-                        .unwrap_or(&[])
-                        .iter()
-                        .filter_map(|p| match numbers(p).as_slice() {
-                            [k, r] => Some((*k as u8, *r as u8)),
-                            _ => None,
-                        })
-                        .collect(),
-                }
-            })
-            .collect(),
-        system_scores: list("system_scores")
-            .iter()
-            .map(|s| match numbers(s).as_slice() {
-                [a, b] => [*a, *b],
-                _ => [0.0, 0.0],
-            })
-            .collect(),
+        outposts: list(g, "outposts").iter().map(|o| records::outpost(o, systems_len)).collect(),
+        system_scores: list(g, "system_scores").iter().map(records::pair).collect(),
         raid_wins: g.node("raid_wins").map_or(Vec::new(), |n| numbers(n).iter().map(|v| *v as u32).collect()),
-        pool_scores: g.node("pool_scores").map_or([0.0, 0.0], |p| match numbers(p).as_slice() {
-            [a, b] => [*a, *b],
-            _ => [0.0, 0.0],
-        }),
+        pool_scores: g.node("pool_scores").map_or([0.0, 0.0], records::pair),
         // The activity grid (app NEXT; 0.22.21's per-system `activity` is not read).
-        activity: list("activity_grid")
-            .iter()
-            .filter_map(|a| match numbers(a).as_slice() {
-                [m, cell, who, n] if (0.0..(super::ACTIVITY_GRID * super::ACTIVITY_GRID) as f64).contains(cell) => {
-                    Some(ActivityCell { month: *m as u32, cell: *cell as u16, who: *who as u8, count: *n as u32 })
-                }
-                _ => None,
-            })
-            .collect(),
+        activity: list(g, "activity_grid").iter().filter_map(records::activity).collect(),
     })
 }
 
