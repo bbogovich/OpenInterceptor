@@ -77,26 +77,28 @@ behaviours:
     states:
       # One trigger pull every 500 + 60 x (4 - level) ms (verified).
       engage: {burst: 0.02s, pause: {per_level: [0.74s, 0.68s, 0.62s, 0.56s, 0.5s]}}
+      # Hit, it breaks off 45 % of the time (0x58cb47; README §15, VERIFIED).
       jink: {do: evade, duration: 2s}
     transitions:
-      - {from: engage, to: jink, when: "hit_recently(0.3s) and random(0.4)"}
+      - {from: engage, to: jink, when: "hit_recently(0.25s) and random(0.45)"}
       - {from: jink, to: engage, when: "time_in_state > 2s"}
 
   spectre:
     inherit: wraith
+    systems: {cloak: target_distance > 2km}   # when it cloaks is DERIVED
 
+  # Hit, it throws itself left, right, up or down without losing its aim (0x58efac; README
+  # §15, VERIFIED; the fade is 5 % a frame in the original, taken here at 30 frames a second,
+  # DERIVED).
   phantasm:
     inherit: original_attack
+    systems: {cloak: target_distance > 2km}   # when it cloaks is DERIVED
+    dodge: {chance: 50%, per_level: 5%, every: 0.75s, push: [250, 450], fade: 1.5}
 
-  # Elite Aereon pilots.
+  # Elite Aereon pilots: hits do not put them off an attack (0x59036a; README §15, VERIFIED).
   shade:
-    systems: {cloak: target_distance > 2km, ecm: missiles_incoming(3km) > 0, shields_first: hull < 50%}
-    inherit: phantasm
-    states:
-      jink: {do: evade, duration: 1.5s}
-    transitions:
-      - {from: engage, to: jink, when: "hit_recently(0.3s) and random(0.5)"}
-      - {from: jink, to: engage, when: "time_in_state > 1.5s"}
+    systems: {cloak: target_distance > 2km, shields_first: hull < 50%}
+    inherit: original_attack
 
   # Tows cargo and tries to capture disabled ships (guide).
   harbinger:

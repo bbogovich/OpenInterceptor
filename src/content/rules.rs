@@ -418,6 +418,74 @@ pub struct ShipClass {
     pub grade_rise: Option<GradeRise>,
     /// Its base attack `C` and defence `D` in an auto-resolved battle (`auto_resolve:`).
     pub auto_resolve: Option<super::autoresolve::Weights>,
+    /// What each ship of the class really carries (`fits:`; empty: what the class says).
+    pub fits: Vec<FitLayer>,
+}
+
+/// One layer of a class's `fits:`. When a battle starts, each ship of the class goes down
+/// the list; every layer whose conditions hold and whose chance comes up replaces what it
+/// names (weapons, protection) and leaves the rest as the layers before it left it. So a
+/// campaign's enemies grow with the rival's technology, the difficulty and the calendar,
+/// and two ships of one flight can differ (the original fits its aliens and pirates this
+/// way, `notes/re/flight/README.md` §15).
+///
+/// ```yaml
+/// fits:
+///   - {beams: [ray_gun, ray_gun]}
+///   - {tech: [2, 3], shields: 400}
+///   - {tech: [3, 3], chance: 15%, per_month: 1%, beams: [heavy_ray, ray_gun]}
+/// ```
+#[derive(Debug, Clone, PartialEq)]
+pub struct FitLayer {
+    /// The rival's tech level, `[from, to]` (`strategist.economy`; 1 outside a campaign).
+    pub tech: [u32; 2],
+    /// The difficulty level's index, `[from, to]` (0 = the easiest).
+    pub level: [u32; 2],
+    /// Only once the player has researched this topic (campaigns only).
+    pub topic: Option<String>,
+    /// The chance it applies, plus `per_level` × the level's index and `per_month` × the
+    /// campaign month.
+    pub chance: f32,
+    pub per_level: f32,
+    pub per_month: f32,
+    /// One per mount; `None` (`same`) leaves that mount's beam as it is.
+    pub beams: Option<Vec<Option<BeamId>>>,
+    pub missiles: Option<Vec<(MissileId, u32)>>,
+    /// Shield points per facing, and armour points.
+    pub shields: Option<f32>,
+    pub armor: Option<f32>,
+    pub accumulator_shields: Option<bool>,
+    /// The class's systems with these added.
+    pub systems: Option<Vec<SystemId>>,
+}
+
+/// When and against whom a battle is fought, as [`FitLayer`]s see it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FitContext {
+    /// The rival's tech level (1–3 in the original).
+    pub tech: u32,
+    /// The campaign month, 0 = the first.
+    pub month: u32,
+    /// The topics the player has researched.
+    pub topics: Vec<String>,
+}
+
+impl Default for FitContext {
+    fn default() -> Self {
+        FitContext { tech: 1, month: 0, topics: Vec::new() }
+    }
+}
+
+impl FitLayer {
+    /// The chance (0–1) that the layer applies in this battle; 0 when a condition fails.
+    pub fn odds(&self, cx: &FitContext, level: usize) -> f32 {
+        let within = |r: [u32; 2], v: u32| (r[0]..=r[1]).contains(&v);
+        let known = |t: &String| cx.topics.iter().any(|k| k.eq_ignore_ascii_case(t));
+        if !within(self.tech, cx.tech) || !within(self.level, level as u32) || !self.topic.as_ref().is_none_or(known) {
+            return 0.0;
+        }
+        (self.chance + self.per_level * level as f32 + self.per_month * cx.month as f32).clamp(0.0, 1.0)
+    }
 }
 
 /// `grade_rise: {from_month: 2, chance: 50%, per_month: 2%, grade: 2}`: in a campaign
@@ -521,6 +589,15 @@ pub struct MissileClass {
     /// With `fuse`: radio lines at these seconds after launch (`warnings: [{at, line,
     /// text}]`): a voice line of the launcher's wingmen and/or a text.
     pub warnings: Vec<(f32, Option<String>, String)>,
+    /// Space drag on it (`drag: 2`, per second; the original's motion step, which it applies
+    /// to ships and missiles alike): with `flight: original` it then settles at its commanded
+    /// push divided by this, and its path lags its nose in a turn. 0 = none: it flies at the
+    /// commanded speed itself, straight along its nose.
+    pub drag: f32,
+    /// A `sidestep` missile's thrusters: `(m/s² per degree, degrees)`: it pushes itself
+    /// sideways towards a target further off the nose than the angle (`side_thrust:
+    /// {per_degree, beyond}`). `None`: the engine's weave.
+    pub side_thrust: Option<(f32, f32)>,
     /// Turn rate while homing, degrees per second.
     pub turn_rate: f32,
     /// Seconds the target must stay in the lock cone before launch locks on.
@@ -888,11 +965,32 @@ pub struct CollisionRules {
     pub spin: f32,
     /// Longest time (seconds) a hard hit leaves the pilot without full control.
     pub tumble: f32,
+    /// Damage each ship takes per m/s of closing speed (`damage: 0.5`; the engine's 0.1).
+    pub damage: f32,
+    /// Slower impacts than this (m/s) do no damage (`damage_above: 20`).
+    pub damage_above: f32,
+    /// The most one impact can do (`damage_max: 60`; 0 = no limit).
+    pub damage_max: f32,
+}
+
+impl CollisionRules {
+    /// The damage an impact at `closing` m/s does to each ship.
+    pub fn damage_at(&self, closing: f32) -> f32 {
+        if closing <= self.damage_above {
+            return 0.0;
+        }
+        let d = closing * self.damage;
+        if self.damage_max > 0.0 {
+            d.min(self.damage_max)
+        } else {
+            d
+        }
+    }
 }
 
 impl Default for CollisionRules {
     fn default() -> Self {
-        CollisionRules { restitution: 0.5, spin: 1.0, tumble: 2.5 }
+        CollisionRules { restitution: 0.5, spin: 1.0, tumble: 2.5, damage: 0.1, damage_above: 10.0, damage_max: 0.0 }
     }
 }
 
@@ -1695,6 +1793,11 @@ pub fn build_with(
                         Some((w.qty("at", Unit::Time)?.max(0.0), line, text))
                     })
                     .collect(),
+                drag: g.num("drag").unwrap_or(0.0).max(0.0),
+                side_thrust: g.node("side_thrust").map(|n| {
+                    let t = Get(n);
+                    (t.num("per_degree").unwrap_or(2.5).max(0.0), t.num("beyond").unwrap_or(10.0).clamp(0.0, 180.0))
+                }),
                 turn_rate: g.num("turn_rate").unwrap_or(90.0),
                 lock_time: g.qty("lock_time", Unit::Time).unwrap_or(2.0),
                 color: rgb(g, "color", [1.0, 0.8, 0.4]),
@@ -2039,6 +2142,9 @@ pub fn build_with(
                     restitution: c.num("restitution").unwrap_or(d.restitution).clamp(0.0, 1.0),
                     spin: c.num("spin").unwrap_or(d.spin).max(0.0),
                     tumble: c.qty("tumble", Unit::Time).unwrap_or(d.tumble).max(0.0),
+                    damage: c.num("damage").unwrap_or(d.damage).max(0.0),
+                    damage_above: c.num("damage_above").unwrap_or(d.damage_above).max(0.0),
+                    damage_max: c.num("damage_max").unwrap_or(d.damage_max).max(0.0),
                 },
                 None => d,
             }
@@ -2509,6 +2615,16 @@ fn resolve(
 /// original's shield instead of copying its value. A class's own `shields:` or
 /// `armor:` wins.
 fn apply_fitted(node: &mut Node, section: &str, original: &OriginalLookup) -> Result<(), String> {
+    // A class's fit layers name equipment the same way.
+    if section == "ships" {
+        if let Value::Map(entries) = &mut node.value {
+            if let Some((_, Node { value: Value::Seq(layers), .. })) = entries.iter_mut().find(|(k, _)| k == "fits") {
+                for layer in layers {
+                    apply_fitted(layer, "fits", original)?;
+                }
+            }
+        }
+    }
     let fitted: Vec<(String, String)> = Get(node)
         .node("fitted")
         .and_then(|n| n.as_map())
@@ -2815,30 +2931,8 @@ fn ship_class(
     let set = &looks.model_sets[model_set.0 as usize];
     let _ = looks.effects;
     let (model, model_pack, model_scale) = (set.intact.clone(), set.pack, set.scale);
-    let beam_ids = g
-        .list("beams")
-        .iter()
-        .map(|b| {
-            beams
-                .iter()
-                .position(|x| x.id.eq_ignore_ascii_case(b))
-                .map(|i| BeamId(i as u16))
-                .ok_or(format!("unknown beam '{b}'"))
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    let missile_ids = g
-        .map("missiles")
-        .iter()
-        .map(|(name, count)| {
-            let i = missiles
-                .iter()
-                .position(|x| x.id.eq_ignore_ascii_case(name))
-                .ok_or(format!("unknown missile '{name}'"))?;
-            let n =
-                count.as_str().and_then(|c| c.parse::<f32>().ok()).ok_or(format!("missiles.{name}: give a count"))?;
-            Ok((MissileId(i as u16), n.max(0.0) as u32))
-        })
-        .collect::<Result<Vec<_>, String>>()?;
+    let beam_ids = beam_list(g, beams)?;
+    let missile_ids = missile_list(g, missiles)?;
     let is_static = kind.is_static();
     // A station pool with no modules to power it (the original's outposts and ore plants)
     // takes its maximum from its hit-point chart's `SD` (verified, notes/re/unknowns-2026-11.md
@@ -2847,6 +2941,14 @@ fn ship_class(
     let shields = g.num("shields").or_else(|| g.num("sd").filter(|_| self_powered_pool)).unwrap_or(0.0);
     let system_ids = class_systems(g, kind, shields > 0.0, g.bool("vct").unwrap_or(false), systems)?;
     let vct = system_ids.iter().any(|i| systems[i.0 as usize].kind == SystemKind::Vct);
+    let fits = g
+        .node("fits")
+        .and_then(|n| n.as_seq())
+        .unwrap_or(&[])
+        .iter()
+        .enumerate()
+        .map(|(k, n)| fit_layer(Get(n), beams, missiles, systems, &system_ids).map_err(|e| format!("fits[{k}]: {e}")))
+        .collect::<Result<Vec<_>, _>>()?;
     Ok(ShipClass {
         id: id.to_string(),
         name: g.str("name").unwrap_or(id).to_string(),
@@ -2975,6 +3077,96 @@ fn ship_class(
             }
         }),
         accumulator_shields: g.bool("accumulator_shields").unwrap_or(false),
+        fits,
+    })
+}
+
+/// The `beams:` list of a class or a fit layer, as ids.
+fn beam_list(g: Get, beams: &[BeamClass]) -> Result<Vec<BeamId>, String> {
+    g.list("beams")
+        .iter()
+        .map(|b| {
+            beams
+                .iter()
+                .position(|x| x.id.eq_ignore_ascii_case(b))
+                .map(|i| BeamId(i as u16))
+                .ok_or(format!("unknown beam '{b}'"))
+        })
+        .collect()
+}
+
+/// The `missiles: {id: rounds}` map of a class or a fit layer, as ids.
+fn missile_list(g: Get, missiles: &[MissileClass]) -> Result<Vec<(MissileId, u32)>, String> {
+    g.map("missiles")
+        .iter()
+        .map(|(name, count)| {
+            let i = missiles
+                .iter()
+                .position(|x| x.id.eq_ignore_ascii_case(name))
+                .ok_or(format!("unknown missile '{name}'"))?;
+            let n =
+                count.as_str().and_then(|c| c.parse::<f32>().ok()).ok_or(format!("missiles.{name}: give a count"))?;
+            Ok((MissileId(i as u16), n.max(0.0) as u32))
+        })
+        .collect()
+}
+
+/// One entry of a class's `fits:` (see [`FitLayer`]). `own` is the class's systems.
+fn fit_layer(
+    g: Get,
+    beams: &[BeamClass],
+    missiles: &[MissileClass],
+    systems: &[SystemDef],
+    own: &[SystemId],
+) -> Result<FitLayer, String> {
+    let range = |k: &str| -> Result<[u32; 2], String> {
+        if g.node(k).is_none() {
+            return Ok([0, u32::MAX]);
+        }
+        let v = g.nums(k).filter(|v| v.len() == 2 && v[0] <= v[1]).ok_or(format!("{k}: give [from, to]"))?;
+        Ok([v[0].max(0.0) as u32, v[1].max(0.0) as u32])
+    };
+    let added = match g.node("systems") {
+        None => None,
+        Some(_) => {
+            let mut all = own.to_vec();
+            for name in g.list("systems") {
+                let i = systems
+                    .iter()
+                    .position(|d| d.id.eq_ignore_ascii_case(&name))
+                    .ok_or(format!("unknown system '{name}'"))?;
+                if !all.contains(&SystemId(i as u16)) {
+                    all.push(SystemId(i as u16));
+                }
+            }
+            Some(all)
+        }
+    };
+    Ok(FitLayer {
+        tech: range("tech")?,
+        level: range("level")?,
+        topic: g.str("topic").map(str::to_string),
+        chance: g.qty("chance", Unit::Fraction).unwrap_or(1.0),
+        per_level: g.qty("per_level", Unit::Fraction).unwrap_or(0.0),
+        per_month: g.qty("per_month", Unit::Fraction).unwrap_or(0.0),
+        beams: g
+            .node("beams")
+            .map(|_| {
+                let find = |b: &String| beams.iter().position(|x| x.id.eq_ignore_ascii_case(b));
+                g.list("beams")
+                    .iter()
+                    .map(|b| match b.as_str() {
+                        "same" => Ok(None),
+                        _ => find(b).map(|i| Some(BeamId(i as u16))).ok_or(format!("unknown beam '{b}'")),
+                    })
+                    .collect::<Result<Vec<_>, _>>()
+            })
+            .transpose()?,
+        missiles: g.node("missiles").map(|_| missile_list(g, missiles)).transpose()?,
+        shields: g.num("shields").map(|v| v.max(0.0)),
+        armor: g.num("armor").map(|v| v.max(0.0)),
+        accumulator_shields: g.bool("accumulator_shields"),
+        systems: added,
     })
 }
 

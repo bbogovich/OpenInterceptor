@@ -1500,7 +1500,14 @@ impl StrategyScreen {
             }
             _ => None,
         };
-        let carry = Box::new(super::CampaignCarry { pilot, month, condition, size });
+        // What the enemies carry grows with the rival's technology and the player's.
+        let known = &self.campaign.known;
+        let fits = crate::content::rules::FitContext {
+            tech: self.campaign.story.alien.tech.max(1) as u32,
+            month,
+            topics: def.research.iter().zip(known).filter(|(_, k)| **k).map(|(t, _)| t.id.clone()).collect(),
+        };
+        let carry = Box::new(super::CampaignCarry { pilot, month, condition, fits, size });
         Next::CampaignBattle { mission, ship: Some(ship), loadout, stances: self.stances(def), stand_in, carry }
     }
 

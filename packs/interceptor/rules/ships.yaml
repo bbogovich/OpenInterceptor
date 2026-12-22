@@ -118,6 +118,15 @@ ships:
     missiles: {elerium_torpedo: 2}
     engine_color: [0.4, 1.0, 0.4]
     behaviour: wraith
+    # What it carries, by the aliens' tech level (Interceptor.exe 0x5a3657; README §15, VERIFIED).
+    fits:
+      - {armor: 0}
+      - {level: [2, 4], fitted: {armor: original:GameSettings.ini/ArmorType1}}
+      - {fitted: {shield: original:GameSettings.ini/ShieldType1}}
+      - {level: [2, 4], fitted: {shield: original:GameSettings.ini/ShieldType2}}
+      - {beams: [plasma_cannon], missiles: {}}
+      - {tech: [3, 3], fitted: {shield: original:GameSettings.ini/ShieldType2}}
+      - {tech: [3, 3], chance: 15%, per_month: 1%, beams: [phase_cannon]}
   spectre:
     auto_resolve: {attack: 60, defence: 45}   # off-screen battles (flight README §13.2, VERIFIED)
     inherit: original:GameSettings.ini/Ship_AlienType2
@@ -143,6 +152,20 @@ ships:
     missiles: {elerium_torpedo: 3}
     engine_color: [0.4, 1.0, 0.4]
     behaviour: spectre
+    # What it carries, by the aliens' tech level (Interceptor.exe 0x5a3657; README §15, VERIFIED).
+    fits:
+      - {armor: 0}
+      - {level: [2, 4], fitted: {armor: original:GameSettings.ini/ArmorType1}}
+      - {fitted: {shield: original:GameSettings.ini/ShieldType1}}
+      - {level: [2, 4], fitted: {shield: original:GameSettings.ini/ShieldType2}}
+      - {beams: [plasma_cannon, plasma_cannon, plasma_cannon], missiles: {elerium_torpedo: 3}}
+      - {tech: [2, 2], chance: 25%, per_month: 1%, beams: [phase_cannon, same, same]}
+      - {tech: [2, 2], chance: 75%, missiles: {parallax_torpedo: 3}}
+      - {tech: [3, 3], fitted: {shield: original:GameSettings.ini/ShieldType2}, systems: [cloak]}
+      - {tech: [3, 3], chance: 50%, per_month: 1%, beams: [phase_cannon, same, same]}
+      # Two launchers, both elerium or one of each (one rack a type here: the rounds add up).
+      - {tech: [3, 3], missiles: {elerium_torpedo: 6}}
+      - {tech: [3, 3], chance: 50%, missiles: {elerium_torpedo: 3, parallax_torpedo: 3}}
   phantasm:
     auto_resolve: {attack: 95, defence: 50}   # off-screen battles (flight README §13.2, VERIFIED)
     inherit: original:GameSettings.ini/Ship_AlienType3
@@ -169,6 +192,17 @@ ships:
       - {at: [0, -2, 0], facing: [0, -1, 0], class: phantasm_phase}
       - {at: [0, -4.25, 0], facing: [0, -1, 0], class: phantasm_plasma_low}
       - {at: [0, 4.25, 0], facing: [0, 1, 0], class: phantasm_plasma_top}
+    # What it carries, by the aliens' tech level (Interceptor.exe 0x5a3657; README §15, VERIFIED).
+    fits:
+      - {armor: 0}
+      - {level: [2, 4], fitted: {armor: original:GameSettings.ini/ArmorType1}}
+      - {fitted: {shield: original:GameSettings.ini/ShieldType1}}
+      - {level: [2, 4], fitted: {shield: original:GameSettings.ini/ShieldType2}}
+      # Its third mount is a Psi Blaster in the original, which the engine does not have yet:
+      # the mount is left empty. Three launchers of three enveloping torpedoes.
+      - {beams: [phase_cannon, plasma_cannon, plasma_cannon], missiles: {enveloping_torpedo: 9}}
+      - {tech: [2, 2], fitted: {shield: original:GameSettings.ini/ShieldType2}, systems: [cloak]}
+      - {tech: [3, 3], fitted: {shield: original:GameSettings.ini/ShieldType3}, systems: [cloak]}
   shade:
     auto_resolve: {attack: 150, defence: 100}   # off-screen battles (flight README §13.2, VERIFIED)
     inherit: original:GameSettings.ini/Ship_AlienType4
@@ -186,8 +220,8 @@ ships:
     pitch_rate: 120
     yaw_rate: 120
     vct: true
-    # Accumulator shields, VCT, cloak and ECM (guide: the Shade).
-    systems+: [cloak, advanced_ecm]
+    # Accumulator shields, VCT and cloak; no ECM (README §15, VERIFIED).
+    systems+: [cloak]
     beams: [plasma_cannon, plasma_cannon, plasma_cannon]
     missiles: {elerium_torpedo: 4}
     engine_color: [0.8, 0.4, 1.0]
@@ -196,6 +230,13 @@ ships:
     # exe copies its facing from elsewhere).
     modules:
       - {at: [0, -0.41, 9.82], facing: [0, 0, 1], class: shade_phase}
+    # What it carries, by the aliens' tech level (Interceptor.exe 0x5a3657; README §15, VERIFIED).
+    fits:
+      - {armor: 0}
+      - {level: [2, 4], fitted: {armor: original:GameSettings.ini/ArmorType1}}
+      # And a Psi Blaster, which the engine does not have yet.
+      - {beams: [phase_cannon, phase_cannon, tracer_cannon, tracer_cannon], missiles: {cloaking_torpedo: 3, fusion: 3}}
+      - {tech: [3, 3], missiles: {cloaking_torpedo: 4, fusion: 4}}
   harbinger:
     auto_resolve: {attack: 10, defence: 10}   # off-screen battles (flight README §13.2, VERIFIED)
     inherit: original:GameSettings.ini/Ship_AlienType5
@@ -231,6 +272,7 @@ ships:
     description: Cargo towed by a Harbinger (class mapping derived).
     model_set: alien_container
     kind: freighter
+    fitted: {shield: original:GameSettings.ini/ShieldType1, armor: original:GameSettings.ini/ArmorType1}   # (README §15, VERIFIED)
     max_speed: 150
     acceleration: 20
     roll_rate: 10
@@ -299,9 +341,24 @@ ships:
     fitted: {shield: original:GameSettings.ini/ShieldType1, armor: original:GameSettings.ini/ArmorType1, engine: original:GameSettings.ini/EngineType1}   # as IntType1's default equipment (DERIVED)
     # A loadout within its mounts (the fit is not in the data, DERIVED).
     beams: [laser_cannon, laser_cannon]
-    systems+: [ecm]
     engine_color: [0.5, 0.7, 1.0]
     behaviour: human_pilot
+    # What it carries grows with X-COM's own research (Interceptor.exe 0x409579; README §15,
+    # VERIFIED, but the missile picks and the engine upgrades are simplified).
+    fits:
+      - {fitted: {shield: original:GameSettings.ini/ShieldType1, armor: original:GameSettings.ini/ArmorType1}}
+      - {topic: tri_titanium_armor_type_2, chance: 50%, fitted: {armor: original:GameSettings.ini/ArmorType2}}
+      - {topic: trans_dermal_armor_type_3, chance: 25%, fitted: {armor: original:GameSettings.ini/ArmorType3}}
+      - {topic: electroplasmic_shields_type_2, chance: 50%, fitted: {shield: original:GameSettings.ini/ShieldType2}}
+      - {beams: [laser_cannon, laser_cannon]}
+      - {topic: plasma_pulse_cannon, chance: 15%, per_level: 5%, beams: [plasma_cannon, plasma_cannon]}
+      - {topic: gatling_lasers, chance: 25%, per_level: 5%, beams: [gatling_laser, gatling_laser]}
+      - {missiles: {}}
+      - {level: [2, 4], missiles: {xwinder: 5}}
+      - {level: [2, 4], topic: fusion_missile, chance: 50%, missiles: {fusion: 2}}
+      - {level: [2, 4], topic: permeator_missile, chance: 33%, missiles: {permeator: 3}}
+      - {level: [2, 4], topic: sidestep_missile, chance: 13%, missiles: {sidestep: 4}}
+      - {level: [2, 4], chance: 25%, missiles: {}}
   pirate_firestar:
     auto_resolve: {attack: 50, defence: 35}   # off-screen battles (flight README §13.2, VERIFIED)
     # Its own hull section: hit points and mount counts (D-17, VERIFIED). The section has
@@ -327,9 +384,27 @@ ships:
     # A loadout within its mounts (the fit is not in the data, DERIVED).
     beams: [gatling_laser, gatling_laser, laser_cannon, laser_cannon]
     missiles: {xwinder: 5, permeator: 3, sidestep: 4}
-    systems+: [ecm]
     engine_color: [0.5, 0.7, 1.0]
     behaviour: human_pilot
+    # What it carries grows with X-COM's own research (Interceptor.exe 0x409579; README §15,
+    # VERIFIED, but the missile picks and the engine upgrades are simplified).
+    fits:
+      - {fitted: {shield: original:GameSettings.ini/ShieldType1, armor: original:GameSettings.ini/ArmorType1}}
+      - {topic: tri_titanium_armor_type_2, chance: 50%, fitted: {armor: original:GameSettings.ini/ArmorType2}}
+      - {topic: trans_dermal_armor_type_3, chance: 25%, fitted: {armor: original:GameSettings.ini/ArmorType3}}
+      - {topic: electroplasmic_shields_type_2, chance: 50%, fitted: {shield: original:GameSettings.ini/ShieldType2}}
+      - {beams: [laser_cannon, laser_cannon, same, same]}
+      - {topic: plasma_pulse_cannon, chance: 15%, per_level: 5%, beams: [plasma_cannon, plasma_cannon, same, same]}
+      - {topic: gatling_lasers, chance: 25%, per_level: 5%, beams: [gatling_laser, gatling_laser, same, same]}
+      - {beams: [same, same, laser_cannon, laser_cannon]}
+      - {topic: plasma_pulse_cannon, chance: 15%, per_level: 5%, beams: [same, same, plasma_cannon, plasma_cannon]}
+      - {topic: gatling_lasers, chance: 25%, per_level: 5%, beams: [same, same, gatling_laser, gatling_laser]}
+      - {missiles: {}}
+      - {level: [2, 4], missiles: {xwinder: 10}}
+      - {level: [2, 4], topic: fusion_missile, chance: 50%, missiles: {fusion: 4}}
+      - {level: [2, 4], topic: permeator_missile, chance: 33%, missiles: {permeator: 6}}
+      - {level: [2, 4], topic: sidestep_missile, chance: 13%, missiles: {sidestep: 8}}
+      - {level: [2, 4], chance: 15%, missiles: {}}
   pirate_avenger:
     auto_resolve: {attack: 60, defence: 45}   # off-screen battles (flight README §13.2, VERIFIED)
     # Its own hull section: hit points and mount counts (D-17, VERIFIED). The section has
@@ -355,9 +430,28 @@ ships:
     # A loadout within its mounts (the fit is not in the data, DERIVED).
     beams: [heavy_laser, heavy_laser, laser_cannon, laser_cannon]
     missiles: {xwinder: 5, fusion: 2}
-    systems+: [ecm, damage_control]
     engine_color: [0.5, 0.7, 1.0]
     behaviour: human_pilot
+    # What it carries grows with X-COM's own research (Interceptor.exe 0x409579; README §15,
+    # VERIFIED, but the missile picks and the engine upgrades are simplified).
+    fits:
+      - {fitted: {shield: original:GameSettings.ini/ShieldType1, armor: original:GameSettings.ini/ArmorType1}}
+      - {topic: tri_titanium_armor_type_2, chance: 50%, fitted: {armor: original:GameSettings.ini/ArmorType2}}
+      - {topic: trans_dermal_armor_type_3, chance: 25%, fitted: {armor: original:GameSettings.ini/ArmorType3}}
+      - {topic: electroplasmic_shields_type_2, chance: 50%, fitted: {shield: original:GameSettings.ini/ShieldType2}}
+      - {fitted: {armor: original:GameSettings.ini/ArmorType2}}
+      - {beams: [laser_cannon, same, same, laser_cannon]}
+      - {topic: plasma_pulse_cannon, chance: 15%, per_level: 5%, beams: [plasma_cannon, same, same, plasma_cannon]}
+      - {topic: gatling_lasers, chance: 25%, per_level: 5%, beams: [gatling_laser, same, same, gatling_laser]}
+      - {beams: [same, laser_cannon, laser_cannon, same]}
+      - {topic: plasma_pulse_cannon, chance: 15%, per_level: 5%, beams: [same, plasma_cannon, plasma_cannon, same]}
+      - {topic: gatling_lasers, chance: 25%, per_level: 5%, beams: [same, gatling_laser, gatling_laser, same]}
+      - {missiles: {}}
+      - {level: [2, 4], missiles: {xwinder: 20}}
+      - {level: [2, 4], topic: fusion_missile, chance: 50%, missiles: {fusion: 8}}
+      - {level: [2, 4], topic: permeator_missile, chance: 33%, missiles: {permeator: 12}}
+      - {level: [2, 4], topic: sidestep_missile, chance: 13%, missiles: {sidestep: 16}}
+      - {level: [2, 4], chance: 10%, missiles: {}}
   rogue_freighter:
     inherit: original:GameSettings.ini/Ship_PirateFreighter
     pilot_grade: 1   # pirates (VERIFIED)

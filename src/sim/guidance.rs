@@ -8,7 +8,7 @@
 //! |---|---|
 //! | `homing` | turns towards its locked target at `turn_rate` |
 //! | `dumbfire` | never steers |
-//! | `sidestep` | its own thrusters: turns twice as hard inside 600 m and weaves, so it is hard to dodge |
+//! | `sidestep` | its own thrusters: pushes itself sideways towards the target (`side_thrust`), or turns twice as hard inside 600 m and weaves |
 //! | `parallax` | homing; at launch releases `decoys` that enemy missiles may chase instead of the launcher |
 //! | `cloaked_wait` | dropped behind the launcher; drifts to a stop and waits, hidden, until a hostile comes within `trigger_range`, then strikes |
 //! | `cluster` | homing; near the target it splits into submunitions (`cluster: {missile, count, at}`) |
@@ -44,11 +44,16 @@ pub fn launch(w: &mut World, mut m: Missile) {
     }
     match class.guidance {
         Guidance::CloakedWait => {
-            // Dropped, not fired: it keeps only a little of the launcher's way.
-            m.velocity *= 0.2;
+            // Dropped, not fired: it keeps only a little of the launcher's way (the
+            // original's has none, and a life of its own: `max_life`).
+            if !class.original_flight {
+                m.velocity *= 0.2;
+            }
             m.armed = false;
             m.target = None;
-            m.life = class.duration * 4.0;
+            if class.max_life <= 0.0 {
+                m.life = class.duration * 4.0;
+            }
             w.missiles.push(m);
         }
         Guidance::Parallax => {
@@ -170,6 +175,20 @@ pub const LEAD_MIN_SPEED: f32 = 50.0;
 /// Closer than this, a missile flies straight at its target (m; the original's 100).
 pub const LEAD_MIN_DISTANCE: f32 = 100.0;
 
+/// The least a missile with the original's flight pushes, m/s².
+pub const MIN_PUSH: f32 = 250.0;
+/// How hard, and for how long, a dropped cloaking torpedo is pushed clear (m/s², verified;
+/// s: the original's straight flight, derived for this type).
+const EJECT_PUSH: f32 = 75.0;
+const EJECT_TIME: f32 = 0.25;
+
+/// One step of motion under acceleration `a` and drag `k` per second: the exact solution of
+/// `dv/dt = a − k·v`, so the result does not depend on the length of the step.
+pub fn dragged(v: Vec3, a: Vec3, k: f32, dt: f32) -> Vec3 {
+    let keep = (-k * dt).exp();
+    v * keep + a / k * (1.0 - keep)
+}
+
 /// The original's missile lead: the target's position plus its heading times
 /// `lead_speed × distance / missile speed`.
 pub fn lead_aim(target: Vec3, target_velocity: Vec3, distance: f32, lead_speed: f32, missile_speed: f32) -> Vec3 {
@@ -257,7 +276,11 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
         }
         // Cloaked wait: drift to a stop, then wake for the first hostile that comes close.
         if class.guidance == Guidance::CloakedWait && !m.armed {
-            m.velocity *= (-dt * 0.8).exp();
+            if class.original_flight && class.drag > 0.0 && m.age < EJECT_TIME {
+                m.velocity = dragged(m.velocity, m.nose * EJECT_PUSH, class.drag, dt);
+            } else {
+                m.velocity *= (-dt * 0.8).exp();
+            }
             m.position += m.velocity * dt;
             let prey = (0..w.ships.len())
                 .filter(|&i| w.ships[i].alive && rules.hostile(m.faction, w.ships[i].faction))
@@ -267,7 +290,10 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
             if let Some((i, _)) = prey {
                 m.armed = true;
                 m.target = Some(w.id_of(i));
-                m.life = class.duration;
+                m.nose = (w.ships[i].position - m.position).normalize_or(m.nose);
+                if class.max_life <= 0.0 {
+                    m.life = class.duration;
+                }
             }
             if m.life > 0.0 {
                 keep.push(m);
@@ -302,7 +328,9 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
             }
         }
         // Steering.
-        let dir = m.velocity.normalize_or(Vec3::NEG_Z);
+        // With drag the nose leads and the path follows; otherwise they are one.
+        let slides = class.original_flight && class.drag > 0.0;
+        let dir = if slides { m.nose } else { m.velocity.normalize_or(m.nose) };
         let mut turn = class.turn_rate.to_radians();
         let mut aim = target_pos;
         // `lead_speed`: the original's lead, which assumes the target flies at a fixed speed
@@ -314,7 +342,7 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
                 aim = Some(lead_aim(p, tv, d, class.lead_speed, class.speed));
             }
         }
-        if class.guidance == Guidance::Sidestep {
+        if class.guidance == Guidance::Sidestep && class.side_thrust.is_none() {
             if let Some(p) = target_pos {
                 let d = p.distance(m.position);
                 if d < 600.0 {
@@ -355,8 +383,8 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
                 m.throttle += 0.05;
             }
             m.throttle = m.throttle.clamp(0.0, 1.0);
-            // It pushes at max(throttle × Speed, 250) m/s² towards throttle × Speed
-            // (derived: whether drag applies to missiles is not traced).
+            // Without `drag` it flies at the commanded speed, pushing at max(throttle ×
+            // Speed, 250) m/s² towards it.
             let want = m.throttle * class.speed;
             let push = (m.throttle * class.speed).max(250.0) * dt;
             let v = m.velocity.length();
@@ -368,7 +396,25 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
         } else {
             (m.velocity.length() + class.speed * dt).min(class.speed)
         };
-        m.velocity = new_dir * speed;
+        m.nose = new_dir;
+        m.velocity = if slides {
+            // The original's motion (flight README §5.2 and §15, verified): it pushes along
+            // its nose at max(throttle × Speed, 250) m/s², or flat out while it flies straight
+            // or has lost its target, and space drags on it as on any ship. It settles at
+            // push / drag, and slides through its turns.
+            let push = if steer && aim.is_some() { (m.throttle * class.speed).max(MIN_PUSH) } else { class.speed };
+            let mut a = new_dir * push;
+            if let (Some((per_degree, beyond)), Some(p), true) = (class.side_thrust, aim, off > 0.0) {
+                if off > beyond {
+                    // Straight across the nose, towards the target.
+                    let to = p - m.position;
+                    a += (to - new_dir * to.dot(new_dir)).normalize_or_zero() * per_degree * off;
+                }
+            }
+            dragged(m.velocity, a, class.drag, dt)
+        } else {
+            new_dir * speed
+        };
         let next = m.position + m.velocity * dt;
         // A Nova bomb (`fuse`) ignores contact and its proximity fuse: it flies on until
         // its fuse runs out, then goes off — the battle's end is counted from then (the
@@ -472,7 +518,11 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
             .filter(|&i| w.ships[i].alive)
             .filter_map(|i| {
                 let s = &w.ships[i];
-                let d = (s.position.distance(at) - w.shapes[s.class.0 as usize].radius).max(0.0);
+                // Measured to the ship's centre, as the original does; what the warhead
+                // touches counts as struck however large it is.
+                let centre = s.position.distance(at);
+                let touching = centre - w.shapes[s.class.0 as usize].radius < 1.0;
+                let d = if touching { 0.0 } else { centre };
                 if d < ri {
                     Some((w.id_of(i), impact))
                 } else if d < r && s.mount.is_none() {
@@ -730,6 +780,51 @@ mod tests {
         }
         let m = &w.missiles[0];
         assert!(m.throttle < 1.0 && m.velocity.length() < 800.0, "{} {}", m.throttle, m.velocity.length());
+    }
+
+    #[test]
+    fn a_dragged_missile_settles_at_half_its_push_and_slides_through_its_turn() {
+        let (mut w, me, foe) = original_missile(|m| (m.drag, m.duration, m.speed) = (2.0, 60.0, 800.0));
+        w.get_mut(foe).unwrap().position = Vec3::new(0.0, 0.0, -50_000.0);
+        fire(&mut w, me, foe);
+        for _ in 0..240 {
+            w.step();
+        }
+        let v = w.missiles[0].velocity.length();
+        assert!((v - 400.0).abs() < 5.0, "800 / 2: {v}");
+        // The target jumps to the side: the nose leads, the path follows.
+        let at = w.missiles[0].position;
+        w.get_mut(foe).unwrap().position = at + Vec3::new(20_000.0, 0.0, -20_000.0);
+        for _ in 0..15 {
+            w.step();
+        }
+        let m = &w.missiles[0];
+        assert!(m.nose.x > m.velocity.normalize().x + 0.05, "{:?} {:?}", m.nose, m.velocity);
+    }
+
+    #[test]
+    fn side_thrust_pushes_towards_the_target() {
+        // The same shot with and without: the thrusters move it further to the target's side.
+        let x = |thrust| {
+            let (mut w, me, foe) = original_missile(|m| {
+                (m.guidance, m.drag, m.side_thrust) = (Guidance::Sidestep, 2.0, thrust);
+            });
+            w.get_mut(foe).unwrap().position = Vec3::new(3000.0, 0.0, -3000.0);
+            fire(&mut w, me, foe);
+            for _ in 0..24 {
+                w.step();
+            }
+            w.missiles[0].position.x
+        };
+        assert!(x(Some((2.5, 10.0))) > x(Some((0.0, 10.0))));
+    }
+
+    #[test]
+    fn drag_does_not_depend_on_the_step() {
+        let (v, a) = (Vec3::X * 100.0, Vec3::Z * 800.0);
+        let once = dragged(v, a, 2.0, 0.5);
+        let twice = dragged(dragged(v, a, 2.0, 0.25), a, 2.0, 0.25);
+        assert!((once - twice).length() < 1e-2);
     }
 
     #[test]

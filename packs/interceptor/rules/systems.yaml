@@ -7,7 +7,9 @@
 # Sources: hit points from the equipment sections of GameSettings.ini (EngineType1 100,
 # SensorTargetingSystem1 60, ShieldType1 50, VectorControlThrusters 150, TractorBeam 250,
 # ShipDamageControlComputer 150). ECM range and strength restate ECMPodType1/2
-# (Range 250/500, Special 10/25), read here as metres and % per second (DERIVED).
+# (Range 250/500 m): once every 10 s each missile in range is thrown off its target with
+# a 25 % chance, whatever Special says (10 or 25: the exe tests it against a masked random
+# number, `rand & 0x64`, which both values pass one time in four; README §15, VERIFIED).
 # Power steps, cloak values and repair rates are engine estimates (DERIVED). Masses (kg)
 # are the exe's special-system table (verified).
 #
@@ -68,14 +70,21 @@ systems:
     shields_off: true
     no_missiles: true
     range: 400
-    strength: 25
+    # Every 2-3 s a missile chasing a cloaked ship loses it: 50 + 5 x level % for the
+    # player's side's missiles, 50 - 2 x level % for the others' (README §5.2, VERIFIED;
+    # the fixed 2.5 s is the middle of the range).
+    every: 2.5s
+    strength: 50
+    strength_per_level: [5, -2]
   ecm:
     name: ECM pod
     hit_points: 100
     mass: 200
     power: 1
     range: 250
-    strength: 10
+    every: 10s
+    strength: 25
+    lock_factor: 100%   # it does not slow a sensor lock (none found in the exe)
   advanced_ecm:
     kind: ecm
     name: Advanced ECM pod
@@ -83,7 +92,9 @@ systems:
     mass: 200
     power: 1
     range: 500
+    every: 10s
     strength: 25
+    lock_factor: 100%
   damage_control:
     name: Ship damage control computer
     hit_points: 150
@@ -129,7 +140,8 @@ damage:
   # min(damage, 100) % chance, Permeator and Enveloping hits always; a collision 5-10. At 0
   # the pilot is out cold, below 0 dead and the ship a tumbling wreck. Pilots without a
   # record roll the generator's health (rank 0-4 by a 1-100 roll: 41/61/81/96).
-  pilot_injury: {amount: [1, 3], collision: [5, 10], health: {base: [5, 15], per_rank: [1, 5], rank_roll: [0, 41, 61, 81, 96]}}
+  # Losing the ship costs its pilot 5-10; a collision itself costs none (README §15).
+  pilot_injury: {amount: [1, 3], collision: [0, 0], destroyed: [5, 10], health: {base: [5, 15], per_rank: [1, 5], rank_roll: [0, 41, 61, 81, 96]}}
   spread: 75%
   armor: per_side
   system_share: 30%

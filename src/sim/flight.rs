@@ -136,6 +136,14 @@ pub fn step(ship: &mut Ship, class: &ShipClass, rules: &FlightRules, dt: f32) {
             FlightModel::Assisted => assisted(ship, class, rules, &c, dt),
         }
     }
+    if ship.dodge_push != Vec3::ZERO {
+        // A dodge's side thrusters, on top of the engines (`dodge:`), dying away.
+        ship.velocity += ship.dodge_push * dt;
+        ship.dodge_push *= (-ship.dodge_fade * dt).exp();
+        if ship.dodge_push.length_squared() < 1.0 {
+            ship.dodge_push = Vec3::ZERO;
+        }
+    }
     ship.position += ship.velocity * dt;
 }
 

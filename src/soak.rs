@@ -108,6 +108,7 @@ pub fn run_mission(
     ship: Option<&str>,
     seconds: f32,
     pilot: SoakPilot,
+    seed: Option<u64>,
 ) -> Result<(SoakReport, Option<String>), String> {
     let def = content.rules.missions.iter().find(|m| m.id == id).ok_or(format!("no mission '{id}'"))?;
     let rules = Arc::new(content.rules.clone());
@@ -117,6 +118,7 @@ pub fn run_mission(
     };
     let (mut w, mut run) =
         crate::mission::MissionRun::start(def, rules.clone(), Arc::new(collision_shapes(content)), choice)?;
+    w.reseed(seed);
     let player = run.player;
     if pilot == SoakPilot::Ai {
         if let Some(s) = w.get_mut(player) {
@@ -140,7 +142,7 @@ pub fn run_mission(
         hits_taken: 0,
         kills: run.kills() as usize,
         enemies: 0,
-        hull: (s.hull / rules.ship(s.class).hull.max(1.0)).clamp(0.0, 1.0),
+        hull: (s.hull / w.rules.ship(s.class).hull.max(1.0)).clamp(0.0, 1.0),
         first_hit: None,
         friends_hit: 0,
     };
@@ -180,6 +182,7 @@ pub fn run(
     ship: Option<&str>,
     seconds: f32,
     pilot: SoakPilot,
+    seed: Option<u64>,
 ) -> Result<SoakReport, String> {
     let sc = content.scenario(scenario).ok_or(format!("no scenario '{scenario}'"))?;
     let rules = Arc::new(content.rules.clone());
@@ -188,6 +191,7 @@ pub fn run(
         None => None,
     };
     let (mut w, player) = World::from_scenario(sc, rules.clone(), Arc::new(collision_shapes(content)), choice)?;
+    w.reseed(seed);
     let me = w.get(player).expect("just spawned").faction;
     let enemies = w.ships.iter().filter(|s| s.alive && rules.hostile(me, s.faction)).count();
     if pilot == SoakPilot::Ai {
@@ -232,7 +236,7 @@ pub fn run(
         }
     }
     let s = &w.ships[player.index as usize];
-    report.hull = (s.hull / rules.ship(s.class).hull.max(1.0)).clamp(0.0, 1.0);
+    report.hull = (s.hull / w.rules.ship(s.class).hull.max(1.0)).clamp(0.0, 1.0);
     Ok(report)
 }
 
@@ -257,8 +261,8 @@ mod tests {
     /// deadlier at space_ace than at cadet.
     #[test]
     fn default_campaign_difficulty_scales_enemy_lethality() {
-        let easy = run(&content("cadet"), "dominion-raid", Some("meteor"), 60.0, SoakPilot::Passive).unwrap();
-        let hard = run(&content("space_ace"), "dominion-raid", Some("meteor"), 60.0, SoakPilot::Passive).unwrap();
+        let easy = run(&content("cadet"), "dominion-raid", Some("meteor"), 60.0, SoakPilot::Passive, None).unwrap();
+        let hard = run(&content("space_ace"), "dominion-raid", Some("meteor"), 60.0, SoakPilot::Passive, None).unwrap();
         assert!(easy.destroyed_at.is_none(), "cadet: {}", easy.summary());
         assert!(
             hard.hits_taken > easy.hits_taken * 2 || hard.destroyed_at.is_some(),
@@ -277,14 +281,14 @@ mod tests {
     fn default_scenarios_engage_the_players_friends() {
         let content = content("cadet");
         for sc in ["rocket-vs-saucer", "black-comet-ambush"] {
-            let r = run(&content, sc, None, 60.0, SoakPilot::Ai).unwrap();
+            let r = run(&content, sc, None, 60.0, SoakPilot::Ai, None).unwrap();
             assert!(r.friends_hit > 0, "{sc}: {}", r.summary());
         }
     }
 
     #[test]
     fn at_cadet_an_undefended_station_holds_for_150_seconds() {
-        let (r, result) = run_mission(&content("cadet"), "defend_station", None, 150.0, SoakPilot::Idle).unwrap();
+        let (r, result) = run_mission(&content("cadet"), "defend_station", None, 150.0, SoakPilot::Idle, None).unwrap();
         assert_eq!(result, None, "still running at 150 s, not {result:?} ({})", r.summary());
     }
 
@@ -316,7 +320,7 @@ mod tests {
         };
         let def = rules.behaviour(rules.behaviour_id("saucer_ace").unwrap());
         assert_eq!(def.states[state(&w)].name, "duel");
-        let hull = rules.ship(w.get(ace).unwrap().class).hull;
+        let hull = w.rules.ship(w.get(ace).unwrap().class).hull;
         w.get_mut(ace).unwrap().hull = 0.4 * hull;
         step(&mut w, 1.0);
         assert_eq!(def.states[state(&w)].name, "fury");

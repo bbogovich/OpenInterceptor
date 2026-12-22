@@ -128,9 +128,9 @@ fn update_lock(w: &mut World, i: usize, dt: f32) {
     let in_range = to.length() <= range;
     let in_cone = to.normalize_or_zero().dot(ship.forward()) >= cone.to_radians().cos();
     // Damaged sensors lock more slowly (not at all when knocked out); a target running
-    // ECM halves the rate.
+    // ECM slows the rate by its `lock_factor`.
     let rate = ship.efficiency(SystemKind::Sensors)
-        * if t.is_on(SystemKind::Ecm) { 0.5 } else { 1.0 }
+        * t.system(SystemKind::Ecm).filter(|(_, e)| e.on).map_or(1.0, |(_, e)| w.rules.system(e.id).lock_factor)
         // A jamming probe nearby halves it again, and so does an ion storm.
         * if super::systems::jammed(w, ship) { 0.5 } else { 1.0 }
         * if w.hazards.ion_storm.is_some() { 0.5 } else { 1.0 };
@@ -376,15 +376,30 @@ fn handle_missile_controls(w: &mut World, i: usize, id: ShipId, dt: f32) {
     let speed = w.rules.missile(class).speed;
     let duration = w.rules.missile(class).duration;
     let radius = w.shapes[s.class.0 as usize].radius;
-    let m = Missile::new(
+    let forward = s.forward();
+    // The original's launch: along the nose at the launcher's own speed that way (at least
+    // 1 m/s), then its motor takes over. The engine's own missiles leave at half speed.
+    let velocity = if rules.missile(class).original_flight {
+        forward * s.velocity.dot(forward).max(1.0)
+    } else {
+        s.velocity + forward * speed * 0.5
+    };
+    let mut m = Missile::new(
         class,
         id,
         s.faction,
         target,
         s.position + s.rotation * Vec3::new(0.0, -0.3 * radius, -0.3 * radius),
-        s.velocity + s.forward() * speed * 0.5,
+        velocity,
         duration,
     );
+    if rules.missile(class).original_flight
+        && rules.missile(class).guidance == crate::content::rules::Guidance::CloakedWait
+    {
+        // The original's PassiveCloaking torpedo is pushed out below the launcher.
+        m.nose = -s.up();
+        m.velocity = m.nose;
+    }
     let pos = s.position;
     s.lock = Default::default();
     drop_cloak(s, id, &mut w.events);
@@ -746,6 +761,7 @@ fn hit_chain(
     if destroyed {
         s.alive = false;
     }
+    let had_pilot = s.pilot_health.is_some();
     if let Some(k) = fallen {
         let h = &class.hard_points[k];
         w.events.push(SimEvent::HardPointDestroyed {
@@ -755,6 +771,13 @@ fn hit_chain(
             position: pos + s_rot * Vec3::from(h.at),
             explosion: h.explosion,
         });
+    }
+    // The pilot of a destroyed ship gets out hurt (`pilot_injury.destroyed`). The slot keeps
+    // the health, where the campaign reads it after the battle.
+    if let Some(inj) = rules.damage.pilot_injury.as_ref().filter(|i| destroyed && had_pilot && i.destroyed[1] > 0.0) {
+        let n = crate::content::behaviour::whole_in(inj.destroyed, w.random());
+        let slot = &mut w.ships[id.index as usize];
+        slot.pilot_health = slot.pilot_health.map(|h| if h > 0.0 { h - n } else { h });
     }
     // The pilot (`damage.pilot_injury`): a hit that reaches the hull hurts with a chance of
     // min(damage, 100) %; a split chain (Permeator, Enveloping) always does.
@@ -912,7 +935,7 @@ pub fn ship_collisions(w: &mut World) {
             }
             if first {
                 let at = (pm + po) * 0.5;
-                let dmg = -vn * 0.1;
+                let dmg = cr.damage_at(-vn);
                 damage.push((m, dmg, at));
                 damage.push((o, dmg, at));
                 let id = w.id_of(m);
@@ -922,11 +945,11 @@ pub fn ship_collisions(w: &mut World) {
     }
     w.contacts = touching;
     for (k, dmg, at) in damage {
-        if dmg > 1.0 {
+        if dmg > 0.0 {
             let id = w.id_of(k);
             apply_damage(w, id, dmg, at);
-            // A collision always shakes the pilot (`pilot_injury.collision`).
-            if let Some(inj) = &rules.damage.pilot_injury {
+            // A collision may shake the pilot too (`pilot_injury.collision`).
+            if let Some(inj) = rules.damage.pilot_injury.as_ref().filter(|i| i.collision[1] > 0.0) {
                 let n = crate::content::behaviour::whole_in(inj.collision, w.random());
                 hurt_pilot(w, id, n);
             }
@@ -1222,6 +1245,7 @@ mod tests {
         r.damage.pilot_injury = Some(PilotInjury {
             amount: [1.0, 3.0],
             collision: [5.0, 10.0],
+            destroyed: [0.0, 0.0],
             health: HealthRoll { base: [5.0, 15.0], per_rank: [0.0, 0.0], rank_roll: Vec::new() },
         });
         w.rules = Arc::new(r);
@@ -1510,6 +1534,20 @@ mod tests {
         }
     }
 
+    /// The original's missiles leave along the nose at the launcher's own forward speed.
+    #[test]
+    fn original_missiles_leave_at_the_launchers_speed() {
+        let (mut w, me, _) = duel();
+        let mut r = (*w.rules).clone();
+        (r.missiles[0].original_flight, r.missiles[0].drag) = (true, 2.0);
+        w.rules = Arc::new(r);
+        w.get_mut(me).unwrap().velocity = Vec3::new(50.0, 0.0, -120.0);
+        w.get_mut(me).unwrap().controls.fire_missile = true;
+        handle_missile_controls(&mut w, me.index as usize, me, TICK);
+        let v = w.missiles[0].velocity;
+        assert!((v - Vec3::NEG_Z * 120.0).length() < 1e-3, "{v:?}");
+    }
+
     #[test]
     fn lock_is_lost_outside_the_cone_and_dumbfire_works() {
         let (mut w, me, foe) = duel();
@@ -1751,6 +1789,39 @@ mod tests {
         assert!(w.get(st).is_some());
     }
 
+    #[test]
+    fn collision_damage_has_a_threshold_a_rate_and_a_limit() {
+        let c = crate::content::rules::CollisionRules {
+            damage: 0.5,
+            damage_above: 20.0,
+            damage_max: 60.0,
+            ..Default::default()
+        };
+        assert_eq!([20.0, 30.0, 100.0, 500.0].map(|v| c.damage_at(v)), [0.0, 15.0, 50.0, 60.0]);
+    }
+
+    #[test]
+    fn the_pilot_of_a_destroyed_ship_gets_out_hurt() {
+        use crate::content::behaviour::HealthRoll;
+        use crate::content::equipment::PilotInjury;
+        let mut r = (*rules()).clone();
+        r.damage.pilot_injury = Some(PilotInjury {
+            amount: [0.0, 0.0],
+            collision: [0.0, 0.0],
+            destroyed: [5.0, 10.0],
+            health: HealthRoll { base: [5.0, 15.0], per_rank: [0.0, 0.0], rank_roll: Vec::new() },
+        });
+        let f = r.ship_id("fighter").unwrap();
+        let shapes = r.ships.iter().map(|_| Shape::sphere(5.0)).collect();
+        let mut w = World::new(Arc::new(r), Arc::new(shapes), 7);
+        let me = w.spawn(f, FactionId(0), "me", Vec3::ZERO, Quat::IDENTITY, Pilot::External);
+        w.get_mut(me).unwrap().pilot_health = Some(80.0);
+        apply_damage(&mut w, me, 10_000.0, Vec3::NEG_Z * 5.0);
+        assert!(w.get(me).is_none(), "gone");
+        let h = w.ships[me.index as usize].pilot_health.unwrap();
+        assert!((70.0..=75.0).contains(&h), "{h}");
+    }
+
     /// #146: fighter-scale impacts never spin a station, and barely spin a capital ship
     /// or a freighter. A station has no pilot to kill (only crewed classes do), is
     /// immovable in a collision, and a heavy hull takes a fighter's knock in its stride.
@@ -1763,6 +1834,7 @@ mod tests {
         r.damage.pilot_injury = Some(PilotInjury {
             amount: [1.0, 3.0],
             collision: [5.0, 10.0],
+            destroyed: [0.0, 0.0],
             health: HealthRoll { base: [5.0, 15.0], per_rank: [0.0, 0.0], rank_roll: Vec::new() },
         });
         let base = r.ship_id("base").unwrap();

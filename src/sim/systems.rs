@@ -845,7 +845,47 @@ fn countermeasures(w: &mut World, dt: f32) {
             w.events.push(SimEvent::Message { ship: id, text: "TARGET LOST".into() });
         }
     }
-    // Missiles homing on a cloaked or jamming ship may lose it.
+    // Systems with `every` roll at intervals instead: ECM throws every missile near it off
+    // its target, whoever fired it and whatever it chases; a cloak shakes off those chasing it.
+    let level = w.rules.difficulty as f32;
+    let player_side = w.ships.iter().find(|s| s.pilot == super::Pilot::External).map(|s| s.faction);
+    let due = |clock: f64, every: f32| {
+        every > 0.0 && (clock / every as f64).floor() > ((clock - dt as f64) / every as f64).floor()
+    };
+    for m in 0..w.missiles.len() {
+        let Some(target) = w.missiles[m].target else { continue };
+        let side = usize::from(Some(w.missiles[m].faction) != player_side);
+        let mut lost = false;
+        for i in 0..w.ships.len() {
+            if !w.ships[i].alive {
+                continue;
+            }
+            let near = w.ships[i].position.distance(w.missiles[m].position);
+            let chased = w.id_of(i) == target;
+            for k in 0..w.ships[i].systems.len() {
+                let (on, kind, id, eff) = {
+                    let st = &w.ships[i].systems[k];
+                    (st.on, st.kind, st.id, st.efficiency())
+                };
+                let def = w.rules.system(id);
+                let rolls = on
+                    && match kind {
+                        SystemKind::Ecm => near < def.range && due(w.time, def.every),
+                        // Each missile keeps its own time, so a salvo does not roll as one.
+                        SystemKind::Cloak => chased && due(w.missiles[m].age as f64, def.every),
+                        _ => false,
+                    };
+                if rolls {
+                    let chance = (def.strength + def.strength_per_level[side] * level) / 100.0 * eff;
+                    lost |= w.random() < chance;
+                }
+            }
+        }
+        if lost {
+            w.missiles[m].target = None;
+        }
+    }
+    // Otherwise a missile homing on a cloaked or jamming ship may lose it at any moment.
     for m in 0..w.missiles.len() {
         let Some(t) = w.missiles[m].target.and_then(|t| w.get(t)) else { continue };
         let dist = t.position.distance(w.missiles[m].position);
@@ -853,6 +893,9 @@ fn countermeasures(w: &mut World, dt: f32) {
         for st in t.systems.iter().filter(|s| s.on) {
             let def = w.rules.system(st.id);
             let eff = st.efficiency();
+            if def.every > 0.0 {
+                continue;
+            }
             chance += match st.kind {
                 SystemKind::Ecm if dist <= def.range => def.strength / 100.0 * eff,
                 SystemKind::Cloak => def.strength / 100.0 * eff,
@@ -1546,5 +1589,42 @@ mod tests {
         // 10% per second at full strength: about 20 of 200.
         assert!((8..=40).contains(&lost), "{lost}");
         let _ = TICK;
+    }
+
+    /// With `every`, one roll at each interval, for every missile in range, whoever it chases.
+    #[test]
+    fn interval_countermeasures_roll_once_each_interval() {
+        for (kind, name) in [(SystemKind::Ecm, "ecm"), (SystemKind::Cloak, "cloak")] {
+            let mut w = world();
+            let me = fighter(&mut w);
+            let mut r = (*w.rules).clone();
+            let id = r.system_id(name).unwrap();
+            let def = &mut r.systems[id.0 as usize];
+            (def.every, def.strength, def.range) = (2.0, 100.0, 1000.0);
+            w.rules = std::sync::Arc::new(r);
+            let state = crate::sim::SystemState::new(id, kind, 100.0);
+            w.get_mut(me).unwrap().systems.push(crate::sim::SystemState { on: true, ..state });
+            let far = ShipId { index: 98, generation: 0 };
+            for target in [me, far] {
+                w.missiles.push(crate::sim::Missile::new(
+                    crate::content::rules::MissileId(0),
+                    ShipId { index: 99, generation: 0 },
+                    FactionId(1),
+                    Some(target),
+                    Vec3::new(0.0, 100.0, -150.0),
+                    Vec3::ZERO,
+                    5.0,
+                ));
+            }
+            let roll = |w: &mut World, t: f32| {
+                w.time = t as f64;
+                w.missiles.iter_mut().for_each(|m| m.age = t);
+                countermeasures(w, 0.5);
+                (w.missiles[0].target.is_none(), w.missiles[1].target.is_none())
+            };
+            assert_eq!(roll(&mut w, 1.5), (false, false), "{name}: not due yet");
+            // A cloak hides only its own ship; ECM jams everything round it.
+            assert_eq!(roll(&mut w, 2.0), (true, kind == SystemKind::Ecm), "{name}");
+        }
     }
 }

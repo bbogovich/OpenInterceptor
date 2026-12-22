@@ -178,26 +178,28 @@ fn headless(options: &cli::Options) -> Option<i32> {
         let seconds = options.seconds.unwrap_or(60.0);
         // A mission id soaks the mission (and reports its result); else a scenario.
         if content.rules.missions.iter().any(|m| &m.id == sc) {
-            return Some(match soak::run_mission(&content, sc, options.ship.as_deref(), seconds, pilot) {
-                Ok((r, result)) => {
-                    let level =
-                        content.rules.difficulty_levels.get(content.rules.difficulty).cloned().unwrap_or_default();
-                    let result = result.unwrap_or_else(|| "still running".into());
-                    println!(
-                        "soak mission {sc} ({level}, {}): {result} after {:.0} s; {} kills",
-                        pilot.name(),
-                        r.seconds,
-                        r.kills
-                    );
-                    0
-                }
-                Err(e) => {
-                    eprintln!("error: {e}");
-                    1
-                }
-            });
+            return Some(
+                match soak::run_mission(&content, sc, options.ship.as_deref(), seconds, pilot, options.seed) {
+                    Ok((r, result)) => {
+                        let level =
+                            content.rules.difficulty_levels.get(content.rules.difficulty).cloned().unwrap_or_default();
+                        let result = result.unwrap_or_else(|| "still running".into());
+                        println!(
+                            "soak mission {sc} ({level}, {}): {result} after {:.0} s; {} kills",
+                            pilot.name(),
+                            r.seconds,
+                            r.kills
+                        );
+                        0
+                    }
+                    Err(e) => {
+                        eprintln!("error: {e}");
+                        1
+                    }
+                },
+            );
         }
-        return Some(match soak::run(&content, sc, options.ship.as_deref(), seconds, pilot) {
+        return Some(match soak::run(&content, sc, options.ship.as_deref(), seconds, pilot, options.seed) {
             Ok(r) => {
                 let level = content.rules.difficulty_levels.get(content.rules.difficulty).cloned().unwrap_or_default();
                 println!(

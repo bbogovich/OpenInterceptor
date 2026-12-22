@@ -421,6 +421,13 @@ pub struct Ship {
     pub lock: Lock,
     /// Seconds since this ship was last hit (for HUD flashes).
     pub since_hit: f32,
+    /// The push of its dodge now (`dodge:`), m/s² in the world's axes, how fast it fades (per
+    /// second), and the seconds since it last dodged.
+    pub dodge_push: Vec3,
+    pub dodge_fade: f32,
+    pub since_dodge: f32,
+    /// Its class's `fits:` have been applied (or it has none).
+    pub fitted: bool,
     pub alive: bool,
     /// Power settings: beam and shield charge, shield balance.
     pub power: Power,
@@ -577,6 +584,9 @@ pub struct Missile {
     pub armed: bool,
     /// Hit points left against beam bolts (`beams_hit_missiles`); set at launch.
     pub hp: f32,
+    /// Where its nose points. It is the direction of `velocity` except with `drag`, when
+    /// the missile slides on while it turns.
+    pub nose: Vec3,
     /// The original's flight (`flight: original`): its throttle (0..1) and its age, s.
     pub throttle: f32,
     pub age: f32,
@@ -607,6 +617,7 @@ impl Missile {
             lured_by: None,
             armed: true,
             hp: 10.0,
+            nose: velocity.normalize_or(Vec3::NEG_Z),
             throttle: 1.0,
             age: 0.0,
             images_done: false,
@@ -791,6 +802,10 @@ pub struct World {
     pub wrecks: Vec<Wreck>,
     /// Events from the most recent `step`; cleared at the start of each step.
     pub events: Vec<SimEvent>,
+    /// What classes with `fits:` go by; the campaign sets it before the first tick.
+    pub fit_context: crate::content::rules::FitContext,
+    /// The fits made so far: (the class as it was, the layers applied, the fitted class).
+    fits_made: Vec<(ShipClassId, Vec<usize>, ShipClassId)>,
     /// Simulated seconds since the start.
     pub time: f64,
     /// Pairs of ship slots touching at the end of the last tick, so a collision that
@@ -847,8 +862,20 @@ impl World {
             hazards: Default::default(),
             wing_formation: None,
             env: Default::default(),
+            fit_context: Default::default(),
+            fits_made: Vec::new(),
             rng: seed.max(1),
             seed,
+        }
+    }
+
+    /// Another run of the same battle: its random numbers start from `seed` (`None`: as they
+    /// were).
+    pub fn reseed(&mut self, seed: Option<u64>) {
+        if let Some(s) = seed {
+            // Neighbouring seeds must not give similar runs, so the bits are spread first
+            // (the multiplier is 2^64 / the golden ratio); the generator cannot start at 0.
+            self.rng = s.wrapping_add(1).wrapping_mul(0x9E37_79B9_7F4A_7C15).max(1);
         }
     }
 
@@ -876,6 +903,80 @@ impl World {
                     st.pilot = Some(crate::content::behaviour::PilotStats { grade: Some(rise.grade), ..p });
                 }
             }
+        }
+    }
+
+    /// Fits every ship of a class with `fits:` that has not been fitted yet, for a battle
+    /// fought in [`World::fit_context`] ([`crate::content::rules::FitLayer`]); the player's
+    /// craft keeps its own. Runs at the start of every tick, so a battle's first ships are
+    /// fitted on its first tick (after the campaign has set the context) and reinforcements
+    /// when they arrive.
+    ///
+    /// A ship's weapons belong to its *class*, so each distinct fit becomes a copy of the
+    /// class, with the same id, at the end of this battle's own rules: `Arc::make_mut`
+    /// copies the shared rules the first time they change, and everything that looks a
+    /// ship's class up by its index finds the fitted one.
+    fn fit_ships(&mut self) {
+        let level = self.rules.difficulty;
+        for i in 0..self.ships.len() {
+            if self.ships[i].fitted {
+                continue;
+            }
+            self.ships[i].fitted = true;
+            let class = self.ships[i].class;
+            let own = self.ships[i].pilot == Pilot::External;
+            if !self.ships[i].alive || own || self.rules.ship(class).fits.is_empty() {
+                continue;
+            }
+            let odds: Vec<f32> = self.rules.ship(class).fits.iter().map(|l| l.odds(&self.fit_context, level)).collect();
+            // Only an uncertain layer draws a number.
+            let applied: Vec<usize> =
+                (0..odds.len()).filter(|&k| odds[k] >= 1.0 || (odds[k] > 0.0 && self.random() < odds[k])).collect();
+            if applied.is_empty() {
+                continue;
+            }
+            let fitted = match self.fits_made.iter().find(|(c, a, _)| *c == class && *a == applied) {
+                Some((_, _, f)) => *f,
+                None => {
+                    let mut c = self.rules.ship(class).clone();
+                    for &k in &applied {
+                        let l = c.fits[k].clone();
+                        if let Some(beams) = l.beams {
+                            // `same` keeps the mount's beam; a mount the class lacks needs an id.
+                            let old = std::mem::take(&mut c.beams);
+                            c.beams = beams.iter().enumerate().filter_map(|(m, b)| b.or(old.get(m).copied())).collect();
+                        }
+                        c.missiles = l.missiles.unwrap_or(c.missiles);
+                        c.shields = l.shields.unwrap_or(c.shields);
+                        c.armor = l.armor.unwrap_or(c.armor);
+                        c.accumulator_shields = l.accumulator_shields.unwrap_or(c.accumulator_shields);
+                        for s in l.systems.unwrap_or_default() {
+                            if !c.systems.contains(&s) {
+                                c.systems.push(s);
+                            }
+                        }
+                    }
+                    let shape = self.shapes[class.0 as usize].clone();
+                    Arc::make_mut(&mut self.shapes).push(shape);
+                    let rules = Arc::make_mut(&mut self.rules);
+                    rules.ships.push(c);
+                    let f = ShipClassId((rules.ships.len() - 1) as u16);
+                    self.fits_made.push((class, applied, f));
+                    f
+                }
+            };
+            let rules = self.rules.clone();
+            let c = rules.ship(fitted);
+            let s = &mut self.ships[i];
+            s.class = fitted;
+            s.beam_cooldown = vec![0.0; c.beams.len()];
+            s.beam_hp = c.beams.iter().map(|b| rules.beam(*b).hit_points).collect();
+            s.next_mount = 0;
+            s.missiles = c.missiles.clone();
+            s.rack_hp = c.missiles.iter().map(|(m, _)| rules.missile(*m).launcher_hit_points).collect();
+            s.selected_rack = 0;
+            s.systems = c.systems.iter().map(|&k| SystemState::from_def(k, rules.system(k))).collect();
+            fill_protection(s, &rules);
         }
     }
 
@@ -961,6 +1062,10 @@ impl World {
             look_state: None,
             mount: None,
             protected_by: None,
+            dodge_push: Vec3::ZERO,
+            dodge_fade: 0.0,
+            since_dodge: 999.0,
+            fitted: false,
         };
         let mut ship = ship;
         fill_protection(&mut ship, &self.rules);
@@ -1170,7 +1275,9 @@ impl World {
     /// countermeasures, hyperdrive) → bookkeeping.
     pub fn step(&mut self) {
         self.events.clear();
+        self.fit_ships();
         ai::think(self);
+        ai::dodge(self);
         systems::handle_requests(self);
         // Cloning an `Arc` only bumps a reference count — no data is copied. Holding our
         // own handle to the rules lets us borrow a ship class while also mutably
@@ -1266,6 +1373,7 @@ impl World {
             s.controls.throttle_delta = 0.0;
             s.controls.requests = Requests::default();
             s.since_hit += TICK;
+            s.since_dodge += TICK;
         }
         self.time += TICK as f64;
     }
@@ -1513,6 +1621,36 @@ mod tests {
         s.rotation = Quat::from_rotation_y(std::f32::consts::FRAC_PI_2);
         let v = s.body_velocity();
         assert!((v - Vec3::new(300.0, -10.0, -40.0)).length() < 1e-3, "{v:?}");
+    }
+
+    #[test]
+    fn ships_are_fitted_for_the_battle_they_are_in() {
+        let extra = "ships: {ace: {inherit: raider, fits: [\
+            {beams: [laser]}, \
+            {tech: [2, 3], shields: 90, systems: [cloak]}, \
+            {topic: rays, chance: 0%, per_month: 50%, beams: [same, laser, laser]}, \
+            {level: [9, 9], armor: 1}]}}";
+        let r = rules_with(extra, &Default::default());
+        let ace = r.ship_id("ace").unwrap();
+        let fly = |cx: crate::content::rules::FitContext| {
+            let mut w = World::new(r.clone(), shapes(&r), 5);
+            let me = w.spawn(ace, FactionId(0), "me", Vec3::ZERO, Quat::IDENTITY, Pilot::External);
+            let ai = || Pilot::Ai(ai::AiState::new(ai::Behaviour::Idle, None, Vec3::ZERO));
+            let a = w.spawn(ace, FactionId(1), "a", Vec3::X * 9000.0, Quat::IDENTITY, ai());
+            let b = w.spawn(ace, FactionId(1), "b", Vec3::X * -9000.0, Quat::IDENTITY, ai());
+            w.fit_context = cx;
+            w.step();
+            assert_eq!(w.get(me).unwrap().class, ace, "the player's craft keeps its own");
+            assert_eq!(w.get(a).unwrap().class, w.get(b).unwrap().class, "equal fits share a class");
+            let s = w.get(a).unwrap().clone();
+            let c = w.rules.ship(s.class).clone();
+            assert_eq!((c.id.as_str(), s.beam_hp.len()), ("ace", c.beams.len()));
+            assert_eq!(w.shapes.len(), w.rules.ships.len());
+            (c.beams.len(), s.shield_max, c.armor, s.system(SystemKind::Cloak).is_some())
+        };
+        assert_eq!(fly(Default::default()), (1, 40.0, 50.0, false), "outside a campaign: tech 1, no topics");
+        let late = crate::content::rules::FitContext { tech: 3, month: 2, topics: vec!["rays".into()] };
+        assert_eq!(fly(late), (3, 90.0, 50.0, true));
     }
 
     #[test]

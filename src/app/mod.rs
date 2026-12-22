@@ -116,6 +116,8 @@ pub struct CampaignCarry {
     pub month: u32,
     /// The craft's battle damage (`craft_damage`): fractions of hull and banks.
     pub condition: Option<[f32; 5]>,
+    /// The rival's tech level and the known topics, for classes with `fits`.
+    pub fits: crate::content::rules::FitContext,
     /// A planned raid's ships and escort (`alien_bases.raids.sizes`).
     pub size: Option<(u32, Option<String>)>,
 }
@@ -827,13 +829,14 @@ pub async fn run(options: Options) {
                 loading::show(&ctx, &mission).await;
                 let started = strategy::mission_of(&ctx.content.rules, &mission, stand_in.as_ref(), &carry)
                     .and_then(|m| flight::FlightSession::start_mission_def(&mut ctx, m, ship.as_deref()));
-                let CampaignCarry { pilot, month, condition, .. } = *carry;
+                let CampaignCarry { pilot, month, condition, fits, .. } = *carry;
                 match started {
                     Ok(mut f) => {
                         f.campaign_battle = true;
                         f.apply_loadout(&loadout);
                         flight::apply_stances(&mut f.world, f.player, &stances);
                         f.world.campaign_month(month);
+                        f.world.fit_context = fits;
                         if let Some(v) = condition {
                             f.set_condition(v);
                         }

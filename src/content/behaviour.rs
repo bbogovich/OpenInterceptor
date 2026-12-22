@@ -561,6 +561,28 @@ pub struct BehaviourDef {
     pub retreat_disarmed: Option<RetreatRule>,
     /// Jump out when a Nova bomb goes off (`retreat_on_nova:`).
     pub retreat_nova: Option<RetreatRule>,
+    /// Throw the ship aside when hit (`dodge:`).
+    pub dodge: Option<DodgeRule>,
+}
+
+/// Side thrusters that fire when the ship is hit, while it goes on flying and aiming as it
+/// was (unlike a transition to `evade`, which turns away). The original's AlienType3 does
+/// this (`0x58efac`, flight README §15, verified).
+///
+/// ```yaml
+/// dodge: {chance: 50%, per_level: 5%, every: 0.75s, push: [250, 450], fade: 1.5}
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DodgeRule {
+    /// The chance a hit sets it off, plus `per_level` × the difficulty level's index.
+    pub chance: f32,
+    pub per_level: f32,
+    /// At most this often, seconds.
+    pub every: f32,
+    /// The push, m/s², rolled in this band: left, right, up or down.
+    pub push: [f32; 2],
+    /// How fast it dies away, per second.
+    pub fade: f32,
 }
 
 /// A pilot's chance to leave the battle, from its record (the original's retreat rolls,
@@ -685,6 +707,7 @@ impl BehaviourDef {
             vars: Vec::new(),
             retreat_disarmed: None,
             retreat_nova: None,
+            dodge: None,
         }
     }
 
@@ -913,6 +936,17 @@ impl BehaviourDef {
             vars,
             retreat_disarmed,
             retreat_nova,
+            dodge: g.node("dodge").map(|n| {
+                let d = Get(n);
+                let push = d.nums("push").filter(|v| v.len() == 2).map_or([250.0, 450.0], |v| [v[0], v[1]]);
+                DodgeRule {
+                    chance: d.qty("chance", Unit::Fraction).unwrap_or(0.5),
+                    per_level: d.qty("per_level", Unit::Fraction).unwrap_or(0.0),
+                    every: d.qty("every", Unit::Time).unwrap_or(0.75).max(0.0),
+                    push,
+                    fade: d.num("fade").unwrap_or(1.5).max(0.0),
+                }
+            }),
         })
     }
 }

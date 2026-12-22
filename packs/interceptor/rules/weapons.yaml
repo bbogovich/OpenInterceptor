@@ -60,6 +60,7 @@ missiles:
     launcher_hit_points: 25   # XWinderMissileLauncher HitPoints (VERIFIED, notes/re/ini-files.md §1.3)
     launcher_rate: 4   # launcher RateOfFire, shots a second (VERIFIED, flight README §5.2)
     flight: original   # straight 250 ms, slows in hard turns (README §5.2, VERIFIED)
+    drag: 2   # settles at Speed / 2 and slides through turns (README §15, VERIFIED)
     pass_fuse: 25m
     blast: {impact: 15m, radius: 200m}   # every object round it, no falloff
     dud_on_expiry: true
@@ -74,7 +75,7 @@ missiles:
     inherit: original:GameSettings.ini/PermeatorMissile
     launcher_hit_points: 25   # PermeatorMissileLauncher HitPoints (VERIFIED, notes/re/ini-files.md §1.3)
     launcher_rate: 2   # launcher RateOfFire, shots a second (VERIFIED, flight README §5.2)
-    flight: original   # straight 250 ms, slows in hard turns (README §5.2, VERIFIED)
+    flight: original   # straight 250 ms; no drag: it alone sets its speed outright (README §5.2, VERIFIED)
     pass_fuse: 25m
     blast: {impact: 15m, radius: 200m}   # every object round it, no falloff
     dud_on_expiry: true
@@ -91,6 +92,7 @@ missiles:
     launcher_hit_points: 25   # SidestepMissileLauncher HitPoints (VERIFIED, notes/re/ini-files.md §1.3)
     launcher_rate: 2   # launcher RateOfFire, shots a second (VERIFIED, flight README §5.2)
     flight: original   # straight 250 ms, slows in hard turns (README §5.2, VERIFIED)
+    drag: 2   # settles at Speed / 2 and slides through turns (README §15, VERIFIED)
     pass_fuse: 25m
     blast: {impact: 15m, radius: 200m}   # every object round it, no falloff
     dud_on_expiry: true
@@ -98,6 +100,7 @@ missiles:
     mass: 230   # kg per round (Interceptor.exe)
     name: Sidestep
     guidance: sidestep       # its own thrusters
+    side_thrust: {per_degree: 2.5, beyond: 10}   # (README §5.2, VERIFIED)
     turn_rate: 143.2
     lead_speed: 200
     color: [0.6, 0.8, 1.0]
@@ -107,6 +110,7 @@ missiles:
     launcher_hit_points: 25   # FusionMissileLauncher HitPoints (VERIFIED, notes/re/ini-files.md §1.3)
     launcher_rate: 6   # launcher RateOfFire, shots a second (VERIFIED, flight README §5.2)
     flight: original   # straight 250 ms, slows in hard turns (README §5.2, VERIFIED)
+    drag: 2   # settles at Speed / 2 and slides through turns (README §15, VERIFIED)
     pass_fuse: 25m
     blast: {impact: 15m, radius: 200m}   # every object round it, no falloff
     dud_on_expiry: true
@@ -122,6 +126,7 @@ missiles:
     launcher_hit_points: 25   # EleriumTorpedoLauncher HitPoints (VERIFIED, notes/re/ini-files.md §1.3)
     launcher_rate: 1   # launcher RateOfFire, shots a second (VERIFIED, flight README §5.2)
     flight: original   # straight 250 ms, slows in hard turns (README §5.2, VERIFIED)
+    drag: 2   # settles at Speed / 2 and slides through turns (README §15, VERIFIED)
     pass_fuse: 25m
     blast: {impact: 15m, radius: 200m}   # every object round it, no falloff
     dud_on_expiry: true
@@ -137,6 +142,7 @@ missiles:
     launcher_hit_points: 25   # EnvelopingFusionTorpedoLauncher HitPoints (VERIFIED, notes/re/ini-files.md §1.3)
     launcher_rate: 3   # launcher RateOfFire, shots a second (VERIFIED, flight README §5.2)
     flight: original   # straight 250 ms, slows in hard turns (README §5.2, VERIFIED)
+    drag: 2   # settles at Speed / 2 and slides through turns (README §15, VERIFIED)
     pass_fuse: 25m
     blast: {impact: 15m, radius: 200m}   # every object round it, no falloff
     dud_on_expiry: true
@@ -152,6 +158,7 @@ missiles:
     launcher_hit_points: 25   # ParallaxTorpedoLauncher HitPoints (VERIFIED, notes/re/ini-files.md §1.3)
     launcher_rate: 3   # launcher RateOfFire, shots a second (VERIFIED, flight README §5.2)
     flight: original   # straight 250 ms, slows in hard turns (README §5.2, VERIFIED)
+    drag: 2   # settles at Speed / 2 and slides through turns (README §15, VERIFIED)
     pass_fuse: 25m
     blast: {impact: 15m, radius: 200m}   # every object round it, no falloff
     dud_on_expiry: true
@@ -169,6 +176,7 @@ missiles:
     launcher_hit_points: 25   # PassiveCloakingTorpedoLauncher HitPoints (VERIFIED, notes/re/ini-files.md §1.3)
     launcher_rate: 3   # launcher RateOfFire, shots a second (VERIFIED, flight README §5.2)
     flight: original   # straight 250 ms, slows in hard turns (README §5.2, VERIFIED)
+    drag: 2   # settles at Speed / 2 and slides through turns (README §15, VERIFIED)
     pass_fuse: 25m
     blast: {impact: 15m, radius: 200m}   # every object round it, no falloff
     dud_on_expiry: true
@@ -186,6 +194,7 @@ missiles:
     launcher_hit_points: 25   # DoppelgangerMissileLauncher HitPoints (VERIFIED, notes/re/ini-files.md §1.3)
     # launcher RateOfFire -1: the engine's refire (the original's meaning of -1 is not traced)
     flight: original   # straight 250 ms, slows in hard turns (README §5.2, VERIFIED)
+    drag: 2   # settles at Speed / 2 and slides through turns (README §15, VERIFIED)
     pass_fuse: 25m
     blast: {impact: 15m, radius: 200m}   # every object round it, no falloff
     dud_on_expiry: true

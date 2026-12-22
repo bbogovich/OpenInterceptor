@@ -209,6 +209,14 @@ pub struct SystemDef {
     /// Kind-specific strength: tractor pull (m/s²), ECM and cloak break chance (% per
     /// second).
     pub strength: f32,
+    /// Cloak and ECM: with an interval (`every: 10s`), `strength` is not a chance per second
+    /// but the chance (%) of one roll at each interval that a missile loses its lock.
+    pub every: f32,
+    /// With `every`: added to the chance per difficulty level, for the missiles of the
+    /// player's side and for everyone else's (`strength_per_level: [5, -2]`).
+    pub strength_per_level: [f32; 2],
+    /// How fast a hostile sensor still locks a ship running this (`lock_factor: 50%`; ECM).
+    pub lock_factor: f32,
     /// Damage control only: repair speed multiplier.
     pub repair_rate: f32,
     /// Kilograms it adds to a ship's mass (`flight.drive` only).
@@ -264,6 +272,9 @@ impl SystemDef {
             power,
             range,
             strength,
+            every: 0.0,
+            strength_per_level: [0.0; 2],
+            lock_factor: if kind == SystemKind::Ecm { 0.5 } else { 1.0 },
             repair_rate,
             mass: 0.0,
             lock_time: 0.0,
@@ -294,6 +305,12 @@ impl SystemDef {
             power: g.num("power").map(|p| p.clamp(0.0, 255.0) as u8).unwrap_or(d.power),
             range: g.qty("range", Unit::Distance).unwrap_or(d.range).max(0.0),
             strength: g.num("strength").unwrap_or(d.strength).max(0.0),
+            every: g.qty("every", Unit::Time).unwrap_or(0.0).max(0.0),
+            strength_per_level: g
+                .nums("strength_per_level")
+                .filter(|v| v.len() == 2)
+                .map_or(d.strength_per_level, |v| [v[0], v[1]]),
+            lock_factor: g.qty("lock_factor", Unit::Fraction).unwrap_or(d.lock_factor).clamp(0.0, 1.0),
             repair_rate: g.num("repair_rate").unwrap_or(d.repair_rate).max(0.0),
             mass: g.num("mass").unwrap_or(0.0).max(0.0),
             lock_time: g.qty("lock_time", Unit::Time).unwrap_or(0.0).max(0.0),
@@ -465,13 +482,16 @@ pub struct DamageRules {
 /// `damage.pilot_injury` (the original's `0x4516ae`, flight README §4.2, verified): a hit
 /// that reaches the hull takes `amount` health from the pilot with a chance of
 /// `min(damage, 100)` % — always on the split chains (Permeator, Enveloping) — and a
-/// collision takes `collision`. At 0 the pilot is unconscious and the ship drifts; below
+/// collision that does damage takes `collision`; losing the ship takes `destroyed` from the
+/// pilot who escapes it. At 0 the pilot is unconscious and the ship drifts; below
 /// 0 the pilot is dead and the ship tumbles. Ships without a pilot record roll one
 /// (`health`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct PilotInjury {
     pub amount: [f32; 2],
     pub collision: [f32; 2],
+    /// Taken when the ship is destroyed (the original's `0x4a1372`: 5–10).
+    pub destroyed: [f32; 2],
     pub health: super::behaviour::HealthRoll,
 }
 
@@ -728,6 +748,7 @@ impl DamageRules {
             PilotInjury {
                 amount: pair("amount", [1.0, 3.0]),
                 collision: pair("collision", [5.0, 10.0]),
+                destroyed: pair("destroyed", [0.0, 0.0]),
                 health: p.node("health").map(|h| super::behaviour::HealthRoll::parse(Get(h))).unwrap_or(
                     super::behaviour::HealthRoll { base: [5.0, 15.0], per_rank: [0.0, 0.0], rank_roll: Vec::new() },
                 ),

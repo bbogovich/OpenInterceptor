@@ -127,7 +127,7 @@ pub struct Options {
     pub map_demo: bool,
     /// `--battle-result <r>`: campaign battles end by themselves with this result (testbed).
     pub battle_result: Option<String>,
-    /// `--seed <n>`: the new campaign's random seed (testbed).
+    /// `--seed <n>`: the new campaign's, or the `--soak` battle's, random seed (testbed).
     pub seed: Option<u64>,
     /// `--map-level <n>`: the CSD's zoom level at start (testbed).
     pub map_level: Option<usize>,

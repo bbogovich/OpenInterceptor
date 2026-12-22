@@ -173,7 +173,7 @@ Callers:
 |---|---|
 | Common path | 1–3, when the `min(damage, 100)` % roll succeeds |
 | Permeator, Enveloping, a beam path | rand(3) + 1, always |
-| `0x4a1372` (collision, derived) | 5–10 |
+| `0x4a1372` (loss of the ship; corrected 2026-12-22, not a collision) | 5–10 |
 | `0x605f58` | 20 |
 
 ### 4.3 Repair `0x458534` (verified)
@@ -457,8 +457,8 @@ mode +0x28 (0 straight, 1 homing, 2 aim point), throttle +0x38 (starts at 1.0), 
     e > 10°, −0.025 when e > 5°.
   * On target (e ≤ 2° and throttle ≤ 0.9): +0.05 per frame.
 * Commanded acceleration is `max(throttle × Speed, 250)` along the nose.
-* Whether xcgen drag applies to missiles is unknown: the no-drag bit is not set at launch. If drag
-  applies, the speed settles at half the command. Permeator writes its velocity directly.
+* xcgen drag **does** apply to missiles (§15.1), so the speed settles at half the command.
+  Permeator writes its velocity directly.
 * Lock loss: when |yaw| and |pitch| both exceed 170°, the lock is lost, except for Enveloping (6)
   and PassiveCloaking (8).
 * Cloaked target: every 2–3 s the missile keeps the lock with chance `50 + 2d` % when the
@@ -1064,3 +1064,64 @@ either mode stays on the craft.** A craft destroyed in the sim is deleted with i
 (`0x40d3bf`, `0x40fcb9`). Station hull, shields and modules likewise live in the base manager
 record (§8.1), so a damaged base stays damaged. The between-battle repair rate on the strategy
 layer was not traced.
+
+## 15. Second pass over the combat code (2026-12-22, app 0.22.68; verified unless marked)
+
+d is the difficulty index 0–4.
+
+### 15.1 Missile motion
+
+* The xcgen object constructor (`0x1000eb00`) sets flags = 1 and the launch ORs in only 0x82, never
+  the no-drag bit 0x1000. So a missile moves like a ship: `v = v·e^(−2t) + (a/2)(1 − e^(−2t))`, with
+  its push along the nose. It settles at max(throttle × Speed, 250) / 2 and slides through turns.
+* It is launched with velocity = nose × max(ship velocity · nose, 1 m/s). PassiveCloaking is pushed
+  out sideways instead: velocity 1, acceleration 75, both against the launcher's axis.
+* With its target lost it pushes along the nose at full Speed.
+
+### 15.2 ECM
+
+Every 10 s (0x2710 ms) each ECM pod checks every missile that has a target, whoever fired it
+(`0x459cfb`). Within Range (250 / 500 m) the missile loses its target when
+`(rand(1024) & 0x64) < Special`. The masked value is one of 0, 4, 32, 36, 64, 68, 96, 100, so
+Special 10 and 25 both give 2 in 8 = 25 %. The code measures the range to object number i, the
+missile's slot, instead of to the missile: a bug in the original. No effect of ECM on sensor locks was
+found.
+
+### 15.3 Collisions
+
+Each ship takes `min(trunc(closing speed / 2), 60)` through the ordinary chain, on the side struck,
+only above 20 m/s and only against objects of more than 4 m radius.
+
+### 15.4 When hit (vtable slot 9)
+
+| Class | Routine | Effect |
+|---|---|---|
+| AlienType1, 2 | `0x58cb47` | breaks off: 45 % (always in state 4) |
+| AlienType3 | `0x58efac` | at most every 750 ms, 50 + 5d %: a sideways or vertical acceleration of ±250–450 m/s², × 0.95 a frame (`0x58ef6f`); 35 %: its direction of travel is reversed; 10 %: a turret takes the attacker |
+| AlienType4 | `0x59036a` | breaks off only while searching, or 75 % in state 4; not while attacking |
+
+AlienType3's thrust follows a direction of travel (+0x2c0) that is separate from its nose.
+Hits also knock the ship (`0x45127b`): missiles by damage / 100 × 10,000 / mass, beams by
+2 × 10,000 / mass, plus a small spin.
+
+### 15.5 What the aliens carry (`0x5a3657`)
+
+By alien tech level 1–3 (1 outside a campaign); m = 12 × (year − 2067) + month. ArmorType1 only at
+d ≥ 2, else none. At tech 1–2, ShieldType1 at d ≤ 1, else ShieldType2.
+
+| Class | Fit |
+|---|---|
+| AlienType1 | one Plasma. Tech 3: ShieldType2, Phase instead with (15 + m) % |
+| AlienType2 | three Plasma. Tech 1: Elerium × 3. Tech 2: the first beam Phase with (25 + m) %; 25 % Elerium × 3, else Parallax × 3. Tech 3: ShieldType2, cloak, the first beam Phase with (50 + m) %, Elerium × 3 and a second launcher, half Elerium, half Parallax |
+| AlienType3 | Phase, Plasma, Psi, Plasma; three launchers of Enveloping × 3. Tech 2: ShieldType2 and cloak. Tech 3: ShieldType3 and cloak |
+| AlienType4 | accumulator shield, cloak, Phase × 2, Tracer × 2, Psi; PassiveCloaking × 3 and Fusion × 3 (× 4 at tech 3) |
+| AlienType5 | EngineType1, tractor, Tachyon × 2 |
+| AlienType6 | ShieldType1, ArmorType1 |
+
+### 15.6 What the pirates carry (`0x409579`)
+
+It follows the topics X-COM knows. Engine 3 with 25 % (topic 35), else 2 with 50 % (36); armour 3
+with 25 % (65), else 2 with 50 % (68), else 1 (PirateType3 always 2); shield 2 with 50 % (27), else 1;
+sensor 2 with 50 % (29). Each pair of beams: Gatling with (25 + 5d) % (34), else Plasma with
+(15 + 5d) % (48), else Laser. Missiles only at d ≥ 2, a random type up to the best X-COM knows; a
+launcher is empty with 25 / 15 / 10 % by type. No ECM and no damage control.

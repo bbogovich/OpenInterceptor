@@ -512,6 +512,33 @@ pub fn disarmed(w: &World, ship: &Ship) -> bool {
             .all(|k| w.rules.beam(class.beams[k]).hit_points > 0.0 && ship.beam_hp.get(k).is_some_and(|h| *h <= 0.0))
 }
 
+/// Ships hit since the last tick may throw themselves aside (`dodge:`,
+/// [`crate::content::behaviour::DodgeRule`]): the push is set here and flown by
+/// [`super::flight::step`], so the pilot keeps its aim.
+pub fn dodge(w: &mut World) {
+    let rules = w.rules.clone();
+    for k in 0..w.ships.len() {
+        let s = &w.ships[k];
+        // The hit was timed at 0 and the clock has moved one tick since.
+        if !s.alive || s.disabled || s.since_hit > 1.5 * TICK {
+            continue;
+        }
+        let Pilot::Ai(st) = &s.pilot else { continue };
+        let Some(id) = st.def.or(rules.ship(s.class).behaviour) else { continue };
+        let Some(d) = rules.behaviours[id.0 as usize].dodge.filter(|d| s.since_dodge >= d.every) else { continue };
+        if w.random() >= d.chance + d.per_level * rules.difficulty as f32 {
+            continue;
+        }
+        let size = d.push[0] + (d.push[1] - d.push[0]) * w.random();
+        let size = if w.random() < 0.5 { -size } else { size };
+        let upwards = w.random() < 0.5;
+        let s = &mut w.ships[k];
+        s.dodge_push = s.rotation * if upwards { Vec3::Y } else { Vec3::X } * size;
+        s.dodge_fade = d.fade;
+        s.since_dodge = 0.0;
+    }
+}
+
 /// The original's retreat rolls (`0x587949`, flight README §9, verified): a disarmed pilot
 /// rolls at most every `every` seconds and only `settle` seconds after its last change of
 /// state; every pilot rolls once when a Nova bomb goes off. A success switches to the
@@ -1847,6 +1874,37 @@ behaviours:
             w.step();
             assert!(!w.events.iter().any(|e| matches!(e, SimEvent::MissileLaunched { ship, .. } if *ship == gun)));
         }
+    }
+
+    #[test]
+    fn a_hit_ship_throws_itself_aside_and_keeps_its_aim() {
+        let rules = crate::sim::test_support::rules_with(
+            "ships: {dodger: {inherit: raider, behaviour: slippery}}
+behaviours: {slippery: {states: {go: {do: idle}}, dodge: {chance: 100%, every: 1s, push: [300, 300], fade: 1.5}}}
+",
+            &Default::default(),
+        );
+        let shapes = crate::sim::test_support::shapes(&rules);
+        let mut w = World::new(rules, shapes, 5);
+        let me = spawn_ai(&mut w, "dodger", 1, Vec3::ZERO, Behaviour::Enemy, None);
+        w.step();
+        assert_eq!(w.get(me).unwrap().dodge_push, Vec3::ZERO, "not hit");
+        w.get_mut(me).unwrap().since_hit = TICK;
+        dodge(&mut w);
+        let push = w.get(me).unwrap().dodge_push;
+        assert!((push.length() - 300.0).abs() < 0.1 && push.z.abs() < 0.1, "across the nose: {push:?}");
+        // Another hit at once does not start a second one.
+        w.get_mut(me).unwrap().since_dodge = 0.5;
+        dodge(&mut w);
+        assert_eq!(w.get(me).unwrap().dodge_push, push);
+        let facing = w.get(me).unwrap().forward();
+        for _ in 0..30 {
+            w.step();
+        }
+        let s = w.get(me).unwrap();
+        assert!(s.position.dot(push) > 0.0, "it moved aside");
+        assert!((s.forward() - facing).length() < 1e-3, "and still points the same way");
+        assert!(s.dodge_push.length() < 200.0, "the push fades");
     }
 
     #[test]
