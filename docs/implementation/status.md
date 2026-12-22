@@ -814,5 +814,7 @@ ship configurations and the button that dismantles a base (MT-6-50). App 0.22.62
 campaign's reports their own colours (`chart`) and its base status its values, keeps the line breaks in
 prompts, adds `--seed`, and ends the rare abort at start-up (the glyph atlas, see
 [Presentation](architecture/presentation.md#the-glyph-atlas-at-start-up-hudglyphs)). App 0.22.63 lets `--click` work the
-menu, the options and the simulator too, and limits X-COM to the original's 8 bases. The original's campaign start
+menu, the options and the simulator too, and limits X-COM to the original's 8 bases. App 0.22.64 adds
+`--battle-result`; with it the way from the map through interception, briefing, loading, battle and
+debriefing back to the map was run in both campaigns (the battle itself not flown). The original's campaign start
 screen (27) is left out: three buttons without a text over a title picture, whose use was not traced.
