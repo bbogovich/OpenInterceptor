@@ -96,7 +96,7 @@ pub fn attackers_on(w: &World, target: ShipId, me: Option<ShipId>) -> usize {
 /// True when `target` already has as many attackers as `flight.attackers` allows.
 fn crowded(w: &World, me: ShipId, target: ShipId) -> bool {
     let Some(limit) = &w.rules.flight.attackers else { return false };
-    let player = w.get(target).is_some_and(|t| t.pilot == super::Pilot::External);
+    let player = w.get(target).is_some_and(|t| t.is_player());
     attackers_on(w, target, Some(me)) >= if player { limit.player } else { limit.other }
 }
 

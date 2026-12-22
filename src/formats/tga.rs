@@ -98,7 +98,8 @@ pub fn decode(data: &[u8], key555: Option<u16>) -> FResult<Image> {
     let pixel_count = (width as usize) * (height as usize);
     // Step 1: gather the raw pixels (expanding RLE packets if needed).
     let raw: Vec<u8> = if rle {
-        let mut out = Vec::with_capacity(pixel_count * bytes_pp);
+        // One byte of input makes at most 128 of output: a small file cannot claim a huge one.
+        let mut out = Vec::with_capacity((pixel_count * bytes_pp).min(r.len() * 128));
         while out.len() < pixel_count * bytes_pp {
             let header = r.bytes(src, 1)?[0];
             src += 1;
@@ -169,6 +170,14 @@ pub(crate) fn build_test_tga(w: u16, h: u16, bpp: u8, top_down: bool, pixels: &[
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_small_file_cannot_claim_a_huge_picture() {
+        let mut f = build_test_tga(1, 1, 32, true, &[1, 2, 3, 4]);
+        f[2] = 10; // run-length coded
+        f[12..16].copy_from_slice(&[0xff; 4]); // 65,535 x 65,535
+        assert!(decode(&f, None).is_err());
+    }
 
     #[test]
     fn decodes_16_bit_with_colour_key_and_flips_rows() {

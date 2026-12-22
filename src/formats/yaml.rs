@@ -223,7 +223,7 @@ pub fn parse(text: &str) -> Result<Node> {
     if lines.is_empty() {
         return Ok(Node::null(1));
     }
-    let mut p = BlockParser { lines, pos: 0 };
+    let mut p = BlockParser { lines, pos: 0, depth: 0 };
     let indent = p.lines[0].indent;
     let node = p.block(indent)?;
     if p.pos < p.lines.len() {
@@ -243,9 +243,15 @@ fn block_scalar_head(text: &str) -> bool {
     matches!(split_key(t, 0), Ok(Some((_, rest))) if block_scalar_style(&rest).is_some())
 }
 
+/// Values may be nested this deep. The parser calls itself for each level, so without a
+/// limit a damaged file could use up the stack, which ends the program at once.
+const MAX_DEPTH: usize = 100;
+
 struct BlockParser {
     lines: Vec<Line>,
     pos: usize,
+    /// How many blocks the current one is inside ([`MAX_DEPTH`]).
+    depth: usize,
 }
 
 impl BlockParser {
@@ -255,6 +261,16 @@ impl BlockParser {
 
     /// Parses the block that starts at the current line, at `indent`.
     fn block(&mut self, indent: usize) -> Result<Node> {
+        if self.depth >= MAX_DEPTH {
+            return err(self.peek().map_or(0, |l| l.number), "nested too deeply");
+        }
+        self.depth += 1;
+        let node = self.block_inside(indent);
+        self.depth -= 1;
+        node
+    }
+
+    fn block_inside(&mut self, indent: usize) -> Result<Node> {
         let Some(first) = self.peek().cloned() else { return Ok(Node::null(0)) };
         if let Some(style) = block_scalar_style(&first.text) {
             self.pos += 1;
@@ -345,8 +361,7 @@ impl BlockParser {
         }
         let indent =
             raw.iter().filter(|r| !r.trim().is_empty()).map(|r| r.len() - r.trim_start().len()).min().unwrap_or(0);
-        let lines: Vec<String> =
-            raw.iter().map(|r| if r.len() >= indent { r[indent..].to_string() } else { String::new() }).collect();
+        let lines: Vec<String> = raw.iter().map(|r| r.get(indent..).unwrap_or(r.trim_start()).to_string()).collect();
         let mut text = if style.starts_with('|') {
             lines.join("\n")
         } else {
@@ -451,7 +466,7 @@ fn unquote(s: &str, line: u32) -> Result<String> {
 fn scalar_or_flow(text: &str, line: u32) -> Result<Node> {
     let t = text.trim();
     if t.starts_with('[') || t.starts_with('{') {
-        let mut f = Flow { chars: t.chars().collect(), pos: 0, line };
+        let mut f = Flow { chars: t.chars().collect(), pos: 0, line, depth: 0 };
         let node = f.value()?;
         f.skip_ws();
         if f.pos < f.chars.len() {
@@ -480,6 +495,8 @@ struct Flow {
     chars: Vec<char>,
     pos: usize,
     line: u32,
+    /// How many brackets are open ([`MAX_DEPTH`]).
+    depth: usize,
 }
 
 impl Flow {
@@ -491,14 +508,17 @@ impl Flow {
 
     fn value(&mut self) -> Result<Node> {
         self.skip_ws();
-        match self.chars.get(self.pos) {
+        if self.depth >= MAX_DEPTH {
+            return err(self.line, "nested too deeply");
+        }
+        self.depth += 1;
+        let node = match self.chars.get(self.pos) {
             Some('[') => self.seq(),
             Some('{') => self.map(),
-            _ => {
-                let text = self.atom()?;
-                scalar(&text, self.line)
-            }
-        }
+            _ => self.atom().and_then(|text| scalar(&text, self.line)),
+        };
+        self.depth -= 1;
+        node
     }
 
     /// A scalar inside a flow: quoted, or plain up to `,` `]` `}` (and `:` for keys).
@@ -669,6 +689,25 @@ mod tests {
 
     fn s(n: &Node) -> &str {
         n.as_str().unwrap()
+    }
+
+    #[test]
+    fn deep_nesting_is_an_error_not_a_crash() {
+        for text in [
+            format!("a: {}{}", "[".repeat(100_000), "]".repeat(100_000)),
+            "- ".repeat(100_000) + "x",
+            format!("a: {}x{}", "{b: ".repeat(100_000), "}".repeat(100_000)),
+        ] {
+            let e = parse(&text).unwrap_err();
+            assert!(e.message.contains("too deeply"), "{}: {}", &text[..12], e.message);
+        }
+        assert!(parse(&format!("a: {}{}", "[".repeat(50), "]".repeat(50))).is_ok());
+    }
+
+    #[test]
+    fn a_block_indented_with_wide_spaces_is_no_panic() {
+        // U+00A0 is white space of two bytes.
+        assert!(parse("a: |\n  one\n \u{a0}two\n").is_ok());
     }
 
     #[test]

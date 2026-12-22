@@ -92,11 +92,13 @@ impl Channel {
     fn step(&mut self, nibble: u8) -> i16 {
         // Sign-extend the 4-bit value: 0..7 stay positive, 8..15 become -8..-1.
         let signed = ((nibble as i8) << 4 >> 4) as i32;
-        let predicted = (self.s1 * self.c1 + self.s2 * self.c2) >> 8;
-        let sample = (predicted + signed * self.delta).clamp(i16::MIN as i32, i16::MAX as i32);
+        // In 64 bits: a damaged file's coefficients could overflow 32.
+        let predicted = (self.s1 as i64 * self.c1 as i64 + self.s2 as i64 * self.c2 as i64) >> 8;
+        let sample = (predicted + signed as i64 * self.delta as i64).clamp(i16::MIN as i64, i16::MAX as i64) as i32;
         self.s2 = self.s1;
         self.s1 = sample;
-        self.delta = ((ADAPTATION[nibble as usize] * self.delta) >> 8).max(16);
+        // A step beyond 2^20 already swings a sample from end to end; more would overflow.
+        self.delta = ((ADAPTATION[nibble as usize] * self.delta) >> 8).clamp(16, 1 << 20);
         sample as i16
     }
 }
@@ -273,6 +275,15 @@ mod tests {
         f.extend_from_slice(&(channels * bits / 8).to_le_bytes());
         f.extend_from_slice(&bits.to_le_bytes());
         f
+    }
+
+    #[test]
+    fn adpcm_steps_cannot_overflow() {
+        let mut c = Channel { c1: i16::MAX as i32, c2: i16::MAX as i32, delta: i16::MAX as i32, s1: 32767, s2: 32767 };
+        for _ in 0..1000 {
+            c.step(8);
+        }
+        assert!(c.delta <= 1 << 20);
     }
 
     #[test]

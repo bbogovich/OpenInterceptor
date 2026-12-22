@@ -727,6 +727,9 @@ impl FlightSession {
             if menu.frame(ctx) {
                 self.controls = None;
             }
+            // Keep the tablet served, or its taps would all arrive when the menu closes. What
+            // it asks for meanwhile is dropped.
+            self.console_frame(ctx, &mut Default::default());
             return Next::Stay;
         }
         let mut raw = ctx.devices.read();

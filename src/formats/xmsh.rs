@@ -165,20 +165,21 @@ fn parse_lod(r: &Reader, base: usize) -> FResult<Lod> {
     let h: Vec<usize> = (0..10).map(|i| r.u32(base + 4 + 4 * i).map(|v| v as usize)).collect::<FResult<_>>()?;
     let (nv, voff, ne, eoff, nt, toff, nman, moff, root) = (h[1], h[2], h[3], h[4], h[5], h[6], h[7], h[8], h[9]);
 
-    let mut vertices = Vec::with_capacity(nv);
+    // Room is reserved for no more than the file can hold: the counts are the file's word.
+    let mut vertices = Vec::with_capacity(nv.min(r.len() / VERTEX_SIZE));
     for i in 0..nv {
         let o = base + voff + VERTEX_SIZE * i;
         let f = |k: usize| r.f32(o + 4 * k);
         vertices.push(XVertex { position: [f(0)?, f(1)?, f(2)?], normal: [f(3)?, f(4)?, f(5)?], uv: [f(6)?, f(7)?] });
     }
-    let mut edges = Vec::with_capacity(ne);
+    let mut edges = Vec::with_capacity(ne.min(r.len() / EDGE_SIZE));
     for i in 0..ne {
         let o = base + eoff + EDGE_SIZE * i;
         edges.push((r.u32(o)?, r.u32(o + 4)?));
     }
     let textures =
         (0..nt).map(|i| r.name(base + toff + TEXTURE_NAME_SIZE * i, TEXTURE_NAME_SIZE)).collect::<FResult<Vec<_>>>()?;
-    let mut manipulators = Vec::with_capacity(nman);
+    let mut manipulators = Vec::with_capacity(nman.min(r.len() / MANIP_SIZE));
     for i in 0..nman {
         let o = base + moff + MANIP_SIZE * i;
         let mut matrix = [0.0; 12];

@@ -474,6 +474,12 @@ impl Ship {
     pub fn forward(&self) -> Vec3 {
         self.rotation * Vec3::NEG_Z
     }
+    /// True for the craft flown from outside the simulation. A rock of an asteroid field has
+    /// no pilot of its own either, but it is scenery.
+    pub fn is_player(&self) -> bool {
+        self.pilot == Pilot::External && !self.scenery
+    }
+
     /// The ship's up direction in the world.
     pub fn up(&self) -> Vec3 {
         self.rotation * Vec3::Y
@@ -807,7 +813,8 @@ pub struct World {
     pub rules: Arc<Ruleset>,
     /// Collision shape per ship class (same indexing as `rules.ships`).
     pub shapes: Arc<Vec<Shape>>,
-    /// Ship slots. A destroyed ship stays in its slot (`alive = false`) until reused.
+    /// Ship slots. A destroyed or departed ship stays in its slot (`alive = false`): a mission
+    /// reads there what became of it. Only short-lived ships' slots are used again.
     pub ships: Vec<Ship>,
     generations: Vec<u32>,
     pub bolts: Vec<Bolt>,
@@ -902,7 +909,7 @@ impl World {
     /// True when this battle is flown under Simple physics: the player's choice
     /// ([`Ship::simple_physics`]) decides for every ship in it.
     pub fn simple_flight(&self) -> bool {
-        self.ships.iter().any(|s| s.alive && s.simple_physics && s.pilot == Pilot::External)
+        self.ships.iter().any(|s| s.alive && s.simple_physics && s.is_player())
     }
 
     /// A deterministic pseudo-random number in 0..1 (xorshift64).
@@ -950,7 +957,7 @@ impl World {
             }
             self.ships[i].fitted = true;
             let class = self.ships[i].class;
-            let own = self.ships[i].pilot == Pilot::External;
+            let own = self.ships[i].is_player();
             if !self.ships[i].alive || own || self.rules.ship(class).fits.is_empty() {
                 continue;
             }
@@ -1002,12 +1009,20 @@ impl World {
             s.missiles = c.missiles.clone();
             s.rack_hp = c.missiles.iter().map(|(m, _)| rules.missile(*m).launcher_hit_points).collect();
             s.selected_rack = 0;
+            // Equipment the mission had already wrecked (`destroyed_systems`) stays wrecked.
+            let old = std::mem::take(&mut s.systems);
             s.systems = c.systems.iter().map(|&k| SystemState::from_def(k, rules.system(k))).collect();
+            for new in &mut s.systems {
+                if let Some(o) = old.iter().find(|o| o.id == new.id && o.destroyed) {
+                    *new = *o;
+                }
+            }
             fill_protection(s, &rules);
         }
     }
 
-    /// Adds a ship of `class` and returns its handle. Reuses a dead slot if one exists.
+    /// Adds a ship of `class` and returns its handle. Reuses the slot of a dead short-lived
+    /// ship (a missile's double, `expires`) if there is one: those come and go by the dozen.
     pub fn spawn(
         &mut self,
         class: ShipClassId,
@@ -1121,7 +1136,7 @@ impl World {
                 }
             });
         }
-        let index = match self.ships.iter().position(|s| !s.alive) {
+        let index = match self.ships.iter().position(|s| !s.alive && s.expires.is_some()) {
             Some(i) => {
                 self.generations[i] += 1;
                 self.ships[i] = ship;
@@ -1445,6 +1460,14 @@ impl World {
         if let Pilot::Ai(state) = &mut pilot {
             state.pilot = p.pilot;
         }
+        // Checked before anything enters: an error must not leave half a placement behind.
+        for name in &p.destroyed_systems {
+            let kind = crate::content::equipment::SystemKind::parse(name);
+            let has = |k: &SystemId| Some(*k) == rules.system_id(name) || Some(rules.system(*k).kind) == kind;
+            if !rules.ship(class).systems.iter().any(has) {
+                return Err(format!("object {}: has no system '{name}'", p.name));
+            }
+        }
         let id = self.spawn(class, faction, &p.name, p.position, rot, pilot);
         // A station shown in a state (under construction) has no modules yet.
         if p.state.is_none() {
@@ -1460,14 +1483,9 @@ impl World {
             let kind = crate::content::equipment::SystemKind::parse(name);
             let sid = rules.system_id(name);
             let s = self.get_mut(id).expect("just spawned");
-            let found =
-                s.systems.iter_mut().filter(|x| Some(x.kind) == kind || Some(x.id) == sid).fold(false, |_, x| {
-                    x.set_hp(0.0);
-                    x.destroyed = true;
-                    true
-                });
-            if !found {
-                return Err(format!("object {}: has no system '{name}'", p.name));
+            for x in s.systems.iter_mut().filter(|x| Some(x.kind) == kind || Some(x.id) == sid) {
+                x.set_hp(0.0);
+                x.destroyed = true;
             }
         }
         if let Some(s) = self.get_mut(id) {
@@ -1720,6 +1738,7 @@ mod tests {
         let blue = w.rules.faction_id("blue").unwrap();
         let a = w.spawn(fighter, blue, "a", Vec3::ZERO, Quat::IDENTITY, Pilot::External);
         assert_eq!(w.get(a).unwrap().name, "a");
+        w.get_mut(a).unwrap().expires = Some(1.0); // short-lived: only such a slot is used again
         w.get_mut(a).unwrap().alive = false;
         assert!(w.get(a).is_none(), "dead ships do not resolve");
         let b = w.spawn(fighter, blue, "b", Vec3::ZERO, Quat::IDENTITY, Pilot::External);

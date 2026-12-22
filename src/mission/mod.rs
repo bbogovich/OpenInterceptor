@@ -354,6 +354,8 @@ impl MissionRun {
         count: Option<(u32, u32)>,
         at: Option<&Arrival>,
     ) -> Result<usize, String> {
+        // Also when something is wrong with it: one error message, not one every tick.
+        self.roles[i].arrived = true;
         let role: RoleDef = self.def.roles[i].clone();
         let (lo, hi) = count.unwrap_or(role.count);
         let n = lo + ((next(&mut self.rng) * (hi - lo + 1) as f32) as u32).min(hi - lo);
@@ -463,7 +465,6 @@ impl MissionRun {
             self.roles[i].members.push(id);
             w.groups[i].push(id);
         }
-        self.roles[i].arrived = true;
         Ok(n as usize)
     }
 
@@ -521,7 +522,6 @@ impl MissionRun {
             let (mut destroyed, mut departed) = (0u32, 0u32);
             for m in &r.members {
                 let s = &w.ships[m.index as usize];
-                // A slot's generation changes when it is reused: then the member is long gone.
                 let gone = w.get(*m).is_none();
                 if !gone {
                     continue;
@@ -692,6 +692,33 @@ mod tests {
         let def = MissionDef::parse("t", Get(&doc), 0, &classes, &r.difficulty_levels).unwrap();
         let s = shapes(&r);
         MissionRun::start(&def, r, s, None).unwrap()
+    }
+
+    #[test]
+    fn what_became_of_a_member_is_not_changed_by_later_arrivals() {
+        let (mut w, mut m) = mission(
+            "player: {class: fighter}\nroles:\n  foe: {class: raider, count: 2, at: {distance: 9km}}\nobjectives: {win: destroyed_all(foe)}\n",
+        );
+        let first = m.roles[0].members[0];
+        w.get_mut(first).unwrap().departed = true;
+        w.get_mut(first).unwrap().alive = false;
+        m.update(&mut w);
+        assert_eq!((m.roles[0].retreated, m.roles[0].destroyed), (1, 0));
+        let class = w.ships[0].class;
+        w.spawn(class, w.ships[0].faction, "late", Vec3::X * 5000.0, Quat::IDENTITY, Pilot::External);
+        m.update(&mut w);
+        assert_eq!((m.roles[0].retreated, m.roles[0].destroyed, m.kills()), (1, 0, 0));
+    }
+
+    #[test]
+    fn a_role_that_cannot_arrive_says_so_once_and_leaves_nothing_behind() {
+        let (mut w, mut m) = mission(
+            "player: {class: fighter}\nroles:\n  foe: {class: raider, destroyed_systems: [cloak], arrive: time > 0.1s, at: {distance: 9km}}\nobjectives: {win: time > 100s}\n",
+        );
+        let ships = w.ships.len();
+        let lines = run(&mut w, &mut m, 1.0);
+        assert_eq!(lines.iter().filter(|l| l.contains("no system 'cloak'")).count(), 1, "{lines:?}");
+        assert_eq!(w.ships.len(), ships);
     }
 
     /// Destroys a ship outright (shields and armour first, so the hit lands on the hull).

@@ -245,6 +245,9 @@ impl SheetFont {
         }
         let size = pitch - 2;
         let cols = w / pitch;
+        if cols == 0 {
+            return Err(FormatError::Invalid(format!("font sheet: {w} pixels wide, narrower than one cell ({pitch})")));
+        }
         let mut glyphs = Vec::with_capacity(MAX_GLYPHS);
         let mut line_height = 0;
         for g in 0..MAX_GLYPHS {
@@ -378,6 +381,18 @@ pub mod tests {
         }
         // The bottom-right pixel must be the key (it is: the last row is below the grid).
         (w as u32, h as u32, img)
+    }
+
+    #[test]
+    fn a_sheet_narrower_than_a_cell_is_an_error() {
+        let (w, h) = (4usize, 10usize);
+        let mut px = vec![0u8; w * h * 4];
+        for y in [0, 5] {
+            for x in 0..w {
+                px[(y * w + x) * 4] = 255;
+            }
+        }
+        assert!(SheetFont::parse(w as u32, h as u32, &px).is_err());
     }
 
     #[test]

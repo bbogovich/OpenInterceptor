@@ -47,6 +47,7 @@ impl World {
             Some(f) => self.rules.faction_id(f).ok_or(format!("hazards.{what}: unknown faction '{f}'"))?,
             None => self.rules.ship(class).faction,
         };
+        let rocks = what == "asteroids";
         let mut placed = 0;
         // A bounded number of tries: a crowded sphere places fewer rather than looping.
         for _ in 0..s.count * 20 {
@@ -69,10 +70,16 @@ impl World {
             );
             let spin =
                 Vec3::new(self.random() - 0.5, self.random() - 0.5, self.random() - 0.5) * 2.0 * s.spin.to_radians();
-            let id = self.spawn(class, faction, &format!("{what}.{placed}"), p, rot, Pilot::External);
+            // A mine watches for ships near it, which is a pilot's work; a rock has none.
+            let pilot = if rocks {
+                Pilot::External
+            } else {
+                Pilot::Ai(super::ai::AiState::new(super::ai::Behaviour::Enemy, None, Vec3::ZERO))
+            };
+            let id = self.spawn(class, faction, &format!("{what}.{placed}"), p, rot, pilot);
             if let Some(o) = self.get_mut(id) {
                 o.angular_velocity = spin;
-                o.scenery = what == "asteroids";
+                o.scenery = rocks;
             }
             placed += 1;
         }
@@ -148,12 +155,20 @@ mod tests {
             assert!(r.position.distance(w.ships[0].position) >= CLEARANCE, "clear of the player");
             assert!(r.angular_velocity.length() <= 6f32.to_radians() * 3f32.sqrt() + 1e-4);
         }
+        assert!(rocks.iter().all(|r| r.scenery && !r.is_player()), "a rock is not the player");
         // Deterministic: the same seed places the same field.
         let mut again = world();
         again.spawn(fighter, FactionId(0), "me", Vec3::new(0.0, 0.0, -5000.0), Quat::IDENTITY, Pilot::External);
         again.apply_hazards(&h).unwrap();
         assert_eq!(again.ships[5].position, w.ships[5].position);
         assert!(world().apply_hazards(&Hazards { minefield: Some(scatter("nope", 1)), ..Default::default() }).is_err());
+    }
+
+    #[test]
+    fn the_mines_of_a_minefield_are_live() {
+        let mut w = world();
+        w.apply_hazards(&Hazards { minefield: Some(scatter("raider", 3)), ..Default::default() }).unwrap();
+        assert!(w.ships.iter().all(|s| matches!(s.pilot, Pilot::Ai(_)) && !s.scenery));
     }
 
     #[test]

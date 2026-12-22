@@ -146,14 +146,7 @@ impl Settings {
             disabled_packs,
             campaign,
             difficulty,
-            language: None,
-            simple_physics: false,
-            brightness: None,
-            fullscreen: false,
-            console: true,
-            console_port: None,
-            music_volume: 0.7,
-            effects_volume: 1.0,
+            ..Settings::default()
         }
     }
 
@@ -168,10 +161,11 @@ impl Settings {
     /// message instead of leaving the player to guess.
     pub fn load_checked(dir: &Path) -> (Settings, Option<String>) {
         let path = dir.join("settings.yaml");
-        if let Ok(t) = std::fs::read_to_string(&path) {
-            let problem =
-                yaml::parse(&t).err().map(|e| format!("{} is not valid YAML, so it was ignored: {e}", path.display()));
-            return (Settings::parse(&t), problem);
+        if path.exists() {
+            return match read_valid(&path) {
+                Ok(t) => (Settings::parse(&t), None),
+                Err(e) => (Settings::default(), Some(e)),
+            };
         }
         let legacy = std::fs::read_to_string(dir.join("settings.ini")).map(|t| Settings::parse_legacy_ini(&t));
         (legacy.unwrap_or_default(), None)
@@ -252,11 +246,36 @@ impl Settings {
         )
     }
 
-    /// Writes `<dir>/settings.yaml`, creating the folder if needed.
+    /// Writes `<dir>/settings.yaml`, creating the folder if needed. A file there that cannot
+    /// be read is left alone, with an error: these settings are then the defaults, and
+    /// writing them would lose what the player has in it over one typing mistake.
     pub fn save(&self, dir: &Path) -> std::io::Result<()> {
         std::fs::create_dir_all(dir)?;
-        std::fs::write(dir.join("settings.yaml"), self.to_yaml_text())
+        let path = dir.join("settings.yaml");
+        if path.exists() {
+            read_valid(&path).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+        }
+        write_whole(&path, self.to_yaml_text().as_bytes())
     }
+}
+
+/// The text of a settings file that is valid YAML, or what is wrong with it.
+fn read_valid(path: &Path) -> Result<String, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{} cannot be read: {e}", path.display()))?;
+    match yaml::parse(&text) {
+        Ok(_) => Ok(text),
+        Err(e) => Err(format!("{} is not valid YAML, so it was ignored: {e}", path.display())),
+    }
+}
+
+/// Writes a file so that it is never half written: into a new file beside it, which then
+/// takes its place in one step. A crash or a full disk leaves the old file as it was.
+pub fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(".new");
+    let new = path.with_file_name(name);
+    std::fs::write(&new, bytes)?;
+    std::fs::rename(&new, path)
 }
 
 /// Where the original data comes from, for messages ("found via settings.yaml").
@@ -309,6 +328,28 @@ pub fn resolve_original(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_settings_file_with_a_mistake_is_never_overwritten() {
+        let dir = std::env::temp_dir().join(format!("oi-settings-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("settings.yaml");
+        // A YAML mistake, and a file that is not UTF-8 text.
+        for bad in [&b"paths:\n  original: /cd\nconsole\n  disabled: true\n"[..], b"paths: \xff\xfe"] {
+            std::fs::write(&path, bad).unwrap();
+            let (s, problem) = Settings::load_checked(&dir);
+            assert!(problem.is_some() && s == Settings::default());
+            assert!(s.save(&dir).is_err());
+            assert_eq!(std::fs::read(&path).unwrap(), bad);
+        }
+        std::fs::remove_file(&path).unwrap();
+        let s = Settings { campaign: Some("default".into()), ..Settings::default() };
+        s.save(&dir).unwrap();
+        s.save(&dir).unwrap();
+        assert_eq!(Settings::load(&dir), s);
+        assert!(!dir.join("settings.yaml.new").exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn parses_and_round_trips() {

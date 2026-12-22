@@ -107,7 +107,7 @@ pub fn psi_hit(w: &mut World, from: ShipId, id: ShipId, rule: &PsiRule) {
         return;
     }
     let guard = class.psi_guard;
-    let own = s.pilot == Pilot::External;
+    let own = s.is_player();
     let (Some(a), Some(d)) = (mind_of(w, from), mind_of(w, id)) else { return };
     let chance = a.psionics + rule.bonus - d.psionics - guard;
     let works = (w.random() * 100.0).floor() <= chance;

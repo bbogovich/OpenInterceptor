@@ -470,7 +470,12 @@ impl Content {
     /// Reads a pack-relative file from the given pack.
     pub fn read_pack_file(&self, pack: usize, path: &str) -> Result<Vec<u8>, String> {
         let p = self.packs.get(pack).ok_or("bad pack index")?;
-        let full = p.dir.join(path);
+        // Checked here again, because not every path comes from an `AssetRef`: a model file
+        // names its material library itself. Devices such as `/dev/zero` are no files.
+        let full = p.dir.join(vfs::pack_path(path)?);
+        if !full.is_file() {
+            return Err(format!("{}: no such file", full.display()));
+        }
         std::fs::read(&full).map_err(|e| format!("{}: {e}", full.display()))
     }
 
@@ -482,7 +487,9 @@ impl Content {
         file: Option<&str>,
         resource: Option<&str>,
     ) -> Option<(usize, String)> {
-        let candidates = vfs::override_paths(kind, file, resource);
+        let mut candidates = vfs::override_paths(kind, file, resource);
+        // A resource name with `..` in it must not lead out of the pack.
+        candidates.retain(|c| vfs::pack_path(c).is_ok());
         self.packs
             .iter()
             .enumerate()

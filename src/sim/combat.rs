@@ -96,6 +96,7 @@ fn point_defence(w: &mut World, dt: f32) {
         w.events.push(SimEvent::PointDefence { ship: id, from: at, to, hit });
         if hit {
             let m = w.missiles.swap_remove(k);
+            super::guidance::silence(w, &m);
             let effect = rules.missile(m.class).explosion;
             w.events.push(SimEvent::MissileExploded { position: m.position, effect });
         }
@@ -591,7 +592,7 @@ pub fn beam_factor(w: &World, owner: ShipId, target: ShipId) -> f32 {
     }
     use crate::content::equipment::DifficultyFactors;
     let level = w.rules.difficulty;
-    let player = |id: ShipId| w.get(id).is_some_and(|s| s.pilot == super::Pilot::External);
+    let player = |id: ShipId| w.get(id).is_some_and(|s| s.is_player());
     let mut k = 1.0;
     if player(owner) {
         k *= DifficultyFactors::at(&f.player_hits, level);

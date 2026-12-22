@@ -81,6 +81,11 @@ document.addEventListener("pointerdown", () => {
   if (!keepAwakeState.startsWith("screen kept")) keepAwake();
 }, { passive: true });
 
+/** Text for use inside HTML: names come from mods and must show as text, not run as markup. */
+function esc(text) {
+  return String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
 /** Pairing: the 6-digit code shown in the game. Accepted as soon as the sixth digit is
  *  typed (iPad number pads have no Enter key); remembered for this browser tab. */
 class OiPairing extends HTMLElement {
@@ -242,7 +247,7 @@ class OiActions extends HTMLElement {
     this.innerHTML = "";
     for (const g of cat.groups) {
       const section = document.createElement("section");
-      section.innerHTML = `<h2>${g.title}</h2><div class="buttons"></div>`;
+      section.innerHTML = `<h2>${esc(g.title)}</h2><div class="buttons"></div>`;
       const box = section.querySelector(".buttons");
       for (const a of cat.actions.filter((a) => a.group === g.id)) box.appendChild(makeButton(a));
       this.appendChild(section);
@@ -388,7 +393,7 @@ class OiDisplay extends HTMLElement {
     link.addEventListener("telemetry", (e) => {
       const t = e.detail.target;
       if (!e.detail.alive || !t) { box.innerHTML = `<p class="none">No target</p>`; return; }
-      box.innerHTML = `<h3 class="${t.relation}">${t.name}${t.protect ? ' <small>PROTECT</small>' : ""}</h3>
+      box.innerHTML = `<h3 class="${esc(t.relation)}">${esc(t.name)}${t.protect ? ' <small>PROTECT</small>' : ""}</h3>
         <p>${(t.distance / 1000).toFixed(2)} km · closing ${Math.round(t.closing)} m/s</p>
         ${bar("Hull", t.hull)}${bar("Fore", t.shields[0])}${bar("Aft", t.shields[1])}`;
     });
@@ -742,7 +747,7 @@ class OiTiles extends HTMLElement {
       const card = document.createElement("div");
       card.className = "card";
       card.dataset.g = g.id;
-      card.innerHTML = `<h3>${g.title}</h3><p class="line">—</p>`;
+      card.innerHTML = `<h3>${esc(g.title)}</h3><p class="line">—</p>`;
       card.addEventListener("click", () => {
         this.open = this.open === g.id ? null : g.id;
         this.layout();

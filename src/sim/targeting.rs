@@ -93,7 +93,7 @@ fn fair_game(w: &World, me: FactionId, s: &super::Ship) -> bool {
 /// Whether ship `s` matches a target-preference selector.
 fn matches(w: &World, s: &super::Ship, sel: &Selector) -> bool {
     match sel {
-        Selector::Player => matches!(s.pilot, super::Pilot::External),
+        Selector::Player => s.is_player(),
         Selector::Kind(k) => w.rules.ship(s.class).kind == *k,
         Selector::Class(c) => w.rules.ship(s.class).id == *c,
         Selector::Faction(f) => w.rules.factions.get(s.faction.0 as usize).is_some_and(|x| x.id == *f),

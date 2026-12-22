@@ -234,7 +234,7 @@ pub fn save_bindings(b: &Bindings) -> Result<std::path::PathBuf, String> {
     let dir = crate::cli::user_data_dir().ok_or("no user data folder on this system")?;
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let path = dir.join("bindings.yaml");
-    std::fs::write(&path, b.to_yaml_text()).map_err(|e| format!("{}: {e}", path.display()))?;
+    crate::settings::write_whole(&path, b.to_yaml_text().as_bytes()).map_err(|e| format!("{}: {e}", path.display()))?;
     Ok(path)
 }
 
@@ -332,10 +332,7 @@ const CONSOLE_OFF: &str = "Tablet console: off   (switch it on in the options, o
 
 /// Starts the server on `port`, and says how that went.
 fn open_console(port: u16) -> (Option<crate::remote::server::ConsoleServer>, String) {
-    // The pairing code's seed: the clock, so each run gets a new code.
-    let seed =
-        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(1);
-    match crate::remote::server::ConsoleServer::start(port, seed) {
+    match crate::remote::server::ConsoleServer::start(port, crate::remote::server::random_seed()) {
         Ok(s) => {
             eprintln!("console: open {} on the tablet; pairing code {}", s.url, s.code);
             let status = format!("Tablet console: on   open {} on the tablet, pairing code {}", s.url, s.code);

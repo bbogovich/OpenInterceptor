@@ -34,6 +34,13 @@ pub const LURE_RANGE: f32 = 2500.0;
 /// Chance per second that a decoy in range lures a missile.
 pub const LURE_CHANCE: f32 = 0.8;
 
+/// Drops the countdown lines of a bomb that was stopped in flight.
+pub(super) fn silence(w: &mut World, m: &Missile) {
+    if w.rules.missile(m.class).fuse > 0.0 {
+        w.timed_lines.retain(|(_, ship, ..)| *ship != m.owner);
+    }
+}
+
 /// Puts a launched missile into the world, doing what its guidance needs at launch.
 pub fn launch(w: &mut World, mut m: Missile) {
     let class = w.rules.missile(m.class).clone();
@@ -221,9 +228,7 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
         // Shot down by a beam bolt (`beams_hit_missiles`): it goes off where it is.
         if m.hp <= 0.0 && !m.decoy {
             // A bomb stopped in flight: its countdown is not read out any more.
-            if class.fuse > 0.0 {
-                w.timed_lines.retain(|(_, ship, ..)| *ship != m.owner);
-            }
+            silence(w, &m);
             match class.blast {
                 Some((ri, r)) => areas.push((
                     m.position,
@@ -327,6 +332,10 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
                         sub_class.duration,
                     );
                     s.lured_by = m.lured_by;
+                    s.hp = sub_class.hit_points;
+                    if sub_class.max_life > 0.0 {
+                        s.life = s.life.min(sub_class.max_life);
+                    }
                     spawned.push(s);
                 }
                 w.events.push(SimEvent::MissileExploded { position: m.position, effect: class.explosion });

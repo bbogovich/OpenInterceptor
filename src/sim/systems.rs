@@ -848,7 +848,7 @@ fn countermeasures(w: &mut World, dt: f32) {
     // Systems with `every` roll at intervals instead: ECM throws every missile near it off
     // its target, whoever fired it and whatever it chases; a cloak shakes off those chasing it.
     let level = w.rules.difficulty as f32;
-    let player_side = w.ships.iter().find(|s| s.pilot == super::Pilot::External).map(|s| s.faction);
+    let player_side = w.ships.iter().find(|s| s.is_player()).map(|s| s.faction);
     let due = |clock: f64, every: f32| {
         every > 0.0 && (clock / every as f64).floor() > ((clock - dt as f64) / every as f64).floor()
     };

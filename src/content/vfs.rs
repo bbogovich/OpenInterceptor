@@ -56,28 +56,33 @@ impl AssetRef {
                 None => AssetRef::Original { file: None, resource: Some(rest.to_string()) },
             });
         }
-        let path = s.replace('\\', "/");
-        // Refuse paths that could escape the pack folder: a mod must not read arbitrary
-        // files from the player's disk. `..` is allowed only while it stays inside the
-        // pack (`models/../textures/a.png` is `textures/a.png`).
-        if path.is_empty() || path.starts_with('/') || path.contains(':') {
-            return Err(format!("invalid pack path '{s}'"));
-        }
-        let mut parts: Vec<&str> = Vec::new();
-        for part in path.split('/') {
-            match part {
-                "" | "." => {}
-                ".." => {
-                    parts.pop().ok_or_else(|| format!("pack path '{s}' leaves the pack folder"))?;
-                }
-                p => parts.push(p),
-            }
-        }
-        if parts.is_empty() {
-            return Err(format!("invalid pack path '{s}'"));
-        }
-        Ok(AssetRef::PackFile(parts.join("/")))
+        pack_path(s).map(AssetRef::PackFile)
     }
+}
+
+/// A path inside a pack, with `/` separators and no `..`, or an error for one that leaves it.
+pub fn pack_path(s: &str) -> Result<String, String> {
+    let path = s.replace('\\', "/");
+    // Refuse paths that could escape the pack folder: a mod must not read arbitrary
+    // files from the player's disk. `..` is allowed only while it stays inside the
+    // pack (`models/../textures/a.png` is `textures/a.png`).
+    if path.is_empty() || path.starts_with('/') || path.contains(':') {
+        return Err(format!("invalid pack path '{s}'"));
+    }
+    let mut parts: Vec<&str> = Vec::new();
+    for part in path.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop().ok_or_else(|| format!("pack path '{s}' leaves the pack folder"))?;
+            }
+            p => parts.push(p),
+        }
+    }
+    if parts.is_empty() {
+        return Err(format!("invalid pack path '{s}'"));
+    }
+    Ok(parts.join("/"))
 }
 
 /// What kind of asset an original reference is being loaded as.
@@ -289,6 +294,7 @@ mod tests {
     fn refuses_paths_that_escape_the_pack() {
         for bad in ["", "../x", "a/../../x", "/etc/passwd", "C:/x", "original:", "a/.."] {
             assert!(AssetRef::parse(bad).is_err(), "{bad} should be refused");
+            assert!(bad == "original:" || pack_path(bad).is_err(), "{bad} should be refused");
         }
     }
 

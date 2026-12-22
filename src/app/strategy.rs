@@ -828,7 +828,8 @@ impl StrategyScreen {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         }
-        std::fs::write(&path, save::write(&self.campaign, &id, &pack_refs(ctx))).map_err(|e| e.to_string())?;
+        crate::settings::write_whole(&path, save::write(&self.campaign, &id, &pack_refs(ctx)).as_bytes())
+            .map_err(|e| e.to_string())?;
         Ok(path)
     }
 

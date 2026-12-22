@@ -12,20 +12,37 @@
 //!                              ◀── frames to send ─────── game: ConsoleServer::broadcast()
 //! ```
 //!
-//! Safety rules (R-CON-009): off unless enabled; only peers on the local network (private,
-//! link-local or loopback addresses) are served; a WebSocket client must send the 6-digit
-//! pairing code shown in the game before any action is accepted.
+//! Safety rules (R-CON-009): only peers on the local network (private, link-local or
+//! loopback addresses) are served; a WebSocket client must send the 6-digit pairing code
+//! shown in the game before any action is accepted. The console is on by default, so it
+//! also has to stand up to other devices and web pages on that network:
+//!
+//! - wrong codes are counted per address across connections, with growing waits, and in all
+//!   ([`Attempts`]), so the code cannot be found by trying them all;
+//! - a request must come from the console's own page ([`same_site`]): a page of another
+//!   site open in a browser here can reach this port, but not get past that;
+//! - connections, the time to send a request or a code, and what waits to be written to a
+//!   slow tablet are all limited.
 
 use super::{http, protocol, ws};
 use std::io::{Read, Write};
 use std::net::{IpAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::mpsc::{channel, sync_channel, Receiver, Sender, SyncSender, TryRecvError};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// The default port (R-CON-009); `console: {port: …}` in the settings changes it.
 pub const DEFAULT_PORT: u16 = 8765;
+
+/// Connections served at once: a few tablets, each fetching the page's files in parallel.
+const MAX_CONNECTIONS: usize = 32;
+/// How long a peer may take to send a whole request head.
+const HEAD_TIME: Duration = Duration::from_secs(10);
+/// How long a WebSocket may stay open without the pairing code.
+const PAIRING_TIME: Duration = Duration::from_secs(120);
+/// Messages that may wait for one tablet; one that falls this far behind is let go.
+const MAX_WAITING: usize = 512;
 
 /// What the server tells the game.
 #[derive(Debug, Clone, PartialEq)]
@@ -42,7 +59,7 @@ struct Client {
     id: u32,
     paired: Arc<AtomicBool>,
     /// Frames to write; the connection thread drains it.
-    out: Sender<Vec<u8>>,
+    out: SyncSender<Vec<u8>>,
 }
 
 /// The running server. Dropping it lets every console go and frees the port.
@@ -110,15 +127,16 @@ impl ConsoleServer {
         // A poisoned lock means a connection thread panicked while holding it; the list
         // itself is still usable, so carry on with it.
         let mut clients = self.clients.lock().unwrap_or_else(|e| e.into_inner());
-        // A failed send means that connection's thread has ended: forget the client.
-        clients.retain(|c| !c.paired.load(Ordering::Relaxed) || c.out.send(frame.clone()).is_ok());
+        // A failed send means that connection's thread has ended, or that the tablet reads
+        // too slowly to keep up: forget the client (its thread then ends the connection).
+        clients.retain(|c| !c.paired.load(Ordering::Relaxed) || c.out.try_send(frame.clone()).is_ok());
     }
 
     /// Sends a text message to one console.
     pub fn send(&self, id: u32, text: &str) {
         let clients = self.clients.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(c) = clients.iter().find(|c| c.id == id) {
-            let _ = c.out.send(ws::encode(ws::Opcode::Text, text.as_bytes()));
+            let _ = c.out.try_send(ws::encode(ws::Opcode::Text, text.as_bytes()));
         }
     }
 
@@ -156,6 +174,75 @@ pub fn pairing_code(seed: u64) -> String {
     format!("{:06}", x % 1_000_000)
 }
 
+/// A pairing seed from the operating system's random numbers: `RandomState`, which guards
+/// the standard library's hash maps, is seeded from them, so no extra library is needed.
+pub fn random_seed() -> u64 {
+    use std::hash::{BuildHasher, Hasher};
+    std::collections::hash_map::RandomState::new().build_hasher().finish()
+}
+
+/// Wrong pairing codes so far, shared by all connections (one per server).
+#[derive(Debug, Default)]
+pub struct Attempts {
+    /// Per address: how many wrong codes, and until when it must wait.
+    by_peer: Vec<(IpAddr, u32, Option<Instant>)>,
+    total: u32,
+}
+
+impl Attempts {
+    /// Wrong codes from one address before it has to wait.
+    const FREE: u32 = 3;
+    /// Wrong codes in all before pairing stops until the console is switched on again: a
+    /// one in ten thousand chance of a lucky guess.
+    const MOST: u32 = 100;
+
+    /// Checks a code from `peer` at time `now`. `Err` holds the reason to show.
+    pub fn check(&mut self, peer: IpAddr, right: bool, now: Instant) -> Result<(), String> {
+        if self.total >= Self::MOST {
+            return Err("too many wrong codes: switch the console off and on in the game's options".into());
+        }
+        let k = self.by_peer.iter().position(|(p, ..)| *p == peer).unwrap_or_else(|| {
+            self.by_peer.push((peer, 0, None));
+            self.by_peer.len() - 1
+        });
+        let (_, wrong, wait) = &mut self.by_peer[k];
+        // While it waits even the right code is refused; else the wait would tell nothing apart.
+        if let Some(until) = wait.filter(|u| *u > now) {
+            return Err(format!("too many wrong codes: wait {} s", (until - now).as_secs() + 1));
+        }
+        if right {
+            self.by_peer.remove(k);
+            return Ok(());
+        }
+        *wrong += 1;
+        self.total += 1;
+        if *wrong >= Self::FREE {
+            // 10 s, then twice as long each time, up to about 20 minutes.
+            *wait = Some(now + Duration::from_secs(10 << (*wrong - Self::FREE).min(7)));
+        }
+        Err("wrong pairing code".into())
+    }
+}
+
+/// Whether a request comes from the console's own page. Browsers name the page a WebSocket
+/// is opened from in `Origin`; it must be the server's own address (programs that are no
+/// browser send none). `Host` must be an address or a local name: a foreign name that has
+/// been pointed at this machine ("DNS rebinding") has a public domain in it.
+pub fn same_site(host: Option<&str>, origin: Option<&str>) -> bool {
+    let Some(host) = host else { return false };
+    // Cut the port off, but not the inside of a bracketed IPv6 address.
+    let name = match host.strip_prefix('[') {
+        Some(v6) => v6.split(']').next().unwrap_or(""),
+        None => host.split(':').next().unwrap_or(""),
+    };
+    let lower = name.to_ascii_lowercase();
+    let local = name.parse::<IpAddr>().is_ok()
+        || (!lower.is_empty() && !lower.contains('.'))
+        || [".local", ".lan", ".home.arpa"].iter().any(|s| lower.ends_with(s));
+    let own = |o: &str| o.strip_prefix("http://").is_some_and(|o| o.eq_ignore_ascii_case(host));
+    local && origin.is_none_or(own)
+}
+
 /// True for addresses on the local network: private, link-local, unique-local or
 /// loopback. Anything else is refused.
 pub fn is_local(ip: IpAddr) -> bool {
@@ -188,16 +275,20 @@ fn accept_loop(
     stop: Arc<AtomicBool>,
 ) {
     let next_id = Arc::new(AtomicU32::new(1));
+    let attempts: Arc<Mutex<Attempts>> = Arc::default();
+    // Each connection thread holds a clone, so the count of clones is the count of threads.
+    let open = Arc::new(());
     while !stop.load(Ordering::Relaxed) {
         match listener.accept() {
-            Ok((stream, peer)) if is_local(peer.ip()) => {
+            Ok((stream, peer)) if is_local(peer.ip()) && Arc::strong_count(&open) <= MAX_CONNECTIONS => {
                 let (code, events, clients, next_id) = (code.clone(), events.clone(), clients.clone(), next_id.clone());
-                let stop = stop.clone();
-                let _ = std::thread::Builder::new()
-                    .name("console-conn".into())
-                    .spawn(move || serve(stream, &code, events, clients, &next_id, &stop));
+                let (stop, attempts, held) = (stop.clone(), attempts.clone(), open.clone());
+                let _ = std::thread::Builder::new().name("console-conn".into()).spawn(move || {
+                    serve(stream, peer.ip(), &code, &attempts, &events, &clients, &next_id, &stop);
+                    drop(held);
+                });
             }
-            Ok(_) => {} // not on the local network: dropped without a word
+            Ok(_) => {} // not on the local network, or too many at once: dropped without a word
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => std::thread::sleep(Duration::from_millis(50)),
             Err(_) => std::thread::sleep(Duration::from_millis(200)),
         }
@@ -205,29 +296,38 @@ fn accept_loop(
 }
 
 /// Handles one connection: a file request, or a WebSocket for the rest of its life.
+#[allow(clippy::too_many_arguments)] // one call site: the accept loop hands over what it shares
 fn serve(
     mut stream: TcpStream,
+    peer: IpAddr,
     code: &str,
-    events: Sender<Event>,
-    clients: Arc<Mutex<Vec<Client>>>,
+    attempts: &Mutex<Attempts>,
+    events: &Sender<Event>,
+    clients: &Mutex<Vec<Client>>,
     next_id: &AtomicU32,
     stop: &AtomicBool,
 ) {
     let _ = stream.set_nonblocking(false);
     let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
+    let opened = Instant::now();
     let mut buf = Vec::new();
     let mut chunk = [0u8; 4096];
     let (req, used) = loop {
         match http::parse_request(&buf) {
             Ok(Some(r)) => break r,
-            Ok(None) => {}
-            Err(_) => return,
+            Ok(None) if opened.elapsed() < HEAD_TIME => {}
+            _ => return,
         }
         match stream.read(&mut chunk) {
             Ok(0) | Err(_) => return,
             Ok(n) => buf.extend_from_slice(&chunk[..n]),
         }
     };
+    if !same_site(req.header("host"), req.header("origin")) {
+        let _ = stream.write_all(&http::response("403 Forbidden", "text/plain", b"not from the console's own page"));
+        return;
+    }
     if !req.is_websocket() {
         let path = if req.path == "/" { "/index.html" } else { req.path.as_str() };
         let reply = match FILES.iter().find(|(p, _)| *p == path) {
@@ -243,7 +343,7 @@ fn serve(
     }
     let id = next_id.fetch_add(1, Ordering::Relaxed);
     let paired = Arc::new(AtomicBool::new(false));
-    let (out_tx, out_rx) = channel::<Vec<u8>>();
+    let (out_tx, out_rx) = sync_channel::<Vec<u8>>(MAX_WAITING);
     clients.lock().unwrap_or_else(|e| e.into_inner()).push(Client { id, paired: paired.clone(), out: out_tx });
     buf.drain(..used);
     // Short read timeouts turn the blocking socket into a polling loop: read whatever
@@ -257,6 +357,9 @@ fn serve(
         if stop.load(Ordering::Relaxed) {
             // Switched off in the game: the page goes back to asking for the code.
             let _ = stream.write_all(&ws::encode(ws::Opcode::Close, &[]));
+            break;
+        }
+        if !paired.load(Ordering::Relaxed) && opened.elapsed() > PAIRING_TIME {
             break;
         }
         match stream.read(&mut chunk) {
@@ -283,22 +386,27 @@ fn serve(
                 ws::Opcode::Text => {
                     let text = String::from_utf8_lossy(&frame.payload);
                     match protocol::decode(&text) {
-                        Ok(protocol::Inbound::Hello { code: c }) if c == code => {
+                        Ok(protocol::Inbound::Hello { code: c }) => {
+                            let checked = attempts.lock().unwrap_or_else(|e| e.into_inner()).check(
+                                peer,
+                                c == code,
+                                Instant::now(),
+                            );
+                            if let Err(reason) = checked {
+                                failures += 1;
+                                let msg = super::json::Obj::new().str("type", "denied").str("reason", &reason).end();
+                                let _ = stream.write_all(&ws::encode(ws::Opcode::Text, msg.as_bytes()));
+                                if failures >= 3 {
+                                    break 'conn;
+                                }
+                                continue;
+                            }
                             paired.store(true, Ordering::Relaxed);
                             // Answer at once, from this thread: the page knows it is paired
                             // even if the game is busy (or between screens).
                             let welcome = format!(r#"{{"type":"welcome","version":{}}}"#, protocol::VERSION);
                             let _ = stream.write_all(&ws::encode(ws::Opcode::Text, welcome.as_bytes()));
                             let _ = events.send(Event::Paired(id));
-                        }
-                        Ok(protocol::Inbound::Hello { .. }) => {
-                            failures += 1;
-                            let msg = r#"{"type":"denied","reason":"wrong pairing code"}"#;
-                            let _ = stream.write_all(&ws::encode(ws::Opcode::Text, msg.as_bytes()));
-                            // Guessing is slow: three wrong codes end the connection.
-                            if failures >= 3 {
-                                break 'conn;
-                            }
                         }
                         Ok(input) if paired.load(Ordering::Relaxed) => {
                             let _ = events.send(Event::Input(id, input));
@@ -309,9 +417,12 @@ fn serve(
                 _ => {}
             }
         }
-        for frame in out_rx.try_iter() {
-            if stream.write_all(&frame).is_err() {
-                break 'conn;
+        loop {
+            match out_rx.try_recv() {
+                Ok(frame) if stream.write_all(&frame).is_ok() => {}
+                Err(TryRecvError::Empty) => break,
+                // The write failed, or the game let this console go (it fell too far behind).
+                _ => break 'conn,
             }
         }
     }
@@ -413,6 +524,42 @@ mod tests {
         assert!(a.chars().all(|c| c.is_ascii_digit()));
         assert_ne!(a, pairing_code(2));
         assert_eq!(a, pairing_code(1), "deterministic for a seed");
+    }
+
+    #[test]
+    fn guessing_the_code_gets_slower_and_then_stops() {
+        let (a, b): (IpAddr, IpAddr) = ("10.0.0.5".parse().unwrap(), "10.0.0.6".parse().unwrap());
+        let t = Instant::now();
+        let mut tries = Attempts::default();
+        assert_eq!(tries.check(a, true, t), Ok(()));
+        for _ in 0..3 {
+            assert!(tries.check(a, false, t).unwrap_err().contains("wrong pairing"));
+        }
+        assert!(tries.check(a, true, t).unwrap_err().contains("wait"), "a new connection does not help");
+        assert_eq!(tries.check(b, true, t), Ok(()), "another tablet is not held up");
+        assert!(tries.check(a, false, t + Duration::from_secs(11)).unwrap_err().contains("wrong pairing"));
+        assert!(tries.check(a, true, t + Duration::from_secs(22)).unwrap_err().contains("wait"), "twice as long");
+        assert_eq!(tries.check(a, true, t + Duration::from_secs(32)), Ok(()));
+        // Many addresses share the total.
+        for i in 0..200u32 {
+            let _ = tries.check(IpAddr::V4(Ipv4Addr::from(0x0a00_0100 + i)), false, t);
+        }
+        assert!(tries.check(b, true, t).unwrap_err().contains("off and on"));
+    }
+
+    #[test]
+    fn only_the_consoles_own_page_may_connect() {
+        for host in ["192.168.1.20:8765", "localhost:8765", "my-mac.local:8765", "[fe80::1]:8765", "mymac"] {
+            assert!(same_site(Some(host), None) && same_site(Some(host), Some(&format!("http://{host}"))), "{host}");
+            assert!(!same_site(Some(host), Some("https://example.com")) && !same_site(Some(host), Some("null")));
+        }
+        assert!(!same_site(Some("rebound.example.com:8765"), Some("http://rebound.example.com:8765")));
+        assert!(!same_site(None, None) && !same_site(Some(""), None));
+    }
+
+    #[test]
+    fn seeds_differ() {
+        assert_ne!(random_seed(), random_seed());
     }
 
     /// A masked text frame, as a browser sends it.

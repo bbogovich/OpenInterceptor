@@ -552,6 +552,10 @@ pub fn decode_audio(data: &[u8], track: AudioTrack) -> Result<Vec<i16>> {
         return Ok(Vec::new());
     }
     let unpacked = u32::from_le_bytes([data[0], data[1], data[2], data[3]]) as usize;
+    // One frame's sound is well under a megabyte; the size is the file's word, so check it.
+    if unpacked > 1 << 24 {
+        return Err(SmkError(format!("audio block of {unpacked} bytes")));
+    }
     let mut b = Bits::new(&data[4..]);
     if b.bit()? == 0 {
         return Ok(Vec::new()); // no data

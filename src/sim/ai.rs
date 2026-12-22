@@ -344,7 +344,7 @@ impl Context for ObjectContext<'_> {
             id::DISABLED => b(s.disabled),
             id::TOWING => b(s.towing.is_some()),
             id::PRIZE_NEAR => b(nearest_prize(w, self.me, args[0]).is_some()),
-            id::TARGET_IS_PLAYER => b(target.is_some_and(|t| t.pilot == Pilot::External)),
+            id::TARGET_IS_PLAYER => b(target.is_some_and(|t| t.is_player())),
             id::MISSILES_INCOMING => n(w
                 .missiles
                 .iter()
@@ -1162,7 +1162,7 @@ pub fn pilot_skill(w: &World, ship: &Ship, st: &AiState, skill: &Skill) -> Skill
         return *skill;
     }
     let Some(p) = st.pilot else { return Skill { accuracy: Some(0.5), ..*skill } };
-    let player = w.ships.iter().find(|s| s.alive && s.pilot == Pilot::External).map(|s| s.faction);
+    let player = w.ships.iter().find(|s| s.alive && s.is_player()).map(|s| s.faction);
     let own = player == Some(ship.faction);
     let a = match &skill.pilot_clamp {
         Some(c) => c.apply(p.accuracy, w.rules.difficulty, own),
@@ -1345,7 +1345,7 @@ pub(super) fn attack(w: &World, me: ShipId, target: ShipId, st: &mut AiState, p:
         st.break_started = w.time;
         // A radio call on breaking off: by chance, from a level on, never at the player.
         if let Some(call) = p.break_call {
-            let at_player = t.pilot == Pilot::External;
+            let at_player = t.is_player();
             if !at_player && w.rules.difficulty >= call.from_level && next_random(&mut st.rng) < call.chance {
                 st.call = Some(call);
             }
