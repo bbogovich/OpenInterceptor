@@ -584,6 +584,16 @@ impl RawInput {
             None => false,
         }
     }
+
+    /// Adds the keys that stand for gamepad buttons pressed this frame, so that a screen
+    /// written for the keyboard works with a pad too.
+    pub fn pad_as_keys(&mut self, map: &[(Button, &str)]) {
+        for (button, key) in map {
+            if self.pad_pressed(*button) {
+                self.pressed.insert(key.to_string());
+            }
+        }
+    }
 }
 
 /// Hides inputs that were already held when a screen started, until each is released.
@@ -1057,6 +1067,17 @@ mod tests {
         let mut up = raw(&["Up"], &[]);
         up.shift = true;
         assert_eq!(b.translate(&up, false).0.pitch, -1.0);
+    }
+
+    #[test]
+    fn pad_buttons_stand_for_keys_on_the_frame_they_go_down() {
+        let pad = PadState { buttons: Button::B.bit().unwrap(), ..Default::default() };
+        let mut raw = RawInput { pad: Some(pad), ..Default::default() };
+        raw.pad_as_keys(&[(Button::B, "escape"), (Button::A, "enter")]);
+        assert!(raw.pressed.contains("escape") && !raw.pressed.contains("enter"));
+        let mut held = RawInput { pad: Some(pad), pad_previous: Some(pad), ..Default::default() };
+        held.pad_as_keys(&[(Button::B, "escape")]);
+        assert!(held.pressed.is_empty(), "still down from the last frame");
     }
 
     #[test]

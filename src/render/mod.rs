@@ -291,9 +291,10 @@ pub struct Renderer {
     pub nebula: Option<crate::content::environment::Nebula>,
     /// Its sky sphere, built once per nebula: (the nebula it was built for, vertices, indices).
     nebula_mesh: Option<(crate::content::environment::Nebula, Vec<Vertex>, Vec<u16>)>,
-    /// The terrain mesh of the current battle, by terrain id (built once).
+    /// The terrain mesh of the current battle, with the height field it was built from: after
+    /// a content reload the same id is another field.
     /// (Normal and X-mirrored meshes, for the mirror-image tiles to the horizon.)
-    terrain: Option<(String, [Rc<GpuModel>; 2])>,
+    terrain: Option<(Arc<crate::content::environment::Heightfield>, [Rc<GpuModel>; 2])>,
     /// The terrain's scattered objects, baked once per terrain id and battle seed (the
     /// seed decides where they lie): one entry per `scatter` item.
     scatter: Option<(String, u64, Vec<ScatterDraw>)>,
@@ -681,7 +682,8 @@ impl Renderer {
         else {
             return;
         };
-        if self.terrain.as_ref().is_none_or(|(id, _)| id != &def.id) {
+        if self.terrain.as_ref().is_none_or(|(built, _)| !Arc::ptr_eq(built, &field)) {
+            self.scatter = None;
             // Detail textures first, so the mesh upload finds them cached with mipmaps.
             for t in def.detail.iter().chain(def.slope_detail.iter()) {
                 self.models.prepare_detail_texture(content, t, def.pack);
@@ -689,7 +691,7 @@ impl Renderer {
             let mut up =
                 |mirror| self.models.upload_model(content, terrain::terrain_model(def, &field, mirror), def.pack);
             let meshes = [up(false), up(true)];
-            self.terrain = Some((def.id.clone(), meshes));
+            self.terrain = Some((field.clone(), meshes));
         }
         if self.scatter.as_ref().is_none_or(|(id, seed, _)| id != &def.id || *seed != world.seed) {
             let draws = self.bake_scatter(content, def, &field, world.seed);

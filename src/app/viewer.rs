@@ -251,7 +251,21 @@ impl ModelViewer {
 
     /// One frame: input, then drawing. Returns what comes next.
     pub fn frame(&mut self, ctx: &mut AppContext) -> Next {
-        let raw = ctx.devices.read();
+        let mut raw = ctx.devices.read();
+        {
+            use crate::input::gamepad::Button as B;
+            raw.pad_as_keys(&[
+                (B::DpadDown, "n"),
+                (B::DpadUp, "b"),
+                (B::DpadRight, "rightbracket"),
+                (B::DpadLeft, "leftbracket"),
+                (B::A, "space"),
+                (B::X, "w"),
+                (B::Y, "l"),
+                (B::B, "escape"),
+                (B::Back, "escape"),
+            ]);
+        }
         let pressed = |k: &str| raw.pressed.contains(k);
         let held = |k: &str| raw.held.contains(k);
         let n = self.entries.len().max(1);

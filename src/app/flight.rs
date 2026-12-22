@@ -689,6 +689,9 @@ impl FlightSession {
 
     /// Where "fly again" goes: the same scenario or mission with the same ship.
     fn again(&self) -> Next {
+        // The new battle starts with the mouse free, as this one did.
+        show_mouse(true);
+        set_cursor_grab(false);
         if let Some(def) = &self.custom {
             return Next::Simulate { mission: Box::new(def.clone()), ship: self.ship_choice.clone() };
         }
@@ -735,6 +738,15 @@ impl FlightSession {
         let mut raw = ctx.devices.read();
         // The Enter (or pad A) that started this battle must not also fire the guns.
         self.start_guard.filter(&mut raw);
+        // The pad in the debrief and the pause menu, which otherwise read only keys.
+        {
+            use crate::input::gamepad::Button as B;
+            if self.mission.as_ref().is_some_and(|m| m.debrief.is_some()) && self.debrief_shown() {
+                raw.pad_as_keys(&[(B::Start, "enter"), (B::A, "enter"), (B::B, "escape"), (B::Back, "escape")]);
+            } else if self.menu_open {
+                raw.pad_as_keys(&[(B::B, "escape"), (B::Start, "escape"), (B::X, "r"), (B::Y, "k"), (B::Back, "l")]);
+            }
+        }
         self.console_frame(ctx, &mut raw);
         // F12 in the cockpit view opens the layout editor (the battle pauses).
         let in_custom_cockpit = self.view == View::Cockpit && (self.cockpit.is_some() || self.cockpit_model.is_some());
@@ -840,7 +852,7 @@ impl FlightSession {
                 return Next::Strategy;
             }
         } else if self.debrief_shown() {
-            if raw.pressed.contains("enter") || raw.pad.is_some_and(|p| p.button(crate::input::gamepad::Button::A)) {
+            if raw.pressed.contains("enter") {
                 return self.again();
             }
             if raw.pressed.contains("escape") || raw.pressed.contains("l") {
@@ -1254,7 +1266,9 @@ impl FlightSession {
                 22.0,
                 LIGHTGRAY,
             );
-            draw_centered("?  or  Shift+F1   every key, grouped", screen.y * 0.35 + 90.0, 18.0, GRAY);
+            let pad = "Pad:  B  resume      X  restart      Y  controls      Back  leave";
+            draw_centered(pad, screen.y * 0.35 + 68.0, 18.0, GRAY);
+            draw_centered("?  or  Shift+F1   every key, grouped", screen.y * 0.35 + 94.0, 18.0, GRAY);
         }
         if self.help_open {
             draw_help(&ctx.bindings, screen);

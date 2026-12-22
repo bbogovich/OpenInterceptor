@@ -1429,7 +1429,8 @@ impl StrategyScreen {
             Act::Dismiss(p) => c.dismiss(p),
             Act::Dismantle(m) => c.dismantle_module(def, base, m),
             Act::Repair(m) => c.repair_module(def, base, m),
-            Act::DismantleBase => c.dismantle_base(def, base),
+            // (An order form filled in for a base that is gone, or renumbered, starts again.)
+            Act::DismantleBase => c.dismantle_base(def, base).map(|()| self.order = Default::default()),
             Act::RaiseJob(j) => c.raise_job(base, j),
             Act::CancelJob(j) => c.cancel_job(base, j),
             Act::FireEvent(e) => {
@@ -2102,6 +2103,8 @@ impl StrategyScreen {
                 self.speed = def.clock.on_event;
             }
         }
+        // A dismantled base may have been the current one.
+        self.base = self.base.min(self.campaign.bases.len().saturating_sub(1));
         // A convoy or survey ship under attack waits (`held`) for the player's answer. Asking
         // the campaign, rather than remembering the event, finds those of a loaded save and
         // the second of two in the same hour. One being flown or briefed is not asked again.
@@ -2339,6 +2342,10 @@ impl StrategyScreen {
         if input.enter && set && self.briefing.is_some() {
             return self.launch();
         }
+        // Esc closes an open drop-down before anything else.
+        if input.escape && self.dropdown.take().is_some() {
+            return Some(Next::Stay);
+        }
         if input.escape && set && (self.abort() || self.history.as_mut().is_some_and(|h| h.back())) {
             return Some(Next::Stay);
         }
@@ -2388,7 +2395,8 @@ impl StrategyScreen {
         if is_key_pressed(KeyCode::Up) && !set {
             self.list.step(-1, rows.len(), visible);
         }
-        if input.enter {
+        // (On a screen set Enter presses the focus; this list may not even be showing.)
+        if input.enter && !set {
             if let Some(a) = rows.get(self.list.selected).and_then(Row::default_act) {
                 self.act(def, a);
             }

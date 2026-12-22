@@ -234,11 +234,25 @@ impl Simulator {
     /// One frame: input, then drawing. Returns where to go next.
     pub fn frame(&mut self, ctx: &mut AppContext) -> Next {
         super::console_idle(ctx, "simulator");
+        let mut raw = ctx.devices.read();
+        {
+            use crate::input::gamepad::Button as B;
+            raw.pad_as_keys(&[
+                (B::DpadDown, "down"),
+                (B::DpadUp, "up"),
+                (B::DpadRight, "right"),
+                (B::DpadLeft, "left"),
+                (B::A, "enter"),
+                (B::Start, "enter"),
+                (B::B, "escape"),
+                (B::Back, "escape"),
+            ]);
+        }
+        let pressed = |k: &str| raw.pressed.contains(k);
         let rules = &ctx.content.rules;
-        let pressed = |k: KeyCode| is_key_pressed(k);
         // The pack's own page belongs to its main menu; the engine's to the launcher.
         let leave = if self.page.is_some() { Next::Menu } else { Next::Launcher };
-        if pressed(KeyCode::Escape) {
+        if pressed("escape") {
             return leave;
         }
         if rules.missions.is_empty() {
@@ -246,14 +260,14 @@ impl Simulator {
             draw_text("This campaign has no missions to simulate. Esc: back", 40.0, 80.0, 24.0, WHITE);
             return Next::Stay;
         }
-        if pressed(KeyCode::Down) {
+        if pressed("down") {
             self.row = (self.row + 1) % ROWS.len();
         }
-        if pressed(KeyCode::Up) {
+        if pressed("up") {
             self.row = (self.row + ROWS.len() - 1) % ROWS.len();
         }
-        let mut step = pressed(KeyCode::Right) as i32 - pressed(KeyCode::Left) as i32;
-        let mut fly = pressed(KeyCode::Enter) || pressed(KeyCode::KpEnter);
+        let mut step = pressed("right") as i32 - pressed("left") as i32;
+        let mut fly = pressed("enter") || pressed("kpenter");
         // The mouse: the left button steps a row on (or flies), the right one steps it back.
         let mouse = ctx.input.mouse;
         let clicked = ctx.input.clicked as i32 - is_mouse_button_pressed(MouseButton::Right) as i32;
