@@ -127,7 +127,8 @@ campaign:
       - synthesised by tools/default_assets/music.py
 ```
 
-- `menu`: `title` (default: the campaign's name), `subtitle`, `showcase` (a ship class turning
+- `menu`: `screen` (a [screen of the pack](screens.md#the-main-menu-as-a-screen) to draw the menu
+  with, app 0.22.54; the other keys are for the built-in one), `title` (default: the campaign's name), `subtitle`, `showcase` (a ship class turning
   behind the menu; default the first playable ship) and `starfield_seed`.
 - `credits`: `lines` — a line starting `# ` is a heading in the skin's `accent` colour, `""`
   leaves a gap — rolled up over the stars, followed by the engine's own credits; or `video`, a

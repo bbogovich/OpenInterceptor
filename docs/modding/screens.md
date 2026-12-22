@@ -165,7 +165,7 @@ and kept; one that cannot be loaded is reported on standard error once
 | `value` | name | none | A `value` widget's value ([Values](#values)). |
 | `source` | name | none | A `list` widget's list, or `minimap` on a `map`. |
 | `text` | text or `@key` | none | A `text` widget's text. |
-| `label` | text | none | A button's caption when it has no images (drawn as a skin button). |
+| `label` | text | none | A button's caption: drawn as a skin button when it has no images, else over its image in `font`, centred unless `at` says otherwise (over an image since app 0.22.55). |
 | `size` | number | 12 | Text size in design pixels (at least 4). |
 | `colour` | `[r, g, b]` or `[r, g, b, a]` | the skin's `text` colour | Text colour, 0 – 1. |
 | `align` | `left`, `centre`, `right` | `left` | Text alignment in the rectangle. |
@@ -192,7 +192,7 @@ and kept; one that cannot be loaded is reported on standard error once
 | `months`, `legend` | list of text | Jan … Dec, none | A `graph`'s month names (January first), and the labels of a finance graph's low / high lines or of an activity map's four classes; text keys allowed (app 0.22.21). |
 | `labels` | `{font, colour, base_colour, rise, base_rise, box, cycle, margin}` | none | A `map`'s labels the original's way ([Map labels](#map-labels), app 0.22.17). Without it every star's name is drawn beside it. |
 | `slots`, `slot_size` | list of `[x, y]`, `[w, h]` | none, `[76, 75]` | A hangar `list`'s sockets on the art (centres): the selected craft's hard points as icons only — the hull's slots in order, each with its fitted item's icon; a click selects a socket (app 0.22.17; icons only since app 0.22.21). |
-| `slot_icons`, `slot_unusable`, `slot_selected` | map of item id or kind → asset, asset, asset | none | The sockets' images: a fitted item's icon by item id, else by item kind, the image on sockets past the hull's hard points, and the selected socket's overlay drawn at (+1, +1) (app 0.22.21; replaces 0.22.17's `slot_font`). |
+| `slot_icons`, `slot_unusable`, `slot_empty`, `slot_selected` | map of item id or kind → asset, then assets | none | The sockets' images: a fitted item's icon by item id, else by item kind, the image on sockets past the hull's hard points, the image on a hard point with nothing fitted (`slot_empty`, app 0.22.55), and the selected socket's overlay drawn at (+1, +1) (app 0.22.21; replaces 0.22.17's `slot_font`). An image larger than `slot_size` is scaled down to it, so art can be painted at twice the design size (app 0.22.55). |
 
 | `kind` | Draws / does |
 |---|---|
@@ -253,7 +253,7 @@ quantity of each row is set there, and nothing happens until a button runs `orde
 | `hide(<panel>)`, `show(<panel>)` | Since app 0.22.23: hides or shows the widgets with that `panel:` (hidden ones are neither drawn nor clicked), e.g. Bases' side panel. |
 | `list(prev)`, `list(next)`, `list(act)` | Since app 0.22.22: moves the screen's list selection up or down a row, or runs the selected row's first action (the original's one-at-a-time panels: Bases' previous, next and close-panel buttons). |
 
-| `list(page_up)`, `list(page_down)`, `list(<n>)` | Since app 0.22.51: a page up or down, or the selected row's n-th action (0 = the first). |
+| `list(page_up)`, `list(page_down)`, `list(<n>)` | Since app 0.22.51: a page up or down, or the selected row's n-th action (1 = the first). |
 | `list(text_up)`, `list(text_down)` | Since app 0.22.52: scrolls the selected row's text in `detail` by a line. |
 | `order(submit)`, `order(cancel)` | Since app 0.22.51: places or clears the order form. |
 | `craft(best)`, `craft(clear)`, `craft(remove)` | Since app 0.22.51: fits the chosen craft with the best in store, empties all its hard points, or empties the chosen one. |
@@ -261,6 +261,42 @@ quantity of each row is set there, and nothing happens until a button runs `orde
 | `overlay(normal)`, `overlay(defences)`, `overlay(damage)` | Since app 0.22.52: what the base's [3D view](#3d-views) points out. |
 | `category(prev)`, `category(next)` | Since app 0.22.52: the databank's heading. |
 | `new_base` | Since app 0.22.52: opens the set's first screen to choose a site for a new base. |
+| `battle(launch)`, `battle(abort)` | Since app 0.22.53: on the [briefing](#briefing-and-debriefing), flies the battle, or goes back to the prompt it was started from. |
+| `title(<item>)` | Since app 0.22.54: an item of the [main menu](#the-main-menu-as-a-screen): `continue`, `new`, `load`, `battles`, `simulator`, `options`, `intro`, `credits` or `quit`. |
+
+### Briefing and debriefing
+
+Since app 0.22.53 a campaign can put a screen on either side of its battles:
+
+```yaml
+# campaign/campaign.yaml
+campaign:
+  strategy_screen: bridge
+  briefing_screen: briefing       # opened by every prompt that starts a battle
+  debriefing_screen: debriefing   # opened when the battle is over
+```
+
+Without `briefing_screen` the battle starts at once; without `debriefing_screen` the result is a
+notice. A briefing needs a button with `battle(launch)`, and one with `battle(abort)`; a debriefing
+needs `back`. Two widgets are made for them:
+
+- `{kind: map, source: battle}` shows both sides' craft with their numbers. A class with an image in
+  `markers: {<class>: <asset>}` is drawn as that image, any other as its own turning 3D model
+  (`spin`, `pitch`).
+- `{kind: text, value: briefing}` (or `debriefing`) is the scrolled text ([Values](#values)).
+
+What the text may name is described with the mission's [`briefing`](missions.md). To see the screen
+without playing up to a battle, `openinterceptor --strategy --screen briefing` shows the campaign's
+first raid.
+
+### The main menu as a screen
+
+Since app 0.22.54 `campaign.menu.screen: <id>` draws the main menu with one of the pack's screens in
+place of the built-in page. Each item is a button with `title(<item>)`; an item that does not apply
+now (such as `continue` without a save) cannot be pressed. An `info` widget says where the pages of
+the menu (options, load game) put their lists. The keyboard and the gamepad work as on the built-in
+menu, and the mouse works on both. `openinterceptor --screen options` and `--screen load` open those
+pages directly.
 
 ### Values
 
@@ -281,6 +317,11 @@ quantity of each row is set there, and nothing happens until a button runs `orde
 | `destination` | The base transfers go to; empty with one base (app 0.22.51). |
 | `craft`, `craft_pilot` | The chosen craft and its pilot (app 0.22.51). |
 | `category` | The databank's heading (app 0.22.52). |
+| `mission`, `briefing` | The name of the battle about to be flown, and its briefing (app 0.22.53). |
+| `result`, `debriefing` | How the last battle ended, and its report (app 0.22.53). |
+
+A long value goes in a `text` widget with `value:` instead of `text:` (app 0.22.53): it wraps to the
+rectangle, and the wheel, `list(text_up)` and `list(text_down)` scroll it.
 
 A name the engine does not know shows as `?<name>`.
 
@@ -669,8 +710,36 @@ one, its links and a back button.
 - **Unknown**: the buttons' own state images, which live in the original's sprite table
   (`SpritesDLL`), not yet read; until then the buttons are hot spots over the art.
 
-The file's comments name the original's own screen numbers. The `default` campaign has no set yet
-(6.9.13) and uses the testbed layout, whose map has hover labels in its body font (app 0.22.17).
+The file's comments name the original's own screen numbers. Since app 0.22.54 the set includes the
+title screen, and since app 0.22.53 the briefing and the debriefing.
+
+### The `default` set (app 0.22.55)
+
+The default campaign's set, `resources/default/rules/screens.yaml`, is the worked example for a pack
+with no original data. It is a rocketship from a 1930s film serial: navy hull plates, a sunburst,
+brass frames, red enamel. The design space is 640 × 360 and the art is painted at 1280 × 720.
+
+| Screen | Tabs (screens of their own) | Shows |
+|---|---|---|
+| `bridge` | | The first screen: the star map in a porthole, contacts, signals, the clock. |
+| `bases` | `modules`, `base_facts`, `base_bills` | The base in 3D with its three views; building, modules, status, costs. |
+| `hangar` | `armour`, `crew` | The craft in 3D with its sockets; weapons, armour and shields, pilots. |
+| `market` | `sell`, `send`, `recruits`, `roster` | Order forms and hiring. |
+| `works` | `jobs` | The manufacturing order form and the work under way. |
+| `laboratory` | | Research topics, with a 3D view of what is studied. |
+| `supply` | `contacts`, `signals` | Convoys, contacts and messages. |
+| `archive` | | The encyclopaedia by heading, in 3D. |
+| `reports` | `report_finance`, `report_alien`, `report_xcom`, `report_player` | The graphs and reports. |
+| `briefing`, `debriefing`, `title` | | Either side of a battle, and the main menu. |
+
+Two habits in it are worth copying:
+
+- **A chassis.** `chassis` is never opened. The others `inherit:` its title strip and navigation
+  buttons and write only what differs; a tab inherits its parent, moves `selected: true` to its own
+  button, and removes a widget by naming it with nothing after the colon.
+- **Art from a script.** `tools/default_assets/screens.py` paints every background, button and socket
+  (`textures/ui_*.png`). The rectangles of the dark glasses are at its top; move one there and its
+  widgets here. `make_all.py` runs it with the other generators.
 
 ### How the set differs from the format design
 
@@ -683,16 +752,14 @@ and there are no toggles, labels, frames, lamps, clocks or model views yet
 
 ## Not built yet
 
-- Layouts for the other screens: the main menu, the launcher, the credits and the prompts are
-  placed in code.
-- In a screen set: keyboard and gamepad focus, interface sounds, image parts
+- Layouts for the launcher, the credits, the controls page and the prompts: they are placed in code.
+- In a screen set: keyboard and gamepad focus, image parts
   (`original:…@[x, y, w, h]`), the campaign `interface` keys, the Options switch between the set
   and the testbed layout, and the fallback to a built-in screen for one a set lacks.
 - Not checked at load: `campaign.strategy_screen` naming a screen that does not exist (the
   strategy layer then shows an empty screen — use Ctrl+T) and a `value`'s
   name (shown as `?<name>`). `--screen` with an unknown id shows an empty screen too.
 - Custom panels bound to campaign queries.
-- The `default` campaign's set (6.9.13).
 
 ## Errors
 

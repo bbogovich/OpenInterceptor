@@ -170,7 +170,8 @@ Linux.
 Since app 0.14.0 a campaign with a strategy layer — the default campaign and `interceptor` —
 opens on its **main menu**: the campaign's title and subtitle over a starfield, a ship turning
 behind, the campaign's skin and its menu music. Up/Down (or the pad's D-pad) choose, Enter (pad
-A or Start) selects, Esc (pad B or Back) goes back or, on the main page, quits.
+A or Start) selects, Esc (pad B or Back) goes back or, on the main page, quits. Since app 0.22.54 the
+mouse works too, and both campaigns draw the menu with a title screen of their own.
 
 | Item | Does |
 |---|---|

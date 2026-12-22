@@ -63,7 +63,8 @@ missions:
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `name` | text | the id | Shown in the launcher (usually a `@key`). |
-| `briefing` | text | empty | The briefing, shown in the launcher. |
+| `briefing` | text | empty | The briefing, shown in the launcher and on a campaign's [briefing screen](screens.md#briefing-and-debriefing). There `{system}`, `{base}`, `{enemy}` and `{raid}` are replaced by the names of the battle (app 0.22.53). |
+| `briefing_names` | list of names | none | For a briefing text of the original with `%s` in it: what each `%s` names, in order (`[system, enemy]`; app 0.22.53). |
 | `order` | number | 100 | Sort key among the launcher's missions. |
 | `starfield_seed` | number | 1 | The star field; also seeds the mission's random choices (counts, classes, random bearings). |
 | `sun` | 3 numbers | default sun | Direction towards the sun. |

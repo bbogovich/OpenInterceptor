@@ -827,6 +827,8 @@ A `scatter` entry:
 | `skin` | id | the first skin defined | The [skin](skins.md) of the menu and strategy screens (app 0.11.1). An unknown id is an error. |
 | `intro` | id | none | A [cutscene](cutscenes.md) played before a new campaign's strategy screen (app 0.13.0). |
 | `strategy_screen` | id | none | The first screen of the campaign's [screen set](screens.md#screen-sets-app-0170) (`screens.<id>`, app 0.17.0); none: the testbed layout. Ctrl+T switches between them. Not checked at load: an unknown id shows an empty screen. `interceptor`: `csd`. |
+| `briefing_screen`, `debriefing_screen` | id | none | The screens [before and after a battle](screens.md#briefing-and-debriefing) (app 0.22.53); none: the battle starts at once, and its result is a notice. |
+| `menu.screen` | id | none | The [screen the main menu is drawn with](screens.md#the-main-menu-as-a-screen) (app 0.22.54); none: the built-in menu. |
 | `menu.title` | text | the campaign's `name` | The main menu's title (app 0.14.0). |
 | `menu.subtitle` | text | none | A line under the title. |
 | `menu.showcase` | id | the first playable ship | A ship class turning behind the menu. |

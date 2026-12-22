@@ -571,7 +571,7 @@ tests** on macOS at `ac7ae62` by a count of the sources.
 
 **Gaps** (at main `16a9954`, updated at `de30c2a` and `3ea5177`): 6.5, 6.7 (the X-COM wrapper screens — a first
 pass of nine screens in 0.17.1; the dialogs, the button sprites and the other screens are not mapped),
-the default campaign's screen set (6.9.13: it still uses the testbed layout), MD3 (OS video frameworks; needs the dependency/FFI evaluation first); the rest
+MD3 (OS video frameworks; needs the dependency/FFI evaluation first); the rest
 of the cutscene format, including `harmless` per action;
 `play_cutscene` ids checked only when they play; X-COM talking-head mapping; screen layouts for
 the main menu, the launcher and the prompts (only the strategy screens are laid out as data), and custom cockpit instruments bound to queries;
@@ -793,3 +793,11 @@ screens, turning 3D views (`kind: model`), the base drop-down, the three base vi
 statistics pages, the UFOpedia's nine categories with pictures and articles, new bases started from
 the map. Unit tests cover the orders, the overlays, the databank and the list sources; clicking through them is
 manual test MT-6-43, not yet run.
+
+**Screens, fourth round** (app 0.22.53 – 0.22.55; #108, #109, #110; branch `strategy/screens`): a
+briefing and a debriefing around campaign battles; the main menu as a pack's screen, with the
+original's title screen for `interceptor` and the mouse in every menu; the default campaign's own
+set of screens with generated art. Checked by unit tests, `--check` and screenshots of the screens.
+Clicking through them, and the debriefing after a real battle, are manual tests MT-6-44 to MT-6-46,
+not yet run. Still in the built-in style for `interceptor`: the options, the simulator, the credits,
+the campaign start and the launch dialogs.

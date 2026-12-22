@@ -43,8 +43,28 @@ a round star map, a minimap and the time, day, date and funds readouts; its scre
 the Bases, Equip Ships, Reports, Research, Purchase and UFOpedia screens, each with a back button,
 and the holes of the time dial set the clock (app 0.17.1, a first pass: the buttons are drawn by
 the art and outlined under the mouse). **Ctrl+T** switches to the single testbed screen described
-below and back; the default campaign has only that one so far. `--screen <id>` with `--strategy`
-opens one screen of the set directly (`--strategy --screen research`).
+below and back. `--screen <id>` with `--strategy` opens one screen of the set directly
+(`--strategy --screen research`).
+
+Since app 0.22.55 the default campaign has a set of its own: the inside of the Guard's rocketship.
+It opens on the **Bridge**, with the star map in the great porthole, the contacts and signals beside
+it, and the clock's five buttons (*Hold* stops it). The nine buttons along the foot are on every
+screen; the red knob at the top right goes back.
+
+| Button | What is done there |
+|---|---|
+| **Bridge** | Watch the map, run the clock, send craft after contacts. |
+| **Bases** | See the base in 3D, build and dismantle modules, read its status and monthly costs, start a new base. |
+| **Hangar** | Choose a craft, fit its sockets with weapons, armour and shields, assign its rocketeer. |
+| **Market** | Buy and sell with an order form, send goods to another base, hire and manage rocketeers. |
+| **Works** | Order equipment and craft to be made; see the work under way. |
+| **Lab** | Choose research topics. |
+| **Supply** | Convoys, contacts and signals. |
+| **Archive** | Everything known so far, by heading. |
+| **Reports** | Income, finance, the Dominion's and the Guard's activity, the rocketeers' record. |
+
+In both campaigns a **briefing** opens before a battle (app 0.22.53): who will be there and what is
+at stake, with a button to launch and one to call it off. A **debriefing** follows the battle.
 
 The testbed screen:
 

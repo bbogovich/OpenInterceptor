@@ -2473,3 +2473,27 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.52 or later; the player's Interceptor data. |
 | Steps | 1. `openinterceptor --campaign interceptor --strategy --screen purchase`; set quantities with the − and + buttons, then place the order, then cancel another. 2. `--screen equip_ships`: click a socket, then an icon; use best, remove and clear. 3. `--screen bases`: pick a base from the drop-down; press the three view buttons; press new base and click a system twice. 4. `--screen ufopedia`: page through the categories, select entries, scroll a long article with the wheel and with the arrows. |
 | Expected | 1: the total and size follow the quantities; funds change only when the order is placed. 2: the icon appears in the socket and leaves the store. 3: the turning base tints its defences, then its damaged modules; the CSD opens and the second click offers to build there. 4: only headings with a known entry appear; each entry shows its picture; the article stops at its last line and a new entry starts from its top. |
+
+### MT-6-44 — Briefing and debriefing
+
+| Field | |
+|---|---|
+| Preconditions | App 0.22.53 or later; once with `--campaign default`, once with `interceptor` and the player's data. |
+| Steps | 1. `openinterceptor --strategy`; run the clock until a contact appears and intercept it. 2. On the briefing, scroll the text, then call it off. 3. Start the same battle again and launch. 4. Win or leave the battle. |
+| Expected | 1: the briefing opens with both sides' craft and a text that names the place. 2: the prompt is back and nothing was lost. 3: the battle starts. 4: the debriefing shows the result, the losses and what the campaign noted; its button returns to the map. |
+
+### MT-6-45 — The title screen and the mouse in the menus
+
+| Field | |
+|---|---|
+| Preconditions | App 0.22.54 or later; both campaigns. |
+| Steps | 1. Start the game; move the mouse over the items and click Options, change a row, go back. 2. Do the same with the keyboard. 3. Click Load game with and without saves. |
+| Expected | 1 and 2: the item under the mouse, or chosen by the keys, is lit; the options appear in the page area. 3: without a save, Continue and Load game cannot be pressed. |
+
+### MT-6-46 — The default campaign's rocketship screens
+
+| Field | |
+|---|---|
+| Preconditions | App 0.22.55 or later; no original data (`--no-original`). |
+| Steps | 1. `openinterceptor --campaign default --no-original --strategy`; open each screen with the buttons along the foot, and each tab. 2. Go to Bases, then Market, then press the red knob twice. 3. Hangar: click a socket, fit a Blaster, press Strip. 4. Market: order two Blasters. 5. Full screen, then a narrow window. |
+| Expected | 1: the button of the open screen, and only that, is lit; no text leaves its glass. 2: Back returns to the bridge and the right button is lit. 3: the socket shows the ray gun, then is empty again. 4: total and size follow; funds fall when the order is placed. 5: the screen keeps its shape and stays sharp. |
