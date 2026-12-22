@@ -51,6 +51,8 @@ pub struct Ui {
     sheets: Vec<SheetFace>,
     /// The skin's other images by reference (its dialog's fill, capsules and frame).
     images: Vec<(String, Texture2D)>,
+    /// The keyboard's and gamepad's focus over the controls drawn with this skin.
+    pub focus: super::focus::Focus,
 }
 
 /// One piece of a nine-slice draw: source rectangle in the image, destination on screen.
@@ -146,7 +148,7 @@ impl Ui {
                 }
             })
             .collect();
-        Ui { skin, font, panel, sheets, images }
+        Ui { skin, font, panel, sheets, images, focus: Default::default() }
     }
 
     /// An image of the skin (loaded at start) by its reference.

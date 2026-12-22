@@ -35,6 +35,13 @@ pub struct Input {
     pub escape: bool,
     /// The mouse was moved this frame.
     pub moved: bool,
+    /// Esc alone leaves the campaign from its first screen; `escape` is also the pad's B.
+    pub leave: bool,
+    /// The click is the focus's (`app::focus`): on a list's row it acts at once, as a double
+    /// click does, because the focus has selected the row already.
+    pub acts: bool,
+    /// Moves the map or turns a model (right stick, Shift + arrows), in pixels.
+    pub pan: Vec2,
 }
 
 impl Input {
@@ -49,7 +56,9 @@ impl Input {
             wheel: mouse_wheel().1,
             enter: is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::KpEnter),
             escape: is_key_pressed(KeyCode::Escape),
+            leave: is_key_pressed(KeyCode::Escape),
             moved: mouse_delta_position() != Vec2::ZERO,
+            ..Default::default()
         }
     }
 
@@ -187,6 +196,9 @@ pub fn button(ui: &Ui, input: &Input, r: Rect4, label: &str, enabled: bool) -> b
     let tw = ui.measure(label, size);
     let colour = if enabled { ui.colour("text") } else { ui.colour("dim") };
     ui.text_in(label, r[0] + (r[2] - tw).max(4.0) * 0.5, r[1] + r[3] * 0.5 + size * 0.35, size, colour);
+    if enabled {
+        ui.focus.spot(r);
+    }
     enabled && input.clicked_in(r)
 }
 
@@ -224,6 +236,7 @@ pub fn modal(ui: &Ui, input: &Input, title: &str, body: &str, buttons: &[&str]) 
 /// [`modal`] for a kind of prompt (`interception`, a notice kind such as `report` …),
 /// which picks the skin's message-box style for it (`dialog.styles`).
 pub fn modal_kind(ui: &Ui, input: &Input, kind: &str, title: &str, body: &str, buttons: &[&str]) -> Option<usize> {
+    ui.focus.layer(kind);
     // A skin with a `dialog` style draws the original's message box instead (RQ-UI-06).
     let styled = ui
         .skin

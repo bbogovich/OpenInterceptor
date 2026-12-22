@@ -38,6 +38,7 @@ pub mod cutscene;
 pub mod devices;
 pub mod flight;
 pub mod floater;
+pub mod focus;
 pub mod graph;
 pub mod history;
 mod images;
@@ -97,6 +98,8 @@ pub struct AppContext {
     pub input: widgets::Input,
     /// `--click`: clicks played by themselves on those screens (testbed).
     pub clicks: widgets::Clicks,
+    /// The keyboard's and gamepad's moves of the focus, and those of `--keys` (testbed).
+    pub keys: focus::Keys,
     /// `--battle-result`: campaign battles end by themselves with this result (testbed).
     pub battle_result: Option<String>,
 }
@@ -414,6 +417,7 @@ pub async fn run(options: Options) {
         ui: skin,
         input: Default::default(),
         clicks: widgets::Clicks::new(options.clicks.clone()),
+        keys: focus::Keys::new(options.keys.clone()),
         battle_result: options.battle_result.clone(),
     };
     let direct = match (&options.mission, &options.scenario) {
@@ -522,6 +526,14 @@ pub async fn run(options: Options) {
         if let Some(design) = design {
             ctx.clicks.play(&mut ctx.input, design);
         }
+        // The campaign's screens are worked by one pointer, which the keyboard and the pad
+        // move from control to control. (The menus read those devices themselves.)
+        let focus = matches!(&screen, Screen::Strategy(s) if s.has_focus(&ctx));
+        if focus {
+            let raw = ctx.devices.read();
+            let nav = ctx.keys.read(&raw, get_time());
+            ctx.ui.focus.step(&nav, &mut ctx.input);
+        }
         let next = match &mut screen {
             Screen::Launcher(l) => l.frame(&mut ctx),
             Screen::Menu(m) => m.frame(&mut ctx),
@@ -548,7 +560,14 @@ pub async fn run(options: Options) {
             }
             Screen::Flight(f) => f.frame(&mut ctx),
             Screen::Simulator(s) => s.frame(&mut ctx),
-            Screen::Strategy(s) => s.frame(&mut ctx),
+            Screen::Strategy(s) => {
+                let next = s.frame(&mut ctx);
+                if focus {
+                    // Over everything the screen drew.
+                    ctx.ui.focus.draw(ctx.ui.colour("text"));
+                }
+                next
+            }
             Screen::Cutscene(c) => {
                 if c.frame(&mut ctx) {
                     c.finish(&mut ctx);

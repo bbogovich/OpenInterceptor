@@ -1638,6 +1638,7 @@ impl StrategyScreen {
             );
             ui.text_in(&record, px + 40.0 * k, py + ph - 90.0 * k, 16.0 * k, ui.colour("dim"));
             let bh = 34.0 * k;
+            ui.focus.layer("ending");
             let row =
                 [px + pw - 40.0 * k - 2.0 * 200.0 * k - 12.0, py + ph - bh - 30.0 * k, 2.0 * 200.0 * k + 12.0, bh];
             match widgets::button_row(ui, input, row, &[("Credits", true), ("Main menu", true)], 200.0 * k, 12.0) {
@@ -1865,15 +1866,36 @@ impl StrategyScreen {
     }
 
     fn pick(&self, def: &StrategyDef, p: Vec2, s: f32, origin: Vec2, reach: f32) -> Option<Sel> {
-        let c = &self.campaign;
-        let at = |q: [f32; 2]| origin + vec2(q[0], q[1]) * s;
         let mut best: Option<(f32, Sel)> = None;
-        let mut consider = |q: [f32; 2], sel: Sel, bias: f32| {
-            let d = at(q).distance(p) - bias;
+        self.each_object(def, |q, sel, bias| {
+            let d = (origin + vec2(q[0], q[1]) * s).distance(p) - bias;
             if d < reach && best.is_none_or(|(b, _)| d < b) {
                 best = Some((d, sel));
             }
-        };
+        });
+        best.map(|(_, s)| s)
+    }
+
+    /// Shows the point `at` (map units) in the middle of the map.
+    fn centre_map(&mut self, at: [f32; 2]) {
+        if !self.levels.0.is_empty() {
+            // Fixed levels are drawn around `view_at`.
+            self.level = self.level.min(self.levels.0.len() - 1);
+            (self.view_at, self.pan) = (Some(at), Vec2::ZERO);
+            return;
+        }
+        let pos: Vec<[f32; 2]> = self.campaign.systems.iter().map(|s| s.pos).collect();
+        // The free view is a pan from the middle of the galaxy (`map_view`): with a window
+        // of no particular size, that middle is what the transform puts in its centre.
+        let r = [0.0, 0.0, 100.0, 100.0];
+        let (scale, off) = map_transform(&pos, r);
+        self.pan = vec2(at[0], at[1]) - (vec2(50.0, 50.0) - vec2(off[0], off[1])) / scale;
+    }
+
+    /// Everything on the map that can be selected: where it is, what it is, and how many
+    /// pixels it gains on its neighbours when they are equally near the cursor.
+    fn each_object(&self, def: &StrategyDef, mut consider: impl FnMut([f32; 2], Sel, f32)) {
+        let c = &self.campaign;
         for (i, sys) in c.systems.iter().enumerate().filter(|(_, s)| !s.hidden) {
             consider(sys.pos, Sel::System(i), 0.0);
         }
@@ -1899,7 +1921,24 @@ impl StrategyScreen {
         for (k, o) in c.aliens.outposts.iter().enumerate().filter(|(_, o)| self.place_known(def, o.system)) {
             consider(c.systems[o.system].pos, Sel::Alien(AlienPlace::Outpost(k)), 1.0);
         }
-        best.map(|(_, s)| s)
+    }
+
+    /// The map's objects as places for the focus: those inside the map's window.
+    fn map_spots(&self, ui: &Ui, def: &StrategyDef, r: [f32; 4], s: f32, origin: Vec2, k: f32) {
+        let centre = vec2(r[0] + r[2] * 0.5, r[1] + r[3] * 0.5);
+        let home = self.campaign.bases.get(self.base).map(|b| Sel::System(b.system));
+        self.each_object(def, |q, sel, _| {
+            let at = origin + vec2(q[0], q[1]) * s;
+            let inside =
+                if self.map_round { at.distance(centre) < r[2].min(r[3]) * 0.5 } else { widgets::contains(r, at) };
+            if inside {
+                let half = 9.0 * k;
+                let spot = [at.x - half, at.y - half, half * 2.0, half * 2.0];
+                // It starts on the selection, or at the current base.
+                let start = self.sel.or(home) == Some(sel);
+                ui.focus.spot_at(spot, start);
+            }
+        });
     }
 
     /// The info panel's text and actions for the selection.
@@ -2166,6 +2205,11 @@ impl StrategyScreen {
                     }
                 }
             }
+            // The right stick, or Shift and the arrows, move the map. (The triggers and Page Up
+            // and Down come as the wheel.)
+            if map[2] > 0.0 {
+                self.pan += input.pan / s;
+            }
             let dragging = is_mouse_button_down(MouseButton::Right) || is_mouse_button_down(MouseButton::Middle);
             match (dragging, self.drag) {
                 (true, Some(last)) => {
@@ -2258,18 +2302,25 @@ impl StrategyScreen {
         Next::Stay
     }
 
+    /// Whether the keyboard and the pad move a focus over this screen: on a pack's screen
+    /// set, but not on the testbed's layout, which has keys of its own.
+    pub fn has_focus(&self, ctx: &AppContext) -> bool {
+        ctx.content.rules.strategy_screen.is_some() && !self.testbed
+    }
+
     /// The keyboard: time, panels, rows, save, leave, and the testbed cheats.
     fn keys(&mut self, ctx: &AppContext, def: &StrategyDef) -> Option<Next> {
         // On a screen set: Escape leaves the screen (a briefing: back to its prompt), and
         // only the first screen leaves the campaign. Enter answers a briefing.
-        let set = ctx.content.rules.strategy_screen.is_some() && !self.testbed;
-        if is_key_pressed(KeyCode::Enter) && set && self.briefing.is_some() {
+        let set = self.has_focus(ctx);
+        let input = ctx.input;
+        if input.enter && set && self.briefing.is_some() {
             return self.launch();
         }
-        if is_key_pressed(KeyCode::Escape) && set && (self.abort() || self.history.as_mut().is_some_and(|h| h.back())) {
+        if input.escape && set && (self.abort() || self.history.as_mut().is_some_and(|h| h.back())) {
             return Some(Next::Stay);
         }
-        if is_key_pressed(KeyCode::Escape) {
+        if input.leave {
             let _ = self.save(ctx);
             return Some(Next::Menu);
         }
@@ -2293,28 +2344,29 @@ impl StrategyScreen {
             }
         }
         let shift = is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift);
-        if is_key_pressed(KeyCode::Tab) {
+        // On a screen set Tab and the arrows move the focus (`app::focus`).
+        if is_key_pressed(KeyCode::Tab) && !set {
             let tabs: Vec<Tab> = Tab::ALL.iter().copied().filter(|t| *t != Tab::Debug || self.debug).collect();
             let i = tabs.iter().position(|t| *t == self.tab).unwrap_or(0);
             let n = tabs.len();
             self.open(tabs[if shift { (i + n - 1) % n } else { (i + 1) % n }]);
         }
         let nb = self.campaign.bases.len().max(1);
-        if is_key_pressed(KeyCode::Right) {
+        if is_key_pressed(KeyCode::Right) && !set {
             self.base = (self.base + 1) % nb;
         }
-        if is_key_pressed(KeyCode::Left) {
+        if is_key_pressed(KeyCode::Left) && !set {
             self.base = (self.base + nb - 1) % nb;
         }
         let rows = self.rows(def);
         let visible = 8;
-        if is_key_pressed(KeyCode::Down) {
+        if is_key_pressed(KeyCode::Down) && !set {
             self.list.step(1, rows.len(), visible);
         }
-        if is_key_pressed(KeyCode::Up) {
+        if is_key_pressed(KeyCode::Up) && !set {
             self.list.step(-1, rows.len(), visible);
         }
-        if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::KpEnter) {
+        if input.enter {
             if let Some(a) = rows.get(self.list.selected).and_then(Row::default_act) {
                 self.act(def, a);
             }
@@ -2480,6 +2532,8 @@ impl StrategyScreen {
         let mut k = 1.0;
         let mut next = None;
         let mut action: Option<UiAction> = None;
+        // Where on the map a click on the minimap points, in map units.
+        let mut centre_on: Option<[f32; 2]> = None;
         let ticks = (get_time() * 60.0) as u64;
         for (depth, id) in open.iter().enumerate() {
             let Some(si) = rules.screens.iter().position(|s| &s.id == id) else { continue };
@@ -2506,6 +2560,7 @@ impl StrategyScreen {
                     );
                 }
             }
+            ctx.ui.focus.layer(id);
             let opened_now = self.dropdown.is_none();
             // The control under the cursor that has hover help (screen, widget, rect).
             let mut hovered_tip: Option<(usize, usize, [f32; 4])> = None;
@@ -2514,6 +2569,7 @@ impl StrategyScreen {
                 if wd.panel.as_ref().is_some_and(|p| self.hidden_panels.contains(p)) {
                     continue;
                 }
+                ctx.ui.focus.group();
                 let r = layout.rect(wd.rect);
                 let size = wd.size * layout.scale;
                 let colour = wd.colour.map_or(ctx.ui.colour("text"), |c| Color::new(c[0], c[1], c[2], c[3]));
@@ -2537,8 +2593,14 @@ impl StrategyScreen {
                 match wd.kind {
                     WidgetKind::Model => {
                         if let Some(subject) = self.view_subject(rules, def, wd.source.as_deref().unwrap_or("")) {
-                            // Turned by dragging it with the left button.
+                            // Turned by dragging it with the left button, or, with the focus on
+                            // it, by the right stick or Shift and the arrows.
                             let key = (si, wi);
+                            ctx.ui.focus.spot(r);
+                            if input.pan != Vec2::ZERO && widgets::contains(r, input.mouse) {
+                                let t = self.turns.entry(key).or_default();
+                                *t = [t[0] - input.pan.x * 0.005, (t[1] + input.pan.y * 0.005).clamp(-1.4, 1.4)];
+                            }
                             if input.clicked_in(r) {
                                 self.turning = Some((key, input.mouse));
                             }
@@ -2571,6 +2633,7 @@ impl StrategyScreen {
                         if !sheet_text(&ctx.ui, wd, &v, &layout, &mut self.glyphs) {
                             place_text(&ctx.ui, &v);
                         }
+                        ctx.ui.focus.spot(r);
                         if input.clicked_in(r) {
                             self.dropdown = Some((si, wi));
                             play_ui(ctx, wd.sound.as_deref(), ctx.ui.skin.sounds.button.as_deref());
@@ -2596,6 +2659,7 @@ impl StrategyScreen {
                         let base_tex = base.and_then(|i| self.image(ctx, &i, screen.pack));
                         let dr = widget_rect(wd, base_tex.as_ref());
                         let r = layout.rect(dr);
+                        ctx.ui.focus.spot(r);
                         let inside = widgets::contains(r, input.mouse);
                         let key = (si, wi);
                         let (press, repeat) = self.presses.entry(key).or_default();
@@ -2738,6 +2802,7 @@ impl StrategyScreen {
                         // A check row: a lamp that toggles (latched = on), its label 20 px to
                         // the right in the caption font (the original's TextButton2).
                         let r = layout.rect(wd.rect);
+                        ctx.ui.focus.spot(r);
                         let inside = widgets::contains(r, input.mouse);
                         let went_up = top && input.released;
                         let (press, _) = self.presses.entry((si, wi)).or_default();
@@ -2840,6 +2905,12 @@ impl StrategyScreen {
                         self.map_round = wd.round;
                         self.minimap = true;
                         let (s, origin) = self.map_view(r);
+                        // A click centres the map there (R-UI-010); fixed levels leave a
+                        // system's picture for the closest map.
+                        if input.clicked_in(r) {
+                            let at = (input.mouse - origin) / s;
+                            centre_on = Some([at.x, at.y]);
+                        }
                         self.map_labels = None;
                         let icons = self.star_icons(ctx, def);
                         self.campaign.freighters_in_flight_into(def, &mut self.flights);
@@ -2847,6 +2918,9 @@ impl StrategyScreen {
                         self.minimap = false;
                         self.levels.0 = levels;
                         (self.zoom, self.pan) = (zoom, pan);
+                        if let Some(at) = centre_on.take() {
+                            self.centre_map(at);
+                        }
                     }
                     WidgetKind::Map => {
                         self.map_round = wd.round;
@@ -2868,6 +2942,8 @@ impl StrategyScreen {
                         // Level 2: the selected system's picture instead of the map.
                         if !wd.zoom_levels.is_empty() && self.level == wd.zoom_levels.len() {
                             self.draw_portrait(ctx, def, r, &layout);
+                            // (The system is in the middle of the map under its picture.)
+                            ctx.ui.focus.spot_at([r[0] + r[2] * 0.3, r[1] + r[3] * 0.3, r[2] * 0.4, r[3] * 0.4], true);
                             continue;
                         }
                         let (s, origin) = self.map_view(r);
@@ -2880,6 +2956,7 @@ impl StrategyScreen {
                         let icons = self.star_icons(ctx, def);
                         self.campaign.freighters_in_flight_into(def, &mut self.flights);
                         self.draw_map(&ctx.ui, def, r, s, origin, layout.scale, &icons);
+                        self.map_spots(&ctx.ui, def, r, s, origin, layout.scale);
                     }
                     WidgetKind::Info => {
                         if let Some(a) = self.draw_info(&ctx.ui, def, r, &input, layout.scale) {
@@ -3386,10 +3463,14 @@ impl StrategyScreen {
                 };
                 draw_rectangle(sr[0], sr[1], sr[2], sr[3], bar);
             }
+            let more = [i == self.list.first && i > 0, i + 1 == self.list.first + visible && i + 1 < rows.len()];
+            if ui.focus.row(sr, i == self.list.selected, more) {
+                self.list.selected = i;
+            }
             if input.clicked_in(sr) {
                 // A second click on the same row soon after acts on it.
                 let now = get_time();
-                if row.marked.is_some() || (self.last_click.0 == i && now - self.last_click.1 < 0.4) {
+                if input.acts || row.marked.is_some() || (self.last_click.0 == i && now - self.last_click.1 < 0.4) {
                     hit = row.default_act();
                 }
                 self.last_click = (i, now);
@@ -3568,7 +3649,9 @@ impl StrategyScreen {
         let visible = (list[3] / line).max(1.0) as usize;
         self.list.fit(rows.len(), visible);
         if widgets::contains(list, input.mouse) && input.wheel != 0.0 {
-            self.list.scroll(if input.wheel > 0.0 { -2 } else { 2 }, rows.len(), visible);
+            // (The focus scrolls by single rows: half a step of the wheel.)
+            let by = if input.wheel.abs() < 1.0 { 1 } else { 2 };
+            self.list.scroll(if input.wheel > 0.0 { -by } else { by }, rows.len(), visible);
         }
         let mut hit = None;
         for (i, row) in rows.iter().enumerate().skip(self.list.first).take(visible) {
@@ -3578,10 +3661,14 @@ impl StrategyScreen {
             if on {
                 draw_rectangle(rect[0], rect[1], rect[2], rect[3], ui.colour("highlight"));
             }
+            let more = [i == self.list.first && i > 0, i + 1 == self.list.first + visible && i + 1 < rows.len()];
+            if ui.focus.row(rect, on, more) {
+                self.list.selected = i;
+            }
             if input.clicked_in(rect) {
                 // A second click on the same row soon after acts on it.
                 let now = get_time();
-                if self.last_click.0 == i && now - self.last_click.1 < 0.4 {
+                if input.acts || self.last_click.0 == i && now - self.last_click.1 < 0.4 {
                     hit = row.default_act();
                 }
                 self.last_click = (i, now);
@@ -3937,6 +4024,9 @@ impl StrategyScreen {
         }
         let open_ok = self.system.is_some_and(|s| self.can_open(def, s));
         let available = |i: usize| i + 1 < n || open_ok;
+        for stop in k.stops.iter().enumerate().filter(|(i, _)| available(*i)).map(|(_, s)| s) {
+            ctx.ui.focus.spot(layout.rect([stop[0] - k.reach, stop[1] - k.reach, k.reach * 2.0, k.reach * 2.0]));
+        }
         // A click near a stop picks it.
         if input.clicked {
             let m =
@@ -4656,6 +4746,20 @@ pub(super) fn sheet_text(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_pan_centres_any_point_whatever_the_window() {
+        // What `centre_map` relies on: the free view's pan does not depend on the window.
+        let points = [[-40.0, 10.0], [60.0, 90.0], [0.0, 30.0]];
+        let middle = |r: [f32; 4]| {
+            let (scale, off) = map_transform(&points, r);
+            [(r[0] + r[2] * 0.5 - off[0]) / scale, (r[1] + r[3] * 0.5 - off[1]) / scale]
+        };
+        for r in [[0.0, 0.0, 100.0, 100.0], [30.0, 7.0, 640.0, 200.0]] {
+            let m = middle(r);
+            assert!((m[0] - 10.0).abs() < 0.01 && (m[1] - 50.0).abs() < 0.01, "{m:?}");
+        }
+    }
 
     #[test]
     fn every_list_source_has_its_list() {

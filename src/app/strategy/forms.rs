@@ -167,6 +167,9 @@ impl StrategyScreen {
             for (j, slot) in style.slots.iter().enumerate() {
                 let [sw, sh] = style.slot_size;
                 let sr = layout.rect([slot[0] - sw / 2.0, slot[1] - sh / 2.0, sw, sh]);
+                if j < points.len() {
+                    ctx.ui.focus.spot(sr);
+                }
                 if input.clicked_in(sr) && j < points.len() {
                     self.socket = j;
                 }
@@ -229,6 +232,7 @@ impl StrategyScreen {
             if inside {
                 shown = Some(i);
             }
+            ctx.ui.focus.spot_at(sr, i == self.list.selected);
             if input.clicked_in(sr) {
                 self.list.selected = i;
                 hit = row.default_act();
@@ -291,6 +295,7 @@ impl StrategyScreen {
             let hot = [x, cell[1], side, cell[3]];
             let sr = layout.rect(hot.map(|v| v as f32));
             let inside = widgets::contains(sr, input.mouse);
+            ctx.ui.focus.spot(sr);
             let down = held && inside;
             // One repeat timer serves every row: only one button can be held at a time.
             if input.clicked && inside {

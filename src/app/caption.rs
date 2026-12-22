@@ -162,6 +162,7 @@ pub fn draw_text_button(
 ) -> bool {
     let p = text_button(r);
     let screen = layout.rect(r.map(|v| v as f32));
+    ui.focus.spot(screen);
     let inside = super::widgets::contains(screen, mouse);
     let c = |v: [f32; 4]| Color::new(v[0], v[1], v[2], v[3]);
     let [up, hover, pressed] = &style.images;
@@ -378,6 +379,7 @@ pub fn dialog(
             buttons.iter().map(|b| (text::width(&tf, b, false) + 2 * cap_w + 8).max(2 * cap_w + 2 * mid_w)).collect();
         for (i, (label, r)) in buttons.iter().zip(capsule_row(d.rect, &widths, h, 8)).enumerate() {
             let sr = layout.rect(r.map(|v| v as f32));
+            ui.focus.spot(sr);
             let inside = super::widgets::contains(sr, mouse);
             let pressed = inside && down;
             let (l, mids, rt) = capsule_parts(r, cap_w, mid_w);

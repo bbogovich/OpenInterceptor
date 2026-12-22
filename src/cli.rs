@@ -40,6 +40,9 @@ OPTIONS:
     --click <X,Y;X,Y>   (Testbed) On the menu, simulator and strategy screens: click at
                         these points of the screen's design space, one after another
                         (12 frames each)
+    --keys <K,K>        With --strategy (testbed): press these keys one after another
+                        (12 frames each): up, down, left, right, tab, backtab, enter,
+                        escape, pageup, pagedown
     --map-level <N>     With --strategy (testbed): open the CSD at zoom level N (2: the
                         picture of the nearest star that has one; for screenshots)
     --map-demo          With --strategy (testbed): put the rival's first base and
@@ -117,6 +120,8 @@ pub struct Options {
     /// `--click <x,y;x,y>`: clicks played by themselves on the menu, simulator and strategy
     /// screens (testbed).
     pub clicks: Vec<[f32; 2]>,
+    /// `--keys <name,name>`: keys played by themselves on the strategy screens (testbed).
+    pub keys: Vec<String>,
     /// `--map-demo`: the strategy map's objects staged near the base (testbed).
     pub map_demo: bool,
     /// `--battle-result <r>`: campaign battles end by themselves with this result (testbed).
@@ -191,6 +196,16 @@ pub fn parse(args: &[String], env_data: Option<String>) -> Result<Options, Strin
             "--map-level" => {
                 let v = value("--map-level")?;
                 o.map_level = Some(v.parse().map_err(|_| format!("--map-level: expected a number, not '{v}'"))?);
+            }
+            "--keys" => {
+                let v = value("--keys")?;
+                for key in v.split(',').map(|k| k.trim().to_lowercase()) {
+                    if !crate::app::focus::Keys::NAMES.contains(&key.as_str()) {
+                        let known = crate::app::focus::Keys::NAMES.join(", ");
+                        return Err(format!("--keys: '{key}' is not one of {known}"));
+                    }
+                    o.keys.push(key);
+                }
             }
             "--click" => {
                 let v = value("--click")?;
@@ -384,6 +399,8 @@ mod tests {
         assert!(parse(&args("--hover x"), None).is_err());
         assert_eq!(parse(&args("--strategy --click 1,2;3,4"), None).unwrap().clicks, [[1.0, 2.0], [3.0, 4.0]]);
         assert!(parse(&args("--click 1,2;x"), None).is_err());
+        assert_eq!(parse(&args("--strategy --keys down,Enter"), None).unwrap().keys, ["down", "enter"]);
+        assert!(parse(&args("--keys jump"), None).is_err());
         assert!(parse(&args("--strategy --map-demo"), None).unwrap().map_demo);
         assert_eq!(parse(&args("--strategy --seed 7"), None).unwrap().seed, Some(7));
         assert!(parse(&args("--strategy --seed x"), None).is_err());

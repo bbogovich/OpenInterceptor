@@ -272,10 +272,12 @@ impl StrategyScreen {
         let n = self.campaign.bases.len();
         let all = layout.rect([wd.rect[0], wd.rect[1] + wd.rect[3], wd.rect[2], row * n as f32]);
         draw_rectangle(all[0], all[1], all[2], all[3], Color::new(0.0, 0.0, 0.0, 0.92));
+        ui.focus.layer("dropdown");
         let mut glyphs = std::mem::take(&mut self.glyphs);
         for k in 0..n {
             let r = [wd.rect[0], wd.rect[1] + wd.rect[3] + row * k as f32, wd.rect[2], row];
             let sr = layout.rect(r);
+            ui.focus.spot_at(sr, k == self.base);
             if widgets::contains(sr, input.mouse) {
                 draw_rectangle(sr[0], sr[1], sr[2], sr[3], ui.colour("highlight"));
                 if input.clicked {
