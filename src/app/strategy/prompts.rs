@@ -1,0 +1,373 @@
+//! The boxes over the strategy screen that wait for the player: cards, battles, offers,
+//! attacks, saving and notices. [`StrategyScreen::prompts`](super::StrategyScreen) asks each in
+//! turn; a method returns `None` when its box is not up (`?` on the `Option` field).
+
+use super::*;
+
+impl StrategyScreen {
+    /// The modal prompts (an interception, a convoy, a choice, an offer, the ending, a
+    /// notice, a title card). `Some(next)` when one is up: it takes the frame's input.
+    pub(super) fn prompts(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) -> Option<Next> {
+        if self.name_prompt(ctx, def, input) {
+            return Some(Next::Stay);
+        }
+        if self.menu_open {
+            self.object_menu(ctx, def, input);
+            return Some(Next::Stay);
+        }
+        // The first that is up takes the frame: the order here is their priority.
+        self.card_prompt(ctx, input)
+            .or_else(|| self.interception_prompt(ctx, def, input))
+            .or_else(|| self.ending_screen(ctx, def, input))
+            .or_else(|| self.choice_prompt(ctx, def, input))
+            .or_else(|| self.offer_prompt(ctx, def, input))
+            .or_else(|| self.convoy_prompt(ctx, def, input))
+            .or_else(|| self.survey_prompt(ctx, def, input))
+            .or_else(|| self.strike_prompt(ctx, def, input))
+            .or_else(|| self.save_prompt(ctx, input))
+            .or_else(|| self.notice_prompt(ctx, def, input))
+    }
+
+    /// A card of the story, until it is dismissed.
+    fn card_prompt(&mut self, ctx: &AppContext, input: &Input) -> Option<Next> {
+        let (title, text) = self.card.clone()?;
+        if ask(ctx, input, "card", &title, &text, &["Continue"]).is_some() || input.clicked {
+            self.card = None;
+        }
+        Some(Next::Stay)
+    }
+
+    /// A contact in range: fly the battle, auto-resolve it or break off.
+    fn interception_prompt(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) -> Option<Next> {
+        let id = self.battle?;
+        let name = self
+            .campaign
+            .contacts
+            .iter()
+            .find(|c| c.id == id)
+            .map(|c| def.raids[c.raid].name.clone())
+            .unwrap_or_default();
+        let party = self.campaign.battle_party(id);
+        let body = format!(
+            "{name} is in range. {} of your craft can engage. Fly the battle yourself, or break off and let it pass.",
+            party.len()
+        );
+        match ask(ctx, input, "interception", "Interception", &body, &["Fly the battle", "Auto-resolve", "Break off"]) {
+            Some(1) => self.auto_resolve(ctx, def, id, &party),
+            Some(0) => {
+                self.battle = None;
+                let raid = self.campaign.contacts.iter().find(|c| c.id == id).map(|c| c.raid);
+                if let (Some(&k), Some(r)) = (party.first(), raid) {
+                    return Some(self.fly(def, k, def.raids[r].mission.clone(), PendingBattle::Contact(id)));
+                }
+                self.say("No craft can reach it.");
+            }
+            Some(_) => {
+                self.battle = None;
+                self.campaign.battle_result(def, id, "retreat", &[], 0);
+                self.say("Broke off the interception.");
+            }
+            None => {}
+        }
+        Some(Next::Stay)
+    }
+
+    /// Settles the interception of contact `id` without the player flying it; `party` are
+    /// the craft that can engage.
+    fn auto_resolve(&mut self, ctx: &AppContext, def: &StrategyDef, id: u32, party: &[usize]) {
+        // Fought without the player: the odds from both sides' strength, the
+        // mission's own outcome actions for the result.
+        self.battle = None;
+        let raid = self.campaign.contacts.iter().find(|c| c.id == id).map(|c| c.raid);
+        let mission = raid.and_then(|r| ctx.content.rules.missions.iter().find(|m| m.id == def.raids[r].mission));
+        let ours: Vec<&str> = party.iter().map(|&k| def.hulls[self.campaign.craft[k].hull].id.as_str()).collect();
+        // The original's hourly simulation (`auto_resolve:`): fought in game
+        // time, the result arrives as a notice.
+        if def.auto_resolve.is_some() {
+            match self.campaign.start_offscreen(def, &ctx.content.rules, id) {
+                Ok(()) => self.banner = Some("Auto-resolve: the battle is under way".into()),
+                Err(e) => {
+                    self.campaign.battle_result(def, id, "retreat", &[], 0);
+                    self.say(format!("{e}: broke off."));
+                }
+            }
+            return;
+        }
+        match (mission, ours.is_empty()) {
+            (Some(m), false) => {
+                let p = crate::balance::win_chance(&ctx.content.rules, m, &ours);
+                let result = if self.campaign.roll() < p { "win" } else { "lose" };
+                let actions: Vec<String> = m
+                    .outcomes
+                    .iter()
+                    .find(|(r, _)| r == result)
+                    .map(|(_, a)| a.iter().map(|x| x.display()).collect())
+                    .unwrap_or_default();
+                let kills =
+                    if result == "win" { crate::balance::hostile_count(&ctx.content.rules, m, &ours) } else { 0 };
+                self.campaign.battle_result(def, id, result, &actions, kills);
+                self.banner = Some(format!("Auto-resolved ({:.0}% odds): {}", p * 100.0, result.to_uppercase()));
+            }
+            _ => {
+                self.campaign.battle_result(def, id, "retreat", &[], 0);
+                self.say("No craft can engage: broke off.");
+            }
+        }
+    }
+
+    /// The ending screen, over everything, with the way out of the campaign.
+    fn ending_screen(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) -> Option<Next> {
+        let e = self.ending?;
+        let ui = &ctx.ui;
+        // The ending screen: the ending's title and text over the whole window, the
+        // campaign's record, then the credits or the menu.
+        let end = &def.story.endings[e];
+        let (w, h) = (screen_width(), screen_height());
+        draw_rectangle(0.0, 0.0, w, h, Color::new(0.0, 0.0, 0.0, 0.85));
+        let (pw, ph) = (w * 0.7, h * 0.7);
+        let (px, py) = ((w - pw) * 0.5, (h - ph) * 0.5);
+        ui.panel(px, py, pw, ph);
+        let k = (h / 720.0).max(0.6);
+        let title = if end.victory { "VICTORY" } else { "DEFEAT" };
+        let ts = 56.0 * k;
+        ui.text_in(
+            title,
+            px + (pw - ui.measure(title, ts)) * 0.5,
+            py + 80.0 * k,
+            ts,
+            if end.victory { ui.colour("border") } else { ui.colour("accent") },
+        );
+        let size = 20.0 * k;
+        let lines = widgets::wrap(&end.text, pw - 80.0 * k, &|s| ui.measure(s, size));
+        for (i, l) in lines.iter().enumerate() {
+            ui.text_in(l, px + 40.0 * k, py + 130.0 * k + i as f32 * size * 1.35, size, ui.colour("text"));
+        }
+        let c = &self.campaign;
+        let won = c.story.battles_won;
+        let record = format!(
+            "{}  -  final score {:.0}  -  {won} battles won  -  {} bases, {} craft",
+            c.date(def),
+            c.score,
+            c.bases.len(),
+            c.craft.len()
+        );
+        ui.text_in(&record, px + 40.0 * k, py + ph - 90.0 * k, 16.0 * k, ui.colour("dim"));
+        let bh = 34.0 * k;
+        ui.focus.layer("ending");
+        let row = [px + pw - 40.0 * k - 2.0 * 200.0 * k - 12.0, py + ph - bh - 30.0 * k, 2.0 * 200.0 * k + 12.0, bh];
+        match widgets::button_row(ui, input, row, &[("Credits", true), ("Main menu", true)], 200.0 * k, 12.0) {
+            Some(0) => {
+                let _ = self.save(ctx);
+                return Some(Next::Credits);
+            }
+            Some(_) => {
+                let _ = self.save(ctx);
+                return Some(Next::Menu);
+            }
+            None if input.enter || input.escape => {
+                let _ = self.save(ctx);
+                return Some(Next::Menu);
+            }
+            None => {}
+        }
+        Some(Next::Stay)
+    }
+
+    /// A decision a story event asks for.
+    fn choice_prompt(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) -> Option<Next> {
+        let ev = self.choice?;
+        let labels: Vec<&str> = def.story.events[ev].choices.iter().map(|c| c.text.as_str()).collect();
+        // Number keys too: 1, 2, 3 …
+        let keys = [KeyCode::Key1, KeyCode::Key2, KeyCode::Key3, KeyCode::Key4, KeyCode::Key5];
+        let typed = keys.iter().take(labels.len()).position(|k| is_key_pressed(*k));
+        let no_keys = Input { enter: false, escape: false, ..*input };
+        if let Some(k) = ask(ctx, &no_keys, "choice", "A decision", "Choose:", &labels).or(typed) {
+            self.choice = None;
+            for e in self.campaign.choose(def, ev, k) {
+                if let crate::campaign::Event::Ending { ending } = e {
+                    self.ending = Some(ending);
+                }
+            }
+        }
+        Some(Next::Stay)
+    }
+
+    /// A mission offered by the story: fly it or decline.
+    fn offer_prompt(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) -> Option<Next> {
+        let m = self.offer.clone()?;
+        let name = ctx.content.rules.missions.iter().find(|x| x.id == m).map(|x| x.name.clone()).unwrap_or(m.clone());
+        match ask(ctx, input, "offer", "Mission offered", &name, &["Fly it", "Decline"]) {
+            Some(0) => {
+                self.offer = None;
+                match self.ready_craft() {
+                    Some(k) => return Some(self.fly(def, k, m, PendingBattle::Story)),
+                    None => self.say("No ready craft to fly it."),
+                }
+            }
+            Some(_) => {
+                self.offer = None;
+                self.say("Declined.");
+            }
+            None => {}
+        }
+        Some(Next::Stay)
+    }
+
+    /// A supply convoy under attack.
+    fn convoy_prompt(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) -> Option<Next> {
+        let v = self.convoy?;
+        let body = "A supply convoy is under attack. Fly its escort, or let it fight through on its own.";
+        match ask(ctx, input, "convoy", "Convoy ambushed", body, &["Fly the escort", "Let it fight"]) {
+            Some(0) => {
+                self.convoy = None;
+                let mission = def.logistics.as_ref().and_then(|l| l.ambush_mission.clone());
+                match (self.ready_craft(), mission) {
+                    (Some(k), Some(mission)) => return Some(self.fly(def, k, mission, PendingBattle::Convoy(v))),
+                    _ => {
+                        self.campaign.convoy_result(def, v, None);
+                        self.say("No ready craft: the convoy fights through alone.");
+                    }
+                }
+            }
+            Some(_) => {
+                self.convoy = None;
+                self.campaign.convoy_result(def, v, None);
+            }
+            None => {}
+        }
+        Some(Next::Stay)
+    }
+
+    /// A survey ship under attack.
+    fn survey_prompt(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) -> Option<Next> {
+        let sv = self.survey?;
+        let at = self
+            .campaign
+            .logistics
+            .surveys
+            .get(sv)
+            .map(|x| self.campaign.systems[x.system].name.clone())
+            .unwrap_or_default();
+        let body = format!("The survey ship at {at} is under attack. Fly its escort, or let it try to get away alone.");
+        match ask(ctx, input, "survey", "Survey ship attacked", &body, &["Fly the escort", "Let it be"]) {
+            Some(0) => {
+                self.survey = None;
+                let mission = def.logistics.as_ref().and_then(|l| l.survey_mission.clone());
+                match (self.ready_craft(), mission) {
+                    (Some(k), Some(m)) => return Some(self.fly(def, k, m, PendingBattle::Survey(sv))),
+                    _ => {
+                        self.campaign.survey_result(def, sv, None);
+                        self.say("No ready craft: the survey ship is on its own.");
+                    }
+                }
+            }
+            Some(_) => {
+                self.survey = None;
+                self.campaign.survey_result(def, sv, None);
+            }
+            None => {}
+        }
+        Some(Next::Stay)
+    }
+
+    /// A construction site under attack.
+    fn strike_prompt(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) -> Option<Next> {
+        let f = self.strike?;
+        let what = def
+            .logistics
+            .as_ref()
+            .zip(self.campaign.logistics.facilities.get(f))
+            .map(|(l, fac)| {
+                format!("{} at {}", l.facility_types[fac.ftype].name, self.campaign.systems[fac.system].name)
+            })
+            .unwrap_or_default();
+        let mission = def.logistics.as_ref().and_then(|l| l.strikes.as_ref()).and_then(|s| s.mission.clone());
+        let body = format!("Enemy craft are striking the {what} under construction. Fly its defence, or let the strike set the work back.");
+        match ask(ctx, input, "strike", "Construction under attack", &body, &["Fly the defence", "Let it be"]) {
+            Some(0) => {
+                self.strike = None;
+                match (self.ready_craft(), mission) {
+                    (Some(k), Some(m)) => return Some(self.fly(def, k, m, PendingBattle::Strike(f))),
+                    (_, None) => {
+                        self.campaign.strike_result(def, f, None);
+                        self.say("This campaign has no defence mission: the strike is settled without you.");
+                    }
+                    (None, Some(_)) => {
+                        self.campaign.strike_result(def, f, None);
+                        self.say("No ready craft: the strike goes unopposed.");
+                    }
+                }
+            }
+            Some(_) => {
+                self.strike = None;
+                self.campaign.strike_result(def, f, None);
+            }
+            None => {}
+        }
+        Some(Next::Stay)
+    }
+
+    /// The choice of a save slot.
+    fn save_prompt(&mut self, ctx: &AppContext, input: &Input) -> Option<Next> {
+        if !self.saving {
+            return None;
+        }
+        match ask(
+            ctx,
+            input,
+            "save",
+            "Save game",
+            "Choose a slot. (F5 and leaving the map save automatically.)",
+            &["Slot 1", "Slot 2", "Slot 3", "Cancel"],
+        ) {
+            Some(n) if n < SLOTS => {
+                self.saving = false;
+                match self.save_slot(ctx, n + 1) {
+                    Ok(_) => self.say(format!("Saved to slot {}", n + 1)),
+                    Err(e) => self.say(format!("Save failed: {e}")),
+                }
+            }
+            Some(_) => self.saving = false,
+            None => {}
+        }
+        Some(Next::Stay)
+    }
+
+    /// The notice of something that happened, with its buttons.
+    fn notice_prompt(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) -> Option<Next> {
+        let b = self.banner.clone()?;
+        // `clock.notices: ask`: the original's two buttons — keep the speed, or drop
+        // to the slowest (its "OK (5 secs)"). Captions may be text keys.
+        let clock = &def.clock;
+        let caption = |t: &str| ctx.content.text.resolve(t).unwrap_or_else(|k| k);
+        // Only the kinds the campaign lists ask (the original: base and module built,
+        // research complete, deliveries, reports, sightings, damage); the rest are a
+        // plain OK that keeps the speed.
+        let asks = clock.notices == NoticeClock::Ask && clock.asks(self.banner_kind);
+        let labels: Vec<String> =
+            if asks { clock.notice_buttons.iter().map(|t| caption(t)).collect() } else { vec!["OK".into()] };
+        // Buttons that lead to a screen, on the campaign's own screens. (`~`: as wide as
+        // the box, so each has a row of its own.)
+        let kind = self.banner_kind;
+        let own_screens = self.history.is_some() && !self.testbed;
+        let links: Vec<_> = clock.notice_links.iter().filter(|l| l.0 == kind && own_screens).collect();
+        let first_link = labels.len();
+        let labels: Vec<String> =
+            labels.into_iter().chain(links.iter().map(|l| format!("~{}", caption(&l.1)))).collect();
+        let title = clock.notice_titles.iter().find(|t| t.0 == kind).map_or("Report".into(), |t| caption(&t.1));
+        let refs: Vec<&str> = labels.iter().map(String::as_str).collect();
+        if let Some(k) = ask(ctx, input, notice_name(kind), &title, &b, &refs) {
+            self.banner = None;
+            self.banner_kind = NoticeKind::Other;
+            // Going to a screen also slows the clock, as in the original.
+            let link = k.checked_sub(first_link).and_then(|n| links.get(n));
+            if (asks && k == 1) || link.is_some() {
+                self.speed = clock.on_event;
+            }
+            if let (Some((_, _, screen)), Some(h)) = (link, self.history.as_mut()) {
+                h.push(screen);
+            }
+        }
+        Some(Next::Stay)
+    }
+}
