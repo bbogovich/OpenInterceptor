@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -51,7 +51,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -6968,7 +6968,8 @@ Both are set under <code>campaign:</code>:</p>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">synthesised by tools/default_assets/music.py</span>
 </code></pre></div>
 <ul>
-<li><code>menu</code>: <code>title</code> (default: the campaign's name), <code>subtitle</code>, <code>showcase</code> (a ship class turning
+<li><code>menu</code>: <code>screen</code> (a <a href="../screens/#the-main-menu-as-a-screen">screen of the pack</a> to draw the menu
+  with, app 0.22.54; the other keys are for the built-in one), <code>title</code> (default: the campaign's name), <code>subtitle</code>, <code>showcase</code> (a ship class turning
   behind the menu; default the first playable ship) and <code>starfield_seed</code>.</li>
 <li><code>credits</code>: <code>lines</code> — a line starting <code>#</code> is a heading in the skin's <code>accent</code> colour, <code>""</code>
   leaves a gap — rolled up over the stars, followed by the engine's own credits; or <code>video</code>, a
@@ -7197,6 +7198,18 @@ come with the sprite work (#125).</p>
 <td>colour</td>
 <td>0, 200, 0 at 50 %</td>
 <td>The pressed fill (the original's level 50, read as half: <strong>derived</strong>).</td>
+</tr>
+<tr>
+<td><code>text_button.images</code></td>
+<td><code>{up, hover, down}</code></td>
+<td>none</td>
+<td>Pictures instead of the lines and the fill (app 0.22.58). <code>up</code> is required; the others default to it. The picture is scaled to the button's height, its ends keep their shape and its middle is stretched to the width. The <code>default</code> campaign's prompts use this.</td>
+</tr>
+<tr>
+<td><code>text_button.cap</code></td>
+<td>number</td>
+<td>half the height</td>
+<td>The width of each end in the picture's own pixels.</td>
 </tr>
 </tbody>
 </table>

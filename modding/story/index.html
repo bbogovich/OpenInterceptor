@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -51,7 +51,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -7261,7 +7261,40 @@ shows its ending again (app 0.12.1). A partial victory is simply another ending 
 <span class="w">  </span><span class="nt">dominion</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="nv">The Umbral Dominion</span><span class="p p-Indicator">,</span><span class="nt"> text</span><span class="p">:</span><span class="w"> </span><span class="s">"…"</span><span class="p p-Indicator">,</span><span class="nt"> unlock</span><span class="p">:</span><span class="w"> </span><span class="nv">day &gt;= 0</span><span class="p p-Indicator">}</span>
 </code></pre></div>
 <p>Each entry has a <code>title</code> (default the id), a <code>text</code> and an <code>unlock</code> condition; entries whose
-condition holds are listed on the strategy screen's <strong>Archive</strong> tab.</p>
+condition holds are listed on the strategy screen's <strong>Archive</strong> tab and in a <code>databank</code> list. Since app
+0.22.52 an entry may also have:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>category</code></td>
+<td><code>General</code></td>
+<td>The heading it is listed under (text or <code>@key</code>). A <code>databank</code> list shows one heading at a time, in the order the entries first name them; <code>category(next)</code> turns the page.</td>
+</tr>
+<tr>
+<td><code>picture</code></td>
+<td>none</td>
+<td>An image shown by an <code>image</code> widget with <code>source: selected</code>.</td>
+</tr>
+<tr>
+<td><code>shows</code></td>
+<td>none</td>
+<td>A ship or object class shown by a <a href="../screens/#3d-views"><code>model</code> widget</a> with <code>source: selected</code> (app 0.22.55).</td>
+</tr>
+<tr>
+<td><code>topic</code></td>
+<td>none</td>
+<td>The research topic it is about. Without an <code>unlock</code>, the entry opens when that topic is known; it replaces the topic's own row, and the research screen shows its picture.</td>
+</tr>
+</tbody>
+</table>
+<p>A known topic that no entry is about is listed under <code>General</code> with its own description.</p>
 <h2 id="actions">Actions<a class="headerlink" href="#actions" title="Permanent link">&para;</a></h2>
 <p>Every action list in the story — <code>do</code>, <code>choices[].do</code>, <code>warnings[].do</code>, <code>complete</code> — and the
 strategy layer's <a href="../strategy/#evaluations"><code>evaluations</code></a> <code>do</code> lists are checked when the rules
@@ -7280,6 +7313,11 @@ wrong argument is an error with its place. A text argument may be a <a href="../
 <td><code>message(text)</code></td>
 <td>text</td>
 <td>A message that stops the clock (and goes in the log).</td>
+</tr>
+<tr>
+<td><code>transmission(text)</code></td>
+<td>text</td>
+<td>The same for an intercepted message: a notice of the kind <code>transmission</code>, whose title and buttons are the campaign's <a href="../strategy/#clock"><code>clock.notice_titles</code> and <code>notice_links</code></a> (app 0.22.59).</td>
 </tr>
 <tr>
 <td><code>news(text)</code></td>

@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -51,7 +51,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -9610,7 +9610,7 @@ section: <code>skins: {&lt;skin id&gt;: {…}}</code>; <code>campaign.skin</code
 </tr>
 <tr>
 <td><code>text_button</code></td>
-<td><code>{font, colour, line, fill}</code></td>
+<td><code>{font, colour, line, fill, images, cap}</code></td>
 <td>none (plain buttons)</td>
 <td>The original's TextButton for labelled buttons, list actions and dialog buttons (app 0.22.7; <a href="../skins/#text-buttons-and-dialogs-app-0227">Skins › Text buttons and dialogs</a>). Defaults: the original's 200,200,200 caption, 0,150,0 lines, 0,200,0 fill at 50 %.</td>
 </tr>
@@ -10228,7 +10228,37 @@ mission or scenario picks one with <code>environment: &lt;id&gt;</code>; without
 <td><code>strategy_screen</code></td>
 <td>id</td>
 <td>none</td>
-<td>The first screen of the campaign's <a href="../screens/#screen-sets-app-0170">screen set</a> (<code>screens.&lt;id&gt;</code>, app 0.17.0); none: the testbed layout. Ctrl+T switches between them. Not checked at load: an unknown id shows an empty screen. <code>interceptor</code>: <code>csd</code>.</td>
+<td>The first screen of the campaign's <a href="../screens/#screen-sets-app-0170">screen set</a> (<code>screens.&lt;id&gt;</code>, app 0.17.0); none: the testbed layout. Ctrl+T switches between them. An unknown id is an error (app 0.22.56). <code>interceptor</code>: <code>csd</code>.</td>
+</tr>
+<tr>
+<td><code>briefing_screen</code>, <code>debriefing_screen</code></td>
+<td>id</td>
+<td>none</td>
+<td>The screens <a href="../screens/#briefing-and-debriefing">before and after a battle</a> (app 0.22.53); none: the battle starts at once, and its result is a notice.</td>
+</tr>
+<tr>
+<td><code>loading</code></td>
+<td><code>{screens, time}</code></td>
+<td>none</td>
+<td>The <a href="../screens/#loading-screens">screens shown while a battle is set up</a> (app 0.22.60).</td>
+</tr>
+<tr>
+<td><code>launch_screen</code></td>
+<td>id</td>
+<td>none</td>
+<td>The <a href="../screens/#the-launch-dialog">dialog that chooses the craft of a mission</a> (app 0.22.57); none: all that are ready.</td>
+</tr>
+<tr>
+<td><code>menu.screen</code></td>
+<td>id</td>
+<td>none</td>
+<td>The <a href="../screens/#the-main-menu-as-a-screen">screen the main menu is drawn with</a> (app 0.22.54); none: the built-in menu.</td>
+</tr>
+<tr>
+<td><code>menu.options_screen</code>, <code>menu.simulator_screen</code></td>
+<td>id</td>
+<td>none</td>
+<td>The <a href="../screens/#the-options-and-the-simulator">screens of the options and of the simulator's setup</a> (app 0.22.56).</td>
 </tr>
 <tr>
 <td><code>menu.title</code></td>

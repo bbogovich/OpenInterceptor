@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -51,7 +51,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -6824,8 +6824,65 @@ a round star map, a minimap and the time, day, date and funds readouts; its scre
 the Bases, Equip Ships, Reports, Research, Purchase and UFOpedia screens, each with a back button,
 and the holes of the time dial set the clock (app 0.17.1, a first pass: the buttons are drawn by
 the art and outlined under the mouse). <strong>Ctrl+T</strong> switches to the single testbed screen described
-below and back; the default campaign has only that one so far. <code>--screen &lt;id&gt;</code> with <code>--strategy</code>
-opens one screen of the set directly (<code>--strategy --screen research</code>).</p>
+below and back. <code>--screen &lt;id&gt;</code> with <code>--strategy</code> opens one screen of the set directly
+(<code>--strategy --screen research</code>).</p>
+<p>Since app 0.22.55 the default campaign has a set of its own: the inside of the Guard's rocketship.
+It opens on the <strong>Bridge</strong>, with the star map in the great porthole, the contacts and signals beside
+it, and the clock's five buttons (<em>Hold</em> stops it). The nine buttons along the foot are on every
+screen; the red knob at the top right goes back.</p>
+<table>
+<thead>
+<tr>
+<th>Button</th>
+<th>What is done there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Bridge</strong></td>
+<td>Watch the map, run the clock, send craft after contacts.</td>
+</tr>
+<tr>
+<td><strong>Bases</strong></td>
+<td>See the base in 3D, build and dismantle modules, read its status and monthly costs, start a new base.</td>
+</tr>
+<tr>
+<td><strong>Hangar</strong></td>
+<td>Choose a craft, fit its sockets with weapons, armour and shields, assign its rocketeer.</td>
+</tr>
+<tr>
+<td><strong>Market</strong></td>
+<td>Buy and sell with an order form, send goods to another base, hire and manage rocketeers.</td>
+</tr>
+<tr>
+<td><strong>Works</strong></td>
+<td>Order equipment and craft to be made; see the work under way.</td>
+</tr>
+<tr>
+<td><strong>Lab</strong></td>
+<td>Choose research topics.</td>
+</tr>
+<tr>
+<td><strong>Supply</strong></td>
+<td>Convoys, contacts and signals.</td>
+</tr>
+<tr>
+<td><strong>Archive</strong></td>
+<td>Everything known so far, by heading.</td>
+</tr>
+<tr>
+<td><strong>Reports</strong></td>
+<td>Income, finance, the Dominion's and the Guard's activity, the rocketeers' record.</td>
+</tr>
+</tbody>
+</table>
+<p>In the hangar a ship can be given a name and its fit saved under one, to be put on other ships of its
+class (<code>interceptor</code>: the keyboard, the disk and the round button beside it; <code>default</code>: the <em>Fits</em> tab).
+Bases and pilots can be renamed too, and a base dismantled, on their screens (app 0.22.61).</p>
+<p>Ordering an interception or an attack opens a list of the base's craft: click the ones to send, then
+launch (app 0.22.57). Click a squadron on the map twice to call it home or give it another target.</p>
+<p>In both campaigns a <strong>briefing</strong> opens before a battle (app 0.22.53): who will be there and what is
+at stake, with a button to launch and one to call it off. A <strong>debriefing</strong> follows the battle.</p>
 <p>The testbed screen:</p>
 <div class="highlight"><pre><span></span><code>┌ 2084-03-14   Funds 2,140,000   Score 310     [&lt;] Gatehouse [&gt;]     [||][1h][6h][1d][5d][Save][Menu] ┐
 ┌──────────────────────────────────────────┐ ┌ Bases │ Research │ Build │ Market │ Factory ┐

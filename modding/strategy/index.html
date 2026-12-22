@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -51,7 +51,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5073,6 +5073,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#the-bases-3d-view" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The base's 3D view
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7253,6 +7264,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#the-bases-3d-view" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The base's 3D view
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8112,6 +8134,12 @@ yet.</p>
 <td>text</td>
 <td>empty</td>
 <td>Encyclopaedia text (Stage 5 shows it).</td>
+</tr>
+<tr>
+<td><code>shows</code></td>
+<td>ship or object class</td>
+<td>the first hull it unlocks</td>
+<td>What a screen's <a href="../screens/#3d-views">3D view</a> shows for the topic (app 0.22.51).</td>
 </tr>
 <tr>
 <td><code>prereq1</code>, <code>prereq2</code>, <code>prereq3</code></td>
@@ -9044,7 +9072,19 @@ modules' hit points (<strong>verified</strong>); its station pool (the chart's S
 <td><code>names</code></td>
 <td>list of text</td>
 <td>none</td>
-<td>Names to draw from.</td>
+<td>Names to draw from; one in use is not given twice while others are free (app 0.22.58). Without names pilots are numbered.</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>text</td>
+<td>none</td>
+<td>A name put together from parts, <code>'{first} "{callsign}" {last}'</code> (app 0.22.58). When a part's list is empty, <code>names</code> is used.</td>
+</tr>
+<tr>
+<td><code>name_parts</code></td>
+<td>part → list of text</td>
+<td>none</td>
+<td>The words for each <code>{part}</code> of <code>name</code>, one drawn from each. An entry <code>original:&lt;file&gt;/&lt;section&gt;</code> stands for the lines of that section of the player's text file, as in the map's <code>names</code>; <code>interceptor</code> takes its pilots' names so.</td>
 </tr>
 <tr>
 <td><code>heal_days</code></td>
@@ -9255,7 +9295,19 @@ and 1 hour, 6 hours, 1 day and 5 days per second.</p>
 <td><code>ask_for</code></td>
 <td>list of notice kinds</td>
 <td>all</td>
-<td>With <code>notices: ask</code>: the kinds of notice that offer the two buttons; the rest are a plain OK that keeps the speed (app 0.22.15). Kinds: <code>base_built</code>, <code>module_built</code>, <code>research_complete</code>, <code>delivery</code>, <code>report</code>, <code>contact</code>, <code>damage</code>, <code>other</code>. <code>interceptor</code>: all but <code>other</code> — the original offers "OK (5 secs)" for ships damaged, people killed, modules and bases built, research complete, the reports, deliveries and sightings, and a plain OK otherwise (<strong>verified</strong>, <code>ui-framework.md</code> §4.5). An unknown kind is an error.</td>
+<td>With <code>notices: ask</code>: the kinds of notice that offer the two buttons; the rest are a plain OK that keeps the speed (app 0.22.15). Kinds: <code>base_built</code>, <code>module_built</code>, <code>research_complete</code>, <code>delivery</code>, <code>report</code>, <code>contact</code>, <code>damage</code>, <code>transmission</code>, <code>other</code>. <code>interceptor</code>: all but <code>other</code> — the original offers "OK (5 secs)" for ships damaged, people killed, modules and bases built, research complete, the reports, deliveries and sightings, and a plain OK otherwise (<strong>verified</strong>, <code>ui-framework.md</code> §4.5). An unknown kind is an error.</td>
+</tr>
+<tr>
+<td><code>notice_titles</code></td>
+<td>kind → text</td>
+<td>none</td>
+<td>The title of that kind's prompt, instead of <em>Report</em> (app 0.22.59).</td>
+</tr>
+<tr>
+<td><code>notice_links</code></td>
+<td>kind → list of <code>{label, open}</code></td>
+<td>none</td>
+<td>More buttons on that kind's prompt, each opening a screen of the campaign and dropping the speed to <code>on_event</code> (app 0.22.59). <code>interceptor</code>: <em>Allocate New Research</em> and <em>View UFOpedia</em> when a topic is complete (<strong>verified</strong>). Not shown on the testbed layout, which has no such screens.</td>
 </tr>
 </tbody>
 </table>
@@ -9290,6 +9342,42 @@ prerequisites by <strong>number</strong>. A topic's <code>prereq1</code> – <co
 <li>The research ids are checked like any other name: a table entry naming an unknown topic is a
   load error once a condition uses it.</li>
 </ul>
+<h3 id="the-bases-3d-view">The base's 3D view<a class="headerlink" href="#the-bases-3d-view" title="Permanent link">&para;</a></h3>
+<p><code>base_types.&lt;id&gt;.view</code> (app 0.22.51) says how a screen's <a href="../screens/#3d-views"><code>model</code> widget</a> shows a
+base; without it nothing is drawn.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>class</code></td>
+<td>The hub's object class.</td>
+</tr>
+<tr>
+<td><code>slots</code></td>
+<td>The hub's attachment points in the order modules fill them: indices, or an OBJ model's <code>slot_&lt;name&gt;</code> names. Modules past the last are not shown.</td>
+</tr>
+<tr>
+<td><code>modules</code></td>
+<td>Module id, module group or <code>default</code> → the class that stands for it, looked up in that order.</td>
+</tr>
+<tr>
+<td><code>defences</code></td>
+<td>The module groups that <code>overlay(defences)</code> points out (app 0.22.52).</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="c1"># resources/default/strategy/economy.yaml</span>
+<span class="nt">view</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">guard_station</span>
+<span class="w">  </span><span class="nt">slots</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">shield1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">turret1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">turret2</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">turret3</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">turret4</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">turret5</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">turret6</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">shield2</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">defences</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">defence</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">modules</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">defence</span><span class="p">:</span><span class="w"> </span><span class="nv">guard_turret</span><span class="p p-Indicator">,</span><span class="nt"> default</span><span class="p">:</span><span class="w"> </span><span class="nv">guard_shield_generator</span><span class="p p-Indicator">}</span>
+</code></pre></div>
 <h2 id="how-a-campaign-plays-the-data">How a campaign plays the data<a class="headerlink" href="#how-a-campaign-plays-the-data" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Time</strong> passes an hour at a time (smaller at the end of a jump). Each hour: construction

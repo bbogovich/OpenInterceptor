@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -51,7 +51,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -6848,7 +6848,13 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td><code>briefing</code></td>
 <td>text</td>
 <td>empty</td>
-<td>The briefing, shown in the launcher.</td>
+<td>The briefing, shown in the launcher and on a campaign's <a href="../screens/#briefing-and-debriefing">briefing screen</a>. There <code>{system}</code>, <code>{base}</code>, <code>{enemy}</code> and <code>{raid}</code> are replaced by the names of the battle (app 0.22.53).</td>
+</tr>
+<tr>
+<td><code>briefing_names</code></td>
+<td>list of names</td>
+<td>none</td>
+<td>For a briefing text of the original with <code>%s</code> in it: what each <code>%s</code> names, in order (<code>[system, enemy]</code>; app 0.22.53).</td>
 </tr>
 <tr>
 <td><code>order</code></td>

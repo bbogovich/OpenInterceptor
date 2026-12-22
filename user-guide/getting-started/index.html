@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -51,7 +51,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -6965,6 +6965,10 @@ scripts/check.sh
 <td>With <code>--strategy</code>: open this screen of the campaign's <a href="../../modding/screens/#screen-sets-app-0170">screen set</a> over its first screen (app 0.17.1). Ignored for a campaign without a set and with <code>--chapter</code>. Since app 0.22.46 <code>--screen testbed</code> opens the testbed's single-screen layout (as Ctrl+T).</td>
 </tr>
 <tr>
+<td><code>--click &lt;X,Y;X,Y&gt;</code></td>
+<td>On the menu, simulator and strategy screens (testbed): clicks at these points of the screen's design space, one after another, 12 frames each; they wait while another screen (a battle, a film) is open. With <code>--screenshot</code> and <code>--frames</code> (24 + 12 for each click) it shows what a control does. Only the strategy screens until app 0.22.63.</td>
+</tr>
+<tr>
 <td><code>--hover &lt;X,Y&gt;</code></td>
 <td>With <code>--strategy</code>: the map's hover labels act as if the cursor were at X,Y of the screen's design space (for screenshots).</td>
 </tr>
@@ -6973,12 +6977,20 @@ scripts/check.sh
 <td>With <code>--strategy</code> (testbed): open the CSD at zoom level N; at 2, the picture of the star nearest your first base (app 0.22.47).</td>
 </tr>
 <tr>
+<td><code>--battle-result &lt;R&gt;</code></td>
+<td>(Testbed) Every campaign battle ends a second after it starts with this result: <code>win</code>, <code>lose</code>, <code>draw</code>, <code>killed</code> or <code>retreat</code>. With <code>--click</code> it plays the way from the map through the briefing and the battle to the debriefing (app 0.22.64).</td>
+</tr>
+<tr>
+<td><code>--seed &lt;N&gt;</code></td>
+<td>With <code>--strategy</code> (testbed): the new campaign's random seed, for the same galaxy each time (app 0.22.62).</td>
+</tr>
+<tr>
 <td><code>--map-demo</code></td>
 <td>With <code>--strategy</code> (testbed): a fixed-seed campaign with the rival's first base and outpost next to yours and shown, a purchase flying on an outpost freighter and a contact fought off-screen — the CSD's icons and labels for screenshots (app 0.22.40).</td>
 </tr>
 <tr>
 <td><code>--notice &lt;TEXT&gt;</code></td>
-<td>With <code>--strategy</code>: show TEXT in a prompt at start, to try the skin's <a href="../../modding/skins/#text-buttons-and-dialogs-app-0227">dialog look</a> (app 0.22.7).</td>
+<td>With <code>--strategy</code>: show TEXT in a prompt at start, to try the skin's <a href="../../modding/skins/#text-buttons-and-dialogs-app-0227">dialog look</a> (app 0.22.7). <code>KIND\|TEXT</code> shows a notice of that kind, such as <code>research_complete\|…</code>, with its title and buttons (app 0.22.59).</td>
 </tr>
 <tr>
 <td><code>--credits</code></td>
@@ -7075,7 +7087,8 @@ Linux.</p>
 <p>Since app 0.14.0 a campaign with a strategy layer — the default campaign and <code>interceptor</code> —
 opens on its <strong>main menu</strong>: the campaign's title and subtitle over a starfield, a ship turning
 behind, the campaign's skin and its menu music. Up/Down (or the pad's D-pad) choose, Enter (pad
-A or Start) selects, Esc (pad B or Back) goes back or, on the main page, quits.</p>
+A or Start) selects, Esc (pad B or Back) goes back or, on the main page, quits. Since app 0.22.54 the
+mouse works too, and both campaigns draw the menu with a title screen of their own.</p>
 <table>
 <thead>
 <tr>
