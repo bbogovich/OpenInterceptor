@@ -49,6 +49,11 @@ events:
     when: flag(engine_site_found) and research(victory_design)
     do: ["card(Chapter 12 - Duel at the Eclipse Engine | The fleet is ready. Strike at the heart!)", "mission(eclipse_assault)"]
 
+  # The settlers' first ship, whatever the surveys have found: the Dominion wants its people.
+  pilgrims:
+    when: day >= 45
+    do: ["card(The Ship of Pilgrims | A colony ship from Earth crosses the Reach with a thousand sleepers aboard - and the Dominion takes slaves.)", "mission(colony_ship_defence)"]
+
   # Side events.
   cartel_offer:
     when: month >= 1 and relation(cartel) > -30

@@ -60,6 +60,42 @@ fn waypoints(node: &Node) -> Vec<[f32; 2]> {
     numbers(node).chunks_exact(2).map(|p| [p[0] as f32, p[1] as f32]).collect()
 }
 
+/// The colony ships, the colonies and the prisoners (saves from before 0.22.77 have none).
+pub(super) fn colonies(node: &Node, systems: usize) -> super::super::colony::Colonies {
+    use super::super::colony::{Captives, Colonies, ColonyShip};
+    let g = Get(node);
+    let counts = g.node("counts").map(numbers).unwrap_or_default();
+    let count = |k: usize| counts.get(k).copied().unwrap_or(0.0) as u32;
+    let ship = |x: &Node| {
+        let x = Get(x);
+        Some(ColonyShip {
+            name: x.str("name").unwrap_or("").to_string(),
+            system: Some(field(x, "system") as usize).filter(|s| *s < systems)?,
+            pos: x.node("pos").map(waypoints).and_then(|p| p.first().copied()).unwrap_or_default(),
+            route: x.node("route").map(waypoints).unwrap_or_default(),
+            attack: x.node("attack").map(pair).map(|[r, left]| (r as usize, left as f32)),
+            held: x.bool("held").unwrap_or(false),
+        })
+    };
+    let captives = |x: &Node| {
+        let x = Get(x);
+        Captives {
+            habitats: field(x, "habitats") as u32,
+            report_at: field(x, "report_at"),
+            contact: x.num("contact").map(|v| v as u32),
+        }
+    };
+    Colonies {
+        next_at: g.str("next_at").and_then(|t| t.parse().ok()),
+        ships: list(g, "ships").iter().filter_map(ship).collect(),
+        settled: g.node("settled").map(numbers).unwrap_or_default().iter().map(|v| *v as usize).collect(),
+        captives: list(g, "captives").iter().map(captives).collect(),
+        sent: count(0),
+        lost: count(1),
+        rescued: count(2),
+    }
+}
+
 /// A product written as `item:3`, `hull:0` or `pilot:2`.
 fn product(t: &str, def: &StrategyDef) -> Result<Product, String> {
     match t.split_once(':') {

@@ -47,6 +47,7 @@ impl Campaign {
             self.unopposed(def, id, events);
         }
         logistics::step(self, def, dt, events);
+        self.step_colonies(def, dt, events);
         story::step(self, def, dt, events);
     }
 

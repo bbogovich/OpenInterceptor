@@ -192,6 +192,8 @@ pub enum Sel {
     Contact(u32),
     Convoy(usize),
     Survey(usize),
+    /// A colony ship (an index into `colonies.ships`).
+    Colony(usize),
     Craft(usize),
     /// One of the player's capital ships, under way (an index into `bases`).
     Ship(usize),
@@ -443,6 +445,8 @@ pub enum PendingBattle {
     Strike(usize),
     /// The battle of an attacked survey ship (index into `logistics.surveys`).
     Survey(usize),
+    /// The defence of a colony ship (index into `colonies.ships`).
+    Colony(usize),
 }
 
 /// What a campaign battle hands back (filled in by the flight screen).
@@ -636,6 +640,8 @@ pub struct StrategyScreen {
     strike: Option<usize>,
     /// An attacked survey ship waiting at its site for the player's choice.
     survey: Option<usize>,
+    /// A colony ship under attack, until the player answers.
+    colony: Option<usize>,
     /// A story event's choice waiting (index into `story.events`).
     choice: Option<usize>,
     /// A story mission offered.
@@ -903,6 +909,7 @@ impl StrategyScreen {
             convoy: None,
             strike: None,
             survey: None,
+            colony: None,
             choice: None,
             offer: None,
             ending: None,
@@ -947,6 +954,8 @@ impl StrategyScreen {
             }
         }
         let noted = self.campaign.messages.len();
+        // Whoever was carried off is a prisoner now, whatever the battle was.
+        self.campaign.take_prisoners(def, report.prisoners);
         match self.flying.take() {
             Some(PendingBattle::Contact(id)) => {
                 self.campaign.battle_result(def, id, &report.result, &report.actions, report.kills);
@@ -996,6 +1005,18 @@ impl StrategyScreen {
                     self.campaign.mission_result(def, &report.result, &report.actions, report.kills);
                 }
                 self.banner = Some(format!("Survey ship battle: {}", report.result.to_uppercase()));
+            }
+            Some(PendingBattle::Colony(k)) => {
+                // Won or drawn: she goes on; lost: what they came for is gone, and perhaps
+                // she is too; left early or shot down: she is on her own.
+                let saved = match report.result.as_str() {
+                    "win" | "draw" => Some(true),
+                    "lose" => Some(false),
+                    _ => None,
+                };
+                self.campaign.colony_result(def, k, saved);
+                self.campaign.mission_result(def, &report.result, &report.actions, report.kills);
+                self.banner = Some(format!("Colony ship: {}", report.result.to_uppercase()));
             }
             Some(PendingBattle::Story) => {
                 self.campaign.mission_result(def, &report.result, &report.actions, report.kills);
@@ -1152,6 +1173,7 @@ impl StrategyScreen {
             Act::Hire(i) => c.hire(def, i),
             Act::AssignPilot(k) => {
                 match c.pilots.iter().position(|p| p.craft.is_none() && p.state == PilotState::Ready) {
+                    _ if c.is_transport(def, k) => Err("a transport has its own crew".into()),
                     Some(p) => {
                         c.assign(p, Some(k));
                         Ok(())
@@ -1194,6 +1216,7 @@ impl StrategyScreen {
             PendingBattle::Convoy(v) => (None, c.logistics.convoys.get(v).map(|x| x.pos), true),
             PendingBattle::Strike(f) => (None, c.logistics.facilities.get(f).map(|x| at(x.system)), false),
             PendingBattle::Survey(s) => (None, c.logistics.surveys.get(s).map(|x| at(x.system)), false),
+            PendingBattle::Colony(k) => (None, c.colonies.ships.get(k).map(|x| x.pos), true),
             PendingBattle::Story => (None, None, false),
         };
         let near = place.map(|p| c.escorts_near(def, p, convoy)).unwrap_or_default();
@@ -1316,6 +1339,9 @@ impl StrategyScreen {
         for (i, sv) in c.logistics.surveys.iter().enumerate() {
             consider(sv.pos, Sel::Survey(i), 4.0);
         }
+        for (i, s) in c.colonies.ships.iter().enumerate() {
+            consider(s.pos, Sel::Colony(i), 4.0);
+        }
         for (k, cr) in c.craft.iter().enumerate() {
             if let Some((_, pos)) = cr.away {
                 consider(pos, Sel::Craft(k), 4.0);
@@ -1390,6 +1416,11 @@ impl StrategyScreen {
                     }
                 }
                 self.ships_at(def, s, &mut text, &mut acts);
+                if c.colonies.settled.contains(&s) {
+                    text += " A colony of settlers from Earth.";
+                } else if def.colony_ships.is_some() && def.habitable(&sys.id, &sys.class) {
+                    text += " People could live here.";
+                }
                 if let Some(l) = &def.logistics {
                     if c.logistics.surveyed.get(s) == Some(&true) {
                         text += " Surveyed.";
@@ -1431,7 +1462,12 @@ impl StrategyScreen {
                         (
                             def.raids[k.raid].name.clone(),
                             format!(
-                                "A hostile contact.{to} {ready} craft ready at {}.",
+                                "{}{to} {ready} craft ready at {}.",
+                                if c.is_prison(id) {
+                                    "Prisoners are held here. A rescue needs a transport, which goes along."
+                                } else {
+                                    "A hostile contact."
+                                },
                                 c.bases.get(base).map_or("-", |b| b.name.as_str())
                             ),
                             vec![("Intercept".into(), Act::Intercept(id))],
@@ -1443,6 +1479,13 @@ impl StrategyScreen {
             Some(Sel::Convoy(v)) => match c.logistics.convoys.get(v) {
                 Some(_) => ("Supply convoy".into(), "Cargo clippers under way along the lanes.".into(), Vec::new()),
                 None => ("Convoy arrived".into(), String::new(), Vec::new()),
+            },
+            Some(Sel::Colony(i)) => match c.colonies.ships.get(i) {
+                Some(s) => {
+                    let to = &c.systems[s.system].name;
+                    (s.name.clone(), format!("A colony ship from Earth, bound for {to}."), Vec::new())
+                }
+                None => ("Colony ship arrived".into(), String::new(), Vec::new()),
             },
             Some(Sel::Survey(_)) => ("Survey ship".into(), "Surveying a system for deposits.".into(), Vec::new()),
             Some(Sel::Craft(k)) => match c.craft.get(k) {
@@ -1507,6 +1550,7 @@ impl StrategyScreen {
             let l = &self.campaign.logistics;
             self.convoy = l.convoys.iter().position(|v| v.held);
             self.survey = l.surveys.iter().position(|v| v.held);
+            self.colony = self.campaign.colonies.ships.iter().position(|v| v.held);
         }
         let prompting = self.card.is_some()
             || self.battle.is_some()
@@ -1516,6 +1560,7 @@ impl StrategyScreen {
             || self.convoy.is_some()
             || self.strike.is_some()
             || self.survey.is_some()
+            || self.colony.is_some()
             || self.saving
             || self.menu_open
             || self.naming.is_some()
@@ -1718,7 +1763,7 @@ impl StrategyScreen {
                         self.banner = None;
                         self.strike = Some(facility);
                     }
-                    Event::Survey { .. } => self.banner = None,
+                    Event::Survey { .. } | Event::Colony { .. } => self.banner = None,
                 }
             }
             // A video takes the whole screen; the campaign waits here.
@@ -3371,6 +3416,30 @@ impl StrategyScreen {
                 draw_circle_lines(p.x, p.y, 4.0, 1.5, SKYBLUE);
             }
         }
+        // Colonies: a small dome beside the star.
+        for &s in c.colonies.settled.iter().filter(|_| !self.minimap) {
+            let p = at(c.systems[s].pos) + vec2(-(star + 7.0 * k), star * 0.5);
+            if inside(p) {
+                draw_circle_lines(p.x, p.y, 3.5 * k, 1.5, LIME);
+                draw_line(p.x - 5.0 * k, p.y + 3.5 * k, p.x + 5.0 * k, p.y + 3.5 * k, 1.5, LIME);
+            }
+        }
+        // Colony ships: a ring with a dot, and the way ahead.
+        for (i, s) in c.colonies.ships.iter().enumerate() {
+            let p = at(s.pos);
+            let mut from = p;
+            for q in &s.route {
+                clip_line(from, at(*q), 1.0, Color { a: 0.4, ..LIME });
+                from = at(*q);
+            }
+            if inside(p) {
+                draw_circle_lines(p.x, p.y, 6.0, 1.5, LIME);
+                draw_circle(p.x, p.y, 2.5, LIME);
+                if self.sel == Some(Sel::Colony(i)) {
+                    draw_circle_lines(p.x, p.y, 10.0, 2.0, YELLOW);
+                }
+            }
+        }
         for cr in &c.craft {
             if let Some((_, pos)) = cr.away {
                 let p = at(pos);
@@ -3396,6 +3465,7 @@ impl StrategyScreen {
                         .unwrap_or_default(),
                     Sel::Convoy(_) => "Supply convoy".into(),
                     Sel::Survey(_) => "Survey ship".into(),
+                    Sel::Colony(i) => c.colonies.ships.get(i).map(|x| x.name.clone()).unwrap_or_default(),
                     Sel::Craft(kk) => c.craft.get(kk).map(|x| x.name.clone()).unwrap_or_default(),
                     Sel::Ship(b) => c.bases.get(b).map(|x| x.name.clone()).unwrap_or_default(),
                     Sel::Alien(AlienPlace::Base(_)) => def.words.rival_base.clone(),

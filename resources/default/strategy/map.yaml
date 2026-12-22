@@ -11,10 +11,10 @@ maps:
     systems:
       mercury_gate: {name: Mercury Gate, pos: [1200, 2600], class: yellow}
       ajax: {name: Ajax, pos: [3300, 1500], class: red_dwarf}
-      cinder: {name: Cinder, pos: [3600, 3900], class: orange}
-      vesta_reach: {name: Vesta Reach, pos: [5600, 2500], class: white}
-      tycho_drift: {name: Tycho Drift, pos: [7400, 1200], class: red_dwarf}
-      nebula_haven: {name: Nebula Haven, pos: [7700, 3800], class: blue}
+      cinder: {name: Cinder, pos: [3600, 3900], class: orange, habitable: yes}
+      vesta_reach: {name: Vesta Reach, pos: [5600, 2500], class: white, habitable: yes}
+      tycho_drift: {name: Tycho Drift, pos: [7400, 1200], class: red_dwarf, habitable: yes}
+      nebula_haven: {name: Nebula Haven, pos: [7700, 3800], class: blue, habitable: yes}
       dark_moon: {name: The Dark Moon, pos: [9800, 2600], class: black_hole, hidden: true}
     lanes:
       - {between: [mercury_gate, ajax]}

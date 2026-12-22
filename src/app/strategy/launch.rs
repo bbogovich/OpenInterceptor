@@ -177,7 +177,7 @@ impl StrategyScreen {
         };
         let mut text = to;
         for &j in &squad {
-            let pilot = c.pilots.iter().find(|p| p.craft == Some(j)).map_or("no pilot", |p| p.name.as_str());
+            let pilot = c.flown_by(def, j, "no pilot");
             let hull = c.craft[j].condition.map_or(100.0, |d| d[0] * 100.0);
             text += &format!("\n{} - {pilot} - hull {hull:.0} %", c.craft[j].name);
         }

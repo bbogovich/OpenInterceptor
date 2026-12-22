@@ -37,6 +37,7 @@ fn map_systems(g: Get, at: &str, errors: &mut Vec<String>) -> Vec<SystemDef> {
                 pos: [pos.first().copied().unwrap_or(0.0), pos.get(1).copied().unwrap_or(0.0)],
                 class: s.str("class").unwrap_or("yellow").to_string(),
                 hidden: s.bool("hidden").unwrap_or(false),
+                habitable: s.bool("habitable"),
             }
         })
         .collect()
@@ -111,6 +112,7 @@ pub(super) fn star_classes(src: &Source) -> Vec<StarClass> {
                 portrait: g.str("portrait").map(str::to_string),
                 portrait_frames: g.num("portrait_frames").map_or(1, |v| v.max(1.0) as u32),
                 planets: g.nums("planets").unwrap_or_default().iter().map(|&n| n.clamp(0.0, 255.0) as u8).collect(),
+                habitable: g.bool("habitable").unwrap_or(false),
             }
         })
         .collect()

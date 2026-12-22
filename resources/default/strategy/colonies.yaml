@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# The settlers (app 0.22.77). They take no side in the war; the war finds them anyway.
+# A colony ship comes from Earth every few months, once a survey has found a system where
+# people can live (`habitable` on the map). Pirates rob one; the Dominion takes the people.
+
+colony_ships:
+  every: [90d, 180d]
+  speed: 90                    # a slow giant: about a day from star to star
+  from: mercury_gate           # the way in from Earth
+  attack: 65%
+  names: [Mayflower, New Hope, Plymouth Star, Long Horizon, Second Dawn, Far Meadow]
+  raiders:
+    - {mission: colony_ship_boarders, weight: 2, loss: 55%, fatal: no,
+       lost: [score(colonists_robbed), "relation(senate, -5)"]}
+    - {mission: colony_ship_defence, weight: 3, loss: 60%, fatal: yes, prisoners: [1, 4],
+       lost: [score(colonists_lost), "relation(senate, -10)"]}
+  founded: [score(colony_founded), "relation(senate, 5)", "relation(prospectors, 5)", "news(Settlers have raised a dome on a new world)"]
+
+# People carried off by the grapplers. Our agents find them after a week or two; they are
+# then held in one place for as long as that raid stays (`stays` in raids.yaml), and no longer.
+prisoners:
+  report: [6d, 14d]
+  rescues: [prison_station, prison_transport, prison_camp]
+  rescued: ["relation(senate, 10)", "money(250000)"]
+  lost: [score(captives_lost), "relation(senate, -15)", "money(-300000)"]

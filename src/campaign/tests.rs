@@ -914,7 +914,7 @@ fn a_squadron_can_be_called_home_or_sent_after_another_contact() {
     assert!(c.redirect(&def, 0, 72).is_err(), "not detected");
     c.contacts[1].detected = true;
     c.redirect(&def, 1, 72).unwrap();
-    assert_eq!((c.battle_party(71).len(), c.battle_party(72).len()), (0, 2), "the whole squadron turns");
+    assert_eq!((c.battle_party(&def, 71).len(), c.battle_party(&def, 72).len()), (0, 2), "the whole squadron turns");
     c.recall(&def, 0).unwrap();
     assert!(c.recall(&def, 0).is_err(), "it is on its way");
     c.contacts.clear();
@@ -993,7 +993,7 @@ fn testbed_cheats_do_what_they_say() {
         leaves_at: None,
     });
     let k = c.cheat_jump(5).unwrap();
-    assert_eq!(c.battle_party(5), vec![k]);
+    assert_eq!(c.battle_party(&d, 5), vec![k]);
 }
 
 #[test]

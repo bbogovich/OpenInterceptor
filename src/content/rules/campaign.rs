@@ -93,6 +93,11 @@ fn check_campaign(s: &StrategyDef, battle: &Battle, errors: &mut Vec<String>) {
     if let Some(l) = &s.logistics {
         check_logistics(l, battle, errors);
     }
+    for r in s.colony_ships.iter().flat_map(|c| &c.raiders) {
+        if !battle.has_mission(&r.mission) {
+            errors.push(format!("colony_ships.raiders: unknown mission '{}'", r.mission));
+        }
+    }
     for t in &s.research {
         if let Some(c) = t.shows.as_ref().filter(|c| !battle.has_class(c)) {
             errors.push(format!("research.{}.shows: no ship or object class '{c}'", t.id));

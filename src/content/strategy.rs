@@ -41,10 +41,12 @@ use crate::formats::yaml::Node;
 use crate::script::{self, Expr};
 
 pub use capital::CapitalDef;
+pub use colony::{ColonyRaider, ColonyShipsDef, PrisonersDef};
 
 mod build;
 mod capital;
 mod check;
+mod colony;
 mod economy;
 mod fields;
 mod hardware;
@@ -176,6 +178,8 @@ pub struct SystemDef {
     pub class: String,
     /// Hidden until found (a black hole).
     pub hidden: bool,
+    /// People can live here (`None`: the star class says).
+    pub habitable: Option<bool>,
 }
 
 /// How craft travel between systems.
@@ -238,6 +242,8 @@ pub struct StarClass {
     /// Planet counts a generated system of this class draws from, one at random
     /// (`planets: [2, 2, 3, ...]`; the original: ten entries per class). Empty: none.
     pub planets: Vec<u8>,
+    /// Systems of this class have a planet people can live on, unless the map says.
+    pub habitable: bool,
 }
 
 /// `research.<id>`.
@@ -674,6 +680,9 @@ pub struct Hull {
     pub requires: Option<Expr>,
     /// Mass, for `speed_by_mass` (RQ-S-22); 0 = use `speed`.
     pub mass: f32,
+    /// It carries people, not guns: it has its own crew, flies along on rescues and is
+    /// never the player's own craft.
+    pub transport: bool,
 }
 
 /// `base_modules.<id>`.
@@ -1045,6 +1054,10 @@ pub struct StrategyDef {
     pub logistics: Option<super::logistics::LogisticsDef>,
     /// Events, arcs, rival plans, relations and endings (Stage 5).
     pub story: super::story::StoryDef,
+    /// Ships from Earth with settlers (`colony_ships:`).
+    pub colony_ships: Option<ColonyShipsDef>,
+    /// What becomes of people the enemy takes (`prisoners:`).
+    pub prisoners: Option<PrisonersDef>,
     /// The time controls' speeds (`clock:`).
     pub clock: ClockDef,
 }

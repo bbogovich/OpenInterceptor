@@ -198,7 +198,7 @@ pub(super) fn factory(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<R
 fn hangar_craft(c: &Campaign, def: &StrategyDef) -> Vec<Row> {
     let mut rows = Vec::new();
     for (k, cr) in c.craft.iter().enumerate() {
-        let pilot = c.pilots.iter().find(|p| p.craft == Some(k)).map(|p| p.name.clone()).unwrap_or("no pilot".into());
+        let pilot = c.flown_by(def, k, "no pilot");
         let state = if cr.away.is_some() { " (away)" } else { "" };
         let fit: Vec<&str> = cr.fit.iter().map(|(_, i)| def.items[*i].name.as_str()).collect();
         let fit = if fit.is_empty() { "standard fit".to_string() } else { fit.join(", ") };

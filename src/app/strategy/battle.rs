@@ -294,6 +294,7 @@ impl StrategyScreen {
             Some(PendingBattle::Convoy(v)) => c.logistics.convoys.get(v).and_then(|x| nearest(x.pos)),
             Some(PendingBattle::Strike(f)) => c.logistics.facilities.get(f).map(|x| x.system),
             Some(PendingBattle::Survey(s)) => c.logistics.surveys.get(s).map(|x| x.system),
+            Some(PendingBattle::Colony(k)) => c.colonies.ships.get(k).and_then(|x| nearest(x.pos)),
             Some(PendingBattle::Story) | None => base.map(|b| b.system),
         };
         m.brief(&|key| match key {
@@ -323,6 +324,7 @@ impl StrategyScreen {
             Some(PendingBattle::Story) => self.offer = Some(b.mission),
             Some(PendingBattle::Strike(f)) => self.strike = Some(f),
             Some(PendingBattle::Survey(s)) => self.survey = Some(s),
+            Some(PendingBattle::Colony(k)) => self.colony = Some(k),
             None => {}
         }
         self.leave_screen();

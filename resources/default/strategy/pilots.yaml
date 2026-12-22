@@ -32,8 +32,9 @@ scores:
   colonists_defended: 200
   colonists_robbed: -120
   colonists_lost: -400
-  prisoners_rescued: 300
-  prisoners_lost: -400
+  colony_founded: 120
+  captives_freed: 300
+  captives_lost: -400
   capital_defended: 180
   capital_lost: -350
   agent_saved: 120

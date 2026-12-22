@@ -22,6 +22,13 @@ impl StrategyDef {
         let start_node = global("start")?;
         // 1. The name table, before any expression is parsed.
         let names = name_table(defs, global, extra_names);
+        // A name is looked up among the ids first, so an id spelt like a query would hide it:
+        // `prisoners_lost` would silently mean the id's number, not how many there are.
+        for q in script::campaign::QUERIES.iter().filter(|q| q.args.is_empty()) {
+            if names.iter().any(|n| n == q.name) {
+                errors.push(format!("the id '{0}' hides the campaign query '{0}': give it another name", q.name));
+            }
+        }
         let schema = script::campaign::schema(&names, levels);
         let src = Source::new(defs, global, schema);
         // 2. Maps and star classes.
@@ -106,6 +113,8 @@ impl StrategyDef {
             words: crate::content::words::Words::parse(global("words").as_ref().map(Get)),
             story: crate::content::story::StoryDef::build(defs, global, &src.schema, &raid_ids, scripts, errors),
             logistics: logistics(&src, &start_map_id, errors),
+            colony_ships: ColonyShipsDef::parse(global("colony_ships"), errors),
+            prisoners: PrisonersDef::parse(global("prisoners"), errors),
         };
         def.check(errors);
         Some(def)

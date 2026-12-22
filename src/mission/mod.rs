@@ -87,6 +87,8 @@ pub struct Debrief {
     /// The class ids of the enemy craft destroyed, one per craft (the campaign's salvage
     /// and research triggers read them as `destroyed(<class>)`).
     pub destroyed: Vec<String>,
+    /// The class ids of the player's side's craft lost (the campaign reads `lost(<class>)`).
+    pub lost: Vec<String>,
 }
 
 /// A mission in progress.
@@ -104,6 +106,8 @@ pub struct MissionRun {
     kills: u32,
     /// The classes of the enemy craft destroyed so far.
     destroyed: Vec<String>,
+    /// And those of the player's side.
+    lost: Vec<String>,
     losses: u32,
     /// Set when the battle ends.
     pub debrief: Option<Debrief>,
@@ -342,6 +346,7 @@ impl MissionRun {
             rng: def.starfield_seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1,
             kills: 0,
             destroyed: Vec::new(),
+            lost: Vec::new(),
             losses: 0,
             debrief: None,
             voices: Vec::new(),
@@ -589,6 +594,7 @@ impl MissionRun {
         }
         let (mut kills, mut losses) = (0, 0);
         let mut destroyed_classes = Vec::new();
+        let mut lost_classes = Vec::new();
         for r in &mut self.roles {
             let (mut destroyed, mut departed) = (0u32, 0u32);
             for m in &r.members {
@@ -606,6 +612,7 @@ impl MissionRun {
                         destroyed_classes.push(w.rules.ship(s.class).id.clone());
                     } else if s.faction == me {
                         losses += 1;
+                        lost_classes.push(w.rules.ship(s.class).id.clone());
                     }
                 }
             }
@@ -613,7 +620,7 @@ impl MissionRun {
             r.retreated = departed.saturating_sub(r.captured);
         }
         (self.kills, self.losses) = (kills, losses);
-        self.destroyed = destroyed_classes;
+        (self.destroyed, self.lost) = (destroyed_classes, lost_classes);
         self.inspect(w, &mut lines);
         // 2. Arrivals, waves, chatter and optional objectives.
         let check = |run: &mut MissionRun, w: &World, e: &crate::script::Expr| {
@@ -746,6 +753,7 @@ impl MissionRun {
                 losses: self.losses,
                 seconds: time,
                 destroyed: self.destroyed.clone(),
+                lost: self.lost.clone(),
             });
         }
         lines

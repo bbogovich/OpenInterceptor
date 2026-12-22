@@ -1422,6 +1422,7 @@
                   "pos": {"description": "map position", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                   "class": {"description": "star class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                   "hidden": {"description": "not drawn until found", "type": "boolean"},
+                  "habitable": {"description": "people can live here: a colony ship may come (the star class's)", "type": "boolean"},
                   "bodies": {"description": "planets, moons and belts (descriptive)", "type": "array", "items": {"type": "string"}},
                   "deposits": {"description": "logistics: what can be mined here", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
                         "rate": {"description": "per day, for a mining facility", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1451,6 +1452,7 @@
           "portrait": {"description": "the system picture of a map's zoom level 2", "type": "string"},
           "portrait_frames": {"description": "the portrait's animation frames (rows N, N+1, ...)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "planets": {"description": "generated: planet counts to draw one from at random", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+          "habitable": {"description": "its systems have a planet people can live on (no)", "type": "boolean"},
           "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
           "delete": {"type": "boolean"},
           "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
@@ -1555,6 +1557,7 @@
           "speed": {"description": "map units per hour", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "mass": {"description": "mass, for speed_by_mass (0: speed)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "slots": {"description": "slot kind: count", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+          "transport": {"description": "carries people: own crew, goes along on rescues, never the player's craft (no)", "type": "boolean"},
           "components": {"description": "logistics: components a main base builds one from", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
           "requires": {"description": "available when this holds", "type": "string"},
           "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
@@ -1721,6 +1724,28 @@
       }},
     "launch": {"description": "launching missions", "type": "object", "additionalProperties": false, "properties": {
         "max_craft": {"description": "the most craft one mission takes (default: no limit; the original: 5)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+      }},
+    "colony_ships": {"description": "settlers' ships from Earth, and who attacks them", "type": "object", "additionalProperties": false, "properties": {
+        "every": {"description": "[least, most] time between two ([90d, 180d])", "type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}},
+        "speed": {"description": "map units an hour (100)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "from": {"description": "the system they enter by (that of the first base)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+        "attack": {"description": "the chance that one is attacked on its way (0.5)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "raiders": {"description": "who attacks them", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+              "mission": {"description": "the mission of its defence", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "weight": {"description": "how likely against the others (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "loss": {"description": "the chance it succeeds when nobody flies the defence (0.5)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "fatal": {"description": "success destroys the ship; no: it goes on (yes)", "type": "boolean"},
+              "prisoners": {"description": "[least, most] habitats taken when nobody flew ([0, 0])", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+              "lost": {"description": "what success costs when nobody flew", "type": "array", "items": {"type": "string"}}
+            }}},
+        "founded": {"description": "what a new colony brings", "type": "array", "items": {"type": "string"}},
+        "names": {"description": "the ships' names, in order", "type": "array", "items": {"type": "string"}}
+      }},
+    "prisoners": {"description": "people the enemy carries off, and their rescue", "type": "object", "additionalProperties": false, "properties": {
+        "report": {"description": "[least, most] time until it is known where they are held ([6d, 14d])", "type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}},
+        "rescues": {"description": "raids that are rescues, each with `stays:`; one is drawn", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+        "rescued": {"description": "what bringing them home does", "type": "array", "items": {"type": "string"}},
+        "lost": {"description": "what losing them does", "type": "array", "items": {"type": "string"}}
       }},
     "alien_bases": {"description": "the rival's bases and outposts, its raid planner and expansion", "type": "object", "additionalProperties": false, "properties": {
         "start": {"description": "what the rival holds at the start", "type": "object", "additionalProperties": false, "properties": {

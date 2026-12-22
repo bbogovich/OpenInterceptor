@@ -25,6 +25,7 @@
 pub mod aliens;
 pub mod autoresolve;
 pub mod capital;
+pub mod colony;
 pub mod intel;
 pub mod logistics;
 pub mod orders;
@@ -330,6 +331,9 @@ pub enum Event {
     /// fly its battle (the campaign's `survey_mission`) or let it be auto-resolved
     /// ([`Campaign::survey_result`]). It waits at the site until then.
     Survey { survey: usize },
+    /// A colony ship (index into `colonies.ships`) is under attack: fly its defence or let
+    /// it be ([`Campaign::colony_result`]). It waits until then.
+    Colony { ship: usize },
 }
 
 /// What a campaign craft flies into battle with (from [`Campaign::loadout`]).
@@ -375,6 +379,8 @@ pub struct Campaign {
     pub deliveries: Vec<Delivery>,
     /// Per base type: how many capital ships of it can be bought.
     pub offers: Vec<capital::Offer>,
+    /// Colony ships, colonies and prisoners.
+    pub colonies: colony::Colonies,
     /// Per income, then per expense: the hour it next pays.
     pub next_flow: Vec<f64>,
     /// Per raid: the hour of its next roll.
@@ -556,6 +562,10 @@ impl Context for Cx<'_> {
                 let held = |s: usize| (0..c.bases.len()).any(|b| c.bases[b].system == s && c.holds_system(self.def, b));
                 Value::Num((0..c.systems.len()).filter(|&s| held(s)).count() as f32)
             }
+            q::COLONIES => Value::Num(c.colonies.settled.len() as f32),
+            q::PRISONERS_HELD => Value::Num(c.colonies.held() as f32),
+            q::PRISONERS_LOST => Value::Num(c.colonies.lost as f32),
+            q::PRISONERS_RESCUED => Value::Num(c.colonies.rescued as f32),
             q::MONEY => Value::Num(c.money as f32),
             q::DAY => Value::Num((c.hours / 24.0).floor() as f32),
             q::MONTH => Value::Num((c.hours / MONTH).floor() as f32),
@@ -692,6 +702,7 @@ impl Campaign {
             offscreen: Vec::new(),
             aliens: Default::default(),
             offers: Self::first_offers(def),
+            colonies: Default::default(),
             autoplay_capture: false,
             battle_rules: BattleRules::default(),
         };
@@ -1752,10 +1763,18 @@ impl Campaign {
             return Err("not detected".into());
         }
         let target = c.pos;
+        // A rescue needs somewhere to put the people: a transport flies along, with its own
+        // crew.
+        let transport = match self.is_prison(contact) {
+            true => Some(self.free_transport(def).ok_or("a rescue needs a transport: buy one, or wait for yours")?),
+            false => None,
+        };
         let mut sent = 0;
-        for &k in craft {
+        for &k in craft.iter().chain(&transport) {
+            // (The transport comes last, and does not go alone.)
+            let crewed = transport == Some(k) && sent > 0;
             if self.craft.get(k).is_some_and(|c| c.away.is_none())
-                && self.pilots.iter().any(|p| p.craft == Some(k) && p.state == PilotState::Ready)
+                && (crewed || self.pilots.iter().any(|p| p.craft == Some(k) && p.state == PilotState::Ready))
             {
                 // (From a ship under way: the system nearest to it.)
                 let home = self.base_pos(self.craft[k].base);
@@ -1808,6 +1827,9 @@ impl Campaign {
             return Err("not detected".into());
         }
         let to = self.nearest_system(c.pos);
+        if self.is_prison(contact) && !squad.iter().any(|&j| self.is_transport(def, j)) {
+            return Err("a rescue needs a transport: send one from its hangar".into());
+        }
         for j in squad {
             self.turn(def, j, contact, to);
         }
@@ -1845,7 +1867,7 @@ impl Campaign {
     /// An attack on one of the rival's places that nobody flies any more is called off.
     fn drop_empty_assault(&mut self, contact: u32) {
         let assault = self.aliens.assaults.iter().any(|a| a.contact == contact);
-        if assault && self.battle_party(contact).is_empty() {
+        if assault && self.sent_to(contact).is_empty() {
             self.aliens.assaults.retain(|a| a.contact != contact);
             self.contacts.retain(|c| c.id != contact);
         }
@@ -2209,7 +2231,12 @@ impl Campaign {
     // --- Battles --------------------------------------------------------------------
 
     /// The craft that reached a contact (the first is the player's), with their pilots.
-    pub fn battle_party(&self, contact: u32) -> Vec<usize> {
+    pub fn battle_party(&self, def: &StrategyDef, contact: u32) -> Vec<usize> {
+        self.sent_to(contact).into_iter().filter(|&k| !self.is_transport(def, k)).collect()
+    }
+
+    /// Every craft flying to `contact`, transports too.
+    fn sent_to(&self, contact: u32) -> Vec<usize> {
         (0..self.craft.len()).filter(|&k| matches!(self.craft[k].away, Some((id, _)) if id == contact)).collect()
     }
 
@@ -2220,6 +2247,8 @@ impl Campaign {
     pub fn battle_result(&mut self, def: &StrategyDef, contact: u32, result: &str, actions: &[String], kills: u32) {
         // An attack on one of the rival's places: won, the place is gone.
         aliens::assault_result(self, def, contact, result);
+        // A transport that went along and did not come back.
+        self.lose_transports(def, contact, actions);
         // A raid's battle with the freighter it hunted: lost, so is the cargo.
         let mut hunt_events = Vec::new();
         aliens::hunt_result(self, def, contact, result, &mut hunt_events);
@@ -2250,7 +2279,7 @@ impl Campaign {
         } else {
             actions
         };
-        let party = self.battle_party(contact);
+        let party = self.battle_party(def, contact);
         let raid_name =
             self.contacts.iter().find(|c| c.id == contact).map(|c| def.raids[c.raid].name.clone()).unwrap_or_default();
         // `salvaged(x)` names raids by id.
@@ -2429,7 +2458,7 @@ impl Campaign {
             }
         }
         // Everyone else flies home.
-        for k in self.battle_party(contact) {
+        for k in self.sent_to(contact) {
             let pos = self.craft[k].away.map(|(_, p)| p).unwrap_or([0.0, 0.0]);
             self.craft[k].away = Some((u32::MAX, pos));
         }
@@ -2449,6 +2478,7 @@ impl Campaign {
             other => other,
         };
         self.log(format!("Battle with {raid_name}: {how}"));
+        self.rescue_result(def, contact, result);
     }
 
     /// Starts the original's hourly simulation against `contact` with its interception
@@ -2470,7 +2500,7 @@ impl Campaign {
             .iter()
             .find(|m| m.id == def.raids[c.raid].mission)
             .ok_or_else(|| format!("no mission '{}'", def.raids[c.raid].mission))?;
-        let party = self.battle_party(contact);
+        let party = self.battle_party(def, contact);
         // A raid that has met the freighter it hunted fights the freighter itself.
         let freighter = self
             .aliens
@@ -2904,13 +2934,13 @@ pub fn autoplay_run(def: &StrategyDef, o: &Autoplay, mut c: Campaign, days: f64)
         // nobody is free).
         let coming = c.deliveries.iter().filter(|d| matches!(d.product, Product::Hull(_))).count();
         if c.craft.len() + coming < o.fleet && !c.bases.is_empty() {
-            let mut hulls: Vec<usize> = (0..def.hulls.len()).collect();
+            let mut hulls: Vec<usize> = (0..def.hulls.len()).filter(|&h| !def.hulls[h].transport).collect();
             hulls.sort_by(|&a, &b| def.hulls[a].cost.total_cmp(&def.hulls[b].cost));
             // The first the campaign can buy (`find` stops at the first order placed).
             let _ = hulls.into_iter().find(|&h| c.buy(def, 0, Product::Hull(h), 1).is_ok());
         }
         for k in 0..c.craft.len() {
-            if c.pilots.iter().any(|p| p.craft == Some(k)) {
+            if c.is_transport(def, k) || c.pilots.iter().any(|p| p.craft == Some(k)) {
                 continue;
             }
             let free = c.pilots.iter().position(|p| p.craft.is_none() && p.state == PilotState::Ready);
@@ -2998,6 +3028,7 @@ pub fn autoplay_run(def: &StrategyDef, o: &Autoplay, mut c: Campaign, days: f64)
                 Event::Card { .. } | Event::Video { .. } | Event::Cutscene { .. } => {}
                 Event::Strike { facility } => c.strike_result(def, facility, None),
                 Event::Survey { survey } => c.survey_result(def, survey, None),
+                Event::Colony { ship } => c.colony_result(def, ship, None),
                 Event::Battle { contact } => {
                     battles += 1;
                     let fought = match (rules, def.auto_resolve.is_some()) {

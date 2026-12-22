@@ -71,6 +71,7 @@ impl StrategyScreen {
             .or_else(|| self.offer_prompt(ctx, def, input))
             .or_else(|| self.convoy_prompt(ctx, def, input))
             .or_else(|| self.survey_prompt(ctx, def, input))
+            .or_else(|| self.colony_prompt(ctx, def, input))
             .or_else(|| self.strike_prompt(ctx, def, input))
             .or_else(|| self.save_prompt(ctx, input))
             .or_else(|| self.notice_prompt(ctx, def, input))
@@ -95,7 +96,7 @@ impl StrategyScreen {
             .find(|c| c.id == id)
             .map(|c| def.raids[c.raid].name.clone())
             .unwrap_or_default();
-        let party = self.campaign.battle_party(id);
+        let party = self.campaign.battle_party(def, id);
         let body = format!(
             "{name} is in range. {} of your craft can engage. Fly the battle yourself, or break off and let it pass.",
             party.len()
@@ -309,6 +310,35 @@ impl StrategyScreen {
             Some(_) => {
                 self.convoy = None;
                 self.campaign.convoy_result(def, v, None);
+            }
+            None => {}
+        }
+        Some(Next::Stay)
+    }
+
+    /// A colony ship under attack.
+    fn colony_prompt(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) -> Option<Next> {
+        let ship = self.colony?;
+        let c = &self.campaign;
+        let (name, to) =
+            c.colonies.ships.get(ship).map(|x| (x.name.clone(), c.systems[x.system].name.clone())).unwrap_or_default();
+        let body = format!(
+            "The colony ship {name}, bound for {to}, is under attack. Fly to her defence, or leave the colonists to their luck."
+        );
+        match ask(ctx, input, "colony", "Colony ship attacked", &body, &["Fly to her defence", "Let it be"]) {
+            Some(0) => {
+                self.colony = None;
+                match (self.ready_craft(), self.campaign.colony_mission(def, ship)) {
+                    (Some(k), Some(m)) => return Some(self.fly(def, k, m, PendingBattle::Colony(ship))),
+                    _ => {
+                        self.campaign.colony_result(def, ship, None);
+                        self.say("No ready craft: the colony ship is on her own.");
+                    }
+                }
+            }
+            Some(_) => {
+                self.colony = None;
+                self.campaign.colony_result(def, ship, None);
             }
             None => {}
         }

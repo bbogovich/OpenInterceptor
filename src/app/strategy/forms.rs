@@ -484,8 +484,7 @@ impl StrategyScreen {
             // The craft docked at the current base: name, pilot, hull class.
             Tab::Ships => {
                 for (k, cr) in c.craft.iter().enumerate().filter(|(_, cr)| cr.base == self.base) {
-                    let pilot = c.pilots.iter().find(|p| p.craft == Some(k)).map(|p| p.name.clone());
-                    let pilot = pilot.unwrap_or_else(|| "Not assigned".into());
+                    let pilot = c.flown_by(def, k, "Not assigned");
                     let away = if cr.away.is_some() { " (away)" } else { "" };
                     let mut row = Row::new(format!("{}{away} - {pilot}", cr.name), Act::None).cells(vec![
                         format!("{}{away}", cr.name),
@@ -635,6 +634,7 @@ impl StrategyScreen {
             },
             Act::ClearFit(k) => self.campaign.clear_fit(def, k),
             Act::PutInCraft(p) => match (self.chosen_craft(), self.campaign.pilots.get(p).map(|p| p.state)) {
+                (Some(k), _) if self.campaign.is_transport(def, k) => Err("a transport has its own crew".into()),
                 (Some(k), Some(PilotState::Ready)) => {
                     self.campaign.assign(p, Some(k));
                     Ok(())

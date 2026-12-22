@@ -57,6 +57,10 @@ pub mod id {
     pub const ALIEN_OUTPOSTS: u16 = 33;
     pub const CAPITAL_SHIPS: u16 = 34;
     pub const SYSTEMS_HELD: u16 = 35;
+    pub const COLONIES: u16 = 36;
+    pub const PRISONERS_HELD: u16 = 37;
+    pub const PRISONERS_LOST: u16 = 38;
+    pub const PRISONERS_RESCUED: u16 = 39;
 }
 
 /// Names with a meaning of their own as a system query's argument: in a `placement:`
@@ -186,6 +190,10 @@ pub const QUERIES: &[QueryDef] = &[
         result: Type::Num,
         doc: "systems the player holds with a base, or with a capital ship that claims the one it lies in",
     },
+    QueryDef { name: "colonies", args: &[], result: Type::Num, doc: "systems settled by colony ships" },
+    QueryDef { name: "prisoners_held", args: &[], result: Type::Num, doc: "habitats of people in enemy hands" },
+    QueryDef { name: "prisoners_lost", args: &[], result: Type::Num, doc: "habitats of people never brought home" },
+    QueryDef { name: "prisoners_rescued", args: &[], result: Type::Num, doc: "habitats of people brought home" },
 ];
 
 /// The campaign schema: every id in `names` is a constant (its index), then the
@@ -244,6 +252,10 @@ mod tests {
             (id::ALIEN_OUTPOSTS, "alien_outposts"),
             (id::CAPITAL_SHIPS, "capital_ships"),
             (id::SYSTEMS_HELD, "systems_held"),
+            (id::COLONIES, "colonies"),
+            (id::PRISONERS_HELD, "prisoners_held"),
+            (id::PRISONERS_LOST, "prisoners_lost"),
+            (id::PRISONERS_RESCUED, "prisoners_rescued"),
         ];
         assert_eq!(names.len(), QUERIES.len());
         for (i, n) in names {

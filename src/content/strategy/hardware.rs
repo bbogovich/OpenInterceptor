@@ -45,6 +45,7 @@ pub(super) fn hulls(src: &Source, scale: f32, errors: &mut Vec<String>) -> Vec<H
                 slots,
                 requires: src.cond(src.req_text(g, &TECH).as_deref(), &format!("hulls.{id}.requires"), errors),
                 mass: g.num("mass").unwrap_or(0.0),
+                transport: g.bool("transport").unwrap_or(false),
             }
         })
         .collect()

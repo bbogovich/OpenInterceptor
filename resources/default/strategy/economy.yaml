@@ -8,7 +8,7 @@ economy:
   repair: 50%                    # of a wrecked module's cost and build time, to repair it
 
 incomes:
-  senate_stipend: {name: Senate stipend, every: 30d, amount: 400000 + 60000 * bases + month_score * 200 + relation(senate) * 3000}
+  senate_stipend: {name: Senate stipend, every: 30d, amount: 400000 + 60000 * systems_held + 40000 * colonies - 30000 * prisoners_held - 20000 * prisoners_lost + month_score * 200 + relation(senate) * 3000}
   cosmium_sales: {name: Cosmium sales, every: 7d, amount: 12000 * module_count(cosmium_refinery)}
 
 # Frontier colonies the Guard protects: each pays monthly from its platforms (exchange rate x
@@ -53,6 +53,8 @@ hulls:
   meteor: {cost: 700000, prod_time: 9000, upkeep: 14000, speed: 800, slots: {beam: 2, missile: 3, special: 2, shield: 1, armor: 1}}
   thunderbolt: {cost: 1100000, prod_time: 14000, upkeep: 20000, speed: 750, slots: {beam: 3, missile: 4, special: 2, shield: 1, armor: 1}}
   victory: {cost: 1900000, prod_time: 22000, upkeep: 30000, speed: 900, slots: {beam: 4, missile: 4, special: 3, shield: 1, armor: 1}}
+  # Carries people, not guns: it goes along on a rescue with its own crew (`transport`).
+  rescue_transport: {cost: 650000, prod_time: 9000, upkeep: 10000, speed: 700, transport: yes}
 
 base_modules:
   # on_destroyed: what has no room once a raid wrecks the module is lost with it.

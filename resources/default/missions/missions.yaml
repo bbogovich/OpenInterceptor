@@ -522,7 +522,7 @@ missions:
       win: docked(transport) > 0 and retreated_all(transport)
     optional: {guards_down: destroyed_all(guards)}
     outcomes:
-      win: [score(prisoners_rescued)]
+      win: [score(captives_freed)]
     chatter:
       - {when: "time > 2s", line: "@chat.rescue_guns"}
       - {when: arrived(transport), line: "@chat.rescue_here"}

@@ -686,7 +686,7 @@ fn met(c: &mut Campaign, def: &StrategyDef, contact: u32, events: &mut Vec<Event
     let t = fill(&def.words.freighter_attacked, "base", &c.bases[base].name);
     c.log(t.clone());
     events.push(Event::Notice(t, NoticeKind::Other));
-    if c.fighting(contact) || !c.battle_party(contact).is_empty() {
+    if c.fighting(contact) || !c.battle_party(def, contact).is_empty() {
         return;
     }
     let rules = c.battle_rules.0.clone();

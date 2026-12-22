@@ -115,6 +115,8 @@ pub(super) fn strategy_globals(globals: &Globals, errors: &mut Vec<String>) -> V
         "auto_resolve",
         "craft_damage",
         "launch",
+        "colony_ships",
+        "prisoners",
         "alien_bases",
         "scores",
         "evaluations",

@@ -84,6 +84,7 @@ fn map_fields() -> Vec<Field> {
                             f("pos", Ty::Numbers(2), "map position"),
                             f("class", Ty::Name, "star class"),
                             f("hidden", Ty::Bool, "not drawn until found"),
+                            f("habitable", Ty::Bool, "people can live here: a colony ship may come (the star class's)"),
                             f("bodies", Ty::List(Box::new(Ty::Text)), "planets, moons and belts (descriptive)"),
                             f(
                                 "deposits",
@@ -128,6 +129,7 @@ fn map_fields() -> Vec<Field> {
                 f("portrait", Ty::Asset, "the system picture of a map's zoom level 2"),
                 f("portrait_frames", Ty::Num, "the portrait's animation frames (rows N, N+1, ...)"),
                 f("planets", Ty::List(Box::new(Ty::Num)), "generated: planet counts to draw one from at random"),
+                f("habitable", Ty::Bool, "its systems have a planet people can live on (no)"),
             ])),
             "star classes",
         ),
@@ -322,6 +324,7 @@ fn hardware_fields() -> Vec<Field> {
                 f("speed", Ty::Num, "map units per hour"),
                 f("mass", Ty::Num, "mass, for speed_by_mass (0: speed)"),
                 f("slots", nums(), "slot kind: count"),
+                f("transport", Ty::Bool, "carries people: own crew, goes along on rescues, never the player's craft (no)"),
                 f("components", nums(), "logistics: components a main base builds one from"),
                 f("requires", expr(), "available when this holds"),
             ])),
@@ -566,6 +569,8 @@ fn rule_fields() -> Vec<Field> {
             )]),
             "launching missions",
         ),
+        f("colony_ships", super::ColonyShipsDef::schema(), "settlers' ships from Earth, and who attacks them"),
+        f("prisoners", super::PrisonersDef::schema(), "people the enemy carries off, and their rescue"),
         f(
             "alien_bases",
             crate::content::aliens::AlienBasesDef::schema(),

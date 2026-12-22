@@ -5,6 +5,7 @@ use super::*;
 impl StrategyDef {
     /// Cross-references: everything named must exist.
     pub(super) fn check(&self, errors: &mut Vec<String>) {
+        self.check_colonies(errors);
         // The intelligence actions of every event, choice and table.
         let events = self.story.events.iter().map(|e| (format!("events.{}", e.id), &e.actions));
         let choices = self

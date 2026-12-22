@@ -576,6 +576,7 @@ pub fn write(c: &Campaign, campaign_id: &str, packs: &[PackRef]) -> String {
                 })
                 .collect()),
         ),
+        ("colonies", colonies_node(&c.colonies)),
         (
             "offers",
             seq(c
@@ -773,6 +774,7 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         aliens: g.node("aliens").map(|n| read_aliens(n, system_count, base_count)).unwrap_or_default(),
         deliveries,
         offers: read_offers(g, def),
+        colonies: g.node("colonies").map(|n| records::colonies(n, systems_len)).unwrap_or_default(),
         next_flow,
         next_raid,
         next_month: field(g, "next_month"),
@@ -808,6 +810,38 @@ fn module_list(modules: &[super::ModuleInst]) -> Node {
 fn ship_node(x: &super::capital::ShipState) -> Node {
     let duty = if x.duty == super::capital::Duty::Escort { "escort" } else { "station" };
     map(vec![("pos", nums(&[x.pos[0] as f64, x.pos[1] as f64])), ("route", route(&x.route)), ("duty", s(duty))])
+}
+
+/// The colony ships, the colonies and the prisoners.
+fn colonies_node(c: &super::colony::Colonies) -> Node {
+    let or_null = |v: Option<f64>| v.map_or(Node::null(0), n);
+    let ship = |x: &super::colony::ColonyShip| {
+        let mut m = vec![
+            ("name", s(&x.name)),
+            ("system", n(x.system as f64)),
+            ("pos", nums(&[x.pos[0] as f64, x.pos[1] as f64])),
+            ("route", route(&x.route)),
+            ("held", s(x.held)),
+        ];
+        if let Some((raider, left)) = x.attack {
+            m.push(("attack", nums(&[raider as f64, left as f64])));
+        }
+        map(m)
+    };
+    let captives = |x: &super::colony::Captives| {
+        map(vec![
+            ("habitats", n(x.habitats as f64)),
+            ("report_at", n(x.report_at)),
+            ("contact", or_null(x.contact.map(f64::from))),
+        ])
+    };
+    map(vec![
+        ("next_at", or_null(c.next_at)),
+        ("ships", seq(c.ships.iter().map(ship).collect())),
+        ("settled", nums(&c.settled.iter().map(|&x| x as f64).collect::<Vec<_>>())),
+        ("captives", seq(c.captives.iter().map(captives).collect())),
+        ("counts", nums(&[c.sent as f64, c.lost as f64, c.rescued as f64])),
+    ])
 }
 
 /// What is on offer, one per base type: older saves have none, and a mod may have changed the
