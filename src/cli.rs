@@ -47,6 +47,8 @@ OPTIONS:
                         purchase and start an off-screen battle nearby (screenshots)
     --seed <N>          With --strategy (testbed): the new campaign's random seed, for
                         the same galaxy each time (default: from the clock)
+    --battle-result <R> (Testbed) End every campaign battle a second after it starts with
+                        this result: win, lose, draw, killed or retreat
     --credits           Show the campaign's credits roll
     --cutscene <ID>     Play a cutscene of the campaign
     --video <REF>       Play a video (original:<file>.smk or a pack path) and quit to the launcher
@@ -117,6 +119,8 @@ pub struct Options {
     pub clicks: Vec<[f32; 2]>,
     /// `--map-demo`: the strategy map's objects staged near the base (testbed).
     pub map_demo: bool,
+    /// `--battle-result <r>`: campaign battles end by themselves with this result (testbed).
+    pub battle_result: Option<String>,
     /// `--seed <n>`: the new campaign's random seed (testbed).
     pub seed: Option<u64>,
     /// `--map-level <n>`: the CSD's zoom level at start (testbed).
@@ -173,6 +177,13 @@ pub fn parse(args: &[String], env_data: Option<String>) -> Result<Options, Strin
             "--screen" => o.screen = Some(value("--screen")?),
             "--notice" => o.notice = Some(value("--notice")?),
             "--map-demo" => o.map_demo = true,
+            "--battle-result" => {
+                let v = value("--battle-result")?;
+                if !["win", "lose", "draw", "killed", "retreat"].contains(&v.as_str()) {
+                    return Err(format!("--battle-result: expected win, lose, draw, killed or retreat, not '{v}'"));
+                }
+                o.battle_result = Some(v);
+            }
             "--seed" => {
                 let v = value("--seed")?;
                 o.seed = Some(v.parse().map_err(|_| format!("--seed: expected a whole number, not '{v}'"))?);
@@ -376,6 +387,8 @@ mod tests {
         assert!(parse(&args("--strategy --map-demo"), None).unwrap().map_demo);
         assert_eq!(parse(&args("--strategy --seed 7"), None).unwrap().seed, Some(7));
         assert!(parse(&args("--strategy --seed x"), None).is_err());
+        assert_eq!(parse(&args("--battle-result lose"), None).unwrap().battle_result.as_deref(), Some("lose"));
+        assert!(parse(&args("--battle-result nothing"), None).is_err());
         assert_eq!(parse(&args("--strategy --map-level 2"), None).unwrap().map_level, Some(2));
         assert!(parse(&args("--strategy --map-level x"), None).is_err());
         assert!(parse(&args("--frames many"), None).is_err());

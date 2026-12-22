@@ -786,6 +786,16 @@ impl FlightSession {
             }
         }
 
+        // --- `--battle-result` (testbed): the battle ends by itself after a second ------
+        if let Some(result) = ctx.battle_result.as_ref().filter(|_| self.campaign_battle && self.world.time > 1.0) {
+            ctx.battle_report = Some(super::strategy::BattleReport {
+                result: result.clone(),
+                condition: self.condition(),
+                ..Default::default()
+            });
+            return Next::Strategy;
+        }
+
         // --- Debrief: the mission is over ---------------------------------------------
         // Between the result and the debrief, Enter skips the wait.
         if self.mission.as_ref().is_some_and(|m| m.debrief.is_some()) && !self.debrief_shown() {

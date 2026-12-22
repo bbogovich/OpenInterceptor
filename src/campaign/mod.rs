@@ -2777,7 +2777,15 @@ impl Campaign {
         if matches!(result, "win" | "draw") {
             self.contacts.retain(|c| c.id != contact);
         }
-        self.log(format!("Battle with {raid_name}: {result}"));
+        let how = match result {
+            "win" => "won",
+            "lose" => "lost",
+            "killed" => "your craft was destroyed",
+            "draw" => "no winner",
+            "retreat" => "broken off",
+            other => other,
+        };
+        self.log(format!("Battle with {raid_name}: {how}"));
     }
 
     /// Starts the original's hourly simulation against `contact` with its interception

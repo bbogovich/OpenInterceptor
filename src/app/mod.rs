@@ -97,6 +97,8 @@ pub struct AppContext {
     pub input: widgets::Input,
     /// `--click`: clicks played by themselves on those screens (testbed).
     pub clicks: widgets::Clicks,
+    /// `--battle-result`: campaign battles end by themselves with this result (testbed).
+    pub battle_result: Option<String>,
 }
 
 /// What a campaign battle starts with besides its mission and craft.
@@ -412,6 +414,7 @@ pub async fn run(options: Options) {
         ui: skin,
         input: Default::default(),
         clicks: widgets::Clicks::new(options.clicks.clone()),
+        battle_result: options.battle_result.clone(),
     };
     let direct = match (&options.mission, &options.scenario) {
         (Some(m), _) => Some((m, true)),
