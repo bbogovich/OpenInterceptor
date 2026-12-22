@@ -828,3 +828,8 @@ order and a skin's `focus` image. Left out of R-UI-010: the main map's view mark
 **Tablet console on by default** (app 0.22.66; user request; branch `strategy/remote-address`): the options
 page of both campaigns shows the console's address and pairing code and switches it on and off. Checked by
 unit tests (a real socket is let go, the port reused) and scripted clicks; manual test MT-6-52 not yet run.
+
+**Portraits and report months** (app 0.22.67; #103, #106; branch `strategy/portraits-periods`): the default
+campaign's roster and recruits show painted portraits in a ring, with the craft beside it to assign them to;
+both campaigns' reports can be turned to any month. Checked by unit tests and scripted clicks; a second page of
+portraits was not seen (quarters hold six at the start), and MT-6-53 is not yet run.

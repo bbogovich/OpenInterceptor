@@ -44,7 +44,7 @@ Plan: [Stage 6 › 6.9 Original-style strategy screens](../../implementation/pla
 | [R-UI-010 Map, minimap, globe and clock](#r-ui-010-map-minimap-globe-and-clock) | Partly built |
 | [R-UI-011 Model views](#r-ui-011-model-views) | Planned |
 | [R-UI-012 Text, images and frames](#r-ui-012-text-images-and-frames) | Planned |
-| [R-UI-013 Portraits and grid views](#r-ui-013-portraits-and-grid-views) | Planned |
+| [R-UI-013 Portraits and grid views](#r-ui-013-portraits-and-grid-views) | Partial |
 | [R-UI-014 Keyboard and gamepad navigation](#r-ui-014-keyboard-and-gamepad-navigation) | Partly built |
 | [R-UI-015 Scaling the design space](#r-ui-015-scaling-the-design-space) | Planned |
 | [R-UI-016 Localisable text](#r-ui-016-localisable-text) | Planned |
@@ -66,7 +66,7 @@ Plan: [Stage 6 › 6.9 Original-style strategy screens](../../implementation/pla
 | [R-UI-032 Debriefing screen](#r-ui-032-debriefing-screen) | Planned |
 | [R-UI-033 Research screen](#r-ui-033-research-screen) | Planned |
 | [R-UI-034 Hangar screen](#r-ui-034-hangar-screen) | Planned |
-| [R-UI-035 Reports screen](#r-ui-035-reports-screen) | Planned |
+| [R-UI-035 Reports screen](#r-ui-035-reports-screen) | Partial |
 | [R-UI-036 Encyclopaedia screen](#r-ui-036-encyclopaedia-screen) | Planned |
 | [R-UI-037 Options screen](#r-ui-037-options-screen) | Planned |
 | [R-UI-038 Messages, simulator and title screens](#r-ui-038-messages-simulator-and-title-screens) | Planned |
@@ -298,9 +298,12 @@ objectives and waypoints, by side.
 *Rationale:* The Pilots screen's ring of portrait sockets; the briefing's formation grid.
 
 - Implements: [F-UI-001](../../definition/interface.md#f-ui-001-original-style-strategy-screens), [F-UI-002](../../definition/interface.md#f-ui-002-screens-and-widgets-as-mod-data)
-- Status: planned
-- Verified by: Planned.
+- Status: partial
+- Verified by: `content::screens::a_ring_of_portraits_starts_at_the_top_and_runs_clockwise`, `campaign::a_face_goes_with_its_name_and_stays_the_same`; MT-6-53
 - See: [Format › Widgets](../design/format-interface.md#widgets)
+
+!!! note "As built (app 0.22.67)"
+    Portraits are a `list` with `pick: true` and a `ring` or `grid`, not a widget kind of their own, so they share a list's selection, paging and actions. `interceptor` has none: the ring of nine on its Equip Ships screen holds the ship's hard points (`notes/re/unknowns-2026-11.md` §13.2, **verified**), not pilots, and no pilot pictures are known in its data. A `grid_view` is not built.
 
 ### R-UI-014 Keyboard and gamepad navigation
 
@@ -628,9 +631,12 @@ activity, holdings and evaluations — chosen by period.
 *Rationale:* The original's status reports (a `WrappersDLL` background in four panels).
 
 - Implements: [F-UI-001](../../definition/interface.md#f-ui-001-original-style-strategy-screens)
-- Status: planned
-- Verified by: Planned.
+- Status: partial
+- Verified by: `app::strategy::period` (3 tests), `app::graph`; MT-6-53
 - See: [R-STR-009](strategy-logistics.md#r-str-009-funding-score-and-reports)
+
+!!! note "As built (app 0.22.67)"
+    `period(prev)` and `period(next)` choose the month in income, finances and both activity reports; outposts and the player's record are always as of now. The original's reports have no such control (none was found): in `interceptor` it is an addition.
 
 ### R-UI-036 Encyclopaedia screen
 

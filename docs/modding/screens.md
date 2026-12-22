@@ -250,6 +250,8 @@ quantity of each row is set there, and nothing happens until a button runs `orde
 | `steppers` | text − and + | The editable column's buttons: `[normal, pressed]` images. |
 | `grid` | none | Cell centres: the rows are drawn as icons (`slot_icons`) instead. A click runs the row's first action, and the row under the cursor fills `detail`. |
 | `grid_size` | `[64, 56]` | A cell's clickable size. |
+| `ring` | none | Since app 0.22.67, instead of `grid`: `{centre: [x, y], radius, count, start}`, `count` cells round a circle, clockwise from `start` degrees past the top (0). |
+| `pick` | `false` | Since app 0.22.67: the cells are portraits. A click only selects, a second click soon after runs the row's first action; pictures are fitted into `grid_size`; `slot_selected` is drawn over the selected cell (give it a see-through middle) and `slot_empty` in cells without a row; `detail` is always about the selected one. `{kind: image, source: selected}` shows its picture large. The lists `pilots` and `recruits` have pictures (`pilots.faces`). |
 | `kinds` | all | The slot kinds the sockets and a `fit` list are about (`[beam, missile]`), so one screen can show weapons and another equipment. |
 
 ### Actions
@@ -275,6 +277,7 @@ quantity of each row is set there, and nothing happens until a button runs `orde
 | `base(rename)`, `base(dismantle)` | Since app 0.22.61: asks for a name for the current base; takes it down, after a question. |
 | `base(prev)`, `base(next)`, `destination` | Since app 0.22.51: the current base; the next base that transfers go to. |
 | `overlay(normal)`, `overlay(defences)`, `overlay(damage)` | Since app 0.22.52: what the base's [3D view](#3d-views) points out. |
+| `period(prev)`, `period(next)` | Since app 0.22.67: the month the status reports are about, earlier or later; after the running month comes the whole campaign to date, where they start. The value `period` names it (*TO DATE*, *MAR 2084*). The graph marks the month and scrolls to it; the rows and the activity map are about it. |
 | `category(prev)`, `category(next)` | Since app 0.22.52: the databank's heading. |
 | `new_base` | Since app 0.22.52: opens the set's first screen to choose a site for a new base. |
 | `battle(launch)`, `battle(abort)` | Since app 0.22.53: on the [briefing](#briefing-and-debriefing), flies the battle, or goes back to the prompt it was started from. |

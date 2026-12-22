@@ -607,6 +607,7 @@ modules' hit points (**verified**); its station pool (the chart's SD) and the cr
 | `recruit_fee` | number | 0 | Cost to hire one. |
 | `pool` | number | 6 | Recruits offered at a time (refreshed every month). |
 | `names` | list of text | none | Names to draw from; one in use is not given twice while others are free (app 0.22.58). Without names pilots are numbered. |
+| `faces` | list of assets | none | Pilots' pictures (app 0.22.67), for screens with portraits: the k-th of `names` has the k-th face, counted round when there are fewer; a name from `name_parts` takes one by its letters. A pilot keeps the face when renamed. |
 | `name` | text | none | A name put together from parts, `'{first} "{callsign}" {last}'` (app 0.22.58). When a part's list is empty, `names` is used. |
 | `name_parts` | part → list of text | none | The words for each `{part}` of `name`, one drawn from each. An entry `original:<file>/<section>` stands for the lines of that section of the player's text file, as in the map's `names`; `interceptor` takes its pilots' names so. |
 | `heal_days` | number | 14 | Days an injured pilot is out. |

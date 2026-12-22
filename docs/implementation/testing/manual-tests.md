@@ -2545,3 +2545,11 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.66 or later; both campaigns; a tablet on the same network. |
 | Steps | 1. Start the game without any option and open Options. 2. Open the address on the tablet and type the code. 3. Switch *Tablet console* off, then on. 4. Pair again with the new code and fly a battle; press Esc. 5. Switch it off, quit and start again. |
 | Expected | 1: the address and code are listed. 2: the tablet pairs. 3: the tablet goes back to its code page; a new code is shown. 4: the buttons work; the address shows only with the menu open. 5: it is still off. |
+
+### MT-6-53 — Portraits and the reports' month
+
+| Field | |
+|---|---|
+| Preconditions | App 0.22.67 or later; a campaign some months old; in the default campaign, quarters for more than eight pilots. |
+| Steps | 1. Default: open Market › Roster; click portraits, then a craft, then *Assign*. 2. Turn the pages with more than eight pilots. 3. Rename a pilot. 4. Hire from Recruits. 5. Save, load, look again. 6. Both campaigns: in the finance and activity reports step to earlier months and back. |
+| Expected | 1: the large portrait and the text follow the choice, and the craft shows the new pilot. 2: free places show an empty frame. 3 – 5: every pilot keeps their face. 6: figures, map and the line in the graph are those of the month; after the running month it says *TO DATE*. |
