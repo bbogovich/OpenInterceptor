@@ -191,6 +191,7 @@ nav:
           - "Iterators and closures": learning/rust/iterators.md
           - "Collections": learning/rust/collections.md
           - "FFI, repr(C) and unsafe": learning/rust/ffi-unsafe.md
+          - "Macros": learning/rust/macros.md
           - "Platforms with cfg": learning/rust/cfg.md
           - "Testing in Rust": learning/rust/testing.md
           - "Cargo": learning/rust/cargo.md

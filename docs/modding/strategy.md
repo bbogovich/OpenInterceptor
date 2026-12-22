@@ -208,6 +208,7 @@ yet.
 | `rate` | expression | 10 | Work units per hour at one base, evaluated per base (so `module_count` counts that base's modules). |
 | `switching` | `keep_progress` / `lose_progress` | `keep_progress` | Whether switching a base to another topic keeps the work done on the old one (with `lose_progress` it is lost unless another base is still working on it). |
 | `score_by_level` | list of numbers | none | App 0.22.50: the score a finished topic earns, by its `level` (a level past the list takes the last). `interceptor`: `[250, 250, 500, 750]` (**verified** +250 / +500 / +750 for Levels 1 – 3; Level 0 taking 250 is *derived*). `default`: `[100, 200, 300]`. |
+| `notes_limit` | fraction | 90 % | App 0.22.74: the most of a topic that a story's `advance(topic, share)` can give; the rest has to be researched. |
 
 A topic finishes when its work reaches `size`; every base working on it stops, a message
 says so, and its `score_by_level` score is added to the month's.
@@ -298,7 +299,8 @@ revealing hidden systems) and `hangar` (craft a base houses). `research_rate` is
   nothing. (In 0.16.10 – 0.16.14 one `storage` module anywhere in the campaign limited every
   base, so an `interceptor` base without a `cargo` module could buy nothing.) What the limit
   does is under [Storage](#storage) below.
-- **`defence`**: each point of a base's working modules' defence turns away 15 % of unopposed
+- **`defence`**: each point of a base's working modules' defence turns away 15 %
+  ([`economy.defence_point`](#flags-and-economy)) of unopposed
   raids on that base on its own — 1 − 0.85^points in all (two points: 28 %, four: 48 %). A raid
   turned away is reported and destroys nothing.
 - **`income`** stays a tag: an `incomes:` formula counts the modules with `module_count`.
@@ -441,7 +443,7 @@ place of its old flat corporate income; `default` has a small set beside the Sen
 | `evaluation.steps` | list of `[threshold, step]` | the original's | The first threshold ≥ the evaluation gives the step; funding moves by 1 … \|step\| percentage points at random, with the step's sign. |
 | `growth` | `{per_level, max_per_month, max}` | none | After a month the player out-scored the aliens: `[min, max]` new outposts by difficulty level, at most `max_per_month` a month and `max` in all. |
 | `start` | `[min, max]` | `[0, 0]` | Outposts at the start. |
-| `min_opps` | number | 1 | OPPs per outpost at least; otherwise one per planet of its system (at most 20). |
+| `min_opps`, `max_opps` | number | 1, 20 | OPPs per outpost at least and at most; between them, one per planet of its system. (`max_opps`: app 0.22.74.) |
 
 Each month, before the report (strategy README §2.2 – §2.3, **verified**):
 
@@ -512,7 +514,7 @@ Without the section its raids follow their own `every` / `chance` schedules.
   the player flies against an alien base or outpost (`Campaign::assault`, from the map): a contact
   sits at the place and the chosen craft intercept it as any contact (fly it or auto-resolve it);
   a won battle removes the place — an outpost's technicians with it, so the plans' piece work
-  slows — and any other result ends the attack.
+  (updated every `piece_every`, 20 h; a key since app 0.22.74) slows — and any other result ends the attack.
 * **Scouts** (app 0.22.44). `scouts: {every, min_queued, ships, raid, range}`: every `every` an A base
   with `min_queued` ships queued sends up to `ships` of them (`raid`) to a free system without an
   outpost within rand[`range`); arriving unopposed they strike nothing.
@@ -666,6 +668,7 @@ sets them (`set_flag(x)` names in mission outcomes are added automatically).
 | `delivery` | time | 48 h | Time for a purchase to arrive. |
 | `delivery_loss` | fraction | 0 % | Chance that a purchase is lost on the way (app 0.16.11): it is paid for all the same, and a notice says so. |
 | `dismantle` | fraction | 50 % | The share of a module's `cost` refunded when it is dismantled (app 0.16.10); since app 0.19.0 also of a whole base's hub and working modules, and of the hulls of craft sold when it is dismantled. |
+| `defence_point` | fraction | 15 % | App 0.22.74: the share of unopposed raids each point of a base's `defence` turns away. |
 | `repair` | fraction | 50 % | The share of a wrecked module's `cost` paid, and of its `build_time` taken, to repair it (app 0.19.0). |
 | `salvage_per_kill` | number | 0 | Money per enemy destroyed when an outcome says `salvage`. |
 | `cost_scale` | number | 1 | Multiplies every item and hull `cost`, `sell_price`, hull `upkeep` and module `cost` and `maintenance` (app 0.8.0). The `interceptor` campaign sets 1000: the original's money is in thousands. |
@@ -711,6 +714,29 @@ clock:
 
 The original's dial has six holes and no pause: its slowest speed is five times real time, and
 its "(5 secs)" buttons select it.
+
+### `words`
+
+What the strategy texts call the two sides (app 0.22.74). The engine's own words are neutral, so a
+campaign without aliens does not mention any. A value may be a [text key](text.md) (`@…`); the part in
+braces is filled in.
+
+| Key | Default | Where it shows |
+|---|---|---|
+| `rival_base`, `rival_outpost` | Enemy base, Enemy outpost | The rival's places on the map, and their title when selected. |
+| `rival_place` | Held by the enemy in the {system} system. | Under that title. |
+| `rival_activity`, `own_activity` | Enemy activity, Our activity | The titles of the two activity reports. |
+| `nothing_seen` | No enemy activity seen | The rival's report when it is empty. |
+| `base_destroyed`, `outpost_destroyed` | The enemy base (outpost) at {system} is destroyed | Messages. |
+| `freighter_attacked` | A freighter bound for {base} is under attack | Notice. |
+| `freighter_caught` | A freighter bound for {base} was caught: its cargo is lost | Notice. |
+
+```yaml
+# resources/default/campaign/campaign.yaml
+words:
+  rival_base: Dominion base
+  freighter_attacked: "The Dominion is attacking a freighter bound for {base}"
+```
 
 ### `tech_ids`
 

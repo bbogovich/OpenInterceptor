@@ -240,6 +240,8 @@ flowchart TD
 
 ### Screen sets (`content::screens`, `StrategyScreen::draw_set`)
 
+(`app/strategy/drawset.rs` since app 0.22.74, with a method per widget kind.)
+
 *App 0.17.0 – 0.17.1, main `4c29f89`, `deba9f5` (plan item 6.9).* A `screens.<id>` widget entry
 that is a mapping parses as a `WidgetDef {name, kind: WidgetKind, rect, images: [Option<String>; 4],
 action: Option<UiAction>, source, size, colour, align, label, round}` into `ScreenLayout::items`

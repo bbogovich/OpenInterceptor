@@ -311,7 +311,7 @@ flowchart TD
     CW -- cloaked_wait --> D1["slow to 20 %, life × 4"]
     CW -- parallax --> D2["release decoys: harmless missiles<br/>flying away from the launcher"]
     CW -- doppelganger --> D3["spawn a fragile copy of the launcher<br/>(expires); enemies may switch to it"]
-    S["guidance::step"] --> LU["lure: a missile homing on a decoy's launcher,<br/>within LURE_RANGE (2.5 km), switches to the decoy<br/>at LURE_CHANCE (0.8) per second"]
+    S["guidance::step"] --> LU["lure: a missile homing on a decoy's launcher,<br/>within lure_range (2.5 km), switches to the decoy<br/>at lure_chance (0.8) per second"]
     LU --> ST["steer: homing / sidestep (2 × turn inside 600 m, weave)<br/>/ cluster (split near the target or at half fuel)<br/>/ cloaked_wait (sleep until prey in trigger_range)<br/>/ dumbfire"]
     ST --> HIT["segment test against ships → impact;<br/>proximity fuse; fuel out"]
     HIT --> BL["blasts → apply_damage_mode<br/>(normal / bypass_shields / enveloping)"]
@@ -320,8 +320,8 @@ flowchart TD
 **Lead (app 0.22.0).** With a class `lead_speed` above 0, a homing missile that is not chasing a
 decoy aims at `guidance::lead_aim(target, target_velocity, distance, lead_speed, speed)` =
 `target + v̂ × lead_speed × distance / speed`: the original assumes the target flies at a fixed
-speed along its heading rather than at its real speed. Targets slower than `LEAD_MIN_SPEED`
-(50 m/s) or nearer than `LEAD_MIN_DISTANCE` (100 m) get no lead. Sidestep and the other kinds
+speed along its heading rather than at its real speed. Targets slower than `flight.missiles.lead_min_speed`
+(50 m/s) or nearer than `lead_min_distance` (100 m) get no lead. Sidestep and the other kinds
 then steer as before towards that aim point at the class's `turn_rate`.
 
 `area_blast(world, at, radius, damage, except)` damages every ship in `radius`, falling off
@@ -660,7 +660,7 @@ class's behaviour (its first `attack` state):
 | `Formation` (default; "ignore my target") | Hold the formation slot. |
 | `AttackMyTarget` | Attack the leader's current target if it is hostile. |
 | `FireAtWill` | Engage the nearest hostile near the leader. |
-| `Evasive` | Break formation and weave near the leader for `EVASIVE_TIME` = 10 s, then form up. |
+| `Evasive` | Break formation and weave near the leader for `flight.ai.evasive_time` (10 s), then form up. |
 | `Retreat` | Run from the nearest hostile at full speed (afterburner while energy lasts) and start the hyperdrive. |
 
 `wing_status(world, leader)` returns one line per wingman: name, hull and shield percentages,
@@ -729,18 +729,18 @@ kind.
 | `Requests` | Edge-triggered power and equipment presses: `beam_charge`, `shield_charge`, `power_to_shields`, `power_to_beams`, `shield_balance`, `tractor`, `cloak`, `ecm`, `hyperspace`, `detonate` (mines); `merge`. |
 | `Wreck`, `World::wrecks` | A destroyed module left on its hub. |
 | `Ship::mount`, `Ship::expires` | A module's hub and place on it; seconds left for a short-lived ship (a doppelganger). |
-| `guidance::LURE_RANGE`, `LURE_CHANCE` | 2 500 m, 0.8 per second. |
-| `guidance::lead_aim`, `LEAD_MIN_SPEED`, `LEAD_MIN_DISTANCE` | The original's missile lead (target + heading × `lead_speed × distance / speed`); no lead below 50 m/s or within 100 m (app 0.22.0). |
+| `content::tuning::{AiTuning, MissileTuning, PhysicsTuning}` | App 0.22.74: the smaller numbers as pack data ([`flight.ai`, `flight.missiles`, `flight.physics`](../../modding/reference.md#flightai-flightmissiles-and-flightphysics)), in `FlightRules` as `ai`, `missiles`, `physics`. One macro table writes the fields, defaults, reader and schema. |
+| `guidance::lead_aim` | The original's missile lead (target + heading × `lead_speed × distance / speed`); no lead below 50 m/s or within 100 m (app 0.22.0). |
 | `combat::update_lock` | One ship's lock for one tick: sensor-set time, cone and range, `lock_hold`, `lock_decay` (app 0.22.0). |
 | `content::rules::Guidance`, `DamageMode` | The missile's steering kind and warhead mode. |
 | `Power`, `ShieldBalance` | Beam and shield level indices (0 = A) and `Equal` / `Forward` / `Aft`. |
-| `SystemState`, `Condition` | One fitted system: `id`, `kind`, `hp`, `max`, `destroyed`, `offline`, `on`; `set_hp`, `condition()`, `ONLINE_AT`. `Condition::{Ok, Damaged, Inoperative, Destroyed}` with `efficiency()` 1 / 0.5 / 0 / 0. |
+| `SystemState`, `Condition` | One fitted system: `id`, `kind`, `hp`, `max`, `destroyed`, `offline`, `on`; `set_hp`, `condition()`, `online_at`. `Condition::{Ok, Damaged, Inoperative, Destroyed}` with `efficiency()` 1 / 0.5 / 0 / 0. |
 | `systems::Setting`, `systems::Tow` | Beam or shield (for `raise` / `cycle`); a tractor decision (`Pull(target, velocity, max accel)` or `Release(captor)`). |
-| `ai::WingOrder`, `ai::EVASIVE_TIME` | Wingman orders (above). |
+| `ai::WingOrder` | Wingman orders (above). |
 | `ai::AiState` | Per-ship AI memory: role (`behaviour`), behaviour override `def`, leader, offset, order and order time; behaviour `state`, `state_time`, `check_clock`; app 0.18.0: `vars: [f32; MAX_VARS]` (object variables), `script_clock`, `script_warned`; `break_timer`, `missile_timer`, `burst_clock`; `reaction_clock`, `seen` (last sighting), `aim_error`; `home`; `rng`. |
 | `ai::ObjectContext` | Answers condition queries about one ship ([Conditions](script.md)). |
-| `ai::SLUGGISH` | 0.06: the share of the usual turn a pilot with `skill.accuracy` makes on a tick it fails its accuracy roll (app 0.22.0). |
-| `ai::CHECKS_PER_SECOND`, `MAX_AIM_ERROR`, `ENGAGE_RADIUS`, `HUNT_RADIUS` | 4, 8°, 3 km (wingmen engage near the leader), 8 km (enemies look for targets). |
+| `AiTuning::sluggish` | 0.06: the share of the usual turn a pilot with `skill.accuracy` makes on a tick it fails its accuracy roll (app 0.22.0). |
+| `ai::CHECKS_PER_SECOND` | 4: how often a pilot reconsiders. |
 | `FlightModel` | `Newtonian` or `Assisted` (`flight.model`), in `FlightRules` with `arena_radius`. |
 | `content::rules::Drive`, `FlightRules::drive` | App 0.21.0: the original's motion model (`flight.drive`): `drag`, `thrust_scale`, `power_cost`, `reverse`, `afterburner`, `shield_mass`, `ai_speed_range`. |
 | `content::rules::Turning`, `FlightRules::turning` | App 0.21.0: the original's turn model (`flight.turning`): `gain`, `damping`, `damp_step`, `ai_rates`; `steady_rate(rate, angular_damp)`, `k(angular_damp, q)`. |

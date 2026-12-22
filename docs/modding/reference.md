@@ -285,6 +285,7 @@ The default campaign's Raider Saucer is fitted this way, and every alien fighter
 | `min_hit_points` | number | 0 | Hits never take it below this, so it is never destroyed (app 0.22.6). `interceptor`: flight control 1 (**verified**). |
 | `disables_below` | fraction | 0 | Engines (app 0.22.6): below this share of its hit points, or destroyed, the ship is **disabled** — no thrust, the afterburner and the cloak drop, and repair takes the hull first. 0: only the engine's own rule (engines and manoeuvring both out). `interceptor`: 15 % (**verified**). |
 | `mass` | number | 0 | Kilograms it adds to the ship under [`flight.drive`](#flightdrive) (app 0.21.0). `interceptor`: the original's table — damage control 100, VCT 450, cloak 550, each ECM pod 200, tractor 300 (verified). |
+| `online_at` | fraction | 25 % | App 0.22.74: once knocked out, it works again when repaired to this share of its hit points. |
 | `lock_time` | time | 0 | Sensors only (app 0.22.0): missile lock time for a ship carrying this sensor; 0 = each missile's own `lock_time`. |
 | `lock_angle` | angle | 0 | Sensors only (app 0.22.0): lock cone half-angle; 0 = [`flight.lock_angle`](#flight). |
 | `lock_range` | distance | 0 | Sensors only (app 0.22.0): how far a target may be and still lock; 0 = the missile's reach (`speed × duration`). |
@@ -607,6 +608,64 @@ ships:
 
 A Lightning (roll 200, pitch and yaw 100, `angular_damp` 2) gets `k = 3.2`: it rolls at
 5 rad/s (286°/s) and pitches at 2.5 rad/s (143°/s) at rest, settling with a 0.31 s time constant.
+
+#### `flight.ai`, `flight.missiles` and `flight.physics`
+
+The simulation's smaller numbers (app 0.22.74; before that they were fixed in the engine). Every key is
+optional and none may be below zero.
+
+```yaml
+flight:
+  ai: {engage_radius: 4km, evasive_time: 6s}
+  missiles: {lure_chance: 50%}
+  physics: {landing_speed: 40}
+```
+
+**`ai`**: AI pilots.
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `engage_radius` | distance | 3km | A wingman firing at will takes enemies this near its leader. |
+| `hunt_radius` | distance | 8km | How far an attacker looks for prey. |
+| `evasive_time` | time | 10s | How long the evasive order lasts. |
+| `avoid_ahead` | time | 2.5s | How far ahead a pilot looks for collisions. |
+| `max_aim_error` | angle | 8° | The largest aim error, at skill aim 0. |
+| `sluggish` | fraction | 6% | With skill.accuracy: turning on a frame that fails the roll, as a share of the usual. |
+| `lead_speed` | fraction | 80% | A flight's leader flies at this share of its speed while others follow. |
+| `tail_gain` | number | 0.5 | Close: tail - how strongly the distance is corrected, m/s per metre. |
+| `tail_slowest` | fraction | 20% | Close: tail - the slowest speed, as a share of the top speed. |
+| `cover_distance` | distance | 850m | How near a pilot covering a bomb's attacker keeps to it. |
+| `turret_sight` | distance | 5km | How far a turret checks its line of fire. |
+| `retarget_every` | time | 1.75s | Between two looks at whether a target has too many attackers. |
+| `under_fire` | time | 3s | How long after a hit a pilot counts as under attack. |
+| `bravery_min` | number | 25 | The least bravery a pilot without a record rolls. |
+| `bravery_max` | number | 100 | And the most. |
+| `panic_fire` | number | 3 | How often a second a panicking pilot pulls the trigger. |
+
+**`missiles`**: launching, luring and the original's missile flight.
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `refire` | time | 0.6s | Between two launches, for missiles without launcher_rate. |
+| `lure_range` | distance | 2.5km | How near a decoy must be to lure a missile. |
+| `lure_chance` | fraction | 80% | The chance per second that it does. |
+| `lead_min_speed` | number | 50 | With lead_speed: slower targets get no lead, m/s. |
+| `lead_min_distance` | distance | 100m | With lead_speed: nearer targets get no lead. |
+| `min_push` | number | 250 | With original_flight and drag: the least push while steering, m/s2. |
+| `eject_push` | number | 75 | How hard a cloaking torpedo is pushed clear, m/s2. |
+| `eject_time` | time | 0.25s | And for how long. |
+
+**`physics`**: how craft move and touch.
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `simple_levels` | number | 3 | The player may choose Simple physics on this many of the first difficulty levels. |
+| `vct_speed` | fraction | 25% | Sideways thrusters: top slide speed as a share of max_speed, assisted and Simple. |
+| `vct_thrust` | fraction | 50% | Sideways thrusters: push as a share of the engine's, newtonian. |
+| `knock_mass` | number | 10000 | The ship's mass a weapon's knock is given for, kg. |
+| `landing_speed` | number | 25 | A faster touchdown than this is a crash, m/s. |
+| `black_hole_cap` | number | 20 | A black hole's largest pull, as a multiple of its pull at 1 km. |
+| `hazard_clearance` | distance | 300m | Rocks and mines are placed no nearer than this to a craft. |
 
 ### `formations`
 

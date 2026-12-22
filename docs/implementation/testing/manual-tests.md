@@ -2625,3 +2625,19 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.73 or later; a tablet or phone on the same network; a gamepad; the default campaign. |
 | Steps | 1. Pair the tablet with a wrong code three times, wait, then with the right one; fly a battle with it. 2. With the gamepad only: open and leave the pause menu, the simulator, the model viewer and the asset browser; restart a simulator battle that you flew with the mouse. 3. On a campaign screen with a base drop-down, open it and press Esc. 4. Save while a convoy is under attack and load that save. |
 | Expected | 1. The tablet names the seconds to wait, then pairs and works as before. 2. Each screen opens and closes with the pad; after the restart the cursor is free. 3. The drop-down closes and the screen still takes input. 4. The question about the convoy is asked again. |
+
+### MT-6-63 — Each campaign names its own enemy
+
+| | |
+|---|---|
+| Preconditions | App 0.22.74 or later; both campaigns (X-COM needs the original's data). |
+| Steps | In each campaign: 1. Open the two activity reports. 2. With a rival base or outpost known, point at it on the map, then select it. 3. Let a base with craft be raided until one is lost while another craft is selected in the hangar. |
+| Expected | 1. The default campaign speaks of the Dominion and the Guard, X-COM of aliens and X-COM; neither uses the other's words. 2. The same on the map. 3. The hangar still shows the craft that was selected. |
+
+### MT-6-64 — Briefings with many ships
+
+| | |
+|---|---|
+| Preconditions | App 0.22.74 or later; the default campaign. |
+| Steps | Open the briefing of a convoy ambush in a campaign (or `--strategy --screen briefing:convoy_ambush`, and likewise `rescue_agent` and `eclipse_assault`). Fly one and read the debriefing. |
+| Expected | Each ship's name stands under its own picture, on two or three lines when it is long, and touches no other. The mission's name is over the pictures and fits. In the debriefing the result is over the text and does not touch it. |

@@ -11,6 +11,19 @@ player's is [User guide › Campaign](../../user-guide/campaign.md). Requirement
 R-STR-027 on [Strategy & logistics](../../specification/requirements/strategy-logistics.md),
 R-CPN-007 – R-CPN-010 on [Campaigns](../../specification/requirements/campaigns.md).
 
+**Where the long functions went** (app 0.22.74). Each file keeps the types and the entry point; the work is in
+child modules, one function per section or part, in the order they run:
+
+| Entry point | Its parts |
+|---|---|
+| `Campaign::step` | `campaign/step.rs`: a method per box of the [hour step](#logic-flow-the-hour-step) |
+| `save::read` | `campaign/save/records.rs`: a function per record (craft, pilots, bases, …) |
+| `StrategyDef::build` | `content/strategy/`: `source` (reading a section), `start`, `maps`, `research`, `hardware`, `pilots`, `economy`, `outposts`, `check` (cross-references), `build` (puts them together), `fields` (the schema) |
+| `StrategyScreen` | `app/strategy/`: `drawset` (a method per widget kind), `tabs` (the rows of each panel), `prompts` (a method per question), besides `forms`, `facts`, `launch`, `naming`, `period`, `battle` |
+
+The flight screen and the app loop are cut the same way: `FlightSession::frame` calls `app/flight/{input,ticks,draw}.rs`;
+`app::run` calls `app/{startup,update,transitions}.rs`; and `guidance::step` has a function per phase of a missile's tick.
+
 ## Architecture Overview
 
 ### Where it sits
@@ -134,6 +147,13 @@ Since app 0.10.0 a raid's roll uses `chance × story.aggression`, and is skipped
 `raids_allowed` says its faction is no longer hostile. The evaluation (app 0.16.8), training
 (0.16.7), delivery losses (0.16.11) and the `defence` roll (0.16.10) joined the step later; each
 is skipped when its data is absent, so an older pack plays as before.
+
+**Messages and craft that go** (app 0.22.74). A `Message` carries its `MessageKind` (`Monthly`, `Raid` or
+`Other`), so the reports pick theirs by kind; the wording may then come from the pack
+([`words:`](../../modding/strategy.md#words), `content::words`). A save from before has no kinds and
+`MessageKind::of_save` finds them by the old texts. Craft are known by their place in `Campaign::craft`, and the
+places move up when one is lost: `removed_craft` lists the losses, and a screen that remembers craft passes
+its places through `follow_craft` once per frame.
 
 **Notices outside the clock** (app 0.16.2). `advance` returns its events, but some changes
 happen in a debrief, outside `advance` — a `relation(…)` outcome that changes a stance, a

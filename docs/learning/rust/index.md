@@ -17,6 +17,7 @@ Read in order; each page builds on the previous one.
 | [Iterators and closures](iterators.md) | Rule merging, polygon triangulation, target selection; returning `impl Iterator` (`pack::needs`) |
 | [Collections](collections.md) | `Vec`, `HashMap`, when to use which; one value stack with frames by index; fixed arrays instead of `Vec` |
 | [FFI, `repr(C)` and `unsafe`](ffi-unsafe.md) | The macOS gamepad shim |
+| [Macros](macros.md) | `macro_rules!`: one table that writes fields, defaults, reader and schema |
 | [Platforms with `cfg`](cfg.md) | macOS / Linux / other code paths |
 | [Testing in Rust](testing.md) | `#[test]`, `#[cfg(test)]`, unit vs integration tests |
 | [Cargo](cargo.md) | `Cargo.toml`, profiles, `Cargo.lock`, pinned versions, `build.rs` |

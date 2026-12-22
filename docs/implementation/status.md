@@ -848,6 +848,17 @@ AI pilot turn on its side, panic or flee (new module `sim::psi`). The Phantasm h
 the default campaign's Dominion gets a hypno ray. AI pilots that fire "all mounts" now fire all of one
 type, as the original. Checked by unit tests and simulated duels; not flown by a person (MT-6-55).
 
+**What the audit had left** (app 0.22.74; user request; branch `chore/pack-values`). *Values*: about forty that were
+fixed in the code are pack keys with the same defaults
+([`flight.ai`, `flight.missiles`, `flight.physics`](../modding/reference.md#flightai-flightmissiles-and-flightphysics)
+and five in the systems and strategy sections); seeded battles give the same results as 0.22.73. *Wording*: what the strategy
+texts call the two sides is [`words:`](../modding/strategy.md#words), so the default campaign no longer speaks
+of aliens and X-COM. *Screens*: no copy of the screen's layout and no unused list per frame; two packs' pictures of the
+same name no longer mix; the chosen craft stays chosen when another is lost. *Long functions*: split into
+helpers without a change in behaviour. *Briefing* (user report): the names under the ships are wrapped to their own columns,
+and the mission's name moved from its plate to the display. *Decoys*: a missile with a `pass_fuse` and no `blast` that passes a decoy
+no longer damages the ship it was fired at. Not played by a person yet (MT-6-63, MT-6-64).
+
 **Code audit** (app 0.22.73; user request; branch `chore/audit`): four reviews of the whole code, and fixes with tests.
 *Tablet server*: limits on wrong codes, connections and queues, and only its own page may connect. *Files*:
 settings with a mistake are never overwritten, files are replaced whole, and damaged models, sounds, images, YAML
@@ -855,10 +866,8 @@ and saves give errors instead of crashes. *Battles*: a mission no longer forgets
 arrives, and minefield mines are live. *Campaign*: ejected pilots return to duty, component-built ships wait for a
 bay instead of earning money, a topic finished by other means frees its base, and a convoy under attack is asked
 about again after loading. *Screens*: gamepad everywhere, Esc closes a drop-down, Enter on the map no longer
-orders from a hidden list. Every public item is documented; large test modules have their own files. Known and
-left: some simulation and campaign values are still in the code instead of the pack (lure chance, missile refire,
-knock-back mass, AI engage and cover distances, research bonus per defence point), and several functions are very
-long (`content::rules`, `content::strategy`, `app::strategy`). Not played by a person yet (MT-6-62).
+orders from a hidden list. Every public item is documented; large test modules have their own files. Values, wording
+and long functions it had left were dealt with in 0.22.74 (above). Not played by a person yet (MT-6-62).
 
 **The original's reactions** (app 0.22.72; user request; branch `ai/original-reactions`): alien ships shoot down
 Nova Bombs in flight, may destroy a mate that was shot helpless, and Wraiths and Spectres break off from a missile;
