@@ -637,7 +637,7 @@ saucer, probe and drone artefact items are gone. DEV-097 rewritten.
 **#132** (app 0.22.29; RQ-S-08/09/16; README §2.5, §3.1 – §3.2): a new base's price from its template
 (`price_share`, `hub_cost`), `centre_distance(s)` for placement, the hub's `hull` and its `repair`
 over time (`strike_damage` from unopposed strikes), production by outpost technicians
-(`manufacture:`). `interceptor`: 0.75 × (1.5M + the template), 29 days, 20 bases, within 5,850 of a
+(`manufacture:`). `interceptor`: 0.75 × (1.5M + the template), 29 days, 8 bases (20 until app 0.22.63), within 5,850 of a
 base and 30,000 of the centre, 6,000 hull, technicians; `default`: a 4,000-point hull. DEV-100.
 
 **#129 probes** (app 0.22.30; unknowns §15.3): raids' `kinds` and the event `kind(<kind>)`; the
@@ -813,5 +813,6 @@ film plays full screen before its prompt. App 0.22.60 adds the flight loading sc
 ship configurations and the button that dismantles a base (MT-6-50). App 0.22.62 gives the default
 campaign's reports their own colours (`chart`) and its base status its values, keeps the line breaks in
 prompts, adds `--seed`, and ends the rare abort at start-up (the glyph atlas, see
-[Presentation](architecture/presentation.md#the-glyph-atlas-at-start-up-hudglyphs)). The original's campaign start
+[Presentation](architecture/presentation.md#the-glyph-atlas-at-start-up-hudglyphs)). App 0.22.63 lets `--click` work the
+menu, the options and the simulator too, and limits X-COM to the original's 8 bases. The original's campaign start
 screen (27) is left out: three buttons without a text over a title picture, whose use was not traced.
