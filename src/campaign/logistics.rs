@@ -516,7 +516,7 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
                         }
                         c.logistics.facilities[f].project = Some((topic, true));
                     } else {
-                        for (g, a) in st.start_cost.clone() {
+                        for (g, a) in st.start_cost {
                             let have = amount(&c.logistics.facilities[f].store, &g) + inbound(c, Dest::Facility(f), &g);
                             c.want(l, &g, a - have, Dest::Facility(f));
                         }

@@ -172,8 +172,7 @@ pub fn run_mission(
         Some(s) => Some(rules.ship_id(s).ok_or(format!("no ship class '{s}'"))?),
         None => None,
     };
-    let (mut w, mut run) =
-        crate::mission::MissionRun::start(def, rules.clone(), Arc::new(collision_shapes(content)), choice)?;
+    let (mut w, mut run) = crate::mission::MissionRun::start(def, rules, Arc::new(collision_shapes(content)), choice)?;
     w.reseed(seed);
     let player = run.player;
     if pilot == SoakPilot::Ai {

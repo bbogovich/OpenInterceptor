@@ -541,7 +541,7 @@ impl ClockDef {
                 NoticeClock::Drop
             }
         };
-        let mut notice_buttons = d.notice_buttons.clone();
+        let mut notice_buttons = d.notice_buttons;
         match g.list("notice_buttons").as_slice() {
             [] => {}
             [ok, slow] => notice_buttons = [ok.clone(), slow.clone()],
@@ -1906,7 +1906,7 @@ impl StrategyDef {
             salvage,
             clock: ClockDef::parse(global("clock").as_ref(), errors),
             story: {
-                let raid_ids: Vec<String> = raids_for_story.clone();
+                let raid_ids: Vec<String> = raids_for_story;
                 super::story::StoryDef::build(defs, global, &schema, &raid_ids, scripts, errors)
             },
             logistics: {

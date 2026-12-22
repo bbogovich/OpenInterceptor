@@ -157,7 +157,7 @@ impl StrategyScreen {
                         money(md.maintenance as f64)
                     );
                     let mut row = Row::new(format!("{} - {state}", md.name), Act::None)
-                        .cells(vec![md.name.clone(), state.clone()])
+                        .cells(vec![md.name.clone(), state])
                         .detail(detail);
                     row.about = Some(Act::Dismantle(mi));
                     if m.wrecked {

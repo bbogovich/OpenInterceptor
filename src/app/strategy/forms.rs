@@ -533,7 +533,7 @@ impl StrategyScreen {
                         }
                         PilotState::Arriving => "On the way".into(),
                         _ if p.training => "In training".into(),
-                        _ => craft.clone().unwrap_or_else(|| "Unassigned".into()),
+                        _ => craft.unwrap_or_else(|| "Unassigned".into()),
                     };
                     let rank = def.pilots.as_ref().and_then(|r| r.ranks.get(Campaign::rank(def, p)));
                     let rank = rank.map(|r| r.0.replace('_', " ")).unwrap_or_default();

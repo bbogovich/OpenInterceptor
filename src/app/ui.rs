@@ -103,7 +103,6 @@ impl Ui {
         let font = skin.font.as_ref().and_then(|f| {
             match content
                 .read_pack_file(skin.pack, f)
-                .map_err(|e| e.to_string())
                 .and_then(|b| load_ttf_font_from_bytes(&b).map_err(|e| format!("{e:?}")))
             {
                 Ok(font) => Some(font),

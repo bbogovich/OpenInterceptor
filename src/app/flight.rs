@@ -673,7 +673,7 @@ impl FlightSession {
             instruments,
             ship_status_look,
             silhouette,
-            scenario_id: scenario.id.clone(),
+            scenario_id: scenario.id,
             ship_choice: ship.map(str::to_string),
             wing_menu: None,
             controls: None,

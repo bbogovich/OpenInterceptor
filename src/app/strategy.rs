@@ -1171,7 +1171,7 @@ impl StrategyScreen {
                         .with("Fit best", Act::FitBest(k))
                         .cells(vec![
                             cr.name.clone(),
-                            pilot.clone(),
+                            pilot,
                             format!("{}{}", c.bases[cr.base].name, state),
                         ]),
                     );
