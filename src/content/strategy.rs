@@ -1000,9 +1000,9 @@ pub struct StrategyDef {
     pub incomes: Vec<Flow>,
     pub expenses: Vec<Flow>,
     pub pilots: Option<PilotRules>,
-    /// The rival's bases and outposts (`alien_bases:`); `None`: raids by their schedules.
     /// The most craft one mission takes (`launch: {max_craft: 5}`); 0: no limit.
     pub max_launch: usize,
+    /// The rival's bases and outposts (`alien_bases:`); `None`: raids by their schedules.
     pub alien_bases: Option<super::aliens::AlienBasesDef>,
     /// The original's hourly auto-resolve (`auto_resolve:`); `None`: one roll of odds.
     pub auto_resolve: Option<super::autoresolve::AutoResolveDef>,
