@@ -7306,8 +7306,8 @@
 <p>The request named F1, which selects cockpit view 1 (views F1–F8, an original key). F1 keeps its original meaning, so there is no deviation; the overlay uses <code>?</code> and Shift+F1 (a Shift chord never triggers the plain key, R-CON-006). F12 is not used for it: F12 opens the cockpit layout editor in custom cockpits (R-HUD-008).</p>
 </div>
 <h3 id="r-con-009-console-server">R-CON-009 Console server<a class="headerlink" href="#r-con-009-console-server" title="Permanent link">&para;</a></h3>
-<p>The game MUST be able to serve the console page and a WebSocket endpoint. The console MUST be off by default, MUST accept connections from the local network only, MUST require a pairing code, and MUST listen on port 8765 by default, with the port changeable in the settings if it conflicts.</p>
-<p><em>Rationale:</em> Decision D2: safe by default.</p>
+<p>The game MUST be able to serve the console page and a WebSocket endpoint. The console MUST be on by default, MUST show its address and pairing code on the options page, MUST be possible to switch off there, MUST accept connections from the local network only, MUST require a pairing code, and MUST listen on port 8765 by default, with the port changeable in the settings if it conflicts.</p>
+<p><em>Rationale:</em> Decision D2, revised by the user on 2026-12-22: "tablet console should be enabled by default, no reason to disable it". The local-network check and the pairing code keep it safe.</p>
 <ul>
 <li>Implements: <a href="../../../definition/control-console/#f-con-004-tablet-control-console">F-CON-004</a></li>
 <li>Status: implemented</li>
@@ -7317,6 +7317,10 @@
 <div class="admonition note">
 <p class="admonition-title">Resolved (C1, app 0.4.0)</p>
 <p><strong>Settings keys:</strong> <code>console: {enabled, port}</code> in <code>settings.yaml</code> (default off, 8765), and <code>--console</code> / <code>--console-port N</code> for one run. <strong>Local network only:</strong> each accepted connection's peer address is checked (<code>remote::server::is_local</code>): private, link-local, IPv6 unique-local and loopback addresses (and IPv4-mapped forms of them) are served; any other connection is dropped without an answer. <strong>Pairing code:</strong> six digits chosen at start-up, printed in the terminal and shown at the bottom left of the flight screen with the URL until a console pairs (and while the menu is open); three wrong codes close the connection.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">As built (app 0.22.66): on by default</p>
+<p><code>console.disabled</code> replaces <code>console.enabled</code>, which every save had written as <code>false</code> whether chosen or not. The options have the rows <em>Tablet console</em> and its address and code (<code>Setting::Tablet</code>, <code>TabletAddress</code>); switching it off closes the paired consoles' connections and frees the port. In flight the address shows only while the menu is open.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">As built (app 0.4.7, main <code>c42d773</code>)</p>

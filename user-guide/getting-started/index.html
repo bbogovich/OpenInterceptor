@@ -6884,8 +6884,8 @@ target/release/openinterceptor<span class="w"> </span>--data<span class="w"> </s
 <span class="c1"># ... and start in the chase view:</span>
 target/release/openinterceptor<span class="w"> </span>--data<span class="w"> </span>resources/xcom<span class="w"> </span>--scenario<span class="w"> </span>flight-test<span class="w"> </span>--ship<span class="w"> </span>firestar<span class="w"> </span>--view<span class="w"> </span>chase
 
-<span class="c1"># Serve the tablet control console (the game shows the URL and pairing code):</span>
-target/release/openinterceptor<span class="w"> </span>--console
+<span class="c1"># Serve the tablet control console on another port (it is on by default; the options show its address):</span>
+target/release/openinterceptor<span class="w"> </span>--console-port<span class="w"> </span><span class="m">9000</span>
 
 <span class="c1"># Headless validation of every campaign, pack, model and texture; list what loaded:</span>
 target/release/openinterceptor<span class="w"> </span>--check
@@ -6926,7 +6926,7 @@ scripts/check.sh
 </tr>
 <tr>
 <td><code>--console</code></td>
-<td>Serve the <a href="../console/">tablet control console</a> (settings: <code>console.enabled</code>).</td>
+<td>Serve the <a href="../console/">tablet control console</a> even if the settings switch it off (<code>console.disabled</code>).</td>
 </tr>
 <tr>
 <td><code>--console-port &lt;N&gt;</code></td>

@@ -7524,7 +7524,7 @@ not mapped falls back to the engine's built-in version (R-UI-019).</p>
 </tr>
 <tr>
 <td><a href="#r-ui-013-portraits-and-grid-views">R-UI-013 Portraits and grid views</a></td>
-<td>Planned</td>
+<td>Partial</td>
 </tr>
 <tr>
 <td><a href="#r-ui-014-keyboard-and-gamepad-navigation">R-UI-014 Keyboard and gamepad navigation</a></td>
@@ -7612,7 +7612,7 @@ not mapped falls back to the engine's built-in version (R-UI-019).</p>
 </tr>
 <tr>
 <td><a href="#r-ui-035-reports-screen">R-UI-035 Reports screen</a></td>
-<td>Planned</td>
+<td>Partial</td>
 </tr>
 <tr>
 <td><a href="#r-ui-036-encyclopaedia-screen">R-UI-036 Encyclopaedia screen</a></td>
@@ -7835,10 +7835,14 @@ objectives and waypoints, by side.</p>
 <p><em>Rationale:</em> The Pilots screen's ring of portrait sockets; the briefing's formation grid.</p>
 <ul>
 <li>Implements: <a href="../../../definition/interface/#f-ui-001-original-style-strategy-screens">F-UI-001</a>, <a href="../../../definition/interface/#f-ui-002-screens-and-widgets-as-mod-data">F-UI-002</a></li>
-<li>Status: planned</li>
-<li>Verified by: Planned.</li>
+<li>Status: partial</li>
+<li>Verified by: <code>content::screens::a_ring_of_portraits_starts_at_the_top_and_runs_clockwise</code>, <code>campaign::a_face_goes_with_its_name_and_stays_the_same</code>; MT-6-53</li>
 <li>See: <a href="../../design/format-interface/#widgets">Format › Widgets</a></li>
 </ul>
+<div class="admonition note">
+<p class="admonition-title">As built (app 0.22.67)</p>
+<p>Portraits are a <code>list</code> with <code>pick: true</code> and a <code>ring</code> or <code>grid</code>, not a widget kind of their own, so they share a list's selection, paging and actions. <code>interceptor</code> has none: the ring of nine on its Equip Ships screen holds the ship's hard points (<code>notes/re/unknowns-2026-11.md</code> §13.2, <strong>verified</strong>), not pilots, and no pilot pictures are known in its data. A <code>grid_view</code> is not built.</p>
+</div>
 <h3 id="r-ui-014-keyboard-and-gamepad-navigation">R-UI-014 Keyboard and gamepad navigation<a class="headerlink" href="#r-ui-014-keyboard-and-gamepad-navigation" title="Permanent link">&para;</a></h3>
 <p>Every screen and dialog MUST be fully usable with the keyboard alone and with a gamepad alone.
 A <strong>focus</strong> MUST move between the enabled interactive widgets (button, toggle, list, map,
@@ -8120,10 +8124,14 @@ activity, holdings and evaluations — chosen by period.</p>
 <p><em>Rationale:</em> The original's status reports (a <code>WrappersDLL</code> background in four panels).</p>
 <ul>
 <li>Implements: <a href="../../../definition/interface/#f-ui-001-original-style-strategy-screens">F-UI-001</a></li>
-<li>Status: planned</li>
-<li>Verified by: Planned.</li>
+<li>Status: partial</li>
+<li>Verified by: <code>app::strategy::period</code> (3 tests), <code>app::graph</code>; MT-6-53</li>
 <li>See: <a href="../strategy-logistics/#r-str-009-funding-score-and-reports">R-STR-009</a></li>
 </ul>
+<div class="admonition note">
+<p class="admonition-title">As built (app 0.22.67)</p>
+<p><code>period(prev)</code> and <code>period(next)</code> choose the month in income, finances and both activity reports; outposts and the player's record are always as of now. The original's reports have no such control (none was found): in <code>interceptor</code> it is an addition.</p>
+</div>
 <h3 id="r-ui-036-encyclopaedia-screen">R-UI-036 Encyclopaedia screen<a class="headerlink" href="#r-ui-036-encyclopaedia-screen" title="Permanent link">&para;</a></h3>
 <p><code>encyclopaedia</code> MUST offer: the categories; the unlocked entries in the chosen category; the
 entry's model view or picture, its text and its stats.</p>

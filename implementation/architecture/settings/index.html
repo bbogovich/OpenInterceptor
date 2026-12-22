@@ -6616,11 +6616,12 @@ checkout, and an empty <code>resources/xcom/</code> must not hide a filled <code
 <span class="w">  </span><span class="nt">brightness</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.2</span><span class="w">           </span><span class="c1"># 1 = as authored; 0.5 (darker) to 2 (brighter)</span>
 <span class="w">  </span><span class="nt">fullscreen</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">         </span><span class="c1"># start full screen (app 0.16.14; --windowed overrides)</span>
 <span class="nt">console</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">             </span><span class="c1"># serve the tablet control console (default false)</span>
+<span class="w">  </span><span class="nt">disabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">           </span><span class="c1"># true: do not serve the tablet control console</span>
 <span class="w">  </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8765</span><span class="w">                </span><span class="c1"># 1–65535; anything else is ignored</span>
 </code></pre></div>
-<p><code>console.enabled</code> accepts <code>true</code>, <code>yes</code> or <code>on</code>; <code>--console</code> and <code>--console-port N</code> turn it on
-for one run (<a href="../remote/">Remote console</a>).</p>
+<p><code>console.disabled</code> accepts <code>true</code>, <code>yes</code> or <code>on</code>; <code>--console</code> and <code>--console-port N</code> serve it
+for one run all the same. <code>console.enabled</code> is not read since app 0.22.66: every save before that wrote
+it as <code>false</code>, so it does not tell a choice from the old default (<a href="../remote/">Remote console</a>).</p>
 <p><code>graphics.brightness</code> (app 0.3.1) is read once at start-up into <code>Renderer::brightness</code> and
 applied as a gamma of 1 / brightness in the lit shader (<a href="../rendering/">Rendering</a>); values
 outside 0.5–2 are clamped, and an empty value means 1. The player's guide is

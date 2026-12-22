@@ -4154,10 +4154,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#turn-it-on" class="md-nav__link">
+  <a href="#the-address-and-the-code" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Turn it on
+        The address and the code
       
     </span>
   </a>
@@ -6558,10 +6558,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#turn-it-on" class="md-nav__link">
+  <a href="#the-address-and-the-code" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Turn it on
+        The address and the code
       
     </span>
   </a>
@@ -6695,25 +6695,25 @@ model turned the way it faces you (0.4.14), a TIE Fighter-style <strong>Map</str
 which you can tap a craft to target it (0.4.15), and a look that follows the campaign and the
 cockpit you fly (0.5.0). A physical panel over USB (C5) comes later
 (<a href="../../implementation/plan/stage-3-interlude/">Stage 3 interlude</a>).</p>
-<h2 id="turn-it-on">Turn it on<a class="headerlink" href="#turn-it-on" title="Permanent link">&para;</a></h2>
-<p>The console is <strong>off by default</strong>. Turn it on for one run:</p>
-<div class="highlight"><pre><span></span><code>target/release/openinterceptor<span class="w"> </span>--console<span class="w">                 </span><span class="c1"># port 8765</span>
-target/release/openinterceptor<span class="w"> </span>--console-port<span class="w"> </span><span class="m">9000</span><span class="w">       </span><span class="c1"># another port (implies --console)</span>
+<h2 id="the-address-and-the-code">The address and the code<a class="headerlink" href="#the-address-and-the-code" title="Permanent link">&para;</a></h2>
+<p>The console is <strong>on</strong> whenever the game runs (since app 0.22.66; before, it had to be switched on).
+The address to open and the <strong>6-digit pairing code</strong> are on the main menu's <strong>Options</strong> page, under
+<em>Tablet console</em>:</p>
+<div class="highlight"><pre><span></span><code>Tablet console                          On
+http://192.168.1.20:8765       Code 123456
 </code></pre></div>
-<p>or for every run, in <code>settings.yaml</code> in the user data folder (<a href="../settings/">Settings</a>):</p>
+<p>They are also on the launcher, in the flight menu (Esc), and in the terminal. A new code is chosen
+each time the console starts.</p>
+<p><em>Tablet console</em> on the Options page switches it off, which lets a paired tablet go at once, and on
+again. The choice is kept in <code>settings.yaml</code> (<a href="../settings/">Settings</a>), where the port can be changed too:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">console</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">  </span><span class="nt">disabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 <span class="w">  </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8765</span><span class="w">          </span><span class="c1"># change it if another program already uses 8765</span>
 </code></pre></div>
-<p>When the game starts it prints the address and a <strong>6-digit pairing code</strong> in the terminal:</p>
-<div class="highlight"><pre><span></span><code>console: open http://192.168.1.20:8765 on the tablet; pairing code 123456
-</code></pre></div>
-<p>The launcher shows the console's status and address too, and in flight the same line
-(<code>CONSOLE  http://…   CODE …</code>) is shown at the bottom left of the screen until a tablet pairs,
-and again whenever the menu (Esc) is open. A new code is chosen
-each time the game starts.</p>
-<p>If the port is taken, the game says so (<code>console: port 8765 is not available …</code>) and carries
-on without the console; pick another port.</p>
+<p><code>--console</code> serves it for one run even when it is switched off, and <code>--console-port 9000</code> does so on
+another port. If the port is taken, the Options page says <em>Port 8765 cannot be used</em> and the game carries
+on without the console: pick another port. Your computer's firewall may ask once whether the game may
+accept connections; the tablet needs that.</p>
 <h2 id="pair-a-tablet">Pair a tablet<a class="headerlink" href="#pair-a-tablet" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Connect the tablet to the <strong>same local network</strong> as the computer running the game. The
@@ -6724,7 +6724,7 @@ on without the console; pick another port.</p>
    no need for Enter, which an iPad's number pad does not have. It shows <em>Connecting…</em>, then
    the console.</li>
 </ol>
-<p>You can pair from the <strong>launcher</strong> or during a battle. On the launcher the console shows
+<p>You can pair from any screen, the menus included, or during a battle. On the launcher the console shows
 <em>Not flying (launcher)</em> and every button; they start working when a battle starts.</p>
 <p>The address can also carry the code: <code>http://192.168.1.20:8765/?code=123456</code> pairs straight
 away (a QR code in the game will use this later).</p>

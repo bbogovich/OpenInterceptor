@@ -7776,6 +7776,16 @@ quantity of each row is set there, and nothing happens until a button runs <code
 <td>A cell's clickable size.</td>
 </tr>
 <tr>
+<td><code>ring</code></td>
+<td>none</td>
+<td>Since app 0.22.67, instead of <code>grid</code>: <code>{centre: [x, y], radius, count, start}</code>, <code>count</code> cells round a circle, clockwise from <code>start</code> degrees past the top (0).</td>
+</tr>
+<tr>
+<td><code>pick</code></td>
+<td><code>false</code></td>
+<td>Since app 0.22.67: the cells are portraits. A click only selects, a second click soon after runs the row's first action; pictures are fitted into <code>grid_size</code>; <code>slot_selected</code> is drawn over the selected cell (give it a see-through middle) and <code>slot_empty</code> in cells without a row; <code>detail</code> is always about the selected one. <code>{kind: image, source: selected}</code> shows its picture large. The lists <code>pilots</code> and <code>recruits</code> have pictures (<code>pilots.faces</code>).</td>
+</tr>
+<tr>
 <td><code>kinds</code></td>
 <td>all</td>
 <td>The slot kinds the sockets and a <code>fit</code> list are about (<code>[beam, missile]</code>), so one screen can show weapons and another equipment.</td>
@@ -7841,6 +7851,7 @@ quantity of each row is set there, and nothing happens until a button runs <code
 | <code>base(rename)</code>, <code>base(dismantle)</code> | Since app 0.22.61: asks for a name for the current base; takes it down, after a question. |
 | <code>base(prev)</code>, <code>base(next)</code>, <code>destination</code> | Since app 0.22.51: the current base; the next base that transfers go to. |
 | <code>overlay(normal)</code>, <code>overlay(defences)</code>, <code>overlay(damage)</code> | Since app 0.22.52: what the base's <a href="#3d-views">3D view</a> points out. |
+| <code>period(prev)</code>, <code>period(next)</code> | Since app 0.22.67: the month the status reports are about, earlier or later; after the running month comes the whole campaign to date, where they start. The value <code>period</code> names it (<em>TO DATE</em>, <em>MAR 2084</em>). The graph marks the month and scrolls to it; the rows and the activity map are about it. |
 | <code>category(prev)</code>, <code>category(next)</code> | Since app 0.22.52: the databank's heading. |
 | <code>new_base</code> | Since app 0.22.52: opens the set's first screen to choose a site for a new base. |
 | <code>battle(launch)</code>, <code>battle(abort)</code> | Since app 0.22.53: on the <a href="#briefing-and-debriefing">briefing</a>, flies the battle, or goes back to the prompt it was started from. |
@@ -7933,8 +7944,8 @@ engine's own setup page is used. The parts for them:</p>
 <tbody>
 <tr>
 <td>Options</td>
-<td><code>campaign</code>, <code>difficulty</code>, <code>physics</code>, <code>music</code>, <code>effects</code>, <code>fullscreen</code>, <code>controls</code></td>
-<td><code>music_on</code> switches the music off, and on again as loud as it was. <code>back</code> closes the page. Gauges: all but <code>campaign</code> and <code>controls</code>.</td>
+<td><code>campaign</code>, <code>difficulty</code>, <code>physics</code>, <code>music</code>, <code>effects</code>, <code>fullscreen</code>, <code>tablet</code>, <code>controls</code></td>
+<td><code>tablet</code> switches the <a href="../../user-guide/console/">tablet console</a> (app 0.22.66); <code>{kind: value, value: tablet_address}</code> shows its address and pairing code. The <code>info</code> list has both by itself. <code>music_on</code> switches the music off, and on again as loud as it was. <code>back</code> closes the page. Gauges: all but <code>campaign</code> and <code>controls</code>.</td>
 </tr>
 <tr>
 <td>Simulator</td>

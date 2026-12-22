@@ -8375,6 +8375,13 @@ over every control of both campaigns' screens and prompts (<code>app::focus</cod
 centres the map. Checked by unit tests and by <code>--keys</code> runs in both campaigns; no gamepad was used, and
 manual test MT-6-51 is not yet run. Left out of R-UI-014: rebinding these keys, a pack's own <code>focus</code>
 order and a skin's <code>focus</code> image. Left out of R-UI-010: the main map's view marked on the minimap.</p>
+<p><strong>Tablet console on by default</strong> (app 0.22.66; user request; branch <code>strategy/remote-address</code>): the options
+page of both campaigns shows the console's address and pairing code and switches it on and off. Checked by
+unit tests (a real socket is let go, the port reused) and scripted clicks; manual test MT-6-52 not yet run.</p>
+<p><strong>Portraits and report months</strong> (app 0.22.67; #103, #106; branch <code>strategy/portraits-periods</code>): the default
+campaign's roster and recruits show painted portraits in a ring, with the craft beside it to assign them to;
+both campaigns' reports can be turned to any month. Checked by unit tests and scripted clicks; a second page of
+portraits was not seen (quarters hold six at the start), and MT-6-53 is not yet run.</p>
 
 
 

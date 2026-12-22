@@ -7038,7 +7038,9 @@ middle of a turn does not leave the craft turning. Each console has its own held
 letting go does not release another's buttons.</p>
 <h3 id="safety-r-con-009">Safety (R-CON-009)<a class="headerlink" href="#safety-r-con-009" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>Off by default</strong>: <code>--console</code>, <code>--console-port N</code> or <code>console: {enabled: true}</code>.</li>
+<li><strong>On by default</strong> (app 0.22.66), with a switch: <code>app::switch_console</code> drops the server, which ends
+  every connection (each thread watches <code>stop</code>) and joins the accepting thread, so that the port is free
+  when the console is switched on again.</li>
 <li><strong>Local network only</strong>: <code>accept_loop</code> checks every peer with <code>is_local</code>: IPv4 private
   (10/8, 172.16/12, 192.168/16), link-local (169.254/16) and loopback; IPv6 loopback,
   unique-local (fc00::/7) and link-local (fe80::/10); IPv4-mapped IPv6 by its IPv4 address.

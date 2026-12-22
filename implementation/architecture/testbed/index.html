@@ -6751,12 +6751,12 @@ and hyperspace messages, and <code>--screenshot</code>; Stage 3 the missions, th
 </ul>
 <p>Stage 3 interlude additions:</p>
 <ul>
-<li><strong>Tablet console</strong> (C1, app 0.4.0): when the console is on (<code>--console</code>,
-  <code>console.enabled</code>), <code>app::start_console</code> starts a <code>remote::server::ConsoleServer</code> into
+<li><strong>Tablet console</strong> (C1, app 0.4.0): unless the settings switch it off
+  (<code>console.disabled</code>), <code>app::start_console</code> starts a <code>remote::server::ConsoleServer</code> into
   <code>AppContext::console</code> (a taken port is reported and the game carries on without it).
   Each frame <code>FlightSession::console_frame</code> merges the console's input into <code>RawInput</code>,
   sends <code>welcome</code> and the <code>catalogue</code> (again when the player's craft class changes) and
-  20 Hz <code>telemetry</code>. Until a console pairs, and while the menu is open, the bottom-left
+  20 Hz <code>telemetry</code>. While the menu is open, the bottom-left
   corner shows <code>CONSOLE &lt;url&gt;   CODE &lt;code&gt;</code>. See <a href="../remote/">Remote console</a>.</li>
 </ul>
 </li>

@@ -6767,8 +6767,9 @@ the version at 1: each is a new message type, and a page that does not know a ty
   <code>/console.js</code>, <code>/console.css</code> and <code>/keepawake.mp4</code>, built into the program; files honour
   HTTP <code>Range</code> requests with <code>206 Partial Content</code> since app 0.4.8) and the socket (a WebSocket upgrade
   on any path; the page uses <code>/ws</code>) over HTTP/1.1 on port <strong>8765</strong> by default
-  (<code>console.port</code> in <code>settings.yaml</code>, <code>--console-port</code>). The console is <strong>off by default</strong>
-  (decision D2): <code>--console</code> or <code>console.enabled</code> turns it on.</li>
+  (<code>console.port</code> in <code>settings.yaml</code>, <code>--console-port</code>). The console is <strong>on by default</strong>
+  since app 0.22.66 (decision D2 revised by the user, 2026-12-22); the options or <code>console.disabled</code>
+  switch it off.</li>
 <li><strong>Local network only</strong>: connections from addresses that are not private, link-local,
   unique-local or loopback are dropped without an answer.</li>
 <li><strong>Pairing from the address</strong> (app 0.4.7): <code>/?code=123456</code> pairs straight away with that
