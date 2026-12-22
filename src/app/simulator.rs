@@ -17,11 +17,13 @@
 //!  Fly
 //! ```
 
+use super::pages::{Facts, Look, Page, Row};
 use super::{AppContext, Next};
 use crate::content::hazards::{BlackHole, Hazards, Scatter};
 use crate::content::mission::MissionDef;
 use crate::content::rules::{Ruleset, ShipKind};
 use crate::content::scenario::AiRole;
+use crate::content::screens::UiAction;
 use glam::Vec3;
 use macroquad::prelude::*;
 
@@ -97,6 +99,10 @@ pub struct Simulator {
     row: usize,
     /// Why the last Fly did not start (shown until the next change).
     note: Option<String>,
+    /// The pack's own layout (`campaign.menu.simulator_screen`).
+    page: Option<Page>,
+    /// Where the rows were drawn last frame, in window pixels.
+    hits: Vec<[f32; 4]>,
 }
 
 /// Whether `ship` may fly in the environment `env` (a ship with `atmospheric: false`
@@ -112,28 +118,124 @@ pub fn ship_allowed(rules: &Ruleset, ship: crate::content::rules::ShipClassId, e
 const ROWS: [&str; 9] =
     ["Mission", "Ship", "Environment", "Asteroids", "Minefield", "Black hole", "Ion storm", "Enemy force", "Fly"];
 
-impl Default for Simulator {
-    fn default() -> Self {
-        Self::new()
+/// The row `option(<name>)` steps.
+fn row_named(name: &str) -> Option<usize> {
+    let names = ["mission", "ship", "environment", "asteroids", "minefield", "black_hole", "ion_storm", "force"];
+    names.iter().position(|n| *n == name)
+}
+
+impl SimSetup {
+    /// Steps row `row` on (`by` 1) or back (-1), round the ends. A hazard the campaign has
+    /// no class for stays off.
+    pub fn step(&mut self, rules: &Ruleset, row: usize, by: i32) {
+        let cycle = |v: usize, n: usize| (v as i32 + by).rem_euclid(n.max(1) as i32) as usize;
+        let (asteroid, mine) = hazard_classes(rules);
+        match row {
+            0 => self.mission = cycle(self.mission, rules.missions.len()),
+            1 => self.ship = cycle(self.ship, rules.playable_ships().len()),
+            2 => self.environment = cycle(self.environment, rules.environments.len() + 1),
+            3 if asteroid.is_some() => self.asteroids = !self.asteroids,
+            4 if mine.is_some() => self.minefield = !self.minefield,
+            5 => self.black_hole = !self.black_hole,
+            6 => self.ion_storm = !self.ion_storm,
+            7 => self.force = cycle(self.force, FORCES.len()),
+            _ => {}
+        }
+    }
+
+    /// What each row says, top to bottom (Fly says nothing).
+    pub fn values(&self, rules: &Ruleset) -> [String; 9] {
+        let Some(def) = rules.missions.get(self.mission) else { return Default::default() };
+        let (asteroid, mine) = hazard_classes(rules);
+        let onoff = |b: bool| if b { "on" } else { "off" }.to_string();
+        let ship = rules.playable_ships().get(self.ship).map(|c| rules.ship(*c).name.clone());
+        let words = |id: &str| id.replace('_', " ");
+        [
+            def.name.clone(),
+            if def.player_class.is_some() { "(the mission's own)".into() } else { ship.unwrap_or_default() },
+            match self.environment.checked_sub(1).and_then(|k| rules.environments.get(k)) {
+                Some(e) => words(&e.id),
+                None => def.environment.as_deref().map_or("open space".into(), words),
+            },
+            if asteroid.is_some() { onoff(self.asteroids) } else { "none here".into() },
+            if mine.is_some() { onoff(self.minefield) } else { "none here".into() },
+            onoff(self.black_hole),
+            onoff(self.ion_storm),
+            format!("x{}", FORCES[self.force.min(FORCES.len() - 1)]),
+            String::new(),
+        ]
+    }
+}
+
+/// What the simulator tells the page it is drawn with.
+struct SimFacts<'a> {
+    values: &'a [String; 9],
+    title: &'a str,
+    text: &'a str,
+    row: usize,
+}
+
+impl Facts for SimFacts<'_> {
+    fn look(&self, action: &UiAction) -> Look {
+        let on = match action {
+            UiAction::Option(name, _) => row_named(name) == Some(self.row),
+            UiAction::Battle(true) => self.row == ROWS.len() - 1,
+            _ => false,
+        };
+        Look { usable: true, on }
+    }
+
+    fn value(&self, name: &str) -> Option<String> {
+        match name {
+            "briefing" => Some(self.text.to_string()),
+            "mission" => Some(self.title.to_string()),
+            _ => row_named(name).map(|k| self.values[k].clone()),
+        }
+    }
+
+    fn level(&self, _: &str) -> f32 {
+        0.0
     }
 }
 
 impl Simulator {
-    pub fn new() -> Simulator {
-        Simulator { setup: SimSetup { force: 1, ..Default::default() }, row: 0, note: None }
+    pub fn new(ctx: &AppContext) -> Simulator {
+        Simulator {
+            setup: SimSetup { force: 1, ..Default::default() },
+            row: 0,
+            note: None,
+            page: Page::find(ctx, ctx.content.rules.menu.simulator_screen.as_deref()),
+            hits: Vec::new(),
+        }
+    }
+
+    /// The battle as set up, or why it cannot be flown.
+    fn fly(&self, rules: &Ruleset) -> Result<Next, String> {
+        let def = rules.missions.get(self.setup.mission).ok_or("This campaign has no missions to simulate.")?;
+        let m = apply(def, &self.setup, rules);
+        let chosen = rules.playable_ships().get(self.setup.ship).copied();
+        let class = match &def.player_class {
+            Some(c) => rules.ship_id(c),
+            None => chosen,
+        };
+        if let Some(reason) = class.and_then(|c| ship_allowed(rules, c, m.environment.as_deref())) {
+            return Err(reason);
+        }
+        let ship = chosen.filter(|_| def.player_class.is_none()).map(|c| rules.ship(c).id.clone());
+        Ok(Next::Simulate { mission: Box::new(m), ship })
     }
 
     /// One frame: input, then drawing. Returns where to go next.
     pub fn frame(&mut self, ctx: &mut AppContext) -> Next {
         super::console_idle(ctx, "simulator");
         let rules = &ctx.content.rules;
-        let missions = rules.missions.len();
-        let ships = rules.playable_ships();
         let pressed = |k: KeyCode| is_key_pressed(k);
+        // The pack's own page belongs to its main menu; the engine's to the launcher.
+        let leave = if self.page.is_some() { Next::Menu } else { Next::Launcher };
         if pressed(KeyCode::Escape) {
-            return Next::Launcher;
+            return leave;
         }
-        if missions == 0 {
+        if rules.missions.is_empty() {
             clear_background(BLACK);
             draw_text("This campaign has no missions to simulate. Esc: back", 40.0, 80.0, 24.0, WHITE);
             return Next::Stay;
@@ -144,65 +246,71 @@ impl Simulator {
         if pressed(KeyCode::Up) {
             self.row = (self.row + ROWS.len() - 1) % ROWS.len();
         }
-        let step = pressed(KeyCode::Right) as i32 - pressed(KeyCode::Left) as i32;
-        let cycle = |v: usize, n: usize| ((v as i32 + step).rem_euclid(n.max(1) as i32)) as usize;
-        let (asteroid, mine) = hazard_classes(rules);
-        let s = &mut self.setup;
-        if step != 0 {
-            self.note = None;
-            match self.row {
-                0 => s.mission = cycle(s.mission, missions),
-                1 => s.ship = cycle(s.ship, ships.len()),
-                2 => s.environment = cycle(s.environment, rules.environments.len() + 1),
-                3 if asteroid.is_some() => s.asteroids = !s.asteroids,
-                4 if mine.is_some() => s.minefield = !s.minefield,
-                5 => s.black_hole = !s.black_hole,
-                6 => s.ion_storm = !s.ion_storm,
-                7 => s.force = cycle(s.force, FORCES.len()),
-                _ => {}
-            }
-        }
-        let def = &rules.missions[s.mission.min(missions - 1)];
-        if pressed(KeyCode::Enter) || pressed(KeyCode::KpEnter) {
-            let m = apply(def, s, rules);
-            let class = match &def.player_class {
-                Some(c) => rules.ship_id(c),
-                None => ships.get(s.ship).copied(),
-            };
-            match class.and_then(|c| ship_allowed(rules, c, m.environment.as_deref())) {
-                Some(reason) => self.note = Some(reason),
-                None => {
-                    let ship = ships.get(s.ship).map(|c| rules.ship(*c).id.clone());
-                    return Next::Simulate {
-                        mission: Box::new(m),
-                        ship: if def.player_class.is_some() { None } else { ship },
-                    };
+        let mut step = pressed(KeyCode::Right) as i32 - pressed(KeyCode::Left) as i32;
+        let mut fly = pressed(KeyCode::Enter) || pressed(KeyCode::KpEnter);
+        // The mouse: the left button steps a row on (or flies), the right one steps it back.
+        let mouse: Vec2 = mouse_position().into();
+        let clicked =
+            is_mouse_button_pressed(MouseButton::Left) as i32 - is_mouse_button_pressed(MouseButton::Right) as i32;
+        if clicked != 0 {
+            let action = self.page.as_ref().and_then(|p| p.at(mouse)).cloned();
+            match &action {
+                Some(a) if clicked > 0 && self.page.as_mut().is_some_and(|p| p.scroll(a)) => {}
+                Some(UiAction::Back | UiAction::Battle(false)) if clicked > 0 => return leave,
+                Some(UiAction::Battle(true)) => fly |= clicked > 0,
+                Some(UiAction::Option(name, forward)) => {
+                    if let Some(row) = row_named(name) {
+                        self.row = row;
+                        step = if *forward { clicked } else { -clicked };
+                    }
+                }
+                _ => {
+                    if let Some(row) = self.hits.iter().position(|r| super::widgets::contains(*r, mouse)) {
+                        self.row = row;
+                        step = clicked;
+                        fly |= row == ROWS.len() - 1 && clicked > 0;
+                    }
                 }
             }
         }
-        // Drawing.
+        if step != 0 {
+            self.note = None;
+            self.setup.step(rules, self.row, step);
+        }
+        if fly {
+            match self.fly(rules) {
+                Ok(next) => return next,
+                Err(reason) => self.note = Some(reason),
+            }
+        }
+        self.draw(ctx);
+        Next::Stay
+    }
+
+    fn draw(&mut self, ctx: &AppContext) {
+        let rules = &ctx.content.rules;
+        let values = self.setup.values(rules);
+        let def = &rules.missions[self.setup.mission.min(rules.missions.len() - 1)];
+        let brief = def.brief(&|_| None);
+        self.hits.clear();
+        if let Some(mut page) = self.page.take() {
+            // Why it cannot be flown takes the briefing's place until something changes.
+            let text = self.note.as_deref().unwrap_or(&brief);
+            page.draw(ctx, &SimFacts { values: &values, title: &def.name, text, row: self.row });
+            if let Some((wd, layout)) = page.list() {
+                let rows: Vec<Row> = ROWS
+                    .iter()
+                    .zip(&values)
+                    .map(|(n, v)| (n.to_string(), Some(v.clone()).filter(|v| !v.is_empty())))
+                    .collect();
+                self.hits = super::pages::draw_rows(ctx, wd, &layout, &rows, self.row).unwrap_or_default();
+            }
+            self.page = Some(page);
+            return;
+        }
         clear_background(Color::new(0.02, 0.03, 0.05, 1.0));
         draw_text("SIMULATOR", 40.0, 60.0, 40.0, WHITE);
         draw_text("Up/Down choose   Left/Right change   Enter fly   Esc back", 40.0, 92.0, 18.0, GRAY);
-        let onoff = |b: bool| if b { "on" } else { "off" }.to_string();
-        let values = [
-            def.name.clone(),
-            if def.player_class.is_some() {
-                "(the mission's own)".into()
-            } else {
-                ships.get(s.ship).map(|c| rules.ship(*c).name.clone()).unwrap_or_default()
-            },
-            match s.environment {
-                0 => def.environment.clone().map(|e| format!("{e} (the mission's)")).unwrap_or("open space".into()),
-                k => rules.environments[k - 1].id.clone(),
-            },
-            if asteroid.is_some() { onoff(s.asteroids) } else { "(none in this campaign)".into() },
-            if mine.is_some() { onoff(s.minefield) } else { "(none in this campaign)".into() },
-            onoff(s.black_hole),
-            onoff(s.ion_storm),
-            format!("x{}", FORCES[s.force]),
-            String::new(),
-        ];
         for (i, (label, value)) in ROWS.iter().zip(values.iter()).enumerate() {
             let y = 150.0 + i as f32 * 36.0;
             let on = i == self.row;
@@ -212,16 +320,16 @@ impl Simulator {
             if !value.is_empty() {
                 draw_text(&format!("<  {value}  >"), 300.0, y, 26.0, if on { WHITE } else { GRAY });
             }
+            self.hits.push([40.0, y - 26.0, 700.0, 36.0]);
         }
         let y = 150.0 + ROWS.len() as f32 * 36.0 + 20.0;
         if let Some(n) = &self.note {
             draw_text(n, 40.0, y - 8.0, 20.0, Color::new(1.0, 0.5, 0.4, 1.0));
         }
         let y = y + 20.0;
-        for (i, line) in wrap(&def.brief(&|_| None), 90).iter().take(6).enumerate() {
+        for (i, line) in wrap(&brief, 90).iter().take(6).enumerate() {
             draw_text(line, 40.0, y + i as f32 * 22.0, 18.0, Color::new(0.7, 0.9, 0.7, 1.0));
         }
-        Next::Stay
     }
 }
 
@@ -268,6 +376,23 @@ mod tests {
         assert!(ship_allowed(&rules, comet, Some("moon_surface")).unwrap().contains("cannot enter an atmosphere"));
         assert_eq!(ship_allowed(&rules, comet, Some("orbit")), None, "space is fine");
         assert_eq!(ship_allowed(&rules, comet, None), None);
+    }
+
+    #[test]
+    fn rows_step_round_their_ends_and_say_what_is_chosen() {
+        let rules = default_rules();
+        let mut s = SimSetup { force: 1, ..Default::default() };
+        assert_eq!(s.values(&rules)[0], rules.missions[0].name);
+        s.step(&rules, row_named("mission").unwrap(), -1);
+        assert_eq!(s.mission, rules.missions.len() - 1, "back from the first is the last");
+        s.step(&rules, row_named("force").unwrap(), 1);
+        s.step(&rules, row_named("asteroids").unwrap(), 1);
+        let v = s.values(&rules);
+        assert_eq!((v[7].as_str(), v[3].as_str(), v[8].as_str()), ("x1.5", "on", ""));
+        s.step(&rules, ROWS.len() - 1, 1); // Fly is not a value: nothing to step.
+                                           // Every row a pack's button may name is either the options page's or one of these.
+        let ours = crate::content::screens::OPTION_ROWS.iter().filter(|n| row_named(n).is_some()).count();
+        assert_eq!(ours, ROWS.len() - 1);
     }
 
     #[test]

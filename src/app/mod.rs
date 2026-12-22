@@ -46,6 +46,7 @@ pub mod listbox;
 pub mod maplabel;
 pub mod menu;
 pub mod msgbox;
+mod pages;
 pub mod simulator;
 pub mod strategy;
 pub mod text;
@@ -483,9 +484,11 @@ pub async fn run(options: Options) {
             Some(name) => Screen::Viewer(viewer::ModelViewer::open_at(&ctx, name)),
             // A campaign with a strategy layer opens on its main menu.
             None if ctx.content.rules.strategy.is_some() => {
-                // `--screen options`, `--screen load`: open on that page of it.
-                let page = options.screen.as_deref().unwrap_or("");
-                Screen::Menu(Box::new(menu::MainMenu::new(&ctx).on_page(page)))
+                // `--screen options`, `--screen load`, `--screen simulator`: open there.
+                match options.screen.as_deref().unwrap_or("") {
+                    "simulator" => Screen::Simulator(simulator::Simulator::new(&ctx)),
+                    page => Screen::Menu(Box::new(menu::MainMenu::new(&ctx).on_page(page))),
+                }
             }
             None => Screen::Launcher(launcher::Launcher::new(&ctx)),
         },
@@ -627,7 +630,7 @@ pub async fn run(options: Options) {
                     }
                 }
             }
-            Next::Simulator => screen = Screen::Simulator(simulator::Simulator::new()),
+            Next::Simulator => screen = Screen::Simulator(simulator::Simulator::new(&ctx)),
             Next::NewCampaign | Next::LoadCampaign | Next::LoadSlot { .. } => {
                 // A save played at another level than the content's: reload the content at
                 // the save's level first, so its `per_level` values are the campaign's.

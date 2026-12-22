@@ -57,6 +57,9 @@ pub enum WidgetKind {
     Model,
     /// The current base in a box; a click drops the list of bases down.
     Dropdown,
+    /// How full something is (`source: music`, …): one of its `frames`, or its picture
+    /// moved along its `travel` (a slider). On the menus' pages (`app::pages`).
+    Gauge,
 }
 
 /// A view knob (the CSD's control 101, `unknowns-2026-11.md` §14.5): its turning `frames`
@@ -162,6 +165,9 @@ pub enum UiAction {
     /// `title(<item>)`: an item of the main menu ([`TITLE_ITEMS`]), on the screen
     /// `campaign.menu.screen` names.
     Title(String),
+    /// `option(<row>)`, `option_back(<row>)`: steps a row of the options or of the
+    /// simulator's setup ([`OPTION_ROWS`]) on (`true`) or back.
+    Option(String, bool),
     /// `new_base`: opens the campaign's first screen (its map) to choose a site.
     NewBase,
     /// `destination`: the next base to send transfers to.
@@ -171,6 +177,27 @@ pub enum UiAction {
 /// The main menu's items, as `title(<item>)` names them.
 pub const TITLE_ITEMS: [&str; 9] =
     ["continue", "new", "load", "battles", "simulator", "options", "intro", "credits", "quit"];
+
+/// The rows `option(<row>)` steps: the options page's, then the simulator's. `music_on`
+/// switches the music off and on again; `controls` opens the controls page.
+pub const OPTION_ROWS: [&str; 16] = [
+    "campaign",
+    "difficulty",
+    "physics",
+    "music",
+    "music_on",
+    "effects",
+    "fullscreen",
+    "controls",
+    "mission",
+    "ship",
+    "environment",
+    "asteroids",
+    "minefield",
+    "black_hole",
+    "ion_storm",
+    "force",
+];
 
 /// What `craft(…)` does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -200,6 +227,20 @@ pub enum ListOp {
     TextDown,
     /// The selected row's n-th action (0 = the first).
     Act(usize),
+}
+
+impl WidgetDef {
+    /// The widget moved by (dx, dy) in the design space.
+    pub fn moved(&self, dx: f32, dy: f32) -> WidgetDef {
+        let mut w = self.clone();
+        w.rect[0] += dx;
+        w.rect[1] += dy;
+        w.place = w.place.map(|p| match p {
+            Place::Centre([x, y]) => Place::Centre([x + dx, y + dy]),
+            Place::TopLeft([x, y]) => Place::TopLeft([x + dx, y + dy]),
+        });
+        w
+    }
 }
 
 impl UiAction {
@@ -252,6 +293,10 @@ impl UiAction {
             },
             "title" if TITLE_ITEMS.contains(&arg) => Ok(UiAction::Title(arg.to_string())),
             "title" => Err(format!("title({arg}): expected one of {}", TITLE_ITEMS.join(", "))),
+            "option" | "option_back" if OPTION_ROWS.contains(&arg) => {
+                Ok(UiAction::Option(arg.to_string(), name == "option"))
+            }
+            "option" | "option_back" => Err(format!("{name}({arg}): expected one of {}", OPTION_ROWS.join(", "))),
             "new_base" => Ok(UiAction::NewBase),
             "destination" => Ok(UiAction::Destination),
             "list" => match arg {
@@ -339,6 +384,8 @@ pub struct WidgetDef {
     pub tip: Option<String>,
     /// An `anim`'s frames (images), drawn in turn.
     pub frames: Vec<String>,
+    /// A `gauge`'s picture moves this far (design space) from empty to full: a slider.
+    pub travel: [f32; 2],
     /// An `anim`'s step, ticks (1/60 s).
     pub interval: u32,
     /// An `anim` that only moves while the campaign clock runs.
@@ -470,7 +517,7 @@ impl Arrow {
 }
 
 /// The widget kinds by name.
-pub const WIDGET_KINDS: [(&str, WidgetKind); 13] = [
+pub const WIDGET_KINDS: [(&str, WidgetKind); 14] = [
     ("image", WidgetKind::Image),
     ("button", WidgetKind::Button),
     ("value", WidgetKind::Value),
@@ -484,6 +531,7 @@ pub const WIDGET_KINDS: [(&str, WidgetKind); 13] = [
     ("knob", WidgetKind::Knob),
     ("model", WidgetKind::Model),
     ("dropdown", WidgetKind::Dropdown),
+    ("gauge", WidgetKind::Gauge),
 ];
 
 /// What a `list` can show (`source:`). The strategy screen draws each of them; its tests
@@ -612,6 +660,11 @@ impl WidgetDef {
             sound: g.str("sound").map(str::to_string),
             tip: g.str("tip").map(str::to_string),
             frames: g.list("frames"),
+            travel: match g.nums("travel").as_deref() {
+                None => [0.0, 0.0],
+                Some([x, y]) => [*x, *y],
+                Some(_) => return Err("travel: expected [dx, dy]".into()),
+            },
             interval: match g.num("interval") {
                 None => 6,
                 Some(v) if v >= 1.0 && v.fract() == 0.0 => v as u32,
@@ -885,7 +938,7 @@ pub fn schema() -> Ty {
             Ty::Dict(Box::new(Ty::Either(
                 Box::new(Ty::Numbers(4)),
                 Box::new(Ty::Struct(vec![
-                    f("kind", Ty::Enum(&["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "model", "dropdown"]), "what it is"),
+                    f("kind", Ty::Enum(&["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "model", "dropdown", "gauge"]), "what it is"),
                     f("rect", Ty::Numbers(4), "x, y, w, h in the design space"),
                     f("image", Ty::Asset, "its picture"),
                     f(
@@ -924,7 +977,8 @@ pub fn schema() -> Ty {
                     f("selected", Ty::Bool, "latched at the start"),
                     f("sound", Ty::Text, "the interface sound when pressed: a sounds: name, or none"),
                     f("tip", Ty::Text, "hover help (text or @key): a floating box after the cursor rests"),
-                    f("frames", Ty::List(Box::new(Ty::Asset)), "an anim's frames, in turn"),
+                    f("frames", Ty::List(Box::new(Ty::Asset)), "an anim's frames, in turn; a gauge's, from empty to full"),
+                    f("travel", Ty::Numbers(2), "how far a gauge's picture moves from empty to full (a slider)"),
                     f("spin", Ty::Num, "a model's turning speed, degrees a second (default 20; 0 = still)"),
                     f("pitch", Ty::Num, "the angle a model is seen from, degrees above its horizon (default 20)"),
                     f("zoom", Ty::Num, "a model's size: 1 (default) always fits as it turns, more is larger"),

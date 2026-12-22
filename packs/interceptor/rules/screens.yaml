@@ -457,6 +457,78 @@ screens:
       # The options and the save slots open over the porthole (an engine choice).
       page: {kind: info, rect: [150, 160, 340, 250]}
 
+  options:   # Game configuration (3), MainConfig.cpp: rects VERIFIED (notes/re/wrappers/screens.yaml)
+    design: [640, 480]
+    background: original:WrappersDLL.dll#7020
+    widgets:
+      title: {kind: text, text: "@orig.S_MAIN_SETUP", rect: [40, 4, 380, 22], font: readout, at: [215, 15], align: centre}
+      back: {kind: button, rect: [5, 5, 22, 22], action: back}
+      # The knob was the detail level (low, medium, high), which this engine has not: here it
+      # is the difficulty. Its left and right zones turn it. The badge is "high detail".
+      badge: {kind: image, pos: [56, 66], image: "original:WrappersDLL.dll#7042"}
+      knob: {kind: gauge, source: difficulty, pos: [49, 148], frames: ["original:WrappersDLL.dll#7045", "original:WrappersDLL.dll#7046", "original:WrappersDLL.dll#7047", "original:WrappersDLL.dll#7048", "original:WrappersDLL.dll#7049", "original:WrappersDLL.dll#7050", "original:WrappersDLL.dll#7051", "original:WrappersDLL.dll#7052", "original:WrappersDLL.dll#7053", "original:WrappersDLL.dll#7054"]}
+      knob_left: {kind: button, rect: [54, 158, 40, 62], action: option_back(difficulty)}
+      knob_right: {kind: button, rect: [95, 158, 40, 62], action: option(difficulty)}
+      level_title: {kind: text, text: DIFFICULTY, rect: [30, 330, 128, 14], font: body, at: [94, 350], align: centre}
+      level: {kind: value, value: difficulty, rect: [30, 350, 128, 14], font: body, at: [94, 372], align: centre}
+      # The effects' volume and its two arrows.
+      meter: {kind: gauge, source: effects, pos: [212, 48], frames: ["original:WrappersDLL.dll#7055", "original:WrappersDLL.dll#7056", "original:WrappersDLL.dll#7057", "original:WrappersDLL.dll#7058", "original:WrappersDLL.dll#7059", "original:WrappersDLL.dll#7060", "original:WrappersDLL.dll#7061", "original:WrappersDLL.dll#7062", "original:WrappersDLL.dll#7063", "original:WrappersDLL.dll#7064", "original:WrappersDLL.dll#7065"]}
+      meter_down: {kind: button, rect: [208, 120, 44, 20], action: option_back(effects)}
+      meter_up: {kind: button, rect: [252, 120, 48, 20], action: option(effects)}
+      # The music's switch; the slider under the small screen (the original's joystick
+      # sensitivity) is its volume.
+      switch: {kind: gauge, source: music_on, pos: [318, 49], frames: ["original:WrappersDLL.dll#7068", "original:WrappersDLL.dll#7069", "original:WrappersDLL.dll#7070", "original:WrappersDLL.dll#7071", "original:WrappersDLL.dll#7072", "original:WrappersDLL.dll#7073", "original:WrappersDLL.dll#7074", "original:WrappersDLL.dll#7075"]}
+      switch_press: {kind: button, rect: [314, 50, 86, 80], action: option(music_on)}
+      slider: {kind: gauge, source: music, pos: [44, 440], image: "original:WrappersDLL.dll#7023", travel: [74, 0]}
+      slider_down: {kind: button, rect: [26, 430, 20, 20], action: option_back(music)}
+      slider_up: {kind: button, rect: [142, 430, 20, 20], action: option(music)}
+      name: {kind: value, value: campaign, rect: [425, 108, 189, 38], font: body, at: [520, 128], align: centre}
+      # The big list held the key bindings: they are on the engine's controls page, which
+      # the keyboard button opens. Here it lists every option.
+      list: {kind: info, rect: [230, 172, 366, 248], font: body, row_height: 22, bar: [0.0, 0.55, 0.0]}
+      accept: {kind: button, rect: [600, 172, 39, 38], action: back}
+      cancel: {kind: button, rect: [600, 232, 39, 40], action: back}
+      keyboard: {kind: button, rect: [600, 290, 39, 40], action: option(controls)}
+
+  simulator:   # Combat simulator (4), TrainingSetup.cpp: rects VERIFIED
+    design: [640, 480]
+    background: original:WrappersDLL.dll#7010
+    widgets:
+      back: {kind: button, rect: [596, 20, 24, 24], action: back}
+      # The display showed the pilot and the four tubes the pilots to choose from. The
+      # engine's simulator flies any mission instead, so they hold the mission's setup.
+      heading: {kind: text, text: "@orig.S_MAIN_SIM", rect: [24, 70, 256, 16], font: body, at: [150, 78], align: centre}
+      text: {kind: text, value: briefing, rect: [28, 106, 224, 120], font: body}
+      text_up: {kind: button, rect: [254, 106, 24, 24], pos: [254, 106], images: {up: "original:WrappersDLL.dll#6911", down: "original:WrappersDLL.dll#6912"}, action: list(text_up)}
+      text_down: {kind: button, rect: [254, 204, 24, 24], pos: [254, 204], images: {up: "original:WrappersDLL.dll#6914", down: "original:WrappersDLL.dll#6915"}, action: list(text_down)}
+      note: {kind: text, text: "LEFT BUTTON: NEXT   RIGHT: PREVIOUS", rect: [326, 62, 230, 16], font: caption, at: [441, 70], align: centre}
+      mission_button: {kind: button, rect: [325, 87, 240, 35], action: option(mission)}
+      mission_title: {kind: text, text: "MISSION", rect: [340, 93, 220, 10], font: caption, colour: [0.62, 0.85, 0.62], at: [342, 99]}
+      mission: {kind: value, value: mission, rect: [340, 103, 220, 14], font: caption, colour: [1.0, 1.0, 1.0], at: [342, 111]}
+      ship_button: {kind: button, rect: [325, 127, 240, 35], action: option(ship)}
+      ship_title: {kind: text, text: "SHIP", rect: [340, 133, 220, 10], font: caption, colour: [0.62, 0.85, 0.62], at: [342, 139]}
+      ship: {kind: value, value: ship, rect: [340, 143, 220, 14], font: caption, colour: [1.0, 1.0, 1.0], at: [342, 151]}
+      environment_button: {kind: button, rect: [325, 167, 240, 35], action: option(environment)}
+      environment_title: {kind: text, text: "PLACE", rect: [340, 173, 220, 10], font: caption, colour: [0.62, 0.85, 0.62], at: [342, 179]}
+      environment: {kind: value, value: environment, rect: [340, 183, 220, 14], font: caption, colour: [1.0, 1.0, 1.0], at: [342, 191]}
+      force_button: {kind: button, rect: [325, 207, 240, 35], action: option(force)}
+      force_title: {kind: text, text: "ENEMY FORCE", rect: [340, 213, 220, 10], font: caption, colour: [0.62, 0.85, 0.62], at: [342, 219]}
+      force: {kind: value, value: force, rect: [340, 223, 220, 14], font: caption, colour: [1.0, 1.0, 1.0], at: [342, 231]}
+      asteroids_button: {kind: button, rect: [28, 236, 118, 16], action: option(asteroids)}
+      asteroids_title: {kind: text, text: "ASTEROIDS", rect: [28, 236, 80, 16], font: caption, at: [32, 244]}
+      asteroids: {kind: value, value: asteroids, rect: [98, 236, 46, 16], font: body, at: [142, 244], align: right}
+      minefield_button: {kind: button, rect: [152, 236, 118, 16], action: option(minefield)}
+      minefield_title: {kind: text, text: "MINEFIELD", rect: [152, 236, 80, 16], font: caption, at: [156, 244]}
+      minefield: {kind: value, value: minefield, rect: [222, 236, 46, 16], font: body, at: [266, 244], align: right}
+      black_hole_button: {kind: button, rect: [28, 254, 118, 16], action: option(black_hole)}
+      black_hole_title: {kind: text, text: "BLACK HOLE", rect: [28, 254, 80, 16], font: caption, at: [32, 262]}
+      black_hole: {kind: value, value: black_hole, rect: [98, 254, 46, 16], font: body, at: [142, 262], align: right}
+      ion_storm_button: {kind: button, rect: [152, 254, 118, 16], action: option(ion_storm)}
+      ion_storm_title: {kind: text, text: "ION STORM", rect: [152, 254, 80, 16], font: caption, at: [156, 262]}
+      ion_storm: {kind: value, value: ion_storm, rect: [222, 254, 46, 16], font: body, at: [266, 262], align: right}
+      start_text: {kind: text, text: "@orig.S_TRAINING_START", rect: [141, 413, 222, 18], font: body, at: [252, 422], align: centre}
+      start: {kind: button, centre: [445, 421], rect: [420, 396, 50, 50], images: {down: "original:SpritesDLL.dll#24012"}, action: battle(launch)}
+
   briefing:   # Mission briefing (25)
     design: [640, 480]
     clock: pause

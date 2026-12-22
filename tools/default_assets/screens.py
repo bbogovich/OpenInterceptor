@@ -157,7 +157,7 @@ def rivets(p, x0, x1, y, step=20):
         x += step
 
 
-def fascia(p, title):
+def fascia(p, title, readouts=True):
     """The strip along the top — a title plate with speed lines, the readouts' glasses, the
     exit knob — and the rail the nine screen buttons sit on along the foot."""
     p.rect(0, 0, 640, 25, ramp((0, (60, 66, 104)), (0.5, (34, 38, 70)), (1, (18, 20, 42))))
@@ -167,8 +167,11 @@ def fascia(p, title):
         p.rect(164 + 4 * i, 5 + 5 * i, 26 - 7 * i, 2, BRASS)
     p.step(20, 3, 142, 18, 4, BRASS)
     p.step(21, 4, 140, 16, 4, ENAMEL if title else NAVY)
-    for x, w in ((206, 100), (314, 116), (440, 160)):
-        glass(p, x, 5, w, 14, 2)
+    if readouts:
+        for x, w in ((206, 100), (314, 116), (440, 160)):
+            glass(p, x, 5, w, 14, 2)
+    else:
+        speed_lines(p, 206, 7, 394, 3, 4)
     knob(p, 622, 12, 8)
     p.rect(0, 334, 640, 26, ramp((0, (52, 58, 94)), (0.4, (28, 32, 60)), (1, (12, 14, 30))))
     p.rect(0, 333, 640, 1.5, BRASS)
@@ -312,11 +315,48 @@ def briefing():
     fin(p, 636, 40, 34, 200, flip=True)
     glass(p, 44, 52, 552, 180, 10, True)
     glass(p, 44, 250, 430, 74, 8)
-    p.step(488, 247, 138, 80, 8, BRASS)
-    # Hazard stripes round the launch lever, kept inside its plate.
+    lever_plate(p, 488, 247)
+    return p
+
+
+def lever_plate(p, x, y):
+    """The launch lever's place: a plate with hazard stripes, 138 x 80."""
+    p.step(x, y, 138, 80, 8, BRASS)
     for i in range(-6, 11):
-        p.shape(251, 323, lambda y, x=490 + 14 * i: ((max(492, x + 323 - y), min(622, x + 330 - y)),), NIGHT)
-    p.step(500, 258, 114, 58, 8, ramp((0, (60, 66, 104)), (1, (18, 20, 42))))
+        p.shape(y + 4, y + 76, lambda sy, a=x + 2 + 14 * i: ((max(x + 4, a + y + 76 - sy), min(x + 134, a + y + 83 - sy)),), NIGHT)
+    p.step(x + 12, y + 11, 114, 58, 8, ramp((0, (60, 66, 104)), (1, (18, 20, 42))))
+
+
+def menu_page(name):
+    """The menu's pages: the options with three slider tracks, the simulator's setup."""
+    p = hull((320, 420))
+    fascia(p, True, readouts=False)
+    if name == "options":
+        glass(p, 14, 38, 304, 284, 8, True)
+        for k in range(3):
+            y = 38 + 66 * k
+            p.step(338, y, 284, 54, 8, BRASS)
+            p.step(340, y + 2, 280, 50, 8, ramp((0, (52, 58, 98)), (1, (20, 22, 46))))
+            glass(p, 372, y + 34, 212, 8, 2)
+        p.step(338, 244, 284, 78, 8, BRASS)
+        p.step(340, 246, 280, 74, 8, ramp((0, (120, 26, 22)), (1, (60, 10, 12))))
+    else:
+        glass(p, 14, 38, 344, 284, 8, True)
+        glass(p, 378, 38, 244, 194, 8)
+        lever_plate(p, 431, 245)
+        speed_lines(p, 378, 278, 44)
+        speed_lines(p, 622, 278, 44, flip=True)
+    return p
+
+
+def slider():
+    """A slider's knob, on the colour of its track."""
+    p = Plate(24, 24)
+    p.rect(0, 0, 24, 24, (36, 40, 72))
+    p.rect(0, 8, 24, 8, GLASS)
+    p.rect(0, 7, 24, 1, GOLD)
+    p.rect(0, 16, 24, 1, BRONZE)
+    knob(p, 12, 12, 9)
     return p
 
 
@@ -420,6 +460,10 @@ def paint(name):
         p = panel(name)
     elif kind in ("bridge", "briefing", "title"):
         p = {"bridge": bridge, "briefing": briefing, "title": title}[kind]()
+    elif name in ("options", "simulator"):
+        p = menu_page(name)
+    elif kind == "slider":
+        p = slider()
     elif kind == "socket":
         p = socket(rest)
     elif kind == "arrow":
@@ -435,7 +479,7 @@ def paint(name):
 def build_all():
     """Paints every screen, button and socket, four at a time (each is independent, and a
     full screen takes seconds). Returns the list of written files."""
-    names = ["title", "briefing", "bridge", *GLASSES]
+    names = ["title", "briefing", "bridge", "options", "simulator", *GLASSES, "slider"]
     names += [f"{k}_{look}" for k in ("plate", "bar", "lever") for look in LOOKS]
     names += [f"arrow_{k}{on}" for k in ("up", "down", "left", "right") for on in ("", "_on")]
     names += [f"socket_{k}" for k in ("beam", "missile", "armor", "shield", "empty", "none")]

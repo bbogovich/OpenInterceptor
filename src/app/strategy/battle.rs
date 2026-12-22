@@ -353,23 +353,7 @@ impl StrategyScreen {
         if input.wheel != 0.0 && widgets::contains(r, input.mouse) {
             self.text_line = if input.wheel > 0.0 { self.text_line.saturating_sub(1) } else { self.text_line + 1 };
         }
-        let colour = wd.colour.map(|c| Color::new(c[0], c[1], c[2], c[3]));
-        let (lines, fit) = if let Some(sheet) = wd.font.as_deref().and_then(|f| ui.sheet(f)) {
-            self.glyphs.clear();
-            let rect = wd.rect.map(|v| v as i32);
-            let size = text::draw_text_from(&sheet.face(), s, rect, self.text_line, &mut self.glyphs);
-            ui.draw_glyphs(sheet, &self.glyphs, layout, colour.unwrap_or(WHITE));
-            size
-        } else {
-            let size = wd.size * layout.scale;
-            let step = size * 1.3;
-            let fit = (r[3] / step) as usize;
-            let lines = widgets::wrap(s, r[2], &|t| ui.measure(t, size));
-            for (i, l) in lines.iter().skip(self.text_line).take(fit).enumerate() {
-                ui.text_in(l, r[0], r[1] + size + i as f32 * step, size, colour.unwrap_or(ui.colour("text")));
-            }
-            (lines.len(), fit)
-        };
+        let (lines, fit) = crate::app::pages::text_from(ui, wd, s, layout, self.text_line, &mut self.glyphs);
         self.text_line = self.text_line.min(lines.saturating_sub(fit));
     }
 }

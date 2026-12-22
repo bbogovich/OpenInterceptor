@@ -30,6 +30,10 @@ pub struct MenuDef {
     pub starfield_seed: u64,
     /// The screen (`screens.<id>`) that lays it out; `None`: the engine's own menu.
     pub screen: Option<String>,
+    /// The screens of the options page and of the simulator's setup; `None`: a list over
+    /// the menu, and the engine's own page.
+    pub options_screen: Option<String>,
+    pub simulator_screen: Option<String>,
 }
 
 /// The credits.
@@ -53,6 +57,8 @@ impl MenuDef {
             showcase: g.str("showcase").map(str::to_string),
             starfield_seed: g.num("starfield_seed").unwrap_or(7.0) as u64,
             screen: g.str("screen").map(str::to_string),
+            options_screen: g.str("options_screen").map(str::to_string),
+            simulator_screen: g.str("simulator_screen").map(str::to_string),
         }
     }
 }
@@ -95,6 +101,8 @@ pub fn fields() -> Vec<super::schema::Field> {
                 f("showcase", Ty::Name, "a ship class turning behind the menu"),
                 f("starfield_seed", Ty::Num, "the stars behind it"),
                 f("screen", Ty::Name, "the screen (screens.<id>) that lays it out, with title(<item>) buttons"),
+                f("options_screen", Ty::Name, "the screen of the options page, with option(<row>) buttons and gauges"),
+                f("simulator_screen", Ty::Name, "the screen of the simulator's setup"),
             ]),
             "the main menu (Stage 6.2)",
         ),

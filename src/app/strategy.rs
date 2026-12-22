@@ -2610,6 +2610,8 @@ impl StrategyScreen {
                             action = wd.action.clone();
                         }
                     }
+                    // (Gauges are the menus': `app::pages`.)
+                    WidgetKind::Gauge => {}
                     WidgetKind::Anim => {
                         // A lamp or animation: frame (ticks / interval) mod n; `with_clock`
                         // ones only move while the campaign clock runs.
@@ -2851,7 +2853,7 @@ impl StrategyScreen {
             // (A briefing left by its Back button is an abort.)
             Some(UiAction::Battle(false) | UiAction::Back) if self.abort() => {}
             // (The main menu's items mean nothing inside a campaign.)
-            Some(UiAction::Battle(false) | UiAction::Title(_)) => {}
+            Some(UiAction::Battle(false) | UiAction::Title(_) | UiAction::Option(..)) => {}
             Some(UiAction::Back) => {
                 if let Some(h) = self.history.as_mut() {
                     h.back();

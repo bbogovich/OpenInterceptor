@@ -698,7 +698,7 @@
           "clock": {"description": "whether the campaign clock runs while this screen is on top (default run)", "enum": ["run", "pause"]},
           "history": {"description": "on the first screen: how many screens Back remembers (the original: 29)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "widgets": {"description": "widget → [x, y, w, h] (the testbed layout) or {kind, rect, …} (a screen of the set)", "type": "object", "additionalProperties": {"anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}, {"type": "object", "additionalProperties": false, "properties": {
-                  "kind": {"description": "what it is", "enum": ["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "model", "dropdown"]},
+                  "kind": {"description": "what it is", "enum": ["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "model", "dropdown", "gauge"]},
                   "rect": {"description": "x, y, w, h in the design space", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                   "image": {"description": "its picture", "type": "string"},
                   "images": {"description": "a button's states", "type": "object", "additionalProperties": false, "properties": {
@@ -729,7 +729,8 @@
                   "selected": {"description": "latched at the start", "type": "boolean"},
                   "sound": {"description": "the interface sound when pressed: a sounds: name, or none", "type": "string"},
                   "tip": {"description": "hover help (text or @key): a floating box after the cursor rests", "type": "string"},
-                  "frames": {"description": "an anim's frames, in turn", "type": "array", "items": {"type": "string"}},
+                  "frames": {"description": "an anim's frames, in turn; a gauge's, from empty to full", "type": "array", "items": {"type": "string"}},
+                  "travel": {"description": "how far a gauge's picture moves from empty to full (a slider)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                   "spin": {"description": "a model's turning speed, degrees a second (default 20; 0 = still)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                   "pitch": {"description": "the angle a model is seen from, degrees above its horizon (default 20)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                   "zoom": {"description": "a model's size: 1 (default) always fits as it turns, more is larger", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1072,7 +1073,9 @@
             "subtitle": {"description": "a line under it", "type": "string"},
             "showcase": {"description": "a ship class turning behind the menu", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
             "starfield_seed": {"description": "the stars behind it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
-            "screen": {"description": "the screen (screens.<id>) that lays it out, with title(<item>) buttons", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+            "screen": {"description": "the screen (screens.<id>) that lays it out, with title(<item>) buttons", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+            "options_screen": {"description": "the screen of the options page, with option(<row>) buttons and gauges", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+            "simulator_screen": {"description": "the screen of the simulator's setup", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
           }},
         "credits": {"description": "the credits", "type": "object", "additionalProperties": false, "properties": {
             "video": {"description": "a credits film, played instead of the scroll", "type": "string"},

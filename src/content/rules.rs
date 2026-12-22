@@ -2226,6 +2226,23 @@ pub fn build_with(
             }
         }
     }
+    // So does every screen the campaign itself names.
+    if let Some(c) = campaign.as_ref().map(Get) {
+        let menu = c.node("menu").map(Get);
+        let named = [
+            ("strategy_screen", c.str("strategy_screen")),
+            ("briefing_screen", c.str("briefing_screen")),
+            ("debriefing_screen", c.str("debriefing_screen")),
+            ("menu.screen", menu.and_then(|m| m.str("screen"))),
+            ("menu.options_screen", menu.and_then(|m| m.str("options_screen"))),
+            ("menu.simulator_screen", menu.and_then(|m| m.str("simulator_screen"))),
+        ];
+        for (key, id) in named {
+            if let Some(id) = id.filter(|id| !screens.iter().any(|s| s.id == *id)) {
+                errors.push(format!("campaign.{key}: no screen '{id}'"));
+            }
+        }
+    }
     let mut music = Vec::new();
     for (_, id, e) in of(&resolved, "music") {
         match super::music::MusicSet::parse(id, Get(&e.node), e.pack) {

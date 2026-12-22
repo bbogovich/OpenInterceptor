@@ -366,3 +366,43 @@ screens:
       credits: {kind: button, rect: [480, 254, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: CREDITS, font: body, at: [545, 265], align: centre, action: title(credits)}
       quit: {kind: button, rect: [480, 287, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: QUIT, font: body, at: [545, 298], align: centre, action: title(quit)}
       page: {kind: info, rect: [185, 110, 270, 200]}
+
+  options:
+    design: [640, 360]
+    background: textures/ui_options.png
+    widgets:
+      title: {kind: text, text: "OPTIONS", rect: [21, 4, 140, 16], font: title, at: [91, 12], align: centre}
+      back: {kind: button, rect: [612, 2, 20, 20], action: back}
+      list: {kind: info, rect: [20, 44, 292, 272], font: body, row_height: 26, bar: [0.62, 0.20, 0.12]}
+      music_title: {kind: text, text: MUSIC, rect: [350, 44, 120, 14], font: title, at: [350, 52]}
+      music: {kind: value, value: music, rect: [480, 44, 130, 14], font: body, at: [606, 52], align: right}
+      music_less: {kind: button, rect: [348, 68, 16, 16], images: {up: textures/ui_arrow_left.png, down: textures/ui_arrow_left_on.png}, action: option_back(music)}
+      music_more: {kind: button, rect: [592, 68, 16, 16], images: {up: textures/ui_arrow_right.png, down: textures/ui_arrow_right_on.png}, action: option(music)}
+      music_slider: {kind: gauge, source: music, rect: [372, 64, 24, 24], image: textures/ui_slider.png, travel: [188, 0]}
+      effects_title: {kind: text, text: EFFECTS, rect: [350, 110, 120, 14], font: title, at: [350, 118]}
+      effects: {kind: value, value: effects, rect: [480, 110, 130, 14], font: body, at: [606, 118], align: right}
+      effects_less: {kind: button, rect: [348, 134, 16, 16], images: {up: textures/ui_arrow_left.png, down: textures/ui_arrow_left_on.png}, action: option_back(effects)}
+      effects_more: {kind: button, rect: [592, 134, 16, 16], images: {up: textures/ui_arrow_right.png, down: textures/ui_arrow_right_on.png}, action: option(effects)}
+      effects_slider: {kind: gauge, source: effects, rect: [372, 130, 24, 24], image: textures/ui_slider.png, travel: [188, 0]}
+      difficulty_title: {kind: text, text: DIFFICULTY, rect: [350, 176, 120, 14], font: title, at: [350, 184]}
+      difficulty: {kind: value, value: difficulty, rect: [480, 176, 130, 14], font: body, at: [606, 184], align: right}
+      difficulty_less: {kind: button, rect: [348, 200, 16, 16], images: {up: textures/ui_arrow_left.png, down: textures/ui_arrow_left_on.png}, action: option_back(difficulty)}
+      difficulty_more: {kind: button, rect: [592, 200, 16, 16], images: {up: textures/ui_arrow_right.png, down: textures/ui_arrow_right_on.png}, action: option(difficulty)}
+      difficulty_slider: {kind: gauge, source: difficulty, rect: [372, 196, 24, 24], image: textures/ui_slider.png, travel: [188, 0]}
+      silence: {kind: button, rect: [346, 256, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: "MUSIC ON - OFF", font: body, at: [411, 267], align: centre, action: option(music_on)}
+      controls: {kind: button, rect: [482, 256, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: CONTROLS, font: body, at: [547, 267], align: centre, action: option(controls)}
+      window: {kind: button, rect: [346, 288, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: "FULL SCREEN", font: body, at: [411, 299], align: centre, action: option(fullscreen)}
+      done: {kind: button, rect: [482, 288, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: DONE, font: body, at: [547, 299], align: centre, action: back}
+
+  simulator:
+    design: [640, 360]
+    background: textures/ui_simulator.png
+    widgets:
+      title: {kind: text, text: "SIMULATOR", rect: [21, 4, 140, 16], font: title, at: [91, 12], align: centre}
+      back: {kind: button, rect: [612, 2, 20, 20], action: back}
+      list: {kind: info, rect: [20, 44, 332, 272], font: body, row_height: 28, bar: [0.62, 0.20, 0.12]}
+      mission: {kind: value, value: mission, rect: [382, 40, 236, 16], font: body, colour: [1.0, 0.85, 0.45], at: [500, 50], align: centre}
+      text: {kind: text, value: briefing, rect: [386, 66, 216, 160], font: body}
+      text_up: {kind: button, rect: [604, 64, 14, 14], images: {up: textures/ui_arrow_up.png, down: textures/ui_arrow_up_on.png}, action: list(text_up)}
+      text_down: {kind: button, rect: [604, 212, 14, 14], images: {up: textures/ui_arrow_down.png, down: textures/ui_arrow_down_on.png}, action: list(text_down)}
+      launch: {kind: button, rect: [450, 263, 100, 44], images: {up: textures/ui_lever_up.png, hover: textures/ui_lever_hover.png, down: textures/ui_lever_on.png}, label: LAUNCH, font: title, at: [500, 285], align: centre, action: battle(launch)}
