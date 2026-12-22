@@ -20,6 +20,11 @@ may also use `inherit`, `delete: true`, `variants: {<level>: {…}}` and list ed
 `<key>+: […]` / `<key>-: […]` ([Rulesets](rulesets.md#layering-inherit-delete-and-list-edits)).
 "—" in the Default column means no default (the key is optional unless marked *required*).
 
+!!! note "App 0.22.77"
+    The keys of `capital:`, `colony_ships`, `prisoners`, `hulls.<id>.transport` and `habitable`, a role's `modules`, a
+    mission's `prisoners` and the manoeuvres `stand_off` and `dock` are on
+    [Capital ships, colony ships and prisoners](capital-ships.md).
+
 ## `pack.yaml`
 
 | Key | Type | Default | Meaning |
@@ -332,7 +337,7 @@ A cockpit needs an `image`, a `model`, or both. Guide: [Cockpits](cockpits.md).
 | `dodge` | `{chance, per_level, every, push, fade}` | none | App 0.22.68: when hit, side thrusters throw the ship left, right, up or down while it flies and aims on: `chance` (50 %) + `per_level` × the level's index, at most once in `every` (0.75 s), `push` m/s² rolled in a band ([250, 450]), dying away at `fade` per second (1.5). `interceptor`: the Phantasm. |
 | `systems` | `{cloak, ecm, shields_first, beams_first}` | none | When the pilot uses its ship's systems: each a condition, checked with the transitions. `cloak` / `ecm` on while it holds, off otherwise (if fitted); `shields_first` moves power to shields one step at a time while it holds; else `beams_first` moves it to beams. |
 | `prefer` | mapping selector: weight | none | Target preferences: a hostile matching a selector counts as if `weight` times nearer when the AI picks a new target (several matches multiply). Selectors: `player`, a ship kind (`fighter`, `freighter`, `station`, …), `class:<id>`, `faction:<id>`; weights above 0. |
-| `tactics` | `{respond, leash, break_at, rejoin_at}` | 2 km, 3 km, 2 km, 4 km | App 0.22.70: distances for goals and flights ([Behaviours](behaviours.md#goals-leashes-and-flights)). |
+| `tactics` | `{respond, leash, break_at, rejoin_at}` | 2 km, 3 km, 2 km, 4 km | App 0.22.70: distances for goals and flights ([Behaviours](behaviours.md#goals-leashes-and-flights)). `modules_first` (bool, no; app 0.22.77): shoot a capital ship's modules off before its hull. |
 | `transitions` | list of `{from, to, when}` | none | Tried in order; the first whose `from` matches and whose condition holds wins. `from` is a state name or `"*"` (any, the default); `when` is a [condition](behaviours.md#the-condition-language). |
 | `skill` | `{aim, reaction, accuracy, lead_range, pilot_clamp, steer, fire_mode}` | aim 0.5, reaction 0.7 s | `aim`: fraction, 0 wild … 1 perfect; `reaction`: time between looks at the target. `accuracy` (fraction, app 0.22.0): use the original's aim model instead of `aim` ([below](#the-accuracy-aim-model)); **`pilot`** (app 0.22.8): the same model at the pilot's own Accuracy ([pilot records](#pilot-records-and-grades)). `lead_range` (distance, app 0.22.0, with `accuracy`): beyond it the pilot aims straight at the target, without lead; 0 = always leads. `pilot_clamp: {below_level, own, others, per_level}` (app 0.22.8): below difficulty level index `below_level` (2) a pilot's Accuracy is held to `own` (pilots of the player's faction, [50, 100]) or `others` + `per_level` × level ([25, 50], 10). `steer` (app 0.22.8): `smooth` (default) or `original` — each axis turns at its angle error in degrees read as rad/s, up to the AI turn rate, closing a small error within about a tick; a sluggish frame turns at 6 % of it. `fire_mode: pilot` (app 0.22.8): within 5° of the aim in yaw, every mount fires together with the chance (Intelligence + Accuracy) / 2, otherwise one mount at a time. |
 | `vars` | ids | none | **Object variables** (app 0.18.0), at most 8: each ship flying the behaviour keeps a number per name, 0 at the start. Read with `var(name)` in transitions and scripts; set by a script's `set_var(name, value)` ([Scripts](scripts.md#object-context-behaviour-scripts)). |
@@ -341,7 +346,7 @@ A state:
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `do` | `idle`, `circle`, `patrol`, `attack`, `evade`, `retreat`, `turret`, `tow`, `escort`, `travel`, `mine`, `script` | *required* | The manoeuvre ([Manoeuvres](behaviours.md#manoeuvres); `escort` and `travel` app 0.9.2), or `script`: a [Tier 2 script](scripts.md) decides while the ship flies `fly:` (app 0.18.0). |
+| `do` | `idle`, `circle`, `patrol`, `attack`, `evade`, `retreat`, `turret`, `tow`, `escort`, `travel`, `mine`, `stand_off`, `dock`, `script` | *required* | The manoeuvre ([Manoeuvres](behaviours.md#manoeuvres); `escort` and `travel` app 0.9.2), or `script`: a [Tier 2 script](scripts.md) decides while the ship flies `fly:` (app 0.18.0). |
 | `call` | text | *required with* `do: script` | The script function, `scripts/<file>.ois:<function>`, run in the object context. Only on `do: script` states. |
 | `every` | time | 0.5 s | `do: script`: seconds between runs (at least one tick); it also runs on the state's first tick. |
 | `fly` | a manoeuvre (not `script`) | `attack` | `do: script`: the manoeuvre flown meanwhile, with this state's other parameters. Only on `do: script` states. |

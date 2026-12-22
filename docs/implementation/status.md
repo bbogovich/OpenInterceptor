@@ -855,6 +855,14 @@ picture, in `interceptor`. The X-COM endings play the original's films, found in
 missing no longer leaves the button without effect, and an ending reached through a decision plays its film too. Not played
 by a person yet (MT-6-65).
 
+**Capital ships, colony ships and prisoners** (app 0.22.77; user request; branch `strategy/capital-ships`).
+The default campaign sells carriers, destroyers and frigates: bases that move, fitted out at a base, attacked
+module by module. Settlers come from Earth and may be robbed or carried off; prisoners are found by
+agents and fetched with a transport ([guide](../modding/capital-ships.md)). Seven new missions. *Found on the way*:
+the turrets of a large ship or station could shoot their own hull, and the *Defend the station* mission had been lost
+to that; now they hold fire, raiders keep some craft on the station, and it has fewer hit points. X-COM's
+MacArthur is still an item of its story, not a ship. Not played by a person yet (MT-6-67 to MT-6-69).
+
 **Supply traffic, layout option and rebindable screen keys** (app 0.22.76; #99, #111, #98; branch
 `strategy/traffic-layout-keys`). The map can show every supply ship's route and arrival time, and the
 minimap marks the main map's view. *Options › Strategy layout* chooses the campaign's screens or

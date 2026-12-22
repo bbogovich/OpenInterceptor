@@ -92,6 +92,7 @@ names it. Difficulty level ids are constants as well (`difficulty >= veteran`).
 | `construction_attacks(s)` | number | [Construction strikes](#construction-strikes) suffered by the facilities built in system `s`. |
 | `base_distance(s)` | number | Map units from system `s` to the player's nearest base, in a straight line; 1 000 000 000 with no base (app 0.19.0). |
 | `alien_tech` | number | App 0.22.50: the rival's tech level, 1 – 3 ([`strategist.economy`](story.md#strategist); 1 without it). |
+| `capital_ships`, `systems_held`, `colonies`, `prisoners_held`, `prisoners_lost`, `prisoners_rescued` | number | App 0.22.77: [Capital ships, colony ships and prisoners](capital-ships.md#campaign-queries). |
 | `alien_bases`, `alien_outposts` | number | App 0.22.50: the rival's bases and outposts on the map ([`alien_bases`](#alien_bases); 0 without it). |
 | `centre_distance(s)` | number | App 0.22.50: map units from system `s` to the map's centre — a generated map's middle, else the middle of the systems' bounding box. `interceptor`'s bases must be within 30,000 (5 ly) of it (**verified**). |
 
@@ -151,6 +152,9 @@ How a new campaign begins. **Without `start:` the campaign has no strategy layer
 | `black_holes` | number or `[min, max]` | 1 | Generated: how many systems are hidden black holes. |
 | `black_hole_spacing` | number | 0 | Generated: with a spacing (app 0.22.22), the black holes are `black_holes` (rolled in its range) existing systems picked at random, each at least this far from the others; without, the last systems become them. `interceptor`: `[4, 5]` and 7,500 (1.25 ly), the original's (**verified**, §14.6). |
 | `unit_ly` | number | 0.001 | Light years per map unit (display only). |
+
+Fixed-map systems and star classes take `habitable: yes` (app 0.22.77): a
+[colony ship](capital-ships.md#colony_ships) may settle there.
 
 Fixed-map systems also take `bodies` (a list of planets, moons and belts; descriptive) and, for
 a campaign with [logistics](#logistics), `deposits` and `features` (app 0.9.0).
@@ -359,6 +363,12 @@ The `interceptor` base type sets `placement: base_distance(system) <= 9000` (1.5
 and `template: [beam_defense_laser, beam_defense_laser, downlink, shield, sensor]` — the best
 downlink, shield and sensor available (*derived* from the guide). It sets no hub `storage`, so
 its `cargo` modules limit nothing: the original hub's own cargo room is unknown.
+
+### Capital ships, `colony_ships` and `prisoners`
+
+App 0.22.77: a base type with a `capital:` block is a ship, `colony_ships:` sends settlers and
+`prisoners:` says what becomes of people the enemy takes. A hull with `transport: yes` carries
+them home. See [Capital ships, colony ships and prisoners](capital-ships.md).
 
 ### `raids`
 

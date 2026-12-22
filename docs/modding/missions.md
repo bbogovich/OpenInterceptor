@@ -149,7 +149,7 @@ raiders: {class: wraith, count: 6, goal: {attack: base, chance: 75%, attackers: 
 |---|---|---|
 | `chance` | 100 % | How likely a pilot that needs a target takes the goal. |
 | `attackers` | no limit | No more than this many go for it at a time. `0` = none does. |
-| `at_least` | 0 | While fewer than this are on it, the next pilot to choose goes, without the `chance` roll (app 0.22.72). |
+| `at_least` | 0 | While fewer than this are on it, the next pilot to choose goes, without the `chance` roll (app 0.22.72). Without `chance` and `attackers` (app 0.22.77) everyone is after the goal, and this many stay on it whoever comes to its defence. |
 
 A pilot chooses when it has no target, or when too many others are on the one it has. Whoever is on the
 goal stays on it, and the rest pick the nearest hostile outside the goal's roles. Any of these keys makes the
@@ -291,6 +291,17 @@ Quote an action that contains a comma or a `+` sign in a YAML flow list:
 |---|---|
 | `default` | `defend_station`, `convoy_ambush`, `construction_defence`, `intercept_scouts`, and since app 0.6.4 `colony_defence`, `ground_strike`, `outpost_raid`, `asteroid_hunt`, `pocket_ambush`; since app 0.10.1 the serial's finale `eclipse_assault` ([Story layer](story.md#the-default-campaigns-serial)) (`missions/missions.yaml`; text in `text/en/missions.yaml`). Construction defence and convoy ambush are the [logistics](../specification/design/logistics.md) missions; the convoy ambush is flown from the strategy map since app 0.9.2 ([below](#the-convoy-ambush-app-092)), construction defence is not generated yet. The five from app 0.6.4 are worked examples of environments, hazards and ground installations (below). |
 | `interceptor` | `xcom_base_defense`, `defend_freighter_convoy`, `deep_space_encounter`, `attack_alien_outpost`, `destroy_alien_probe` — five of the original's 27 types, with the original's own names, briefings and debriefs by key (`@orig.BRIEFING_TYPE_1`, `@orig.DEBRIEF_XBASE_WIN` …, read from the CD); the force compositions are derived (DEV-041). `%s` in an original briefing is filled by the strategy layer later and shows as written for now. |
+
+### Capital ships, colonists and prisoners (app 0.22.77)
+
+| Mission | The player | Shows |
+|---|---|---|
+| `defend_capital` | keeps the raiders off a carrier, destroyer or frigate | a campaign object in a protected role, with the modules the player fitted |
+| `colony_ship_boarders` | stops pirates from boarding a colony ship | `do: dock`, `docked(role)` |
+| `colony_ship_defence` | keeps grapplers from towing the habitats away | `prisoners: true`, `taken(role)` |
+| `rescue_station`, `rescue_prison_ship`, `rescue_fort` | silences the guns so that a transport can take the prisoners off | `armed(role)`, an `arrive` condition with a time and an event |
+
+How the campaign uses them: [Capital ships, colony ships and prisoners](capital-ships.md).
 
 ### The secret war (app 0.22.70)
 

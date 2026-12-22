@@ -330,6 +330,39 @@ survey ship at &lt;system&gt; is under attack. Fly its escort, or let it try to 
 
 A lost survey ship leaves *Survey ship attacked and lost at &lt;system&gt;*; survey again.
 
+## Capital ships
+
+*App 0.22.77, default campaign.* The Guard can buy ships that are bases themselves. The **FLEET** plate opens them:
+
+- **Ships**: buy a carrier (two thirds of a base's price), a destroyer (45 %) or a frigate (30 %).
+  Few are on offer; after a purchase the next must be built and fly out from Earth, which takes
+  longer for a larger ship. Send a ship to another system here (or from the star's own menu), and
+  put destroyers and frigates on *escort* duty.
+- **Refit**: build guns, radar and stores at a base, then hand them over while the ship lies in
+  that base's system. A ship builds nothing itself.
+- **Wings**: station craft you have bought at a base aboard a carrier.
+- **Cargo**: move missiles and equipment between base and ship.
+
+A carrier holds the system it lies in, as a base does. Escorts join the battles of convoys within
+their reach. When a ship is attacked, the raiders shoot its guns, radar and stores off
+first and go for the hull after that.
+
+## Colony ships and prisoners
+
+*App 0.22.77, default campaign.* Every three to six months a **colony ship** comes from Earth, once
+you have surveyed a system where people can live (the star's menu says so). It is a green ring on the map. If it
+arrives, it founds a colony, which raises your stipend.
+
+It may be attacked on the way; the clock stops, and you can *fly to her defence* or *let it be*.
+Pirates dock and rob it. The Dominion tears the habitats off, tows them away and then destroys the ship.
+
+People carried off are **prisoners**. After one or two weeks your agents report where they are held:
+a station, a prison ship or a camp on the ground. The place stays on the map for 30 to 45 days.
+To fetch them you need a **rescue transport** from the market. It has its own crew and goes along
+when you intercept. In the battle, shoot the guns; the transport arrives after a minute and a half,
+or as soon as the first gun or guard is down, docks and leaves with the people. Lose it, or let the time
+run out, and they are lost: a heavy loss of score and money, and a lower stipend every month from then on.
+
 ## The story
 
 *App 0.10.0 – 0.10.3.* The story runs by itself as the days pass; you meet it as messages that

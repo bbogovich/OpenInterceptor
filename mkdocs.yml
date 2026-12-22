@@ -168,6 +168,7 @@ nav:
       - "Screen layouts": modding/screens.md
       - "Cutscenes": modding/cutscenes.md
       - "Strategy layer": modding/strategy.md
+      - "Capital ships, colony ships and prisoners": modding/capital-ships.md
       - "Story layer": modding/story.md
       - "Mod file reference": modding/reference.md
       - "Models and textures": modding/models.md

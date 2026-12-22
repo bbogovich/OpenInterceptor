@@ -2657,3 +2657,27 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.76 or later; both campaigns; a gamepad. |
 | Steps | 1. With an outpost's freighter on its way, press V (and on the default bridge the *Supply lines* button); zoom and pan. Let a convoy be attacked and look again. 2. In X-COM turn the view knob, pan, and watch the minimap. 3. In *Options* change *Strategy layout*, load the campaign, then change it back and load again. 4. In *Controls › Campaign screens* give *Move up/down/left/right* W, S, A and D and *Press* another pad button; use the screens; rename a base with those letters in its name; fly a battle. |
 | Expected | 1. A gold line leads from each ship to its base with the time left, red for the one attacked; no line crosses the map's edge; the line at the foot counts them. 2. The outline on the minimap follows the map. 3. The campaign continues in the other layout with nothing lost, and the other campaign keeps its own choice. 4. The new keys move the frame; the letters go into the name; the battle's keys are unchanged. |
+
+### MT-6-67 — Capital ships: buying, fitting and sailing
+
+| | |
+|---|---|
+| Preconditions | App 0.22.77 or later; the default campaign with money to spare (testbed cheats help). |
+| Steps | 1. *Fleet › Ships*: buy a carrier and a frigate; look at what is on offer afterwards. 2. *Refit*: build two ray batteries and a radar; hand them over once the carrier lies in the base's system, and try it when it does not. 3. *Wings* and *Cargo*: station a craft aboard and move missiles over. 4. Send the carrier to another star; put the frigate on escort duty. 5. Save and load. |
+| Expected | Prices are two thirds and 30 % of a base's; the next ship is offered only after its waiting time. Parts and cargo change hands only in the same system. The ship moves along the lanes, holds its system on arrival, and everything is as it was after loading. |
+
+### MT-6-68 — Capital ships in battle
+
+| | |
+|---|---|
+| Preconditions | App 0.22.77 or later; missions *Defend the ship* and *Defend the Guard station* from the battles page, and a carrier in a campaign. |
+| Steps | 1. Fly *Defend the ship* on the easiest and the third level. 2. Let a raid reach your own carrier and fly its defence. 3. Fly *Defend the Guard station* on two levels. |
+| Expected | Raiders shoot guns, radar and stores off before they turn to the hull. The carrier keeps its distance and fires; its shots never hit itself. In the campaign it carries exactly the modules you fitted, and those lost in the battle are wrecks afterwards. The station can be saved, and is in danger if nobody defends it on the higher levels. |
+
+### MT-6-69 — Colony ships, prisoners and rescues
+
+| | |
+|---|---|
+| Preconditions | App 0.22.77 or later; the default campaign; `--map-demo` shows a colony, a colony ship and a prison at once. |
+| Steps | 1. Fly *colony_ship_boarders* and *colony_ship_defence*, once well and once letting the enemy do its work. 2. In a campaign let habitats be taken; wait for the report. 3. Intercept the prison without a transport, then buy one and intercept again. 4. Fly each of the three rescues; in one, let the transport be shot down. 5. Let a prison's time run out. |
+| Expected | 1. Pirates dock, stay and flee with the loot; grapplers tow habitats off and the raiders then attack the ship. 2. The report puts the place on the map. 3. Without a transport the order is refused. 4. The transport comes after 90 seconds or with the first gun or guard shot down, docks or lands when the guns are silent, and leaves; its loss costs the craft and the prisoners. 5. The loss is announced and the monthly stipend is lower. |

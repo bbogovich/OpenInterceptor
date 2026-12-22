@@ -67,6 +67,8 @@ All keys with types and defaults: [Mod file reference › behaviours](reference.
 |---|---|---|
 | `idle` | Nothing (parked ships, unarmed stations). | — |
 | `circle` | A slow circle at 35 % of top speed; never shoots (practice targets). | — |
+| `stand_off` | Stays about `keep` from the enemy and shoots within `range` (app 0.22.77; [capital ships](capital-ships.md#in-battle)). | `keep`, `range`, `speed` |
+| `dock` | Goes alongside its goal and stays there for `duration` (app 0.22.77). | `duration` |
 | `patrol` | Circles its spawn point. | `range` (radius), `speed` |
 | `attack` | Pursues the target (its current one, else its [goal](#goals-leashes-and-flights), else the nearest visible hostile) with lead and aim error; fires in bursts inside `fire_cone` and `range` (and 95 % of its first beam's reach); launches a missile every `missiles` seconds when locked and within `missile_range`; breaks off for 2 s when about to ram; VCT hulls strafe when the target faces them. Without a target it cruises at half speed. | `range`, `fire_cone`, `burst`, `pause`, `missiles`, `missile_range`, `speed` |
 | `evade` | Weaves unpredictably at top speed (VCT hulls also slide). Leave it with a transition on `time_in_state`. | `duration` |

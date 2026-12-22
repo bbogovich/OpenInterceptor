@@ -904,6 +904,15 @@ is `label`; the first screen is `campaign.strategy_screen`, not the `campaign.in
 and there are no toggles, labels, frames, lamps, clocks or model views yet
 ([DEV-062](../implementation/deviations/index.md)).
 
+
+## Capital ships on the screens
+
+App 0.22.77. Three list sources serve [capital ships](capital-ships.md): `fleet` (ships to buy, the player's
+ships, where they are, their orders and duty), `refit` (parts to build at the current base and to hand
+to a ship in its system) and `wings` (craft to station aboard). They are there only when the
+campaign has such ships. A map's `markers` take the kind `ship`, an icon for each of them.
+Colony ships, colonies and prisons need nothing: the map draws them in every campaign that has them.
+
 ## Not built yet
 
 - Layouts for the launcher, the controls page and the prompts: they are placed in code.
