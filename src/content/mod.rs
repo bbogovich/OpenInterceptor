@@ -831,6 +831,15 @@ fn resolve_text(t: &text::TextTable, rules: &mut rules::Ruleset, scenarios: &mut
         fix(&mut m.name, &format!("missions.{id}.name"));
         fix(&mut m.briefing, &format!("missions.{id}.briefing"));
         m.name_briefing();
+        if let Some((_, text)) = &mut m.needs {
+            fix(text, &format!("missions.{id}.needs.text"));
+        }
+        if let Some(j) = &mut m.jump {
+            fix(&mut j.ready, &format!("missions.{id}.jump.ready"));
+            if let Some(h) = &mut j.home {
+                fix(&mut h.line, &format!("missions.{id}.jump.home.line"));
+            }
+        }
         for (r, t) in &mut m.debrief {
             fix(t, &format!("missions.{id}.debrief.{r}"));
         }

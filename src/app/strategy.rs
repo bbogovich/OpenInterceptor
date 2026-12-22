@@ -1628,6 +1628,8 @@ impl StrategyScreen {
             || self.colony.is_some()
             || self.saving
             || self.menu_open
+            // (A waiting mission chosen from the star's menu starts from there too.)
+            || self.departing.is_some()
             || self.naming.is_some()
             || self.confirm.is_some()
             || self.banner.is_some();

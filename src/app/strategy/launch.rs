@@ -128,7 +128,8 @@ impl StrategyScreen {
                 self.campaign.loadout(def, *k).missiles.iter().any(|(id, rounds)| id == missile && *rounds > 0)
             };
             let Some(k) = party.iter().copied().find(|k| carries(k)) else {
-                self.say(text.clone());
+                // In a box of its own: a line at the foot is too easily missed for this.
+                self.notice(text);
                 return None;
             };
             lead = k;
