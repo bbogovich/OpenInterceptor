@@ -2497,3 +2497,11 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.55 or later; no original data (`--no-original`). |
 | Steps | 1. `openinterceptor --campaign default --no-original --strategy`; open each screen with the buttons along the foot, and each tab. 2. Go to Bases, then Market, then press the red knob twice. 3. Hangar: click a socket, fit a Blaster, press Strip. 4. Market: order two Blasters. 5. Full screen, then a narrow window. |
 | Expected | 1: the button of the open screen, and only that, is lit; no text leaves its glass. 2: Back returns to the bridge and the right button is lit. 3: the socket shows the ray gun, then is empty again. 4: total and size follow; funds fall when the order is placed. 5: the screen keeps its shape and stays sharp. |
+
+### MT-6-47 — The options and the simulator as screens
+
+| Field | |
+|---|---|
+| Preconditions | App 0.22.56 or later; both campaigns. |
+| Steps | 1. Main menu → Options: change the music and the effects with the arrows beside their gauges, then with Left and Right on the list. 2. Press the music switch twice. 3. Turn the difficulty. 4. Open the controls from the page and come back. 5. Main menu → Simulator: step the mission, ship and place with the left and the right button; scroll a long briefing; launch; leave the battle. |
+| Expected | 1: gauge, list and sound agree. 2: silence, then music as loud as before. 3: the page stays open at the new level. 4: the menu is back. 5: the right button undoes the left one; the briefing stays inside its display; the battle is the one set up. |

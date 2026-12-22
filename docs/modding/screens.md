@@ -157,7 +157,7 @@ and kept; one that cannot be loaded is reported on standard error once
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `kind` | `image`, `button`, `value`, `text`, `list`, `map`, `info`, `check`, `anim`, `graph`, `knob`, `model`, `dropdown` | `image` | What the widget is (below). |
+| `kind` | `image`, `button`, `value`, `text`, `list`, `map`, `info`, `check`, `anim`, `graph`, `knob`, `model`, `dropdown`, `gauge` | `image` | What the widget is (below). |
 | `rect` | `[x, y, w, h]` | *required* | Where it goes, in the design space. |
 | `image` | asset | none | An `image` widget's picture; a button's `up` image. |
 | `images` | `{up, down, hover, disabled}` | none | A button's state images; a missing state draws `up`. |
@@ -180,6 +180,7 @@ and kept; one that cannot be loaded is reported on standard error once
 | `group`, `selected` | name, bool | none, `false` | A radio group: the chosen member stays latched (pressed image); `selected` (else the first) starts latched. On a `check`: starts on. |
 | `sound` | name | the skin's for the kind | The interface sound when pressed: a name in the rules' `sounds:`, or `none` (app 0.22.15). |
 | `tip` | text or `@key` | none | Hover help: a floating box after the cursor rests on the widget (app 0.22.15; [Sounds, hover help and animations](#sounds-hover-help-and-animations)). |
+| `travel` | `[dx, dy]` | `[0, 0]` | A `gauge`: how far its picture moves from empty to full — a slider (app 0.22.56). |
 | `frames`, `interval`, `with_clock` | list of assets, ticks, bool | none, 6, `false` | An `anim`: its frames in turn, one every `interval` ticks (1/60 s), looping; `with_clock` only while the campaign clock runs. |
 | `shape` | `rect`, `round` | `rect` | A map's viewport: `round` clips it to the circle inside the rectangle. |
 | `outpost_marker` | asset | a small square | A `map`'s marker under a star with an outpost (app 0.22.26; `interceptor`: row 916, **verified**). |
@@ -208,6 +209,7 @@ and kept; one that cannot be loaded is reported on standard error once
 | `knob` | A view knob that sets a `map`'s zoom level (app 0.22.22, [Zoom levels](#zoom-levels)). |
 | `model` | A turning 3D model in its rectangle (app 0.22.51, [3D views](#3d-views)). |
 | `dropdown` | The current base in a box; a click drops down the list of bases (app 0.22.52). |
+| `gauge` | How full something is, on a [menu page](#the-options-and-the-simulator) (app 0.22.56). |
 
 #### 3D views
 
@@ -263,6 +265,7 @@ quantity of each row is set there, and nothing happens until a button runs `orde
 | `new_base` | Since app 0.22.52: opens the set's first screen to choose a site for a new base. |
 | `battle(launch)`, `battle(abort)` | Since app 0.22.53: on the [briefing](#briefing-and-debriefing), flies the battle, or goes back to the prompt it was started from. |
 | `title(<item>)` | Since app 0.22.54: an item of the [main menu](#the-main-menu-as-a-screen): `continue`, `new`, `load`, `battles`, `simulator`, `options`, `intro`, `credits` or `quit`. |
+| `option(<row>)`, `option_back(<row>)` | Since app 0.22.56: steps a row of the [options or of the simulator](#the-options-and-the-simulator) on, or back. |
 
 ### Briefing and debriefing
 
@@ -297,6 +300,43 @@ now (such as `continue` without a save) cannot be pressed. An `info` widget says
 the menu (options, load game) put their lists. The keyboard and the gamepad work as on the built-in
 menu, and the mouse works on both. `openinterceptor --screen options` and `--screen load` open those
 pages directly.
+
+### The options and the simulator
+
+Since app 0.22.56 these two pages can be screens of their own:
+
+```yaml
+# campaign/campaign.yaml
+campaign:
+  menu: {screen: title, options_screen: options, simulator_screen: simulator}
+```
+
+Without `options_screen` the options open as a list over the menu; without `simulator_screen` the
+engine's own setup page is used. The parts for them:
+
+```yaml
+# resources/default/rules/screens.yaml (part of `options`)
+list: {kind: info, rect: [20, 44, 292, 272], font: body, row_height: 26, bar: [0.62, 0.20, 0.12]}
+music_less: {kind: button, rect: [348, 68, 16, 16], images: {up: textures/ui_arrow_left.png}, action: option_back(music)}
+music_slider: {kind: gauge, source: music, rect: [372, 64, 24, 24], image: textures/ui_slider.png, travel: [188, 0]}
+```
+
+- An `info` widget with a sheet `font` lists every row with its value, `row_height` apart, a bar of
+  the colour `bar` behind the selected one. The keys work on this list, so keep it unless every row
+  has a button of its own.
+- `option(<row>)` steps a row on and `option_back(<row>)` back; on the simulator the right mouse
+  button also steps back.
+- `{kind: value, value: <row>}` shows a row's value.
+- `{kind: gauge, source: <row>}` shows how far along a row is: one of its `frames`, the first when
+  empty and the last when full, or its `image` moved along `travel`.
+
+| Page | Rows | Also |
+|---|---|---|
+| Options | `campaign`, `difficulty`, `physics`, `music`, `effects`, `fullscreen`, `controls` | `music_on` switches the music off, and on again as loud as it was. `back` closes the page. Gauges: all but `campaign` and `controls`. |
+| Simulator | `mission`, `ship`, `environment`, `asteroids`, `minefield`, `black_hole`, `ion_storm`, `force` | `battle(launch)` flies it, `back` leaves. A `text` widget with `value: briefing` shows the mission's briefing, or why it cannot be flown; `list(text_up)` and `list(text_down)` scroll it. |
+
+A row the campaign does not offer (`physics` without Simple physics) leaves its button dark.
+`openinterceptor --screen simulator` opens the simulator directly.
 
 ### Values
 
@@ -711,7 +751,9 @@ one, its links and a back button.
   (`SpritesDLL`), not yet read; until then the buttons are hot spots over the art.
 
 The file's comments name the original's own screen numbers. Since app 0.22.54 the set includes the
-title screen, and since app 0.22.53 the briefing and the debriefing.
+title screen, since app 0.22.53 the briefing and the debriefing, and since app 0.22.56 the options
+(screen 3) and the simulator (screen 4) on the original's art. The original's controls there do
+things this engine has not, so some have another use ([DEV-107](../implementation/deviations/index.md)).
 
 ### The `default` set (app 0.22.55)
 
@@ -731,6 +773,7 @@ brass frames, red enamel. The design space is 640 × 360 and the art is painted 
 | `archive` | | The encyclopaedia by heading, in 3D. |
 | `reports` | `report_finance`, `report_alien`, `report_xcom`, `report_player` | The graphs and reports. |
 | `briefing`, `debriefing`, `title` | | Either side of a battle, and the main menu. |
+| `options`, `simulator` | | The menu's other pages (app 0.22.56). |
 
 Two habits in it are worth copying:
 
@@ -756,9 +799,9 @@ and there are no toggles, labels, frames, lamps, clocks or model views yet
 - In a screen set: keyboard and gamepad focus, image parts
   (`original:…@[x, y, w, h]`), the campaign `interface` keys, the Options switch between the set
   and the testbed layout, and the fallback to a built-in screen for one a set lacks.
-- Not checked at load: `campaign.strategy_screen` naming a screen that does not exist (the
-  strategy layer then shows an empty screen — use Ctrl+T) and a `value`'s
-  name (shown as `?<name>`). `--screen` with an unknown id shows an empty screen too.
+- Not checked at load: a `value`'s name (shown as `?<name>`). Since app 0.22.56 every screen the
+  campaign file names must exist.
+  `--screen` with an unknown id shows an empty screen too.
 - Custom panels bound to campaign queries.
 
 ## Errors

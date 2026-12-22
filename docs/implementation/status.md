@@ -799,5 +799,6 @@ briefing and a debriefing around campaign battles; the main menu as a pack's scr
 original's title screen for `interceptor` and the mouse in every menu; the default campaign's own
 set of screens with generated art. Checked by unit tests, `--check` and screenshots of the screens.
 Clicking through them, and the debriefing after a real battle, are manual tests MT-6-44 to MT-6-46,
-not yet run. Still in the built-in style for `interceptor`: the options, the simulator, the credits,
-the campaign start and the launch dialogs.
+not yet run. App 0.22.56 adds the options and the simulator as screens in both campaigns (DEV-107,
+MT-6-47). Still in the built-in style for `interceptor`: the campaign start screen, the flight
+loading screen and the launch dialogs.
