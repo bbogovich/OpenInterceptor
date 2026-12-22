@@ -7523,6 +7523,9 @@ we found, so nothing here claims to copy it.</p>
 <p><strong>Tailing.</strong> <code>close: tail</code> flies at the target's speed plus half the gap a second, capped at the
 speed it can still brake from (v² = 2·a·d with half the acceleration in hand). It never flies
 faster than 80 % of a slower target's speed once in place, or it would slide into it.</p>
+<p><strong>Shared goals</strong> (app 0.22.71). <code>Goal::share</code> (<code>content::scenario::Share</code>, from <code>chance:</code> and <code>attackers:</code>) replaces the
+leash with the original's raid rule: <code>share_of</code> rolls when the pilot has no target or a crowded one, counts who is on
+the group already, and otherwise calls <code>fight</code> for everyone outside it.</p>
 <h2 id="key-symbols">Key Symbols<a class="headerlink" href="#key-symbols" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

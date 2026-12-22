@@ -7167,6 +7167,34 @@ no survivors) is placed relative to the player's start.</p>
 <p>Without <code>respond</code> or <code>leash</code> the pilot's own <a href="../behaviours/#goals-leashes-and-flights"><code>tactics:</code></a>
 count. With several names each member takes one in turn. When no goal ship is left, they fight
 whoever is nearest. Scenario objects take <code>goal:</code> too, naming objects.</p>
+<p><strong>A shared goal</strong> (app 0.22.71) draws only part of an attacking group; the others fight the ships:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">raiders</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">wraith</span><span class="p p-Indicator">,</span><span class="nt"> count</span><span class="p">:</span><span class="w"> </span><span class="nv">6</span><span class="p p-Indicator">,</span><span class="nt"> goal</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">attack</span><span class="p">:</span><span class="w"> </span><span class="nv">base</span><span class="p p-Indicator">,</span><span class="nt"> chance</span><span class="p">:</span><span class="w"> </span><span class="nv">75%</span><span class="p p-Indicator">,</span><span class="nt"> attackers</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">per_level</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">5</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">6</span><span class="p p-Indicator">]}}}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>chance</code></td>
+<td>100 %</td>
+<td>How likely a pilot that needs a target takes the goal.</td>
+</tr>
+<tr>
+<td><code>attackers</code></td>
+<td>no limit</td>
+<td>No more than this many go for it at a time. <code>0</code> = none does.</td>
+</tr>
+</tbody>
+</table>
+<p>A pilot chooses when it has no target, or when too many others are on the one it has. Whoever is on the
+goal stays on it, and the rest pick the nearest hostile outside the goal's roles. Either key makes the
+goal a shared one: <code>respond</code> and <code>leash</code> then do nothing. They go with <code>attack</code>, not <code>guard</code>. The
+<code>interceptor</code> campaign uses this for raids on bases, outposts and mining platforms, as the original does.</p>
 <h3 id="waves">Waves<a class="headerlink" href="#waves" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

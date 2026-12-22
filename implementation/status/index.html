@@ -8394,6 +8394,10 @@ missiles shove ships by their mass (<code>knock</code>), and a <a href="../../mo
 AI pilot turn on its side, panic or flee (new module <code>sim::psi</code>). The Phantasm has its Psi Blaster turret;
 the default campaign's Dominion gets a hypno ray. AI pilots that fire "all mounts" now fire all of one
 type, as the original. Checked by unit tests and simulated duels; not flown by a person (MT-6-55).</p>
+<p><strong>Raids that go for their target</strong> (app 0.22.71; user request; branch <code>ai/mission-rules</code>): which mission uses which of
+the original's target rules is traced (flight README §17.2) and in the X-COM pack: raiders on a base, outpost or
+mining platform split between it and the ships by level, and escorts stay with their freighters. New mission keys
+<code>goal: {chance, attackers}</code>. Not flown yet (MT-6-60).</p>
 <p><strong>Pilots with a purpose, and the secret war</strong> (app 0.22.70; user request; branch <code>ai/pilots</code>): AI pilots have
 <a href="../../modding/behaviours/#personalities-pilots-that-differ">personalities</a>, goals with a leash, flights that break
 and form up again, and a limit on attackers. Measured in the default campaign with the computer flying the
