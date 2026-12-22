@@ -848,6 +848,11 @@ AI pilot turn on its side, panic or flee (new module `sim::psi`). The Phantasm h
 the default campaign's Dominion gets a hypno ray. AI pilots that fire "all mounts" now fire all of one
 type, as the original. Checked by unit tests and simulated duels; not flown by a person (MT-6-55).
 
+**Raids that go for their target** (app 0.22.71; user request; branch `ai/mission-rules`): which mission uses which of
+the original's target rules is traced (flight README §17.2) and in the X-COM pack: raiders on a base, outpost or
+mining platform split between it and the ships by level, and escorts stay with their freighters. New mission keys
+`goal: {chance, attackers}`. Not flown yet (MT-6-60).
+
 **Pilots with a purpose, and the secret war** (app 0.22.70; user request; branch `ai/pilots`): AI pilots have
 [personalities](../modding/behaviours.md#personalities-pilots-that-differ), goals with a leash, flights that break
 and form up again, and a limit on attackers. Measured in the default campaign with the computer flying the

@@ -2601,3 +2601,11 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.70 or later; the X-COM data. |
 | Steps | Fly *Duel: Wraith* and a mission with three or more aliens and wingmen on the first and the last difficulty level. |
 | Expected | First level: one alien at a time goes for you while the others take your wingmen. Last level: up to three. With no one else to attack they still come for you. |
+
+### MT-6-60 — X-COM raids go for their target
+
+| | |
+|---|---|
+| Preconditions | App 0.22.71 or later; the X-COM data. |
+| Steps | Fly the base defence, a corporate outpost defence and an alien freighter ambush on the first and the last difficulty level. In the ambush, stay away from the freighters for a minute first. |
+| Expected | Base: some raiders attack the base while others come for you; many more on the last level, where the base can fall. Outpost, first level: every raider comes for you and none attacks the outpost; last level: several attack it. Ambush: the escorts come for you wherever you are. |

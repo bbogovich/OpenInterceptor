@@ -701,6 +701,10 @@ we found, so nothing here claims to copy it.
 speed it can still brake from (v² = 2·a·d with half the acceleration in hand). It never flies
 faster than 80 % of a slower target's speed once in place, or it would slide into it.
 
+**Shared goals** (app 0.22.71). `Goal::share` (`content::scenario::Share`, from `chance:` and `attackers:`) replaces the
+leash with the original's raid rule: `share_of` rolls when the pilot has no target or a crowded one, counts who is on
+the group already, and otherwise calls `fight` for everyone outside it.
+
 ## Key Symbols
 
 | Symbol | What it is |

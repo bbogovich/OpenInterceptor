@@ -135,6 +135,22 @@ Without `respond` or `leash` the pilot's own [`tactics:`](behaviours.md#goals-le
 count. With several names each member takes one in turn. When no goal ship is left, they fight
 whoever is nearest. Scenario objects take `goal:` too, naming objects.
 
+**A shared goal** (app 0.22.71) draws only part of an attacking group; the others fight the ships:
+
+```yaml
+raiders: {class: wraith, count: 6, goal: {attack: base, chance: 75%, attackers: {per_level: [2, 3, 4, 5, 6]}}}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `chance` | 100 % | How likely a pilot that needs a target takes the goal. |
+| `attackers` | no limit | No more than this many go for it at a time. `0` = none does. |
+
+A pilot chooses when it has no target, or when too many others are on the one it has. Whoever is on the
+goal stays on it, and the rest pick the nearest hostile outside the goal's roles. Either key makes the
+goal a shared one: `respond` and `leash` then do nothing. They go with `attack`, not `guard`. The
+`interceptor` campaign uses this for raids on bases, outposts and mining platforms, as the original does.
+
 ### Waves
 
 | Key | Type | Default | Meaning |
