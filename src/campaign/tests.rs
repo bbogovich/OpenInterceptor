@@ -1,0 +1,1251 @@
+//! Unit tests of `campaign/mod.rs`.
+
+#[test]
+fn month_records_round_trip_and_activity_counts() {
+    let r = MonthRecord { income: 5.0, spent: 3.0, maintenance: 2.0, balance: 9.0, score: -1.0, alien: 4, xcom: 2 };
+    assert_eq!(MonthRecord::from_nums(&r.to_nums()), r);
+    assert_eq!(MonthRecord::from_nums(&[1.0]).income, 1.0);
+    // The activity grid: 3,750-unit cells on a 60,000-unit map, row-major.
+    assert_eq!(activity_cell([0.0, 0.0], 3750.0), 0);
+    assert_eq!(activity_cell([3750.0, 7499.0], 3750.0), 16 + 1);
+    assert_eq!(activity_cell([70000.0, -5.0], 3750.0), 15, "clamped to the grid");
+}
+
+#[test]
+fn readouts_never_show_negative_zero() {
+    assert_eq!(format!("{:.0}", shown(-0.0)), "0");
+    assert_eq!(format!("{:.0}", shown(-0.4)), "0");
+    assert_eq!(format!("{:.0}", shown(-3.0)), "-3");
+    assert_eq!(format!("{:+.0}", shown(-0.2)), "+0");
+}
+
+use super::*;
+use crate::content::strategy::tests::{build, SAMPLE};
+
+#[test]
+fn black_holes_are_spaced_systems_picked_at_random() {
+    let (d, _) = sample();
+    let mut rng = 11u64;
+    let mut out = generate_map(&d, [60000.0, 60000.0], (75, 75), &[], 1, &mut rng);
+    place_black_holes(&mut out, (4, 5), 7500.0, &mut rng);
+    let holes: Vec<[f32; 2]> = out.iter().filter(|s| s.class == "black_hole").map(|s| s.pos).collect();
+    assert!((4..=5).contains(&holes.len()), "{} holes", holes.len());
+    assert!(out.iter().filter(|s| s.class == "black_hole").all(|s| s.hidden));
+    for (i, a) in holes.iter().enumerate() {
+        for b in &holes[i + 1..] {
+            assert!(distance(*a, *b) >= 7500.0);
+        }
+    }
+}
+
+#[test]
+fn finished_topics_score_by_their_level() {
+    let text = SAMPLE
+        .replace(
+            "  plasma: {size: 1000, requires: research(basics), unlocks: [items.plasma]}",
+            "  plasma: {size: 10, level: 3, unlocks: [items.plasma]}",
+        )
+        .replace("switching: keep_progress}", "switching: keep_progress, score_by_level: [250, 250, 500, 750]}");
+    let (d, errors) = build(&text);
+    assert!(errors.is_empty(), "{errors:?}");
+    let d = d.unwrap();
+    let mut c = Campaign::new(&d, 0, 1);
+    let t = d.topic("plasma").unwrap();
+    assert_eq!(d.research[t].level, 3);
+    c.start_research(&d, 0, t).unwrap();
+    let before = c.month_score;
+    c.advance(&d, 24.0);
+    assert!(c.known[t]);
+    assert_eq!(c.month_score - before, 750.0, "Level 3: 750");
+}
+
+#[test]
+fn artefact_topics_open_with_their_salvage_and_close_when_it_is_gone() {
+    // An artefact item, a topic needing it, a goodies table that always hits, and a
+    // raid whose salvage brings the artefact.
+    let text = SAMPLE
+        .replace(
+            "  plasma: {size: 1000, requires: research(basics), unlocks: [items.plasma]}",
+            "  plasma: {size: 1000, requires_item: wreck}",
+        )
+        .replace("items:\n", "items:\n  wreck: {kind: artefact, cost: 0}\n")
+        .replace(
+            "speed: 500, requires: flag(raids)}",
+            "speed: 500, requires: flag(raids), salvage_items: [{item: wreck, goodies: always}]}",
+        )
+        + "goodies:\n  always: {chances: [100, 100, 100, 100, 100]}\n";
+    let (d, errors) = build(&text);
+    assert!(errors.is_empty(), "{errors:?}");
+    let d = d.unwrap();
+    let mut c = Campaign::new(&d, 0, 1);
+    let t = d.topic("plasma").unwrap();
+    assert!(!c.researchable(&d).contains(&t), "hidden until the artefact is recovered");
+    // A won battle with salvage recovers it into the party's base.
+    c.contacts.push(Contact {
+        id: 7,
+        raid: 0,
+        pos: [0.0, 0.0],
+        dest: [0.0, 0.0],
+        target_base: None,
+        detected: true,
+        route: Vec::new(),
+        plan: None,
+        leaves_at: None,
+    });
+    c.battle_result(&d, 7, "win", &["salvage".into()], 1);
+    let wreck = d.items.iter().position(|i| i.id == "wreck").unwrap();
+    assert_eq!(c.stock_of(wreck), 1);
+    assert!(c.researchable(&d).contains(&t), "open while the artefact is in stores");
+    // Gone from the stores (sold, lost): the topic closes, and stays closed even if
+    // an artefact comes back by other means (the flag was cleared).
+    c.bases[0].stock.retain(|(i, _)| *i != wreck);
+    assert!(!c.researchable(&d).contains(&t));
+    c.bases[0].stock.push((wreck, 1));
+    assert!(!c.researchable(&d).contains(&t), "only recovery sets the flag");
+    // Unknown items and tables are load errors.
+    let bad = text.replace("goodies: always", "goodies: never");
+    assert!(build(&bad).1.iter().any(|e| e.contains("no goodies table 'never'")));
+}
+
+/// `--soak-capture` and `--soak-fleet` (test tooling): a won battle's kill of a class
+/// some topic needs captured counts as the capture; the automatic player keeps its fleet.
+/// With outpost freighters a hired pilot is a shipment: on the way until a freighter
+/// brings them (one cargo unit), then ready (unknowns §2.1 – 2.2).
+#[test]
+fn hired_pilots_arrive_by_freighter() {
+    let text = SAMPLE.to_string()
+        + "outposts: {yield_table: [[100]]}\nshipments: {capacity: 10, speed: 1000, unload: 30min, refuel: 1h}\n";
+    let (d, errors) = build(&text);
+    assert!(errors.is_empty(), "{errors:?}");
+    let d = d.unwrap();
+    let mut c = Campaign::new(&d, 0, 5);
+    c.outposts.push(outposts::Outpost {
+        system: 1,
+        funding: 0.75,
+        founded: 0.0,
+        opps: vec![(1, 0)],
+        freighter_free: 0.0,
+    });
+    c.refresh_recruits(&d);
+    let before = c.pilots.len();
+    c.hire(&d, 0).unwrap();
+    let k = c.pilots.len() - 1;
+    assert_eq!((c.pilots.len(), c.pilots[k].state), (before + 1, PilotState::Arriving));
+    assert!(c.deliveries.iter().any(|x| x.product == Product::Pilot(k)));
+    // A freighter loads them in the first hour and lands 3 h + 30 min later.
+    c.advance(&d, 2.0);
+    assert_eq!(c.pilots[k].state, PilotState::Arriving);
+    c.advance(&d, 3.0);
+    assert_eq!(c.pilots[k].state, PilotState::Ready);
+}
+
+#[test]
+fn soak_tooling_captures_and_keeps_the_fleet() {
+    let text = SAMPLE.replace(
+        "  plasma: {size: 1000, requires: research(basics), unlocks: [items.plasma]}",
+        "  plasma: {size: 1000, unlock_on: [\"captured(saucer)\"]}",
+    );
+    let (d, errors) = build(&text);
+    assert!(errors.is_empty(), "{errors:?}");
+    let d = d.unwrap();
+    let plasma = d.topic("plasma").unwrap();
+    let contact = |id| Contact {
+        id,
+        raid: 0,
+        pos: [0.0, 0.0],
+        dest: [0.0, 0.0],
+        target_base: None,
+        detected: true,
+        route: Vec::new(),
+        plan: None,
+        leaves_at: None,
+    };
+    // Off: a destroyed saucer opens nothing.
+    let mut c = Campaign::new(&d, 0, 1);
+    c.contacts.push(contact(1));
+    c.battle_result(&d, 1, "win", &["destroyed(saucer)".into()], 1);
+    assert!(!c.researchable(&d).contains(&plasma));
+    // On: it counts as captured; a lost battle never does.
+    let mut c = Campaign::new(&d, 0, 1);
+    c.autoplay_capture = true;
+    c.contacts.push(contact(2));
+    c.battle_result(&d, 2, "lose", &["destroyed(saucer)".into()], 0);
+    assert!(!c.researchable(&d).contains(&plasma));
+    c.contacts.push(contact(3));
+    c.battle_result(&d, 3, "win", &["destroyed(saucer)".into()], 1);
+    assert!(c.researchable(&d).contains(&plasma));
+    // The fleet: with 4 wanted and 2 flying, hulls are ordered until 4 are flying or
+    // coming, one a day.
+    let c = Campaign::new(&d, 0, 1);
+    assert_eq!(c.craft.len(), 2);
+    let c = autoplay_run(&d, &Autoplay { rules: None, fleet: 4, capture: false, assault: false }, c, 3.0);
+    let coming = c.deliveries.iter().filter(|x| matches!(x.product, Product::Hull(_))).count();
+    assert!(c.craft.len() + coming >= 4, "{} flying, {coming} coming", c.craft.len());
+}
+
+#[test]
+fn battle_events_open_special_topics_and_fits_drive_salvage() {
+    // Event-gated topics, a launcher-or-torpedo topic, a destroyed class's fit.
+    let text = SAMPLE
+            .replace("  plasma: {size: 1000, requires: research(basics), unlocks: [items.plasma]}", "  plasma: {size: 1000, unlock_on: [\"captured(saucer)\", \"won(raid#2)\"]}\n  rays: {size: 1000, requires_item: [ray_launcher, ray_round]}\n  wreck_study: {size: 1000, complete_on: [\"captured(freighter)\"]}\n  scout_study: {size: 1000, unlock_on: [\"kind(scout)\"]}")
+            .replace("speed: 500, requires: flag(raids)}", "speed: 500, requires: flag(raids), kinds: [scout]}")
+            .replace("items:\n", "items:\n  ray_launcher: {kind: launcher, cost: 0}\n  ray_round: {kind: missile, cost: 0}\n")
+            + "goodies:\n  always: {chances: [100]}\nsalvage_fits:\n  saucer: [{item: ray_round, goodies: always}]\n";
+    let (d, errors) = build(&text);
+    assert!(errors.is_empty(), "{errors:?}");
+    let d = d.unwrap();
+    let mut c = Campaign::new(&d, 0, 1);
+    let (plasma, rays, study) = (d.topic("plasma").unwrap(), d.topic("rays").unwrap(), d.topic("wreck_study").unwrap());
+    let open = |c: &mut Campaign, t| c.researchable(&d).contains(&t);
+    assert!(!open(&mut c, plasma) && !open(&mut c, rays));
+    let contact = |id| Contact {
+        id,
+        raid: 0,
+        pos: [0.0, 0.0],
+        dest: [0.0, 0.0],
+        target_base: None,
+        detected: true,
+        route: Vec::new(),
+        plan: None,
+        leaves_at: None,
+    };
+    // A won battle where a saucer was destroyed: its fit yields the torpedo round, which
+    // opens the launcher-or-round topic. The first win of the raid opens nothing else.
+    c.contacts.push(contact(1));
+    c.battle_result(&d, 1, "win", &["destroyed(saucer)".into()], 1);
+    assert!(open(&mut c, rays), "the round counts as well as the launcher");
+    assert!(!open(&mut c, plasma));
+    // The raid's second win opens the event-gated topic; a capture finishes another.
+    c.contacts.push(contact(2));
+    c.battle_result(&d, 2, "win", &["captured(freighter)".into()], 1);
+    assert!(open(&mut c, plasma), "won(raid#2)");
+    assert!(c.known[study], "complete_on: finished outright");
+    assert_eq!(c.raid_wins, vec![2]);
+    let scout = d.topic("scout_study").unwrap();
+    assert!(open(&mut c, scout), "a won raid reports its kind");
+}
+
+#[test]
+fn goodies_tables_read_the_originals_keys() {
+    let text = format!(
+        "{SAMPLE}goodies:\n  beam: {{beginner: 30, experienced: 25, veteran: 15, genius: 10, superhuman: 7}}\n"
+    );
+    let (d, errors) = build(&text);
+    assert!(errors.is_empty(), "{errors:?}");
+    let g = &d.unwrap().goodies[0];
+    assert_eq!((g.chance(0), g.chance(4), g.chance(9)), (0.3, 0.07, 0.07));
+}
+
+#[test]
+fn bases_price_from_the_template_repair_and_technicians_manufacture() {
+    let text = SAMPLE
+            .replace("template: [radar, lab],", "template: [radar, lab], price_share: 0.75, hub_cost: 100000, hull: 1000, repair: {per_minute: 2, min_step: 5, boost: {works: 2}},")
+            .replace("  laser: {kind: beam, cost: 1000, sell_price: 500}", "  laser: {kind: beam, cost: 1000, sell_price: 500, prod_time: 500}")
+            + "manufacture: {per_outpost: 10, per_opp: 10}\noutposts: {yield_table: [[100]]}\n";
+    let (d, errors) = build(&text);
+    assert!(errors.is_empty(), "{errors:?}");
+    let d = d.unwrap();
+    let mut c = Campaign::new(&d, 0, 1);
+    // RQ-S-08: 0.75 x (hub 100,000 + radar 5,000 + lab 10,000).
+    assert_eq!(c.base_price(&d, 0), 86_250.0);
+    // RQ-S-16: 600 points in 300 game minutes; twice as fast with the boost module.
+    c.bases[0].hull = 400.0;
+    c.advance(&d, 5.0);
+    assert_eq!(c.bases[0].hull, 1000.0);
+    c.bases[0].hull = 400.0;
+    let works = d.module("works").unwrap();
+    c.bases[0].modules.push(ModuleInst { module: works, ready_at: 0.0, wrecked: false });
+    c.advance(&d, 2.5);
+    assert_eq!(c.bases[0].hull, 1000.0, "150 minutes with the boost");
+    // RQ-S-09: two outposts with two OPPs each are 60 technicians; a 500-hour item at
+    // the whole capacity takes 500 / 60 = 8.3 hours.
+    let rules = d.outposts.clone().unwrap();
+    c.outposts.clear();
+    for s in [1, 2] {
+        c.outposts.push(super::outposts::Outpost {
+            system: s,
+            funding: 0.75,
+            founded: 0.0,
+            opps: vec![(1, 0); 2],
+            freighter_free: 0.0,
+        });
+    }
+    let _ = rules;
+    assert_eq!(c.technicians(d.manufacture.as_ref().unwrap()), 60.0);
+    let laser = d.item("laser").unwrap();
+    let before = c.stock_of(laser);
+    c.manufacture(&d, 0, Product::Item(laser), 1).unwrap();
+    c.advance(&d, 8.0);
+    assert_eq!(c.stock_of(laser), before, "not yet after 8 hours");
+    c.advance(&d, 0.5);
+    assert_eq!(c.stock_of(laser), before + 1, "done after 8.3 hours");
+}
+
+#[test]
+fn centre_distance_is_from_the_maps_middle() {
+    let (d, c) = sample();
+    // The sample's systems span (0, 0) - (3000, 4000): the middle is (1500, 2000).
+    assert_eq!(c.map_centre(&d), [1500.0, 2000.0]);
+}
+
+#[test]
+fn system_counts_roll_from_their_table() {
+    let t = [(65, 11.0), (70, 10.0), (75, 70.0), (80, 9.0)];
+    let mut rng = 7u64;
+    let rolls: Vec<u32> = (0..400).map(|_| roll_count(&t, &mut rng).unwrap()).collect();
+    assert!(rolls.iter().all(|n| [65, 70, 75, 80].contains(n)));
+    let most = rolls.iter().filter(|n| **n == 75).count();
+    assert!(most > 200, "75 is the common count ({most} of 400)");
+    assert_eq!(roll_count(&[], &mut rng), None);
+}
+
+#[test]
+fn generated_maps_are_spaced_named_seeded_and_hide_black_holes() {
+    let (d, _) = sample();
+    let make = |seed: u64| {
+        let mut rng = seed;
+        generate_map(&d, [10000.0, 10000.0], (8, 12), &["Alpha".into(), "Beta".into()], 1, &mut rng)
+    };
+    let m = make(7);
+    assert!((8..=12).contains(&m.len()), "{} systems", m.len());
+    assert_eq!((m[0].name.as_str(), m[1].name.as_str()), ("Alpha", "Beta"), "names in order, then numbered");
+    assert!(m[2].name.starts_with("System"));
+    let spacing = (10000.0f32 * 10000.0 / m.len() as f32).sqrt() * 0.4 * 0.99;
+    for (i, a) in m.iter().enumerate() {
+        for b in &m[i + 1..] {
+            assert!(distance(a.pos, b.pos) >= spacing * 0.9, "systems too close");
+        }
+    }
+    let last = m.last().unwrap();
+    assert!(last.hidden && last.class == "black_hole", "the last is a hidden black hole");
+    assert_eq!(make(7), m, "the same seed makes the same map");
+    assert_ne!(make(8), m, "another seed, another map");
+}
+
+pub(crate) fn sample() -> (StrategyDef, Campaign) {
+    let (d, errors) = build(SAMPLE);
+    assert!(errors.is_empty(), "{errors:?}");
+    let d = d.unwrap();
+    let c = Campaign::new(&d, 0, 42);
+    (d, c)
+}
+
+#[test]
+fn a_new_campaign_has_its_start() {
+    let (d, c) = sample();
+    assert_eq!(c.bases.len(), 1);
+    assert_eq!(c.bases[0].modules.len(), 2, "the template: radar and lab");
+    assert_eq!(c.craft.len(), 2);
+    assert_eq!(c.pilots.len(), 2);
+    assert_eq!(c.pilots[1].craft, Some(1), "pilots take the craft in order");
+    assert!(c.known[d.topic("basics").unwrap()]);
+    assert_eq!(c.stock_of(d.item("laser").unwrap()), 2);
+    assert_eq!(c.recruits.len(), 3);
+    assert!(c.systems[2].hidden, "c is 4000 away: beyond the 500 + 2500 sensors");
+    assert_eq!(c.date(&d).to_string(), "2084-03-01");
+}
+
+#[test]
+fn research_follows_prerequisites_and_unlocks() {
+    let (d, mut c) = sample();
+    let plasma = d.topic("plasma").unwrap();
+    assert!(!c.available(&d, "items.plasma"), "locked until researched");
+    c.start_research(&d, 0, plasma).unwrap();
+    // 5 + 1 lab × 10 = 15 work units an hour: 1000 takes 67 hours.
+    let events = c.advance(&d, 100.0);
+    assert!(events.iter().any(|e| matches!(e, Event::Notice(t, _) if t.contains("Research complete"))), "{events:?}");
+    assert!(c.hours > 66.0 && c.hours < 68.0, "stopped at completion: {}", c.hours);
+    assert!(c.known[plasma] && c.available(&d, "items.plasma"));
+    assert!(c.start_research(&d, 0, plasma).is_err(), "already known");
+}
+
+#[test]
+fn requires_any_and_hidden_topics_wait_for_one_prerequisite_and_their_discovery() {
+    let text = crate::content::strategy::tests::SAMPLE.replace(
+            "  plasma: {size: 1000, requires: research(basics), unlocks: [items.plasma]}",
+            "  plasma: {size: 1000, requires: research(basics), unlocks: [items.plasma]}\n  either: {size: 10, requires_any: [plasma, basics]}\n  both: {size: 10, requires: research(basics), requires_any: [plasma]}\n  secret: {size: 10, hidden: true}",
+        );
+    let (d, errors) = build(&text);
+    assert!(errors.is_empty(), "{errors:?}");
+    let d = d.unwrap();
+    let mut c = Campaign::new(&d, 0, 42);
+    let open = |c: &mut Campaign, id: &str| c.researchable(&d).contains(&d.topic(id).unwrap());
+    assert!(open(&mut c, "either"), "basics is known: one of the two is enough");
+    assert!(!open(&mut c, "both"), "requires and requires_any together");
+    assert!(!open(&mut c, "secret"), "hidden until discovered");
+    let mut events = Vec::new();
+    let discover = crate::script::action::parse("discover(secret)", crate::script::action::EVENT_ACTIONS).unwrap();
+    c.apply_actions(&d, &[discover], &mut events);
+    assert!(open(&mut c, "secret"), "discovered");
+    assert!(events.iter().any(|e| matches!(e, Event::Notice(t, _) if t.contains("New research"))));
+}
+
+#[test]
+fn pilots_train_up_to_their_maximum_and_can_be_dismissed() {
+    let text = crate::content::strategy::tests::SAMPLE
+        .replace("pool: 3, names: [Ann, Bo]}", "pool: 3, names: [Ann, Bo], training: {gain: 10, cost: 100}}");
+    let (d, errors) = build(&text);
+    assert!(errors.is_empty(), "{errors:?}");
+    let d = d.unwrap();
+    let mut c = Campaign::new(&d, 0, 42);
+    let before = c.pilots[0].stats[0];
+    c.set_training(&d, 0, true).unwrap();
+    let money = c.money;
+    c.advance(&d, 24.0);
+    let gained = c.pilots[0].stats[0] - before;
+    assert!((gained - 10.0).abs() < 0.01 || c.pilots[0].stats[0] == 100.0, "a day's training: {gained}");
+    assert!(c.money <= money - 99.0, "training costs");
+    for _ in 0..20 {
+        c.advance(&d, 24.0);
+    }
+    assert_eq!(c.pilots[0].stats[0], 100.0, "no further than the stat's maximum");
+    let n = c.pilots.len();
+    c.dismiss(0).unwrap();
+    assert_eq!(c.pilots.len(), n - 1);
+    assert!(c.dismiss(99).is_err());
+}
+
+#[test]
+fn the_monthly_evaluation_rates_the_month_and_runs_its_actions() {
+    // Two campaigns differing only in the catch-all rating's action.
+    let month = |action: &str| {
+        let text = format!(
+            "{}\nevaluations:\n  - {{rating: Fine, when: month_score > 0}}\n  - {{rating: Bad, do: [{action}]}}\n",
+            crate::content::strategy::tests::SAMPLE
+        );
+        let (d, errors) = build(&text);
+        assert!(errors.is_empty(), "{errors:?}");
+        let d = d.unwrap();
+        let mut c = Campaign::new(&d, 0, 42);
+        while !c.messages.iter().any(|m| m.text.starts_with("Monthly report")) {
+            c.advance(&d, 24.0);
+        }
+        let report = c.messages.iter().find(|m| m.text.starts_with("Monthly report")).unwrap().text.clone();
+        (report, c.money)
+    };
+    let (report, cut) = month("\"money(-1000)\"");
+    let (_, plain) = month("");
+    assert!(report.ends_with("rated Bad"), "nothing scored: the catch-all: {report}");
+    assert_eq!(plain - cut, 1000.0, "its action ran");
+}
+
+#[test]
+fn quarters_limit_the_roster_and_modules_can_be_dismantled() {
+    let (d, mut c) = sample();
+    c.advance(&d, 24.0 * 8.0); // the starting base's template finishes
+    assert_eq!(c.quarters(&d), 6, "the hq houses six");
+    c.money = 1e9;
+    let mut hired = 0;
+    while c.hire(&d, 0).is_ok() {
+        hired += 1;
+        if c.recruits.is_empty() {
+            c.refresh_recruits(&d);
+        }
+    }
+    let living = c.pilots.iter().filter(|p| p.state != PilotState::Dead).count();
+    assert_eq!(living, 6, "hired {hired}, then no room");
+    assert!(c.hire(&d, 0).unwrap_err().contains("quarters"));
+    let n = c.bases[0].modules.len();
+    let money = c.money;
+    c.dismantle_module(&d, 0, 0).unwrap();
+    assert_eq!(c.bases[0].modules.len(), n - 1);
+    assert!(c.money > money, "half the cost back");
+    assert!(c.dismantle_module(&d, 0, 99).is_err());
+}
+
+#[test]
+fn queues_reorder_and_cancel_and_deliveries_can_be_lost() {
+    let (d, mut c) = sample();
+    c.money = 1e9;
+    let plasma = d.item("plasma").unwrap();
+    let laser = d.item("laser").unwrap();
+    c.known.iter_mut().for_each(|k| *k = true);
+    c.manufacture(&d, 0, Product::Item(plasma), 3).unwrap();
+    c.manufacture(&d, 0, Product::Hull(0), 1).unwrap();
+    assert_eq!(c.bases[0].jobs.len(), 2);
+    c.raise_job(0, 1).unwrap();
+    assert!(matches!(c.bases[0].jobs[0].product, Product::Hull(0)), "moved up");
+    assert!(c.raise_job(0, 0).is_err(), "the first cannot move up");
+    c.cancel_job(0, 1).unwrap();
+    assert_eq!(c.bases[0].jobs.len(), 1, "an unstarted job is cancelled outright");
+    // Every delivery lost.
+    let text = format!("{}\neconomy: {{delivery_loss: 100%}}\n", crate::content::strategy::tests::SAMPLE);
+    let (d2, errors) = build(&text);
+    assert!(errors.is_empty(), "{errors:?}");
+    let d2 = d2.unwrap();
+    let mut c2 = Campaign::new(&d2, 0, 42);
+    let before = c2.stock_of(laser);
+    c2.buy(&d2, 0, Product::Item(laser), 2).unwrap();
+    let events = c2.advance(&d2, 24.0 * 30.0);
+    assert_eq!(c2.stock_of(laser), before, "lost on the way");
+    assert!(c2.messages.iter().any(|m| m.text.contains("was lost")), "{events:?}");
+}
+
+#[test]
+fn modules_bases_purchases_and_manufacture() {
+    let (d, mut c) = sample();
+    let lab = d.module("lab").unwrap();
+    c.build_module(&d, 0, lab).unwrap();
+    assert!(c.build_module(&d, 0, lab).is_err(), "the research limit is 2");
+    assert_eq!(c.money, 990000.0);
+    let works = d.module("works").unwrap();
+    c.build_module(&d, 0, works).unwrap();
+    c.buy(&d, 0, Product::Item(d.item("laser").unwrap()), 3).unwrap();
+    c.buy(&d, 0, Product::Hull(0), 1).unwrap();
+    while c.hours < 60.0 {
+        c.advance(&d, 60.0 - c.hours);
+    }
+    assert_eq!(c.stock_of(d.item("laser").unwrap()), 5, "delivered after 48 h");
+    assert_eq!(c.craft.len(), 3);
+    assert_eq!(c.effect(&d, 0, "research_rate"), 20.0, "both labs working");
+    // Manufacture (plasma guns need the research first).
+    let plasma = d.item("plasma").unwrap();
+    assert!(c.manufacture(&d, 0, Product::Item(plasma), 2).is_err());
+    c.known[d.topic("plasma").unwrap()] = true;
+    c.manufacture(&d, 0, Product::Item(plasma), 2).unwrap();
+    while c.hours < 85.0 {
+        c.advance(&d, 85.0 - c.hours);
+    }
+    assert_eq!(c.stock_of(plasma), 2, "200 work units each at 20 an hour");
+    c.sell(&d, 0, d.item("laser").unwrap(), 5).unwrap();
+    assert!(c.sell(&d, 0, d.item("laser").unwrap(), 1).is_err());
+    // A second base: within reach of a system with no base.
+    c.build_base(&d, 0, 1, "Outpost").unwrap();
+    assert!(c.build_base(&d, 0, 1, "Again").is_err(), "one base per system");
+}
+
+#[test]
+fn craft_are_fitted_from_the_store_and_fly_their_loadout() {
+    let (d, mut c) = sample();
+    let laser = d.item("laser").unwrap();
+    // Two lasers in store, the rocket has two beam slots.
+    let msg = c.fit_best(&d, 0).unwrap();
+    assert!(msg.contains("Laser") || msg.contains("laser"), "{msg}");
+    assert_eq!(c.stock_of(laser), 0);
+    let l = c.loadout(&d, 0);
+    assert_eq!((l.beams, l.missiles, l.shields), (vec!["laser".to_string(), "laser".to_string()], vec![], None));
+    assert!(c.fit_best(&d, 1).is_err(), "nothing left for the second craft");
+    // Refitting returns the old fit first.
+    c.fit_best(&d, 0).unwrap();
+    assert_eq!(c.craft[0].fit.len(), 2);
+}
+
+#[test]
+fn money_flows_monthly_with_costs() {
+    let (d, mut c) = sample();
+    let start = c.money;
+    while c.hours < MONTH + 1.0 {
+        c.advance(&d, MONTH + 1.0 - c.hours);
+    }
+    // Stipend 100000 + 20000 × 1 base; rent 1000; lab maintenance 500; 2 × 1000
+    // hull upkeep; 2 × 2000 salaries.
+    assert_eq!(c.money - start, 120000.0 - 1000.0 - 500.0 - 2000.0 - 4000.0);
+    assert!(c.messages.iter().any(|m| m.text.starts_with("Monthly report")));
+}
+
+/// The sample with the original's pilot rules (RQ-S-10, RQ-S-11).
+fn original_pilots() -> (StrategyDef, Campaign) {
+    let text = SAMPLE.replace(
+            "pilots: {stats: {flying: [25, 100]}, ranks: {rookie: 0, ensign: 3}, salary: 2000, recruit_fee: 5000, pool: 3, names: [Ann, Bo]}",
+            "pilots:
+  stats: {intelligence: [75, 75], accuracy: [60, 60], flying: [25, 25], psionics: [0, 0]}
+  stat_max: 100
+  ranks: {rookie: 0, ensign: 2, lieutenant: 10, lt_commander: 24, commander: 38}
+  generate: {rank_roll: [0, 41, 61, 81, 96], bonus: {accuracy: {add: [0, 5, 10, 15, 20], times: intelligence}}}
+  health: {max: {base: [10, 10], per_rank: [1, 1]}, per_day: 1, in_medical: 2, medical: medical}
+  training: {every: 5d, stats: [accuracy, flying, psionics], factor: 0.0166667, add: 1, scale_by: intelligence, capacity: training}
+  salary: {base: 4000, rank: [-1000, -500, 0, 750, 1500], brackets: {accuracy: [[25, -300], [96, 800]]}, kills: [[0, 0], [1, 50]]}
+  recruit_fee: 5000
+  pool: 3
+  names: [Ann, Bo]",
+        )
+        .replace(
+            "  radar: {group: sensor",
+            "  bay: {group: medical, cost: 1, build_time: 1h, effects: {medical: 5, training: 5}}\n  radar: {group: sensor",
+        )
+        .replace("template: [radar, lab]", "template: [radar, lab, bay]");
+    let (d, errors) = build(&text);
+    assert!(errors.is_empty(), "{errors:?}");
+    let d = d.unwrap();
+    let c = Campaign::new(&d, 0, 9);
+    (d, c)
+}
+
+#[test]
+fn pilots_heal_train_and_are_paid_as_the_original() {
+    let (d, mut c) = original_pilots();
+    c.advance(&d, 2.0); // the bay is built
+                        // Generated: a starting rank, its Accuracy bonus x Int / 100, health 10 + rank.
+    for p in &c.pilots {
+        let rank = Campaign::rank(&d, p);
+        assert_eq!(p.stats[1], 60.0 + ([0.0, 5.0, 10.0, 15.0, 20.0][rank] * 0.75f32).trunc(), "{rank}");
+        assert_eq!((p.max_health, p.health), (10.0 + rank as f32, 10.0 + rank as f32));
+    }
+    // Healing: 2 a day in the bay, so 4 -> 10+ in a few days, then flying again.
+    let k = 0;
+    c.pilots[k].craft = Some(0);
+    let full = c.pilots[k].max_health;
+    c.pilot_back(&d, 0, 4.0);
+    assert!(matches!(c.pilots[k].state, PilotState::Injured(_)));
+    c.advance(&d, 24.0 * 2.0);
+    assert!((c.pilots[k].health - 8.0).abs() < 0.01, "{}", c.pilots[k].health);
+    c.advance(&d, 24.0 * (full - 8.0) as f64 / 2.0 + 1.0);
+    assert_eq!((c.pilots[k].health, c.pilots[k].state), (full, PilotState::Ready));
+    // Training: a 75-Int pilot's Accuracy 60 gains trunc(0.75 x 60 x 0.1 / 6 + 1) = 1
+    // in 5 days (Flying 25: +1).
+    c.pilots[k].stats[1] = 60.0;
+    c.set_training(&d, k, true).unwrap();
+    c.advance(&d, 24.0 * 5.0);
+    assert_eq!((c.pilots[k].stats[1], c.pilots[k].stats[2]), (61.0, 26.0));
+    // Salary: a commander with 96 Accuracy and a kill: 4,000 + (1,500 + 800 + 50) / 12.
+    c.pilots[k].experience = 40.0;
+    c.pilots[k].stats[1] = 96.0;
+    c.pilots[k].kills = 1;
+    assert!((Campaign::salary(&d, &c.pilots[k]) - (4000.0 + 2350.0 / 12.0)).abs() < 0.01);
+    // Below 0 health in battle: dead.
+    c.pilot_back(&d, 0, -1.0);
+    assert_eq!(c.pilots[k].state, PilotState::Dead);
+    // The battle record carries the health.
+    c.pilots[1].craft = Some(1);
+    let rec = c.battle_pilot(&d, 1).unwrap();
+    assert_eq!((rec.health, rec.accuracy, rec.intelligence), (Some(c.pilots[1].health), c.pilots[1].stats[1], 75.0));
+}
+
+#[test]
+fn a_pilot_who_ejected_unhurt_flies_again_after_the_days_off() {
+    // With `pilots.health` a pilot can be off duty at full health (a wrecked hangar).
+    let (d, mut c) = original_pilots();
+    c.pilots[0].state = PilotState::Injured(c.hours + 48.0);
+    c.advance(&d, 24.0);
+    assert!(matches!(c.pilots[0].state, PilotState::Injured(_)));
+    c.advance(&d, 25.0);
+    assert_eq!(c.pilots[0].state, PilotState::Ready);
+}
+
+#[test]
+fn a_topic_finished_by_other_means_frees_the_base_and_tells_the_story() {
+    let (d, mut c) = sample();
+    let t = d.topic("plasma").unwrap();
+    c.bases[0].research = Some(t);
+    c.learn(t);
+    assert!(c.known[t] && c.story.research_pending);
+    assert_eq!(c.bases[0].research, None);
+}
+
+#[test]
+fn battle_damage_stays_on_craft_mends_by_the_day_and_saves() {
+    let text = SAMPLE.to_string() + "craft_damage: {repair_per_day: 10%}\n";
+    let (d, errors) = build(&text);
+    assert!(errors.is_empty(), "{errors:?}");
+    let d = d.unwrap();
+    let mut c = Campaign::new(&d, 0, 5);
+    c.pilots[0].craft = Some(0);
+    c.pilots[1].craft = Some(1);
+    // A flown battle brings craft 0 back at 30 % hull.
+    c.set_condition(&d, 0, [0.3, 1.0, 1.0, 0.5, 0.5]);
+    assert_eq!(c.craft[0].condition, Some([0.3, 1.0, 1.0, 0.5, 0.5]));
+    // An off-screen battle running: it saves and loads with the campaign.
+    c.offscreen.push(autoresolve::Offscreen {
+        contact: 9,
+        units: Vec::new(),
+        station: None,
+        began: 2.0,
+        next_round: 12.0,
+        last_round: 7.0,
+        destroyed: vec!["saucer".into()],
+        wrecked: vec![2],
+        outcomes: vec![("win".into(), vec!["salvage".into()])],
+    });
+    let packs = [save::PackRef { id: "t".into(), version: "1".into() }];
+    let back = save::read(&save::write(&c, "t", &packs), &d, &packs).unwrap();
+    assert_eq!((back.craft[0].condition, back.offscreen.clone()), (c.craft[0].condition, c.offscreen.clone()));
+    c.offscreen.clear();
+    // A day at home: +10 % of each bank.
+    c.advance(&d, 24.0);
+    let v = c.craft[0].condition.unwrap();
+    assert!((v[0] - 0.4).abs() < 1e-4 && (v[3] - 0.6).abs() < 1e-4, "{v:?}");
+    // Joining a running battle in real time (RQ-C-21): it stops, its damage stays.
+    let hurt = autoresolve::Unit {
+        side: 0,
+        craft: Some(0),
+        class: "rocket".into(),
+        hull_max: 100.0,
+        hull: 20.0,
+        shield_max: 10.0,
+        shields: [10.0, 0.0],
+        armor_max: 10.0,
+        armor: [10.0, 10.0],
+        beam: 1.0,
+        missile: 0.0,
+        rounds: 0,
+        offence: 0.5,
+        attack: 0.0,
+        alive: true,
+    };
+    c.offscreen.push(autoresolve::Offscreen { contact: 4, units: vec![hurt], ..back.offscreen[0].clone() });
+    assert!(c.fighting(4) && c.join_offscreen(&d, 4) && !c.fighting(4));
+    assert_eq!(c.craft[0].condition, Some([0.2, 1.0, 0.0, 1.0, 1.0]));
+    // A craft destroyed off-screen is lost with its pilot.
+    c.apply_craft_states(&d, &[(1, None)]);
+    assert_eq!(c.craft.len(), 1);
+    assert_eq!(c.pilots[1].state, PilotState::Dead);
+}
+
+/// A save tells the level it was played at before it is read, so the app can load the
+/// content at that level first (`per_level` values resolve at load).
+#[test]
+fn a_save_names_its_difficulty_before_it_is_read() {
+    let (d, errors) = build(SAMPLE);
+    assert!(errors.is_empty(), "{errors:?}");
+    let d = d.unwrap();
+    let c = Campaign::new(&d, 1, 5);
+    let packs = [save::PackRef { id: "t".into(), version: "1".into() }];
+    let text = save::write(&c, "t", &packs);
+    assert_eq!(save::difficulty_of(&text), Some(1));
+    assert_eq!(save::difficulty_of("not: [a save"), None);
+}
+
+/// Content loaded at a level resolves `per_level` values at that level — the default
+/// campaign's saucer scout aims 0.15 at its first level and 0.6 at its last — and a
+/// campaign started from it takes the level (the app's New Game).
+#[test]
+fn content_resolves_per_level_values_at_the_chosen_level() {
+    let load = |level: &str| {
+        crate::content::Content::load(&crate::content::ContentConfig {
+            pack_dirs: crate::content::checkout_dirs(),
+            no_original: true,
+            campaign: Some("default".into()),
+            difficulty: Some(level.into()),
+            ..Default::default()
+        })
+        .unwrap()
+    };
+    let first = load("cadet");
+    let levels = first.rules.difficulty_levels.clone();
+    let last = load(levels.last().unwrap());
+    assert_eq!((first.rules.difficulty, last.rules.difficulty), (0, levels.len() - 1));
+    let aim = |c: &crate::content::Content| {
+        let r = &c.rules;
+        r.behaviour(r.behaviour_id("saucer_scout").unwrap()).skill.aim
+    };
+    assert_eq!((aim(&first), aim(&last)), (0.15, 0.6));
+    let def = last.rules.strategy.as_ref().unwrap();
+    assert_eq!(Campaign::new(def, last.rules.difficulty, 1).difficulty, levels.len() - 1);
+}
+
+#[test]
+fn a_seen_contact_may_turn_on_the_base_that_saw_it() {
+    // A probe heading for system b, reacting with certainty; the home base at a sees
+    // 500 (hub) + 2,500 (radar) = 3,000 map units.
+    let text = SAMPLE.replace(
+            "raids:\n",
+            "raids:\n  probe: {mission: m1, faction: enemy, every: 24h, chance: 0%, target: system, speed: 10, react_on_detect: 100%}\n",
+        );
+    let (d, errors) = build(&text);
+    assert!(errors.is_empty(), "{errors:?}");
+    let d = d.unwrap();
+    assert_eq!(d.raids[0].react_on_detect, 1.0);
+    let mut c = Campaign::new(&d, 0, 7);
+    c.advance(&d, 48.0); // the radar is built
+    assert_eq!(c.sensor_range(&d, 0), 3000.0);
+    let probe = |pos: [f32; 2]| Contact {
+        id: 50,
+        raid: 0,
+        pos,
+        dest: [3000.0, 0.0],
+        target_base: None,
+        detected: false,
+        route: Vec::new(),
+        plan: None,
+        leaves_at: None,
+    };
+    // Out of range: unseen, on course.
+    c.contacts.push(probe([0.0, 3500.0]));
+    c.advance(&d, 0.1);
+    assert!(!c.contacts[0].detected && c.contacts[0].target_base.is_none());
+    // Inside: seen, and it turns on the base.
+    c.contacts[0] = probe([0.0, 2900.0]);
+    c.advance(&d, 0.1);
+    let k = &c.contacts[0];
+    assert!(k.detected);
+    assert_eq!((k.target_base, k.dest), (Some(0), c.systems[c.bases[0].system].pos));
+}
+
+#[test]
+fn generated_systems_draw_planets_from_their_class() {
+    let text = SAMPLE.to_string() + "star_classes: {yellow: {weight: 1, planets: [4]}, black_hole: {weight: 0}}\n";
+    let (d, errors) = build(&text);
+    assert!(errors.is_empty(), "{errors:?}");
+    let d = d.unwrap();
+    assert_eq!(d.star_classes[0].planets, vec![4]);
+    let mut rng = 3;
+    let systems = generate_map(&d, [20000.0, 20000.0], (6, 6), &[], 1, &mut rng);
+    assert_eq!(systems.len(), 6);
+    for s in &systems {
+        assert_eq!(s.planets, if s.class == "black_hole" { 0 } else { 4 }, "{}", s.class);
+    }
+}
+
+#[test]
+fn raids_are_detected_intercepted_and_fought() {
+    let (d, mut c) = sample();
+    c.flags.push("raids".into()); // the sample's raid only flies once this is set
+    let mut battle = None;
+    let mut detected = false;
+    for _ in 0..200 {
+        for e in c.advance(&d, 24.0) {
+            match e {
+                Event::Notice(t, _) if t.starts_with("Contact") => {
+                    detected = true;
+                    let id = c.contacts.iter().find(|x| x.detected).unwrap().id;
+                    c.intercept(&d, id, &[0]).unwrap();
+                }
+                Event::Battle { contact } => battle = Some(contact),
+                _ => {}
+            }
+        }
+        if battle.is_some() {
+            break;
+        }
+    }
+    assert!(detected, "a raid every day is seen on the way in");
+    let id = battle.expect("the interception reached it");
+    c.battle_result(&d, id, "win", &["score(station_defended)".into(), "salvage".into()], 3);
+    assert!(c.contacts.iter().all(|x| x.id != id), "a won battle removes the contact");
+    assert_eq!(c.score, 150.0);
+    assert_eq!(c.pilots[0].kills, 3);
+    assert!(c.craft[0].away.is_some(), "flying home");
+    // A lost pilot: the craft is gone, the pilot injured or dead.
+    let before = c.craft.len();
+    c.contacts.push(Contact {
+        id: 99,
+        raid: 0,
+        pos: [0.0, 0.0],
+        dest: [0.0, 0.0],
+        target_base: None,
+        detected: true,
+        route: Vec::new(),
+        plan: None,
+        leaves_at: None,
+    });
+    c.craft[1].away = Some((99, [0.0, 0.0]));
+    c.battle_result(&d, 99, "killed", &[], 0);
+    assert_eq!(c.craft.len(), before - 1);
+    assert_ne!(c.pilots[1].state, PilotState::Ready);
+}
+
+/// RQ-C-18 end to end: the default campaign given the hourly auto-resolve fights its
+/// interceptions off-screen in game time and keeps flying (D-24).
+#[test]
+fn pilots_have_names_of_their_own_while_the_list_lasts() {
+    let content = crate::content::Content::load(&crate::content::ContentConfig {
+        pack_dirs: crate::content::checkout_dirs(),
+        no_original: true,
+        campaign: Some("default".into()),
+        ..Default::default()
+    })
+    .unwrap();
+    let def = content.rules.strategy.clone().unwrap();
+    for seed in 0..20 {
+        let c = Campaign::new(&def, 1, seed);
+        let mut names: Vec<&str> = c.pilots.iter().chain(&c.recruits).map(|p| p.name.as_str()).collect();
+        let n = names.len();
+        assert!(n <= def.pilots.as_ref().unwrap().names.len(), "the list is long enough to begin with");
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), n, "seed {seed}");
+    }
+    // Put together from parts, in the pattern's order.
+    let mut def = def;
+    let rules = def.pilots.as_mut().unwrap();
+    rules.name = Some("{first} \"{call}\" {last}".into());
+    rules.name_parts = vec![
+        ("last".into(), vec!["Frost".into()]),
+        ("first".into(), vec!["Ann".into()]),
+        ("call".into(), (0..40).map(|n| format!("C{n}")).collect()),
+    ];
+    let c = Campaign::new(&def, 1, 5);
+    assert!(c.pilots.iter().all(|p| p.name.starts_with("Ann \"C") && p.name.ends_with("\" Frost")));
+    // A list that is missing: the plain names.
+    def.pilots.as_mut().unwrap().name_parts[0].1.clear();
+    let c = Campaign::new(&def, 1, 5);
+    assert!(def.pilots.as_ref().unwrap().names.contains(&c.pilots[0].name));
+}
+
+#[test]
+fn a_squadron_can_be_called_home_or_sent_after_another_contact() {
+    let content = crate::content::Content::load(&crate::content::ContentConfig {
+        pack_dirs: crate::content::checkout_dirs(),
+        no_original: true,
+        campaign: Some("default".into()),
+        ..Default::default()
+    })
+    .unwrap();
+    let def = content.rules.strategy.clone().unwrap();
+    let mut c = Campaign::new(&def, 1, 7);
+    let home = c.systems[c.bases[0].system].pos;
+    let far = [home[0] + 5000.0, home[1]];
+    for id in [71, 72] {
+        c.contacts.push(Contact {
+            id,
+            raid: 0,
+            pos: far,
+            dest: far,
+            target_base: None,
+            detected: id == 71,
+            route: Vec::new(),
+            plan: None,
+            leaves_at: None,
+        });
+    }
+    assert_eq!(def.max_launch, 4, "the pack's `launch:` is read");
+    assert!(c.recall(&def, 0).is_err(), "still in its hangar");
+    c.intercept(&def, 71, &[0, 1]).unwrap();
+    assert_eq!(c.squadron(0), [0, 1]);
+    assert!(c.squadron(2).is_empty(), "the third stayed behind");
+    assert!(c.redirect(&def, 0, 72).is_err(), "not detected");
+    c.contacts[1].detected = true;
+    c.redirect(&def, 1, 72).unwrap();
+    assert_eq!((c.battle_party(71).len(), c.battle_party(72).len()), (0, 2), "the whole squadron turns");
+    c.recall(&def, 0).unwrap();
+    assert!(c.recall(&def, 0).is_err(), "it is on its way");
+    c.contacts.clear();
+    for _ in 0..48 {
+        c.advance(&def, 1.0);
+    }
+    assert!(c.craft.iter().all(|k| k.away.is_none()), "home again");
+}
+
+#[test]
+fn interceptions_are_fought_off_screen_by_the_hour() {
+    let content = crate::content::Content::load(&crate::content::ContentConfig {
+        pack_dirs: crate::content::checkout_dirs(),
+        no_original: true,
+        campaign: Some("default".into()),
+        ..Default::default()
+    })
+    .unwrap();
+    let mut def = content.rules.strategy.clone().unwrap();
+    let doc = crate::formats::yaml::parse("model: hourly\noffence: {gunnery: 1, divisor: 100}\n").unwrap();
+    def.auto_resolve = crate::content::autoresolve::AutoResolveDef::parse(Some(crate::content::schema::Get(&doc)));
+    def.craft_damage = Some(crate::content::autoresolve::CraftDamage { repair_per_day: 0.1 });
+    let c = super::autoplay_with(&def, Some(&content.rules), Campaign::new(&def, 1, 11), 120.0);
+    let fought = c.messages.iter().filter(|m| m.text.starts_with("Auto-resolved battle")).count();
+    assert!(fought >= 3, "{fought} off-screen battles");
+    assert!(c.messages.iter().any(|m| m.text.contains("under way")));
+    // Its losses are real: craft destroyed in them are gone with their pilots.
+    assert!(c.messages.iter().any(|m| m.text.ends_with("was destroyed")) || c.craft.len() == 3);
+}
+
+#[test]
+fn the_default_campaign_runs_six_months() {
+    let content = crate::content::Content::load(&crate::content::ContentConfig {
+        pack_dirs: crate::content::checkout_dirs(),
+        no_original: true,
+        campaign: Some("default".into()),
+        ..Default::default()
+    })
+    .unwrap();
+    let def = content.rules.strategy.as_ref().expect("the default campaign has a strategy layer");
+    // Loaded through the rules builder: its evaluations reach the strategy layer.
+    assert!(!def.evaluations.is_empty(), "evaluations must pass through the rules");
+    let c = super::autoplay(def, 3, 180.0);
+    assert!(c.hours >= 180.0 * 24.0);
+    assert!(c.known.iter().filter(|k| **k).count() >= 4, "research progressed: {:?}", c.known);
+    assert!(c.messages.iter().filter(|m| m.text.starts_with("Monthly report")).count() >= 5);
+    assert!(c.messages.iter().any(|m| m.text.starts_with("Battle with")), "raids were fought");
+    assert!(c.money > 0.0, "solvent after six months: {:.0}", c.money);
+    // And it saves and loads.
+    let packs = [save::PackRef { id: "default".into(), version: "test".into() }];
+    let text = save::write(&c, "default", &packs);
+    assert_eq!(save::read(&text, def, &packs).unwrap(), c);
+}
+
+#[test]
+fn testbed_cheats_do_what_they_say() {
+    let (d, mut c) = sample();
+    let money = c.money;
+    c.cheat_payday();
+    assert_eq!(c.money, money + 1_000_000.0);
+    c.build_module(&d, 0, d.module("works").unwrap()).unwrap();
+    c.cheat_quickbase();
+    assert!(c.bases[0].modules.iter().all(|m| m.ready_at <= c.hours));
+    c.cheat_knowitall();
+    assert!(c.known.iter().all(|k| *k));
+    c.contacts.push(Contact {
+        id: 5,
+        raid: 0,
+        pos: [10.0, 0.0],
+        dest: [0.0, 0.0],
+        target_base: None,
+        detected: true,
+        route: Vec::new(),
+        plan: None,
+        leaves_at: None,
+    });
+    let k = c.cheat_jump(5).unwrap();
+    assert_eq!(c.battle_party(5), vec![k]);
+}
+
+#[test]
+fn manufacture_is_paid_per_unit_and_salvage_names_the_raid_by_id() {
+    let (d, mut c) = sample();
+    c.build_module(&d, 0, d.module("works").unwrap()).unwrap();
+    c.cheat_quickbase();
+    let plasma = d.item("plasma").unwrap();
+    c.known[d.topic("plasma").unwrap()] = true;
+    let before = c.money;
+    c.manufacture(&d, 0, Product::Item(plasma), 2).unwrap();
+    assert_eq!(c.money, before, "nothing paid until a unit starts");
+    c.advance(&d, 1.0);
+    assert_eq!(c.money, before - 5000.0, "the first unit's cost");
+    // Salvage: recorded by raid id, which salvaged(x) conditions name.
+    c.contacts.push(Contact {
+        id: 7,
+        raid: 0,
+        pos: [0.0, 0.0],
+        dest: [0.0, 0.0],
+        target_base: None,
+        detected: true,
+        route: Vec::new(),
+        plan: None,
+        leaves_at: None,
+    });
+    c.battle_result(&d, 7, "win", &["salvage".into()], 1);
+    assert_eq!(c.salvaged, vec!["raid".to_string()]);
+}
+
+#[test]
+fn lane_maps_route_along_lanes() {
+    let (d, c) = sample();
+    // Lanes a-b and a-c only: b to c goes through a.
+    let (a, b, cc) = (0, 1, 2);
+    assert_eq!(c.lane_route(&d, b, cc), vec![c.systems[a].pos, c.systems[cc].pos]);
+    assert_eq!(c.lane_route(&d, a, b), vec![c.systems[b].pos]);
+    assert!(c.lane_route(&d, a, a).is_empty());
+    assert_eq!(c.nearest_system([2900.0, 100.0]), b);
+}
+
+/// Checks that nothing in a campaign points at something that is not there.
+fn assert_consistent(def: &StrategyDef, c: &Campaign) {
+    for k in &c.craft {
+        assert!(k.base < c.bases.len() && k.hull < def.hulls.len(), "craft {k:?}");
+    }
+    for p in &c.pilots {
+        assert!(p.craft.is_none_or(|k| k < c.craft.len()), "pilot {}", p.name);
+    }
+    for b in &c.bases {
+        assert!(b.system < c.systems.len() && b.base_type < def.base_types.len());
+        assert!(b.modules.iter().all(|m| m.module < def.modules.len()));
+        assert!(b.research.is_none_or(|t| t < def.research.len()));
+    }
+    for k in &c.contacts {
+        assert!(k.raid < def.raids.len() && k.target_base.is_none_or(|b| b < c.bases.len()));
+        assert!(k.plan.is_none_or(|p| p < def.story.plans.len()));
+    }
+    for f in &c.logistics.facilities {
+        assert!(f.system < c.systems.len());
+    }
+    assert!(c.over_capacity(def).is_empty(), "{:?}", c.over_capacity(def));
+    assert!(c.money.is_finite() && c.score.is_finite());
+}
+
+#[test]
+fn the_default_campaign_runs_a_year_with_its_story_and_stays_consistent() {
+    let content = crate::content::Content::load(&crate::content::ContentConfig {
+        pack_dirs: crate::content::checkout_dirs(),
+        no_original: true,
+        campaign: Some("default".into()),
+        ..Default::default()
+    })
+    .unwrap();
+    let def = content.rules.strategy.as_ref().unwrap();
+    // A month at a time, checking as it goes: arcs only move forward.
+    let mut c = Campaign::new(def, 1, 11);
+    let mut last_arc = c.story.arc_step.clone();
+    for month in 1..=12 {
+        let next = super::autoplay_from(def, c, month as f64 * 30.0);
+        c = next;
+        assert_consistent(def, &c);
+        for (a, b) in c.story.arc_step.iter().zip(&last_arc) {
+            assert!(a >= b, "arc progress went backwards");
+        }
+        last_arc = c.story.arc_step.clone();
+        if c.story.ending.is_some() {
+            break;
+        }
+    }
+    assert!(c.story.arc_step[0] >= 6, "the serial has moved on: {:?}", c.story.arc_step);
+    assert!(c.story.plan_started[0], "the Eclipse Engine is under way");
+    // Every condition the story names evaluates without trouble along the way.
+    let mut c2 = c.clone();
+    for (cond, _) in def.story.defeat.iter().chain(&def.story.victory) {
+        let _ = c2.holds(def, Some(cond));
+    }
+}
+
+#[test]
+fn same_seed_same_campaign() {
+    let (d, mut a) = sample();
+    let mut b = Campaign::new(&d, 0, 42);
+    a.advance(&d, 500.0);
+    b.advance(&d, 500.0);
+    assert_eq!(a, b);
+}
+
+/// The sample with a store limit, a depot, a hangar bay and a bunk room.
+fn with_bases() -> (StrategyDef, Campaign) {
+    let text = crate::content::strategy::tests::SAMPLE
+            .replace(
+                "  radar: {group: sensor, cost: 5000, build_time: 1d, effects: {sensor_range: 2500}}",
+                "  radar: {group: sensor, cost: 5000, build_time: 1d, effects: {sensor_range: 2500}}
+  big_radar: {group: sensor, cost: 9000, build_time: 1d, effects: {sensor_range: 6000}, requires: research(plasma)}
+  depot: {group: store, cost: 1000, build_time: 1h, effects: {storage: 5}, on_destroyed: [stock]}
+  bay: {group: hangar, cost: 4000, build_time: 10h, effects: {hangar: 2}, on_destroyed: [craft]}
+  bunk: {group: bunks, cost: 1000, build_time: 1h, effects: {quarters: 1}, on_destroyed: [pilots]}",
+            )
+            .replace(
+                "template: [radar, lab], sensor_range: 500, hangar: 4, quarters: 6}",
+                "template: [sensor, lab, bay, bunk], sensor_range: 500, hangar: 0, quarters: 1, storage: 10, placement: base_distance(system) <= 3500}",
+            );
+    let (d, errors) = build(&text);
+    assert!(errors.is_empty(), "{errors:?}");
+    let d = d.unwrap();
+    let c = Campaign::new(&d, 0, 42);
+    (d, c)
+}
+
+#[test]
+fn stores_hold_deliveries_and_output_to_their_capacity() {
+    let (d, mut c) = with_bases();
+    let (laser, plasma) = (d.item("laser").unwrap(), d.item("plasma").unwrap());
+    c.money = 1e9;
+    assert_eq!(c.storage(&d, 0), (Some(10.0), 2.0), "the hub's 10, two lasers in store");
+    c.buy(&d, 0, Product::Item(laser), 8).unwrap();
+    assert!(c.buy(&d, 0, Product::Item(laser), 1).unwrap_err().contains("on its way"), "what is coming counts");
+    c.advance(&d, d.delivery as f64 + 1.0);
+    assert_eq!(c.storage(&d, 0).1, 10.0);
+    // Manufacture waits for room, unpaid.
+    c.known[d.topic("plasma").unwrap()] = true;
+    c.build_module(&d, 0, d.module("works").unwrap()).unwrap();
+    c.manufacture(&d, 0, Product::Item(plasma), 1).unwrap();
+    c.advance(&d, 48.0);
+    assert!(!c.bases[0].jobs[0].started, "no room: the job waits");
+    c.sell(&d, 0, laser, 1).unwrap();
+    c.advance(&d, 24.0);
+    assert_eq!(c.stock_of(plasma), 1, "made once there was room");
+    // A delivery that finds no room waits (announced once) and arrives when there is.
+    let depot = d.module("depot").unwrap();
+    c.build_module(&d, 0, depot).unwrap();
+    c.advance(&d, 2.0);
+    c.buy(&d, 0, Product::Item(laser), 5).unwrap();
+    let k = c.bases[0].modules.iter().position(|m| m.module == depot).unwrap();
+    c.bases[0].modules[k].wrecked = true; // the depot is lost before they arrive
+    let events = c.advance(&d, d.delivery as f64 + 1.0);
+    assert!(events.iter().any(|e| matches!(e, Event::Notice(t, _) if t.contains("no room"))), "{events:?}");
+    assert_eq!(c.deliveries.len(), 1);
+    assert!(c.deliveries[0].held);
+    assert!(c.over_capacity(&d).is_empty());
+    c.repair_module(&d, 0, k).unwrap();
+    c.advance(&d, 5.0);
+    assert_eq!(c.storage(&d, 0), (Some(15.0), 15.0), "arrived after the repair");
+    assert!(c.deliveries.is_empty());
+    // A full depot cannot be dismantled: its stock would have nowhere to go.
+    let err = c.dismantle_module(&d, 0, k).unwrap_err();
+    assert!(err.contains("nowhere to go"), "{err}");
+}
+
+#[test]
+fn wrecked_modules_lose_what_they_held_until_repaired() {
+    let (d, mut c) = with_bases();
+    c.advance(&d, 24.0 * 8.0);
+    assert_eq!(c.hangar(&d, 0), 2);
+    assert_eq!(c.quarters(&d), 2);
+    // Two pilots in two craft; a third hired, without a craft.
+    c.money = 1e9;
+    assert!(c.hire(&d, 0).unwrap_err().contains("quarters"));
+    let mut events = Vec::new();
+    let bay = c.bases[0].modules.iter().position(|m| def_id(&d, m) == "bay").unwrap();
+    c.wreck_module(&d, 0, bay, &mut events);
+    assert!(c.craft.is_empty(), "no hangar room left: both craft lost");
+    assert!(c.pilots.iter().all(|p| matches!(p.state, PilotState::Injured(_))), "their pilots ejected");
+    assert_eq!(c.hangar(&d, 0), 0, "a wreck does nothing");
+    let bunk = c.bases[0].modules.iter().position(|m| def_id(&d, m) == "bunk").unwrap();
+    c.wreck_module(&d, 0, bunk, &mut events);
+    assert_eq!(c.pilots.iter().filter(|p| p.state == PilotState::Dead).count(), 1, "one bunk fewer");
+    assert!(events.iter().any(|e| matches!(e, Event::Notice(t, _) if t.contains("wrecked") && t.contains("lost"))));
+    // Repair: half the cost now, half the build time.
+    let money = c.money;
+    c.repair_module(&d, 0, bay).unwrap();
+    assert_eq!(c.money, money - 2000.0);
+    assert!(c.repair_module(&d, 0, bay).unwrap_err().contains("not damaged"));
+    c.advance(&d, 4.0);
+    assert_eq!(c.hangar(&d, 0), 0, "still under repair");
+    c.advance(&d, 2.0);
+    assert_eq!(c.hangar(&d, 0), 2, "working again after 5 hours");
+    // A wreck is cleared for nothing.
+    c.wreck_module(&d, 0, bunk, &mut events);
+    let money = c.money;
+    c.dismantle_module(&d, 0, bunk).unwrap();
+    assert_eq!(c.money, money);
+}
+
+fn def_id(d: &StrategyDef, m: &ModuleInst) -> String {
+    d.modules[m.module].id.clone()
+}
+
+#[test]
+fn templates_take_the_best_module_and_placement_decides_where() {
+    let (d, mut c) = with_bases();
+    assert_eq!(def_id(&d, &c.bases[0].modules[0]), "radar", "the best sensor known at the start");
+    c.money = 1e9;
+    // b is 3000 from the base, c 4000: only b is within 3500.
+    assert!(c.build_base(&d, 0, 2, "Far").unwrap_err().contains("cannot be built"));
+    c.known[d.topic("plasma").unwrap()] = true;
+    c.build_base(&d, 0, 1, "Second").unwrap();
+    assert_eq!(def_id(&d, &c.bases[1].modules[0]), "big_radar", "the best sensor now");
+    c.advance(&d, 24.0 * 8.0);
+    c.build_base(&d, 0, 2, "Far").unwrap_err();
+}
+
+#[test]
+fn a_whole_base_is_dismantled_with_its_craft_and_stock_moved() {
+    let (d, mut c) = with_bases();
+    c.money = 1e9;
+    assert!(c.dismantle_base(&d, 0).unwrap_err().contains("last base"));
+    c.build_base(&d, 0, 1, "Second").unwrap();
+    c.advance(&d, 24.0 * 8.0);
+    // The craft and the stock live at the first base; a delivery is on its way to it.
+    c.buy(&d, 0, Product::Item(0), 3).unwrap();
+    c.contacts.push(Contact {
+        id: 99,
+        raid: 0,
+        pos: [0.0, 0.0],
+        dest: [0.0, 0.0],
+        target_base: Some(0),
+        detected: false,
+        route: Vec::new(),
+        plan: None,
+        leaves_at: None,
+    });
+    let money = c.money;
+    c.dismantle_base(&d, 0).unwrap();
+    assert_eq!(c.bases.len(), 1);
+    assert_eq!(c.bases[0].name, "Second");
+    assert_eq!(c.craft.len(), 2, "rehoused: the second base's bay holds two");
+    assert!(c.craft.iter().all(|k| k.base == 0));
+    assert_eq!(c.stock_of(0), 2, "the lasers moved");
+    assert_eq!(c.deliveries[0].base, 0, "the delivery goes to the remaining base");
+    assert_eq!(c.contacts.last().unwrap().target_base, None, "the raid's target is gone");
+    // Half the hub's 500000 and the working modules' cost back.
+    assert!(c.money >= money + 250_000.0, "{} vs {money}", c.money);
+    c.advance(&d, 100.0); // and the game goes on
+}
+
+#[test]
+fn a_face_goes_with_its_name_and_stays_the_same() {
+    let names = vec!["Ace".to_string(), "Vera".to_string()];
+    assert_eq!(face_of("Vera", &names), 1);
+    assert_eq!(face_of("Someone", &names), face_of("Someone", &[]), "from the letters");
+    assert_ne!(face_of("Someone", &[]), face_of("Another", &[]));
+}
