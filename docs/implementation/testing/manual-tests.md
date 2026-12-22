@@ -2521,3 +2521,11 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.60 or later; both campaigns. |
 | Steps | 1. Fly a campaign battle a few times. 2. Start a simulator battle and click while the picture shows. |
 | Expected | 1: `interceptor` shows one of its two pictures with moving eyes, `default` the film leader with the mission's name and running lamps; the flight follows. 2: the wait ends at once, and the click does not fire a weapon. |
+
+### MT-6-50 — Names and saved fits
+
+| Field | |
+|---|---|
+| Preconditions | App 0.22.61 or later; both campaigns. |
+| Steps | 1. In the hangar rename a ship: type letters, digits and spaces, erase some, press Enter. 2. Give another ship the same name. 3. Fit a weapon, save the fit, put it on another ship, then on one whose items are not in store. 4. Delete it. 5. Rename a pilot and a base; open Dismantle base and answer No. 6. Save the game, load it, and look at the names and fits. |
+| Expected | 1: only the name changes while typing: Space and digits do not change the clock's speed. 2: refused, and the prompt stays open. 3: the ship gets what there is, and a line says what is missing. 5: nothing is dismantled. 6: as they were. |

@@ -63,6 +63,10 @@ screen; the red knob at the top right goes back.
 | **Archive** | Everything known so far, by heading. |
 | **Reports** | Income, finance, the Dominion's and the Guard's activity, the rocketeers' record. |
 
+In the hangar a ship can be given a name and its fit saved under one, to be put on other ships of its
+class (`interceptor`: the keyboard, the disk and the round button beside it; `default`: the *Fits* tab).
+Bases and pilots can be renamed too, and a base dismantled, on their screens (app 0.22.61).
+
 Ordering an interception or an attack opens a list of the base's craft: click the ones to send, then
 launch (app 0.22.57). Click a squadron on the map twice to call it home or give it another target.
 

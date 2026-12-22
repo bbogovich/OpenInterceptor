@@ -261,6 +261,8 @@ quantity of each row is set there, and nothing happens until a button runs `orde
 | `list(text_up)`, `list(text_down)` | Since app 0.22.52: scrolls the selected row's text in `detail` by a line. |
 | `order(submit)`, `order(cancel)` | Since app 0.22.51: places or clears the order form. |
 | `craft(best)`, `craft(clear)`, `craft(remove)` | Since app 0.22.51: fits the chosen craft with the best in store, empties all its hard points, or empties the chosen one. |
+| `craft(rename)`, `craft(save)`, `craft(delete)` | Since app 0.22.61: asks for a name for the chosen craft; saves its fit under a name; forgets the saved fit selected in the `configs` list. |
+| `base(rename)`, `base(dismantle)` | Since app 0.22.61: asks for a name for the current base; takes it down, after a question. |
 | `base(prev)`, `base(next)`, `destination` | Since app 0.22.51: the current base; the next base that transfers go to. |
 | `overlay(normal)`, `overlay(defences)`, `overlay(damage)` | Since app 0.22.52: what the base's [3D view](#3d-views) points out. |
 | `category(prev)`, `category(next)` | Since app 0.22.52: the databank's heading. |
@@ -477,6 +479,8 @@ lists that fill columns, in this order:
 | `factory` | name, size, build time (production units), stores (craft: name, —, units) |
 | `hangar` | craft, pilot, base and state (pilots and recruits span the row) |
 | `fit` | equipment that goes on the chosen craft, how many in store |
+| `configs` | *Best in store*, *Empty*, then the fits the player saved for the chosen craft's class, and what is in each (app 0.22.61); a double click fits one, as far as the store has the items |
+| `launch` | in the [launch dialog](#the-launch-dialog): the base's craft, their pilots and state (app 0.22.57) |
 | `pilots` | rank and name, state |
 | `recruits` | name, fee |
 | `sell`, `transfer` | name, in store, quantity, price (or size) |
