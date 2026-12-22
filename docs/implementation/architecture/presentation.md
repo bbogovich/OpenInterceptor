@@ -532,7 +532,7 @@ Esc, from leaving the strategy screen, from the end of a film or cutscene with n
 and from the credits — goes there too, or to the launcher for a campaign without one.
 
 - **Data:** `content::front::MenuDef` (`campaign.menu`: `title`, `subtitle`, `showcase`,
-  `starfield_seed`, default 7) and `CreditsDef` (`campaign.credits`: `lines`, `video`), on
+  `starfield_seed`, default 7, and the screens of its pages) and `CreditsDef` (`campaign.credits`: `lines`, `video`, `screen`), on
   `Ruleset::menu` and `Ruleset::credits`. `CreditsDef::roll()` is the campaign's lines, two blank
   lines, then `ENGINE_CREDITS`.
 - **Menu:** three pages. The pure functions `items(has_save, has_slots)` (Continue only with the
@@ -556,7 +556,16 @@ and from the credits — goes there too, or to the launcher for a campaign witho
 - **Credits:** `Next::Credits` plays `credits.video` through the video player when there is one,
   else `Screen::Credits`: the roll rises from below the screen at a fixed speed (`line_y`), headings
   in the skin's `accent`, and ends when its last line passes the top (`finished`) or on Esc or
-  Enter. `--credits` opens on it.
+  Enter. `--credits` opens on it. A film that cannot be opened leaves the roll in its place.
+- **Pages of a pack** (app 0.22.75): with `menu.load_screen`, `credits.screen` and
+  `endings.<id>.screen` the load list, the roll and an ending are drawn by `pages::Page`, as the
+  menu and the options are. `MainMenu::shown` is the page on top; a page whose screen is a
+  `dialog` does not clear the window, so the menu draws its title page first. `Credits` fades the
+  lines at the edges of the `info` widget (`credits::solidity`). `StrategyScreen::ending_page`
+  asks its page for the buttons' places and gives them to the focus, so that keys and pad work
+  it; `EndingFacts` answers for its values. Every way to an ending goes through
+  `StrategyScreen::reach_ending` or the campaign's step, and both play the ending's film first.
+  `campaign::story::ending_text` fills in the system's name.
 - **Save slots** (app 0.16.14): `strategy::slot_path(campaign, slot)` — slot 0 is the automatic
   save `<user data>/saves/<campaign>.yaml` (F5, leaving the map, the ending), slot *n* is
   `<campaign>-<n>.yaml` beside it. The strategy screen's *Save* button sets

@@ -848,6 +848,13 @@ AI pilot turn on its side, panic or flee (new module `sim::psi`). The Phantasm h
 the default campaign's Dominion gets a hypno ray. AI pilots that fire "all mounts" now fire all of one
 type, as the original. Checked by unit tests and simulated duels; not flown by a person (MT-6-55).
 
+**Load page, credits and endings as screens** (app 0.22.75; #109, #110; branch `strategy/pages`). Both campaigns
+draw these three on [screens of their own](../modding/screens.md#the-load-page-the-credits-and-the-endings): a flight log,
+a picture palace and two last reels in the default campaign; the original's load box and message box, and its credits
+picture, in `interceptor`. The X-COM endings play the original's films, found in the program (DEV-055). A credits film that is
+missing no longer leaves the button without effect, and an ending reached through a decision plays its film too. Not played
+by a person yet (MT-6-65).
+
 **What the audit had left** (app 0.22.74; user request; branch `chore/pack-values`). *Values*: about forty that were
 fixed in the code are pack keys with the same defaults
 ([`flight.ai`, `flight.missiles`, `flight.physics`](../modding/reference.md#flightai-flightmissiles-and-flightphysics)

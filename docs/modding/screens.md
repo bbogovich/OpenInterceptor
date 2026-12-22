@@ -362,7 +362,7 @@ Since app 0.22.56 these two pages can be screens of their own:
 ```yaml
 # campaign/campaign.yaml
 campaign:
-  menu: {screen: title, options_screen: options, simulator_screen: simulator}
+  menu: {screen: title, options_screen: options, simulator_screen: simulator, load_screen: load}
 ```
 
 Without `options_screen` the options open as a list over the menu; without `simulator_screen` the
@@ -391,6 +391,41 @@ music_slider: {kind: gauge, source: music, rect: [372, 64, 24, 24], image: textu
 
 A row the campaign does not offer (`physics` without Simple physics) leaves its button dark.
 `openinterceptor --screen simulator` opens the simulator directly.
+
+### The load page, the credits and the endings
+
+Since app 0.22.75 the last three pages of the engine's own can be screens of a set too:
+
+| Page | Named by | What it needs |
+|---|---|---|
+| The load page | `campaign.menu.load_screen` | An `info` widget: the save slots' rows go there, drawn as the options' rows are. A button with `action: back` closes it. |
+| The credits roll | `campaign.credits.screen` | An `info` widget: the lines roll through its rectangle, `row_height` apart (16 when not given), fading at its edges. Any press leaves. |
+| An ending | `endings.<id>.screen` | Texts and buttons, below. Several endings may share one screen. |
+
+Without the key, or for credits without an `info` widget, the engine draws the page its own way.
+With `dialog: true` a load page lies over the main menu and an ending over the campaign's screen;
+`frame:` then gives it the skin's box.
+
+An ending's screen can show these values, with `kind: value`, or `kind: text` and `value: ending`
+for the wrapped and scrolled text:
+
+| Value | What it is |
+|---|---|
+| `ending` | The ending's text. `{system}`, or the `%s` of an original text, is the first black hole system of the map, or "frontier". |
+| `record` | Date, score and battles won, in one line. |
+| `date`, `score`, `battles_won`, `bases`, `craft` | Each on its own. |
+
+`action: title(credits)` goes to the credits, `list(text_up)` and `list(text_down)` scroll the
+text, and any other button leaves for the main menu, as Esc does. The campaign is saved on the
+way out.
+
+```yaml
+endings:
+  engine_lit: {text: "Night falls on the inner worlds.", screen: defeat}
+```
+
+To look at them without playing: `--screen load`, `--credits`, and
+`--strategy --screen ending:<id>`.
 
 ### Values
 
@@ -854,7 +889,7 @@ and there are no toggles, labels, frames, lamps, clocks or model views yet
 
 ## Not built yet
 
-- Layouts for the launcher, the credits, the controls page and the prompts: they are placed in code.
+- Layouts for the launcher, the controls page and the prompts: they are placed in code.
 - In a screen set: a `focus` order written by the pack, image parts
   (`original:…@[x, y, w, h]`), the campaign `interface` keys, the Options switch between the set
   and the testbed layout, and the fallback to a built-in screen for one a set lacks.

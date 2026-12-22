@@ -132,7 +132,8 @@ campaign:
   behind the menu; default the first playable ship) and `starfield_seed`.
 - `credits`: `lines` — a line starting `# ` is a heading in the skin's `accent` colour, `""`
   leaves a gap — rolled up over the stars, followed by the engine's own credits; or `video`, a
-  film played instead (`interceptor` uses the CD's credits film).
+  film played instead (`interceptor` uses the CD's credits film); or on a
+  [screen of the pack's own](screens.md#the-load-page-the-credits-and-the-endings) (`screen`).
 - The menu plays the first music set's `menu` state, or its `strategy` state
   ([Music](music.md#the-states)).
 

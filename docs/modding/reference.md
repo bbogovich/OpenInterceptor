@@ -969,12 +969,14 @@ A `scatter` entry:
 | `launch_screen` | id | none | The [dialog that chooses the craft of a mission](screens.md#the-launch-dialog) (app 0.22.57); none: all that are ready. |
 | `menu.screen` | id | none | The [screen the main menu is drawn with](screens.md#the-main-menu-as-a-screen) (app 0.22.54); none: the built-in menu. |
 | `menu.options_screen`, `menu.simulator_screen` | id | none | The [screens of the options and of the simulator's setup](screens.md#the-options-and-the-simulator) (app 0.22.56). |
+| `menu.load_screen` | id | none | The [screen of the load page](screens.md#the-load-page-the-credits-and-the-endings) (app 0.22.75). |
 | `menu.title` | text | the campaign's `name` | The main menu's title (app 0.14.0). |
 | `menu.subtitle` | text | none | A line under the title. |
 | `menu.showcase` | id | the first playable ship | A ship class turning behind the menu. |
 | `menu.starfield_seed` | number | 7 | The menu's stars. |
 | `credits.lines` | list of text | none | The credits roll (app 0.14.0): one line each, `""` for a gap; a line starting `# ` is a heading (drawn in the skin's `accent` colour). The engine's own credits follow. |
 | `credits.video` | asset | none | A credits film played instead of the roll (`interceptor`: `original:credits_sm2a.smk`). |
+| `credits.screen` | id | none | The [screen the credits roll on](screens.md#the-load-page-the-credits-and-the-endings) (app 0.22.75). With a `video` too, it is shown when the film cannot be played. |
 | `intro_video` | asset | none | A video played before a new campaign (app 0.13.0), when there is no `intro`; Smacker only ([Cutscenes › Videos](cutscenes.md#videos)). |
 
 ### `missions`

@@ -2641,3 +2641,11 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.74 or later; the default campaign. |
 | Steps | Open the briefing of a convoy ambush in a campaign (or `--strategy --screen briefing:convoy_ambush`, and likewise `rescue_agent` and `eclipse_assault`). Fly one and read the debriefing. |
 | Expected | Each ship's name stands under its own picture, on two or three lines when it is long, and touches no other. The mission's name is over the pictures and fits. In the debriefing the result is over the text and does not touch it. |
+
+### MT-6-65 — The load page, the credits and the endings
+
+| | |
+|---|---|
+| Preconditions | App 0.22.75 or later; both campaigns (X-COM with the CD's data, and once with an installed copy without films); a save in a numbered slot. |
+| Steps | 1. Open **Load game** from the menu, with the mouse, the keys and a gamepad; go back; load the slot. 2. Open **Credits** and let them run to the end; open them again and leave with a click. 3. Start with `--strategy --screen ending:last_base`, and choose each button with the mouse, the keys and a gamepad. 4. Finish a campaign each way (Ctrl+D in the testbed layout helps). |
+| Expected | Each page has the look of its campaign and no text crosses a frame. The credits roll inside the screen and fade at its edges; X-COM plays its film, or without it shows the picture over the roll. An X-COM ending plays its film first (one for the victory, another for a defeat). *Main menu* and *Credits* lead there, and *Continue* shows the ending again. |

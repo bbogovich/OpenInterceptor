@@ -268,11 +268,11 @@ campaign_end:
 
 An ending has a `text` (a `@key` or words), `victory` (default `false`) and, since app 0.12.1,
 an optional `video` — an asset played full screen when the campaign ends this way, before its
-text (the X-COM victory plays the original's closing credits, `original:credits_sm2a.smk`). `campaign_end`
+text (X-COM's victory and defeats play the original's films). `screen` names the [screen that shows the ending](screens.md#the-load-page-the-credits-and-the-endings) (app 0.22.75). `campaign_end`
 lists conditions for each: they are checked every day and after every battle, **defeats
 first**, and the first that holds ends the campaign. The `victory(<ending>)` and
 `defeat(<ending>)` actions end it at once. Once ended, the campaign stops; the screen shows
-*VICTORY.* or *DEFEAT.* with the text, and Enter saves and leaves. Continuing a finished campaign
+the ending's own screen, or *VICTORY* or *DEFEAT* with the text, and Enter saves and leaves. Continuing a finished campaign
 shows its ending again (app 0.12.1). A partial victory is simply another ending with
 `victory: true` and its own condition.
 
@@ -417,8 +417,8 @@ guide describes. Every estimate is marked `DERIVED` in the file.
   pirates stay as a *derived* stand-in for the minor missions.
 - **Strategist**: aggression from 0.7 (rise and fall *derived*) and the [aliens' economy](#strategist).
 - **Videos** (app 0.12.0): each alien message also plays the original's transmission film,
-  `video(original:alientrans1.smk)` – `alientrans5.smk`; the victory ending plays the credits
-  film (`video: original:credits_sm2a.smk`, app 0.12.1); and a new campaign opens with
+  `video(original:alientrans1.smk)` – `alientrans5.smk`; the endings play the original's
+  films (since app 0.22.75, **verified**: `animation2.smk` for the victory, `animation3.smk` for every defeat); and a new campaign opens with
   `campaign.intro_video: original:animation1.smk` (app 0.13.0) — which of the CD's films is the
   original's opening is *derived*.
 - **Endings**: `doomsday_destroyed` (victory), `doomsday_complete` and `last_base`.
