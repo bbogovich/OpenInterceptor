@@ -9,18 +9,19 @@ use super::AppContext;
 use macroquad::prelude::*;
 use std::collections::HashMap;
 
-/// The textures of one screen's pictures, by reference. (`None`: it failed to load.)
+/// The textures of one screen's pictures: by pack and keyed or not (two packs may each have a
+/// `textures/map.png`), then by reference. (`None`: it failed to load.) Two maps, so that a
+/// look-up, which happens for every picture in every frame, needs no new `String`.
 #[derive(Default)]
-pub struct Images(HashMap<String, Option<Texture2D>>);
+pub struct Images(HashMap<(usize, bool), HashMap<String, Option<Texture2D>>>);
 
 impl Images {
     /// The image `reference` of pack `pack`. `key` makes its corner colour transparent (the
     /// original's button sprites, such as the scroll arrows, carry their key colour in
     /// their corners).
     pub fn get(&mut self, ctx: &AppContext, reference: &str, pack: usize, key: bool) -> Option<Texture2D> {
-        // The keyed and plain versions are different textures: cache them apart.
-        let cache = if key { format!("keyed:{reference}") } else { reference.to_string() };
-        if let Some(t) = self.0.get(&cache) {
+        let known = self.0.entry((pack, key)).or_default();
+        if let Some(t) = known.get(reference) {
             return t.clone();
         }
         let t = match ctx.content.load_image(reference, pack, false) {
@@ -40,7 +41,7 @@ impl Images {
                 None
             }
         };
-        self.0.insert(cache, t.clone());
+        known.insert(reference.to_string(), t.clone());
         t
     }
 }

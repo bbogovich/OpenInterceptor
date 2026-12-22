@@ -2112,6 +2112,7 @@ impl StrategyScreen {
                 self.speed = def.clock.on_event;
             }
         }
+        self.follow_removed();
         // A dismantled base may have been the current one.
         self.base = self.base.min(self.campaign.bases.len().saturating_sub(1));
         // A convoy or survey ship under attack waits (`held`) for the player's answer. Asking
@@ -2278,7 +2279,9 @@ impl StrategyScreen {
             self.clock_seconds += get_frame_time().min(0.1) as f64;
             let mut video: Option<String> = None;
             let mut cutscene: Option<String> = None;
-            for e in self.campaign.advance(def, dt) {
+            let events = self.campaign.advance(def, dt);
+            self.follow_removed();
+            for e in events {
                 // A notice drops the clock unless the campaign keeps it or asks (RQ-S-18);
                 // every other event (a battle, a choice …) drops it.
                 if !matches!(e, Event::Notice(..)) || def.clock.notices == NoticeClock::Drop {
@@ -2334,6 +2337,23 @@ impl StrategyScreen {
             }
         }
         Next::Stay
+    }
+
+    /// The craft this screen remembers by their place in the list, after some were lost (in an
+    /// off-screen battle, with a dismantled base) and the others moved up.
+    fn follow_removed(&mut self) {
+        let removed = std::mem::take(&mut self.campaign.removed_craft);
+        if removed.is_empty() {
+            return;
+        }
+        let now = |k: usize| crate::campaign::follow_craft(k, &removed);
+        self.craft = now(self.craft).unwrap_or(0);
+        self.picked = self.picked.iter().filter_map(|&k| now(k)).collect();
+        self.redirecting = self.redirecting.and_then(now);
+        self.flying_craft = self.flying_craft.and_then(now);
+        if let Some(Sel::Craft(k)) = self.sel {
+            self.sel = now(k).map(Sel::Craft);
+        }
     }
 
     /// Whether the keyboard and the pad move a focus over this screen: on a pack's screen
@@ -2396,7 +2416,8 @@ impl StrategyScreen {
         if is_key_pressed(KeyCode::Left) && !set {
             self.base = (self.base + nb - 1) % nb;
         }
-        let rows = self.rows(def);
+        // (A screen set's lists build their own rows when they are drawn.)
+        let rows = if set { Vec::new() } else { self.rows(def) };
         let visible = 8;
         if is_key_pressed(KeyCode::Down) && !set {
             self.list.step(1, rows.len(), visible);
@@ -2576,7 +2597,7 @@ impl StrategyScreen {
         let ticks = (get_time() * 60.0) as u64;
         for (depth, id) in open.iter().enumerate() {
             let Some(si) = rules.screens.iter().position(|s| &s.id == id) else { continue };
-            let screen = rules.screens[si].clone();
+            let screen = &rules.screens[si];
             let layout = crate::hud::Layout::new(vec2(w, h), vec2(screen.design[0], screen.design[1]));
             k = layout.scale;
             let top = depth + 1 == open.len();

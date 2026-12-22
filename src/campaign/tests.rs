@@ -623,6 +623,14 @@ fn a_pilot_who_ejected_unhurt_flies_again_after_the_days_off() {
 }
 
 #[test]
+fn a_remembered_craft_is_followed_as_others_are_lost() {
+    // Craft 4 of five; those at 1 and then (of the four left) 3 go: it was the second.
+    assert_eq!(follow_craft(4, &[1]), Some(3));
+    assert_eq!(follow_craft(4, &[1, 3]), None);
+    assert_eq!(follow_craft(0, &[1, 3]), Some(0));
+}
+
+#[test]
 fn a_topic_finished_by_other_means_frees_the_base_and_tells_the_story() {
     let (d, mut c) = sample();
     let t = d.topic("plasma").unwrap();
@@ -949,13 +957,14 @@ fn the_default_campaign_runs_six_months() {
     let def = content.rules.strategy.as_ref().expect("the default campaign has a strategy layer");
     // Loaded through the rules builder: its evaluations reach the strategy layer.
     assert!(!def.evaluations.is_empty(), "evaluations must pass through the rules");
-    let c = super::autoplay(def, 3, 180.0);
+    let mut c = super::autoplay(def, 3, 180.0);
     assert!(c.hours >= 180.0 * 24.0);
     assert!(c.known.iter().filter(|k| **k).count() >= 4, "research progressed: {:?}", c.known);
     assert!(c.messages.iter().filter(|m| m.text.starts_with("Monthly report")).count() >= 5);
     assert!(c.messages.iter().any(|m| m.text.starts_with("Battle with")), "raids were fought");
     assert!(c.money > 0.0, "solvent after six months: {:.0}", c.money);
-    // And it saves and loads.
+    // And it saves and loads. (What a screen has still to hear of is not saved.)
+    c.removed_craft.clear();
     let packs = [save::PackRef { id: "default".into(), version: "test".into() }];
     let text = save::write(&c, "default", &packs);
     assert_eq!(save::read(&text, def, &packs).unwrap(), c);

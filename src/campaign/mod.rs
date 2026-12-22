@@ -344,6 +344,9 @@ pub struct Campaign {
     /// Notices raised outside the clock (a debrief moving a faction's stance): the
     /// screen shows them at once. Not saved: they are shown before the next save.
     pub notices: Vec<String>,
+    /// Where in `craft` a craft was when it was removed, in order. Whoever remembers a craft by
+    /// its place follows them ([`follow_craft`]) and empties the list. Not saved.
+    pub removed_craft: Vec<usize>,
     /// Hours since the campaign began.
     pub hours: f64,
     pub money: f64,
@@ -639,6 +642,7 @@ impl Campaign {
         };
         let mut c = Campaign {
             notices: Vec::new(),
+            removed_craft: Vec::new(),
             hours: 0.0,
             money: def.start.money as f64,
             difficulty,
@@ -3138,6 +3142,7 @@ impl Campaign {
 
     fn remove_craft(&mut self, k: usize) {
         self.craft.remove(k);
+        self.removed_craft.push(k);
         for u in self.offscreen.iter_mut().flat_map(|o| o.units.iter_mut()) {
             u.craft = match u.craft {
                 Some(c) if c == k => None,
@@ -3580,6 +3585,16 @@ fn generate_map(
         }
     }
     out
+}
+
+/// Where the craft that was at `k` is after those at `removed` went, one after another.
+/// `None`: it is one of them.
+pub fn follow_craft(k: usize, removed: &[usize]) -> Option<usize> {
+    removed.iter().try_fold(k, |k, &gone| match k.cmp(&gone) {
+        std::cmp::Ordering::Less => Some(k),
+        std::cmp::Ordering::Equal => None,
+        std::cmp::Ordering::Greater => Some(k - 1),
+    })
 }
 
 /// Whether `product` is built from components the supply chain brings (paid for as such).
