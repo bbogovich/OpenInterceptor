@@ -177,6 +177,18 @@ pub static EVENT_ACTIONS: &[ActionDef] = &[
     REVEAL,
     TRACK,
     ActionDef { name: "mission", args: &[ArgKind::Name], scope: Scope::Campaign, doc: "offer a mission to fly now" },
+    ActionDef {
+        name: "assignment",
+        args: &[ArgKind::Name],
+        scope: Scope::Campaign,
+        doc: "offer a mission that waits, at the player's base, until it is flown and won",
+    },
+    ActionDef {
+        name: "deliver",
+        args: &[ArgKind::Name],
+        scope: Scope::Campaign,
+        doc: "a capital ship of this base type joins the player for nothing, unless there is one already",
+    },
     ActionDef { name: "raid", args: &[ArgKind::Name], scope: Scope::Campaign, doc: "launch a raid's contact now" },
     ActionDef {
         name: "plan",

@@ -1252,6 +1252,7 @@ pub fn build_with(
     world::check_ship_voices(&ships, &voices, &mut errors);
     let terrains = world::terrains(&resolved, &mut errors);
     let environments = world::environments(&resolved, &terrains, &mut errors);
+    world::check_missions(&missions, &environments, &missiles, &mut errors);
     let skins = world::skins(&resolved, campaign, &mut errors);
     let screens = world::screens(&resolved, &mut errors);
     world::check_screen_names(&screens, campaign, &mut errors);

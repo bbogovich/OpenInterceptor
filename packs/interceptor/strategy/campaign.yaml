@@ -232,6 +232,23 @@ base_modules:
   missile_defense_parallax: {group: missile_defense, auto_resolve: {attack: 10, hit_points: 100}}
 
 base_types:
+  # The PCS MacArthur, a Patton-class cruiser: not for sale; the story brings her
+  # (story.yaml, final_mission) and she takes her place in the final mission. Her speed on
+  # the map is DERIVED.
+  macarthur:
+    name: Patton-class cruiser
+    max_bases: 1
+    sensor_range: 0
+    hangar: 0
+    quarters: 0
+    storage: 0
+    hull: 1000
+    capital:
+      class: patton
+      speed: 1500
+      stock: 0
+      safe: yes
+      names: ["@orig.S_PCSMACARTHUR"]
   xcom:
     name: X-COM base
     # The Bases screen's 3D view (screens.yaml, bases.view): the hub with a class standing

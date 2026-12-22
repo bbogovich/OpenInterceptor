@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# Battle environments of X-COM: Interceptor.
+environments:
+  doomsday_space:
+    # The aliens' own small universe behind the black hole, where the final mission ends.
+    # (Its colours are DERIVED: the original's sky there is not traced.)
+    backdrop: {nebula: {color: [0.55, 0.10, 0.12], second_color: [0.25, 0.08, 0.40], density: 0.8, seed: 19}}

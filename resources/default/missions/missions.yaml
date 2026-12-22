@@ -557,25 +557,38 @@ missions:
     name: "@mission.eclipse_assault.name"
     briefing: "@mission.eclipse_assault.brief"
     order: 20
-    environment: pocket
+    # In two parts (jump:): the pickets at the mouth of the Dark Moon, then the Engine in its
+    # nebula. The hyperdrive leads there once the pickets are gone.
     starfield_seed: 112
+    hazards:
+      black_hole: {position: [-3000, -900, -15000], pull: 10, radius: 450}
     player: {class: choose}
     roles:
-      engine: {class: dominion_outpost, ai: enemy, at: {distance: 6km, bearing: [0, 0]}}
+      pickets: {class: [raider_saucer, scout_saucer], count: {per_level: [[2, 2], [2, 3], [3, 3], [3, 4]]}, flight: true, at: {distance: 5km, bearing: [0, 3], spread: 200m}}
+      engine: {class: dominion_outpost, ai: enemy, arrive: jumped, at: {distance: 6km, bearing: [0, 0]}}
       wing: {class: thunderbolt, ai: wingman, count: 3, at: {distance: 0m, spread: 90m}}
       guard_fleet:
         class: [raider_saucer, robot_sentinel, scout_saucer]
         goal: {guard: engine, respond: 3.5km, leash: 5km}
         count: {per_level: [[4, 4], [5, 6], [6, 7], [7, 8]]}
+        arrive: jumped
         at: {distance: 2km, from: engine, bearing: random, spread: 600m}
-      dreadnought: {class: dreadnought, goal: {guard: engine}, arrive: "time > 90s", at: {distance: 3km, from: engine, bearing: random}}
+      dreadnought: {class: dreadnought, goal: {guard: engine}, arrive: "jumped and time > 150s", at: {distance: 3km, from: engine, bearing: random}}
     waves:
-      - {role: guard_fleet, when: "time > 150s and alive(engine)", every: 120s, count: [2, 3]}
+      - {role: guard_fleet, when: "time > 210s and alive(engine)", every: 120s, count: [2, 3]}
+    jump:
+      when: count(pickets) == 0
+      ready: "@msg.eclipse_assault.jump"
+      environment: pocket
+      at: [0, 0, 0]
+      repair: yes
+      rearm: yes
     objectives:
       win: destroyed(engine)
     outcomes:
       win: [score(engine_destroyed), set_flag(engine_destroyed)]
     chatter:
-      - {when: "time > 3s", line: "@chat.eclipse_assault"}
+      - {when: "time > 3s", line: "@chat.eclipse_pickets"}
+      - {when: jumped, line: "@chat.eclipse_assault"}
       - {when: arrived(dreadnought), line: "@chat.dreadnought"}
     debrief: {win: "@debrief.eclipse.win", killed: "@debrief.killed", retreat: "@debrief.retreat"}

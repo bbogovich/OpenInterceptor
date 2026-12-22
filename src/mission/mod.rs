@@ -23,6 +23,7 @@
 //! language's [`Context`] trait for this battle.
 
 use crate::content::mission::{Arrival, MissionDef, RoleDef};
+use crate::content::rules::MissileId;
 use crate::content::scenario::{Placement, Scenario};
 use crate::script::action::{Action, Scope};
 use crate::script::battle::id;
@@ -397,6 +398,17 @@ impl MissionRun {
         run.start = w.time;
         if let Some(e) = &def.environment {
             w.set_environment(e)?;
+        }
+        // Flown outside a campaign, the player's craft gets what the mission needs. (A
+        // campaign's own loadout replaces its racks afterwards.)
+        let id = |name: &String| w.rules.missiles.iter().position(|m| &m.id == name);
+        let needed = def.needs.as_ref().and_then(|(m, _)| id(m)).map(|k| MissileId(k as u16));
+        if let Some(m) = needed {
+            let hp = w.rules.missile(m).launcher_hit_points;
+            if let Some(p) = w.get_mut(player).filter(|p| !p.missiles.iter().any(|r| r.0 == m)) {
+                p.missiles.push((m, 1));
+                p.rack_hp.push(hp);
+            }
         }
         for (i, role) in def.roles.iter().enumerate() {
             if role.arrive.is_none() {

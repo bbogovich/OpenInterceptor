@@ -204,6 +204,7 @@ fn write_story(st: &story::StoryState) -> Node {
         ("pending_at", f(&st.pending_at.iter().map(|p| p.unwrap_or(-1.0)).collect::<Vec<_>>())),
         ("side_next", n(st.side_next)),
         ("alien", f(&st.alien.to_nums())),
+        ("assignments", seq(st.assignments.iter().map(s).collect())),
     ])
 }
 
@@ -258,6 +259,7 @@ fn read_story(node: Option<&Node>, def: &StrategyDef) -> Result<story::StoryStat
         st.side_next = num("side_next");
     }
     st.alien = story::AlienState::from_nums(&nums_of("alien"), st.alien);
+    st.assignments = g.list("assignments");
     st.research_pending = g.bool("research_pending").unwrap_or(false);
     st.ending = g.str("ending").and_then(|e| e.parse().ok()).filter(|e| *e < def.story.endings.len());
     Ok(st)
@@ -1253,6 +1255,7 @@ mod tests {
         c.buy(&d, 0, Product::Item(0), 2).unwrap();
         c.manufacture(&d, 0, Product::Hull(0), 1).unwrap();
         c.flags.push("met_the_senate".into());
+        c.story.assignments.push("m1".into());
         for _ in 0..40 {
             c.advance(&d, 24.0);
         }

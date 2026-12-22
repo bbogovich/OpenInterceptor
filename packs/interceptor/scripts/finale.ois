@@ -1,0 +1,9 @@
+# The final mission's outcomes that depend on how far it got.
+
+# The player left without setting off a Nova Bomb. Outside the gateway that is only a
+# retreat; inside it was the one chance there is.
+def left() {
+    if jumped {
+        set_flag(doomsday_failed)
+    }
+}

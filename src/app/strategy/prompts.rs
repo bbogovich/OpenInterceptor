@@ -63,6 +63,9 @@ impl StrategyScreen {
             self.object_menu(ctx, def, input);
             return Some(Next::Stay);
         }
+        if let Some((mission, party)) = self.departing.take() {
+            return Some(self.fly_story(&ctx.content.rules, def, mission, party).unwrap_or(Next::Stay));
+        }
         // The first that is up takes the frame: the order here is their priority.
         self.card_prompt(ctx, input)
             .or_else(|| self.interception_prompt(ctx, def, input))
@@ -274,14 +277,28 @@ impl StrategyScreen {
     fn offer_prompt(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) -> Option<Next> {
         let m = self.offer.clone()?;
         let name = ctx.content.rules.missions.iter().find(|x| x.id == m).map(|x| x.name.clone()).unwrap_or(m.clone());
-        match ask(ctx, input, "offer", "Mission offered", &name, &["Fly it", "Decline"]) {
+        // One that waits is flown from the current base, now or whenever the player likes.
+        let waits = self.campaign.story.assignments.iter().position(|a| *a == m);
+        let body = match waits {
+            Some(_) => format!("{name}\n\nIt waits until you are ready: it is in the menu of your base's star."),
+            None => name,
+        };
+        let no = if waits.is_some() { "Later" } else { "Decline" };
+        match ask(ctx, input, "offer", "Mission offered", &body, &["Fly it", no]) {
             Some(0) => {
                 self.offer = None;
-                match self.ready_craft() {
-                    Some(k) => return Some(self.fly(def, k, m, PendingBattle::Story)),
-                    None => self.say("No ready craft to fly it."),
+                match (waits, self.ready_craft()) {
+                    (Some(i), _) => self.act(def, Act::Assignment(i)),
+                    (None, Some(k)) => {
+                        let mut party = launch::ready(&self.campaign, def, self.campaign.craft[k].base);
+                        party.retain(|&j| j != k);
+                        party.insert(0, k);
+                        self.departing = Some((m, party));
+                    }
+                    (None, None) => self.say("No ready craft to fly it."),
                 }
             }
+            Some(_) if waits.is_some() => self.offer = None,
             Some(_) => {
                 self.offer = None;
                 self.say("Declined.");

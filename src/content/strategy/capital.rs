@@ -34,6 +34,8 @@ pub struct CapitalDef {
     pub guard: f32,
     /// The mission flown when it is attacked; none: the raid's own.
     pub mission: Option<String>,
+    /// The rival never goes for it (`safe: yes`).
+    pub safe: bool,
     /// Money a month.
     pub upkeep: f32,
     /// Names given to new ships, in order; then the type's name and a number.
@@ -57,6 +59,7 @@ impl CapitalDef {
             escort_range: c.num("escort_range").unwrap_or(0.0).max(0.0),
             guard: c.qty("guard", Unit::Fraction).unwrap_or(0.0).clamp(0.0, 1.0),
             mission: c.str("mission").map(str::to_string),
+            safe: c.bool("safe").unwrap_or(false),
             upkeep: c.num("upkeep").unwrap_or(0.0),
             names: c.list("names"),
         })
@@ -75,13 +78,14 @@ impl CapitalDef {
                 ]),
                 "its price; without it the base type's cost",
             ),
-            f("stock", Ty::Num, "how many are on offer at the start (1)"),
+            f("stock", Ty::Num, "how many are on offer at the start (1); 0: never for sale, only an event's deliver(<base type>) brings one"),
             f("restock", Ty::Qty(Unit::Time), "after a purchase, the time until the next is on offer (60d)"),
             f("claims", Ty::Bool, "it holds the system it lies in, as a base does (no)"),
             f("escort", Ty::Bool, "it can be put on escort duty and joins battles near it (no)"),
             f("escort_range", Ty::Num, "map units within which it reaches a convoy under attack (0)"),
             f("guard", Ty::Qty(Unit::Fraction), "the share of an unflown convoy's losses each escort prevents (0)"),
             f("mission", Ty::Name, "the mission flown when it is attacked (the raid's own)"),
+            f("safe", Ty::Bool, "raids never go for it (no)"),
             f("upkeep", Ty::Num, "money a month"),
             f("names", Ty::List(Box::new(Ty::Text)), "names for new ships, in order"),
         ]

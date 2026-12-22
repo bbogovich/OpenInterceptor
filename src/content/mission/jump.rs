@@ -34,7 +34,8 @@ pub struct JumpDef {
     /// Hulls, shields, armour and systems are whole again.
     pub repair: bool,
     /// Missile racks are full again, except those of the missiles in `rearm_except`.
-    pub rearm: bool,
+    /// Decided when the jump is made; `None`: never.
+    pub rearm: Option<Expr>,
     pub rearm_except: Vec<String>,
     pub home: Option<HomeDef>,
 }
@@ -76,7 +77,12 @@ impl JumpDef {
             at: vec3(j, "at", Vec3::ZERO),
             spacing: j.qty("spacing", Unit::Distance).unwrap_or(125.0).max(0.0),
             repair: j.bool("repair").unwrap_or(false),
-            rearm: j.bool("rearm").unwrap_or(false),
+            // `yes`, or a condition (`difficulty <= veteran`). "Yes" is one that always holds.
+            rearm: match (j.bool("rearm"), j.str("rearm")) {
+                (Some(true), _) => Some(cond("time >= 0", "jump.rearm")?),
+                (Some(false), _) | (None, None) => None,
+                (None, Some(text)) => Some(cond(text, "jump.rearm")?),
+            },
             rearm_except: j.list("rearm_except"),
             home,
         }))
@@ -92,7 +98,11 @@ impl JumpDef {
             f("at", Ty::Numbers(3), "where the player comes out, facing -Z; bearings count from here afterwards"),
             f("spacing", dist(), "how far apart the player's side stands (125m)"),
             f("repair", Ty::Bool, "the player's side is whole again (no)"),
-            f("rearm", Ty::Bool, "the player's side's missile racks are full again (no)"),
+            f(
+                "rearm",
+                Ty::Either(Box::new(Ty::Bool), Box::new(Ty::Condition)),
+                "the player's side's missile racks are full again: yes, or a condition (no)",
+            ),
             f("rearm_except", Ty::List(Box::new(Ty::Name)), "missiles that are not replaced"),
             f(
                 "home",

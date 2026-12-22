@@ -1318,7 +1318,10 @@ pub(super) fn attack(w: &World, me: ShipId, target: ShipId, st: &mut AiState, p:
     // Missiles: only once closing in (2.5× the attack range, at least 2 km) — a pilot
     // does not empty its racks from the edge of radar.
     let missile_reach = if p.missile_range > 0.0 { p.missile_range } else { (p.range * 2.5).max(2000.0) };
-    if p.missile_interval > 0.0 && p.lock_cone > 0.0 {
+    let rack = ship.missiles.get(ship.selected_rack);
+    if rack.is_some_and(|(m, _)| w.rules.missile(*m).fuse > 0.0) {
+        // A Nova bomb is not for shooting at fighters: when to use it is the player's to say.
+    } else if p.missile_interval > 0.0 && p.lock_cone > 0.0 {
         // The original's own lock (flight README §5.1 step 6, verified as read): a timer
         // starts when both errors are inside the cone and is dropped when either leaves;
         // missiles may go during the sensor's lock time after it started, at least the

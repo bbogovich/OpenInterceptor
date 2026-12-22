@@ -125,6 +125,13 @@ behaviours:
     inherit: original_attack
     systems: {ecm: missiles_incoming(3km) > 0, shields_first: hull < 50%}
 
+  # The MacArthur: she keeps her distance and fires when something comes near (DERIVED: her
+  # pilot in the original is not traced).
+  cruiser:
+    start: gun_line
+    states:
+      gun_line: {do: stand_off, keep: 3km, range: 4km, speed: 100%}
+
   # X-COM wingmen.
   xcom_pilot:
     inherit: original_attack

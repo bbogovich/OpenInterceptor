@@ -47,7 +47,7 @@ events:
     do: ["card(Chapter 11 - The Eclipse Begins! | The Engine's test beam is aimed at a colony.)", "mission(colony_defence)", "relation(senate, 5)"]
   ch12:
     when: flag(engine_site_found) and research(victory_design)
-    do: ["card(Chapter 12 - Duel at the Eclipse Engine | The fleet is ready. Strike at the heart!)", "mission(eclipse_assault)"]
+    do: ["card(Chapter 12 - Duel at the Eclipse Engine | The fleet is ready. Strike at the heart!)", "assignment(eclipse_assault)"]
 
   # The settlers' first ship, whatever the surveys have found: the Dominion wants its people.
   pilgrims:

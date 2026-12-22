@@ -126,15 +126,24 @@ impl Campaign {
             return Err(format!("{} costs {price:.0}; there is {:.0}", bt.name, self.money));
         }
         self.money -= price;
-        let next_at = offer.next_at.or(Some(self.hours + cap.restock as f64));
-        self.offers[base_type] = Offer { count: offer.count - 1, next_at };
+        self.offers[base_type] =
+            Offer { count: offer.count - 1, next_at: offer.next_at.or(Some(self.hours + cap.restock as f64)) };
+        let ready_at = self.hours + bt.build_time as f64;
+        let name = self.commission(def, base_type, system, ready_at);
+        self.log(format!("{name} ({}) ordered for {price:.0}", bt.name));
+        Ok(())
+    }
+
+    /// Puts a new ship of a type at a system, in commission from `ready_at` on; its name.
+    fn commission(&mut self, def: &StrategyDef, base_type: usize, system: usize, ready_at: f64) -> String {
+        let bt = &def.base_types[base_type];
+        let mut names = bt.capital.iter().flat_map(|c| &c.names);
         let taken = |n: &str| self.bases.iter().any(|b| b.name == n);
-        let name = cap.names.iter().find(|n| !taken(n)).cloned().unwrap_or_else(|| {
+        let name = names.find(|n| !taken(n)).cloned().unwrap_or_else(|| {
             // One more than there are bases always leaves a number free.
             let free = (1..=self.bases.len() + 1).map(|k| format!("{} {k}", bt.name)).find(|n| !taken(n));
             free.unwrap_or_else(|| bt.name.clone())
         });
-        let ready_at = self.hours + bt.build_time as f64;
         let modules = self.template_modules(def, base_type);
         self.bases.push(Base {
             name: name.clone(),
@@ -149,8 +158,30 @@ impl Campaign {
             hull: bt.hull,
             ship: Some(ShipState { pos: self.systems[system].pos, ..Default::default() }),
         });
-        self.log(format!("{name} ({}) ordered for {price:.0}", bt.name));
-        Ok(())
+        name
+    }
+
+    /// A ship of a type joins the player for nothing (an event's `deliver`), in commission at
+    /// once at the first base. Does nothing when there is one already or no base to come to.
+    pub(super) fn deliver_ship(&mut self, def: &StrategyDef, base_type: usize) {
+        let Some(home) = self.bases.iter().find(|b| b.ship.is_none()).map(|b| b.system) else { return };
+        if self.fleet_of(base_type) == 0 {
+            let name = self.commission(def, base_type, home, self.hours);
+            self.log(format!("{name} has arrived at {}", self.systems[home].name));
+        }
+    }
+
+    /// How many capital ships of a type the player has.
+    pub fn fleet_of(&self, base_type: usize) -> usize {
+        self.bases.iter().filter(|b| b.base_type == base_type && b.ship.is_some()).count()
+    }
+
+    /// Raids may go for base `b`.
+    pub(super) fn can_be_raided(&self, def: &StrategyDef, b: usize) -> bool {
+        match self.capital(def, b) {
+            Some(cap) => !cap.safe && !self.under_way(b) && self.bases[b].ready_at <= self.hours,
+            None => true,
+        }
     }
 
     /// New ships come on offer as they arrive.
@@ -588,6 +619,24 @@ mod tests {
         assert_eq!(c.offers[t].count, 0);
         pass(&def, &mut c, 30.0);
         assert_eq!(c.offers[t], Offer { count: 1, next_at: None }, "full again: nothing more is built");
+    }
+
+    #[test]
+    fn a_delivered_ship_comes_once_and_a_safe_one_is_never_raided() {
+        let (mut def, mut c) = navy();
+        let t = kind(&def, "carrier");
+        def.base_types[t].capital.as_mut().unwrap().safe = true;
+        let table = crate::script::action::EVENT_ACTIONS;
+        let deliver = crate::script::action::parse("deliver(carrier)", table).unwrap();
+        let (money, before) = (c.money, c.bases.len());
+        for _ in 0..2 {
+            c.apply_actions(&def, std::slice::from_ref(&deliver), &mut Vec::new());
+        }
+        assert_eq!((c.bases.len(), c.fleet_of(t), c.money), (before + 1, 1, money), "one, and for nothing");
+        let b = before;
+        assert!(c.bases[b].ready_at <= c.hours && !c.can_be_raided(&def, b) && c.can_be_raided(&def, 0));
+        def.base_types[t].capital.as_mut().unwrap().safe = false;
+        assert!(c.can_be_raided(&def, b));
     }
 
     #[test]

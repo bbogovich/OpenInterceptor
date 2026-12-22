@@ -497,6 +497,10 @@ missions:
     debrief: {win: "@orig.DEBRIEF_ABASE_WIN", lose: "@orig.DEBRIEF_ABASE_LOSE", draw: "@orig.DEBRIEF_ABASE_DRAW2"}
     timer: {after: 8min, then: draw}
 
+  # The final mission, one flight in two parts (notes/re/unknowns-2026-11.md §19). VERIFIED:
+  # the two squads' sizes and the most of each class, the way each part is won and lost, the
+  # repair, the refill below Genius, the 1,000 m of the way home, and where the inside squad
+  # stands. DERIVED: which class stands where, and the distances of the first part.
   destroy_doomsday_weapon:
     name: "@orig.BRIEFING_TYPE_30"
     briefing: "@orig.BRIEFING_TEXT_30"
@@ -504,15 +508,53 @@ missions:
     order: 30
     starfield_seed: 64
     player: {class: choose}
+    needs: {missile: nova_bomb, text: "@orig.NONOVA_TEXT"}
+    flagship: macarthur
+    hazards:
+      black_hole: {position: [2500, -600, -14000], pull: 12, radius: 450}
     roles:
-      target: {class: alien_base, ai: idle, at: {distance: 4km, bearing: [0, -5]}}
-      guards:
-        class: [shade, phantasm, harbinger]
-        count: {per_level: [[4, 6], [4, 6], [5, 7], [5, 7], [6, 8]]}
-        at: {distance: 1500m, from: target, bearing: random}
+      macarthur: {class: patton, faction: xcom, behaviour: cruiser, protect: yes, at: {distance: 2km, bearing: [170, 0]}}
+      # Outside: the squad that guards the portal.
+      gate_shades: {class: shade, count: {per_level: [[0, 1], [0, 1], [0, 1], [1, 2], [1, 2]]}, at: {distance: 7km, spread: 300m}}
+      gate_phantasms: {class: phantasm, count: {per_level: [[1, 2], [1, 2], [2, 3], [2, 3], [2, 3]]}, at: {distance: 7500m, bearing: [12, 3], spread: 300m}}
+      gate_spectres: {class: spectre, count: {per_level: [[2, 2], [2, 3], [2, 3], [3, 4], [3, 4]]}, at: {distance: 8km, bearing: [-12, 3], spread: 300m}}
+      gate_wraiths: {class: wraith, count: {per_level: [[4, 5], [5, 6], [6, 6], [7, 7], [9, 9]]}, at: {distance: 8500m, bearing: [0, -4], spread: 300m}}
+      # Inside: the base that builds the weapon, and its squad around it.
+      doomsday_base: {class: alien_base, ai: idle, arrive: jumped, at: {distance: 12km}}
+      inner_shades: {class: shade, count: {per_level: [[0, 1], [0, 1], [0, 1], [1, 2], [1, 2]]}, arrive: jumped, at: {from: doomsday_base, distance: 8km, bearing: [180, 0], spread: 300m}}
+      inner_phantasms: {class: phantasm, count: {per_level: [[1, 2], [1, 2], [2, 3], [2, 3], [2, 3]]}, arrive: jumped, at: {from: doomsday_base, distance: 7700m, bearing: [178, 2], spread: 300m}}
+      inner_spectres: {class: spectre, count: {per_level: [[2, 2], [2, 3], [2, 3], [3, 4], [3, 4]]}, arrive: jumped, at: {from: doomsday_base, distance: 4700m, bearing: [25, 3], spread: 250m}}
+      inner_wraiths_left: {class: wraith, count: {per_level: [[2, 2], [2, 3], [3, 3], [3, 3], [4, 4]]}, arrive: jumped, at: {from: doomsday_base, distance: 6km, bearing: [90, 2], spread: 250m}}
+      inner_wraiths_right: {class: wraith, count: {per_level: [[2, 3], [3, 3], [3, 3], [4, 4], [5, 5]]}, arrive: jumped, at: {from: doomsday_base, distance: 6km, bearing: [-90, 2], spread: 250m}}
+    jump:
+      when: count(gate_shades) + count(gate_phantasms) + count(gate_spectres) + count(gate_wraiths) == 0
+      ready: "@orig.S_GREP_164"
+      environment: doomsday_space
+      at: [0, 0, 12000]
+      spacing: 125m
+      repair: yes
+      rearm: difficulty <= veteran
+      rearm_except: [nova_bomb]
+      home: {role: macarthur, within: 1km, line: "@orig.S_COMECLOSER"}
     objectives:
-      win: destroyed(target)
+      # Won the moment a Nova Bomb goes off inside, wherever it is; then there is a minute to
+      # get home in.
+      secured: jumped and nova_time >= 0
+      lose: nova_bombs == 0 or (destroyed(macarthur) and not jumped)
+    chatter:
+      - {when: destroyed(macarthur) and not jumped, line: "@orig.FINAL1_MACDEAD"}
+      - {when: destroyed(macarthur) and jumped, line: "@orig.FINAL2_MACDEAD"}
+      - {when: nova_bombs == 0 and nova_time < 0, line: "@orig.FINAL_NOVASGONE"}
     outcomes:
       win: [set_flag(doomsday_destroyed)]
-    debrief: {win: "@orig.DEBRIEF_DOOMFREIGHT_WIN1", lose: "@orig.DEBRIEF_DOOMFREIGHT_LOSE"}
-    timer: {after: 8min, then: draw}
+      lose: [set_flag(doomsday_failed)]
+      draw: [set_flag(doomsday_failed)]
+      killed: [set_flag(doomsday_failed)]
+      # Leaving before the jump, the squadron can come back; there is no second way inside.
+      retreat: ["script(scripts/finale.ois:left)"]
+    debrief:
+      win: The Nova Bomb has gone off inside the gateway. The Doomsday weapon is no more.
+      lose: The attack on the Doomsday weapon has failed.
+      killed: Your craft was destroyed, and with it the last chance to stop the Doomsday weapon.
+      retreat: You left the battle at the gateway.
+

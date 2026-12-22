@@ -245,6 +245,8 @@ enum Act {
     PutInCraft(usize),
     TakeOut(usize),
     Intercept(u32),
+    /// Fly a mission that waits for the player (an index into `story.assignments`).
+    Assignment(usize),
     Survey(usize),
     BuildFacility(usize, usize),   // facility type, system
     StationResearch(usize, usize), // facility, topic
@@ -320,6 +322,7 @@ impl Row {
             Act::Intercept(_) => "Intercept",
             Act::JoinBattle(_) => "Join the battle",
             Act::Attack(_) => "Attack",
+            Act::Assignment(_) => "Fly the mission",
             Act::Survey(_) => "Survey",
             Act::StationResearch(..) => "Start",
             Act::Fit(_) => "Fit",
@@ -453,6 +456,8 @@ pub enum PendingBattle {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct BattleReport {
     pub result: String,
+    /// The player's craft was destroyed, whatever the result.
+    pub player_lost: bool,
     /// The mission's words for the result, the player's side's losses, how long it took
     /// and its optional objectives (the debriefing screen).
     pub text: String,
@@ -648,6 +653,13 @@ pub struct StrategyScreen {
     choice: Option<usize>,
     /// A story mission offered.
     offer: Option<String>,
+    /// A story mission about to start, with the craft chosen for it.
+    departing: Option<(String, Vec<usize>)>,
+    /// The craft of the story mission being flown, and which mission it is.
+    party: Vec<usize>,
+    story_mission: Option<String>,
+    /// The names of the missions that wait (`story.assignments`), for the menus.
+    assignments: Vec<String>,
     /// The campaign's ending, once reached (index into `story.endings`).
     ending: Option<usize>,
     /// A title card on screen: (title, text).
@@ -914,6 +926,10 @@ impl StrategyScreen {
             colony: None,
             choice: None,
             offer: None,
+            departing: None,
+            party: Vec::new(),
+            story_mission: None,
+            assignments: Vec::new(),
             ending: None,
             card: None,
             pending_video: None,
@@ -947,7 +963,8 @@ impl StrategyScreen {
         // The music's good-news or bad-news stinger for the result (R-CPN-012).
         let mood = if report.result == "win" { "good" } else { "bad" };
         ctx.music.stinger(&ctx.sounds, &ctx.content.rules, mood);
-        if let Some(k) = self.flying_craft.take() {
+        let lead = self.flying_craft.take();
+        if let Some(k) = lead {
             if let Some(v) = report.condition {
                 self.campaign.set_condition(def, k, v);
             }
@@ -956,8 +973,15 @@ impl StrategyScreen {
             }
         }
         let noted = self.campaign.messages.len();
-        let mates: Vec<crate::campaign::MateResult> =
+        let mut mates: Vec<crate::campaign::MateResult> =
             report.squadron.iter().map(|m| (m.craft, m.condition, m.pilot_health)).collect();
+        // A battle won or drawn although the player was shot down: the craft is lost all the
+        // same. (A result of `killed` sees to it itself, and a mission of the story has no
+        // contact to find its craft by.)
+        let story = self.flying == Some(PendingBattle::Story);
+        if let Some(k) = lead.filter(|_| report.player_lost && (story || report.result != "killed")) {
+            mates.push((k, None, None));
+        }
         self.campaign.squadron_result(def, &mates);
         // Whoever was carried off is a prisoner now, whatever the battle was.
         self.campaign.take_prisoners(def, report.prisoners);
@@ -1025,6 +1049,9 @@ impl StrategyScreen {
             }
             Some(PendingBattle::Story) => {
                 self.campaign.mission_result(def, &report.result, &report.actions, report.kills);
+                if let Some(m) = self.story_mission.take() {
+                    self.campaign.assignment_flown(&m, &report.result);
+                }
                 self.banner = Some(format!("Mission: {} ({} destroyed)", report.result.to_uppercase(), report.kills));
             }
             None => {}
@@ -1199,6 +1226,7 @@ impl StrategyScreen {
             // them (`Campaign::assault`).
             Act::Attack(place) => c.assault(def, place, &launch::ready(c, def, base)).map(|_| ()),
             Act::Intercept(id) => c.intercept(def, id, &launch::ready(c, def, base)),
+            Act::Assignment(_) => Ok(()), // by `launch_act`
         };
         match r {
             Ok(()) if !matches!(act, Act::None | Act::SelectBase(_)) => self.say("Done."),
@@ -1266,13 +1294,13 @@ impl StrategyScreen {
         Next::CampaignBattle { mission, ship: Some(ship), loadout, stances: self.stances(def), stand_in, carry }
     }
 
-    /// Who flies with craft `k`: the others sent to a contact, or for a mission of the story
-    /// the ready craft of its base, as many as one mission takes.
+    /// Who flies with craft `k`: the others sent to a contact or on a mission of the story, as
+    /// many as one mission takes.
     fn squadron_of(&self, def: &StrategyDef, k: usize, pending: PendingBattle) -> Vec<super::flight::Mate> {
         let c = &self.campaign;
         let party = match pending {
             PendingBattle::Contact(id) => c.battle_party(def, id),
-            PendingBattle::Story => launch::ready(c, def, c.craft[k].base),
+            PendingBattle::Story => self.party.clone(),
             _ => Vec::new(),
         };
         let most = if def.max_launch == 0 { usize::MAX } else { def.max_launch - 1 };
@@ -1442,6 +1470,11 @@ impl StrategyScreen {
                         }
                     }
                 }
+                // Missions that wait are flown from the current base: its star's menu has them.
+                if c.bases.get(base).is_some_and(|b| b.system == s) {
+                    let all = self.assignments.iter().enumerate();
+                    acts.extend(all.map(|(i, name)| (format!("Fly: {name}"), Act::Assignment(i))));
+                }
                 self.ships_at(def, s, &mut text, &mut acts);
                 if c.colonies.settled.contains(&s) {
                     text += " A colony of settlers from Earth.";
@@ -1559,6 +1592,11 @@ impl StrategyScreen {
         // lives in `self`, so the two borrows never overlap.)
         let Some(def) = ctx.content.rules.strategy.as_ref() else { return Next::Launcher };
         let input = ctx.input;
+        let missions = &ctx.content.rules.missions;
+        let name = |id: &String| missions.iter().find(|m| &m.id == id).map_or(id.clone(), |m| m.name.clone());
+        if self.assignments.len() != self.campaign.story.assignments.len() {
+            self.assignments = self.campaign.story.assignments.iter().map(name).collect();
+        }
         self.fleet_tabs = def.base_types.iter().any(|t| t.capital.is_some());
         // Notices raised outside the clock (a debrief's change of stance), one at a time.
         if self.banner.is_none() && !self.campaign.notices.is_empty() {

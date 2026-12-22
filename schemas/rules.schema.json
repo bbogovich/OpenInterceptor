@@ -659,7 +659,28 @@
           "objectives": {"description": "how the battle ends", "type": "object", "additionalProperties": false, "properties": {
               "win": {"description": "the player wins when this holds", "type": "string"},
               "lose": {"description": "the player loses when this holds (checked first)", "type": "string"},
-              "draw": {"description": "a draw", "type": "string"}
+              "draw": {"description": "a draw", "type": "string"},
+              "secured": {"description": "once this holds the battle is won, but it goes on until the player leaves or is lost", "type": "string"}
+            }},
+          "needs": {"description": "in a campaign, what one of the craft sent must carry", "type": "object", "additionalProperties": false, "properties": {
+              "missile": {"description": "a missile (missiles.<id>)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "text": {"description": "said when nobody carries it (a @key)", "type": "string"}
+            }},
+          "flagship": {"description": "in a campaign, the capital ship (base_types.<id>) that takes the first protected role", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+          "jump": {"description": "a second part of the battle, in another place", "type": "object", "additionalProperties": false, "properties": {
+              "when": {"description": "when the player's hyperdrive leads there instead of home; it stays so", "type": "string"},
+              "ready": {"description": "the line that says so (a @key)", "type": "string"},
+              "environment": {"description": "the second part's environment (environments.<id>; default open space)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "at": {"description": "where the player comes out, facing -Z; bearings count from here afterwards", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+              "spacing": {"description": "how far apart the player's side stands (125m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "repair": {"description": "the player's side is whole again (no)", "type": "boolean"},
+              "rearm": {"description": "the player's side's missile racks are full again: yes, or a condition (no)", "anyOf": [{"type": "boolean"}, {"type": "string"}]},
+              "rearm_except": {"description": "missiles that are not replaced", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "home": {"description": "the way home from the second part (default: from anywhere)", "type": "object", "additionalProperties": false, "properties": {
+                  "role": {"description": "the role whose ship takes the player home", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                  "within": {"description": "how near to it the player must be to jump (1km)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "line": {"description": "said when the player is farther away (a @key)", "type": "string"}
+                }}
             }},
           "optional": {"description": "optional objectives, reported on the debrief", "type": "object", "additionalProperties": {"type": "string"}},
           "timer": {"description": "a time limit", "type": "object", "additionalProperties": false, "properties": {
@@ -1624,13 +1645,14 @@
                   "of": {"description": "the base type its price is measured against", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                   "share": {"description": "the share of that type's price it costs (1)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
                 }},
-              "stock": {"description": "how many are on offer at the start (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "stock": {"description": "how many are on offer at the start (1); 0: never for sale, only an event's deliver(<base type>) brings one", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
               "restock": {"description": "after a purchase, the time until the next is on offer (60d)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
               "claims": {"description": "it holds the system it lies in, as a base does (no)", "type": "boolean"},
               "escort": {"description": "it can be put on escort duty and joins battles near it (no)", "type": "boolean"},
               "escort_range": {"description": "map units within which it reaches a convoy under attack (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
               "guard": {"description": "the share of an unflown convoy's losses each escort prevents (0)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
               "mission": {"description": "the mission flown when it is attacked (the raid's own)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "safe": {"description": "raids never go for it (no)", "type": "boolean"},
               "upkeep": {"description": "money a month", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
               "names": {"description": "names for new ships, in order", "type": "array", "items": {"type": "string"}}
             }},

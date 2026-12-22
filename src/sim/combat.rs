@@ -337,7 +337,9 @@ fn handle_missile_controls(w: &mut World, i: usize, id: ShipId, dt: f32) {
     // Skip empty (or wrecked) racks automatically.
     let usable = |s: &super::Ship, r: usize| s.missiles[r].1 > 0 && rack_rate(&rules, s, r) > 0.0;
     if s.selected_rack < s.missiles.len() && !usable(s, s.selected_rack) {
-        if let Some(r) = (0..s.missiles.len()).find(|&r| usable(s, r)) {
+        // A Nova bomb is only ever selected on purpose, unless it is all there is.
+        let plain = |r: &usize| usable(s, *r) && rules.missile(s.missiles[*r].0).fuse <= 0.0;
+        if let Some(r) = (0..s.missiles.len()).find(plain).or((0..s.missiles.len()).find(|&r| usable(s, r))) {
             s.selected_rack = r;
         }
     }

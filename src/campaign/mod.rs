@@ -558,6 +558,7 @@ impl Context for Cx<'_> {
             }
             q::BASES => Value::Num(c.fixed_bases() as f32),
             q::CAPITAL_SHIPS => Value::Num((c.bases.len() - c.fixed_bases()) as f32),
+            q::FLEET => Value::Num(self.def.base_type(name()).map_or(0.0, |t| c.fleet_of(t) as f32)),
             q::SYSTEMS_HELD => {
                 let held = |s: usize| (0..c.bases.len()).any(|b| c.bases[b].system == s && c.holds_system(self.def, b));
                 Value::Num((0..c.systems.len()).filter(|&s| held(s)).count() as f32)
@@ -1978,11 +1979,7 @@ impl Campaign {
             }
             RaidTarget::Base => {
                 // Any base, and any ship that lies in a system in commission.
-                let at: Vec<usize> = (0..self.bases.len())
-                    .filter(|&b| {
-                        self.bases[b].ship.is_none() || (!self.under_way(b) && self.bases[b].ready_at <= self.hours)
-                    })
-                    .collect();
+                let at: Vec<usize> = (0..self.bases.len()).filter(|&b| self.can_be_raided(def, b)).collect();
                 let k = ((self.roll() * at.len() as f32) as usize).min(at.len().saturating_sub(1));
                 let Some(&b) = at.get(k) else { return };
                 (Some(b), self.base_pos(b))

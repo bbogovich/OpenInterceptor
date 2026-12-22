@@ -1083,6 +1083,10 @@ impl StrategyDef {
     pub fn unknown_name(&self, a: &script::action::Action) -> Option<String> {
         let name = a.args.first()?;
         let (known, what) = match a.name {
+            "deliver" => {
+                let ship = |t: usize| self.base_types[t].capital.is_some();
+                (self.base_type(name).is_some_and(ship), "capital ship")
+            }
             "track" => (self.raids.iter().any(|r| &r.id == name), "raid"),
             "intel" => (self.story.intelligence.iter().any(|(t, _)| t == name), "intelligence table"),
             "advance" => (self.topic(name).is_some(), "research topic"),

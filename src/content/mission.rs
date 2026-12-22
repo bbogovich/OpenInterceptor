@@ -240,6 +240,12 @@ pub struct MissionDef {
     /// What the enemy carries off of the `cargo` role are people (`prisoners: true`): the
     /// campaign then has prisoners to rescue.
     pub prisoners: bool,
+    /// In a campaign, a missile somebody of the squadron must carry to it, and what is said
+    /// when nobody does (`needs: {missile: nova_bomb, text: …}`).
+    pub needs: Option<(String, String)>,
+    /// In a campaign, the base type of the capital ship that takes its first protected role
+    /// (`flagship:`), if the player has one.
+    pub flagship: Option<String>,
     /// Its second part (`jump:`).
     pub jump: Option<JumpDef>,
     /// Once this holds the battle is won, but it goes on until the player leaves.
@@ -542,6 +548,12 @@ impl MissionDef {
             pack,
             cargo,
             prisoners: g.bool("prisoners").unwrap_or(false),
+            needs: g.node("needs").map(Get).and_then(|n| {
+                let missile = n.str("missile")?.to_string();
+                let text = n.str("text").unwrap_or("One of the craft must carry the weapon this mission needs");
+                Some((missile, text.to_string()))
+            }),
+            flagship: g.str("flagship").map(str::to_string),
             jump: JumpDef::parse(g, &role_names, cond)?,
             secured,
         })
@@ -629,9 +641,16 @@ impl MissionDef {
 
     /// The mission with the rest of the player's squadron in it: each craft, by class and
     /// name, a wingman role of its own beside the player, because each has its own fit,
-    /// damage and pilot (which the battle's start gives it).
+    /// damage and pilot (which the battle's start gives it). They take the places of the
+    /// wingmen the mission would have brought itself.
     pub fn with_squadron(&self, mates: &[(String, String)]) -> MissionDef {
         let mut m = self.clone();
+        let mut places = mates.len() as u32;
+        for r in m.roles.iter_mut().filter(|r| r.ai == AiRole::Wingman && r.arrive.is_none()) {
+            let taken = places.min(r.count.1);
+            r.count = (r.count.0.saturating_sub(taken), r.count.1 - taken);
+            places -= taken;
+        }
         for (k, (class, name)) in mates.iter().enumerate() {
             // Alternately to the right and the left, each pair farther out.
             let side = if k % 2 == 0 { -90.0 } else { 90.0 };

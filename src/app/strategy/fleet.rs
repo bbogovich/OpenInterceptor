@@ -139,6 +139,10 @@ pub(super) fn fleet(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<Row
         }
         let price = money(c.ship_price(def, t));
         let offer = c.offers.get(t).copied().unwrap_or_default();
+        // One that is never for sale (`stock: 0`) comes by other ways.
+        if cap.stock == 0 && offer.count == 0 {
+            continue;
+        }
         let next = offer.next_at.map(|at| days(at - c.hours));
         let stock = match (offer.count, &next) {
             (0, Some(n)) => format!("Next in {n}"),
@@ -250,8 +254,12 @@ pub(super) fn wings(c: &Campaign, def: &StrategyDef, base: usize) -> Vec<Row> {
 }
 
 /// `--map-demo`: one capital ship of each type in commission at the first base, the last of
-/// them on its way to system `to`, and one module of each kind built for them.
+/// them on its way to system `to`, and one module of each kind built for them; and what the
+/// story would bring in time: ships delivered and missions that wait.
 pub(super) fn demo(c: &mut Campaign, def: &StrategyDef, to: Option<usize>) {
+    let story = def.story.events.iter().flat_map(|e| &e.actions);
+    let brought: Vec<_> = story.filter(|a| matches!(a.name, "deliver" | "assignment")).cloned().collect();
+    c.apply_actions(def, &brought, &mut Vec::new());
     let funds = c.money;
     c.money = f64::MAX / 2.0;
     for t in (0..def.base_types.len()).filter(|&t| def.base_types[t].capital.is_some()) {
@@ -267,7 +275,9 @@ pub(super) fn demo(c: &mut Campaign, def: &StrategyDef, to: Option<usize>) {
         base.parts.iter_mut().for_each(|p| p.ready_at = now);
         if base.ship.is_some() {
             base.ready_at = now;
-            last = Some(b);
+            // (One the story brings stays with the base.)
+            let sold = def.base_types[base.base_type].capital.as_ref().is_some_and(|c| c.stock > 0);
+            last = sold.then_some(b).or(last);
         }
     }
     // The first ship gets the first few parts it has room for.

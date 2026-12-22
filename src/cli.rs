@@ -81,6 +81,8 @@ OPTIONS:
                         player is --soak-pilot passive (default), ai or idle
     --seconds <N>       Length of a --soak run
     --soak-pilot <P>    passive, ai or idle
+    --soak-wing <N>     With --soak on a mission: N more craft of the player's class fly along,
+                        as a campaign's squadron does
     --soak-log <N>      With --soak on a mission: print the state of its roles every N
                         seconds
     --write-schemas <DIR>  Write JSON Schema files for the mod file types (pack.yaml,
@@ -155,6 +157,8 @@ pub struct Options {
     pub soak_assault: bool,
     pub seconds: Option<f32>,
     pub soak_pilot: Option<crate::soak::SoakPilot>,
+    /// `--soak-wing <n>`: the squadron that flies along in a soaked mission.
+    pub soak_wing: usize,
     /// `--soak-log <n>`: seconds between two lines on a soaked mission's roles.
     pub soak_log: Option<f32>,
     pub frames: Option<u32>,
@@ -263,6 +267,9 @@ pub fn parse(args: &[String], env_data: Option<String>) -> Result<Options, Strin
             "--seconds" => {
                 let v = value("--seconds")?;
                 o.seconds = Some(v.parse().map_err(|_| format!("--seconds needs a number, not '{v}'"))?);
+            }
+            "--soak-wing" => {
+                o.soak_wing = value("--soak-wing")?.parse().map_err(|_| "--soak-wing needs a number of craft")?
             }
             "--soak-log" => {
                 o.soak_log = Some(value("--soak-log")?.parse().map_err(|_| "--soak-log needs a number of seconds")?)

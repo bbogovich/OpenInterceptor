@@ -150,6 +150,7 @@ impl FlightSession {
             let pilot_health = self.world.ships.get(self.player.index as usize).and_then(|s| s.pilot_health);
             ctx.battle_report = Some(crate::app::strategy::BattleReport {
                 result: d.result.clone(),
+                player_lost: d.player_lost,
                 text: d.text.clone(),
                 losses: d.losses,
                 seconds: d.seconds,

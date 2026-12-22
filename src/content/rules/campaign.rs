@@ -76,9 +76,27 @@ fn check_campaign(s: &StrategyDef, battle: &Battle, errors: &mut Vec<String>) {
     }
     // What a mission's outcome learns or launches is the campaign's.
     for m in missions {
+        if let Some(t) = &m.flagship {
+            if s.base_type(t).is_none_or(|t| s.base_types[t].capital.is_none()) {
+                errors.push(format!("missions.{}.flagship: no capital ship '{t}' (base_types.<id>.capital)", m.id));
+            }
+            if m.stand_in_role().is_none() {
+                errors.push(format!("missions.{}.flagship: the mission has no protected role (protect: true)", m.id));
+            }
+        }
         for a in m.outcomes.iter().flat_map(|(_, a)| a) {
             if let Some(e) = s.unknown_name(a) {
                 errors.push(format!("missions.{}.outcomes: {e}", m.id));
+            }
+        }
+    }
+    for e in &s.story.events {
+        for a in e.actions.iter().chain(e.choices.iter().flat_map(|c| &c.actions)) {
+            if let Some(m) = a.args.first().filter(|m| a.name == "assignment" && !battle.has_mission(m)) {
+                errors.push(format!("events.{}: assignment: unknown mission '{m}'", e.id));
+            }
+            if let Some(what) = s.unknown_name(a).filter(|_| a.name == "deliver") {
+                errors.push(format!("events.{}: {what}", e.id));
             }
         }
     }

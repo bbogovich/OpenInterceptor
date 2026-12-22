@@ -122,6 +122,25 @@ pub(super) fn terrains(resolved: &Resolved, errors: &mut Vec<String>) -> Vec<Ter
     terrains
 }
 
+/// The environments and missiles missions name must exist.
+pub(super) fn check_missions(
+    missions: &[MissionDef],
+    environments: &[EnvironmentDef],
+    missiles: &[crate::content::rules::MissileClass],
+    errors: &mut Vec<String>,
+) {
+    for m in missions {
+        let there = m.jump.as_ref().and_then(|j| j.environment.as_ref());
+        for e in m.environment.iter().chain(there).filter(|e| !environments.iter().any(|x| &x.id == *e)) {
+            errors.push(format!("missions.{}: unknown environment '{e}'", m.id));
+        }
+        let kept = m.jump.iter().flat_map(|j| &j.rearm_except);
+        for x in kept.chain(m.needs.iter().map(|n| &n.0)).filter(|x| !missiles.iter().any(|c| &c.id == *x)) {
+            errors.push(format!("missions.{}: unknown missile '{x}'", m.id));
+        }
+    }
+}
+
 /// The `environments:` section; each may name a terrain.
 pub(super) fn environments(
     resolved: &Resolved,

@@ -72,6 +72,12 @@ pub fn enter(w: &mut World, run: &MissionRun, mates: &[Mate]) {
         if let Some(v) = mate.condition {
             set_condition(w, id, v);
         }
+        // An AI pilot fires the selected rack: not the one with a Nova bomb.
+        let rules = w.rules.clone();
+        if let Some(s) = w.get_mut(id) {
+            let plain = s.missiles.iter().position(|(m, _)| rules.missile(*m).fuse <= 0.0);
+            s.selected_rack = plain.unwrap_or(0);
+        }
     }
 }
 

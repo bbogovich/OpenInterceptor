@@ -93,6 +93,8 @@ pub struct StoryState {
     pub side_next: f64,
     /// The aliens' economy (`strategist.economy`).
     pub alien: AlienState,
+    /// Missions that wait for the player (`assignment(<mission>)`), until they are won.
+    pub assignments: Vec<String>,
 }
 
 /// The aliens' money and tech level (RQ-S-14, strategy README §6.1).
@@ -268,6 +270,18 @@ impl Campaign {
                 "reveal" => self.reveal_system(arg(0), events),
                 "track" => self.track_raid(def, arg(0), events),
                 "mission" => events.push(Event::Mission { mission: arg(0).to_string() }),
+                "assignment" => {
+                    let mission = arg(0).to_string();
+                    if !self.story.assignments.contains(&mission) {
+                        self.story.assignments.push(mission.clone());
+                    }
+                    events.push(Event::Mission { mission });
+                }
+                "deliver" => {
+                    if let Some(t) = def.base_type(arg(0)) {
+                        self.deliver_ship(def, t);
+                    }
+                }
                 "raid" => {
                     if let Some(r) = def.raids.iter().position(|x| x.id == arg(0)) {
                         if !self.bases.is_empty() {
@@ -355,6 +369,13 @@ impl Campaign {
         // No contact is involved: `battle_result` with an id no contact has applies the
         // outcome's actions (score, money, flags, salvage) and the win.
         self.battle_result(def, u32::MAX - 1, result, actions, kills);
+    }
+
+    /// The waiting mission `mission` has been flown; won, it waits no more.
+    pub fn assignment_flown(&mut self, mission: &str, result: &str) {
+        if result == "win" {
+            self.story.assignments.retain(|m| m != mission);
+        }
     }
 
     /// Fires event `e` now, whatever its condition (the testbed's event debugger): its
@@ -838,5 +859,22 @@ encyclopaedia: {e1: {title: Act one, text: It began, unlock: arc(main) >= 1}}
         c.systems[0].name = "Vega".into();
         assert_eq!(ending_text(&c, &def, 0), "It came from Vega.");
         assert_eq!(ending_text(&c, &def, 1), "Peace at Vega.");
+    }
+
+    #[test]
+    fn an_assignment_waits_until_it_is_won() {
+        let (d, _) = build(SAMPLE);
+        let d = d.unwrap();
+        let mut c = Campaign::new(&d, 0, 1);
+        let table = crate::script::action::EVENT_ACTIONS;
+        let a = crate::script::action::parse("assignment(m1)", table).unwrap();
+        let mut events = Vec::new();
+        c.apply_actions(&d, &[a.clone(), a], &mut events);
+        assert_eq!(c.story.assignments, ["m1"], "asked for twice, there once");
+        assert!(matches!(&events[0], Event::Mission { mission } if mission == "m1"));
+        c.assignment_flown("m1", "retreat");
+        assert_eq!(c.story.assignments, ["m1"]);
+        c.assignment_flown("m1", "win");
+        assert!(c.story.assignments.is_empty());
     }
 }

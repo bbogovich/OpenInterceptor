@@ -85,13 +85,14 @@ impl MissionRun {
                 (s.hyperspace, s.target, s.lock) = (None, None, Default::default());
             }
         }
+        let rearms = j.rearm.as_ref().is_some_and(|c| self.holds(w, c));
         let rules = w.rules.clone();
         for id in w.live_ids() {
             let Some(s) = w.get_mut(id) else { continue };
             if j.repair {
                 repair(s, &rules);
             }
-            if j.rearm {
+            if rearms {
                 rearm(s, &rules, &j.rearm_except);
             }
         }
@@ -139,6 +140,7 @@ jump:
   at: [0, 0, 6000]
   spacing: 200m
   repair: yes
+  rearm: yes
   home: {role: tender, within: 1km, line: Come closer}
 objectives: {win: destroyed(keep), secured: jumped and time > 20s, lose: destroyed(tender) and not jumped}
 ";
@@ -188,11 +190,14 @@ objectives: {win: destroyed(keep), secured: jumped and time > 20s, lose: destroy
         assert!(lines.iter().any(|l| l == "The way is open"), "{lines:?}");
 
         w.get_mut(m.player).unwrap().hull = 1.0;
+        let full = w.rules.ship(w.ships[m.player.index as usize].class).missiles.clone();
+        w.get_mut(m.player).unwrap().missiles.iter_mut().for_each(|r| r.1 = 0);
         count_down(&mut w, &m);
         run(&mut w, &mut m, 1.0, |m| m.jumped);
         assert!(m.jumped && m.debrief.is_none(), "it is not a retreat");
         let p = w.get(m.player).unwrap();
         assert_eq!((p.position, p.hull), (Vec3::new(0.0, 0.0, 6000.0), w.rules.ship(p.class).hull));
+        assert_eq!(p.missiles, full, "racks full again");
         let beside = w.get(tender).expect("came along").position;
         assert!((beside - p.position).length() >= 200.0, "{beside}");
         run(&mut w, &mut m, 0.1, |_| false);

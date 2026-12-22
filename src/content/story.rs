@@ -132,7 +132,8 @@ pub struct IntelEntry {
 
 /// The actions an intelligence entry may not use: they take over the screen or end the
 /// campaign, and the entry is drawn while a debriefing is on it.
-const NOT_IN_INTEL: [&str; 7] = ["mission", "video", "play_cutscene", "card", "victory", "defeat", "intel"];
+const NOT_IN_INTEL: [&str; 8] =
+    ["mission", "assignment", "video", "play_cutscene", "card", "victory", "defeat", "intel"];
 
 /// `arcs.<id>`: events that fire in order.
 #[derive(Debug, Clone, PartialEq)]

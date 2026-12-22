@@ -537,10 +537,11 @@ fn plan_raid(c: &mut Campaign, def: &StrategyDef, a: &AlienBasesDef, month: f32,
     let mut choice: Option<(usize, Option<usize>, [f32; 2])> = None;
     let raid_id = |id: &str| def.raids.iter().position(|r| r.id == id);
     if !c.bases.is_empty() && c.roll() < a.base_raid_chance(month, c.difficulty) {
-        let b = ((c.roll() * c.bases.len() as f32) as usize).min(c.bases.len() - 1);
+        let at: Vec<usize> = (0..c.bases.len()).filter(|&b| c.can_be_raided(def, b)).collect();
+        let b = at.get(((c.roll() * at.len() as f32) as usize).min(at.len().saturating_sub(1))).copied();
         let r =
             a.base_raids.iter().filter_map(|id| raid_id(id)).find(|&r| c.holds(def, def.raids[r].requires.as_ref()));
-        if let Some(r) = r {
+        if let (Some(r), Some(b)) = (r, b) {
             choice = Some((r, Some(b), c.systems[c.bases[b].system].pos));
         }
     } else if !c.outposts.is_empty() {

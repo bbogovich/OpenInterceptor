@@ -5,7 +5,7 @@
 # guide (docs: Design > Original analysis, "Story gate chain"); thresholds and chances
 # marked DERIVED are estimates. Texts use the original's own keys where it has them.
 
-flags: [alien_message_1, alien_message_2, alien_message_3, alien_message_4, alien_message_5, macarthur, doomsday_destroyed]
+flags: [alien_message_1, alien_message_2, alien_message_3, alien_message_4, alien_message_5, macarthur, doomsday_destroyed, doomsday_failed]
 
 arcs:
   doomsday:
@@ -54,7 +54,9 @@ events:
     # The MacArthur arrives rand[24, 48) hours after the request (RQ-S-15, README §6.4, VERIFIED).
     when: "fired(summon_macarthur) >= 1"
     delay: [24h, 48h]
-    do: ["mission(destroy_doomsday_weapon)"]
+    # She then lies near a base until the squadron is ready (MAC_PROMPT2); the program never
+    # has her attacked there.
+    do: ["message(@orig.MAC_PROMPT7)", deliver(macarthur), "assignment(destroy_doomsday_weapon)"]
 
   # Side missions (RQ-S-13, README §6.2, VERIFIED order, months and chances): fired only by
   # the scheduler below. Which of this pack's missions stands for each is DERIVED.
@@ -136,13 +138,19 @@ strategist:
     tech_levels: [[1000000, 1500000], [800000, 1300000], [700000, 1100000], [600000, 1050000], [500000, 900000]]
 
 # The films VERIFIED (0x53eba0, 0x5533e4, 0x570df9): animation2 when the final mission is won
-# and the Patton is still there, animation3 for every defeat. animation2-5 (won, the Patton
-# lost) waits for a final mission with the Patton and its Nova Bomb.
+# and the Patton is still there, animation2-5 when it is won and she is lost, animation3 for
+# every defeat.
 endings:
   doomsday_destroyed: {victory: true, text: "The Doomsday weapon is destroyed. The frontier is safe.", video: "original:animation2.smk", screen: victory}
+  doomsday_costly: {victory: true, text: "The Doomsday weapon is destroyed. The MacArthur did not come home.", video: "original:animation2-5.smk", screen: victory}
+  doomsday_failed: {text: "The attack on the Doomsday weapon has failed. Nothing stands between it and Earth.", video: "original:animation3.smk", screen: defeat}
   doomsday_complete: {text: "@orig.DD_TOOLATE", video: "original:animation3.smk", screen: defeat}
   last_base: {text: "@orig.S_LASTBASEDEAD", video: "original:animation3.smk", screen: defeat}
 
 campaign_end:
-  defeat: [{when: "bases == 0", ending: last_base}]
-  victory: [{when: "flag(doomsday_destroyed)", ending: doomsday_destroyed}]
+  defeat:
+    - {when: "bases == 0", ending: last_base}
+    - {when: "flag(doomsday_failed)", ending: doomsday_failed}
+  victory:
+    - {when: "flag(doomsday_destroyed) and fleet(macarthur) == 0", ending: doomsday_costly}
+    - {when: "flag(doomsday_destroyed)", ending: doomsday_destroyed}

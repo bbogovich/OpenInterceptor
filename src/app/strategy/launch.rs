@@ -8,6 +8,7 @@
 //! both, and a new target is the next contact clicked on the map.
 
 use super::*;
+use crate::content::rules::Ruleset;
 
 /// The craft of `base` that can fly now — in their hangar, with a ready pilot — at most as
 /// many as one mission takes.
@@ -37,9 +38,13 @@ impl StrategyScreen {
     pub(super) fn launch_act(&mut self, def: &StrategyDef, act: Act) -> bool {
         let done = match act {
             // The dialog first, when the campaign's screens have one and somebody can fly.
-            Act::Intercept(_) | Act::Attack(_) => {
+            Act::Intercept(_) | Act::Attack(_) | Act::Assignment(_) => {
                 let shown = self.history.is_some() && !self.testbed;
-                let Some(screen) = self.launch_screen.clone().filter(|_| shown) else { return false };
+                let Some(screen) = self.launch_screen.clone().filter(|_| shown) else {
+                    let Act::Assignment(i) = act else { return false };
+                    self.depart(i, ready(&self.campaign, def, self.base));
+                    return true;
+                };
                 self.picked = ready(&self.campaign, def, self.base);
                 if self.picked.is_empty() {
                     Err("No ready craft with a pilot at this base".to_string())
@@ -82,6 +87,11 @@ impl StrategyScreen {
         let Some(act) = self.launching else { return };
         let craft = std::mem::take(&mut self.picked);
         let sent = match act {
+            Act::Assignment(i) => {
+                self.cancel_mission();
+                self.depart(i, craft);
+                return;
+            }
             Act::Attack(place) => self.campaign.assault(def, place, &craft).map(|_| ()),
             Act::Intercept(id) => self.campaign.intercept(def, id, &craft),
             _ => Ok(()),
@@ -91,6 +101,49 @@ impl StrategyScreen {
             Ok(()) => self.say(format!("{} craft launched", craft.len())),
             Err(e) => self.say(e),
         }
+    }
+
+    /// The waiting mission `i` starts with `craft` on the next frame.
+    fn depart(&mut self, i: usize, craft: Vec<usize>) {
+        if craft.is_empty() {
+            self.say("No ready craft with a pilot at this base");
+        } else if let Some(m) = self.campaign.story.assignments.get(i) {
+            self.departing = Some((m.clone(), craft));
+        }
+    }
+
+    /// Flies a mission of the story with `party`. The player takes the first craft, or the
+    /// first that carries what the mission needs; nobody does: it is not flown.
+    pub(super) fn fly_story(
+        &mut self,
+        rules: &Ruleset,
+        def: &StrategyDef,
+        mission: String,
+        party: Vec<usize>,
+    ) -> Option<Next> {
+        let m = rules.missions.iter().find(|m| m.id == mission);
+        let mut lead = party.first().copied()?;
+        if let Some((missile, text)) = m.and_then(|m| m.needs.as_ref()) {
+            let carries = |k: &usize| {
+                self.campaign.loadout(def, *k).missiles.iter().any(|(id, rounds)| id == missile && *rounds > 0)
+            };
+            let Some(k) = party.iter().copied().find(|k| carries(k)) else {
+                self.say(text.clone());
+                return None;
+            };
+            lead = k;
+        }
+        self.party = party;
+        self.story_mission = Some(mission.clone());
+        let mut next = self.fly(def, lead, mission, PendingBattle::Story);
+        // The capital ship the mission is about.
+        let c = &self.campaign;
+        let flagship = m.and_then(|m| def.base_type(m.flagship.as_deref()?));
+        let ship = flagship.and_then(|t| (0..c.bases.len()).find(|&b| c.bases[b].base_type == t));
+        if let Next::CampaignBattle { carry, .. } = &mut next {
+            carry.attacked = ship.and_then(|b| c.ship_in_battle(def, b));
+        }
+        Some(next)
     }
 
     /// Closes the launch dialog. Returns whether it was open.
@@ -155,6 +208,7 @@ impl StrategyScreen {
                     let k = c.contacts.iter().find(|k| k.id == id);
                     k.map_or("Contact lost".into(), |k| def.raids[k.raid].name.clone())
                 }
+                Some(Act::Assignment(i)) => self.assignments.get(i).cloned().unwrap_or_default(),
                 Some(Act::Attack(AlienPlace::Base(_))) => "Attack on an enemy base".into(),
                 Some(Act::Attack(AlienPlace::Outpost(_))) => "Attack on an enemy outpost".into(),
                 _ => String::new(),

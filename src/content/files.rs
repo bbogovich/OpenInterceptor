@@ -714,6 +714,19 @@ fn mission() -> Ty {
             ]),
             "how the battle ends",
         ),
+        f(
+            "needs",
+            Ty::Struct(vec![
+                f("missile", Ty::Name, "a missile (missiles.<id>)"),
+                f("text", Ty::Text, "said when nobody carries it (a @key)"),
+            ]),
+            "in a campaign, what one of the craft sent must carry",
+        ),
+        f(
+            "flagship",
+            Ty::Name,
+            "in a campaign, the capital ship (base_types.<id>) that takes the first protected role",
+        ),
         f("jump", Ty::Struct(super::mission::JumpDef::schema()), "a second part of the battle, in another place"),
         f("optional", Ty::Dict(Box::new(Ty::Condition)), "optional objectives, reported on the debrief"),
         f(

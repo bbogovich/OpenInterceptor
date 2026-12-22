@@ -183,7 +183,9 @@ fn role_log(w: &World, run: &crate::mission::MissionRun) -> String {
 
 /// Plays mission `id` for up to `seconds` with `pilot` in the player's seat, and returns
 /// the report and the mission's result (`None` if it was still running). With `log`, prints
-/// the state of its roles every so many seconds.
+/// the state of its roles every so many seconds. `wing` more craft of the player's class fly
+/// along, as a campaign's squadron does.
+#[allow(clippy::too_many_arguments)] // one per command line option
 pub fn run_mission(
     content: &Content,
     id: &str,
@@ -192,6 +194,7 @@ pub fn run_mission(
     pilot: SoakPilot,
     seed: Option<u64>,
     log: Option<f32>,
+    wing: usize,
 ) -> Result<(SoakReport, Option<String>), String> {
     let def = content.rules.missions.iter().find(|m| m.id == id).ok_or(format!("no mission '{id}'"))?;
     let rules = Arc::new(content.rules.clone());
@@ -199,7 +202,14 @@ pub fn run_mission(
         Some(s) => Some(rules.ship_id(s).ok_or(format!("no ship class '{s}'"))?),
         None => None,
     };
-    let (mut w, mut run) = crate::mission::MissionRun::start(def, rules, Arc::new(collision_shapes(content)), choice)?;
+    let shapes = Arc::new(collision_shapes(content));
+    let (mut w, mut run) = crate::mission::MissionRun::start(def, rules.clone(), shapes.clone(), choice)?;
+    if wing > 0 {
+        // The class is known once the player is there; then it starts again, with the wing.
+        let class = rules.ship(w.ships[run.player.index as usize].class).id.clone();
+        let mates: Vec<(String, String)> = (0..wing).map(|k| (class.clone(), format!("Wing {}", k + 1))).collect();
+        (w, run) = crate::mission::MissionRun::start(&def.with_squadron(&mates), rules, shapes, choice)?;
+    }
     w.reseed(seed);
     let player = run.player;
     if pilot == SoakPilot::Ai {
@@ -216,6 +226,9 @@ pub fn run_mission(
             spread.sample(&w, player);
         }
         run.update(&mut w);
+        if pilot == SoakPilot::Ai {
+            second_part(&mut w, &run);
+        }
         if log.is_some_and(|every| k % ((every / TICK) as usize).max(1) == 0) {
             println!("{}", role_log(&w, &run));
         }
@@ -237,6 +250,28 @@ pub fn run_mission(
         spread,
     };
     Ok((report, d.map(|d| d.result)))
+}
+
+/// What a mission in two parts asks of the player besides fighting: jump when the way is
+/// open, and set off the Nova bomb on the other side.
+fn second_part(w: &mut World, run: &crate::mission::MissionRun) {
+    let id = run.player;
+    if w.jump_held == Some(id) {
+        if let Some(s) = w.get_mut(id).filter(|s| s.hyperspace.is_none()) {
+            s.hyperspace = Some(5.0);
+        }
+    } else if run.jumped {
+        let rules = w.rules.clone();
+        let bomb = |s: &crate::sim::Ship| s.missiles.iter().position(|(m, n)| *n > 0 && rules.missile(*m).fuse > 0.0);
+        let Some(rack) = w.get(id).and_then(bomb) else { return };
+        let Some(s) = w.get_mut(id) else { return };
+        s.missiles[rack].1 -= 1;
+        let class = s.missiles[rack].0;
+        let (at, v) = (s.position, s.velocity + s.forward() * 20.0);
+        let life = rules.missile(class).duration;
+        let m = crate::sim::Missile::new(class, id, s.faction, None, at, v, life);
+        crate::sim::guidance::launch(w, m);
+    }
 }
 
 /// Sets the player's controls for this tick (the AI pilot flies itself).
@@ -397,7 +432,7 @@ mod tests {
     #[test]
     fn at_cadet_an_undefended_station_holds_for_150_seconds() {
         let (r, result) =
-            run_mission(&content("cadet"), "defend_station", None, 150.0, SoakPilot::Idle, None, None).unwrap();
+            run_mission(&content("cadet"), "defend_station", None, 150.0, SoakPilot::Idle, None, None, 0).unwrap();
         assert_eq!(result, None, "still running at 150 s, not {result:?} ({})", r.summary());
     }
 
