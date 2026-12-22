@@ -216,7 +216,7 @@ pub const TITLE_ITEMS: [&str; 9] =
 
 /// The rows `option(<row>)` steps: the options page's, then the simulator's. `music_on`
 /// switches the music off and on again; `controls` opens the controls page.
-pub const OPTION_ROWS: [&str; 16] = [
+pub const OPTION_ROWS: [&str; 17] = [
     "campaign",
     "difficulty",
     "physics",
@@ -225,6 +225,7 @@ pub const OPTION_ROWS: [&str; 16] = [
     "effects",
     "fullscreen",
     "controls",
+    "tablet",
     "mission",
     "ship",
     "environment",

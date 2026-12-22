@@ -48,6 +48,9 @@ pub enum Setting {
     Music,
     Effects,
     Fullscreen,
+    /// The tablet console on or off, and (only to be read) its address and code.
+    Tablet,
+    TabletAddress,
     Controls,
     Back,
 }
@@ -104,10 +107,11 @@ fn slot_ages(campaign: &str) -> Vec<Option<u64>> {
         .collect()
 }
 
-/// The options rows: campaign only when there is more than one, physics only when the
+/// The options rows: campaign only when there is more than one, `address` when the tablet
+/// console has one (or a problem) to show, physics only when the
 /// level allows Simple physics.
-pub fn settings(campaigns: usize, simple_allowed: bool) -> Vec<Setting> {
-    let mut v = Vec::with_capacity(6);
+pub fn settings(campaigns: usize, simple_allowed: bool, address: bool) -> Vec<Setting> {
+    let mut v = Vec::with_capacity(SETTINGS_ROWS);
     if campaigns > 1 {
         v.push(Setting::Campaign);
     }
@@ -115,8 +119,18 @@ pub fn settings(campaigns: usize, simple_allowed: bool) -> Vec<Setting> {
     if simple_allowed {
         v.push(Setting::Physics);
     }
-    v.extend([Setting::Music, Setting::Effects, Setting::Fullscreen, Setting::Controls, Setting::Back]);
+    v.extend([Setting::Music, Setting::Effects, Setting::Fullscreen, Setting::Tablet]);
+    if address {
+        v.push(Setting::TabletAddress);
+    }
+    v.extend([Setting::Controls, Setting::Back]);
     v
+}
+
+/// The options rows for the game as it is now.
+fn options_rows(ctx: &AppContext) -> Vec<Setting> {
+    let address = ctx.console.is_some() || ctx.console_failed;
+    settings(ctx.content.campaigns.len(), ctx.content.rules.simple_physics_allowed(), address)
 }
 
 /// A volume one quarter up or down, clamped to 0..=1.
@@ -199,6 +213,7 @@ fn setting_named(name: &str) -> Option<Setting> {
         "effects" => Setting::Effects,
         "fullscreen" => Setting::Fullscreen,
         "controls" => Setting::Controls,
+        "tablet" => Setting::Tablet,
         _ => return None,
     })
 }
@@ -231,6 +246,10 @@ impl Facts for MenuFacts<'_> {
     }
 
     fn value(&self, name: &str) -> Option<String> {
+        if name == "tablet_address" {
+            let (address, code) = tablet_address(self.ctx);
+            return Some([address, code.unwrap_or_default()].join("   ").trim().to_string());
+        }
         setting_named(name).map(|s| self.menu.setting_text(self.ctx, s).1.unwrap_or_default())
     }
 
@@ -241,10 +260,21 @@ impl Facts for MenuFacts<'_> {
             "music_on" => f32::from(self.ctx.music.volume > 0.0),
             "effects" => self.ctx.sounds.effects_volume,
             "fullscreen" => f32::from(self.menu.fullscreen),
+            "tablet" => f32::from(self.ctx.console.is_some()),
             "physics" => f32::from(!self.ctx.simple_physics),
             "difficulty" => r.difficulty as f32 / r.difficulty_levels.len().saturating_sub(1).max(1) as f32,
             _ => 0.0,
         }
+    }
+}
+
+/// Where to point the tablet and the code to type there; without a console, why there is
+/// none (nothing when it is just off).
+fn tablet_address(ctx: &AppContext) -> Row {
+    match &ctx.console {
+        Some(s) => (s.url.clone(), Some(format!("Code {}", s.code))),
+        None if ctx.console_failed => (format!("Port {} cannot be used", ctx.console_port), None),
+        None => (String::new(), None),
     }
 }
 
@@ -256,7 +286,7 @@ fn campaign_name(ctx: &AppContext) -> &str {
 }
 
 /// The most rows the options page has (its `Setting` list).
-const SETTINGS_ROWS: usize = 8;
+const SETTINGS_ROWS: usize = 10;
 
 /// The options row to show after a reload: the one the change was made on, held to the
 /// page's rows; the first when there was none (#144).
@@ -379,8 +409,7 @@ impl MainMenu {
             };
             ctx.music.frame(&ctx.sounds, rules, set, state, get_time());
         }
-        let r = &ctx.content.rules;
-        let rows = settings(ctx.content.campaigns.len(), r.simple_physics_allowed());
+        let rows = options_rows(ctx);
         if let Some(row) = self.load {
             // The load page: the automatic save and the slots; Enter loads one.
             let n = super::strategy::SLOTS + 2; // slots 0..=SLOTS, then Back
@@ -454,7 +483,12 @@ impl MainMenu {
             Some(row) => {
                 let row = row.min(rows.len() - 1);
                 if up || down {
-                    self.options = Some(wrap_step(row, rows.len(), down));
+                    let mut to = wrap_step(row, rows.len(), down);
+                    if rows[to] == Setting::TabletAddress {
+                        // Only to be read.
+                        to = wrap_step(to, rows.len(), down);
+                    }
+                    self.options = Some(to);
                 }
                 if back || (enter && rows[row] == Setting::Back) {
                     self.options = None;
@@ -499,8 +533,9 @@ impl MainMenu {
                 set_fullscreen(self.fullscreen);
                 super::remember_fullscreen(self.fullscreen);
             }
+            Setting::Tablet => super::switch_console(ctx, ctx.console.is_none()),
             Setting::Controls => return Some(Next::Controls),
-            Setting::Back => {}
+            Setting::TabletAddress | Setting::Back => {}
         }
         None
     }
@@ -613,6 +648,8 @@ impl MainMenu {
             Setting::Music => ("Music", Some(percent(ctx.music.volume))),
             Setting::Effects => ("Effects", Some(percent(ctx.sounds.effects_volume))),
             Setting::Fullscreen => ("Full screen", Some(on(self.fullscreen))),
+            Setting::Tablet => ("Tablet console", Some(on(ctx.console.is_some()))),
+            Setting::TabletAddress => return tablet_address(ctx),
             Setting::Controls => ("Controls...", None),
             Setting::Back => ("Back", None),
         };
@@ -726,17 +763,22 @@ mod tests {
     #[test]
     fn options_show_only_what_can_change() {
         assert_eq!(
-            settings(1, false),
+            settings(1, false, false),
             vec![
                 Setting::Difficulty,
                 Setting::Music,
                 Setting::Effects,
                 Setting::Fullscreen,
+                Setting::Tablet,
                 Setting::Controls,
                 Setting::Back
             ]
         );
-        assert_eq!(settings(2, true)[..3], [Setting::Campaign, Setting::Difficulty, Setting::Physics]);
+        let all = settings(2, true, true);
+        assert_eq!(all.len(), SETTINGS_ROWS, "the longest list");
+        let tablet = all.iter().position(|s| *s == Setting::Tablet).unwrap();
+        assert_eq!(all[tablet + 1], Setting::TabletAddress, "the address right under its switch");
+        assert_eq!(settings(2, true, false)[..3], [Setting::Campaign, Setting::Difficulty, Setting::Physics]);
     }
 
     #[test]

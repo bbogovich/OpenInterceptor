@@ -63,7 +63,8 @@ OPTIONS:
     --soak-capture      With --strategy-soak: count a won battle's first destroyed
                         ship of each class a topic needs captured as captured (test
                         tooling: the game itself never does this)
-    --console           Serve the tablet control console (settings: console.enabled)
+    --console           Serve the tablet control console even if it is switched off in the
+                        settings (console.disabled)
     --console-port <N>  Its port (default 8765; settings: console.port)
     --ship <ID>         Player ship for --scenario when the scenario lets you choose
     --view <VIEW>       Start view for --scenario: cockpit, forward, left, right,
@@ -100,7 +101,7 @@ pub struct Options {
     pub campaign: Option<String>,
     pub difficulty: Option<String>,
     pub language: Option<String>,
-    /// `--console`: serve the tablet control console.
+    /// `--console`: serve the tablet control console even if the settings switch it off.
     pub console: bool,
     pub console_port: Option<u16>,
     pub scenario: Option<String>,

@@ -45,7 +45,7 @@ struct Client {
     out: Sender<Vec<u8>>,
 }
 
-/// The running server. Dropping it stops accepting new consoles.
+/// The running server. Dropping it lets every console go and frees the port.
 pub struct ConsoleServer {
     pub port: u16,
     /// The pairing code shown in the game.
@@ -55,6 +55,8 @@ pub struct ConsoleServer {
     events: Receiver<Event>,
     clients: Arc<Mutex<Vec<Client>>>,
     stop: Arc<AtomicBool>,
+    /// The thread that accepts connections; `Option` so that `drop` can take it and wait.
+    accepting: Option<std::thread::JoinHandle<()>>,
 }
 
 /// The files of the console page, built into the program so it needs nothing on disk.
@@ -81,12 +83,20 @@ impl ConsoleServer {
         let clients: Arc<Mutex<Vec<Client>>> = Arc::default();
         let stop = Arc::new(AtomicBool::new(false));
         let (c, s, k) = (clients.clone(), stop.clone(), code.clone());
-        std::thread::Builder::new()
+        let accepting = std::thread::Builder::new()
             .name("console-accept".into())
             .spawn(move || accept_loop(listener, k, tx, c, s))
             .map_err(|e| e.to_string())?;
         let host = local_address().map(|i| i.to_string()).unwrap_or_else(|| "this-computer".into());
-        Ok(ConsoleServer { port, code, url: format!("http://{host}:{port}"), events, clients, stop })
+        Ok(ConsoleServer {
+            port,
+            code,
+            url: format!("http://{host}:{port}"),
+            events,
+            clients,
+            stop,
+            accepting: Some(accepting),
+        })
     }
 
     /// Everything the consoles said since the last call. Never blocks.
@@ -126,6 +136,11 @@ impl ConsoleServer {
 impl Drop for ConsoleServer {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
+        // The port is free once that thread has ended (within 0.2 s): only then can the
+        // player switch the console on again. A panic there is no reason for one here.
+        if let Some(t) = self.accepting.take() {
+            let _ = t.join();
+        }
     }
 }
 
@@ -177,9 +192,10 @@ fn accept_loop(
         match listener.accept() {
             Ok((stream, peer)) if is_local(peer.ip()) => {
                 let (code, events, clients, next_id) = (code.clone(), events.clone(), clients.clone(), next_id.clone());
+                let stop = stop.clone();
                 let _ = std::thread::Builder::new()
                     .name("console-conn".into())
-                    .spawn(move || serve(stream, &code, events, clients, &next_id));
+                    .spawn(move || serve(stream, &code, events, clients, &next_id, &stop));
             }
             Ok(_) => {} // not on the local network: dropped without a word
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => std::thread::sleep(Duration::from_millis(50)),
@@ -195,6 +211,7 @@ fn serve(
     events: Sender<Event>,
     clients: Arc<Mutex<Vec<Client>>>,
     next_id: &AtomicU32,
+    stop: &AtomicBool,
 ) {
     let _ = stream.set_nonblocking(false);
     let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
@@ -237,6 +254,11 @@ fn serve(
     let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
     let mut failures = 0u32;
     'conn: loop {
+        if stop.load(Ordering::Relaxed) {
+            // Switched off in the game: the page goes back to asking for the code.
+            let _ = stream.write_all(&ws::encode(ws::Opcode::Close, &[]));
+            break;
+        }
         match stream.read(&mut chunk) {
             Ok(0) => break,
             Ok(n) => buf.extend_from_slice(&chunk[..n]),
@@ -473,5 +495,12 @@ mod tests {
         assert_eq!(server.paired(), 1);
         server.broadcast(r#"{"type":"telemetry"}"#);
         assert_eq!(read_text(&mut ws), r#"{"type":"telemetry"}"#);
+        // Switched off, the console is let go, and the same port can be used at once.
+        drop(server);
+        let mut close = [0u8; 2];
+        ws.read_exact(&mut close).unwrap();
+        assert_eq!(close, [0x88, 0], "a close frame");
+        assert_eq!(ws.read(&mut b).unwrap(), 0, "and the connection ended");
+        assert!(ConsoleServer::start(port, 8).is_ok());
     }
 }

@@ -73,13 +73,16 @@ pub struct AppContext {
     pub sounds: SoundBank,
     pub bindings: Bindings,
     pub devices: devices::Devices,
-    /// The tablet control console, when enabled (`--console` or `console.enabled`).
+    /// The tablet control console, when enabled (it is unless the options switched it off).
     pub console: Option<crate::remote::server::ConsoleServer>,
     /// What the console's buttons are holding or tapped, merged into each frame's input.
     pub remote: crate::remote::RemoteInput,
     /// One line on the launcher saying whether the console is on, and where to point the
     /// tablet (or why it could not start).
     pub console_status: String,
+    /// The port the console uses, and whether it was asked for but could not start.
+    pub console_port: u16,
+    pub console_failed: bool,
     /// Problems the player should see on the launcher (a broken settings.yaml…).
     pub notices: Vec<String>,
     /// The player chose Simple physics (applies on the first three difficulty levels).
@@ -308,14 +311,24 @@ pub fn remember_physics(simple: bool) {
     }
 }
 
-/// Starts the console server if the command line or the settings ask for it. A port
-/// that is taken is reported and the game carries on without the console.
-fn start_console(options: &crate::cli::Options) -> (Option<crate::remote::server::ConsoleServer>, String) {
+/// Starts the console server unless the settings switch it off (`--console` overrides them). A port
+/// that is taken is reported and the game carries on without the console. Also returns the
+/// port it uses when it is switched on.
+fn start_console(options: &crate::cli::Options) -> (Option<crate::remote::server::ConsoleServer>, String, u16) {
     let settings = crate::cli::user_data_dir().map(|d| crate::settings::Settings::load(&d)).unwrap_or_default();
-    if !(options.console || settings.console) {
-        return (None, "Tablet console: off   (console: {enabled: true} in settings.yaml, or --console)".into());
-    }
     let port = options.console_port.or(settings.console_port).unwrap_or(crate::remote::server::DEFAULT_PORT);
+    if !(options.console || settings.console) {
+        return (None, CONSOLE_OFF.into(), port);
+    }
+    let (server, status) = open_console(port);
+    (server, status, port)
+}
+
+/// The launcher's line while the console is off.
+const CONSOLE_OFF: &str = "Tablet console: off   (switch it on in the options, or with --console)";
+
+/// Starts the server on `port`, and says how that went.
+fn open_console(port: u16) -> (Option<crate::remote::server::ConsoleServer>, String) {
     // The pairing code's seed: the clock, so each run gets a new code.
     let seed =
         std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(1);
@@ -329,6 +342,22 @@ fn start_console(options: &crate::cli::Options) -> (Option<crate::remote::server
             eprintln!("{e}");
             (None, format!("Tablet console: could not start: {e}"))
         }
+    }
+}
+
+/// Switches the tablet console on or off from the options, and remembers the choice.
+pub fn switch_console(ctx: &mut AppContext, on: bool) {
+    // The old server goes first: it holds the port. With it goes whatever its consoles held.
+    ctx.console = None;
+    ctx.remote = Default::default();
+    (ctx.console, ctx.console_status) =
+        if on { open_console(ctx.console_port) } else { (None, CONSOLE_OFF.to_string()) };
+    ctx.console_failed = on && ctx.console.is_none();
+    let Some(dir) = crate::cli::user_data_dir() else { return };
+    let mut s = crate::settings::Settings::load(&dir);
+    s.console = on;
+    if let Err(e) = s.save(&dir) {
+        eprintln!("settings not saved: {e}");
     }
 }
 
@@ -387,7 +416,8 @@ pub async fn run(options: Options) {
     for e in &sounds.errors {
         eprintln!("sound: {e}");
     }
-    let (console, console_status) = start_console(&options);
+    let (console, console_status, console_port) = start_console(&options);
+    let console_failed = console.is_none() && console_status != CONSOLE_OFF;
     let mut notices = Vec::new();
     if let Some(problem) = crate::cli::user_data_dir().and_then(|d| crate::settings::Settings::load_checked(&d).1) {
         eprintln!("warning: {problem}");
@@ -406,6 +436,8 @@ pub async fn run(options: Options) {
         console,
         remote: Default::default(),
         console_status,
+        console_port,
+        console_failed,
         notices,
         simple_physics: crate::cli::user_data_dir()
             .map(|d| crate::settings::Settings::load(&d).simple_physics)

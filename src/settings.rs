@@ -27,7 +27,7 @@
 //! graphics:
 //!   brightness: 1.2                      # 1 = as authored; higher lifts dark tones
 //! console:
-//!   enabled: true                        # serve the tablet control console
+//!   disabled: true                       # do not serve the tablet control console
 //!   port: 8765                           # change it if another program uses 8765
 //! ```
 //!
@@ -63,7 +63,9 @@ pub struct Settings {
     pub brightness: Option<f32>,
     /// Start full screen (`graphics.fullscreen`; `--windowed` overrides).
     pub fullscreen: bool,
-    /// Serve the tablet control console (`console.enabled`, default off).
+    /// Serve the tablet control console: on unless `console.disabled` says otherwise. (Before
+    /// app 0.22.66 it was off by default and every save wrote `enabled: false`, chosen or
+    /// not, so that key says nothing about what the player wants and is not read.)
     pub console: bool,
     /// The console's port (`console.port`, default 8765).
     pub console_port: Option<u16>,
@@ -73,7 +75,7 @@ pub struct Settings {
 }
 
 impl Default for Settings {
-    /// No paths, nothing switched off, the console off, music at 70 % and effects full.
+    /// No paths, nothing switched off, the console on, music at 70 % and effects full.
     fn default() -> Self {
         Settings {
             original: None,
@@ -85,7 +87,7 @@ impl Default for Settings {
             simple_physics: false,
             brightness: None,
             fullscreen: false,
-            console: false,
+            console: true,
             console_port: None,
             music_volume: 0.7,
             effects_volume: 1.0,
@@ -117,7 +119,7 @@ impl Settings {
             simple_physics: text(&game, "physics").is_some_and(|p| p.eq_ignore_ascii_case("simple")),
             brightness: Get(&graphics).num("brightness").map(|b| b.clamp(0.5, 2.0)),
             fullscreen: Get(&graphics).str("fullscreen").is_some_and(|v| v == "true" || v == "yes" || v == "on"),
-            console: Get(&console).str("enabled").is_some_and(|v| v == "true" || v == "yes" || v == "on"),
+            console: !Get(&console).str("disabled").is_some_and(|v| v == "true" || v == "yes" || v == "on"),
             console_port: Get(&console).num("port").filter(|p| (1.0..=65535.0).contains(p)).map(|p| p as u16),
             music_volume: vol("music", 0.7),
             effects_volume: vol("effects", 1.0),
@@ -148,7 +150,7 @@ impl Settings {
             simple_physics: false,
             brightness: None,
             fullscreen: false,
-            console: false,
+            console: true,
             console_port: None,
             music_volume: 0.7,
             effects_volume: 1.0,
@@ -196,7 +198,7 @@ impl Settings {
              paths:\n{}\n# Pack ids switched off.\npacks:\n{}\n\
              # The launcher's campaign and difficulty choices, and the text language.\ngame:\n{}\n\
              # Display brightness: 1 = as authored; 0.5 (darker) to 2 (brighter). Full screen at start.\ngraphics:\n{}\n\
-             # The tablet control console: open http://<this computer>:<port> on the tablet.\nconsole:\n{}\n\
+             # The tablet control console: the options show the address to open on the tablet.\nconsole:\n{}\n\
              # Volumes: music and sound effects, 0% to 100%.\naudio:\n{}\n",
             body(map(vec![("original", path(&self.original)), ("mods", path(&self.mods))])),
             body(map(vec![("disabled", disabled)])),
@@ -217,7 +219,7 @@ impl Settings {
                 ("fullscreen", Node::text(if self.fullscreen { "true" } else { "false" }, 0)),
             ])),
             body(map(vec![
-                ("enabled", Node::text(if self.console { "true" } else { "false" }, 0)),
+                ("disabled", Node::text(if self.console { "false" } else { "true" }, 0)),
                 (
                     "port",
                     match self.console_port {
@@ -325,7 +327,7 @@ mod tests {
                 simple_physics: false,
                 brightness: None,
                 fullscreen: false,
-                console: false,
+                console: true,
                 console_port: None,
                 music_volume: 0.7,
                 effects_volume: 1.0,
@@ -338,8 +340,10 @@ mod tests {
         let bright = Settings { brightness: Some(1.25), ..s.clone() };
         assert_eq!(Settings::parse(&bright.to_yaml_text()), bright, "{}", bright.to_yaml_text());
         assert_eq!(Settings::parse("graphics: {brightness: 9}").brightness, Some(2.0), "clamped");
-        let console = Settings { console: true, console_port: Some(9000), ..s.clone() };
+        let console = Settings { console: false, console_port: Some(9000), ..s.clone() };
         assert_eq!(Settings::parse(&console.to_yaml_text()), console, "{}", console.to_yaml_text());
+        let old = Settings::parse("console: {enabled: false, port: 9000}");
+        assert!(old.console && old.console_port == Some(9000), "an older file's default is not a choice");
         assert_eq!(Settings::parse("console: {port: 99999}").console_port, None, "not a port");
         assert_eq!(Settings::parse(&Settings::default().to_yaml_text()), Settings::default());
         assert_eq!(Settings::load(Path::new("/no/such/dir")), Settings::default());
@@ -358,9 +362,9 @@ mod tests {
         let (s, problem) = Settings::load_checked(&dir);
         assert_eq!(s, Settings::default(), "unreadable, so the defaults");
         assert!(problem.unwrap().contains("not valid YAML"));
-        std::fs::write(dir.join("settings.yaml"), "console: {enabled: true}\n").unwrap();
+        std::fs::write(dir.join("settings.yaml"), "console: {disabled: true}\n").unwrap();
         let (s, problem) = Settings::load_checked(&dir);
-        assert!(s.console && problem.is_none());
+        assert!(!s.console && problem.is_none());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

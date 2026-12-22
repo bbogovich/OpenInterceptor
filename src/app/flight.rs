@@ -1231,8 +1231,9 @@ impl FlightSession {
             draw_text(&format!("COCKPIT LAYOUT: {name}"), 12.0, 22.0, 22.0, gold);
             draw_text(&ed.message, 12.0, 44.0, 18.0, WHITE);
         }
-        // Until a tablet pairs, show where to point it and the code to type.
-        if let Some(server) = ctx.console.as_ref().filter(|s| s.paired() == 0 || self.menu_open) {
+        // With the menu open, where to point a tablet and the code to type. (Not during the
+        // fight: the console is always on, and most players have no tablet.)
+        if let Some(server) = ctx.console.as_ref().filter(|_| self.menu_open) {
             let hint = format!("CONSOLE  {}   CODE {}", server.url, server.code);
             // One line above the view caption in the bottom-left corner.
             draw_text(&hint, 12.0, screen.y - 36.0, 18.0, Color::new(0.5, 0.9, 0.6, 0.85));
