@@ -46,6 +46,21 @@ pub struct RoleRun {
     /// the battle time it began.
     pub inspected: Vec<ShipId>,
     pub inspecting: Option<(ShipId, f64)>,
+    /// The modules its members came with, in order: `(member, module)`.
+    pub mounts: Vec<(ShipId, ShipId)>,
+    /// Their modules an enemy has carried off.
+    pub taken: u32,
+}
+
+/// What a battle did to a capital ship.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShipReport {
+    pub base: usize,
+    /// Destroyed (or carried off).
+    pub lost: bool,
+    pub hull: f32,
+    /// The modules shot off, as indices into `Base::modules`.
+    pub wrecked: Vec<usize>,
 }
 
 /// What the debrief screen shows.
@@ -61,6 +76,10 @@ pub struct Debrief {
     /// The share (0..1) of the mission's `cargo:` role's containers still aboard at the
     /// end, for the campaign (`None` when the mission names no cargo role).
     pub cargo: Option<f32>,
+    /// People the enemy carried off, in containers of that role (`prisoners: true`).
+    pub prisoners: u32,
+    /// How the campaign's capital ships came through.
+    pub ships: Vec<ShipReport>,
     /// Enemy craft destroyed, the player's side's craft lost, seconds.
     pub kills: u32,
     pub losses: u32,
@@ -158,6 +177,18 @@ impl Context for BattleCx<'_> {
                 _ => false,
             }),
             id::INSPECTED => n(role(args[0]).map(|r| r.inspected.len() as f32).unwrap_or(0.0)),
+            id::DOCKED => n(role(args[0]).map_or(0.0, |r| {
+                let has = |m: &&ShipId| {
+                    w.same_slot(**m) && matches!(&w.ships[m.index as usize].pilot, Pilot::Ai(a) if a.docked)
+                };
+                r.members.iter().filter(has).count() as f32
+            })),
+            id::MODULES_LOST => n(role(args[0]).map_or(0.0, |r| lost_modules(w, r).len() as f32)),
+            id::ARMED => n(role(args[0]).map_or(0.0, |r| {
+                let armed = |(_, m): &&(ShipId, ShipId)| w.get(*m).is_some_and(|s| crate::sim::tactics::armed(w, s));
+                r.mounts.iter().filter(armed).count() as f32
+            })),
+            id::TAKEN => n(role(args[0]).map_or(0.0, |r| r.taken as f32)),
             id::ARRIVED => b(role(args[0]).is_some_and(|r| r.arrived)),
             id::MEMBERS => n(role(args[0]).map(|r| r.members.len() as f32).unwrap_or(0.0)),
             // One member of a role, by its index in `members` (0 = the first to enter).
@@ -240,7 +271,36 @@ pub fn cargo_share(w: &World, r: &RoleRun) -> f32 {
     aboard as f32 / slots as f32
 }
 
+/// The modules a role's members have lost: destroyed or torn off, as indices into
+/// [`RoleRun::mounts`]. A module that left the battle with its ship is not lost, and neither
+/// is one that went down with it: the ship is.
+fn lost_modules(w: &World, r: &RoleRun) -> Vec<usize> {
+    let lost = |(hub, m): &(ShipId, ShipId)| {
+        let ship = &w.ships[m.index as usize];
+        let there = w.same_slot(*m) && (ship.alive || ship.departed) && ship.mount.is_some();
+        !there && (w.get(*hub).is_some() || (w.same_slot(*hub) && w.ships[hub.index as usize].departed))
+    };
+    (0..r.mounts.len()).filter(|&k| lost(&r.mounts[k])).collect()
+}
+
 impl MissionRun {
+    /// How the campaign's capital ships came through ([`RoleDef::ship`]).
+    fn ship_reports(&self, w: &World) -> Vec<ShipReport> {
+        let roles = self.def.roles.iter().zip(&self.roles);
+        let one = |(def, run): (&RoleDef, &RoleRun)| {
+            let ((base, modules), id) = (def.ship.as_ref()?, *run.members.first()?);
+            let s = &w.ships[id.index as usize];
+            let here = w.same_slot(id) && (s.alive || s.departed) && run.captured == 0;
+            Some(ShipReport {
+                base: *base,
+                lost: !here,
+                hull: if here { s.hull / w.rules.ship(s.class).hull.max(1.0) } else { 0.0 },
+                wrecked: lost_modules(w, run).into_iter().filter_map(|k| modules.get(k).copied()).collect(),
+            })
+        };
+        roles.filter_map(one).collect()
+    }
+
     /// Evaluates a condition or expression typed at the testbed's condition console
     /// against this battle now: parsed with the mission's own schema (its role names
     /// and `levels`, the difficulty level names), evaluated on a *copy* of the mission's
@@ -390,7 +450,10 @@ impl MissionRun {
                 [((next(&mut self.rng) * role.classes.len() as f32) as usize).min(role.classes.len() - 1)]
             .clone();
             let p = Placement {
-                name: format!("{}.{}", role.name, self.roles[i].members.len() + 1),
+                name: role
+                    .named
+                    .clone()
+                    .unwrap_or_else(|| format!("{}.{}", role.name, self.roles[i].members.len() + 1)),
                 class,
                 faction: role.faction.clone(),
                 position: centre + side * offset,
@@ -406,6 +469,7 @@ impl MissionRun {
                 speed: role.speed,
                 destroyed_systems: role.destroyed_systems.clone(),
                 hull: role.hull,
+                modules: role.modules.clone(),
                 protect: role.protect,
                 state: role.state.clone(),
                 behaviour: match role.personalities.as_slice() {
@@ -416,6 +480,9 @@ impl MissionRun {
                 goal: None,
             };
             let id = w.spawn_placement(&p, self.player)?;
+            let on_it = |m: &ShipId| w.get(*m).is_some_and(|s| s.mount.is_some_and(|(hub, _, _)| hub == id));
+            let mounts: Vec<ShipId> = w.live_ids().into_iter().filter(on_it).collect();
+            self.roles[i].mounts.extend(mounts.into_iter().map(|m| (id, m)));
             // Escorts fly in formation on the newest live member of the role they guard.
             if let Some(target) = role.escort.as_ref().and_then(|e| self.def.roles.iter().position(|r| &r.name == e)) {
                 let leader = self.roles[target].members.iter().rev().copied().find(|m| w.get(*m).is_some());
@@ -445,6 +512,7 @@ impl MissionRun {
                             respond: g.respond,
                             near_me: g.near_me,
                             share: g.share,
+                            at_least: g.at_least,
                         });
                         if g.guard {
                             state.offset = formation.slot(k as usize);
@@ -513,6 +581,9 @@ impl MissionRun {
             if let SimEvent::Captured { prize, .. } = e {
                 if let Some(r) = self.roles.iter_mut().find(|r| r.members.contains(prize)) {
                     r.captured += 1;
+                }
+                if let Some(r) = self.roles.iter_mut().find(|r| r.mounts.iter().any(|(_, m)| m == prize)) {
+                    r.taken += 1;
                 }
             }
         }
@@ -661,8 +732,12 @@ impl MissionRun {
                 _ => "LEFT THE BATTLE".into(),
             });
             let cargo = self.def.cargo.and_then(|r| self.roles.get(r)).map(|r| cargo_share(w, r));
+            let prisoners =
+                self.def.cargo.filter(|_| self.def.prisoners).and_then(|r| self.roles.get(r)).map_or(0, |r| r.taken);
             self.debrief = Some(Debrief {
                 cargo,
+                prisoners,
+                ships: self.ship_reports(w),
                 result,
                 text,
                 optional: self.def.optional.iter().zip(&self.optional_met).map(|((k, _), m)| (k.clone(), *m)).collect(),

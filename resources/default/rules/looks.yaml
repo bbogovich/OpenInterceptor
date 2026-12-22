@@ -297,6 +297,77 @@ debris:
     spin: [5, 40]
     life: 25s
     chunks: {models: [models/chunk1.obj, models/chunk2.obj], count: 8, speed: [20, 70]}
+  # Capital ships, the colony ship and the rescue.
+  carrier:
+    pieces: [models/carrier_debris1.obj, models/carrier_debris2.obj, models/carrier_debris3.obj, models/carrier_debris4.obj, models/carrier_debris5.obj]
+    pick: [4, 5]
+    speed: [5, 25]
+    spin: [2, 15]
+    life: 40s
+    chunks: {models: [models/chunk1.obj, models/chunk2.obj, models/chunk3.obj], count: 16, speed: [20, 80]}
+  destroyer:
+    pieces: [models/destroyer_debris1.obj, models/destroyer_debris2.obj, models/destroyer_debris3.obj, models/destroyer_debris4.obj, models/destroyer_debris5.obj]
+    pick: [4, 5]
+    speed: [5, 30]
+    spin: [5, 40]
+    life: 30s
+    chunks: {models: [models/chunk1.obj, models/chunk2.obj, models/chunk3.obj], count: 10, speed: [20, 80]}
+  frigate:
+    pieces: [models/frigate_debris1.obj, models/frigate_debris2.obj, models/frigate_debris3.obj, models/frigate_debris4.obj]
+    pick: [3, 4]
+    speed: [5, 30]
+    spin: [5, 40]
+    life: 30s
+    chunks: {models: [models/chunk1.obj, models/chunk2.obj, models/chunk3.obj], count: 10, speed: [20, 80]}
+  guard_radar:
+    pieces: [models/guard_radar_debris1.obj, models/guard_radar_debris2.obj, models/guard_radar_debris3.obj]
+    pick: [2, 3]
+    speed: [10, 40]
+    spin: [30, 120]
+    life: 15s
+    chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 4, speed: [30, 90]}
+  guard_depot:
+    pieces: [models/guard_depot_debris1.obj, models/guard_depot_debris2.obj, models/guard_depot_debris3.obj]
+    pick: [2, 3]
+    speed: [10, 40]
+    spin: [30, 120]
+    life: 15s
+    chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 4, speed: [30, 90]}
+  colony_ship:
+    pieces: [models/colony_ship_debris1.obj, models/colony_ship_debris2.obj, models/colony_ship_debris3.obj, models/colony_ship_debris4.obj, models/colony_ship_debris5.obj]
+    pick: [4, 5]
+    speed: [5, 25]
+    spin: [2, 15]
+    life: 40s
+    chunks: {models: [models/chunk1.obj, models/chunk2.obj, models/chunk3.obj], count: 16, speed: [20, 80]}
+  habitat_module:
+    pieces: [models/habitat_module_debris1.obj, models/habitat_module_debris2.obj, models/habitat_module_debris3.obj]
+    pick: [2, 3]
+    speed: [5, 30]
+    spin: [5, 40]
+    life: 30s
+    chunks: {models: [models/chunk1.obj, models/chunk2.obj, models/chunk3.obj], count: 10, speed: [20, 80]}
+  rescue_transport:
+    pieces: [models/rescue_transport_debris1.obj, models/rescue_transport_debris2.obj, models/rescue_transport_debris3.obj]
+    pick: [2, 3]
+    speed: [10, 40]
+    spin: [30, 120]
+    life: 15s
+    chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 4, speed: [30, 90]}
+  dominion_prison:
+    pieces: [models/dominion_prison_debris1.obj, models/dominion_prison_debris2.obj, models/dominion_prison_debris3.obj, models/dominion_prison_debris4.obj]
+    pick: [3, 4]
+    speed: [5, 25]
+    spin: [2, 15]
+    life: 40s
+    chunks: {models: [models/chunk1.obj, models/chunk2.obj, models/chunk3.obj], count: 16, speed: [20, 80]}
+  dominion_prison_ship:
+    pieces: [models/dominion_prison_ship_debris1.obj, models/dominion_prison_ship_debris2.obj, models/dominion_prison_ship_debris3.obj, models/dominion_prison_ship_debris4.obj, models/dominion_prison_ship_debris5.obj]
+    pick: [4, 5]
+    speed: [5, 25]
+    spin: [2, 15]
+    life: 40s
+    chunks: {models: [models/chunk1.obj, models/chunk2.obj, models/chunk3.obj], count: 16, speed: [20, 80]}
 
 modelsets:
   cargo_orb:
@@ -526,3 +597,74 @@ modelsets:
       - {below: 50%, textures: {cargo_pod: textures/cargo_pod_scorched.png}}
     debris: supply_pod
     destroyed_effect: explosion_small
+  # Capital ships, the colony ship and the rescue.
+  carrier:
+    intact: models/carrier.obj
+    damage:
+      - {below: 66%, textures: {guard_hull: textures/guard_hull_scorched.png}}
+      - {below: 33%, textures: {guard_hull: textures/guard_hull_burnt.png}}
+    debris: carrier
+    destroyed_effect: explosion_station
+  destroyer:
+    intact: models/destroyer.obj
+    damage:
+      - {below: 66%, textures: {guard_hull: textures/guard_hull_scorched.png}}
+      - {below: 33%, textures: {guard_hull: textures/guard_hull_burnt.png}}
+    debris: destroyer
+    destroyed_effect: explosion_large
+  frigate:
+    intact: models/frigate.obj
+    damage:
+      - {below: 66%, textures: {guard_hull: textures/guard_hull_scorched.png}}
+      - {below: 33%, textures: {guard_hull: textures/guard_hull_burnt.png}}
+    debris: frigate
+    destroyed_effect: explosion_large
+  guard_radar:
+    intact: models/guard_radar.obj
+    damage:
+      - {below: 66%, textures: {guard_shield_generator: textures/guard_shield_generator_scorched.png}}
+      - {below: 33%, textures: {guard_shield_generator: textures/guard_shield_generator_burnt.png}}
+    debris: guard_radar
+    destroyed_effect: explosion_small
+  guard_depot:
+    intact: models/guard_depot.obj
+    damage:
+      - {below: 66%, textures: {guard_shield_generator: textures/guard_shield_generator_scorched.png}}
+      - {below: 33%, textures: {guard_shield_generator: textures/guard_shield_generator_burnt.png}}
+    debris: guard_depot
+    destroyed_effect: explosion_small
+  colony_ship:
+    intact: models/colony_ship.obj
+    damage:
+      - {below: 66%, textures: {senate_hull: textures/senate_hull_scorched.png}}
+      - {below: 33%, textures: {senate_hull: textures/senate_hull_burnt.png}}
+    debris: colony_ship
+    destroyed_effect: explosion_station
+  habitat_module:
+    intact: models/habitat_module.obj
+    damage:
+      - {below: 66%, textures: {senate_hull: textures/senate_hull_scorched.png}}
+      - {below: 33%, textures: {senate_hull: textures/senate_hull_burnt.png}}
+    debris: habitat_module
+    destroyed_effect: explosion_large
+  rescue_transport:
+    intact: models/rescue_transport.obj
+    damage:
+      - {below: 66%, textures: {guard_hull: textures/guard_hull_scorched.png}}
+      - {below: 33%, textures: {guard_hull: textures/guard_hull_burnt.png}}
+    debris: rescue_transport
+    destroyed_effect: explosion_small
+  dominion_prison:
+    intact: models/dominion_prison.obj
+    damage:
+      - {below: 66%, textures: {dominion_hull: textures/dominion_hull_scorched.png}}
+      - {below: 33%, textures: {dominion_hull: textures/dominion_hull_burnt.png}}
+    debris: dominion_prison
+    destroyed_effect: explosion_station
+  dominion_prison_ship:
+    intact: models/dominion_prison_ship.obj
+    damage:
+      - {below: 66%, textures: {dominion_hull: textures/dominion_hull_scorched.png}}
+      - {below: 33%, textures: {dominion_hull: textures/dominion_hull_burnt.png}}
+    debris: dominion_prison_ship
+    destroyed_effect: explosion_station

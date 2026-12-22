@@ -55,6 +55,8 @@ pub mod id {
     pub const ALIEN_TECH: u16 = 31;
     pub const ALIEN_BASES: u16 = 32;
     pub const ALIEN_OUTPOSTS: u16 = 33;
+    pub const CAPITAL_SHIPS: u16 = 34;
+    pub const SYSTEMS_HELD: u16 = 35;
 }
 
 /// Names with a meaning of their own as a system query's argument: in a `placement:`
@@ -75,7 +77,7 @@ pub const QUERIES: &[QueryDef] = &[
         result: Type::Num,
         doc: "working modules of this id (at the base being evaluated, else at all bases)",
     },
-    QueryDef { name: "bases", args: &[], result: Type::Num, doc: "the player's bases" },
+    QueryDef { name: "bases", args: &[], result: Type::Num, doc: "the player's bases (capital ships not counted)" },
     QueryDef { name: "money", args: &[], result: Type::Num, doc: "the player's money" },
     QueryDef { name: "day", args: &[], result: Type::Num, doc: "days since the campaign began" },
     QueryDef { name: "month", args: &[], result: Type::Num, doc: "whole months (30 days) since the campaign began" },
@@ -177,6 +179,13 @@ pub const QUERIES: &[QueryDef] = &[
         result: Type::Num,
         doc: "the rival's outposts on the map (alien_bases)",
     },
+    QueryDef { name: "capital_ships", args: &[], result: Type::Num, doc: "the player's capital ships" },
+    QueryDef {
+        name: "systems_held",
+        args: &[],
+        result: Type::Num,
+        doc: "systems the player holds with a base, or with a capital ship that claims the one it lies in",
+    },
 ];
 
 /// The campaign schema: every id in `names` is a constant (its index), then the
@@ -233,6 +242,8 @@ mod tests {
             (id::ALIEN_TECH, "alien_tech"),
             (id::ALIEN_BASES, "alien_bases"),
             (id::ALIEN_OUTPOSTS, "alien_outposts"),
+            (id::CAPITAL_SHIPS, "capital_ships"),
+            (id::SYSTEMS_HELD, "systems_held"),
         ];
         assert_eq!(names.len(), QUERIES.len());
         for (i, n) in names {

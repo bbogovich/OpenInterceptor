@@ -1,0 +1,95 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# The Guard's capital ships. Each is a base that moves (`capital:`): bought when the yards on
+# Earth have one to sell, fitted out at a base with modules built there, sent where it is
+# needed. A carrier holds the system it lies in; destroyers and frigates escort convoys and
+# join the fighting around them.
+#
+# Docs: Modding > Capital ships.
+
+base_types:
+  carrier:
+    name: Carrier
+    view:
+      class: carrier
+      slots: [mount1, mount2, mount3, mount4, mount5, mount6, mount7, mount8]
+      defences: [defence]
+      # Hangar bays and quarters are inside the hull; the rest stands on it.
+      modules: {defence: naval_turret, sensor: guard_radar, storage: guard_depot, default: none}
+    build_time: 6d                  # the voyage from Earth
+    max_bases: 3
+    sensor_range: 700
+    hangar: 3
+    quarters: 4
+    storage: 60
+    limits: {hangar: 1, quarters: 1, sensor: 1, defence: 4, storage: 2}
+    hull: 6000
+    repair: {per_minute: 0.5, min_step: 3}
+    strike_damage: 900
+    capital:
+      class: carrier
+      speed: 220
+      price: {of: guard_base, share: 66.7%}
+      stock: 1
+      restock: 90d
+      claims: yes
+      mission: defend_capital
+      upkeep: 40000
+      names: [Aurora, Intrepid, Morning Star]
+  destroyer:
+    name: Destroyer
+    view:
+      class: destroyer
+      slots: [mount1, mount2, mount3, mount4, mount5]
+      defences: [defence]
+      modules: {defence: naval_turret, sensor: guard_radar, storage: guard_depot, default: none}
+    build_time: 5d
+    max_bases: 4
+    sensor_range: 600
+    hangar: 0
+    quarters: 0
+    storage: 20
+    limits: {sensor: 1, defence: 3, storage: 1}
+    hull: 3500
+    repair: {per_minute: 0.5, min_step: 3}
+    strike_damage: 900
+    capital:
+      class: destroyer
+      speed: 320
+      price: {of: guard_base, share: 45%}
+      stock: 1
+      restock: 60d
+      escort: yes
+      escort_range: 2600
+      guard: 50%
+      mission: defend_capital
+      upkeep: 25000
+      names: [Halberd, Resolute, Thunderhead, Vigilant]
+  frigate:
+    name: Frigate
+    view:
+      class: frigate
+      slots: [mount1, mount2, mount3]
+      defences: [defence]
+      modules: {defence: naval_turret, sensor: guard_radar, storage: guard_depot, default: none}
+    build_time: 4d
+    max_bases: 6
+    sensor_range: 600
+    hangar: 0
+    quarters: 0
+    storage: 10
+    limits: {sensor: 1, defence: 2}
+    hull: 2000
+    repair: {per_minute: 0.5, min_step: 3}
+    strike_damage: 900
+    capital:
+      class: frigate
+      speed: 420
+      price: {of: guard_base, share: 30%}
+      stock: 2
+      restock: 35d
+      escort: yes
+      escort_range: 2200
+      guard: 35%
+      mission: defend_capital
+      upkeep: 15000
+      names: [Kestrel, Merlin, Sparrowhawk, Peregrine, Osprey, Harrier]

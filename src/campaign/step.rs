@@ -28,6 +28,9 @@ impl Campaign {
         self.mend_craft(def, dt);
         self.end_month(def, now, events);
         self.end_sick_leave(def, now);
+        self.restock_ships(def, events);
+        self.move_ships(def, dt, events);
+        self.follow_ships(def);
         // The rival's bases and outposts (`alien_bases:`): its planner sends the raids it
         // names, so their own schedules do not roll.
         aliens::step(self, def, events);
@@ -60,6 +63,7 @@ impl Campaign {
             let done: Vec<String> = self.bases[b]
                 .modules
                 .iter()
+                .chain(&self.bases[b].parts)
                 .filter(|m| m.ready_at > now - dt && m.ready_at <= now)
                 .map(|m| def.modules[m.module].name.clone())
                 .collect();
@@ -68,7 +72,8 @@ impl Campaign {
                 self.notice(t, NoticeKind::ModuleBuilt, events);
             }
             if self.bases[b].ready_at > now - dt && self.bases[b].ready_at <= now {
-                let t = format!("{} is complete", self.bases[b].name);
+                let done = if self.bases[b].ship.is_some() { "has arrived" } else { "is complete" };
+                let t = format!("{} {done}", self.bases[b].name);
                 self.notice(t, NoticeKind::BaseBuilt, events);
             }
         }
@@ -436,7 +441,8 @@ impl Campaign {
                 .filter(|m| !m.wrecked)
                 .map(|m| def.modules[m.module].maintenance)
                 .sum();
-            let upkeep: f32 = self.craft.iter().map(|c| def.hulls[c.hull].upkeep).sum();
+            let ships: f32 = (0..self.bases.len()).filter_map(|b| self.capital(def, b)).map(|c| c.upkeep).sum();
+            let upkeep: f32 = self.craft.iter().map(|c| def.hulls[c.hull].upkeep).sum::<f32>() + ships;
             let salaries: f32 =
                 self.pilots.iter().filter(|p| p.state != PilotState::Dead).map(|p| Self::salary(def, p)).sum();
             let total = (maintenance + upkeep + salaries) as f64;
@@ -542,8 +548,8 @@ impl Campaign {
                 continue;
             }
             let pos = self.contacts[k].pos;
-            if let Some(seer) = (0..self.bases.len())
-                .find(|&b| distance(self.systems[self.bases[b].system].pos, pos) <= self.sensor_range(def, b))
+            if let Some(seer) =
+                (0..self.bases.len()).find(|&b| distance(self.base_pos(b), pos) <= self.sensor_range(def, b))
             {
                 self.contacts[k].detected = true;
                 // Alien activity: a sighting the player is alerted to, at the fleet (§14.7).
@@ -587,7 +593,7 @@ impl Campaign {
                 if travel(&mut pos, next, speed) {
                     self.craft[k].route.remove(0);
                 }
-                let home = self.systems[self.bases[self.craft[k].base].system].pos;
+                let home = self.base_pos(self.craft[k].base);
                 let done = id == u32::MAX && self.craft[k].route.is_empty() && pos == home;
                 self.craft[k].away = if done { None } else { Some((id, pos)) };
                 continue;
@@ -606,7 +612,7 @@ impl Campaign {
                 None => {
                     // The contact is gone: fly home (along the lanes on a lane map).
                     let home_sys = self.bases[self.craft[k].base].system;
-                    let home = self.systems[home_sys].pos;
+                    let home = self.base_pos(self.craft[k].base);
                     if def.map.travel == Travel::Lanes && id != u32::MAX {
                         let from = self.nearest_system(pos);
                         let mut route = vec![self.systems[from].pos];

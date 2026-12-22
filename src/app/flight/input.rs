@@ -157,6 +157,8 @@ impl FlightSession {
                 cargo: d.cargo,
                 pilot_health,
                 condition: self.condition(),
+                ships: d.ships.clone(),
+                prisoners: d.prisoners,
             });
         }
     }

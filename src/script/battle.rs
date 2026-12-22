@@ -48,6 +48,10 @@ pub mod id {
     pub const NOVA_TIME: u16 = 21;
     pub const BATTLE_OVER: u16 = 22;
     pub const INSPECTED: u16 = 23;
+    pub const DOCKED: u16 = 24;
+    pub const MODULES_LOST: u16 = 25;
+    pub const ARMED: u16 = 26;
+    pub const TAKEN: u16 = 27;
 }
 
 /// The battle context's queries (index = id above).
@@ -161,6 +165,30 @@ pub static QUERIES: &[QueryDef] = &[
         result: Type::Num,
         doc: "how many of the role the player has inspected (roles.<id>.inspect), lost ones included",
     },
+    QueryDef {
+        name: "docked",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "how many of the role have finished their stay alongside (do: dock)",
+    },
+    QueryDef {
+        name: "modules_lost",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "modules shot or torn off the role's ships and stations",
+    },
+    QueryDef {
+        name: "armed",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "modules with guns or missiles still standing on the role's ships and stations",
+    },
+    QueryDef {
+        name: "taken",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "modules of the role an enemy has carried off (containers, habitats)",
+    },
 ];
 
 /// The battle schema for a mission: its role names and the campaign's difficulty level
@@ -204,6 +232,10 @@ mod tests {
             (id::NOVA_TIME, "nova_time"),
             (id::BATTLE_OVER, "battle_over"),
             (id::INSPECTED, "inspected"),
+            (id::DOCKED, "docked"),
+            (id::MODULES_LOST, "modules_lost"),
+            (id::ARMED, "armed"),
+            (id::TAKEN, "taken"),
         ];
         assert_eq!(names.len(), QUERIES.len());
         for (i, n) in names {

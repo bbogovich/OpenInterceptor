@@ -81,6 +81,8 @@ OPTIONS:
                         player is --soak-pilot passive (default), ai or idle
     --seconds <N>       Length of a --soak run
     --soak-pilot <P>    passive, ai or idle
+    --soak-log <N>      With --soak on a mission: print the state of its roles every N
+                        seconds
     --write-schemas <DIR>  Write JSON Schema files for the mod file types (pack.yaml,
                         rules, scenarios) for editor completion and checking, then exit
     --balance           Print each class's toughness and kill times for the playable ships
@@ -153,6 +155,8 @@ pub struct Options {
     pub soak_assault: bool,
     pub seconds: Option<f32>,
     pub soak_pilot: Option<crate::soak::SoakPilot>,
+    /// `--soak-log <n>`: seconds between two lines on a soaked mission's roles.
+    pub soak_log: Option<f32>,
     pub frames: Option<u32>,
     pub check: bool,
     /// `--balance`: print the balance report and exit.
@@ -259,6 +263,9 @@ pub fn parse(args: &[String], env_data: Option<String>) -> Result<Options, Strin
             "--seconds" => {
                 let v = value("--seconds")?;
                 o.seconds = Some(v.parse().map_err(|_| format!("--seconds needs a number, not '{v}'"))?);
+            }
+            "--soak-log" => {
+                o.soak_log = Some(value("--soak-log")?.parse().map_err(|_| "--soak-log needs a number of seconds")?)
             }
             "--soak-pilot" => {
                 let v = value("--soak-pilot")?;

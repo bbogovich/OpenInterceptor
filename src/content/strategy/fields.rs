@@ -392,6 +392,11 @@ fn hardware_fields() -> Vec<Field> {
                     ]),
                     "how a screen's 3D view (kind: model) shows a base",
                 ),
+                f(
+                    "capital",
+                    Ty::Struct(super::CapitalDef::schema()),
+                    "it is a capital ship: a base that moves, bought from a limited offer",
+                ),
             ])),
             "base types",
         ),

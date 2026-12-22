@@ -170,6 +170,14 @@ pub struct AiState {
     pub given_up: bool,
     /// Its part in stopping a bomb in flight ([`super::tactics::intercept`]).
     pub bomb: Option<super::tactics::BombDuty>,
+    /// The ship whose modules it is shooting off (`tactics.modules_first`); its target is
+    /// then one of them.
+    pub stripping: Option<ShipId>,
+    /// `do: dock`: the ship it comes alongside (not avoided), how long it has been there, and
+    /// whether its stay is over.
+    pub docking: Option<ShipId>,
+    pub alongside: f32,
+    pub docked: bool,
 }
 
 impl AiState {
@@ -214,6 +222,10 @@ impl AiState {
             retarget_clock: 0.0,
             finish: None,
             given_up: false,
+            stripping: None,
+            docking: None,
+            alongside: 0.0,
+            docked: false,
             bomb: None,
         }
     }
@@ -345,6 +357,12 @@ impl Context for ObjectContext<'_> {
             }
             .and_then(|o| w.get(o))
             .map_or(1e9, |o| o.position.distance(s.position))),
+            id::GOAL_ARMED => n(match &s.pilot {
+                Pilot::Ai(a) => a.goal.and_then(|g| super::tactics::objective(w, self.me, &g)),
+                Pilot::External => None,
+            }
+            .map_or(0.0, |o| super::tactics::guns_on(w, o) as f32)),
+            id::DOCKED => b(matches!(&s.pilot, Pilot::Ai(a) if a.docked)),
             id::VAR => n(self.vars.get(args[0].max(0.0) as usize).copied().unwrap_or(0.0)),
             _ => b(false),
         }
@@ -696,12 +714,17 @@ fn fly(
                 return (fly_to_slot(w, ship, leader, slot), None);
             }
             if let Some(t) = super::tactics::choose(w, me, st, &def.tactics, prefer, w.rules.flight.ai.hunt_radius) {
+                // Its guns first, then the rest of what is on it, then the ship.
+                let hub = t;
+                let t = if def.tactics.modules_first { super::tactics::part_of(w, me, hub) } else { hub };
+                st.stripping = (t != hub).then_some(hub);
                 let mut c = attack(w, me, t, st, p, skill);
                 if super::tactics::has_followers(w, me, st) {
                     c.hold_speed = c.hold_speed.map(|v| v * w.rules.flight.ai.lead_speed);
                 }
                 return (c, Some(t));
             }
+            st.stripping = None;
             // Nobody to attack here. A guard keeps station on its charge; anyone else makes
             // for the fight, however far off it is.
             if let Some(ward) = st.goal.and_then(|g| super::tactics::objective(w, me, &g)).and_then(|o| w.get(o)) {
@@ -722,7 +745,8 @@ fn fly(
         Manoeuvre::Evade => (evade(w, me, ship.position), ship.target),
         Manoeuvre::Retreat => (retreat(w, me, p.jump), None),
         Manoeuvre::Turret => {
-            let target = hunt(p.range);
+            let target =
+                if p.turret.aim == TurretAim::Engine { turret_target(w, me, st, p, prefer) } else { hunt(p.range) };
             let mut c = match target {
                 Some(t) => turret(w, me, t, st, p, skill),
                 None => Controls::default(),
@@ -740,6 +764,8 @@ fn fly(
         Manoeuvre::Tow => tow(w, me, st, p),
         Manoeuvre::Escort => escort(w, me, st, p, skill),
         Manoeuvre::Travel => (travel(w, me, st, p), None),
+        Manoeuvre::StandOff => (stand_off(w, me, st, p), None),
+        Manoeuvre::Dock => (dock(w, me, st, p), None),
         Manoeuvre::Mine => {
             // Detonate when a hostile is inside the trigger distance; `range: 0` means on
             // contact — the two hulls' radii touching (the original's mines, derived).
@@ -888,6 +914,10 @@ pub fn formation_slot(w: &World, me: &Ship, leader: &Ship, offset: Vec3) -> Vec3
 /// next three seconds, a pilot pulls up to a climb ahead and holds a speed its wings can
 /// fly at. Returns the controls to use, or `None` when clear.
 pub fn avoid_ground(w: &World, ship: &Ship) -> Option<Controls> {
+    // Coming in to land at something on the ground.
+    if matches!(&ship.pilot, Pilot::Ai(AiState { docking: Some(_), .. })) {
+        return None;
+    }
     let h = w.ground_height(ship.position.x, ship.position.z)?;
     let altitude = ship.position.y - h;
     let soon = altitude + ship.velocity.y * 3.0;
@@ -926,6 +956,12 @@ pub fn escape_black_hole(w: &World, ship: &Ship) -> Option<Controls> {
     })
 }
 
+/// Ship `i` is what `ship` is docking at, or stands on it.
+fn docking(w: &World, ship: &Ship, i: usize) -> bool {
+    let Pilot::Ai(AiState { docking: Some(at), .. }) = &ship.pilot else { return false };
+    w.id_of(i) == *at || w.ships[i].mount.is_some_and(|(hub, _, _)| hub == *at)
+}
+
 /// Obstacle avoidance for one AI pilot: the original's look-ahead when the campaign has
 /// `flight.pilot_grades`, otherwise the engine's predictive [`avoid_collision`].
 pub fn avoid(w: &World, me: ShipId) -> Option<Controls> {
@@ -953,7 +989,7 @@ pub fn avoid_ahead(w: &World, me: ShipId, lookahead: f32) -> Option<Controls> {
     // The nearest object the line meets: (distance along the line, its centre).
     let mut hit: Option<(f32, Vec3)> = None;
     for (i, o) in w.ships.iter().enumerate() {
-        if !o.alive || w.id_of(i) == me || o.mount.is_some_and(|(hub, _, _)| hub == me) {
+        if !o.alive || w.id_of(i) == me || o.mount.is_some_and(|(hub, _, _)| hub == me) || docking(w, ship, i) {
             continue;
         }
         // Ray against a sphere of the two radii: the closest point of the line to the
@@ -995,10 +1031,11 @@ pub fn avoid_collision(w: &World, me: ShipId) -> Option<Controls> {
         return None;
     }
     let my_r = w.shapes[ship.class.0 as usize].radius;
+    let big = w.shapes[ship.class.0 as usize].mesh.is_some();
     // (time to closest approach, miss vector, where it is now, its velocity)
     let mut worst: Option<(f32, Vec3, Vec3, Vec3)> = None;
     for (i, o) in w.ships.iter().enumerate() {
-        if !o.alive || w.id_of(i) == me {
+        if !o.alive || w.id_of(i) == me || docking(w, ship, i) {
             continue;
         }
         // My own modules (a supply ship's cargo pods) are part of me.
@@ -1010,14 +1047,20 @@ pub fn avoid_collision(w: &World, me: ShipId) -> Option<Controls> {
         if matches!(&o.pilot, Pilot::Ai(s) if s.behaviour == Behaviour::Wingman && s.leader == Some(me)) {
             continue;
         }
-        let both = my_r + w.shapes[o.class.0 as usize].radius;
+        let hull = &w.shapes[o.class.0 as usize];
+        // A big ship holds her course: the small ones keep clear of her.
+        if big && hull.mesh.is_none() {
+            continue;
+        }
+        let both = my_r + hull.radius;
         let r = o.position - ship.position;
         let v = o.velocity - ship.velocity;
         let dist = r.length();
         if dist < 1e-3 || dist > both + v.length() * w.rules.flight.ai.avoid_ahead + 50.0 {
             continue; // cannot reach us within the horizon
         }
-        let is_static = w.rules.ship(o.class).kind.is_static();
+        // A big ship is passed as closely as a station is.
+        let is_static = hull.mesh.is_some();
         // Statics and the pilot's own target are attacked head-on, so they are only
         // avoided at the last moment: a firing pass must not be broken off early.
         let attacking = ship.target == Some(w.id_of(i));
@@ -1358,8 +1401,34 @@ fn turret(w: &World, me: ShipId, target: ShipId, st: &mut AiState, p: &Params, s
     let aim = aim_point(w, ship, target, st, skill, bolt_speed);
     let dir = (aim - ship.position).normalize_or(ship.forward());
     let dist = w.get(target).map(|t| t.position.distance(ship.position)).unwrap_or(f32::MAX);
-    let firing = in_burst(st, p);
-    Controls { aim: Some(dir), fire_beams: firing && dist < p.range.min(reach * 0.95), ..Default::default() }
+    let ready = in_burst(st, p) && dist < p.range.min(reach * 0.95);
+    // It holds its fire while its own ship, or a friend, is in the way.
+    let firing = ready && sight_clear(w, me, ship, target, dir);
+    Controls { aim: Some(dir), fire_beams: firing, ..Default::default() }
+}
+
+/// What a turret aims at: its target while it can reach and see it, looked at again every
+/// `flight.ai.retarget_every` seconds; else the enemy it likes best of those it can. On a big
+/// ship the hull hides half the sky from each gun, and the one on the other side has to do.
+fn turret_target(
+    w: &World,
+    me: ShipId,
+    st: &mut AiState,
+    p: &Params,
+    prefer: &[(crate::content::behaviour::Selector, f32)],
+) -> Option<ShipId> {
+    let ship = w.get(me)?;
+    let current = ship.target.filter(|t| w.get(*t).is_some_and(|o| systems_ok_target(w, ship, o)));
+    st.retarget_clock -= TICK;
+    if current.is_some() && st.retarget_clock > 0.0 {
+        return current;
+    }
+    st.retarget_clock = w.rules.flight.ai.retarget_every;
+    let open = |t: ShipId| {
+        let to = w.ships[t.index as usize].position - ship.position;
+        to.length() <= p.range && sight_clear(w, me, ship, t, to.normalize_or(ship.forward()))
+    };
+    current.filter(|t| open(*t)).or_else(|| targeting::preferred_among(w, me, prefer, open).map(|(t, _)| t)).or(current)
 }
 
 /// The original's station and freighter turrets (`aim: fixed | gimballed`; flight README
@@ -1544,6 +1613,76 @@ fn travel(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> Controls {
         && ship.hyperspace.is_none()
         && ship.efficiency(SystemKind::Hyperdrive) > 0.0;
     c
+}
+
+/// Stand off: away from what it fears when that is nearer than `keep`, towards it when it is
+/// farther than `range`, and between the two slowly on. What it measures from is its goal's
+/// ship, else the nearest enemy. The guns are its turrets', which aim for themselves.
+fn stand_off(w: &World, me: ShipId, st: &AiState, p: &Params) -> Controls {
+    let ship = w.get(me).expect("think only visits live ships");
+    let top = top_speed(w, ship) * p.speed;
+    let object = st.goal.and_then(|g| super::tactics::objective(w, me, &g));
+    let Some(o) = object.or_else(|| targeting::nearest_hostile(w, me)).and_then(|t| w.get(t)) else {
+        return Controls { hold_speed: Some(top * 0.2), ..Default::default() };
+    };
+    let to = o.position - ship.position;
+    let far = to.length();
+    let (heading, speed) = if far < p.keep {
+        (-to, top)
+    } else if far > p.range {
+        (to, top)
+    } else {
+        return Controls { hold_speed: Some(top * 0.2), ..Default::default() };
+    };
+    let (pitch, yaw, roll, _) = steer_towards(ship, ship.position + heading.normalize_or(ship.forward()) * 1000.0);
+    Controls { pitch, yaw, roll, hold_speed: Some(speed), ..Default::default() }
+}
+
+/// Dock: to a point just off the goal's ship, slowly at the end, and stay there for
+/// `duration`. After that the ship leaves by hyperspace.
+fn dock(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> Controls {
+    let ship = w.get(me).expect("think only visits live ships");
+    let object = st.goal.and_then(|g| super::tactics::objective(w, me, &g)).filter(|_| !st.docked);
+    let Some((id, o)) = object.and_then(|id| w.get(id).map(|o| (id, o))) else {
+        st.docking = None;
+        return retreat(w, me, true);
+    };
+    let mine = w.shapes[ship.class.0 as usize].radius;
+    let shape = &w.shapes[o.class.0 as usize];
+    let gap = w.rules.flight.ai.dock_gap;
+    let berth = shape.mounts.iter().find(|(n, _, _)| n.as_deref() == Some("dock"));
+    let (point, outwards) = match berth {
+        Some((_, at, facing)) => {
+            let out = o.rotation * facing.normalize_or(Vec3::Y);
+            (o.position + o.rotation * *at + out * (mine + gap), out)
+        }
+        None => {
+            let out = (ship.position - o.position).normalize_or(Vec3::Y);
+            (o.position + out * (shape.radius + mine + gap), out)
+        }
+    };
+    let far = ship.position.distance(point);
+    // From the wrong side it first makes for a point well out, then comes in from there.
+    let above = (ship.position - o.position).dot(outwards) > 0.0;
+    let aim = if above { point } else { point + outwards * (shape.radius * 1.5 + mine) };
+    // Close in, the ship itself is no obstacle.
+    st.docking = (above && far < shape.radius * 3.0 + 500.0).then_some(id);
+    let there = far < gap.max(12.0) * 2.5;
+    if there {
+        st.alongside += TICK;
+        st.docked = st.alongside >= p.duration;
+    }
+    // The velocity that brings it there: the other ship's own, plus a part of the way that
+    // is left a second. The nose follows it; once it is all but nothing the ship keeps still.
+    let top = top_speed(w, ship);
+    let to = aim - ship.position;
+    let want = (o.velocity + to.clamp_length_max((far * 0.3).clamp(3.0, top))).clamp_length_max(top);
+    if want.length() < 2.0 {
+        return Controls { hold_speed: Some(0.0), ..Default::default() };
+    }
+    let (pitch, yaw, roll, ahead) = steer_towards(ship, ship.position + want * 100.0);
+    // Turning comes before thrust: speed along the wrong course only carries it away.
+    Controls { pitch, yaw, roll, hold_speed: Some(want.length() * ahead.max(0.0)), ..Default::default() }
 }
 
 /// Weaving flight around `centre`: hard, changing turns at full speed, so a pursuer's

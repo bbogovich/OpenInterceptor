@@ -496,21 +496,9 @@ pub fn write(c: &Campaign, campaign_id: &str, packs: &[PackRef]) -> String {
                         ("system", n(b.system as f64)),
                         ("ready_at", n(b.ready_at)),
                         ("hull", n(b.hull as f64)),
-                        // `[module, ready_at]`, with a third number 1 for a wreck.
-                        (
-                            "modules",
-                            seq(b
-                                .modules
-                                .iter()
-                                .map(|m| {
-                                    if m.wrecked {
-                                        nums(&[m.module as f64, m.ready_at, 1.0])
-                                    } else {
-                                        nums(&[m.module as f64, m.ready_at])
-                                    }
-                                })
-                                .collect()),
-                        ),
+                        ("modules", module_list(&b.modules)),
+                        ("parts", module_list(&b.parts)),
+                        ("ship", b.ship.as_ref().map_or(Node::null(0), ship_node)),
                         ("research", b.research.map_or(Node::null(0), |t| n(t as f64))),
                         (
                             "jobs",
@@ -585,6 +573,17 @@ pub fn write(c: &Campaign, campaign_id: &str, packs: &[PackRef]) -> String {
                         ("plan", k.plan.map_or(Node::null(0), |p| n(p as f64))),
                         ("leaves_at", k.leaves_at.map_or(Node::null(0), n)),
                     ])
+                })
+                .collect()),
+        ),
+        (
+            "offers",
+            seq(c
+                .offers
+                .iter()
+                .map(|o| match o.next_at {
+                    Some(t) => nums(&[o.count as f64, t]),
+                    None => nums(&[o.count as f64]),
                 })
                 .collect()),
         ),
@@ -773,6 +772,7 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         battle_rules: Default::default(),
         aliens: g.node("aliens").map(|n| read_aliens(n, system_count, base_count)).unwrap_or_default(),
         deliveries,
+        offers: read_offers(g, def),
         next_flow,
         next_raid,
         next_month: field(g, "next_month"),
@@ -793,6 +793,33 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         // The activity grid (app NEXT; 0.22.21's per-system `activity` is not read).
         activity: list(g, "activity_grid").iter().filter_map(records::activity).collect(),
     })
+}
+
+/// Modules as `[module, ready_at]`, with a third number 1 for a wreck.
+fn module_list(modules: &[super::ModuleInst]) -> Node {
+    let one = |m: &super::ModuleInst| match m.wrecked {
+        true => nums(&[m.module as f64, m.ready_at, 1.0]),
+        false => nums(&[m.module as f64, m.ready_at]),
+    };
+    seq(modules.iter().map(one).collect())
+}
+
+/// Where a capital ship is, and its duty.
+fn ship_node(x: &super::capital::ShipState) -> Node {
+    let duty = if x.duty == super::capital::Duty::Escort { "escort" } else { "station" };
+    map(vec![("pos", nums(&[x.pos[0] as f64, x.pos[1] as f64])), ("route", route(&x.route)), ("duty", s(duty))])
+}
+
+/// What is on offer, one per base type: older saves have none, and a mod may have changed the
+/// list, so whatever does not match starts afresh.
+fn read_offers(g: Get, def: &StrategyDef) -> Vec<super::capital::Offer> {
+    let mut out = Campaign::first_offers(def);
+    for (offer, node) in out.iter_mut().zip(list(g, "offers")) {
+        let v = numbers(node);
+        offer.count = v.first().copied().unwrap_or(0.0) as u32;
+        offer.next_at = v.get(1).copied();
+    }
+    out
 }
 
 /// A craft's fit, or a saved one: `[{slot, item}, …]`.

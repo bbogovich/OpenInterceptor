@@ -887,16 +887,20 @@ pub fn ship_collisions(w: &mut World) {
             if mi == Some(idj) || mj == Some(idi) || (mi.is_some() && mi == mj) {
                 continue;
             }
-            // Order the pair so `m` is mobile; `o` may be mobile or static.
-            let (m, o) = if si { (j, i) } else { (i, j) };
+            // Order the pair so `m` is mobile; `o` may be mobile or static. Of two mobile ones
+            // `o` is the one with a hull of its own shape.
+            let mesh = |k: usize| w.shapes[w.ships[k].class.0 as usize].mesh.is_some();
+            let (m, o) = if si || (!sj && mesh(i) && !mesh(j)) { (j, i) } else { (i, j) };
             let shape_o = &w.shapes[w.ships[o].class.0 as usize];
             let rm = w.shapes[w.ships[m].class.0 as usize].radius * BODY_RADIUS_FRACTION;
             let ro = shape_o.radius * BODY_RADIUS_FRACTION;
             let (pm, po) = (w.ships[m].position, w.ships[o].position);
-            let on_mesh = shape_o.mesh.is_some();
+            // Two big ships meet as two balls; a hull against a hull would need more than a line.
+            let on_mesh = shape_o.mesh.is_some() && (si || sj || !mesh(m));
+            let v_rel = w.ships[m].velocity - w.ships[o].velocity;
             let contact = if on_mesh {
-                // Sweep the mobile ship's centre over its last tick of motion.
-                let prev = pm - w.ships[m].velocity * super::TICK;
+                // Sweep the mobile ship's centre over its last tick of motion, as seen from `o`.
+                let prev = pm - v_rel * super::TICK;
                 let ahead = pm + (pm - prev).normalize_or_zero() * rm;
                 segment_shape(prev, ahead, shape_o, po, w.ships[o].rotation).is_some()
             } else {
@@ -911,7 +915,6 @@ pub fn ship_collisions(w: &mut World) {
             // Inverse masses: radius cubed stands in for mass; a station never moves.
             let inv = |r: f32| 1.0 / (r * r * r).max(1.0);
             let (im, io) = (inv(rm), if o_static { 0.0 } else { inv(ro) });
-            let v_rel = w.ships[m].velocity - w.ships[o].velocity;
             // The contact normal, from `o` towards `m`. Against a mesh the surface normal
             // is unknown, so the reverse of the approach direction stands in for it.
             let normal = if on_mesh {
@@ -921,8 +924,7 @@ pub fn ship_collisions(w: &mut World) {
             };
             // 1. Separate: out of the overlap, shared by inverse mass.
             if on_mesh {
-                let v = w.ships[m].velocity;
-                w.ships[m].position -= v * super::TICK * 2.0;
+                w.ships[m].position -= v_rel * super::TICK * 2.0;
             } else {
                 let overlap = (rm + ro - pm.distance(po)).max(0.0);
                 let share = |a: f32| if im + io > 0.0 { a / (im + io) } else { 0.0 };

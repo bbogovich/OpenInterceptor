@@ -101,6 +101,9 @@ impl Campaign {
         if from == to || to >= self.bases.len() {
             return Err("choose another base to send it to".into());
         }
+        if self.bases[from].ship.is_some() || self.bases[to].ship.is_some() {
+            return self.load(def, from, to, item, count);
+        }
         if let Some(room) = self.room(def, to) {
             if def.items[item].size * count as f32 > room + 1e-3 {
                 return Err(format!("no room for that at {}", self.bases[to].name));

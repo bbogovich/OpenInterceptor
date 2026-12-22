@@ -15,7 +15,7 @@ behaviours:
   saucer_pilot:
     systems: {cloak: target_distance > 2km, shields_first: hull < 50%}
     prefer: {player: 1.3}
-    tactics: {respond: 2.5km, leash: 3km, break_at: 2km, rejoin_at: 4km}
+    tactics: {respond: 2.5km, leash: 3km, break_at: 2km, rejoin_at: 4km, modules_first: yes}
     start: engage
     states:
       engage:
@@ -202,6 +202,7 @@ behaviours:
 
   # Tin-can robots: reckless and inaccurate.
   robot:
+    tactics: {modules_first: yes}
     states:
       engage:
         do: attack
@@ -247,7 +248,7 @@ behaviours:
 
   # Black Comet hot-rods: fast and wild.
   raider_hotrod:
-    tactics: {respond: 3km, leash: 3.5km, break_at: 3km, rejoin_at: 5km}
+    tactics: {respond: 3km, leash: 3.5km, break_at: 3km, rejoin_at: 5km, modules_first: yes}
     start: engage
     states:
       engage:

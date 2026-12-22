@@ -15,3 +15,4 @@ text:
   missile.cluster_rocket.name: "Cluster rocket"
   missile.decoy_rocket.name: "Decoy rocket"
   missile.mine_warhead.name: "Space mine warhead"
+  beam.naval_ray.name: "Naval ray"

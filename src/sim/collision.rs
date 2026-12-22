@@ -40,11 +40,11 @@ impl Shape {
     }
 
     /// The shape of a loaded model: its radius, its cheapest LOD as a triangle mesh for
-    /// static objects, and its attachment points.
-    pub fn from_model(model: &crate::model::Model, is_static: bool) -> Shape {
+    /// `solid` classes ([`crate::content::rules::ShipClass::solid`]), and its attachment points.
+    pub fn from_model(model: &crate::model::Model, solid: bool) -> Shape {
         Shape {
             radius: model.radius,
-            mesh: is_static.then(|| TriMesh { triangles: model.collision_lod().triangles().collect() }),
+            mesh: solid.then(|| TriMesh { triangles: model.collision_lod().triangles().collect() }),
             mounts: model.attachments.iter().map(|a| (a.name.clone(), a.position, a.forward)).collect(),
         }
     }

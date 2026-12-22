@@ -80,6 +80,7 @@ tuning! {
         tail_slowest: 0.2, SHARE, "close: tail - the slowest speed, as a share of the top speed (20%)";
         // The original's 0x582c30: 500 to 850.
         cover_distance: 850.0, DIST, "how near a pilot covering a bomb's attacker keeps to it (850m)";
+        dock_gap: 12.0, DIST, "how far off the other hull a docking ship stops (12m)";
         // The original's 5,000 m check.
         turret_sight: 5000.0, DIST, "how far a turret checks its line of fire (5km)";
         // The original's 1,750 ms.

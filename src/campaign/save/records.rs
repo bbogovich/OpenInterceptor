@@ -1,6 +1,7 @@
 //! Reading a save's records: one function for each kind of thing in the document, each
 //! checking its indices against the loaded rules. [`super::read`] puts them together.
 
+use super::super::capital::{Duty, ShipState};
 use super::super::*;
 use crate::content::schema::Get;
 use crate::content::strategy::StrategyDef;
@@ -127,22 +128,38 @@ pub(super) fn system(x: &Node) -> StarSystem {
     }
 }
 
-/// A base with its modules, queue and store. `systems` is how many the map has.
-pub(super) fn base(b: &Node, def: &StrategyDef, systems: usize) -> Result<Base, String> {
-    let b = Get(b);
-    let mut modules = Vec::new();
-    for m in b.node("modules").and_then(|n| n.as_seq()).unwrap_or(&[]) {
+/// A base's modules, or the parts it has built for ships.
+fn module_list(b: Get, key: &str, def: &StrategyDef) -> Result<Vec<ModuleInst>, String> {
+    let mut out = Vec::new();
+    for m in list(b, key) {
         let v = numbers(m);
         let module = v.first().copied().unwrap_or(f64::MAX) as usize;
         if module >= def.modules.len() {
             return Err(bad("a module"));
         }
-        modules.push(ModuleInst {
+        out.push(ModuleInst {
             module,
             ready_at: v.get(1).copied().unwrap_or(0.0),
             wrecked: v.get(2).is_some_and(|w| *w != 0.0),
         });
     }
+    Ok(out)
+}
+
+/// A base with its modules, queue and store. `systems` is how many the map has.
+pub(super) fn base(b: &Node, def: &StrategyDef, systems: usize) -> Result<Base, String> {
+    let b = Get(b);
+    let modules = module_list(b, "modules", def)?;
+    // (Saves before app 0.22.77 have no parts and no ships.)
+    let parts = module_list(b, "parts", def)?;
+    let ship = b.node("ship").filter(|x| Get(x).node("pos").is_some()).map(Get).map(|x| {
+        let p = x.node("pos").map(numbers).unwrap_or_default();
+        ShipState {
+            pos: [p.first().copied().unwrap_or(0.0) as f32, p.get(1).copied().unwrap_or(0.0) as f32],
+            route: x.node("route").map(waypoints).unwrap_or_default(),
+            duty: if x.str("duty") == Some("escort") { Duty::Escort } else { Duty::Station },
+        }
+    });
     let mut jobs = Vec::new();
     for j in b.node("jobs").and_then(|n| n.as_seq()).unwrap_or(&[]) {
         let j = Get(j);
@@ -172,6 +189,8 @@ pub(super) fn base(b: &Node, def: &StrategyDef, systems: usize) -> Result<Base, 
         base_type: index(b, "type", def.base_types.len(), "a base type")?,
         system: index(b, "system", systems, "a system")?,
         modules,
+        parts,
+        ship,
         research,
         jobs,
         stock,

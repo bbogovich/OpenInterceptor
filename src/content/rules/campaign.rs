@@ -99,9 +99,26 @@ fn check_campaign(s: &StrategyDef, battle: &Battle, errors: &mut Vec<String>) {
         }
     }
     for bt in &s.base_types {
+        if let Some(cap) = &bt.capital {
+            if !battle.has_class(&cap.class) {
+                errors.push(format!("base_types.{}.capital.class: no ship class '{}'", bt.id, cap.class));
+            }
+            // The ship attacked takes the mission's protected role.
+            if let Some(m) = &cap.mission {
+                match missions.iter().find(|x| &x.id == m) {
+                    None => errors.push(format!("base_types.{}.capital.mission: unknown mission '{m}'", bt.id)),
+                    Some(x) if x.stand_in_role().is_none() => errors.push(format!(
+                        "base_types.{}.capital.mission: mission '{m}' has no protected role (protect: true)",
+                        bt.id
+                    )),
+                    Some(_) => {}
+                }
+            }
+        }
         let Some(v) = &bt.view else { continue };
         for c in std::iter::once(&v.class).chain(v.modules.iter().map(|(_, c)| c)) {
-            if !battle.has_class(c) {
+            // `none`: a module inside the hull, with nothing to show or shoot at.
+            if c != "none" && !battle.has_class(c) {
                 errors.push(format!("base_types.{}.view: no ship or object class '{c}'", bt.id));
             }
         }

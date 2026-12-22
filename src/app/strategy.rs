@@ -53,6 +53,7 @@ use super::widgets::{self, Input, ListView};
 use super::{view3d, AppContext, Next};
 use crate::campaign::aliens::AlienPlace;
 use crate::campaign::{save, Campaign, Event, MessageKind, PilotState, Product};
+use crate::content::mission::ShipInBattle;
 use crate::content::strategy::{NoticeClock, NoticeKind, StrategyDef};
 use crate::content::words::fill;
 use macroquad::prelude::*;
@@ -447,6 +448,10 @@ pub struct BattleReport {
     /// The player's craft's state at the end, `[hull, shield fore, aft, armour fore, aft]`
     /// as fractions (`craft_damage`).
     pub condition: Option<[f32; 5]>,
+    /// How the campaign's capital ships came through.
+    pub ships: Vec<crate::mission::ShipReport>,
+    /// Containers with people in them the enemy carried off.
+    pub prisoners: u32,
 }
 
 /// The strategy screen and the campaign it shows.
@@ -976,6 +981,7 @@ impl StrategyScreen {
             }
             None => {}
         }
+        self.campaign.ships_result(def, &report.ships);
         self.debrief(&ctx.content.rules, &report, noted);
         // A battle can end the campaign.
         let mut events = Vec::new();
@@ -1143,6 +1149,27 @@ impl StrategyScreen {
     }
 
     /// Starts a campaign battle flown by craft `k`.
+    /// The capital ships in a battle: the one under attack, and the escorts that reach it.
+    fn ships_there(&self, def: &StrategyDef, pending: PendingBattle) -> (Option<ShipInBattle>, Vec<ShipInBattle>) {
+        let c = &self.campaign;
+        let contact = |id| c.contacts.iter().find(|x| x.id == id);
+        let at = |s: usize| c.systems[s].pos;
+        let (attacked, place, convoy) = match pending {
+            PendingBattle::Contact(id) => {
+                let target = contact(id).and_then(|x| x.target_base).filter(|&b| c.capital(def, b).is_some());
+                // An assault on a place of the enemy's is where the contact is, too.
+                (target, target.map(|b| c.base_pos(b)).or(contact(id).map(|x| x.pos)), false)
+            }
+            PendingBattle::Convoy(v) => (None, c.logistics.convoys.get(v).map(|x| x.pos), true),
+            PendingBattle::Strike(f) => (None, c.logistics.facilities.get(f).map(|x| at(x.system)), false),
+            PendingBattle::Survey(s) => (None, c.logistics.surveys.get(s).map(|x| at(x.system)), false),
+            PendingBattle::Story => (None, None, false),
+        };
+        let near = place.map(|p| c.escorts_near(def, p, convoy)).unwrap_or_default();
+        let escorts = near.into_iter().filter(|b| Some(*b) != attacked);
+        (attacked.and_then(|b| c.ship_in_battle(def, b)), escorts.filter_map(|b| c.ship_in_battle(def, b)).collect())
+    }
+
     fn fly(&mut self, def: &StrategyDef, k: usize, mission: String, pending: PendingBattle) -> Next {
         // A struck site or an attacked survey ship stands in for the mission's first
         // protected role: the battle shows the real facility in its real stage.
@@ -1173,7 +1200,8 @@ impl StrategyScreen {
             month,
             topics: def.research.iter().zip(known).filter(|(_, k)| **k).map(|(t, _)| t.id.clone()).collect(),
         };
-        let carry = Box::new(super::CampaignCarry { pilot, month, condition, fits, size });
+        let (attacked, escorts) = self.ships_there(def, pending);
+        let carry = Box::new(super::CampaignCarry { pilot, month, condition, fits, size, attacked, escorts });
         Next::CampaignBattle { mission, ship: Some(ship), loadout, stances: self.stances(def), stand_in, carry }
     }
 

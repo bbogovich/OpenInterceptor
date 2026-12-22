@@ -24,6 +24,7 @@
 
 pub mod aliens;
 pub mod autoresolve;
+pub mod capital;
 pub mod intel;
 pub mod logistics;
 pub mod orders;
@@ -108,6 +109,10 @@ pub struct Base {
     pub ready_at: f64,
     /// The hub's hull points (`base_types.<id>.hull`; repaired over time, RQ-S-16).
     pub hull: f32,
+    /// Modules built here for capital ships, waiting to be fitted.
+    pub parts: Vec<ModuleInst>,
+    /// It is a capital ship, and this is where it is.
+    pub ship: Option<capital::ShipState>,
 }
 
 /// The battle rules a campaign holds for the battles it starts itself
@@ -368,6 +373,8 @@ pub struct Campaign {
     pub recruits: Vec<Pilot>,
     pub contacts: Vec<Contact>,
     pub deliveries: Vec<Delivery>,
+    /// Per base type: how many capital ships of it can be bought.
+    pub offers: Vec<capital::Offer>,
     /// Per income, then per expense: the hour it next pays.
     pub next_flow: Vec<f64>,
     /// Per raid: the hour of its next roll.
@@ -543,7 +550,12 @@ impl Context for Cx<'_> {
                     None => c.bases.iter().map(count).sum(),
                 } as f32)
             }
-            q::BASES => Value::Num(c.bases.len() as f32),
+            q::BASES => Value::Num(c.fixed_bases() as f32),
+            q::CAPITAL_SHIPS => Value::Num((c.bases.len() - c.fixed_bases()) as f32),
+            q::SYSTEMS_HELD => {
+                let held = |s: usize| (0..c.bases.len()).any(|b| c.bases[b].system == s && c.holds_system(self.def, b));
+                Value::Num((0..c.systems.len()).filter(|&s| held(s)).count() as f32)
+            }
             q::MONEY => Value::Num(c.money as f32),
             q::DAY => Value::Num((c.hours / 24.0).floor() as f32),
             q::MONTH => Value::Num((c.hours / MONTH).floor() as f32),
@@ -679,6 +691,7 @@ impl Campaign {
             raid_wins: Vec::new(),
             offscreen: Vec::new(),
             aliens: Default::default(),
+            offers: Self::first_offers(def),
             autoplay_capture: false,
             battle_rules: BattleRules::default(),
         };
@@ -711,6 +724,11 @@ impl Campaign {
                 stock: Vec::new(),
                 ready_at: 0.0,
                 hull: def.base_types[bt].hull,
+                parts: Vec::new(),
+                ship: def.base_types[bt]
+                    .capital
+                    .is_some()
+                    .then(|| capital::ShipState { pos: c.systems[sys].pos, ..Default::default() }),
             });
         }
         if !c.bases.is_empty() {
@@ -1049,7 +1067,9 @@ impl Campaign {
     pub fn storage(&self, def: &StrategyDef, base: usize) -> (Option<f32>, f32) {
         let hub = def.base_types[self.bases[base].base_type].storage;
         let used = self.bases[base].stock.iter().map(|(i, n)| def.items[*i].size * *n as f32).sum();
-        let cap = (hub > 0.0).then(|| hub + self.effect(def, base, "storage"));
+        // A ship without a store has room for nothing, not for everything.
+        let limited = hub > 0.0 || self.bases[base].ship.is_some();
+        let cap = limited.then(|| hub + self.effect(def, base, "storage"));
         (cap, used)
     }
 
@@ -1295,8 +1315,12 @@ impl Campaign {
         if base >= self.bases.len() {
             return Err("no such base".into());
         }
-        if self.bases.len() == 1 {
+        let ship = self.bases[base].ship.is_some();
+        if !ship && self.fixed_bases() == 1 {
             return Err("you cannot dismantle your last base".into());
+        }
+        if self.under_way(base) {
+            return Err(format!("{} is under way", self.bases[base].name));
         }
         if let Some(c) = self.craft.iter().find(|c| c.base == base && c.away.is_some()) {
             return Err(format!("{} is still out", c.name));
@@ -1308,22 +1332,24 @@ impl Campaign {
             return Err(format!("{}'s quarters house pilots who would have nowhere to sleep", self.bases[base].name));
         }
         let name = self.bases[base].name.clone();
-        let here = self.systems[self.bases[base].system].pos;
-        // The other bases, nearest first.
-        let mut others: Vec<usize> = (0..self.bases.len()).filter(|&b| b != base).collect();
-        others.sort_by(|&a, &b| {
-            distance(self.systems[self.bases[a].system].pos, here)
-                .total_cmp(&distance(self.systems[self.bases[b].system].pos, here))
-        });
-        let nearest = others[0]; // there are at least two bases (checked above)
+        // The other bases, nearest first. (There is one: the last base cannot go, and a ship
+        // always has a base besides it.)
+        let others = self.bases_by_distance(base);
+        let Some(&nearest) = others.first() else { return Err("there is no other base".into()) };
+        let price = self.ship_price(def, self.bases[base].base_type);
         let share = def.dismantle_refund as f64;
         let bt = &def.base_types[self.bases[base].base_type];
         // What the hub itself cost: its share of a price made up of parts, else the price.
-        let hub = if bt.price_share > 0.0 { bt.hub_cost * bt.price_share } else { bt.cost };
+        let hub = match () {
+            _ if ship => price as f32,
+            _ if bt.price_share > 0.0 => bt.hub_cost * bt.price_share,
+            _ => bt.cost,
+        };
         let mut refund = hub as f64 * share;
         refund += self.bases[base]
             .modules
             .iter()
+            .chain(&self.bases[base].parts)
             .filter(|m| !m.wrecked)
             .map(|m| def.modules[m.module].cost as f64 * share)
             .sum::<f64>();
@@ -1373,12 +1399,32 @@ impl Campaign {
             sales += def.items[item].sell_price as f64 * left as f64;
         }
         refund += sales;
-        // Everything that names bases by index: point it away from `base`, and move the
-        // indices after it down by one (the base is removed from the list at the end).
+        self.forget_base(base, Some(nearest));
+        self.money += refund;
+        let mut t = format!("{name} dismantled ({refund:.0} back)");
+        if sold > 0 {
+            t += &format!("; {sold} craft sold for want of hangar room");
+        }
+        self.log(t);
+        Ok(())
+    }
+
+    /// Takes base `base` out of the list. Everything that names bases by index is pointed to
+    /// base `heir` (craft, deliveries, convoys, goods), and the indices after it move down by
+    /// one. Without an heir what was bound for it is gone.
+    pub(crate) fn forget_base(&mut self, base: usize, heir: Option<usize>) {
         let after = |b: usize| if b > base { b - 1 } else { b };
-        let to_nearest = after(nearest);
+        if heir.is_none() {
+            while let Some(k) = self.craft.iter().position(|c| c.base == base) {
+                self.remove_craft(k);
+            }
+            self.deliveries.retain(|d| d.base != base);
+            self.aliens.hunts.retain(|h| h.base != base);
+            self.logistics.convoys.retain(|c| c.to != logistics::Dest::Base(base));
+        }
+        let to_nearest = heir.map_or(0, after);
         for c in &mut self.craft {
-            c.base = after(c.base);
+            c.base = if c.base == base { to_nearest } else { after(c.base) };
         }
         for d in &mut self.deliveries {
             d.base = if d.base == base { to_nearest } else { after(d.base) };
@@ -1414,13 +1460,6 @@ impl Campaign {
             redirect(&mut cv.to);
         }
         self.bases.remove(base);
-        self.money += refund;
-        let mut t = format!("{name} dismantled ({refund:.0} back)");
-        if sold > 0 {
-            t += &format!("; {sold} craft sold for want of hangar room");
-        }
-        self.log(t);
-        Ok(())
     }
 
     /// Stores holding more than their capacity: each base and facility over its limit,
@@ -1510,6 +1549,9 @@ impl Campaign {
     /// Sets a base researching a topic. Switching away may lose the old topic's
     /// progress (`research_model.switching`).
     pub fn start_research(&mut self, def: &StrategyDef, base: usize, topic: usize) -> Result<(), String> {
+        if self.bases.get(base).is_some_and(|b| b.ship.is_some()) {
+            return Err("research is done at a base".into());
+        }
         if !self.researchable(def).contains(&topic) {
             return Err(format!("{} cannot be researched now", def.research[topic].name));
         }
@@ -1529,6 +1571,9 @@ impl Campaign {
         let m = &def.modules[module];
         if !self.available(def, &format!("modules.{}", m.id)) {
             return Err(format!("{} is not available yet", m.name));
+        }
+        if self.bases[base].ship.is_some() {
+            return Err("a ship builds nothing: order the module at a base and fit it there".into());
         }
         let bt = &def.base_types[self.bases[base].base_type];
         if let Some((_, limit)) = bt.limits.iter().find(|(g, _)| *g == m.group) {
@@ -1552,7 +1597,10 @@ impl Campaign {
     /// Orders a new base built in a system.
     pub fn build_base(&mut self, def: &StrategyDef, base_type: usize, system: usize, name: &str) -> Result<(), String> {
         let bt = &def.base_types[base_type];
-        if self.bases.iter().any(|b| b.system == system) {
+        if bt.capital.is_some() {
+            return Err(format!("{} is bought, not built", bt.name));
+        }
+        if self.bases.iter().any(|b| b.system == system && b.ship.is_none()) {
             return Err(format!("There is already a base at {}", self.systems[system].name));
         }
         if self.bases.iter().filter(|b| b.base_type == base_type).count() as u32 >= bt.max_bases {
@@ -1582,12 +1630,17 @@ impl Campaign {
             stock: Vec::new(),
             ready_at,
             hull: bt.hull,
+            parts: Vec::new(),
+            ship: None,
         });
         Ok(())
     }
 
     /// Buys products for a base: paid now, delivered after `def.delivery` hours.
     pub fn buy(&mut self, def: &StrategyDef, base: usize, product: Product, count: u32) -> Result<(), String> {
+        if self.bases.get(base).is_none_or(|b| b.ship.is_some()) {
+            return Err("order it at a base, then send it aboard".into());
+        }
         let (what, cost) = match product {
             Product::Item(i) => (format!("items.{}", def.items[i].id), def.items[i].cost),
             Product::Hull(h) => (format!("hulls.{}", def.hulls[h].id), def.hulls[h].cost),
@@ -1633,6 +1686,9 @@ impl Campaign {
 
     /// Queues manufacture at a base (the cost is paid as each unit starts).
     pub fn manufacture(&mut self, def: &StrategyDef, base: usize, product: Product, count: u32) -> Result<(), String> {
+        if self.bases.get(base).is_none_or(|b| b.ship.is_some()) {
+            return Err("a ship makes nothing itself".into());
+        }
         let (what, work) = match product {
             Product::Item(i) => (format!("items.{}", def.items[i].id), def.items[i].prod_time),
             Product::Hull(h) => (format!("hulls.{}", def.hulls[h].id), def.hulls[h].prod_time),
@@ -1700,8 +1756,9 @@ impl Campaign {
             if self.craft.get(k).is_some_and(|c| c.away.is_none())
                 && self.pilots.iter().any(|p| p.craft == Some(k) && p.state == PilotState::Ready)
             {
-                let home_sys = self.bases[self.craft[k].base].system;
-                let home = self.systems[home_sys].pos;
+                // (From a ship under way: the system nearest to it.)
+                let home = self.base_pos(self.craft[k].base);
+                let home_sys = self.nearest_system(home);
                 self.craft[k].away = Some((contact, home));
                 // X-COM activity: one mission launched, at its launch point (§14.7).
                 if sent == 0 {
@@ -1870,9 +1927,7 @@ impl Campaign {
         for s in 0..self.systems.len() {
             if self.systems[s].hidden {
                 let pos = self.systems[s].pos;
-                if (0..self.bases.len())
-                    .any(|b| distance(self.systems[self.bases[b].system].pos, pos) <= self.sensor_range(def, b))
-                {
+                if (0..self.bases.len()).any(|b| distance(self.base_pos(b), pos) <= self.sensor_range(def, b)) {
                     self.systems[s].hidden = false;
                     let t = format!("Sensors have found {}", self.systems[s].name);
                     self.log(t);
@@ -1895,8 +1950,15 @@ impl Campaign {
                 (None, self.systems[away[k]].pos)
             }
             RaidTarget::Base => {
-                let b = ((self.roll() * self.bases.len() as f32) as usize).min(self.bases.len() - 1);
-                (Some(b), self.systems[self.bases[b].system].pos)
+                // Any base, and any ship that lies in a system in commission.
+                let at: Vec<usize> = (0..self.bases.len())
+                    .filter(|&b| {
+                        self.bases[b].ship.is_none() || (!self.under_way(b) && self.bases[b].ready_at <= self.hours)
+                    })
+                    .collect();
+                let k = ((self.roll() * at.len() as f32) as usize).min(at.len().saturating_sub(1));
+                let Some(&b) = at.get(k) else { return };
+                (Some(b), self.base_pos(b))
             }
             RaidTarget::System => {
                 let s = ((self.roll() * self.systems.len() as f32) as usize).min(self.systems.len() - 1);
@@ -2013,7 +2075,9 @@ impl Campaign {
             events.push(Event::Notice(t, NoticeKind::Other));
             return;
         }
-        if let Some(b) = c.target_base {
+        if let Some(b) = c.target_base.filter(|&b| self.bases[b].ship.is_some()) {
+            self.strike_ship(def, b, events);
+        } else if let Some(b) = c.target_base {
             let now = self.hours;
             if let Some(m) = self.bases[b].modules.iter().rposition(|m| m.working(now)) {
                 self.wreck_module(def, b, m, events);

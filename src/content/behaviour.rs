@@ -84,6 +84,12 @@ pub enum Manoeuvre {
     /// the warhead: its proximity damage, falling off over four times its proximity
     /// radius, at least 100 m).
     Mine,
+    /// Keep between `keep` and `range` metres from the goal's ship, or from the nearest enemy:
+    /// a big ship lets its turrets do the fighting and its distance the defending.
+    StandOff,
+    /// Come alongside the goal's ship (its `dock` attachment point, or its near side), stay
+    /// for `duration` and leave by hyperspace: boarding parties and transports.
+    Dock,
 }
 
 impl Manoeuvre {
@@ -100,6 +106,8 @@ impl Manoeuvre {
             "escort" => Manoeuvre::Escort,
             "travel" => Manoeuvre::Travel,
             "mine" => Manoeuvre::Mine,
+            "stand_off" => Manoeuvre::StandOff,
+            "dock" => Manoeuvre::Dock,
             _ => return None,
         })
     }
@@ -191,11 +199,14 @@ pub struct Tactics {
     pub break_at: f32,
     /// …and with none nearer than this it forms up again.
     pub rejoin_at: f32,
+    /// Against a capital ship: shoot its modules off first (guns, then the rest), and the hull
+    /// only when none is left. (Stations are attacked as they always were.)
+    pub modules_first: bool,
 }
 
 impl Default for Tactics {
     fn default() -> Self {
-        Tactics { respond: 2000.0, leash: 3000.0, break_at: 2000.0, rejoin_at: 4000.0 }
+        Tactics { respond: 2000.0, leash: 3000.0, break_at: 2000.0, rejoin_at: 4000.0, modules_first: false }
     }
 }
 
@@ -210,6 +221,7 @@ impl Tactics {
             break_at,
             // Never nearer than the breaking distance, or a pilot would do both at once.
             rejoin_at: dist("rejoin_at", d.rejoin_at).max(break_at),
+            modules_first: g.bool("modules_first").unwrap_or(false),
         }
     }
 }

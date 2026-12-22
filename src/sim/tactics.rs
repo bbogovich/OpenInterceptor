@@ -47,6 +47,8 @@ pub struct Goal {
     pub near_me: Option<f32>,
     /// Only part of the group goes for it ([`share_of`]); `None` = all of them, on a leash.
     pub share: Option<Share>,
+    /// How many stay on the goal while the others turn on a defender ([`keeps_at_it`]).
+    pub at_least: usize,
 }
 
 /// The two kinds of goal.
@@ -73,17 +75,57 @@ pub fn objective(w: &World, me: ShipId, goal: &Goal) -> Option<ShipId> {
 /// How many AI pilots hostile to `target` have it as their target, `me` not counted.
 pub fn attackers_on(w: &World, target: ShipId, me: Option<ShipId>) -> usize {
     let Some(t) = w.get(target) else { return 0 };
+    // A pilot shooting off a ship's modules is on that ship.
+    let after = |s: &super::Ship| {
+        matches!(&s.pilot, super::Pilot::Ai(a) if a.stripping == Some(target)) || s.target == Some(target)
+    };
     w.ships
         .iter()
         .enumerate()
         .filter(|(i, s)| {
             s.alive
-                && s.target == Some(target)
+                && after(s)
                 && me.is_none_or(|m| m.index as usize != *i)
                 && matches!(s.pilot, super::Pilot::Ai(_))
                 && w.rules.hostile(s.faction, t.faction)
         })
         .count()
+}
+
+/// True when a ship (or a module) can shoot.
+pub fn armed(w: &World, s: &super::Ship) -> bool {
+    !w.rules.ship(s.class).beams.is_empty() || s.missiles.iter().any(|(_, n)| *n > 0)
+}
+
+/// How many armed modules stand on `hub`.
+pub fn guns_on(w: &World, hub: ShipId) -> usize {
+    let on = |s: &&super::Ship| s.alive && s.mount.is_some_and(|(h, _, _)| h == hub);
+    w.ships.iter().filter(on).filter(|s| armed(w, s)).count()
+}
+
+/// `tactics.modules_first`: what `me` shoots at when it is after the capital ship `target`: the nearest armed
+/// module on it, else the nearest other one, else the ship itself. Containers are left to
+/// those who want them whole.
+pub fn part_of(w: &World, me: ShipId, target: ShipId) -> ShipId {
+    let Some(at) = w.get(me).map(|s| s.position) else { return target };
+    if w.get(target).is_none_or(|t| w.rules.ship(t.class).kind != crate::content::rules::ShipKind::Capital) {
+        return target;
+    }
+    let on = |(_, s): &(usize, &super::Ship)| {
+        s.alive && s.mount.is_some_and(|(h, _, _)| h == target) && !w.rules.ship(s.class).cargo
+    };
+    let nearest = w.ships.iter().enumerate().filter(on).min_by(|(_, a), (_, b)| {
+        // `false` sorts before `true`: armed ones first.
+        (!armed(w, a))
+            .cmp(&!armed(w, b))
+            .then(a.position.distance_squared(at).total_cmp(&b.position.distance_squared(at)))
+    });
+    nearest.map_or(target, |(i, _)| w.id_of(i))
+}
+
+/// Whom `me` is after: the ship whose modules it is shooting off, or its target.
+fn present(w: &World, me: ShipId, st: &AiState) -> Option<ShipId> {
+    st.stripping.filter(|t| w.get(*t).is_some()).or(w.get(me)?.target)
 }
 
 /// True when `target` already has as many attackers as `flight.attackers` allows.
@@ -117,10 +159,24 @@ pub fn choose(
     if let Some((goal, object)) = st.goal.and_then(|g| objective(w, me, &g).map(|o| (g, o))) {
         return match goal.share {
             Some(share) => share_of(w, me, st, &goal, share, object, prefer),
-            None => with_goal(w, me, &goal, object, tactics),
+            None if keeps_at_it(w, me, st, &goal) => Some(object),
+            None => with_goal(w, me, st, &goal, object, tactics),
         };
     }
     fight(w, me, st, prefer, within, |_| true)
+}
+
+/// Whether `me` is one of those who stay on the goal (`goal: {attack: …, at_least: 1}`)
+/// whoever comes for them: without it a single defender could draw a whole raid away.
+fn keeps_at_it(w: &World, me: ShipId, st: &AiState, goal: &Goal) -> bool {
+    if goal.kind != GoalKind::Attack || goal.at_least == 0 {
+        return false;
+    }
+    let Some(group) = w.groups.get(goal.group) else { return false };
+    let others: usize = group.iter().map(|&t| attackers_on(w, t, Some(me))).sum();
+    let on_it = present(w, me, st).is_some_and(|t| group.contains(&t));
+    // Pilots decide all at once, so they come and go in turns (see `share_of`).
+    (others < goal.at_least && (on_it || my_turn(w, me))) || (on_it && others == goal.at_least && !my_turn(w, me))
 }
 
 /// [`choose`] for a pilot whose goal draws only part of its group.
@@ -134,7 +190,7 @@ fn share_of(
     prefer: &[(Selector, f32)],
 ) -> Option<ShipId> {
     let group = w.groups.get(goal.group)?;
-    let current = w.get(me)?.target.filter(|&t| valid(w, me, t));
+    let current = present(w, me, st).filter(|&t| valid(w, me, t));
     // Whoever is on the goal stays on it.
     if current.is_some_and(|t| group.contains(&t)) {
         return current;
@@ -300,7 +356,7 @@ fn fight(
     within: f32,
     allow: impl Fn(ShipId) -> bool,
 ) -> Option<ShipId> {
-    let current = w.get(me)?.target.filter(|&t| valid(w, me, t));
+    let current = present(w, me, st).filter(|&t| valid(w, me, t));
     st.retarget_clock -= TICK;
     if let Some(t) = current {
         if st.retarget_clock > 0.0 || !crowded(w, me, t) {
@@ -319,7 +375,7 @@ fn fight(
 }
 
 /// [`choose`] for a pilot with a goal whose `object` is still there.
-fn with_goal(w: &World, me: ShipId, goal: &Goal, object: ShipId, tactics: &Tactics) -> Option<ShipId> {
+fn with_goal(w: &World, me: ShipId, st: &AiState, goal: &Goal, object: ShipId, tactics: &Tactics) -> Option<ShipId> {
     let ship = w.get(me)?;
     let centre = w.get(object)?.position;
     let leash = goal.leash.unwrap_or(tactics.leash);
@@ -328,7 +384,7 @@ fn with_goal(w: &World, me: ShipId, goal: &Goal, object: ShipId, tactics: &Tacti
     let from_centre = |t: ShipId| w.get(t).map_or(f32::MAX, |s| s.position.distance(centre));
     let near_enough = ship.position.distance(centre) < leash;
     // A fight already going on lasts as long as both are inside the leash.
-    let fighting = ship.target.filter(|&t| !in_group(t) && valid(w, me, t) && is_craft(w, t));
+    let fighting = present(w, me, st).filter(|&t| !in_group(t) && valid(w, me, t) && is_craft(w, t));
     if let Some(t) = fighting.filter(|&t| near_enough && from_centre(t) < leash) {
         return Some(t);
     }
@@ -425,7 +481,15 @@ mod tests {
     }
 
     fn attack_goal(group: usize) -> Goal {
-        Goal { kind: GoalKind::Attack, group, leash: Some(3000.0), respond: Some(2000.0), near_me: None, share: None }
+        Goal {
+            kind: GoalKind::Attack,
+            group,
+            leash: Some(3000.0),
+            respond: Some(2000.0),
+            near_me: None,
+            share: None,
+            at_least: 0,
+        }
     }
 
     /// A raider's choice with `goal`, remembering it as the ship's target as `think` does.
@@ -466,6 +530,31 @@ mod tests {
         w.get_mut(defender).unwrap().position.z = 2300.0;
         w.get_mut(me).unwrap().position.z = 1500.0;
         assert_eq!(look(&mut w, me, goal), Some(defender), "the defenders are back at an appropriate distance");
+    }
+
+    #[test]
+    fn some_stay_on_the_goal_whoever_comes_for_them() {
+        let mut w = world();
+        let base = add(&mut w, false, Vec3::ZERO);
+        let raiders: Vec<ShipId> = (0..3).map(|i| add(&mut w, true, Vec3::new(i as f32 * 60.0, 0.0, 1000.0))).collect();
+        w.groups = vec![vec![base]];
+        let on_base = |w: &mut World, goal: Goal| {
+            for _ in 0..3 {
+                for &r in &raiders {
+                    look(w, r, goal);
+                }
+            }
+            attackers_on(w, base, None)
+        };
+        let goal = |at_least| Goal { at_least, ..attack_goal(0) };
+        assert_eq!(on_base(&mut w, goal(1)), 3, "all of them, while nobody comes");
+        for &r in &raiders {
+            let d = add(&mut w, false, Vec3::new(0.0, 0.0, 1300.0));
+            w.get_mut(d).unwrap().target = Some(r);
+        }
+        assert_eq!(on_base(&mut w, goal(1)), 1);
+        assert_eq!(on_base(&mut w, goal(0)), 0, "each has a defender of its own");
+        assert_eq!(on_base(&mut w, goal(2)), 2, "and back to it");
     }
 
     #[test]

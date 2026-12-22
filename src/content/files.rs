@@ -652,6 +652,11 @@ fn mission() -> Ty {
         f("flight", Ty::Bool, "they fly in formation until the enemy is near (the behaviour's tactics:)"),
         f("protect", Ty::Bool, "an objective the player must keep alive"),
         f("state", name(), "model-set state (a construction stage)"),
+        f(
+            "modules",
+            Ty::Dict(Box::new(Ty::Name)),
+            "attachment point: the class mounted there, instead of the class's own modules",
+        ),
         f("hull", Ty::Qty(Unit::Fraction), "starting hull"),
         f("destroyed_systems", names(), "systems that start destroyed"),
         f("formation", name(), "wingmen and escorts: the formation they fly in (formations.<id>)"),
@@ -666,6 +671,11 @@ fn mission() -> Ty {
         f("briefing_names", Ty::List(Box::new(Ty::Name)), "what the %s of an original briefing text name, in order"),
         f("order", Ty::Num, "sort key in the launcher"),
         f("cargo", name(), "the role whose cargo containers count: the debrief reports the share still aboard"),
+        f(
+            "prisoners",
+            Ty::Bool,
+            "containers of the cargo role the enemy tows away hold people: the campaign can rescue them (no)",
+        ),
         f("starfield_seed", Ty::Num, "the star field"),
         f("environment", Ty::Name, "the battle environment (environments.<id>; default open space)"),
         f("hazards", super::hazards::schema(), "asteroids, a minefield, a black hole, an ion storm"),
@@ -737,7 +747,11 @@ fn goal() -> Ty {
         f("respond", dist(), "enemies nearer than this are met (default: tactics.respond)"),
         f("chance", Ty::Qty(Unit::Fraction), "with attack: the chance that a pilot choosing a target takes the goal"),
         f("attackers", Ty::Num, "with attack: no more than this many go for it at a time (0 = none)"),
-        f("at_least", Ty::Num, "with attack: while fewer than this are on it, the next pilot goes without a roll"),
+        f(
+            "at_least",
+            Ty::Num,
+            "with attack: this many stay on it whoever else comes (with chance: the next pilot goes without a roll)",
+        ),
         f(
             "near_me",
             dist(),
@@ -747,10 +761,36 @@ fn goal() -> Ty {
 }
 
 fn behaviour() -> Ty {
-    const MANOEUVRES: &[&str] =
-        &["idle", "circle", "patrol", "attack", "evade", "retreat", "turret", "tow", "escort", "travel", "mine"];
+    const MANOEUVRES: &[&str] = &[
+        "idle",
+        "circle",
+        "patrol",
+        "attack",
+        "evade",
+        "retreat",
+        "turret",
+        "tow",
+        "escort",
+        "travel",
+        "mine",
+        "stand_off",
+        "dock",
+    ];
     const DO: &[&str] = &[
-        "idle", "circle", "patrol", "attack", "evade", "retreat", "turret", "tow", "escort", "travel", "mine", "script",
+        "idle",
+        "circle",
+        "patrol",
+        "attack",
+        "evade",
+        "retreat",
+        "turret",
+        "tow",
+        "escort",
+        "travel",
+        "mine",
+        "stand_off",
+        "dock",
+        "script",
     ];
     let state = Ty::Struct(vec![
         f("do", Ty::Enum(DO), "the manoeuvre, or script (a Tier 2 script decides; see call:)"),
@@ -761,7 +801,7 @@ fn behaviour() -> Ty {
         f("fire_cone", Ty::Qty(Unit::Angle), "fire when the aim point is within this angle of the nose"),
         f("burst", time(), "seconds of firing"),
         f("pause", time(), "seconds holding fire between bursts"),
-        f("duration", time(), "evade: how long"),
+        f("duration", time(), "evade: how long; dock: how long it stays alongside"),
         f("speed", Ty::Qty(Unit::Fraction), "fraction of top speed"),
         f("missiles", time(), "seconds between missile launches (0 = none)"),
         f("missile_range", dist(), "launch missiles only this close (default 2.5 × range, at least 2 km)"),
@@ -798,7 +838,7 @@ fn behaviour() -> Ty {
             Ty::Enum(&["pass", "turn_away", "tail"]),
             "attack: what it does close to the target: fly past (default), turn away before, or stay behind it",
         ),
-        f("keep", dist(), "close: tail: the distance it keeps (350m)"),
+        f("keep", dist(), "close: tail: the distance it keeps (350m); stand_off: never nearer than this"),
         f(
             "turn_speed",
             Ty::Qty(Unit::Fraction),
@@ -902,6 +942,7 @@ fn behaviour() -> Ty {
                 f("leash", dist(), "with a goal: how far from its object a fight may drift (3km)"),
                 f("break_at", dist(), "in a flight: an enemy nearer than this breaks the formation (2km)"),
                 f("rejoin_at", dist(), "in a flight: forms up again with no enemy nearer than this (4km)"),
+                f("modules_first", Ty::Bool, "shoot a capital ship's modules off (guns first) before its hull (no)"),
             ]),
             "distances for goals and formations",
         ),

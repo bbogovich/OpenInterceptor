@@ -1,0 +1,277 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# Capital ships of the Guard, the colony ships from Earth, and those who prey on them.
+#
+# In a campaign a capital ship's modules are what it was fitted with (strategy/capital.yaml,
+# `view:`); the lists here are what it carries in a mission flown on its own.
+#
+# Docs: Modding > Capital ships.
+
+beams:
+  # A naval gun: slow, but it outranges anything a fighter carries.
+  naval_ray:
+    name: "@beam.naval_ray.name"
+    damage: 40
+    energy_cost: 10
+    rate_of_fire: 1.5
+    speed: 3000
+    range: 4.5km
+    color: [1.0, 0.45, 0.15]
+    sound: sounds/heat_ray.wav
+
+behaviours:
+  # A carrier keeps out of it: away from the nearest enemy while that is within 6 km.
+  carrier_captain:
+    states:
+      keep_away: {do: stand_off, keep: 6km, range: 12km, speed: 100%}
+  # Destroyers and frigates fight at the range of their guns, not of the enemy's.
+  escort_captain:
+    states:
+      gun_line: {do: stand_off, keep: 2.6km, range: 3.8km, speed: 100%}
+  naval_gunner:
+    prefer: {fighter: 1.2}
+    states:
+      guns: {do: turret, range: 4.2km, burst: 1.5s, pause: 1.5s}
+    skill: {aim: 0.85, reaction: 0.5s}
+  # A colony ship lumbers along its lane, whatever happens.
+  colony_lane:
+    states:
+      run: {do: travel, range: 60km, speed: 100%}
+  # Black Comet boarders: alongside, forty seconds of looting, and away.
+  boarder:
+    states:
+      board: {do: dock, duration: 40s}
+  # The rescue: waits out of the guns' reach, goes in once they are silent, takes the
+  # prisoners aboard and jumps.
+  rescue_pilot:
+    start: wait
+    states:
+      wait: {do: stand_off, keep: 4km, range: 5km, speed: 60%}
+      fetch: {do: dock, duration: 20s}
+    transitions:
+      - {from: wait, to: fetch, when: "goal_armed == 0"}
+  # The prison ship creeps along its lane.
+  prison_lane:
+    states:
+      run: {do: travel, range: 30km, speed: 100%}
+
+objects:
+  naval_turret:
+    name: "@object.naval_turret.name"
+    model_set: guard_turret
+    faction: guard
+    hit_points: 1200
+    armor: 400
+    beams: [naval_ray, naval_ray]
+    turret_arc: 180
+    behaviour: naval_gunner
+  guard_radar:
+    name: "@object.guard_radar.name"
+    model_set: guard_radar
+    faction: guard
+    hit_points: 700
+    armor: 200
+  guard_depot:
+    name: "@object.guard_depot.name"
+    model_set: guard_depot
+    faction: guard
+    hit_points: 1400
+    armor: 300
+  # Where colonists live. The Dominion's grapplers tear it off and tow it away whole.
+  habitat_module:
+    name: "@object.habitat_module.name"
+    description: "@object.habitat_module.desc"
+    model_set: habitat_module
+    faction: colonists
+    kind: freighter
+    hit_points: 6000
+    armor: 900
+    cargo: true
+    towable: true
+    capturable: true
+  # Prisoners are held in places like these. Turret pods are their only defence; the hull
+  # is thick, for the people inside.
+  prison_station:
+    inherit: dominion_outpost
+    name: "@object.prison_station.name"
+    description: "@object.prison_station.desc"
+    hit_points: 40000
+    modules:
+      - {slot: pod1, class: prison_turret}
+      - {slot: pod2, class: prison_turret}
+      - {slot: pod3, class: prison_turret}
+      - {slot: pod4, class: prison_turret}
+      - {slot: shield1, class: dominion_shield_pod}
+  prison_fort:
+    name: "@object.prison_fort.name"
+    description: "@object.prison_fort.desc"
+    model_set: dominion_prison
+    kind: ground
+    faction: dominion
+    hit_points: 40000
+    armor: 2000
+    modules:
+      - {slot: pod1, class: prison_turret}
+      - {slot: pod2, class: prison_turret}
+      - {slot: pod3, class: prison_turret}
+      - {slot: pod4, class: prison_turret}
+  prison_turret:
+    inherit: dominion_turret_pod
+    name: "@object.prison_turret.name"
+    shielded_by_hub: false
+
+ships:
+  carrier:
+    name: "@ship.carrier.name"
+    description: "@ship.carrier.desc"
+    model_set: carrier
+    faction: guard
+    kind: capital
+    playable: false
+    point_defence: {range: 1.2km, rate: 3, chance: 40%, energy: 3}
+    hit_points: 26000
+    shields: 6000
+    shield_recharge: 20
+    armor: 6000
+    max_speed: 60
+    acceleration: 10
+    roll_rate: 12
+    pitch_rate: 6
+    yaw_rate: 6
+    angular_damp: 6
+    lock_speed: 400
+    energy: 3000
+    energy_recharge: 200
+    behaviour: carrier_captain
+    engine_color: [1.0, 0.7, 0.3]
+    modules:
+      - {slot: mount1, class: naval_turret}
+      - {slot: mount2, class: naval_turret}
+      - {slot: mount3, class: guard_radar}
+      - {slot: mount4, class: guard_depot}
+      - {slot: mount5, class: naval_turret}
+  destroyer:
+    inherit: carrier
+    name: "@ship.destroyer.name"
+    description: "@ship.destroyer.desc"
+    model_set: destroyer
+    hit_points: 14000
+    shields: 3600
+    armor: 3500
+    max_speed: 110
+    acceleration: 18
+    roll_rate: 20
+    pitch_rate: 10
+    yaw_rate: 10
+    behaviour: escort_captain
+    modules:
+      - {slot: mount1, class: naval_turret}
+      - {slot: mount2, class: naval_turret}
+      - {slot: mount3, class: naval_turret}
+  frigate:
+    inherit: destroyer
+    name: "@ship.frigate.name"
+    description: "@ship.frigate.desc"
+    model_set: frigate
+    hit_points: 8000
+    shields: 2400
+    armor: 2000
+    max_speed: 150
+    acceleration: 28
+    roll_rate: 30
+    pitch_rate: 15
+    yaw_rate: 15
+    modules:
+      - {slot: mount1, class: naval_turret}
+      - {slot: mount2, class: naval_turret}
+
+  colony_ship:
+    name: "@ship.colony_ship.name"
+    description: "@ship.colony_ship.desc"
+    model_set: colony_ship
+    faction: colonists
+    kind: freighter
+    playable: false
+    hit_points: 30000
+    shields: 4000
+    armor: 4000
+    max_speed: 35
+    acceleration: 6
+    roll_rate: 8
+    pitch_rate: 4
+    yaw_rate: 4
+    angular_damp: 6
+    lock_speed: 300
+    behaviour: colony_lane
+    engine_color: [0.7, 0.85, 1.0]
+    modules:
+      - {slot: habitat1, class: habitat_module}
+      - {slot: habitat2, class: habitat_module}
+      - {slot: habitat3, class: habitat_module}
+      - {slot: habitat4, class: habitat_module}
+      - {slot: habitat5, class: habitat_module}
+      - {slot: habitat6, class: habitat_module}
+  rescue_transport:
+    name: "@ship.rescue_transport.name"
+    description: "@ship.rescue_transport.desc"
+    model_set: rescue_transport
+    hover: true                # in an atmosphere: comes down on its jets
+    lift: 0
+    faction: guard
+    kind: freighter
+    playable: false
+    hit_points: 3200
+    shields: 1500
+    armor: 1000
+    max_speed: 220
+    acceleration: 60
+    roll_rate: 50
+    pitch_rate: 30
+    yaw_rate: 30
+    angular_damp: 4
+    lock_speed: 600
+    behaviour: rescue_pilot
+    engine_color: [1.0, 0.7, 0.3]
+  # A stolen hauler full of Black Comet cut-throats.
+  comet_boarder:
+    name: "@ship.comet_boarder.name"
+    description: "@ship.comet_boarder.desc"
+    model_set: prospector_hauler
+    faction: raiders
+    kind: freighter
+    playable: false
+    hit_points: 1800
+    shields: 900
+    armor: 500
+    max_speed: 260
+    acceleration: 60
+    roll_rate: 50
+    pitch_rate: 30
+    yaw_rate: 30
+    angular_damp: 4
+    lock_speed: 600
+    behaviour: boarder
+    engine_color: [1.0, 0.75, 0.25]
+  prison_ship:
+    name: "@ship.prison_ship.name"
+    description: "@ship.prison_ship.desc"
+    model_set: dominion_prison_ship
+    faction: dominion
+    kind: capital
+    playable: false
+    hit_points: 40000
+    shields: 2000
+    armor: 2500
+    max_speed: 25
+    acceleration: 5
+    roll_rate: 10
+    pitch_rate: 5
+    yaw_rate: 5
+    angular_damp: 6
+    lock_speed: 300
+    behaviour: prison_lane
+    engine_color: [0.5, 1.0, 0.3]
+    modules:
+      - {slot: pod1, class: prison_turret}
+      - {slot: pod2, class: prison_turret}
+      - {slot: pod3, class: prison_turret}
+      - {slot: pod4, class: prison_turret}

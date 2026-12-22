@@ -81,6 +81,8 @@ pub struct Placement {
     pub destroyed_systems: Vec<String>,
     /// Starting hull as a fraction of the class's hit points.
     pub hull: f32,
+    /// Mounted instead of the class's own modules: `(attachment point, class)`.
+    pub modules: Option<Vec<(String, String)>>,
     /// An objective the player must keep alive (`protect: true`): marked on the HUD and
     /// skipped by "nearest enemy" for the player's side.
     pub protect: bool,
@@ -112,6 +114,9 @@ pub struct GoalDef {
     pub near_me: Option<f32>,
     /// Only some of an attacking group go for the goal (`chance:`, `attackers:`).
     pub share: Option<Share>,
+    /// `at_least:` without `chance:` or `attackers:`: everyone is after the goal, and so many
+    /// of them stay on it when the others turn on a defender.
+    pub at_least: usize,
 }
 
 /// How much of a group a goal draws (`goal: {attack: base, chance: 75%, attackers: 3}`).
@@ -140,14 +145,15 @@ impl GoalDef {
         }
         let dist = |k: &str| n.qty(k, Unit::Distance).map(|v| v.max(0.0));
         let guard = attack.is_empty();
-        // Either key makes it a share; the one left out does not limit.
+        // Either of the first two makes it a share; the one left out does not limit.
         let (chance, most, least) = (n.qty("chance", Unit::Fraction), n.num("attackers"), n.num("at_least"));
-        let share = (chance.is_some() || most.is_some() || least.is_some()).then(|| Share {
+        let at_least = least.map_or(0, |v| v.max(0.0) as usize);
+        let share = (chance.is_some() || most.is_some()).then(|| Share {
             chance: chance.unwrap_or(1.0).clamp(0.0, 1.0),
             attackers: most.map_or(usize::MAX, |v| v.max(0.0) as usize),
-            at_least: least.map_or(0, |v| v.max(0.0) as usize),
+            at_least,
         });
-        if guard && share.is_some() {
+        if guard && (share.is_some() || least.is_some()) {
             return Err("goal: chance:, attackers: and at_least: go with attack:, not guard:".into());
         }
         Ok(Some(GoalDef {
@@ -157,6 +163,7 @@ impl GoalDef {
             respond: dist("respond"),
             near_me: dist("near_me"),
             share,
+            at_least,
         }))
     }
 }
@@ -258,6 +265,7 @@ impl Scenario {
                 speed: o.num("speed").unwrap_or(0.0),
                 destroyed_systems: o.list("destroyed_systems").iter().map(|x| x.to_ascii_lowercase()).collect(),
                 hull: o.qty("hull", Unit::Fraction).unwrap_or(1.0).clamp(0.01, 1.0),
+                modules: None,
                 protect: o.bool("protect").unwrap_or(false),
                 state: o.str("state").map(str::to_ascii_lowercase),
                 behaviour: o.str("behaviour").map(str::to_string),

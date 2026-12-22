@@ -1127,6 +1127,203 @@ def survey_ship():
 
 
 # ---------------------------------------------------------------------------------------
+# Capital ships, the colony ship and the rescue
+# ---------------------------------------------------------------------------------------
+
+def mounts(m, points):
+    """Attachment points `slot_mount1`... in the order a ship's modules take them."""
+    for k, (at, normal) in enumerate(points, start=1):
+        m.add(slot(f"slot_mount{k}", at, normal, 2.0))
+
+
+def carrier():
+    """Guard carrier, ~290 m: a fat rocket with a hangar barrel on either side, its
+    mouth lit, a bridge tower, three swept fins and a crown of engine bells."""
+    m = Model("carrier", dict(GUARD, **SLOT, lights=((1.0, 0.92, 0.55), None)), CAPITAL)
+    body = ogive(-145, -85, 24, 7, "chrome") + [
+        (-85, 25, "red"), (-80, 25, "hull"), (-20, 28, "hull"), (-20, 30, "chrome"), (-16, 30, "chrome"),
+        (-16, 28, "hull"), (60, 27, "hull"), (60, 29, "red"), (66, 29, "red"), (66, 26, "hull"), (105, 19, "hull"),
+        (112, 17, "chrome")]
+    m.add(lathe("body", body, "hull", 24, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=4))
+    for sx in (-1, 1):
+        # The hangar barrel, its lit mouth set back behind the rim.
+        x = sx * 47
+        barrel = [(-60, 0.0, "lights"), (-60, 12.5, "lights"), (-62, 13, "chrome"), (-58, 15.5, "cream"),
+                  (48, 15.5, "hull"), (56, 12, "red"), (66, 0.0, "chrome")]
+        m.add(lathe("hangar", barrel, "hull", 20, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=3)
+              .transformed(IDENTITY, (x, -4, 0)))
+        for z in (-38, 0, 36):
+            m.add(cylinder_between("strut", (sx * 24, -2, z), (sx * 34, -4, z), 3.2, "chrome", 8))
+    # The bridge on its tower, with a band of windows.
+    m.add(box("tower", -7, 7, 24, 40, 8, 34, "cream"))
+    m.add(ellipsoid("bridge", (0, 43, 18), (11, 5, 15), "red", 16, 8))
+    m.add(ellipsoid("windows", (0, 44, 8), (8, 3, 7), "glass", 14, 6))
+    for a in (0, 120, 240):
+        m.add(fin(f"fin{a}", a, [(20, 58), (20, 104), (52, 128), (52, 108)], "red", 3.0, 1.2))
+    m.add(bell("bell", 108, 22, 7, 13, 16))
+    for a in (60, 180, 300):
+        r = math.radians(a)
+        m.add(bell("bell", 100, 18, 4, 7, 12).transformed(IDENTITY, (19 * math.sin(r), 19 * math.cos(r), 0)))
+    mounts(m, [((0, 25.2, -62), (0, 1, 0)), ((0, -25.2, -62), (0, -1, 0)), ((62.4, -4, -30), (1, 0, 0)),
+               ((-62.4, -4, -30), (-1, 0, 0)), ((0, -27.5, 36), (0, -1, 0)), ((0, 27.4, 52), (0, 1, 0)),
+               ((62.4, -4, 26), (1, 0, 0)), ((-62.4, -4, 26), (-1, 0, 0))])
+    return m
+
+
+def destroyer():
+    """Guard destroyer, ~170 m: a long spindle with a ram nose, a conning tower and four
+    fins that carry engine pods."""
+    m = Model("destroyer", dict(GUARD, **SLOT), CAPITAL)
+    body = ogive(-88, -44, 11, 6, "chrome") + [
+        (-44, 12, "red"), (-40, 12, "hull"), (10, 14, "hull"), (10, 15, "chrome"), (13, 15, "chrome"), (13, 14, "hull"),
+        (52, 11, "hull"), (62, 8.5, "chrome")]
+    m.add(lathe("body", body, "hull", 20, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=3))
+    m.add(box("tower", -3.5, 3.5, 12, 20, -8, 8, "cream"))
+    m.add(ellipsoid("bridge", (0, 21.5, -2), (5, 3, 8), "glass", 14, 6))
+    for a in (45, 135, 225, 315):
+        r = math.radians(a)
+        m.add(fin(f"fin{a}", a, [(11, 24), (11, 54), (25, 66), (25, 50)], "red", 1.8, 0.8))
+        c = (25 * math.sin(r), 25 * math.cos(r), 0)
+        pod = [(40, 0.0, "chrome"), (46, 2.6, "chrome"), (50, 3.2, "hull"), (66, 3.2, "hull"), (70, 2.4, "chrome")]
+        m.add(lathe("engine_pod", pod, "hull", 12, uv=(0, 1, 0, 1)).transformed(IDENTITY, c))
+        m.add(bell("bell", 69, 8, 1.8, 3.4, 12).transformed(IDENTITY, c))
+    m.add(bell("bell", 60, 14, 4, 7, 14))
+    mounts(m, [((0, 12.4, -28), (0, 1, 0)), ((0, -12.4, -28), (0, -1, 0)), ((13.4, 0, -4), (1, 0, 0)),
+               ((-13.4, 0, -4), (-1, 0, 0)), ((0, -14, 24), (0, -1, 0))])
+    return m
+
+
+def frigate():
+    """Guard frigate, ~110 m: a stout rocket with a canopy bridge and three fins."""
+    m = Model("frigate", dict(GUARD, **SLOT), CAPITAL)
+    body = ogive(-56, -26, 9, 6, "chrome") + [
+        (-26, 9.6, "red"), (-23, 9.6, "hull"), (12, 10.4, "hull"), (12, 11, "chrome"), (14, 11, "chrome"),
+        (14, 10.2, "hull"), (36, 7.5, "hull"), (42, 6.2, "chrome")]
+    m.add(lathe("body", body, "hull", 18, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=2))
+    m.add(ellipsoid("bridge", (0, 9.4, -16), (4, 3.6, 8), "glass", 14, 6))
+    for a in (0, 120, 240):
+        m.add(fin(f"fin{a}", a, [(8, 14), (8, 38), (21, 52), (21, 40)], "red", 1.4, 0.6))
+    m.add(bell("bell", 40, 12, 3.4, 6.2, 14))
+    mounts(m, [((0, 10.0, 0), (0, 1, 0)), ((0, -10.0, -12), (0, -1, 0)), ((0, -10.3, 8), (0, -1, 0))])
+    return m
+
+
+def guard_radar():
+    """Radar emplacement, ~12 m: a turning mast with a teal dish and a feed horn."""
+    m = Model("guard_radar", GUARD_SHIELD, FIGHTER)
+    drum = [(0.0, 3.0, "chrome"), (-0.4, 3.0, "red"), (-1.4, 2.6, "hull"), (-1.5, 2.4, "hull")]
+    m.add(lathe("drum", drum, "hull", 18, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=2))
+    m.add(cylinder_between("mast", (0, 0, -1.4), (0, 0, -5.0), 0.5, "chrome", 8))
+    dish = [(0.0, 0.0, "teal"), (0.0, 0.8, "teal"), (1.4, 3.8, "teal"), (2.4, 5.4, "teal")]
+    m.add(lathe("dish", dish, "teal", 18).transformed(frame_from_z((0, 0, -1)), (0, 0, -4.8)))
+    m.add(cylinder_between("horn", (0, 0, -5.0), (0, 0, -8.8), 0.22, "chrome", 6))
+    m.add(sphere("feed", 0.55, "red", 8, 4).transformed(IDENTITY, (0, 0, -9.0)))
+    return m
+
+
+def guard_depot():
+    """Supply depot, ~10 m: a ribbed store drum standing on a ship's hull."""
+    m = Model("guard_depot", GUARD_SHIELD, FIGHTER)
+    drum = [(0.0, 4.6, "chrome"), (-0.6, 4.6, "red"), (-0.6, 4.1, "hull"), (-4.0, 4.1, "hull"), (-4.0, 4.5, "chrome"),
+            (-4.6, 4.5, "chrome"), (-4.6, 4.1, "hull"), (-8.0, 4.1, "hull"), (-9.2, 2.6, "red"), (-9.6, 0.0, "red")]
+    m.add(lathe("drum", drum, "hull", 20, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=2))
+    return m
+
+
+def colony_ship():
+    """Colony ship from Earth, ~340 m: a glass garden dome for a nose, a long spine with six
+    habitat modules hung on it (separate objects), a docking tower and a great engine."""
+    m = Model("colony_ship", dict(SENATE, **SLOT, garden=((0.35, 0.85, 0.45), None)), CAPITAL)
+    m.add(ellipsoid("garden", (0, 0, -140), (26, 26, 30), "garden", 20, 10))
+    collar = [(-138, 27, "gold"), (-134, 28, "white"), (-118, 24, "hull"), (-108, 14, "navy")]
+    m.add(lathe("collar", collar, "hull", 24, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=3))
+    m.add(cylinder_between("spine", (0, 0, -112), (0, 0, 104), 9, "white", 12))
+    for z in (-84, -22, 40, 98):
+        m.add(torus("frame", 13, 3, "gold", 20, 6).transformed(IDENTITY, (0, 0, z)))
+    engine = [(98, 14, "navy"), (104, 25, "hull"), (134, 27, "hull"), (134, 28.5, "gold"), (138, 28.5, "gold"),
+              (138, 26, "hull"), (150, 19, "navy")]
+    m.add(lathe("engine", engine, "hull", 24, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=3))
+    m.add(bell("bell", 146, 26, 9, 17, 16, "gold"))
+    for a in (90, 210, 330):
+        m.add(fin(f"fin{a}", a, [(24, 108), (24, 138), (52, 160), (52, 142)], "navy", 2.4, 1.0))
+    m.add(cylinder_between("dock_tower", (0, 8, 9), (0, 40, 9), 4, "white", 12))
+    m.add(cylinder_between("dock_ring", (0, 40, 9), (0, 43, 9), 7, "gold", 16))
+    m.add(slot("slot_dock", (0, 43, 9), (0, 1, 0), 2.0))
+    k = 0
+    for z in (-53, 9, 69):
+        for sx in (-1, 1):
+            k += 1
+            m.add(cylinder_between("hanger", (sx * 8, 0, z), (sx * 15, 0, z), 2.5, "gold", 8))
+            m.add(slot(f"slot_habitat{k}", (sx * 31, 0, z), (0, 0, -1), 2.0))
+    return m
+
+
+def habitat_module():
+    """A colony ship's habitat, ~50 m: a drum with rows of lit windows and domed ends."""
+    m = Model("habitat_module", dict(SENATE, lights=((1.0, 0.92, 0.55), None)), FIGHTER)
+    drum = [(-25, 0.0, "white"), (-24, 7, "white"), (-19, 13, "white"), (-17, 15, "gold"), (-15, 15, "hull"),
+            (-6, 15, "hull"), (-6, 15.4, "lights"), (-4, 15.4, "lights"), (-4, 15, "hull"), (4, 15, "hull"),
+            (4, 15.4, "lights"), (6, 15.4, "lights"), (6, 15, "hull"), (15, 15, "hull"), (17, 15, "gold"),
+            (19, 13, "white"), (24, 7, "white"), (25, 0.0, "white")]
+    m.add(lathe("drum", drum, "hull", 20, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=2))
+    return m
+
+
+def rescue_transport():
+    """Guard rescue transport, ~46 m: a round-bellied rocket with a docking collar beneath
+    and a white cross-banded hull."""
+    m = Model("rescue_transport", GUARD, FIGHTER)
+    body = ogive(-23, -12, 5.4, 5, "chrome") + [(-12, 5.8, "red"), (-10, 5.8, "cream"), (4, 6.2, "cream"),
+                                                (4, 6.5, "red"), (6, 6.5, "red"), (6, 6.0, "hull"), (15, 4.2, "hull"),
+                                                (17, 3.6, "chrome")]
+    m.add(lathe("body", body, "cream", 18, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=2))
+    m.add(ellipsoid("canopy", (0, 4.6, -12), (2.6, 2.4, 4.6), "glass"))
+    m.add(cylinder_between("collar", (0, -5.4, -1), (0, -8.2, -1), 2.6, "chrome", 14))
+    for a in (0, 120, 240):
+        m.add(fin(f"fin{a}", a, [(4.6, 6), (4.6, 15), (11, 22), (11, 17)], "red", 0.8, 0.4))
+    m.add(bell("bell", 16, 6, 2.0, 3.6, 12))
+    return m
+
+
+def dominion_prison_ship():
+    """Dominion prison ship, ~85 m: a dreadnought's hull with its guns taken out, cell
+    blocks around the crown and four mounts for turret pods."""
+    m = dreadnought()
+    m.name = "dominion_prison_ship"
+    m.materials = dict(m.materials, **SLOT)
+    m.parts = [p for p in m.parts if not p.name.startswith("turret")]
+    for k in range(6):
+        d = horizontal(60 * k)
+        at = add(mul(d, 18.5), (0, 5.5, 0))
+        m.add(box("cell", at[0] - 2.6, at[0] + 2.6, at[1], at[1] + 6.5, at[2] - 2.6, at[2] + 2.6, "violet"))
+    for k, a in enumerate((45, 135, 225, 315), start=1):
+        m.add(slot(f"slot_pod{k}", add(mul(horizontal(a), 28.5), (0, 3.2, 0)), (0, 1, 0), 2.0))
+    m.add(slot("slot_dock", (0, 35, 0), (0, 1, 0), 2.0))
+    return m
+
+
+def dominion_prison():
+    """Dominion prison on the ground, ~90 m: a black drum under a glowing dome, four gun
+    bastions joined to it by walls, and a landing pad on its roof."""
+    m = Model("dominion_prison", dict(DOMINION, **SLOT), CAPITAL)
+    keep = [(0, 30, "black"), (3, 30, "violet"), (3, 26, "hull"), (18, 23, "hull"), (18, 25, "violet"),
+            (21, 25, "violet"), (21, 20, "black"), (24, 12, "black")]
+    m.add(upright(lathe("keep", keep, "hull", 24, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=4)))
+    m.add(upright(dome("dome", 23.5, 11.5, 8, "dome", 18)))
+    for k, a in enumerate((45, 135, 225, 315), start=1):
+        d = horizontal(a)
+        at = mul(d, 46)
+        tower = [(0, 8, "black"), (12, 6.5, "hull"), (12, 8, "violet"), (14, 8, "violet"), (14, 5, "black")]
+        m.add(upright(lathe("bastion", tower, "hull", 14, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=2),
+                      y=0.0, x=at[0], z=at[2]))
+        m.add(cylinder_between("wall", add(mul(d, 26), (0, 4, 0)), add(mul(d, 40), (0, 4, 0)), 3, "black", 8))
+        m.add(slot(f"slot_pod{k}", add(at, (0, 14, 0)), (0, 1, 0), 2.0))
+    # Transports set down beside the dome.
+    m.add(slot("slot_dock", (0, 32, 0), (0, 1, 0), 2.0))
+    return m
+
+
+# ---------------------------------------------------------------------------------------
 # Construction stages
 # ---------------------------------------------------------------------------------------
 
@@ -1572,6 +1769,9 @@ SHIPS = [
 ] + [
     # Added after the construction stages, so every earlier model keeps its debris seed.
     (survey_ship, 3),
+    # Capital ships and what the colony missions need (appended, for the same reason).
+    (carrier, 5), (destroyer, 5), (frigate, 4), (guard_radar, 3), (guard_depot, 3), (colony_ship, 5), (habitat_module, 3),
+    (rescue_transport, 3), (dominion_prison, 4), (dominion_prison_ship, 5),
 ]
 
 

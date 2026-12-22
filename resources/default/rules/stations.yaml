@@ -19,9 +19,10 @@ objects:
     model_set: guard_station
     faction: guard
     # Sturdier at cadet: the defence missions promise 150 s undefended there (soak test).
-    hit_points: {per_level: [33000, 24000, 24000, 24000]}
-    shields: 4500
-    armor: 6000
+    hit_points: {per_level: [8000, 7000, 7000, 7000]}
+    shields: 1000
+    shield_recharge: 2
+    armor: 1200
   dominion_outpost:
     point_defence: {range: 1.2km, rate: 4, chance: 40%, energy: 3}
     modules:

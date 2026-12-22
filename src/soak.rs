@@ -150,14 +150,40 @@ pub fn collision_shapes(content: &Content) -> Vec<collision::Shape> {
         .ships
         .iter()
         .map(|class| match content.load_model(&class.model, class.model_pack, class.model_scale) {
-            Ok(m) => collision::Shape::from_model(&m, class.kind.is_static()),
+            Ok(m) => collision::Shape::from_model(&m, class.solid()),
             Err(_) => collision::Shape::sphere(10.0),
         })
         .collect()
 }
 
+/// One line on each role of a mission as it stands: who is left and in what state, for
+/// `--soak-log`.
+fn role_log(w: &World, run: &crate::mission::MissionRun) -> String {
+    let mut out = format!("t={:.0}", w.time);
+    let me = w.ships[run.player.index as usize].position;
+    for (def, r) in run.def.roles.iter().zip(&run.roles).filter(|(_, r)| r.arrived) {
+        let live: Vec<_> = r.members.iter().filter_map(|m| w.get(*m)).collect();
+        let near = live.iter().map(|s| s.position.distance(me)).fold(f32::INFINITY, f32::min);
+        let hull = live.iter().map(|s| s.hull / w.rules.ship(s.class).hull.max(1.0)).fold(1.0, f32::min);
+        out.push_str(&format!(" | {} {}/{}", def.name, live.len(), r.members.len()));
+        if !live.is_empty() {
+            let cover: f32 = live.iter().map(|s| s.shield_fore + s.shield_aft + s.armor + s.armor_aft).sum();
+            out.push_str(&format!(" hull {:.0}% cover {cover:.0} at {near:.0} m", hull * 100.0));
+        }
+        if !r.mounts.is_empty() {
+            let left = r.mounts.iter().filter(|(_, m)| w.get(*m).is_some_and(|s| s.mount.is_some())).count();
+            out.push_str(&format!(" modules {left}/{}", r.mounts.len()));
+        }
+        if r.taken + r.retreated > 0 {
+            out.push_str(&format!(" taken {} left {}", r.taken, r.retreated));
+        }
+    }
+    out
+}
+
 /// Plays mission `id` for up to `seconds` with `pilot` in the player's seat, and returns
-/// the report and the mission's result (`None` if it was still running).
+/// the report and the mission's result (`None` if it was still running). With `log`, prints
+/// the state of its roles every so many seconds.
 pub fn run_mission(
     content: &Content,
     id: &str,
@@ -165,6 +191,7 @@ pub fn run_mission(
     seconds: f32,
     pilot: SoakPilot,
     seed: Option<u64>,
+    log: Option<f32>,
 ) -> Result<(SoakReport, Option<String>), String> {
     let def = content.rules.missions.iter().find(|m| m.id == id).ok_or(format!("no mission '{id}'"))?;
     let rules = Arc::new(content.rules.clone());
@@ -189,6 +216,9 @@ pub fn run_mission(
             spread.sample(&w, player);
         }
         run.update(&mut w);
+        if log.is_some_and(|every| k % ((every / TICK) as usize).max(1) == 0) {
+            println!("{}", role_log(&w, &run));
+        }
         if run.debrief.is_some() {
             break;
         }
@@ -366,7 +396,8 @@ mod tests {
 
     #[test]
     fn at_cadet_an_undefended_station_holds_for_150_seconds() {
-        let (r, result) = run_mission(&content("cadet"), "defend_station", None, 150.0, SoakPilot::Idle, None).unwrap();
+        let (r, result) =
+            run_mission(&content("cadet"), "defend_station", None, 150.0, SoakPilot::Idle, None, None).unwrap();
         assert_eq!(result, None, "still running at 150 s, not {result:?} ({})", r.summary());
     }
 
@@ -404,5 +435,120 @@ mod tests {
         assert_eq!(def.states[state(&w)].name, "fury");
         assert_eq!(radio.len(), 2, "{radio:?}");
         assert!(radio[0].starts_with("Ace: You fly") && radio[1].starts_with("Ace: Enough"), "{radio:?}");
+    }
+
+    /// A mission of the default campaign under way, the player's craft out of harm's way.
+    fn started(def: &crate::content::mission::MissionDef, c: &Content) -> (World, crate::mission::MissionRun) {
+        let shapes = Arc::new(collision_shapes(c));
+        let (mut w, run) = crate::mission::MissionRun::start(def, Arc::new(c.rules.clone()), shapes, None).unwrap();
+        w.harmless.clear();
+        (w, run)
+    }
+
+    fn mission<'a>(c: &'a Content, id: &str) -> &'a crate::content::mission::MissionDef {
+        c.rules.missions.iter().find(|m| m.id == id).unwrap()
+    }
+
+    /// Runs until the mission ends or `seconds` have passed; `each` acts on every tick.
+    fn play(
+        w: &mut World,
+        run: &mut crate::mission::MissionRun,
+        seconds: f32,
+        mut each: impl FnMut(&mut World, &crate::mission::MissionRun),
+    ) {
+        for _ in 0..(seconds / TICK) as usize {
+            each(w, run);
+            w.step();
+            run.update(w);
+            if run.debrief.is_some() {
+                break;
+            }
+        }
+    }
+
+    fn role(run: &crate::mission::MissionRun, name: &str) -> usize {
+        run.def.roles.iter().position(|r| r.name == name).unwrap()
+    }
+
+    #[test]
+    fn a_rescue_goes_in_when_the_guns_are_silent_and_gets_everyone_out() {
+        let c = content("cadet");
+        for id in ["rescue_station", "rescue_prison_ship", "rescue_fort"] {
+            let (mut w, mut run) = started(mission(&c, id), &c);
+            let (guards, transport) = (role(&run, "guards"), role(&run, "transport"));
+            // The guards are gone from the start; the guns fall after ten seconds.
+            play(&mut w, &mut run, 400.0, |w, run| {
+                let player = run.player;
+                w.get_mut(player).unwrap().hull = 1e6;
+                for g in run.roles[guards].members.clone() {
+                    crate::sim::combat::apply_damage(w, g, 1e6, glam::Vec3::ZERO);
+                }
+                if w.time > 10.0 {
+                    // (Not the shield pod: what strikes that passes on to the station.)
+                    for (_, m) in run.roles[0].mounts.clone() {
+                        if w.get(m).is_some_and(|s| crate::sim::tactics::armed(w, s)) {
+                            crate::sim::combat::apply_damage(w, m, 2000.0, glam::Vec3::ZERO);
+                        }
+                    }
+                }
+            });
+            assert!(run.roles[transport].arrived, "{id}: it comes at once when the first guard falls");
+            let d = run.debrief.unwrap_or_else(|| panic!("{id}: still going after 400 s: {}", w.time));
+            assert_eq!(d.result, "win", "{id} after {} s", d.seconds);
+        }
+    }
+
+    #[test]
+    fn boarders_loot_a_colony_ship_and_grapplers_take_its_people() {
+        let c = content("cadet");
+        let idle = |id: &str, seconds: f32| {
+            let (mut w, mut run) = started(mission(&c, id), &c);
+            play(&mut w, &mut run, seconds, |w, run| w.get_mut(run.player).unwrap().hull = 1e6);
+            run
+        };
+        let run = idle("colony_ship_boarders", 400.0);
+        assert_eq!(run.debrief.map(|d| d.result), Some("lose".into()), "nobody stopped them");
+        let run = idle("colony_ship_defence", 740.0);
+        let d = run.debrief.expect("the timer ends it");
+        assert!(d.prisoners > 0, "{d:?}");
+    }
+
+    #[test]
+    fn a_campaigns_ship_fights_with_its_own_fit_and_its_losses_come_back() {
+        use crate::content::mission::ShipInBattle;
+        let c = content("cadet");
+        let ship = |base, name: &str, class: &str, modules: &[(&str, &str, usize)]| ShipInBattle {
+            base,
+            name: name.into(),
+            class: class.into(),
+            modules: modules.iter().map(|(s, m, k)| (s.to_string(), m.to_string(), *k)).collect(),
+            hull: 0.5,
+        };
+        let hit = ship(3, "Aurora", "carrier", &[("mount1", "guard_radar", 2), ("mount2", "naval_turret", 5)]);
+        let escort = ship(4, "Kestrel", "frigate", &[("mount1", "naval_turret", 0)]);
+        let def = mission(&c, "defend_capital").with_ships(Some(&hit), std::slice::from_ref(&escort), None).unwrap();
+        let (mut w, mut run) = started(&def, &c);
+        let aurora = run.roles[role(&run, "ship")].clone();
+        let (id, radar) = aurora.mounts[0];
+        assert_eq!(aurora.mounts.len(), 2, "what it was fitted with, not its class's list");
+        assert_eq!(w.get(id).unwrap().name, "Aurora");
+        assert!((w.get(id).unwrap().hull / w.rules.ship(w.get(id).unwrap().class).hull - 0.5).abs() < 0.01);
+        // The enemy goes for the modules, the armed one first.
+        let raider = run.roles[role(&run, "raiders")].members[0];
+        assert_eq!(crate::sim::tactics::part_of(&w, raider, id), aurora.mounts[1].1);
+        crate::sim::combat::apply_damage(&mut w, radar, 1e6, glam::Vec3::ZERO);
+        let raiders: Vec<_> = ["raiders", "robots"].iter().map(|r| role(&run, r)).collect();
+        play(&mut w, &mut run, 200.0, |w, run| {
+            for r in &raiders {
+                for m in run.roles[*r].members.clone() {
+                    crate::sim::combat::apply_damage(w, m, 1e6, glam::Vec3::ZERO);
+                }
+            }
+        });
+        let d = run.debrief.expect("nobody is left to attack");
+        assert_eq!(d.result, "win");
+        let of = |b: usize| d.ships.iter().find(|s| s.base == b).unwrap();
+        assert_eq!((of(3).lost, of(3).wrecked.clone()), (false, vec![2]), "the radar, by its place in the base");
+        assert_eq!((of(4).lost, of(4).wrecked.is_empty()), (false, true));
     }
 }

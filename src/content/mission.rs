@@ -82,6 +82,14 @@ pub struct RoleDef {
     /// Model-set state (a construction stage).
     pub state: Option<String>,
     pub hull: f32,
+    /// What is mounted on its members' attachment points, `(point, class)`, instead of the
+    /// class's own `modules`; `None`: the class's.
+    pub modules: Option<Vec<(String, String)>>,
+    /// A capital ship of the campaign flies this role: its base's index, and for each entry
+    /// of `modules` the module of the base it stands for. Set by the campaign, never by a file.
+    pub ship: Option<(usize, Vec<usize>)>,
+    /// The ship's own name, instead of the role's name and a number.
+    pub named: Option<String>,
     pub destroyed_systems: Vec<String>,
     /// Starting speed, m/s, along the craft's heading (towards the player's start).
     pub speed: f32,
@@ -101,6 +109,50 @@ pub struct RoleDef {
     pub personalities: Vec<(String, f32)>,
     /// When it arrives: `None` = at the start.
     pub arrive: Option<Expr>,
+}
+
+impl RoleDef {
+    /// A role of one AI craft with nothing particular about it, for roles made in code.
+    fn empty() -> RoleDef {
+        RoleDef {
+            name: String::new(),
+            classes: Vec::new(),
+            count: (1, 1),
+            faction: None,
+            ai: AiRole::Enemy,
+            behaviour: None,
+            protect: false,
+            state: None,
+            hull: 1.0,
+            modules: None,
+            ship: None,
+            named: None,
+            destroyed_systems: Vec::new(),
+            speed: 0.0,
+            at: Arrival::default(),
+            formation: None,
+            escort: None,
+            goal: None,
+            inspect: None,
+            flight: false,
+            personalities: Vec::new(),
+            arrive: None,
+        }
+    }
+}
+
+/// A capital ship of the campaign as a battle needs it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShipInBattle {
+    /// Its index in the campaign's list of bases.
+    pub base: usize,
+    pub name: String,
+    /// Its ship class.
+    pub class: String,
+    /// `(attachment point, class of the module there, index of the module in its base)`.
+    pub modules: Vec<(String, String, usize)>,
+    /// Hull it has left, as a fraction.
+    pub hull: f32,
 }
 
 /// What it takes to inspect a craft: hold it as the target within `range` metres for
@@ -182,6 +234,9 @@ pub struct MissionDef {
     /// The role whose cargo containers count for the campaign (`cargo: clippers`): the
     /// debrief reports the share still aboard.
     pub cargo: Option<usize>,
+    /// What the enemy carries off of the `cargo` role are people (`prisoners: true`): the
+    /// campaign then has prisoners to rescue.
+    pub prisoners: bool,
 }
 
 /// The results a mission can end with.
@@ -320,6 +375,22 @@ impl MissionDef {
                 protect: r.bool("protect").unwrap_or(false),
                 state: r.str("state").map(str::to_ascii_lowercase),
                 hull: r.qty("hull", Unit::Fraction).unwrap_or(1.0).clamp(0.01, 1.0),
+                modules: match r.node("modules") {
+                    None => None,
+                    Some(_) => {
+                        let mut out = Vec::new();
+                        for (slot, class) in r.map("modules") {
+                            let class = class.as_str().unwrap_or("");
+                            if !classes.iter().any(|k| k.eq_ignore_ascii_case(class)) {
+                                return Err(at(format!("modules.{slot}: unknown class '{class}'")));
+                            }
+                            out.push((slot.to_ascii_lowercase(), class.to_string()));
+                        }
+                        Some(out)
+                    }
+                },
+                ship: None,
+                named: None,
                 destroyed_systems: r.list("destroyed_systems"),
                 speed: r.num("speed").unwrap_or(0.0),
                 at: match r.node("at") {
@@ -462,6 +533,7 @@ impl MissionDef {
             order: g.num("order").unwrap_or(100.0) as i64,
             pack,
             cargo,
+            prisoners: g.bool("prisoners").unwrap_or(false),
         })
     }
 
@@ -501,6 +573,50 @@ impl MissionDef {
 }
 
 impl MissionDef {
+    /// The mission with the campaign's capital ships in it: the one `attacked` in the first
+    /// protected role, and each of `escorts` beside the first protected role (or the player)
+    /// as a role of its own, for each has its own modules and damage.
+    pub fn with_ships(
+        &self,
+        attacked: Option<&ShipInBattle>,
+        escorts: &[ShipInBattle],
+        faction: Option<&str>,
+    ) -> Result<MissionDef, String> {
+        let mut m = self.clone();
+        let fit = |r: &mut RoleDef, s: &ShipInBattle| {
+            r.classes = vec![s.class.clone()];
+            r.count = (1, 1);
+            r.hull = s.hull;
+            r.modules = Some(s.modules.iter().map(|(slot, class, _)| (slot.clone(), class.clone())).collect());
+            r.ship = Some((s.base, s.modules.iter().map(|(_, _, k)| *k).collect()));
+            r.named = Some(s.name.clone());
+        };
+        let ward = m.stand_in_role();
+        if let Some(s) = attacked {
+            let r = ward.ok_or_else(|| format!("mission '{}' has no protected role", self.id))?;
+            fit(&mut m.roles[r], s);
+        }
+        for (k, s) in escorts.iter().enumerate() {
+            // Alternately to the right and the left, each pair farther out.
+            let side = if k % 2 == 0 { 90.0 } else { -90.0 };
+            let mut r = RoleDef {
+                name: format!("escort_ship_{}", k + 1),
+                faction: faction.map(str::to_string),
+                at: Arrival {
+                    distance: 700.0 * (k / 2 + 1) as f32,
+                    bearing: Some([side, 0.0]),
+                    // A ward that comes later is not there to stand beside.
+                    from: ward.filter(|w| m.roles[*w].arrive.is_none()),
+                    spread: 0.0,
+                },
+                ..RoleDef::empty()
+            };
+            fit(&mut r, s);
+            m.roles.push(r);
+        }
+        Ok(m)
+    }
+
     /// The mission sized for a planned raid (`alien_bases.raids.sizes`): its first enemy
     /// role flies `ships`, and an `escort` of that class joins as a role of its own.
     pub fn with_size(&self, ships: u32, escort: Option<&str>) -> MissionDef {

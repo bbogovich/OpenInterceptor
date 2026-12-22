@@ -40,7 +40,10 @@ use super::schema::{Get, Unit};
 use crate::formats::yaml::Node;
 use crate::script::{self, Expr};
 
+pub use capital::CapitalDef;
+
 mod build;
+mod capital;
 mod check;
 mod economy;
 mod fields;
@@ -748,6 +751,17 @@ pub struct BaseType {
     pub auto_resolve: Option<super::autoresolve::StationDef>,
     /// How a screen's 3D view shows it (`view:`); `None`: nothing is shown.
     pub view: Option<BaseView>,
+    /// It is a capital ship (`capital:`).
+    pub capital: Option<CapitalDef>,
+}
+
+impl BaseType {
+    /// The most modules of a group it takes. A base has no limit where its type names none;
+    /// a ship has no place for what its type does not name.
+    pub fn limit(&self, group: &str) -> u32 {
+        let named = self.limits.iter().find(|(g, _)| g == group).map(|(_, n)| *n);
+        named.unwrap_or(if self.capital.is_some() { 0 } else { u32::MAX })
+    }
 }
 
 /// `base_types.<id>.view` — the base in a screen's `model` widget: the hub's object class,

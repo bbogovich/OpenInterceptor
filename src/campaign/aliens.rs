@@ -215,7 +215,7 @@ pub fn technicians(c: &Campaign, def: &StrategyDef) -> f64 {
 /// the player", `0x422107`, whose rule was not traced).
 pub fn known(c: &Campaign, def: &StrategyDef, sys: usize) -> bool {
     let p = c.systems[sys].pos;
-    (0..c.bases.len()).any(|b| distance(c.systems[c.bases[b].system].pos, p) <= c.sensor_range(def, b))
+    (0..c.bases.len()).any(|b| distance(c.base_pos(b), p) <= c.sensor_range(def, b))
 }
 
 /// Whether plan `p` is built by piece work (`plans.<id>.work` with `alien_bases`): its

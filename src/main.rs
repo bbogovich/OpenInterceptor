@@ -179,7 +179,15 @@ fn headless(options: &cli::Options) -> Option<i32> {
         // A mission id soaks the mission (and reports its result); else a scenario.
         if content.rules.missions.iter().any(|m| &m.id == sc) {
             return Some(
-                match soak::run_mission(&content, sc, options.ship.as_deref(), seconds, pilot, options.seed) {
+                match soak::run_mission(
+                    &content,
+                    sc,
+                    options.ship.as_deref(),
+                    seconds,
+                    pilot,
+                    options.seed,
+                    options.soak_log,
+                ) {
                     Ok((r, result)) => {
                         let level =
                             content.rules.difficulty_levels.get(content.rules.difficulty).cloned().unwrap_or_default();

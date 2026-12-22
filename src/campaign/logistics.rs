@@ -403,7 +403,7 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
     order_components(c, l);
     work_facilities(c, def, l, dtf, events);
     dispatch_convoys(c, def, l);
-    move_convoys(c, l, dtf, events);
+    move_convoys(c, def, l, dtf, events);
     start_hull_jobs(c, l);
     move_surveys(c, def, l, dtf, events);
 }
@@ -632,11 +632,11 @@ fn dispatch_convoys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef) {
 }
 
 /// Moves the convoys along, then unloads those that arrived.
-fn move_convoys(c: &mut Campaign, l: &LogisticsDef, dtf: f32, events: &mut Vec<Event>) {
+fn move_convoys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, dtf: f32, events: &mut Vec<Event>) {
     // 4. Convoys travel; ambushes; deliveries.
     let mut arrived = Vec::new();
     for v in 0..c.logistics.convoys.len() {
-        if advance_convoy(c, l, v, dtf, events) {
+        if advance_convoy(c, def, l, v, dtf, events) {
             arrived.push(v);
         }
     }
@@ -656,7 +656,14 @@ fn move_convoys(c: &mut Campaign, l: &LogisticsDef, dtf: f32, events: &mut Vec<E
 
 /// Flies convoy `v` for one slice, springing its ambush on the way. Returns whether it
 /// has arrived; a convoy held for its escort battle has not.
-fn advance_convoy(c: &mut Campaign, l: &LogisticsDef, v: usize, dtf: f32, events: &mut Vec<Event>) -> bool {
+fn advance_convoy(
+    c: &mut Campaign,
+    def: &StrategyDef,
+    l: &LogisticsDef,
+    v: usize,
+    dtf: f32,
+    events: &mut Vec<Event>,
+) -> bool {
     let now = c.hours;
     let step = l.convoy_speed * dtf;
     let cv = &mut c.logistics.convoys[v];
@@ -696,10 +703,11 @@ fn advance_convoy(c: &mut Campaign, l: &LogisticsDef, v: usize, dtf: f32, events
                 return false;
             }
             // Auto-resolved: each vessel may be lost.
-            let n = cv.vessels;
+            let (n, pos) = (cv.vessels, cv.pos);
+            let risk = l.ambush_loss * c.unguarded(def, pos);
             let mut lost = 0;
             for _ in 0..n {
-                if super::next_random(&mut c.rng) < l.ambush_loss {
+                if super::next_random(&mut c.rng) < risk {
                     lost += 1;
                 }
             }
@@ -807,14 +815,15 @@ impl Campaign {
                 }
             })),
             q::BASE_DISTANCE => Value::Num(
-                self.bases
-                    .iter()
-                    .map(|b| distance(self.systems[b.system].pos, self.systems[s].pos))
+                (0..self.bases.len())
+                    .filter(|&b| self.holds_system(def, b))
+                    .map(|b| distance(self.base_pos(b), self.systems[s].pos))
                     .fold(1e9, f32::min),
             ),
             q::SURVEY_KNOWN => Value::Bool(surveyed),
             q::OWNED => Value::Bool(
-                self.bases.iter().any(|b| b.system == s) || self.logistics.facilities.iter().any(|f| f.system == s),
+                (0..self.bases.len()).any(|b| self.bases[b].system == s && self.holds_system(def, b))
+                    || self.logistics.facilities.iter().any(|f| f.system == s),
             ),
             q::LANE_DISTANCE => Value::Num(
                 self.systems
@@ -900,7 +909,7 @@ impl Campaign {
     /// systems no lane reaches, by straight-line distance); `None` with no base.
     pub fn nearest_base_system(&self, def: &StrategyDef, s: usize) -> Option<usize> {
         let at = self.systems[s].pos;
-        self.bases.iter().map(|b| b.system).min_by(|&a, &b| {
+        self.bases.iter().filter(|b| b.ship.is_none()).map(|b| b.system).min_by(|&a, &b| {
             let hops = |x: usize| self.lane_hops(def, x, s).unwrap_or(u32::MAX);
             hops(a).cmp(&hops(b)).then(distance(self.systems[a].pos, at).total_cmp(&distance(self.systems[b].pos, at)))
         })
@@ -961,10 +970,11 @@ impl Campaign {
                 format!("Convoy escort: {:.0}% of the cargo got through", s * 100.0)
             }
             None => {
-                let n = cv.vessels;
+                let (n, pos) = (cv.vessels, cv.pos);
+                let risk = l.ambush_loss * self.unguarded(def, pos);
                 let mut lost = 0;
                 for _ in 0..n {
-                    if super::next_random(&mut self.rng) < l.ambush_loss {
+                    if super::next_random(&mut self.rng) < risk {
                         lost += 1;
                     }
                 }

@@ -107,6 +107,7 @@ pub(super) fn base_types(src: &Source, errors: &mut Vec<String>) -> Vec<BaseType
             strike_damage: g.num("strike_damage").unwrap_or(0.0),
             auto_resolve: crate::content::autoresolve::StationDef::parse(g),
             view: BaseView::parse(g),
+            capital: CapitalDef::parse(g, hours),
         })
         .collect()
 }

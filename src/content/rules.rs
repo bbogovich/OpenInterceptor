@@ -205,6 +205,13 @@ pub struct ModuleSlot {
     pub chance: f32,
 }
 
+impl ModuleSlot {
+    /// A module of `class` that is always there, on a named attachment point.
+    pub fn on(slot: &str, class: ShipClassId) -> ModuleSlot {
+        ModuleSlot { slot: slot.to_string(), at: None, facing: [0.0, 1.0, 0.0], class, chance: 1.0 }
+    }
+}
+
 /// A weak point of a station (`hard_points:`; the original's alien base, flight README
 /// §8.4, verified): a sphere in model space with hit points of its own. A *direct* hit
 /// (beam or missile, not a shield-bypassing or enveloping one) that lands inside a
@@ -447,6 +454,15 @@ pub struct ShipClass {
     pub auto_resolve: Option<super::autoresolve::Weights>,
     /// What each ship of the class really carries (`fits:`; empty: what the class says).
     pub fits: Vec<FitLayer>,
+}
+
+impl ShipClass {
+    /// Hits and collisions are tested against its real hull, not a sphere around it: for
+    /// what does not move, and for every ship with modules, which a sphere would swallow
+    /// (shots at a module would strike the hull, and its own turrets would fire from inside).
+    pub fn solid(&self) -> bool {
+        self.kind.is_static() || !self.modules.is_empty()
+    }
 }
 
 /// One layer of a class's `fits:`. When a battle starts, each ship of the class goes down

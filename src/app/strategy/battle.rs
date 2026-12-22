@@ -54,7 +54,7 @@ pub struct Debriefing {
 }
 
 /// The mission a campaign battle flies: the pack's, with the campaign object standing in
-/// for its protected role, and sized for a planned raid.
+/// for its protected role, sized for a planned raid, and with the capital ships that are there.
 pub fn mission_of(
     rules: &Ruleset,
     mission: &str,
@@ -66,10 +66,11 @@ pub fn mission_of(
         Some(s) => m.with_stand_in(s)?,
         None => m.clone(),
     };
-    Ok(match &carry.size {
+    let m = match &carry.size {
         Some((ships, escort)) => m.with_size(*ships, escort.as_deref()),
         None => m,
-    })
+    };
+    m.with_ships(carry.attacked.as_ref(), &carry.escorts, None)
 }
 
 /// Who will be there: the player's craft, then the mission's roles, those of one class

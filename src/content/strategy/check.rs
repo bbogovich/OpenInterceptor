@@ -60,6 +60,11 @@ impl StrategyDef {
                     bad(format!("base_types.{}.template", b.id), "module or module group", m);
                 }
             }
+            if let Some(of) = b.capital.as_ref().and_then(|c| c.price_of.as_ref()) {
+                if self.base_type(of).is_none() {
+                    bad(format!("base_types.{}.capital.price.of", b.id), "base type", of);
+                }
+            }
         }
         for t in &self.research {
             for u in &t.unlocks {

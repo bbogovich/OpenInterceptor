@@ -104,9 +104,9 @@ impl StrategyScreen {
             Some(1) => self.auto_resolve(ctx, def, id, &party),
             Some(0) => {
                 self.battle = None;
-                let raid = self.campaign.contacts.iter().find(|c| c.id == id).map(|c| c.raid);
-                if let (Some(&k), Some(r)) = (party.first(), raid) {
-                    return Some(self.fly(def, k, def.raids[r].mission.clone(), PendingBattle::Contact(id)));
+                let mission = self.campaign.battle_mission(def, id);
+                if let (Some(&k), Some(m)) = (party.first(), mission) {
+                    return Some(self.fly(def, k, m, PendingBattle::Contact(id)));
                 }
                 self.say("No craft can reach it.");
             }
@@ -126,9 +126,14 @@ impl StrategyScreen {
         // Fought without the player: the odds from both sides' strength, the
         // mission's own outcome actions for the result.
         self.battle = None;
-        let raid = self.campaign.contacts.iter().find(|c| c.id == id).map(|c| c.raid);
-        let mission = raid.and_then(|r| ctx.content.rules.missions.iter().find(|m| m.id == def.raids[r].mission));
-        let ours: Vec<&str> = party.iter().map(|&k| def.hulls[self.campaign.craft[k].hull].id.as_str()).collect();
+        let mission = self.campaign.battle_mission(def, id);
+        let mission = mission.and_then(|id| ctx.content.rules.missions.iter().find(|m| m.id == id));
+        let mut ours: Vec<&str> = party.iter().map(|&k| def.hulls[self.campaign.craft[k].hull].id.as_str()).collect();
+        // The capital ships that would be there count too.
+        let (_, escorts) = self.ships_there(def, PendingBattle::Contact(id));
+        if !ours.is_empty() {
+            ours.extend(escorts.iter().map(|s| s.class.as_str()));
+        }
         // The original's hourly simulation (`auto_resolve:`): fought in game
         // time, the result arrives as a notice.
         if def.auto_resolve.is_some() {

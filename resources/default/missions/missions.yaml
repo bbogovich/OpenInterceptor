@@ -17,9 +17,9 @@ missions:
         class: [scout_saucer, raider_saucer]
         count: {per_level: [[2, 2], [3, 4], [4, 5], [5, 6]]}
         flight: true
-        goal: {attack: station, leash: 3km}
+        goal: {attack: station, at_least: 1, leash: 3km}
         at: {distance: 6km, from: station, bearing: random}
-      robots: {class: robot_sentinel, goal: {attack: station, leash: 2.5km}, count: 2, arrive: "time > 75s and alive(station)", at: {distance: 5km, from: station, bearing: random}}
+      robots: {class: robot_sentinel, goal: {attack: station, at_least: 1, leash: 2.5km}, count: 2, arrive: "time > 75s and alive(station)", at: {distance: 5km, from: station, bearing: random}}
     waves:
       - {role: raiders, when: "count(raiders) < 2 and time > 30s", count: [1, 2]}
     objectives:
@@ -114,7 +114,7 @@ missions:
         class: raider_saucer
         count: {per_level: [[2, 2], [2, 3], [3, 4], [4, 4]]}
         flight: true
-        goal: {attack: site, leash: 3km}
+        goal: {attack: site, at_least: 1, leash: 3km}
         at: {distance: 5km, from: site, bearing: random}
     waves:
       - {role: raiders, when: "time > 90s and alive(site)", count: [1, 2]}
@@ -158,7 +158,7 @@ missions:
       raiders:
         class: [raider_saucer, scout_saucer]
         flight: true
-        goal: {attack: colony, leash: 4km}
+        goal: {attack: colony, at_least: 1, leash: 4km}
         count: {per_level: [[2, 2], [2, 3], [3, 4], [4, 5]]}
         at: {distance: 7km, from: colony, bearing: random}
     waves:
@@ -276,12 +276,12 @@ missions:
         class: scout_saucer
         flight: true
         # After the agent; they turn on the escort when it comes near, but not for long.
-        goal: {attack: agent, respond: 1.5km, leash: 2.5km}
+        goal: {attack: agent, at_least: 1, respond: 1.5km, leash: 2.5km}
         count: {per_level: [[1, 2], [2, 2], [2, 3], [3, 4]]}
         at: {distance: 2.5km, from: agent, bearing: [15, 5], spread: 100m}
       blockade:
         class: raider_saucer
-        goal: {attack: agent, leash: 3km}
+        goal: {attack: agent, at_least: 1, leash: 3km}
         count: {per_level: [1, 1, 2, 2]}
         arrive: "time > 35s"
         at: {distance: 4km, from: agent, bearing: [170, 0], spread: 300m}
@@ -342,7 +342,7 @@ missions:
         inspect: {range: 350m, time: 3s, line: "@chat.inspected"}
       hotrods:
         class: hotrod
-        goal: {attack: freighters, respond: 2km, leash: 3km}
+        goal: {attack: freighters, at_least: 1, respond: 2km, leash: 3km}
         count: {per_level: [[1, 2], [2, 2], [2, 3], [3, 4]]}
         arrive: "inspected(freighters) >= 1 or time > 90s"
         at: {distance: 5km, from: freighters, bearing: random, spread: 300m}
@@ -382,6 +382,175 @@ missions:
     chatter:
       - {when: "time > 2s", line: "@chat.supply_raid"}
     debrief: {win: "@debrief.supply.win", draw: "@debrief.supply.draw", lose: "@debrief.supply.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  # --- Capital ships and the colonists ----------------------------------------------------
+  # In a campaign the ship under attack takes the first protected role, with the modules it
+  # was fitted with and the damage it has.
+  defend_capital:
+    name: "@mission.defend_capital.name"
+    briefing: "@mission.defend_capital.brief"
+    order: 14
+    starfield_seed: 71
+    player: {class: choose}
+    roles:
+      ship: {class: carrier, ai: enemy, protect: true, speed: 40, at: {distance: 1.2km, bearing: [0, -6]}}
+      wing: {class: comet, ai: wingman, at: {distance: 0m, spread: 80m}}
+      raiders:
+        class: [raider_saucer, scout_saucer]
+        flight: true
+        goal: {attack: ship, at_least: 1, leash: 3km}
+        count: {per_level: [[2, 2], [3, 3], [3, 4], [4, 5]]}
+        at: {distance: 6km, from: ship, bearing: random}
+      robots: {class: robot_sentinel, goal: {attack: ship, at_least: 1, leash: 3km}, count: {per_level: [1, 2, 2, 3]}, arrive: "time > 60s", at: {distance: 5km, from: ship, bearing: random}}
+    waves:
+      - {role: raiders, when: "count(raiders) < 2 and time > 45s", count: [1, 2]}
+    objectives:
+      lose: destroyed(ship)
+      win: destroyed_all(raiders) and destroyed_all(robots)
+    optional: {modules_saved: modules_lost(ship) == 0}
+    outcomes:
+      win: [score(capital_defended), salvage]
+    chatter:
+      - {when: "time > 3s", line: "@chat.capital_attacked"}
+      - {when: "modules_lost(ship) > 0", line: "@chat.capital_module"}
+      - {when: "hull(ship) < 50%", line: "@chat.capital_hurt"}
+    debrief: {win: "@debrief.capital.win", lose: "@debrief.capital.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  colony_ship_boarders:
+    # The Black Comet wants what is in the holds, not the ship: its boarders dock, loot and run.
+    name: "@mission.colony_ship_boarders.name"
+    briefing: "@mission.colony_ship_boarders.brief"
+    order: 15
+    starfield_seed: 72
+    player: {class: choose}
+    roles:
+      colony: {class: colony_ship, ai: enemy, protect: true, speed: 35, at: {distance: 1.5km, bearing: [10, -5]}}
+      hotrods:
+        class: hotrod
+        goal: {attack: colony, at_least: 1, respond: 4km, leash: 4km}
+        count: {per_level: [[1, 2], [2, 2], [2, 3], [3, 4]]}
+        at: {distance: 5km, from: colony, bearing: random}
+      boarders:
+        class: comet_boarder
+        goal: {attack: colony}
+        count: {per_level: [2, 2, 3, 4]}
+        arrive: "time > 20s"
+        at: {distance: 6km, from: colony, bearing: random, spread: 500m}
+    objectives:
+      # Half of them getting away with their loot is a raid that paid.
+      lose: destroyed(colony) or (docked(boarders) >= 2 and count(boarders) == 0)
+      win: arrived(boarders) and count(boarders) == 0
+    optional: {nothing_taken: docked(boarders) == 0}
+    outcomes:
+      win: [score(colonists_defended), "relation(senate, +5)", salvage]
+      lose: [score(colonists_robbed), "relation(senate, -5)"]
+    chatter:
+      - {when: "time > 2s", line: "@chat.colonists_hello"}
+      - {when: arrived(boarders), line: "@chat.colonists_boarders"}
+      - {when: "docked(boarders) > 0", line: "@chat.colonists_robbed"}
+    debrief: {win: "@debrief.boarders.win", lose: "@debrief.boarders.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  colony_ship_defence:
+    # The Dominion wants the colonists. Grapplers tear the habitats off and tow them away;
+    # when they have what they came for, the raiders finish the ship.
+    name: "@mission.colony_ship_defence.name"
+    briefing: "@mission.colony_ship_defence.brief"
+    order: 16
+    starfield_seed: 73
+    player: {class: choose}
+    cargo: colony
+    prisoners: true
+    roles:
+      colony: {class: colony_ship, ai: enemy, protect: true, speed: 35, at: {distance: 1.5km, bearing: [-10, -5]}}
+      wing: {class: comet, ai: wingman, at: {distance: 0m, spread: 80m}}
+      guards:
+        class: scout_saucer
+        goal: {attack: colony, at_least: 1, respond: 4km, leash: 3km}
+        flight: true
+        count: {per_level: [[1, 2], [2, 2], [2, 3], [3, 4]]}
+        at: {distance: 5km, from: colony, bearing: random}
+      tugs: {class: grappler, count: {per_level: [1, 1, 2, 2]}, arrive: "time > 25s", at: {distance: 5km, from: colony, bearing: random, spread: 600m}}
+      raiders:
+        class: raider_saucer
+        flight: true
+        goal: {attack: colony, at_least: 1, leash: 3km}
+        count: {per_level: [[1, 1], [2, 2], [2, 3], [3, 4]]}
+        arrive: "time > 25s and (taken(colony) >= 3 or time > 240s)"
+        at: {distance: 5km, from: colony, bearing: random}
+    waves:
+      - {role: tugs, when: "time > 90s and count(tugs) == 0 and members(tugs) < 4", every: 60s, count: 1}
+    objectives:
+      lose: destroyed(colony) or cargo(colony) == 0
+      win: arrived(raiders) and count(guards) == 0 and count(tugs) == 0 and count(raiders) == 0
+    timer: {after: 12min, then: draw}
+    optional: {everyone_safe: taken(colony) == 0 and modules_lost(colony) == 0}
+    outcomes:
+      win: [score(colonists_defended), "relation(senate, +8)", salvage]
+      draw: [score(colonists_defended)]
+      lose: [score(colonists_lost), "relation(senate, -10)"]
+    chatter:
+      - {when: "time > 2s", line: "@chat.colonists_hello"}
+      - {when: arrived(tugs), line: "@chat.colonists_tugs"}
+      - {when: "taken(colony) > 0", line: "@chat.colonists_taken"}
+      - {when: arrived(raiders), line: "@chat.colonists_raiders"}
+    debrief: {win: "@debrief.colonists.win", draw: "@debrief.colonists.draw", lose: "@debrief.colonists.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  rescue_station:
+    # Silence the guns; the transport does the rest. It comes after a minute and a half, or
+    # as soon as the first gun or guard is down.
+    name: "@mission.rescue_station.name"
+    briefing: "@mission.rescue_station.brief"
+    order: 17
+    starfield_seed: 74
+    player: {class: choose}
+    roles:
+      prison: {class: prison_station, ai: idle, at: {distance: 6km, bearing: [0, 0]}}
+      guards:
+        class: [scout_saucer, raider_saucer]
+        goal: {guard: prison, respond: 3km, leash: 4km}
+        count: {per_level: [[1, 2], [2, 2], [2, 3], [3, 4]]}
+        at: {distance: 1.2km, from: prison, bearing: random, spread: 200m}
+      transport:
+        class: rescue_transport
+        ai: enemy
+        protect: true
+        goal: {guard: prison}
+        arrive: "time > 90s or modules_lost(prison) > 0 or destroyed_any(guards)"
+        at: {distance: 500m, bearing: [170, 0]}
+    objectives:
+      lose: destroyed(transport) or destroyed(prison)
+      win: docked(transport) > 0 and retreated_all(transport)
+    optional: {guards_down: destroyed_all(guards)}
+    outcomes:
+      win: [score(prisoners_rescued)]
+    chatter:
+      - {when: "time > 2s", line: "@chat.rescue_guns"}
+      - {when: arrived(transport), line: "@chat.rescue_here"}
+      - {when: "armed(prison) == 0 and arrived(transport)", line: "@chat.rescue_going_in"}
+      - {when: "docked(transport) > 0", line: "@chat.rescue_aboard"}
+    debrief: {win: "@debrief.rescue.win", lose: "@debrief.rescue.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+  rescue_prison_ship:
+    inherit: rescue_station
+    name: "@mission.rescue_prison_ship.name"
+    briefing: "@mission.rescue_prison_ship.brief"
+    order: 18
+    starfield_seed: 75
+    roles:
+      prison: {class: prison_ship, ai: enemy, speed: 25, at: {distance: 5km, bearing: [15, 3]}}
+    objectives:
+      # It has a jump point of its own to reach.
+      lose: destroyed(transport) or destroyed(prison) or retreated_all(prison)
+  rescue_fort:
+    inherit: rescue_station
+    name: "@mission.rescue_fort.name"
+    briefing: "@mission.rescue_fort.brief"
+    order: 19
+    environment: dusk_hills
+    starfield_seed: 76
+    sun: [0.7, 0.15, -0.7]
+    player: {class: choose, position: [0, 2500, 7000]}
+    roles:
+      prison: {class: prison_fort, ai: idle, at: {distance: 5km, bearing: [0, 0]}}
 
   # The finale (chapter 12): break the Regent's fleet at the Eclipse Engine and destroy it.
   eclipse_assault:

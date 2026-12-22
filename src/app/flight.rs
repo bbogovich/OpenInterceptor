@@ -577,7 +577,7 @@ impl FlightSession {
         let mut shapes = Vec::with_capacity(rules.ships.len());
         for class in &rules.ships {
             let shape = match ctx.renderer.models.get(content, &class.model, class.model_pack, class.model_scale) {
-                Some(m) => collision::Shape::from_model(&m.model, class.kind.is_static()),
+                Some(m) => collision::Shape::from_model(&m.model, class.solid()),
                 None => collision::Shape::sphere(10.0),
             };
             shapes.push(shape);

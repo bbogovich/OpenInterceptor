@@ -38,6 +38,8 @@ pub mod id {
     pub const TARGET_SHIELDS: u16 = 22;
     pub const ATTACKERS: u16 = 23;
     pub const GOAL_DISTANCE: u16 = 24;
+    pub const GOAL_ARMED: u16 = 25;
+    pub const DOCKED: u16 = 26;
 }
 
 /// How many object variables a behaviour may declare (`vars: [phase, taunts]`). A fixed
@@ -132,6 +134,13 @@ pub const QUERIES: &[QueryDef] = &[
         result: Type::Num,
         doc: "metres to the ship its goal names (very far without a goal): goal_distance > 3km",
     },
+    QueryDef {
+        name: "goal_armed",
+        args: &[],
+        result: Type::Num,
+        doc: "guns and launchers still standing on the ship its goal names (0 without a goal)",
+    },
+    QueryDef { name: "docked", args: &[], result: Type::Bool, doc: "its stay alongside is over (do: dock)" },
 ];
 
 /// The object schema with the campaign's difficulty level names as constants.
@@ -176,6 +185,8 @@ mod tests {
             (id::TARGET_SHIELDS, "target_shields"),
             (id::ATTACKERS, "attackers"),
             (id::GOAL_DISTANCE, "goal_distance"),
+            (id::GOAL_ARMED, "goal_armed"),
+            (id::DOCKED, "docked"),
         ];
         assert_eq!(ids.len(), QUERIES.len());
         for (i, name) in ids {

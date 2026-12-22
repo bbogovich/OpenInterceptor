@@ -123,6 +123,9 @@ pub struct CampaignCarry {
     pub fits: crate::content::rules::FitContext,
     /// A planned raid's ships and escort (`alien_bases.raids.sizes`).
     pub size: Option<(u32, Option<String>)>,
+    /// The capital ship under attack, and those that join the battle as escorts.
+    pub attacked: Option<crate::content::mission::ShipInBattle>,
+    pub escorts: Vec<crate::content::mission::ShipInBattle>,
 }
 
 /// What the app should do after a screen's frame.

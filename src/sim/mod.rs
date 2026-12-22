@@ -1178,6 +1178,19 @@ impl World {
         let Some(h) = self.get(hub) else { return Ok(()) };
         let (class, faction, name) = (h.class, h.faction, h.name.clone());
         let modules = self.rules.ship(class).modules.clone();
+        self.mount_modules(hub, (faction, &name), modules, depth)
+    }
+
+    /// Mounts a list of modules on `hub`, whose side and name are `of`.
+    fn mount_modules(
+        &mut self,
+        hub: ShipId,
+        of: (FactionId, &str),
+        modules: Vec<crate::content::rules::ModuleSlot>,
+        depth: usize,
+    ) -> Result<(), String> {
+        let (faction, name) = of;
+        let Some(class) = self.get(hub).map(|h| h.class) else { return Ok(()) };
         for (k, m) in modules.into_iter().enumerate() {
             // Only an uncertain module draws a number, so stations without chances keep
             // the generator's sequence (and so every seeded battle) as it was.
@@ -1472,7 +1485,18 @@ impl World {
         let id = self.spawn(class, faction, &p.name, p.position, rot, pilot);
         // A station shown in a state (under construction) has no modules yet.
         if p.state.is_none() {
-            self.spawn_modules(id, 0).map_err(|e| format!("object {e}"))?;
+            match &p.modules {
+                Some(own) => {
+                    let mut mounts = Vec::new();
+                    for (slot, m) in own {
+                        let class = rules.ship_id(m).ok_or(format!("object {}: unknown class '{m}'", p.name))?;
+                        mounts.push(crate::content::rules::ModuleSlot::on(slot, class));
+                    }
+                    self.mount_modules(id, (faction, &p.name), mounts, 0)
+                }
+                None => self.spawn_modules(id, 0),
+            }
+            .map_err(|e| format!("object {e}"))?;
             self.spawn_minefields(id);
         }
         if p.protect {
@@ -1564,6 +1588,7 @@ impl World {
                 respond: g.respond,
                 near_me: g.near_me,
                 share: g.share,
+                at_least: g.at_least,
             };
             w.groups.push(group);
             if let Some(Ship { pilot: Pilot::Ai(state), .. }) = w.get_mut(*me) {
