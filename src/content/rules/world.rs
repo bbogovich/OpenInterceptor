@@ -179,7 +179,11 @@ pub(super) fn screens(resolved: &Resolved, errors: &mut Vec<String>) -> Vec<Scre
                 screens.retain(|s| s.id != l.id);
                 screens.push(l);
             }
-            Err(msg) => errors.push(format!("{}: screens.{id}: {msg}", e.origin)),
+            Err(msg) => errors.push(format!(
+                "{}: {}: {msg}",
+                e.origin,
+                if id == "starmap" { "testbed_layout".into() } else { format!("screens.{id}") }
+            )),
         }
     }
     screens

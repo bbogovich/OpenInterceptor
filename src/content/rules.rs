@@ -970,6 +970,8 @@ pub struct Ruleset {
     /// Skins for the menus and strategy screens (Stage 6.1; see [`super::skin`]): the
     /// campaign's (`campaign.skin`, else the first) is `skins[0]` after loading.
     pub skins: Vec<super::skin::Skin>,
+    /// What the packs write in an old way that still works (`--check` warns of it).
+    pub old_ways: Vec<String>,
     /// Screen layouts (`screens.<id>`, Stage 6.1): `starmap` always exists (the engine's
     /// layout under whatever a pack changed).
     pub screens: Vec<super::screens::ScreenLayout>,
@@ -1260,6 +1262,7 @@ pub fn build_with(
             loading: crate::content::front::LoadingDef::parse(campaign.and_then(|c| Get(c).node("loading")).map(Get)),
             credits: crate::content::front::CreditsDef::parse(campaign.and_then(|c| Get(c).node("credits")).map(Get)),
             skins,
+            old_ways: merge::old_ways(sources),
             screens,
             music,
             formations,

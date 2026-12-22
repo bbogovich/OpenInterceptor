@@ -28,6 +28,19 @@ const DEF_SECTIONS: [&str; 19] = [
     "effects",
 ];
 
+/// The single-screen layout's own key.
+const TESTBED_LAYOUT: &str = "testbed_layout";
+
+/// What still works but is written in an old way, for `--check`: `screens.starmap`, which was
+/// the single-screen layout's place before it had a key of its own (R-UI-018).
+pub(super) fn old_ways(sources: &[RulesSource]) -> Vec<String> {
+    let old = |src: &RulesSource| {
+        let n = src.doc.get("screens")?.get("starmap")?;
+        Some(format!("{}:{}: screens.starmap: write it as {TESTBED_LAYOUT}, at the top level", src.file, n.line))
+    };
+    sources.iter().filter_map(old).collect()
+}
+
 /// A definition (or global section) while merging: its tree, the pack that last wrote it
 /// and where (for messages).
 #[derive(Debug, Clone)]
@@ -63,6 +76,22 @@ pub(super) fn merge_files(sources: &[RulesSource]) -> (Vec<Def>, Vec<Global>) {
     for src in sources {
         for (section, body) in src.doc.as_map().unwrap_or(&[]) {
             let origin = |n: &Node| format!("{}:{}", src.file, n.line);
+            // The single-screen layout is kept with the screens, by its older name.
+            if section == TESTBED_LAYOUT {
+                let old = defs.iter_mut().find(|(s, i, _)| s == "screens" && i == "starmap");
+                match old {
+                    Some((_, _, e)) => {
+                        merge_into(&mut e.node, body);
+                        (e.pack, e.origin) = (src.pack, origin(body));
+                    }
+                    None => defs.push((
+                        "screens".into(),
+                        "starmap".into(),
+                        Entry { node: body.clone(), pack: src.pack, origin: origin(body) },
+                    )),
+                }
+                continue;
+            }
             if DEF_SECTIONS.contains(&section.as_str())
                 || crate::content::strategy::DEF_SECTIONS.contains(&section.as_str())
                 || crate::content::logistics::DEF_SECTIONS.contains(&section.as_str())

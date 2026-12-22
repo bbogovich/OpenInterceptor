@@ -65,7 +65,7 @@ pub fn run(content: &Content) -> Report {
         packs: content.packs.len(),
         texts: content.text.len(),
         missions: content.rules.missions.len(),
-        warnings: content.warnings.clone(),
+        warnings: content.warnings.iter().chain(&content.rules.old_ways).cloned().collect(),
         ..Default::default()
     };
     // Problems in the mod files (bad YAML, schema violations, unknown ids) are errors;

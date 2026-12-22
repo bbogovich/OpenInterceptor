@@ -293,6 +293,26 @@ pub fn remember_fullscreen(on: bool) {
     }
 }
 
+/// Whether the player chose the single-screen layout for the campaign that is loaded. (Only a
+/// choice where the campaign has screens of its own.)
+pub fn single_screen(ctx: &AppContext) -> bool {
+    let (Some(dir), Some(id)) = (crate::cli::user_data_dir(), &ctx.content.campaign) else { return false };
+    crate::settings::Settings::load(&dir).single_screen.contains(id)
+}
+
+/// Remembers the layout chosen for the campaign that is loaded.
+pub fn remember_layout(ctx: &AppContext, single: bool) {
+    let (Some(dir), Some(id)) = (crate::cli::user_data_dir(), &ctx.content.campaign) else { return };
+    let mut s = crate::settings::Settings::load(&dir);
+    s.single_screen.retain(|c| c != id);
+    if single {
+        s.single_screen.push(id.clone());
+    }
+    if let Err(e) = s.save(&dir) {
+        eprintln!("settings not saved: {e}");
+    }
+}
+
 /// Whether the player asked to skip a film or cutscene this frame: Esc, Enter, a
 /// click, or a gamepad's Start, A or B.
 pub fn skip_pressed(ctx: &mut AppContext) -> bool {

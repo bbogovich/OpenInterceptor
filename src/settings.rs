@@ -26,6 +26,8 @@
 //!   physics: simple                      # or realistic (simple: first three levels only)
 //! graphics:
 //!   brightness: 1.2                      # 1 = as authored; higher lifts dark tones
+//! interface:
+//!   layout: {default: testbed}           # or screens; per campaign: its own screens or one
 //! console:
 //!   disabled: true                       # do not serve the tablet control console
 //!   port: 8765                           # change it if another program uses 8765
@@ -63,6 +65,9 @@ pub struct Settings {
     pub brightness: Option<f32>,
     /// Start full screen (`graphics.fullscreen`; `--windowed` overrides).
     pub fullscreen: bool,
+    /// The campaigns played on the single-screen layout instead of their own screens
+    /// (`interface.layout.<campaign>: testbed`).
+    pub single_screen: Vec<String>,
     /// Serve the tablet control console: on unless `console.disabled` says otherwise. (Before
     /// app 0.22.66 it was off by default and every save wrote `enabled: false`, chosen or
     /// not, so that key says nothing about what the player wants and is not read.)
@@ -87,6 +92,7 @@ impl Default for Settings {
             simple_physics: false,
             brightness: None,
             fullscreen: false,
+            single_screen: Vec::new(),
             console: true,
             console_port: None,
             music_volume: 0.7,
@@ -105,6 +111,8 @@ impl Settings {
         let graphics = section("graphics");
         let console = section("console");
         let audio = section("audio");
+        let interface = section("interface");
+        let layouts = Get(&interface).map("layout");
         let vol = |k: &str, d: f32| {
             Get(&audio).qty(k, crate::content::schema::Unit::Fraction).map(|v| v.clamp(0.0, 1.0)).unwrap_or(d)
         };
@@ -119,6 +127,11 @@ impl Settings {
             simple_physics: text(&game, "physics").is_some_and(|p| p.eq_ignore_ascii_case("simple")),
             brightness: Get(&graphics).num("brightness").map(|b| b.clamp(0.5, 2.0)),
             fullscreen: Get(&graphics).str("fullscreen").is_some_and(|v| v == "true" || v == "yes" || v == "on"),
+            single_screen: layouts
+                .iter()
+                .filter(|(_, v)| v.as_str() == Some("testbed"))
+                .map(|(id, _)| id.clone())
+                .collect(),
             console: !Get(&console).str("disabled").is_some_and(|v| v == "true" || v == "yes" || v == "on"),
             console_port: Get(&console).num("port").filter(|p| (1.0..=65535.0).contains(p)).map(|p| p as u16),
             music_volume: vol("music", 0.7),
@@ -192,6 +205,7 @@ impl Settings {
              paths:\n{}\n# Pack ids switched off.\npacks:\n{}\n\
              # The launcher's campaign and difficulty choices, and the text language.\ngame:\n{}\n\
              # Display brightness: 1 = as authored; 0.5 (darker) to 2 (brighter). Full screen at start.\ngraphics:\n{}\n\
+             # Per campaign: screens (its own) or testbed (everything on one screen).\ninterface:\n{}\n\
              # The tablet control console: the options show the address to open on the tablet.\nconsole:\n{}\n\
              # Volumes: music and sound effects, 0% to 100%.\naudio:\n{}\n",
             body(map(vec![("original", path(&self.original)), ("mods", path(&self.mods))])),
@@ -212,6 +226,10 @@ impl Settings {
                 ),
                 ("fullscreen", Node::text(if self.fullscreen { "true" } else { "false" }, 0)),
             ])),
+            body(map(vec![(
+                "layout",
+                map(self.single_screen.iter().map(|id| (id.as_str(), Node::text("testbed", 0))).collect()),
+            )])),
             body(map(vec![
                 ("disabled", Node::text(if self.console { "false" } else { "true" }, 0)),
                 (
@@ -368,6 +386,7 @@ mod tests {
                 simple_physics: false,
                 brightness: None,
                 fullscreen: false,
+                single_screen: Vec::new(),
                 console: true,
                 console_port: None,
                 music_volume: 0.7,
@@ -378,6 +397,8 @@ mod tests {
         assert_eq!(Settings::parse(&simple.to_yaml_text()), simple, "{}", simple.to_yaml_text());
         assert_eq!(Settings::parse_legacy_ini(&s.to_ini_text()), s);
         assert_eq!(Settings::parse(&s.to_yaml_text()), s, "{}", s.to_yaml_text());
+        let single = Settings { single_screen: vec!["default".into(), "b".into()], ..s.clone() };
+        assert_eq!(Settings::parse(&single.to_yaml_text()), single, "{}", single.to_yaml_text());
         let bright = Settings { brightness: Some(1.25), ..s.clone() };
         assert_eq!(Settings::parse(&bright.to_yaml_text()), bright, "{}", bright.to_yaml_text());
         assert_eq!(Settings::parse("graphics: {brightness: 9}").brightness, Some(2.0), "clamped");

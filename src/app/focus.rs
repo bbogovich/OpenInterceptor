@@ -22,8 +22,7 @@
 //! borrow here ends inside the method that takes it, so two can never overlap.
 
 use super::widgets::{contains, Input, Rect4};
-use crate::input::gamepad::Button;
-use crate::input::RawInput;
+use crate::input::{Bindings, RawInput};
 use macroquad::prelude::*;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -46,6 +45,8 @@ pub struct Spot {
     pub point: Vec2,
     /// The widget it belongs to: Tab goes from widget to widget, not from row to row.
     pub group: usize,
+    /// The widget's place in the screen's own `focus` order, if the pack wrote one.
+    pub order: Option<usize>,
     /// The focus starts here if it was not on this screen before (the selected row).
     pub prefer: bool,
     /// For a list's row: whether the list goes on above and below the visible part, when
@@ -73,6 +74,8 @@ pub struct Nav {
     pub pan: Vec2,
     /// A step closer (1) or away (-1) on the map.
     pub zoom: f32,
+    /// Shows or hides the supply routes on the map.
+    pub traffic: bool,
     /// `--keys` is playing: a hand on the real mouse does not disturb it.
     pub played: bool,
 }
@@ -127,52 +130,33 @@ impl Keys {
         Keys { script, ..Default::default() }
     }
 
-    /// This frame's request at time `now` (seconds).
-    pub fn read(&mut self, raw: &RawInput, now: f64) -> Nav {
+    /// This frame's request at time `now` (seconds), by the player's keys and buttons for
+    /// these screens (`bindings`; the sticks are fixed).
+    pub fn read(&mut self, raw: &RawInput, bindings: &Bindings, now: f64) -> Nav {
         // Played keys come alone, so that a run gives the same picture every time.
         let none = RawInput::default();
         let raw = if self.script.is_empty() { raw } else { &none };
+        let ask = bindings.screens(raw);
         let pad = raw.pad.unwrap_or_default();
-        let before = raw.pad_previous.unwrap_or_default();
-        let hit = |b| raw.pad.is_some() && pad.button(b) && !before.button(b);
-        let held = |k: &str| raw.held.contains(k);
-        let pressed = |k: &str| raw.pressed.contains(k);
-        // With Shift the arrows move the map instead.
-        let arrow = |k: &str| held(k) && !raw.shift;
         // Half of the stick's way counts as pushed; the longer axis wins.
         let (lx, ly) = (pad.lx as f32 / 32768.0, pad.ly as f32 / 32768.0);
         let (sx, sy) = if lx.abs() > ly.abs() { (lx, 0.0) } else { (0.0, ly) };
-        let dir = [
-            (Dir::Up, arrow("up") || pad.button(Button::DpadUp) || sy > 0.5),
-            (Dir::Down, arrow("down") || pad.button(Button::DpadDown) || sy < -0.5),
-            (Dir::Left, arrow("left") || pad.button(Button::DpadLeft) || sx < -0.5),
-            (Dir::Right, arrow("right") || pad.button(Button::DpadRight) || sx > 0.5),
-        ]
-        .into_iter()
-        .find(|(_, on)| *on)
-        .map(|(d, _)| d);
-        let zoom = (held("pageup") || pad.button(Button::RightTrigger)) as i8
-            - (held("pagedown") || pad.button(Button::LeftTrigger)) as i8;
+        let stick = [sy > 0.5, sy < -0.5, sx < -0.5, sx > 0.5];
+        let dir = (0..4).find(|&k| ask.dirs[k] || stick[k]).map(|k| [Dir::Up, Dir::Down, Dir::Left, Dir::Right][k]);
+        let zoom = ask.closer as i8 - ask.farther as i8;
         let axis = |v: i16| Some(v as f32 / 32768.0).filter(|v| v.abs() > 0.25).unwrap_or(0.0);
-        let mut pan = vec2(axis(pad.rx), -axis(pad.ry)) * 12.0;
-        if raw.shift {
-            let one = |a: &str, b: &str| (held(b) as i8 - held(a) as i8) as f32 * 8.0;
-            pan += vec2(one("left", "right"), one("up", "down"));
-        }
-        let enter = |set: &dyn Fn(&str) -> bool| set("enter") || set("kpenter");
-        let press = enter(&pressed) || hit(Button::A);
-        let hold = enter(&held) || pad.button(Button::A);
-        let leave = pressed("escape") || hit(Button::Back);
+        let [up, down, left, right] = ask.pan.map(|on| on as i8 as f32 * 8.0);
+        let pan = vec2(axis(pad.rx), -axis(pad.ry)) * 12.0 + vec2(right - left, down - up);
         let mut nav = Nav {
             dir: self.dir.step(now, dir),
-            cycle: (pressed("tab") && !raw.shift || hit(Button::RightShoulder)) as i32
-                - (pressed("tab") && raw.shift || hit(Button::LeftShoulder)) as i32,
-            press,
-            hold,
-            back: leave || hit(Button::B),
-            leave,
+            cycle: ask.next as i32 - ask.prev as i32,
+            press: ask.press,
+            hold: ask.hold,
+            back: ask.back || ask.leave,
+            leave: ask.leave,
             pan,
             zoom: self.zoom.step(now, (zoom != 0).then_some(zoom)).unwrap_or(0) as f32,
+            traffic: ask.traffic,
             played: !self.script.is_empty(),
         };
         self.play(&mut nav);
@@ -201,6 +185,7 @@ impl Keys {
                 "backtab" => nav.cycle = -1,
                 "pageup" => nav.zoom = 1.0,
                 "pagedown" => nav.zoom = -1.0,
+                "traffic" => nav.traffic = true,
                 "escape" => (nav.back, nav.leave) = (true, true),
                 _ => {}
             }
@@ -208,8 +193,8 @@ impl Keys {
     }
 
     /// The names `--keys` knows.
-    pub const NAMES: [&'static str; 10] =
-        ["up", "down", "left", "right", "tab", "backtab", "enter", "escape", "pageup", "pagedown"];
+    pub const NAMES: [&'static str; 11] =
+        ["up", "down", "left", "right", "tab", "backtab", "enter", "escape", "pageup", "pagedown", "traffic"];
 }
 
 /// The focus and the spots it moves between; part of `Ui`, which every control can reach.
@@ -222,6 +207,7 @@ struct State {
     spots: Vec<Spot>,
     layer: u64,
     group: usize,
+    order: Option<usize>,
     /// The layer the focus is on, the marked rectangle, and whether the mark is shown.
     on: u64,
     at: Option<Rect4>,
@@ -241,12 +227,14 @@ impl Focus {
         let hash = name.bytes().fold(0xcbf2_9ce4_8422_2325, |h: u64, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3));
         let s = &mut *self.0.borrow_mut();
         s.spots.clear();
-        (s.layer, s.group) = (hash, 0);
+        (s.layer, s.group, s.order) = (hash, 0, None);
     }
 
-    /// Starts the next widget.
-    pub fn group(&self) {
-        self.0.borrow_mut().group += 1;
+    /// Starts the next widget; `order` is its place in the screen's `focus` list, if any.
+    pub fn group(&self, order: Option<usize>) {
+        let s = &mut *self.0.borrow_mut();
+        s.group += 1;
+        s.order = order;
     }
 
     /// Reports a control that a click at its middle works.
@@ -257,14 +245,14 @@ impl Focus {
     /// [`Focus::spot`]; with `prefer`, the focus starts there.
     pub fn spot_at(&self, rect: Rect4, prefer: bool) {
         let point = vec2(rect[0] + rect[2] * 0.5, rect[1] + rect[3] * 0.5);
-        self.add(Spot { rect, point, group: 0, prefer, more: [false; 2], row: false });
+        self.add(Spot { rect, point, group: 0, order: None, prefer, more: [false; 2], row: false });
     }
 
     /// Reports a list's row. Returns whether the focus has just come to it: the list then
     /// selects it.
     pub fn row(&self, rect: Rect4, selected: bool, more: [bool; 2]) -> bool {
         let point = vec2(rect[0] + rect[2].min(6.0) * 0.5, rect[1] + rect[3] * 0.5);
-        self.add(Spot { rect, point, group: 0, prefer: selected, more, row: true });
+        self.add(Spot { rect, point, group: 0, order: None, prefer: selected, more, row: true });
         let s = self.0.borrow();
         s.entered && s.on == s.layer && s.at.is_some_and(|a| near(a, rect) < 1.0)
     }
@@ -274,7 +262,7 @@ impl Focus {
         let s = &mut *self.0.borrow_mut();
         // (A button drawn by a shared helper reports itself again.)
         if spot.rect[2] > 0.0 && spot.rect[3] > 0.0 && !s.spots.iter().any(|o| o.rect == spot.rect) {
-            s.spots.push(Spot { group: s.group, ..spot });
+            s.spots.push(Spot { group: s.group, order: s.order, ..spot });
         }
     }
 
@@ -290,7 +278,7 @@ impl Focus {
         let spots = std::mem::take(&mut s.spots);
         s.entered = false;
         (input.escape, input.leave) = (input.escape || nav.back, input.leave || nav.leave);
-        input.pan = nav.pan;
+        (input.pan, input.traffic) = (nav.pan, nav.traffic);
         // A zoom step is a step of the wheel, under the mouse or under the mark.
         if nav.zoom != 0.0 {
             input.wheel = nav.zoom;
@@ -334,7 +322,7 @@ impl Focus {
                 Some(Dir::Up) if spots[now].more[0] => (wheel, s.entered) = (0.5, true),
                 Some(Dir::Down) if spots[now].more[1] => (wheel, s.entered) = (-0.5, true),
                 Some(d) => {
-                    if let Some(to) = nearest(&spots, now, d) {
+                    if let Some(to) = ordered(&spots, now, d).or_else(|| nearest(&spots, now, d)) {
                         (now, s.entered) = (to, true);
                     }
                 }
@@ -354,12 +342,18 @@ impl Focus {
         }
     }
 
-    /// Draws the mark over the finished screen.
-    pub fn draw(&self, colour: Color) {
+    /// Draws the mark over the finished screen: the skin's `focus` image as a frame (its
+    /// corners `slice` pixels), else an outline in `colour`.
+    pub fn draw(&self, colour: Color, image: Option<(&Texture2D, f32)>) {
         let s = self.0.borrow();
         let (true, Some([x, y, w, h])) = (s.showing && s.on == s.layer, s.at) else { return };
-        // A dark line under a bright, breathing one shows on any art.
         let glow = 0.7 + 0.3 * (get_time() * 5.0).sin() as f32;
+        if let Some((t, slice)) = image {
+            let around = [x - 4.0, y - 4.0, w + 8.0, h + 8.0];
+            super::ui::draw_nine_slice(t, slice, around, Color::new(1.0, 1.0, 1.0, glow));
+            return;
+        }
+        // A dark line under a bright, breathing one shows on any art.
         draw_rectangle_lines(x - 3.0, y - 3.0, w + 6.0, h + 6.0, 8.0, Color::new(0.0, 0.0, 0.0, 0.7));
         draw_rectangle_lines(x - 2.0, y - 2.0, w + 4.0, h + 4.0, 4.0, Color { a: glow, ..colour });
     }
@@ -382,10 +376,29 @@ fn cycle(spots: &[Spot], from: usize, by: i32) -> usize {
     // Spots are reported widget by widget, so equal groups stand together.
     let mut groups: Vec<usize> = spots.iter().map(|s| s.group).collect();
     groups.dedup();
+    // A pack's `focus` list goes first, in its order; the sort keeps the rest as drawn.
+    groups.sort_by_key(|g| spots.iter().find(|s| s.group == *g).and_then(|s| s.order).unwrap_or(usize::MAX));
     let i = groups.iter().position(|g| *g == spots[from].group).unwrap_or(0) as i32;
     let to = groups[(i + by).rem_euclid(groups.len() as i32) as usize];
     let of = |p: &dyn Fn(&Spot) -> bool| spots.iter().position(|s| s.group == to && p(s));
     of(&|s| s.prefer).or_else(|| of(&|_| true)).unwrap_or(from)
+}
+
+/// The next spot in a direction along the screen's own `focus` order: down and right go on in
+/// it, up and left go back. `None` leaves the choice to [`nearest`]: outside the order, at its
+/// ends, and inside a widget with several spots (a list's rows).
+fn ordered(spots: &[Spot], from: usize, dir: Dir) -> Option<usize> {
+    let here = spots[from].order?;
+    let forward = matches!(dir, Dir::Down | Dir::Right);
+    // (The rows of one list have its order between them.)
+    let inside = nearest(spots, from, dir).is_some_and(|to| spots[to].group == spots[from].group);
+    if inside {
+        return None;
+    }
+    let others = spots.iter().filter_map(|s| s.order);
+    let to = if forward { others.filter(|o| *o > here).min() } else { others.filter(|o| *o < here).max() }?;
+    let of = |p: &dyn Fn(&Spot) -> bool| spots.iter().position(|s| s.order == Some(to) && p(s));
+    of(&|s| s.prefer).or_else(|| of(&|_| true))
 }
 
 /// The nearest spot in a direction. Being off to the side counts three times, so that a
@@ -429,12 +442,13 @@ pub fn nearest(spots: &[Spot], from: usize, dir: Dir) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::input::gamepad::Button;
 
     /// Two rows of three buttons, 10 apart, each its own widget.
     fn board(f: &Focus) {
         f.layer("board");
         for k in 0..6 {
-            f.group();
+            f.group(None);
             f.spot([(k % 3) as f32 * 50.0, (k / 3) as f32 * 30.0, 40.0, 20.0]);
         }
     }
@@ -525,10 +539,10 @@ mod tests {
         let f = Focus::default();
         let list = |f: &Focus| {
             f.layer("list");
-            f.group();
+            f.group(None);
             let a = f.row([0.0, 0.0, 100.0, 10.0], false, [false; 2]);
             let b = f.row([0.0, 10.0, 100.0, 10.0], true, [false, true]);
-            f.group();
+            f.group(None);
             f.spot([0.0, 50.0, 100.0, 10.0]);
             (a, b)
         };
@@ -562,12 +576,34 @@ mod tests {
 
     #[test]
     fn down_from_a_list_passes_a_tall_picture_beside_it() {
-        let at = |rect| Spot { rect, point: Vec2::ZERO, group: 0, prefer: false, more: [false; 2], row: false };
+        let at =
+            |rect| Spot { rect, point: Vec2::ZERO, group: 0, order: None, prefer: false, more: [false; 2], row: false };
         let (row, picture, below) =
             (at([200.0, 40.0, 100.0, 10.0]), at([0.0, 0.0, 180.0, 120.0]), at([310.0, 200.0, 10.0, 10.0]));
         let all = [row, picture, below];
         assert_eq!(nearest(&all, 0, Dir::Down), Some(2));
         assert_eq!(nearest(&all, 0, Dir::Left), Some(1));
+    }
+
+    #[test]
+    fn a_packs_own_order_leads_from_widget_to_widget() {
+        let f = Focus::default();
+        // Three buttons in a row; the pack goes last, first and leaves the middle one out.
+        let row = |f: &Focus| {
+            f.layer("row");
+            for (k, order) in [Some(1), None, Some(0)].into_iter().enumerate() {
+                f.group(order);
+                f.spot([k as f32 * 50.0, 0.0, 40.0, 20.0]);
+            }
+        };
+        let mut seen = Vec::new();
+        let tab = Nav { cycle: 1, ..Default::default() };
+        // (The first key only shows the focus, on the first button.)
+        for nav in [dir(Dir::Left), dir(Dir::Left), dir(Dir::Right), tab, tab] {
+            row(&f);
+            seen.push(go(&f, nav).mouse.x);
+        }
+        assert_eq!(seen, [20.0, 120.0, 20.0, 70.0, 120.0]);
     }
 
     #[test]
@@ -596,14 +632,14 @@ mod tests {
         let mut raw = RawInput::default();
         raw.held.insert("down".into());
         raw.pressed.insert("enter".into());
-        let n = Keys::default().read(&raw, 0.0);
+        let n = Keys::default().read(&raw, &Bindings::default(), 0.0);
         assert_eq!((n.dir, n.press), (Some(Dir::Down), true));
         let mut pad = crate::input::gamepad::PadState::default();
         pad.set(Button::A, true);
         pad.set(Button::B, true);
         pad.ly = -30000;
         let raw = RawInput { pad: Some(pad), ..Default::default() };
-        let n = Keys::default().read(&raw, 0.0);
+        let n = Keys::default().read(&raw, &Bindings::default(), 0.0);
         assert_eq!((n.dir, n.press, n.back, n.leave), (Some(Dir::Down), true, true, false));
     }
 }

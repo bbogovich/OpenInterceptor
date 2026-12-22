@@ -167,6 +167,8 @@ pub enum UiAction {
     Menu,
     /// Opens the testbed's single-screen layout.
     Testbed,
+    /// Shows or hides the supply ships' routes on the map.
+    Traffic,
     /// `list(prev)`, `list(next)`: moves the screen's list selection one row (the
     /// original's one-at-a-time panels, Bases' 401 / 402); `list(act)` runs the selected
     /// row's first action.
@@ -218,7 +220,7 @@ pub const TITLE_ITEMS: [&str; 9] =
 
 /// The rows `option(<row>)` steps: the options page's, then the simulator's. `music_on`
 /// switches the music off and on again; `controls` opens the controls page.
-pub const OPTION_ROWS: [&str; 17] = [
+pub const OPTION_ROWS: [&str; 18] = [
     "campaign",
     "difficulty",
     "physics",
@@ -226,6 +228,7 @@ pub const OPTION_ROWS: [&str; 17] = [
     "music_on",
     "effects",
     "fullscreen",
+    "layout",
     "controls",
     "tablet",
     "mission",
@@ -307,6 +310,7 @@ impl UiAction {
             "save" => Ok(UiAction::Save),
             "menu" => Ok(UiAction::Menu),
             "testbed" => Ok(UiAction::Testbed),
+            "traffic" => Ok(UiAction::Traffic),
             "hide" if !arg.is_empty() => Ok(UiAction::Hide(arg.to_string())),
             "show" if !arg.is_empty() => Ok(UiAction::Show(arg.to_string())),
             "order" => match arg {
@@ -381,7 +385,7 @@ impl UiAction {
                 _ => Err(format!("craft({arg}): expected craft(best|clear|remove|rename|save|delete)")),
             },
             _ => Err(format!(
-                "'{s}' is not open(<screen>), menu(<screen>), replace(<screen>), back, speed(n), save, menu, testbed, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage), category(prev|next), battle(launch|abort), period(prev|next), new_base, destination, hide(<panel>) or show(<panel>)"
+                "'{s}' is not open(<screen>), menu(<screen>), replace(<screen>), back, speed(n), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage), category(prev|next), battle(launch|abort), period(prev|next), new_base, destination, hide(<panel>) or show(<panel>)"
             )),
         }
     }
@@ -909,6 +913,8 @@ pub struct ScreenLayout {
     pub design: [f32; 2],
     /// An image drawn over the whole design space, under the widgets.
     pub background: Option<String>,
+    /// The order the focus goes through the widgets in (`focus`: names); empty: by place.
+    pub focus: Vec<String>,
     /// Widget name → rectangle (x, y, w, h) in the design space.
     pub widgets: Vec<(String, [f32; 4])>,
     /// The widgets given in full (`{kind, rect, …}`): the original-style screens.
@@ -937,6 +943,7 @@ pub fn default_starmap() -> ScreenLayout {
         id: "starmap".into(),
         design: [1280.0, 720.0],
         background: None,
+        focus: Vec::new(),
         widgets: vec![
             ("top".into(), [0.0, 0.0, 1280.0, 44.0]),
             ("map".into(), [8.0, 52.0, 790.0, 660.0]),
@@ -962,6 +969,7 @@ impl ScreenLayout {
             id: id.to_string(),
             design: [1280.0, 720.0],
             background: None,
+            focus: Vec::new(),
             widgets: Vec::new(),
             items: Vec::new(),
             dialog: false,
@@ -1025,6 +1033,12 @@ impl ScreenLayout {
                 None => l.widgets.push((name.clone(), r)),
             }
         }
+        if g.node("focus").is_some() {
+            l.focus = g.list("focus");
+        }
+        if let Some(name) = l.focus.iter().find(|n| !l.items.iter().any(|w| w.name == **n)) {
+            return Err(format!("focus: the screen has no widget '{name}'"));
+        }
         Ok(l)
     }
 }
@@ -1052,6 +1066,7 @@ pub fn schema() -> Ty {
         f("dialog", Ty::Bool, "drawn over the screen under it"),
         f("frame", Ty::Numbers(4), "a box in the look of the skin's prompts, under the widgets"),
         f("frame_style", Ty::Num, "which of the skin's frame kits the box has (dialog.kits: style1 to style3; default 0: rows2)"),
+        f("focus", Ty::List(Box::new(Ty::Name)), "the order the keyboard and gamepad go through these widgets in (default: by where they are)"),
         f("clock", Ty::Enum(&["run", "pause"]), "whether the campaign clock runs while this screen is on top (default run)"),
         f("history", Ty::Num, "on the first screen: how many screens Back remembers (the original: 29)"),
         f(
@@ -1077,7 +1092,7 @@ pub fn schema() -> Ty {
                     f(
                         "action",
                         Ty::Text,
-                        "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage), category(prev|next), battle(launch|abort), period(prev|next), new_base, destination, hide(<panel>), show(<panel>)",
+                        "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage), category(prev|next), battle(launch|abort), period(prev|next), new_base, destination, hide(<panel>), show(<panel>)",
                     ),
                     f("value", Ty::Name, "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, mission, briefing, result, debriefing, destination, craft, craft_pilot"),
                     f("source", Ty::Name, "a list: bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production, topics, modules, construct, base_info, base_costs"),
@@ -1230,6 +1245,7 @@ mod tests {
         )
         .unwrap();
         let base = ScreenLayout {
+            focus: Vec::new(),
             id: "csd".into(),
             design: [1.0, 1.0],
             background: None,
@@ -1345,6 +1361,7 @@ mod tests {
         assert!(ScreenLayout::parse("csd", Get(&bad_at), l.clone(), &[], 0).unwrap_err().contains("at:"));
         let bad = yaml::parse("widgets: {x: {kind: dial, rect: [0, 0, 1, 1]}}").unwrap();
         let base = ScreenLayout {
+            focus: Vec::new(),
             id: "csd".into(),
             design: [1.0, 1.0],
             background: None,
@@ -1410,6 +1427,14 @@ mod tests {
     fn a_layout_moves_only_what_it_names() {
         let n = yaml::parse("design: [1920, 1080]\nwidgets: {map: [0, 0, 1000, 1080]}").unwrap();
         let l = ScreenLayout::parse("starmap", Get(&n), default_starmap(), &STARMAP_WIDGETS, 1).unwrap();
+        // A focus order may only name widgets the screen has.
+        let order = |list: &str| {
+            let text = format!("focus: [{list}]\nwidgets: {{a: {{kind: text, text: x, rect: [0, 0, 9, 9]}}}}");
+            let n = crate::formats::yaml::parse(&text).unwrap();
+            ScreenLayout::parse("x", Get(&n), ScreenLayout::empty("x", 0), &[], 0).map(|l| l.focus)
+        };
+        assert_eq!(order("a").unwrap(), ["a"]);
+        assert!(order("a, b").unwrap_err().contains("no widget 'b'"));
         assert_eq!(l.design, [1920.0, 1080.0]);
         assert_eq!(l.widget("map"), Some([0.0, 0.0, 1000.0, 1080.0]));
         assert_eq!(l.widget("info"), default_starmap().widget("info"), "unnamed widgets keep the engine's place");

@@ -31,6 +31,7 @@ pub mod outposts;
 pub mod save;
 mod step;
 pub mod story;
+pub mod traffic;
 
 use crate::content::strategy::{Loss, MapKind, RaidTarget, StrategyDef, Travel};
 use crate::script::{self, Context, Expr, Value};

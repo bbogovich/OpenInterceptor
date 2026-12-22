@@ -26,7 +26,7 @@
 use super::json::{array, Json, Obj};
 use crate::content::equipment::SystemKind;
 use crate::content::rules::Ruleset;
-use crate::input::{Action, ACTIONS};
+use crate::input::{flight_actions, Action};
 use crate::sim::{ShipId, World};
 
 /// The protocol version in `welcome`.
@@ -91,7 +91,7 @@ pub fn catalogue_idle() -> String {
 /// no; the two callers above pass one that reads the world and one that always says yes.
 fn catalogue_with(is_available: impl Fn(Action) -> bool) -> String {
     let mut groups: Vec<crate::input::Group> = Vec::new();
-    for a in ACTIONS {
+    for a in flight_actions() {
         if !groups.contains(&a.group) {
             groups.push(a.group);
         }
@@ -100,8 +100,7 @@ fn catalogue_with(is_available: impl Fn(Action) -> bool) -> String {
         .iter()
         .map(|g| Obj::new().str("id", &format!("{g:?}").to_lowercase()).str("title", g.title()).end())
         .collect();
-    let actions: Vec<String> = ACTIONS
-        .iter()
+    let actions: Vec<String> = flight_actions()
         .map(|a| {
             Obj::new()
                 .str("name", a.name)
@@ -386,7 +385,7 @@ pub fn decode(text: &str) -> Result<Inbound, String> {
         Some("hello") => Ok(Inbound::Hello { code: v.get("code").and_then(Json::as_str).unwrap_or("").to_string() }),
         Some("action") => {
             let name = v.get("name").and_then(Json::as_str).ok_or("action without a name")?;
-            let info = ACTIONS.iter().find(|a| a.name == name).ok_or(format!("unknown action '{name}'"))?;
+            let info = flight_actions().find(|a| a.name == name).ok_or(format!("unknown action '{name}'"))?;
             let down = v.get("value").and_then(Json::as_f64).unwrap_or(1.0) > 0.5;
             Ok(Inbound::Action { action: info.action, down })
         }
@@ -540,7 +539,7 @@ mod tests {
         let rules = w.rules.clone();
         let c = super::super::json::parse(&catalogue(&rules, &w, me)).unwrap();
         let Some(Json::Arr(actions)) = c.get("actions") else { panic!("no actions") };
-        assert_eq!(actions.len(), ACTIONS.len());
+        assert_eq!(actions.len(), flight_actions().count());
         let find = |n: &str| actions.iter().find(|a| a.get("name").and_then(Json::as_str) == Some(n)).unwrap();
         assert_eq!(find("fire_beams").get("kind").and_then(Json::as_str), Some("hold"));
         assert_eq!(find("next_target").get("kind").and_then(Json::as_str), Some("tap"));
@@ -552,7 +551,7 @@ mod tests {
         );
         assert!(matches!(c.get("groups"), Some(Json::Arr(g)) if !g.is_empty()));
         // Every action carries its label and description from the table.
-        for (a, info) in actions.iter().zip(ACTIONS) {
+        for (a, info) in actions.iter().zip(flight_actions()) {
             assert_eq!(a.get("label").and_then(Json::as_str), Some(info.label));
             assert_eq!(a.get("description").and_then(Json::as_str), Some(info.description));
         }
@@ -562,8 +561,8 @@ mod tests {
     fn the_idle_catalogue_lists_every_action_with_its_description_and_all_available() {
         let c = super::super::json::parse(&catalogue_idle()).unwrap();
         let Some(Json::Arr(actions)) = c.get("actions") else { panic!("no actions") };
-        assert_eq!(actions.len(), ACTIONS.len());
-        for (a, info) in actions.iter().zip(ACTIONS) {
+        assert_eq!(actions.len(), flight_actions().count());
+        for (a, info) in actions.iter().zip(flight_actions()) {
             assert_eq!(a.get("name").and_then(Json::as_str), Some(info.name));
             assert_eq!(a.get("description").and_then(Json::as_str), Some(info.description));
             assert_eq!(a.get("available"), Some(&Json::Bool(true)));

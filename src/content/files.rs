@@ -1332,6 +1332,7 @@ pub fn rules_sections() -> Vec<Field> {
         f("music", dict(super::music::schema()), "interactive music sets"),
         f("skins", dict(super::skin::schema()), "skins for the menus and strategy screens"),
         f("screens", dict(super::screens::schema()), "screen layouts: design space and widget rectangles"),
+        f("testbed_layout", super::screens::schema(), "the single-screen strategy layout: where top, map, nav, info and panel go"),
         f("terrains", dict(super::environment::terrain_schema()), "terrains (heightfields) by id"),
         f("modelsets", dict(modelset()), "looks: models, damage textures, states, debris"),
         f("debris", dict(debris()), "debris sets by id"),

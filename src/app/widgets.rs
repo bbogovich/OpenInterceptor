@@ -42,6 +42,8 @@ pub struct Input {
     pub acts: bool,
     /// Moves the map or turns a model (right stick, Shift + arrows), in pixels.
     pub pan: Vec2,
+    /// Shows or hides the supply routes on the map.
+    pub traffic: bool,
 }
 
 impl Input {

@@ -72,7 +72,8 @@ mod tests {
         assert_eq!(key_name(KeyCode::Backslash), "backslash");
         // Every default binding names a key in the vocabulary below.
         for i in crate::input::ACTIONS {
-            for k in i.keys.split(',') {
+            // (An action only the pad has by default lists no key.)
+            for k in i.keys.split(',').filter(|k| !k.trim().is_empty()) {
                 let chord = crate::input::KeyChord::parse(k).unwrap();
                 assert!(KNOWN.contains(&chord.key.as_str()), "{}: unknown key {}", i.name, chord.key);
             }
@@ -82,6 +83,7 @@ mod tests {
     /// Key names used by the default bindings, checked against `key_name` above.
     const KNOWN: &[&str] = &[
         "slash",
+        "kpenter",
         "o",
         "up",
         "down",

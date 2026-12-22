@@ -151,7 +151,7 @@ impl StrategyScreen {
         hovered_tip: &mut Option<(usize, usize, [f32; 4])>,
     ) {
         let Shown { ctx, def, screen, layout, input, si, top, .. } = *on;
-        ctx.ui.focus.group();
+        ctx.ui.focus.group(screen.focus.iter().position(|n| *n == wd.name));
         let r = layout.rect(wd.rect);
         // Hover help on any other widget (buttons register theirs with their
         // placed rect below).
@@ -290,7 +290,9 @@ impl StrategyScreen {
         // A radio group's member stays latched once chosen; a speed button
         // stays lit while its speed is the clock's (the dial's hole lamps).
         let speed_lit = matches!(&wd.action, Some(UiAction::Speed(n)) if *n == self.speed);
+        let traffic_lit = self.traffic && wd.action == Some(UiAction::Traffic);
         let latched = speed_lit
+            || traffic_lit
             || match &wd.group {
                 Some(g) => {
                     let members: Vec<(&str, bool)> = screen
@@ -542,10 +544,30 @@ impl StrategyScreen {
         self.campaign.freighters_in_flight_into(def, &mut self.flights);
         self.draw_map(&ctx.ui, def, r, s, origin, layout.scale * 0.6, &icons);
         self.minimap = false;
+        self.mark_view(&ctx.ui, r, s, origin);
         self.levels.0 = levels;
         (self.zoom, self.pan) = (zoom, pan);
         if let Some(at) = centre_on.take() {
             self.centre_map(at);
+        }
+    }
+
+    /// Marks on the minimap (window `r`, scale `s`) what the main map shows (R-UI-010).
+    fn mark_view(&self, ui: &Ui, r: [f32; 4], s: f32, origin: Vec2) {
+        let Some((at, half, round)) = self.main_view else { return };
+        let c = origin + vec2(at[0], at[1]) * s;
+        let (w, h) = (half[0] * s, half[1] * s);
+        let colour = ui.colour("accent");
+        // As a chain of short lines, each kept inside the minimap's own window.
+        let corners: Vec<Vec2> = if round {
+            (0..=48).map(|k| c + Vec2::from_angle(k as f32 * std::f32::consts::TAU / 48.0) * w.min(h)).collect()
+        } else {
+            [(-w, -h), (w, -h), (w, h), (-w, h), (-w, -h)].iter().map(|(x, y)| c + vec2(*x, *y)).collect()
+        };
+        for pair in corners.windows(2) {
+            if let Some((p, q)) = clip_segment(pair[0], pair[1], r, self.map_round) {
+                draw_line(p.x, p.y, q.x, q.y, 1.5, colour);
+            }
         }
     }
 
@@ -565,6 +587,7 @@ impl StrategyScreen {
             self.level = 0;
         }
         // Level 2: the selected system's picture instead of the map.
+        self.main_view = None;
         if !wd.zoom_levels.is_empty() && self.level == wd.zoom_levels.len() {
             self.draw_portrait(ctx, def, r, &layout);
             // (The system is in the middle of the map under its picture.)
@@ -572,6 +595,8 @@ impl StrategyScreen {
             return;
         }
         let (s, origin) = self.map_view(r);
+        let middle = (vec2(r[0] + r[2] * 0.5, r[1] + r[3] * 0.5) - origin) / s;
+        self.main_view = Some(([middle.x, middle.y], [r[2] * 0.5 / s, r[3] * 0.5 / s], wd.round));
         // Labels need their font; without it the map names every star.
         self.map_labels = wd
             .labels
@@ -686,6 +711,7 @@ impl StrategyScreen {
                 next = Some(Next::Menu);
             }
             Some(UiAction::Testbed) => self.testbed = true,
+            Some(UiAction::Traffic) => self.traffic = !self.traffic,
             Some(UiAction::Hide(p)) => {
                 if !self.hidden_panels.contains(&p) {
                     self.hidden_panels.push(p);

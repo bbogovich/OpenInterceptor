@@ -48,6 +48,8 @@ pub enum Setting {
     Music,
     Effects,
     Fullscreen,
+    /// The campaign's own screens, or everything on one.
+    Layout,
     /// The tablet console on or off, and (only to be read) its address and code.
     Tablet,
     TabletAddress,
@@ -107,10 +109,11 @@ fn slot_ages(campaign: &str) -> Vec<Option<u64>> {
         .collect()
 }
 
-/// The options rows: campaign only when there is more than one, `address` when the tablet
+/// The options rows: the layout only when the campaign has screens of its own (`layouts`),
+/// campaign only when there is more than one, `address` when the tablet
 /// console has one (or a problem) to show, physics only when the
 /// level allows Simple physics.
-pub fn settings(campaigns: usize, simple_allowed: bool, address: bool) -> Vec<Setting> {
+pub fn settings(campaigns: usize, simple_allowed: bool, layouts: bool, address: bool) -> Vec<Setting> {
     let mut v = Vec::with_capacity(SETTINGS_ROWS);
     if campaigns > 1 {
         v.push(Setting::Campaign);
@@ -119,7 +122,11 @@ pub fn settings(campaigns: usize, simple_allowed: bool, address: bool) -> Vec<Se
     if simple_allowed {
         v.push(Setting::Physics);
     }
-    v.extend([Setting::Music, Setting::Effects, Setting::Fullscreen, Setting::Tablet]);
+    v.extend([Setting::Music, Setting::Effects, Setting::Fullscreen]);
+    if layouts {
+        v.push(Setting::Layout);
+    }
+    v.push(Setting::Tablet);
     if address {
         v.push(Setting::TabletAddress);
     }
@@ -130,7 +137,8 @@ pub fn settings(campaigns: usize, simple_allowed: bool, address: bool) -> Vec<Se
 /// The options rows for the game as it is now.
 fn options_rows(ctx: &AppContext) -> Vec<Setting> {
     let address = ctx.console.is_some() || ctx.console_failed;
-    settings(ctx.content.campaigns.len(), ctx.content.rules.simple_physics_allowed(), address)
+    let r = &ctx.content.rules;
+    settings(ctx.content.campaigns.len(), r.simple_physics_allowed(), r.strategy_screen.is_some(), address)
 }
 
 /// A volume one quarter up or down, clamped to 0..=1.
@@ -179,6 +187,8 @@ pub struct MainMenu {
     pub error: Option<String>,
     /// Full screen now (the settings' choice; toggled from the options).
     fullscreen: bool,
+    /// The campaign is played on the single-screen layout.
+    single_screen: bool,
     /// `Some(row)` on the load page.
     load: Option<usize>,
     /// The slots' ages, read when the load page opens (not every frame).
@@ -213,6 +223,7 @@ fn setting_named(name: &str) -> Option<Setting> {
         "music" => Setting::Music,
         "effects" => Setting::Effects,
         "fullscreen" => Setting::Fullscreen,
+        "layout" => Setting::Layout,
         "controls" => Setting::Controls,
         "tablet" => Setting::Tablet,
         _ => return None,
@@ -261,6 +272,7 @@ impl Facts for MenuFacts<'_> {
             "music_on" => f32::from(self.ctx.music.volume > 0.0),
             "effects" => self.ctx.sounds.effects_volume,
             "fullscreen" => f32::from(self.menu.fullscreen),
+            "layout" => f32::from(self.menu.single_screen),
             "tablet" => f32::from(self.ctx.console.is_some()),
             "physics" => f32::from(!self.ctx.simple_physics),
             "difficulty" => r.difficulty as f32 / r.difficulty_levels.len().saturating_sub(1).max(1) as f32,
@@ -287,7 +299,7 @@ fn campaign_name(ctx: &AppContext) -> &str {
 }
 
 /// The most rows the options page has (its `Setting` list).
-const SETTINGS_ROWS: usize = 10;
+const SETTINGS_ROWS: usize = 11;
 
 /// The options row to show after a reload: the one the change was made on, held to the
 /// page's rows; the first when there was none (#144).
@@ -320,6 +332,7 @@ impl MainMenu {
             spin: 0.0,
             error: None,
             fullscreen,
+            single_screen: super::single_screen(ctx),
             load: None,
             ages,
             campaign: id,
@@ -541,6 +554,10 @@ impl MainMenu {
                 set_fullscreen(self.fullscreen);
                 super::remember_fullscreen(self.fullscreen);
             }
+            Setting::Layout => {
+                self.single_screen = !self.single_screen;
+                super::remember_layout(ctx, self.single_screen);
+            }
             Setting::Tablet => super::switch_console(ctx, ctx.console.is_none()),
             Setting::Controls => return Some(Next::Controls),
             Setting::TabletAddress | Setting::Back => {}
@@ -669,6 +686,10 @@ impl MainMenu {
             Setting::Music => ("Music", Some(percent(ctx.music.volume))),
             Setting::Effects => ("Effects", Some(percent(ctx.sounds.effects_volume))),
             Setting::Fullscreen => ("Full screen", Some(on(self.fullscreen))),
+            Setting::Layout => {
+                let layout = if self.single_screen { "Single screen" } else { "Campaign's screens" };
+                ("Strategy layout", Some(layout.to_string()))
+            }
             Setting::Tablet => ("Tablet console", Some(on(ctx.console.is_some()))),
             Setting::TabletAddress => return tablet_address(ctx),
             Setting::Controls => ("Controls...", None),
@@ -784,7 +805,7 @@ mod tests {
     #[test]
     fn options_show_only_what_can_change() {
         assert_eq!(
-            settings(1, false, false),
+            settings(1, false, false, false),
             vec![
                 Setting::Difficulty,
                 Setting::Music,
@@ -795,11 +816,11 @@ mod tests {
                 Setting::Back
             ]
         );
-        let all = settings(2, true, true);
+        let all = settings(2, true, true, true);
         assert_eq!(all.len(), SETTINGS_ROWS, "the longest list");
         let tablet = all.iter().position(|s| *s == Setting::Tablet).unwrap();
         assert_eq!(all[tablet + 1], Setting::TabletAddress, "the address right under its switch");
-        assert_eq!(settings(2, true, false)[..3], [Setting::Campaign, Setting::Difficulty, Setting::Physics]);
+        assert_eq!(settings(2, true, false, false)[..3], [Setting::Campaign, Setting::Difficulty, Setting::Physics]);
     }
 
     #[test]

@@ -352,6 +352,40 @@ impl Row {
     }
 }
 
+/// The part of the line `p`–`q` inside a map's window: the rectangle `r`, or the circle in it.
+/// `None` when no part is. A point (`p == q`) is inside or not.
+pub fn clip_segment(p: Vec2, q: Vec2, r: [f32; 4], round: bool) -> Option<(Vec2, Vec2)> {
+    let d = q - p;
+    // The line is p + t d with t from 0 to 1; each border narrows that range.
+    let (mut from, mut to) = (0.0f32, 1.0f32);
+    if round {
+        let c = p - vec2(r[0] + r[2] * 0.5, r[1] + r[3] * 0.5);
+        let radius = r[2].min(r[3]) * 0.5;
+        // |c + t d|² = radius², a quadratic in t.
+        let (a, b, k) = (d.length_squared(), c.dot(d), c.length_squared() - radius * radius);
+        if a <= f32::EPSILON {
+            return (k <= 0.0).then_some((p, q));
+        }
+        let root = b * b - a * k;
+        if root < 0.0 {
+            return None;
+        }
+        (from, to) = (from.max((-b - root.sqrt()) / a), to.min((-b + root.sqrt()) / a));
+    } else {
+        for (start, step, low, high) in [(p.x, d.x, r[0], r[0] + r[2]), (p.y, d.y, r[1], r[1] + r[3])] {
+            if step.abs() <= f32::EPSILON {
+                if start < low || start > high {
+                    return None;
+                }
+                continue;
+            }
+            let (a, b) = ((low - start) / step, (high - start) / step);
+            (from, to) = (from.max(a.min(b)), to.min(a.max(b)));
+        }
+    }
+    (from <= to).then(|| (p + d * from, p + d * to))
+}
+
 /// The panel a `list` widget's `source` names.
 fn tab_of(source: &str) -> Option<Tab> {
     if source == "databank" {
@@ -443,6 +477,11 @@ pub struct StrategyScreen {
     screen_holds_clock: bool,
     /// The testbed's single-screen layout instead (Ctrl+T, or a `testbed` button).
     testbed: bool,
+    /// The map shows the supply ships' routes.
+    traffic: bool,
+    /// What the main map showed last: its centre and half its size in map units, and whether
+    /// its window is round. The minimap marks it.
+    main_view: Option<([f32; 2], [f32; 2], bool)>,
     /// Images loaded for the screens, by reference.
     images: super::images::Images,
     /// Glyph positions of the text being drawn (one buffer reused every frame).
@@ -661,7 +700,7 @@ impl StrategyScreen {
         let seed = seed.unwrap_or(clock.map_or(1, |d| d.as_secs()));
         let mut c = Campaign::new(def, ctx.content.rules.difficulty, seed);
         c.battle_rules = crate::campaign::BattleRules::of(&ctx.content.rules);
-        Some(Self::with(c))
+        Some(StrategyScreen { testbed: super::single_screen(ctx), ..Self::with(c) })
     }
 
     /// A screen over a campaign made elsewhere (the testbed's start-at-chapter).
@@ -701,6 +740,7 @@ impl StrategyScreen {
             eprintln!("--screen: the campaign has no screen '{id}' (screens.<id>)");
             return;
         }
+        self.testbed = false; // (the screen asked for is one of the set's)
         if let Some(first) = rules.strategy_screen.clone() {
             let mut h = History::new(&first, history_limit(rules, &first));
             match rules.screens.iter().find(|s| s.id == id) {
@@ -744,6 +784,7 @@ impl StrategyScreen {
         let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         let mut s = Self::with(save::read(&text, def, &pack_refs(ctx))?);
         s.campaign.battle_rules = crate::campaign::BattleRules::of(&ctx.content.rules);
+        s.testbed = super::single_screen(ctx);
         // A campaign that has ended shows its ending again.
         s.ending = s.campaign.story.ending;
         Ok(s)
@@ -765,6 +806,8 @@ impl StrategyScreen {
             history: None,
             screen_holds_clock: false,
             testbed: false,
+            traffic: false,
+            main_view: None,
             images: Default::default(),
             glyphs: Vec::new(),
             arrows: Default::default(),
@@ -1636,6 +1679,11 @@ impl StrategyScreen {
         ctx.content.rules.strategy_screen.is_some() && !self.testbed
     }
 
+    /// Whether a name is being typed, so that letters are text.
+    pub fn typing(&self) -> bool {
+        self.naming.is_some()
+    }
+
     /// The keyboard: time, panels, rows, save, leave, and the testbed cheats.
     fn keys(&mut self, ctx: &AppContext, def: &StrategyDef) -> Option<Next> {
         // On a screen set: Escape leaves the screen (a briefing: back to its prompt), and
@@ -1651,6 +1699,9 @@ impl StrategyScreen {
         }
         if input.escape && set && (self.abort() || self.history.as_mut().is_some_and(|h| h.back())) {
             return Some(Next::Stay);
+        }
+        if input.traffic {
+            self.traffic = !self.traffic;
         }
         if input.leave {
             let _ = self.save(ctx);
@@ -2504,6 +2555,52 @@ impl StrategyScreen {
         ui.draw_glyphs(sheet, &buf, layout, Color::new(colour[0], colour[1], colour[2], colour[3]));
     }
 
+    /// The supply view over the map: each run's way so far (dim) and still to go (bright), the
+    /// hours to its arrival, and a line that sums them up.
+    fn draw_traffic(&self, ui: &Ui, def: &StrategyDef, r: [f32; 4], at: &dyn Fn([f32; 2]) -> Vec2, k: f32) {
+        let runs = self.campaign.supply_traffic(def, &self.flights);
+        // Gold as the convoys' own dots; red is for the attacked, whatever the skin's accent.
+        let (bright, held) = (Color::new(1.0, 0.82, 0.3, 1.0), Color::new(1.0, 0.35, 0.3, 1.0));
+        let line = |p: Vec2, q: Vec2, w: f32, c: Color| {
+            if let Some((p, q)) = clip_segment(p, q, r, self.map_round) {
+                draw_line(p.x, p.y, q.x, q.y, w, c);
+            }
+        };
+        // The map's label font, or the skin's own.
+        let labels = self.map_labels.as_ref().and_then(|(cfg, layout)| Some((ui.sheet(cfg.font.as_deref()?)?, layout)));
+        let write = |s: &str, p: Vec2, c: Color| match labels {
+            Some((sheet, layout)) => {
+                let d = (p - layout.offset) / layout.scale;
+                let mut glyphs = Vec::new();
+                let s = s.to_uppercase();
+                text::draw_text(&sheet.face(), &s, d.x as i32, d.y as i32, text::Align::Centre, false, &mut glyphs);
+                ui.draw_glyphs(sheet, &glyphs, layout, c);
+            }
+            None => {
+                ui.text_in(s, p.x - ui.measure(s, 14.0 * k) * 0.5, p.y + 5.0 * k, 14.0 * k, c);
+            }
+        };
+        for run in &runs {
+            let colour = if run.held { held } else { bright };
+            let here = at(run.pos);
+            if let Some(from) = run.from {
+                line(at(from), here, 1.0, Color { a: 0.4, ..colour });
+            }
+            let mut last = here;
+            for p in &run.ahead {
+                let to = at(*p);
+                line(last, to, (1.5 * k).max(2.0), colour);
+                last = to;
+            }
+            if clip_segment(here, here, r, self.map_round).is_some() {
+                let text = if run.held { "attacked".to_string() } else { crate::campaign::traffic::span(run.hours) };
+                write(&text, here - vec2(0.0, 10.0 * k), colour);
+            }
+        }
+        // Low in the window, where a round one is still wide.
+        write(&crate::campaign::traffic::summary(&runs), vec2(r[0] + r[2] * 0.5, r[1] + r[3] * 0.87), bright);
+    }
+
     /// A status report's line graph (D-27, `app::graph`, §14.8): the month-by-month series
     /// of its `source` — `income` ($1000s), `alien`, `xcom`, or `finance`, whose series the
     /// screen's list picks (income, expenditure, maintenance, balance, score) and which
@@ -2958,7 +3055,7 @@ impl StrategyScreen {
         }
         let inside = |p: Vec2| if round { p.distance(centre) <= radius } else { widgets::contains(r, p) };
         let clip_line = |p: Vec2, q: Vec2, w: f32, col: Color| {
-            if inside(p) || inside(q) {
+            if let Some((p, q)) = clip_segment(p, q, r, round) {
                 draw_line(p.x, p.y, q.x, q.y, w, col);
             }
         };
@@ -3191,6 +3288,9 @@ impl StrategyScreen {
                     draw_circle(p.x, p.y, 3.5, SKYBLUE);
                 }
             }
+        }
+        if self.traffic && !self.minimap {
+            self.draw_traffic(ui, def, r, &at, k);
         }
         // Hover: the name of what is under the mouse.
         let (mx, my) = mouse_position();
@@ -3499,6 +3599,23 @@ mod tests {
         for s in crate::content::screens::LIST_SOURCES {
             assert!(tab_of(s).is_some(), "{s}");
         }
+    }
+
+    #[test]
+    fn lines_end_at_the_edge_of_the_maps_window() {
+        let r = [0.0, 0.0, 100.0, 100.0];
+        let cut = |p: [f32; 2], q: [f32; 2], round| {
+            clip_segment(p.into(), q.into(), r, round).map(|(p, q)| [p.x, p.y, q.x, q.y].map(|v| v.round() as i32))
+        };
+        for round in [false, true] {
+            assert_eq!(cut([-50.0, 50.0], [150.0, 50.0], round), Some([0, 50, 100, 50]), "across");
+            assert_eq!(cut([40.0, 50.0], [60.0, 50.0], round), Some([40, 50, 60, 50]), "inside: whole");
+            assert_eq!(cut([-50.0, 200.0], [150.0, 200.0], round), None, "past it");
+            assert_eq!(cut([-90.0, 50.0], [-10.0, 50.0], round), None, "stops short of it");
+            assert!(cut([50.0, 50.0], [50.0, 50.0], round).is_some());
+        }
+        // The corner is in the rectangle and outside the circle.
+        assert_eq!((cut([5.0, 5.0], [5.0, 5.0], false).is_some(), cut([5.0, 5.0], [5.0, 5.0], true)), (true, None));
     }
 
     #[test]

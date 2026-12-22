@@ -105,6 +105,19 @@ pub enum Action {
     Menu,
     MouseFlight,
     Help,
+    // The campaign's screens (`Group::Screens`): these work there and nowhere else.
+    FocusUp,
+    FocusDown,
+    FocusLeft,
+    FocusRight,
+    FocusNext,
+    FocusPrev,
+    FocusPress,
+    ScreenBack,
+    ScreenLeave,
+    MapCloser,
+    MapFarther,
+    SupplyTraffic,
 }
 
 /// Groups for the controls menu and the docs.
@@ -119,6 +132,9 @@ pub enum Group {
     Views,
     Camera,
     Interface,
+    /// The campaign's screens. They and the battle never read the keys at the same time, so
+    /// one key may have a meaning in each.
+    Screens,
 }
 
 impl Group {
@@ -134,6 +150,7 @@ impl Group {
             Group::Views => "Views",
             Group::Camera => "Chase camera",
             Group::Interface => "Interface",
+            Group::Screens => "Campaign screens",
         }
     }
 }
@@ -251,7 +268,30 @@ pub const ACTIONS: &[ActionInfo] = &[
     a("menu", A::Menu, "Escape", "LeftShoulder+Start", G::Interface, "Menu", "Opens the in-flight menu."),
     a("mouse_flight", A::MouseFlight, "C", "", G::Interface, "Mouse flight on/off", "Switches steering with the mouse on or off."),
     a("help", A::Help, "Shift+Slash, Shift+F1", "", G::Interface, "Keys help (this list)", "Shows or hides this list of keys."),
+    a("focus_up", A::FocusUp, "Up", "DpadUp", G::Screens, "Move up", "Moves the frame to the control above; with Shift, moves the map."),
+    a("focus_down", A::FocusDown, "Down", "DpadDown", G::Screens, "Move down", "Moves the frame to the control below; with Shift, moves the map."),
+    a("focus_left", A::FocusLeft, "Left", "DpadLeft", G::Screens, "Move left", "Moves the frame to the control on the left; with Shift, moves the map."),
+    a("focus_right", A::FocusRight, "Right", "DpadRight", G::Screens, "Move right", "Moves the frame to the control on the right; with Shift, moves the map."),
+    a("focus_next", A::FocusNext, "Tab", "RightShoulder", G::Screens, "Next control", "Moves the frame to the next control or list."),
+    a("focus_prev", A::FocusPrev, "Shift+Tab", "LeftShoulder", G::Screens, "Previous control", "Moves the frame to the previous control or list."),
+    a("focus_press", A::FocusPress, "Enter, KpEnter", "A", G::Screens, "Press", "Presses the control in the frame."),
+    a("screen_back", A::ScreenBack, "", "B", G::Screens, "Back", "Closes a prompt or goes back a screen, but never leaves the campaign."),
+    a("screen_leave", A::ScreenLeave, "Escape", "Back", G::Screens, "Back or leave", "Goes back a screen, and from the first one saves and leaves the campaign."),
+    a("map_closer", A::MapCloser, "PageUp", "RightTrigger", G::Screens, "Map closer", "Brings the star map a step closer."),
+    a("map_farther", A::MapFarther, "PageDown", "LeftTrigger", G::Screens, "Map farther", "Takes the star map a step farther away."),
+    a("supply_traffic", A::SupplyTraffic, "V", "Y", G::Screens, "Supply traffic", "Shows or hides the supply ships' routes on the star map."),
 ];
+
+/// The actions of a battle: all but the campaign screens'. The keys help and the tablet
+/// console, which only work in a battle, list these.
+pub fn flight_actions() -> impl Iterator<Item = &'static ActionInfo> {
+    ACTIONS.iter().filter(|i| i.group != Group::Screens)
+}
+
+/// Whether two actions are read at the same time, so that they cannot share a key.
+pub fn compete(a: Action, b: Action) -> bool {
+    (info(a).group == Group::Screens) == (info(b).group == Group::Screens)
+}
 
 /// One row of the keys help: an action's label and description, and the player's current
 /// keys for it.
@@ -265,13 +305,13 @@ pub struct HelpRow {
     pub keys: String,
 }
 
-/// The keys help: every group in menu order, each with one [`HelpRow`] per action showing
+/// The keys help of a battle: every group in menu order, each with one [`HelpRow`] per action showing
 /// the player's *current* bindings (keyboard first, then gamepad), or "unbound". Built
 /// from [`ACTIONS`], so a new action appears here, in the controls menu and on the console
 /// without further work.
 pub fn help_rows(b: &Bindings) -> Vec<(Group, Vec<HelpRow>)> {
     let mut groups: Vec<(Group, Vec<HelpRow>)> = Vec::new();
-    for info in ACTIONS {
+    for info in flight_actions() {
         let mut keys: Vec<String> = b.keys.get(&info.action).into_iter().flatten().map(KeyChord::text).collect();
         keys.extend(b.pad.get(&info.action).into_iter().flatten().map(|p| format!("pad {}", p.text())));
         let keys = if keys.is_empty() { "unbound".to_string() } else { keys.join(", ") };
@@ -539,14 +579,17 @@ impl Bindings {
 
     /// Keys used in some `Shift+` chord. While Shift is held these keys belong to their
     /// chords, so a held action bound to the plain key (roll on `E`) ignores them
-    /// (`Shift+E` orders wingmen to evade without also rolling the ship).
-    fn shifted_keys(&self) -> HashSet<&str> {
-        self.keys.values().flatten().filter(|k| k.shift).map(|k| k.key.as_str()).collect()
+    /// (`Shift+E` orders wingmen to evade without also rolling the ship). Only the actions
+    /// read together with `of` count.
+    fn shifted_keys(&self, of: Action) -> HashSet<&str> {
+        let keys = self.keys.iter().filter(|(a, _)| compete(**a, of)).flat_map(|(_, k)| k);
+        keys.filter(|k| k.shift).map(|k| k.key.as_str()).collect()
     }
 
-    /// Buttons used as modifiers in some pad chord.
-    fn modifiers(&self) -> HashSet<Button> {
-        self.pad.values().flatten().filter_map(|c| c.modifier).collect()
+    /// Buttons used as modifiers in some pad chord of the actions read together with `of`.
+    fn modifiers(&self, of: Action) -> HashSet<Button> {
+        let pads = self.pad.iter().filter(|(a, _)| compete(**a, of)).flat_map(|(_, p)| p);
+        pads.filter_map(|c| c.modifier).collect()
     }
 }
 
@@ -810,10 +853,55 @@ impl Frame<'_> {
     }
 }
 
+/// What the campaign's screens are asked for this frame ([`Bindings::screens`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct ScreenInput {
+    /// The four directions held: up, down, left, right.
+    pub dirs: [bool; 4],
+    /// The same keys held together with Shift: they move the map.
+    pub pan: [bool; 4],
+    pub next: bool,
+    pub prev: bool,
+    /// The press key went down, is down.
+    pub press: bool,
+    pub hold: bool,
+    pub back: bool,
+    pub leave: bool,
+    pub closer: bool,
+    pub farther: bool,
+    pub traffic: bool,
+}
+
 impl Bindings {
+    /// One frame of raw input for the campaign's screens.
+    pub fn screens(&self, raw: &RawInput) -> ScreenInput {
+        let (shifted, modifiers) = (self.shifted_keys(A::FocusUp), self.modifiers(A::FocusUp));
+        let f = Frame { b: self, raw, shifted, modifiers };
+        let dirs = [A::FocusUp, A::FocusDown, A::FocusLeft, A::FocusRight];
+        // A direction bound without Shift moves the map while Shift is held.
+        let pan = dirs.map(|a| raw.shift && self.keys[&a].iter().any(|k| !k.shift && raw.held.contains(&k.key)));
+        let mut held = [false; 4];
+        for (k, a) in dirs.into_iter().enumerate() {
+            held[k] = f.held(a) && !pan[k];
+        }
+        ScreenInput {
+            dirs: held,
+            pan,
+            next: f.pressed(A::FocusNext),
+            prev: f.pressed(A::FocusPrev),
+            press: f.pressed(A::FocusPress),
+            hold: f.held(A::FocusPress),
+            back: f.pressed(A::ScreenBack),
+            leave: f.pressed(A::ScreenLeave),
+            closer: f.held(A::MapCloser),
+            farther: f.held(A::MapFarther),
+            traffic: f.pressed(A::SupplyTraffic),
+        }
+    }
+
     /// Converts one frame of raw input. `mouse_flight` enables mouse steering.
     pub fn translate(&self, raw: &RawInput, mouse_flight: bool) -> (Controls, Vec<Command>, ChaseInput) {
-        let f = Frame { b: self, raw, shifted: self.shifted_keys(), modifiers: self.modifiers() };
+        let f = Frame { b: self, raw, shifted: self.shifted_keys(A::Pause), modifiers: self.modifiers(A::Pause) };
         let mut c = Controls {
             pitch: f.axis(A::PitchDown, A::PitchUp),
             yaw: f.axis(A::YawLeft, A::YawRight),
@@ -972,7 +1060,7 @@ mod tests {
     fn the_keys_help_lists_every_action_with_its_current_keys() {
         let mut b = Bindings::default();
         let rows = help_rows(&b);
-        assert_eq!(rows.iter().map(|(_, r)| r.len()).sum::<usize>(), ACTIONS.len(), "every action once");
+        assert_eq!(rows.iter().map(|(_, r)| r.len()).sum::<usize>(), flight_actions().count(), "every action once");
         assert_eq!(rows[0].0, Group::Flight, "groups in table order");
         let find = |rows: &[(Group, Vec<HelpRow>)], label: &str| {
             rows.iter().flat_map(|(_, r)| r.iter()).find(|r| r.label == label).map(|r| r.keys.clone()).unwrap()
@@ -1131,7 +1219,8 @@ mod tests {
     #[test]
     fn every_action_is_reachable_from_keyboard_and_flight_actions_from_the_pad() {
         let b = Bindings::default();
-        for i in ACTIONS {
+        // (Going back a screen without leaving is the pad's: Esc does both.)
+        for i in ACTIONS.iter().filter(|i| i.action != A::ScreenBack) {
             assert!(!b.keys[&i.action].is_empty(), "{} has no key", i.name);
         }
         for a in [
@@ -1148,16 +1237,36 @@ mod tests {
         ] {
             assert!(!b.pad[&a].is_empty(), "{:?} has no pad button", a);
         }
-        // No two actions share a default chord.
+        // No two actions read at the same time share a default chord.
         let mut seen = HashMap::new();
         for i in ACTIONS {
             for k in &b.keys[&i.action] {
-                assert!(seen.insert(("k", k.text()), i.name).is_none(), "{} reused", k.text());
+                assert!(seen.insert(("k", i.group == G::Screens, k.text()), i.name).is_none(), "{} reused", k.text());
             }
             for p in &b.pad[&i.action] {
-                assert!(seen.insert(("p", p.text()), i.name).is_none(), "{} reused", p.text());
+                assert!(seen.insert(("p", i.group == G::Screens, p.text()), i.name).is_none(), "{} reused", p.text());
             }
         }
+    }
+
+    #[test]
+    fn the_screens_keys_can_be_changed_and_leave_the_battles_alone() {
+        let mut b = Bindings::default();
+        let up = b.screens(&raw(&["Up"], &[]));
+        assert_eq!((up.dirs, up.pan), ([true, false, false, false], [false; 4]));
+        let mut r = raw(&["Up"], &[]);
+        r.shift = true;
+        assert_eq!((b.screens(&r).dirs, b.screens(&r).pan), ([false; 4], [true, false, false, false]));
+        // The left shoulder is a modifier in a battle and a plain button here.
+        let mut pad = PadState::default();
+        pad.set(Button::LeftShoulder, true);
+        assert!(b.screens(&RawInput { pad: Some(pad), ..Default::default() }).prev);
+        b.keys.insert(A::FocusUp, vec![KeyChord::parse("W").unwrap()]);
+        assert!(b.screens(&raw(&["W"], &[])).dirs[0] && !b.screens(&raw(&["Up"], &[])).dirs[0]);
+        assert!(b.translate(&raw(&["Up"], &[]), false).0.pitch < 0.0, "still the battle's key");
+        // The change is kept in the file.
+        let doc = crate::formats::yaml::parse(&b.to_yaml_text()).unwrap();
+        assert_eq!(Bindings::from_yaml(&doc), b);
     }
 
     #[test]

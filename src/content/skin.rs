@@ -45,6 +45,9 @@ pub struct Skin {
     pub colours: [[f32; 4]; 7],
     /// The nine-slice panel image and the width of its border slices, pixels.
     pub panel: Option<(String, f32)>,
+    /// The frame round the control the keyboard or the pad is on (`focus`), an image like
+    /// `panel`'s. `None`: an outline.
+    pub focus: Option<(String, f32)>,
     /// A TrueType font file.
     pub font: Option<String>,
     /// Grid sheet fonts by name (`fonts.<name>`).
@@ -433,6 +436,7 @@ impl Skin {
                 [0.20, 0.25, 0.35, 1.0],
             ],
             panel: None,
+            focus: None,
             font: None,
             fonts: Vec::new(),
             text_button: None,
@@ -461,10 +465,11 @@ impl Skin {
                 _ => return Err(format!("colours.{k}: expected [r, g, b] or [r, g, b, a]")),
             };
         }
-        s.panel = g
-            .node("panel")
-            .map(Get)
-            .and_then(|p| Some((p.str("image")?.to_string(), p.num("slice").unwrap_or(16.0).max(1.0))));
+        let frame = |key: &str| {
+            let p = Get(g.node(key)?);
+            Some((p.str("image")?.to_string(), p.num("slice").unwrap_or(16.0).max(1.0)))
+        };
+        (s.panel, s.focus) = (frame("panel"), frame("focus"));
         s.font = g.str("font").map(str::to_string);
         for (name, n) in g.map("fonts") {
             s.fonts.push(SheetFontDef::parse(name, Get(n)).map_err(|e| format!("fonts.{name}: {e}"))?);
@@ -552,6 +557,14 @@ pub fn schema() -> Ty {
                 f("slice", Ty::Num, "corner size, pixels"),
             ]),
             "panel frame",
+        ),
+        f(
+            "focus",
+            Ty::Struct(vec![
+                f("image", Ty::Asset, "a nine-slice frame image"),
+                f("slice", Ty::Num, "corner size, pixels"),
+            ]),
+            "the frame round the control the keyboard or gamepad is on (default: an outline)",
         ),
         f("font", Ty::Asset, "a TrueType font for the screens"),
         f(

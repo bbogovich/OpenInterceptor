@@ -17,7 +17,7 @@
 //! ```
 
 use super::gamepad::{Button, PadState};
-use super::{info, Action, Bindings, Group, KeyChord, PadChord, StickLayout, ACTIONS};
+use super::{compete, info, Action, Bindings, Group, KeyChord, PadChord, StickLayout, ACTIONS};
 
 /// A device option shown below the actions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -213,10 +213,10 @@ impl Editor {
     }
 
     /// Binds `chord` to `action` in keyboard slot `slot`, taking it away from any other
-    /// action that had it.
+    /// action that had it (a battle's and the campaign screens' keys are apart: [`compete`]).
     pub fn assign_key(&mut self, action: Action, slot: usize, chord: KeyChord) {
         let mut taken = Vec::new();
-        for (a, keys) in self.bindings.keys.iter_mut() {
+        for (a, keys) in self.bindings.keys.iter_mut().filter(|(a, _)| compete(**a, action)) {
             let before = keys.len();
             keys.retain(|k| k != &chord);
             if keys.len() != before && *a != action {
@@ -232,7 +232,7 @@ impl Editor {
     /// any other action.
     pub fn assign_pad(&mut self, action: Action, slot: usize, chord: PadChord) {
         let mut taken = Vec::new();
-        for (a, pads) in self.bindings.pad.iter_mut() {
+        for (a, pads) in self.bindings.pad.iter_mut().filter(|(a, _)| compete(**a, action)) {
             let before = pads.len();
             pads.retain(|p| p != &chord);
             if pads.len() != before && *a != action {

@@ -447,3 +447,18 @@ fn spelling_of_original_keys() {
     assert_eq!(snake_case("MaxBeamWeapons"), "max_beam_weapons");
     assert_eq!(snake_case("speed"), "speed");
 }
+
+#[test]
+fn the_single_screen_layout_has_its_own_key_and_the_old_one_still_works() {
+    let map = "widgets: {map: [1, 2, 30, 40]}";
+    let old = source(0, &format!("screens: {{starmap: {{{map}}}}}"));
+    let new = source(0, &format!("testbed_layout: {{{map}}}"));
+    for (src, warned) in [(old, true), (new, false)] {
+        let resolved = {
+            let (defs, _) = merge::merge_files(std::slice::from_ref(&src));
+            defs.iter().any(|(s, i, _)| s == "screens" && i == "starmap")
+        };
+        assert!(resolved, "both are read as the layout");
+        assert_eq!(!merge::old_ways(std::slice::from_ref(&src)).is_empty(), warned);
+    }
+}

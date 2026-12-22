@@ -84,6 +84,21 @@ pub fn nine_slice(iw: f32, ih: f32, s: f32, scale: f32, r: [f32; 4]) -> Vec<Piec
     out
 }
 
+/// Draws an image as a frame of any size: its corners keep `slice` pixels, the rest stretches.
+pub fn draw_nine_slice(t: &Texture2D, slice: f32, to: [f32; 4], tint: Color) {
+    for p in nine_slice(t.width(), t.height(), slice, 1.0, to) {
+        if p.dst[2] <= 0.0 || p.dst[3] <= 0.0 {
+            continue;
+        }
+        let params = DrawTextureParams {
+            dest_size: Some(vec2(p.dst[2], p.dst[3])),
+            source: Some(Rect::new(p.src[0], p.src[1], p.src[2], p.src[3])),
+            ..Default::default()
+        };
+        draw_texture_ex(t, p.dst[0], p.dst[1], tint, params);
+    }
+}
+
 impl Ui {
     /// The campaign's skin, with its texture and font loaded (a missing one is reported
     /// on stderr and left out: the screens still draw with colours and the default font).
@@ -133,6 +148,7 @@ impl Ui {
             .map(|d| d.images())
             .unwrap_or_default()
             .into_iter()
+            .chain(skin.focus.iter().map(|(image, _)| image.clone()))
             .chain(skin.text_button.iter().flat_map(|t| t.images.iter().flatten().cloned()))
             .filter_map(|r| match content.load_image(&r, skin.pack, false) {
                 Ok(img) => {
@@ -153,6 +169,12 @@ impl Ui {
     /// An image of the skin (loaded at start) by its reference.
     pub fn image(&self, reference: &str) -> Option<&Texture2D> {
         self.images.iter().find(|(r, _)| r == reference).map(|(_, t)| t)
+    }
+
+    /// The skin's own mark of the focus (`skins.<id>.focus`) and its corner size.
+    pub fn focus_image(&self) -> Option<(&Texture2D, f32)> {
+        let (image, slice) = self.skin.focus.as_ref()?;
+        Some((self.image(image)?, *slice))
     }
 
     /// A sheet font of the skin by name.
@@ -195,22 +217,7 @@ impl Ui {
     pub fn panel(&self, x: f32, y: f32, w: f32, h: f32) {
         match (&self.panel, &self.skin.panel) {
             (Some(t), Some((_, s))) => {
-                for p in nine_slice(t.width(), t.height(), *s, 1.0, [x, y, w, h]) {
-                    if p.dst[2] <= 0.0 || p.dst[3] <= 0.0 {
-                        continue;
-                    }
-                    draw_texture_ex(
-                        t,
-                        p.dst[0],
-                        p.dst[1],
-                        WHITE,
-                        DrawTextureParams {
-                            dest_size: Some(vec2(p.dst[2], p.dst[3])),
-                            source: Some(Rect::new(p.src[0], p.src[1], p.src[2], p.src[3])),
-                            ..Default::default()
-                        },
-                    );
-                }
+                draw_nine_slice(t, *s, [x, y, w, h], WHITE);
             }
             _ => {
                 draw_rectangle(x, y, w, h, self.colour("panel"));

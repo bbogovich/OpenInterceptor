@@ -5,13 +5,13 @@
 # there too. See the docs' Modding > Screens for every key.
 #
 # `chassis` is never opened: the other screens inherit its title strip and the nine buttons
-# along the foot, and light their own. `starmap` is the engine's single-screen testbed
-# layout (Ctrl+T).
-screens:
-  starmap:
-    widgets:
-      map: {kind: map, rect: [8, 52, 790, 660], labels: {font: body, rise: 16, base_rise: 12, box: 40}}
+# along the foot, and light their own. `testbed_layout` is the engine's single-screen layout
+# (the options' "Strategy layout", or Ctrl+T).
+testbed_layout:
+  widgets:
+    map: {kind: map, rect: [8, 52, 790, 660], labels: {font: body, rise: 16, base_rise: 12, box: 40}}
 
+screens:
   chassis:
     design: [640, 360]
     clock: pause
@@ -46,11 +46,12 @@ screens:
       messages: {kind: list, source: messages, rect: [354, 180, 252, 56], font: body, style: compact, bar: [0.62, 0.20, 0.12], up: {rect: [610, 180, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [610, 222, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
       time: {kind: value, value: time, rect: [362, 262, 122, 16], font: title, at: [423, 270], align: centre, monospace: true}
       selection: {kind: value, value: selection, rect: [492, 262, 122, 16], font: body, at: [553, 270], align: centre}
-      speed_0: {kind: button, rect: [356, 292, 50, 20], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: HOLD, font: body, action: speed(0)}
-      speed_1: {kind: button, rect: [410, 292, 50, 20], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: SLOW, font: body, action: speed(1)}
-      speed_2: {kind: button, rect: [464, 292, 50, 20], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: CRUISE, font: body, action: speed(2)}
-      speed_3: {kind: button, rect: [518, 292, 50, 20], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: FULL, font: body, action: speed(3)}
-      speed_4: {kind: button, rect: [572, 292, 50, 20], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: RACE, font: body, action: speed(4)}
+      speed_0: {kind: button, rect: [356, 282, 50, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: HOLD, font: body, action: speed(0)}
+      speed_1: {kind: button, rect: [410, 282, 50, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: SLOW, font: body, action: speed(1)}
+      speed_2: {kind: button, rect: [464, 282, 50, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: CRUISE, font: body, action: speed(2)}
+      speed_3: {kind: button, rect: [518, 282, 50, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: FULL, font: body, action: speed(3)}
+      speed_4: {kind: button, rect: [572, 282, 50, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: RACE, font: body, action: speed(4)}
+      traffic: {kind: button, rect: [518, 302, 104, 16], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: "SUPPLY LINES", font: body, action: traffic, tip: "Show the supply ships and their routes on the map"}
 
   bases:
     inherit: chassis

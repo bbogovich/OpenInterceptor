@@ -1116,6 +1116,30 @@ logistics: {vessels: 4, ambush_chance: 0%, survey_attack_chance: 0%, survey_spee
     }
 
     #[test]
+    fn a_convoy_shows_in_the_supply_traffic_until_it_arrives() {
+        let (d, errors) = build(SAMPLE);
+        assert!(errors.is_empty(), "{errors:?}");
+        let d = d.unwrap();
+        let mut c = Campaign::new(&d, 0, 5);
+        assert!(c.supply_traffic(&d, &[]).is_empty());
+        let (pos, route) = ([0.0, 0.0], vec![[300.0, 0.0], [300.0, 1700.0]]);
+        c.logistics.convoys.push(Convoy {
+            cargo: vec![("iron".into(), 5.0)],
+            to: Dest::Base(0),
+            pos,
+            route: route.clone(),
+            vessels: 1,
+            ambush_in: None,
+            held: false,
+        });
+        let runs = c.supply_traffic(&d, &[]);
+        assert_eq!((runs.len(), &runs[0].ahead), (1, &route));
+        assert!((runs[0].hours - 2.0).abs() < 1e-6, "2000 units at 1000 an hour, along both legs");
+        run(&mut c, &d, 3.0);
+        assert!(c.supply_traffic(&d, &[]).is_empty());
+    }
+
+    #[test]
     fn logistics_queries_answer_about_systems() {
         let (d, errors) = build(SAMPLE);
         assert!(errors.is_empty(), "{errors:?}");

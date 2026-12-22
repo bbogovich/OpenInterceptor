@@ -23,10 +23,17 @@ pub(super) async fn frame(ctx: &mut AppContext, screen: &mut Screen, controls_fr
     // The campaign's screens are worked by one pointer, which the keyboard and the pad
     // move from control to control. (The menus read those devices themselves.)
     let focus = matches!(screen, Screen::Strategy(s) if s.has_focus(ctx));
-    if focus {
+    if let Screen::Strategy(s) = screen {
         let raw = ctx.devices.read();
-        let nav = ctx.keys.read(&raw, get_time());
-        ctx.ui.focus.step(&nav, &mut ctx.input);
+        // While a name is typed the letters are text: only the built-in keys, which are no
+        // letters, move the frame (and the one letter among them, supply traffic, is ignored).
+        let typing = s.typing();
+        let standard = crate::input::Bindings::default();
+        let nav = ctx.keys.read(&raw, if typing { &standard } else { &ctx.bindings }, get_time());
+        if focus {
+            ctx.ui.focus.step(&nav, &mut ctx.input);
+        }
+        ctx.input.traffic = nav.traffic && !typing;
     }
     match screen {
         Screen::Launcher(l) => l.frame(ctx),
@@ -58,7 +65,7 @@ pub(super) async fn frame(ctx: &mut AppContext, screen: &mut Screen, controls_fr
             let next = s.frame(ctx);
             if focus {
                 // Over everything the screen drew.
-                ctx.ui.focus.draw(ctx.ui.colour("text"));
+                ctx.ui.focus.draw(ctx.ui.colour("text"), ctx.ui.focus_image());
             }
             next
         }
