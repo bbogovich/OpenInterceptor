@@ -2513,3 +2513,11 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.57 or later; both campaigns. |
 | Steps | 1. Run the clock until a contact appears; click it twice and choose Intercept. 2. Leave one craft out, take it again, then leave it out and launch. 3. Click the squadron on the map twice and choose Return to base. 4. Launch again; with two contacts on the map, choose Select new target and click the other. 5. Open the dialog once more and cancel it. |
 | Expected | 1: the dialog lists the base's craft over the map, the ready ones chosen; the clock stands still. 2: only the chosen craft leave. 3: they turn round and are in the hangar later. 4: they turn to the other contact and the battle is with that one. 5: nobody leaves. |
+
+### MT-6-49 — The loading screens
+
+| Field | |
+|---|---|
+| Preconditions | App 0.22.60 or later; both campaigns. |
+| Steps | 1. Fly a campaign battle a few times. 2. Start a simulator battle and click while the picture shows. |
+| Expected | 1: `interceptor` shows one of its two pictures with moving eyes, `default` the film leader with the mission's name and running lamps; the flight follows. 2: the wait ends at once, and the click does not fire a weapon. |

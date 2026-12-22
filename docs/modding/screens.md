@@ -317,6 +317,20 @@ A squadron already on the map has its own menu (click it twice): *Return to base
 target*, after which the next contact clicked is its target. This needs nothing from the pack; where
 [`clock.notices`](strategy.md#clock) is `ask`, a second button also slows the clock.
 
+### Loading screens
+
+Since app 0.22.60 `campaign.loading` names screens shown while a battle is set up:
+
+```yaml
+campaign:
+  loading: {screens: [loading_yellow, loading_green], time: 1.2s}
+```
+
+One of them is taken each time, shown for `time` (default 1 s; a key or a click ends it), and stays in
+the window while the models load. It may have pictures, texts and `anim` widgets, which move until the
+loading itself starts, and the value `mission`, the mission's name. Without the key nothing is shown.
+Battles of the campaign, missions from the menu and simulator battles have it.
+
 ### The main menu as a screen
 
 Since app 0.22.54 `campaign.menu.screen: <id>` draws the main menu with one of the pack's screens in
@@ -801,6 +815,7 @@ brass frames, red enamel. The design space is 640 × 360 and the art is painted 
 | `briefing`, `debriefing`, `title` | | Either side of a battle, and the main menu. |
 | `options`, `simulator` | | The menu's other pages (app 0.22.56). |
 | `launch` | | The dialog that chooses the craft of a mission (app 0.22.57). |
+| `loading_yellow`, `loading_green` (`default`: `loading`) | | Shown while a battle is set up (app 0.22.60). |
 
 Two habits in it are worth copying:
 
