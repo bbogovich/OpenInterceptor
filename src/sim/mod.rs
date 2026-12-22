@@ -1303,6 +1303,7 @@ impl World {
         self.fit_ships();
         ai::think(self);
         ai::dodge(self);
+        tactics::finish_crippled(self);
         systems::handle_requests(self);
         // Cloning an `Arc` only bumps a reference count — no data is copied. Holding our
         // own handle to the rules lets us borrow a ship class while also mutably
@@ -1533,8 +1534,14 @@ impl World {
                 group.push(found.ok_or(format!("object {}: goal: no object '{n}'", p.name))?.1);
             }
             let kind = if g.guard { tactics::GoalKind::Guard } else { tactics::GoalKind::Attack };
-            let goal =
-                tactics::Goal { kind, group: w.groups.len(), leash: g.leash, respond: g.respond, share: g.share };
+            let goal = tactics::Goal {
+                kind,
+                group: w.groups.len(),
+                leash: g.leash,
+                respond: g.respond,
+                near_me: g.near_me,
+                share: g.share,
+            };
             w.groups.push(group);
             if let Some(Ship { pilot: Pilot::Ai(state), .. }) = w.get_mut(*me) {
                 state.goal = Some(goal);

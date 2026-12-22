@@ -170,6 +170,14 @@ fn missile() -> Ty {
             Ty::List(Box::new(time())),
             "[min, max]: hostile pilots switch to its decoy at this interval",
         ),
+        f(
+            "intercept",
+            Ty::Struct(vec![
+                f("ships", Ty::Num, "how many hostile AI craft go to shoot it down"),
+                f("escorts", Ty::Num, "how many more fly with them (0)"),
+            ]),
+            "with fuse: hostile AI craft go for it in flight (needs flight.beams_hit_missiles)",
+        ),
         f("ends_battle_after", time(), "with fuse: the battle is over this long after the detonation (battle_over)"),
         f(
             "warnings",
@@ -728,6 +736,12 @@ fn goal() -> Ty {
         f("respond", dist(), "enemies nearer than this are met (default: tactics.respond)"),
         f("chance", Ty::Qty(Unit::Fraction), "with attack: the chance that a pilot choosing a target takes the goal"),
         f("attackers", Ty::Num, "with attack: no more than this many go for it at a time (0 = none)"),
+        f("at_least", Ty::Num, "with attack: while fewer than this are on it, the next pilot goes without a roll"),
+        f(
+            "near_me",
+            dist(),
+            "with guard: enemies nearer to the guard than this come first, then those nearest its charge",
+        ),
     ])
 }
 
@@ -1020,6 +1034,7 @@ fn flight() -> Ty {
             ]),
             "how many AI pilots go for one target at a time (default: no limit)",
         ),
+        f("finish_own", Ty::Qty(Unit::Fraction), "chance that the nearest mate destroys an AI craft shot helpless (0)"),
         f("formation_gap", Ty::Num, "wingman slots are at least this many x the combined radii from the leader; 3"),
         f("start_throttle", Ty::Qty(Unit::Fraction), "the throttle every ship starts at (0)"),
         f(

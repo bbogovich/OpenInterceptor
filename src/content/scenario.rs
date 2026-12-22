@@ -107,6 +107,9 @@ pub struct GoalDef {
     /// Metres; `None` = the behaviour's `tactics:`.
     pub leash: Option<f32>,
     pub respond: Option<f32>,
+    /// Guards: an enemy nearer to the guard than this comes first; beyond it, the one
+    /// nearest to its charge (`near_me:`). `None` = always the one nearest to the guard.
+    pub near_me: Option<f32>,
     /// Only some of an attacking group go for the goal (`chance:`, `attackers:`).
     pub share: Option<Share>,
 }
@@ -119,6 +122,8 @@ pub struct Share {
     pub chance: f32,
     /// No more pilots than this go for it at a time; 0 = none does.
     pub attackers: usize,
+    /// While fewer than this are on it, the next pilot to choose goes, without a roll.
+    pub at_least: usize,
 }
 
 impl GoalDef {
@@ -136,19 +141,21 @@ impl GoalDef {
         let dist = |k: &str| n.qty(k, Unit::Distance).map(|v| v.max(0.0));
         let guard = attack.is_empty();
         // Either key makes it a share; the one left out does not limit.
-        let (chance, most) = (n.qty("chance", Unit::Fraction), n.num("attackers"));
-        let share = (chance.is_some() || most.is_some()).then(|| Share {
+        let (chance, most, least) = (n.qty("chance", Unit::Fraction), n.num("attackers"), n.num("at_least"));
+        let share = (chance.is_some() || most.is_some() || least.is_some()).then(|| Share {
             chance: chance.unwrap_or(1.0).clamp(0.0, 1.0),
             attackers: most.map_or(usize::MAX, |v| v.max(0.0) as usize),
+            at_least: least.map_or(0, |v| v.max(0.0) as usize),
         });
         if guard && share.is_some() {
-            return Err("goal: chance: and attackers: go with attack:, not guard:".into());
+            return Err("goal: chance:, attackers: and at_least: go with attack:, not guard:".into());
         }
         Ok(Some(GoalDef {
             guard,
             names: if guard { ward } else { attack },
             leash: dist("leash"),
             respond: dist("respond"),
+            near_me: dist("near_me"),
             share,
         }))
     }
@@ -300,10 +307,18 @@ mod tests {
     fn a_goal_may_draw_only_a_share() {
         let share = |t: &str| goal(t).unwrap().unwrap().share;
         assert_eq!(share("{attack: base}"), None);
-        assert_eq!(share("{attack: base, chance: 75%, attackers: 3}"), Some(Share { chance: 0.75, attackers: 3 }));
+        assert_eq!(
+            share("{attack: base, chance: 75%, attackers: 3}"),
+            Some(Share { chance: 0.75, attackers: 3, at_least: 0 })
+        );
         // The key left out does not limit, and 0 is a limit of its own.
-        assert_eq!(share("{attack: base, attackers: 0}"), Some(Share { chance: 1.0, attackers: 0 }));
-        assert_eq!(share("{attack: base, chance: 50%}"), Some(Share { chance: 0.5, attackers: usize::MAX }));
+        assert_eq!(share("{attack: base, attackers: 0}"), Some(Share { chance: 1.0, attackers: 0, at_least: 0 }));
+        assert_eq!(
+            share("{attack: base, chance: 50%}"),
+            Some(Share { chance: 0.5, attackers: usize::MAX, at_least: 0 })
+        );
+        assert_eq!(share("{attack: base, attackers: 2, at_least: 1}").map(|s| s.at_least), Some(1));
+        assert_eq!(goal("{guard: base, near_me: 3500m}").unwrap().unwrap().near_me, Some(3500.0));
         assert!(goal("{guard: base, attackers: 2}").unwrap_err().contains("attack:"));
     }
 

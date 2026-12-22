@@ -1105,6 +1105,10 @@ only above 20 m/s and only against objects of more than 4 m radius.
 AlienType3's thrust follows a direction of travel (+0x2c0) that is separate from its nose.
 Hits also knock the ship (§16.1).
 
+**A missile on its way** (AlienType1 and 2, `0x58d100`, vtable slot 4; traced 2026-12-22): one that tracks the
+pilot and is nearer than 1,000 + 150d m makes it break off (state 3) with the missile as its target; with
+25 + 10d % it also starts manoeuvre 6 (`0x588534`), whose steps are not traced.
+
 ### 15.5 What the aliens carry (`0x5a3657`)
 
 By alien tech level 1–3 (1 outside a campaign); m = 12 × (year − 2067) + month. ArmorType1 only at
@@ -1208,7 +1212,7 @@ starts at 0, which chooses as 4–6 do.
 | 3 (outpost raid with the special armament), 4, 5, 6, 7 | any | left at 0 |
 
 So a raid on a base draws up to d + 2 ships onto it, one on an outpost or OPP up to d (**none** on the
-first level), and mission 3 never attacks the outpost itself.
+first level; the engine sends at least one, by the owner's wish), and mission 3 never attacks the outpost itself.
 
 *Corporate ships* (side 11, `0x58220f`): mode 5 at an X-COM-side outpost (flight type 14 or rt type 4), 6 at an
 OPP (type 13 or rt type 5). Both choose as 4 does; they serve as a mark for the next step, which adds
@@ -1234,11 +1238,21 @@ and 6, 1 / 0 otherwise) become ship counts at +0x2b4 / +0x2b8 that **nothing rea
 
 Orders in the struct at +0x23c (set by `0x587008`; defaults in `0x5886d8`: near 200 m, far 1,000 m).
 Beyond 1.25 × far: throttle × 1.25 until inside 0.6 × (near + far). Inside near: turns away, throttle 0.25,
-or 0.75 when within 45°. Between: matches the leader's heading (within 60°) and speed. An escort attacks when an
-enemy is nearer than 1,000 m and has fewer than `d / 2 + 1` attackers, and in 25 % of cases anyway.
+or 0.75 when within 45°. Between: matches the leader's heading (within 60°) and speed.
 
-When a ship is lost, the nearest of its side goes for the killer with a chance of 35 + 2d % (a second roll:
-25 + 2d %; `0x5840c9`).
+A pilot in formation leaves it (`0x583106`, in the 1,750 ms pass; corrected 2026-12-22) when its nearest enemy
+is nearer than its order's **far** distance and has fewer than `d / 2 + 1` attackers, and in 25 % of cases
+anyway. Far is 1,000 m by default, 2,500 m for a freighter's escorts and 3,500 m for a pilot with no target
+(`0x583740`). Mode 7 itself (a freighter alive) does not wait in formation: it takes the nearest enemy nobody
+is on within 3,500 m of the pilot, else the enemy nearest to the freighter.
+
+### 17.4 A crippled ship is finished by its own side (`0x5840c9`)
+
+Corrected 2026-12-22: this was read as a mate avenging a lost ship, with chances of 35 + 2d and 25 + 2d %.
+No killer is involved. It runs when a ship is left without a working pilot or drive (`0x5a41a1`, called from
+the engine-off routine `0x44d881` and the damage routine `0x451885`). The ship leaves its side's roster;
+with 35 + 10d % it goes onto that side's **enemy list**, and then with 25 + 10d % the nearest of its former
+mates attacks it at once (`0x582b6f(nearest, ship, 1)`). Why is *derived*: a wreck can be captured and salvaged.
 
 There is no leash: nothing calls an attacker back because the fight has drifted, and no pilot has a character
 of its own beyond its record (§9). Both are this engine's additions.

@@ -172,6 +172,12 @@ pub struct AiState {
     pub loose: bool,
     /// Seconds until it next looks whether its target has too many attackers.
     pub retarget_clock: f32,
+    /// A crippled mate this pilot is to destroy ([`super::tactics::finish_crippled`]).
+    pub finish: Option<ShipId>,
+    /// This craft is crippled, and whether a mate finishes it has been decided.
+    pub given_up: bool,
+    /// Its part in stopping a bomb in flight ([`super::tactics::intercept`]).
+    pub bomb: Option<super::tactics::BombDuty>,
 }
 
 impl AiState {
@@ -213,6 +219,9 @@ impl AiState {
             flight: None,
             loose: false,
             retarget_clock: 0.0,
+            finish: None,
+            given_up: false,
+            bomb: None,
         }
     }
 }
@@ -681,6 +690,21 @@ fn fly(
             (Controls { pitch, yaw, roll, hold_speed: Some(speed), ..Default::default() }, None)
         }
         Manoeuvre::Attack => {
+            // Two errands come before any fight: a bomb to stop, a crippled mate to finish.
+            use super::tactics::BombDuty;
+            match super::tactics::intercept(w, me, st) {
+                Some((BombDuty::Shoot, at, velocity)) => return (shoot_at_point(w, ship, at, velocity, p), None),
+                Some((BombDuty::Cover, at, _)) => {
+                    let (pitch, yaw, roll, _) = steer_towards(ship, at);
+                    let far = ship.position.distance(at) > COVER_DISTANCE;
+                    let speed = top_speed(w, ship) * if far { 1.0 } else { 0.3 };
+                    return (Controls { pitch, yaw, roll, hold_speed: Some(speed), ..Default::default() }, None);
+                }
+                None => {}
+            }
+            if let Some(mate) = super::tactics::to_finish(w, st) {
+                return (attack(w, me, mate, st, p, skill), Some(mate));
+            }
             // In formation until the enemy is near (`tactics:`), then every pilot for itself.
             if let Some((l, leader)) =
                 super::tactics::flight_leader(w, me, st, &def.tactics).and_then(|l| w.get(l).map(|s| (l, s)))
@@ -748,6 +772,30 @@ fn fly(
             (c, None)
         }
     }
+}
+
+/// How near a pilot covering a bomb's attacker keeps to it, metres (the original's
+/// `0x582c30`: 500 to 850).
+const COVER_DISTANCE: f32 = 850.0;
+
+/// Flies at a moving point and fires its beams at it: a bomb in flight, which is no ship
+/// and so cannot be a target.
+fn shoot_at_point(w: &World, ship: &Ship, at: Vec3, velocity: Vec3, p: &Params) -> Controls {
+    let (speed, reach) = w
+        .rules
+        .ship(ship.class)
+        .beams
+        .first()
+        .map_or((2000.0, 2000.0), |b| (w.rules.beam(*b).speed.max(1.0), w.rules.beam(*b).range));
+    let dist = ship.position.distance(at);
+    // Where it will be when the bolts arrive (they may carry the ship's own velocity).
+    let rel = if w.rules.flight.bolt_inherit { velocity - ship.velocity } else { velocity };
+    let (pitch, yaw, roll, ahead) = steer_towards(ship, at + rel * (dist / speed));
+    // Close in fast, then keep its pace, so as not to shoot past it.
+    let top = top_speed(w, ship);
+    let hold = if dist > 600.0 { top } else { velocity.length().min(top) };
+    let on_it = ahead >= p.fire_cone.max(1.0).to_radians().cos() && dist < p.range.min(reach * 0.95);
+    Controls { pitch, yaw, roll, hold_speed: Some(hold), fire_beams: on_it, ..Default::default() }
 }
 
 /// A target an attacker keeps: alive and still visible to its sensors.

@@ -636,6 +636,9 @@ pub struct MissileClass {
     /// With `fuse`: the battle is over this many seconds after the detonation (the
     /// `battle_over` mission query; 0 = never).
     pub ends_battle_after: f32,
+    /// With `fuse`: how many hostile AI craft go to shoot it down in flight, and how many
+    /// more fly with them (`intercept: {ships: 2, escorts: 1}`; [`crate::sim::tactics`]).
+    pub intercept: [usize; 2],
     /// With `fuse`: radio lines at these seconds after launch (`warnings: [{at, line,
     /// text}]`): a voice line of the launcher's wingmen and/or a text.
     pub warnings: Vec<(f32, Option<String>, String)>,
@@ -796,6 +799,9 @@ pub struct FlightRules {
     /// How many AI pilots go for one target at a time (`flight: {attackers: {player: 2,
     /// other: 3}}`); `None` = no limit.
     pub attackers: Option<Attackers>,
+    /// The chance that an AI craft shot helpless is destroyed by its nearest mate, so that
+    /// nobody salvages or captures it (`flight: {finish_own: 25%}`); 0 = never.
+    pub finish_own: f32,
     /// The formation wingmen fly in when a role names none (`flight: {formation: vee}`).
     pub formation: String,
     /// Seconds the battle runs on after a mission's result before the debrief appears,
@@ -1854,6 +1860,10 @@ pub fn build_with(
                         g.list("retarget_every").iter().filter_map(|t| quantity(t, Unit::Time).ok()).collect();
                     (v.len() == 2).then(|| [v[0].max(0.1), v[1].max(v[0].max(0.1))])
                 },
+                intercept: ["ships", "escorts"].map(|k| {
+                    let n = g.node("intercept").and_then(|n| Get(n).num(k));
+                    n.map_or(0, |v| v.max(0.0) as usize)
+                }),
                 ends_battle_after: g.qty("ends_battle_after", Unit::Time).unwrap_or(0.0).max(0.0),
                 warnings: g
                     .node("warnings")
@@ -2232,6 +2242,7 @@ pub fn build_with(
             let limit = |k: &str| Get(n).num(k).map_or(usize::MAX, |v| v.max(1.0) as usize);
             Attackers { player: limit("player"), other: limit("other") }
         }),
+        finish_own: fl.and_then(|g| g.qty("finish_own", Unit::Fraction)).unwrap_or(0.0).clamp(0.0, 1.0),
         formation: fl.and_then(|g| g.str("formation")).unwrap_or("vee").to_string(),
         debrief_delay: fl.and_then(|g| g.qty("debrief_delay", Unit::Time)).unwrap_or(30.0).max(0.0),
         turning: fl.and_then(|g| g.node("turning")).map(|n| Turning::parse(Get(n))),
@@ -3427,6 +3438,7 @@ objects:
         let text = "\
 flight:
   start_throttle: 50%
+  finish_own: 25%
   beams_hit_missiles: {chance: 90%}
 missiles:
   dart:
@@ -3440,6 +3452,7 @@ missiles:
     max_life: 10s
     images: {count: 2, offset: 20m, after: 1s}
     retarget_every: [5s, 6s]
+    intercept: {ships: 2, escorts: 1}
   plain: {}
 ";
         let (rules, errors) = build(&[source(0, text)], &original_lookup());
@@ -3448,6 +3461,7 @@ missiles:
         let m = rules.missiles.iter().find(|m| m.id == "dart").unwrap();
         assert_eq!((m.launcher_rate, m.original_flight, m.pass_fuse, m.blast), (4.0, true, 25.0, Some((15.0, 200.0))));
         assert_eq!((m.dud_on_expiry, m.lose_lock_beyond, m.max_life), (true, 170.0, 10.0));
+        assert_eq!((rules.flight.finish_own, m.intercept), (0.25, [2, 1]));
         assert_eq!(m.hit_points, 500.0, "held to the original's [10, 500]");
         assert_eq!((m.images, m.retarget_every), (Some((2, 20.0, 1.0)), Some([5.0, 6.0])));
         // Absent keys keep the engine's behaviour.

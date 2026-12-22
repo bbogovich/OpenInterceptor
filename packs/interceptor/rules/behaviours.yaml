@@ -81,6 +81,9 @@ behaviours:
       jink: {do: evade, duration: 2s}
     transitions:
       - {from: engage, to: jink, when: "hit_recently(0.25s) and random(0.45)"}
+      # A missile coming for it within 1,000 + 150 x level m: it breaks off (0x58d100;
+      # README §15.4, VERIFIED).
+      - {from: engage, to: jink, when: "missiles_incoming(1000m + 150m * difficulty) > 0"}
       - {from: jink, to: engage, when: "time_in_state > 2s"}
 
   spectre:

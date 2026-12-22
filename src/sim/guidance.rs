@@ -220,6 +220,10 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
         let scale = if w.harmless.contains(&m.owner) { 0.0 } else { 1.0 };
         // Shot down by a beam bolt (`beams_hit_missiles`): it goes off where it is.
         if m.hp <= 0.0 && !m.decoy {
+            // A bomb stopped in flight: its countdown is not read out any more.
+            if class.fuse > 0.0 {
+                w.timed_lines.retain(|(_, ship, ..)| *ship != m.owner);
+            }
             match class.blast {
                 Some((ri, r)) => areas.push((
                     m.position,

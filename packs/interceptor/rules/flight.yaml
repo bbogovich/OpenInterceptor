@@ -47,6 +47,9 @@ flight:
   # The original's team controller (0x582e91, 0x58323b; flight README 17): level / 2 + 1
   # ships on the player; a pilot looking for a target takes one nobody is on, if it can.
   attackers: {player: {per_level: [1, 1, 2, 2, 3]}, other: 1}
+  # A ship shot helpless may be destroyed by its nearest mate, so that it cannot be taken:
+  # two rolls, 35 + 10 x level and 25 + 10 x level % (0x5840c9; README 17.4, VERIFIED).
+  finish_own: {per_level: [8.75%, 15.75%, 24.75%, 35.75%, 48.75%]}
   # Ships reaching this distance from the arena centre are halted at the edge (metres).
   arena_radius: 60000
   # Missile lock (Interceptor.exe, verified): the sensor sets the time, cone and range

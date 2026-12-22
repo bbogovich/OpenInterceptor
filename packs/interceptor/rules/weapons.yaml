@@ -244,6 +244,8 @@ missiles:
     lead_speed: 200
     fuse: 60s
     ends_battle_after: 60s
+    # The other side's nearest ships go to shoot it down (0x582e91; README §17.1, VERIFIED).
+    intercept: {ships: {per_level: [1, 1, 2, 2, 3]}, escorts: {per_level: [0, 0, 0, 1, 1]}}
     warnings:
       - {at: 30s, line: wave33}
       - {at: 60s, line: wave34}
