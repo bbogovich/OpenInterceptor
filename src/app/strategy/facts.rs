@@ -267,28 +267,30 @@ impl StrategyScreen {
     pub(super) fn draw_dropdown(
         &mut self,
         ctx: &AppContext,
+        def: &StrategyDef,
         wd: &crate::content::screens::WidgetDef,
         layout: &crate::hud::Layout,
         input: &Input,
     ) {
         let ui = &ctx.ui;
         let row = wd.rect[3].max(14.0);
-        let n = self.campaign.bases.len();
+        let bases: Vec<usize> = (0..self.campaign.bases.len()).filter(|&b| self.campaign.workplace(def, b)).collect();
+        let n = bases.len();
         let all = layout.rect([wd.rect[0], wd.rect[1] + wd.rect[3], wd.rect[2], row * n as f32]);
         draw_rectangle(all[0], all[1], all[2], all[3], Color::new(0.0, 0.0, 0.0, 0.92));
         ui.focus.layer("dropdown");
         let mut glyphs = std::mem::take(&mut self.glyphs);
-        for k in 0..n {
+        for (k, &b) in bases.iter().enumerate() {
             let r = [wd.rect[0], wd.rect[1] + wd.rect[3] + row * k as f32, wd.rect[2], row];
             let sr = layout.rect(r);
-            ui.focus.spot_at(sr, k == self.base);
+            ui.focus.spot_at(sr, b == self.base);
             if widgets::contains(sr, input.mouse) {
                 draw_rectangle(sr[0], sr[1], sr[2], sr[3], ui.colour("highlight"));
                 if input.clicked {
-                    self.base = k;
+                    self.base = b;
                 }
             }
-            let name = &self.campaign.bases[k].name;
+            let name = &self.campaign.bases[b].name;
             match wd.font.as_deref().and_then(|f| ui.sheet(f)) {
                 Some(sheet) => {
                     glyphs.clear();

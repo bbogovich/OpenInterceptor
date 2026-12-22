@@ -14,7 +14,7 @@ fn record_of(c: &Campaign, def: &StrategyDef) -> String {
         c.date(def),
         c.score,
         c.story.battles_won,
-        c.bases.len(),
+        c.bases.iter().filter(|b| b.ship.is_none()).count(),
         c.craft.len()
     )
 }
@@ -41,7 +41,7 @@ impl Facts for EndingFacts<'_> {
             "date" => c.date(self.def).to_string(),
             "score" => format!("{:.0}", c.score),
             "battles_won" => c.story.battles_won.to_string(),
-            "bases" => c.bases.len().to_string(),
+            "bases" => c.bases.iter().filter(|b| b.ship.is_none()).count().to_string(),
             "craft" => c.craft.len().to_string(),
             _ => return None,
         })

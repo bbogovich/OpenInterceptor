@@ -130,7 +130,7 @@ impl StrategyScreen {
                 if let Some(wd) = screen.items.get(w) {
                     // (`live`: the click that opened it is over by the next frame.)
                     if !opened_now {
-                        self.draw_dropdown(ctx, wd, &layout, live);
+                        self.draw_dropdown(ctx, def, wd, &layout, live);
                     }
                 }
             }
@@ -721,8 +721,7 @@ impl StrategyScreen {
             Some(UiAction::Order(crate::content::screens::OrderOp::Submit)) => self.submit_order(def),
             Some(UiAction::Order(crate::content::screens::OrderOp::Cancel)) => self.cancel_order(),
             Some(UiAction::Base(by)) => {
-                let n = self.campaign.bases.len().max(1) as i32;
-                self.base = (self.base as i32 + by).rem_euclid(n) as usize;
+                self.base = self.campaign.next_workplace(def, self.base, by);
             }
             Some(UiAction::BaseName) => self.ask_name(naming::Naming::Base(self.base)),
             Some(UiAction::BaseGone) => {
@@ -747,7 +746,7 @@ impl StrategyScreen {
                 self.history = None;
                 self.say("Click the system to build the new base in");
             }
-            Some(UiAction::Destination) => self.next_destination(),
+            Some(UiAction::Destination) => self.next_destination(def),
             Some(UiAction::List(op)) => self.list_op(def, op),
             None => {}
         }

@@ -1920,12 +1920,11 @@ impl StrategyScreen {
             let n = tabs.len();
             self.open(tabs[if shift { (i + n - 1) % n } else { (i + 1) % n }]);
         }
-        let nb = self.campaign.bases.len().max(1);
         if is_key_pressed(KeyCode::Right) && !set {
-            self.base = (self.base + 1) % nb;
+            self.base = self.campaign.next_workplace(def, self.base, 1);
         }
         if is_key_pressed(KeyCode::Left) && !set {
-            self.base = (self.base + nb - 1) % nb;
+            self.base = self.campaign.next_workplace(def, self.base, -1);
         }
         // (A screen set's lists build their own rows when they are drawn.)
         let rows = if set { Vec::new() } else { self.rows(def) };
@@ -2173,7 +2172,7 @@ impl StrategyScreen {
                     format!("{size:.1}")
                 }
             }
-            "destination" if c.bases.len() > 1 => c.bases[self.destination()].name.clone(),
+            "destination" if self.destination(def) != self.base => c.bases[self.destination(def)].name.clone(),
             "destination" => String::new(),
             // The current base's store: used of its capacity ("no limit" without one).
             "store" if self.base < c.bases.len() => match c.storage(def, self.base) {
@@ -2216,14 +2215,15 @@ impl StrategyScreen {
         // Base switcher: ◀ name ▶ (Left/Right keys too).
         let bh = r[3] - 12.0 * k;
         let bx = r[0] + r[2] * 0.42;
-        let nb = c.bases.len().max(1);
-        if widgets::button(ui, input, [bx, r[1] + 6.0 * k, bh, bh], "<", nb > 1) {
-            self.base = (self.base + nb - 1) % nb;
+        let (before, next) = (c.next_workplace(def, self.base, -1), c.next_workplace(def, self.base, 1));
+        let several = next != self.base;
+        if widgets::button(ui, input, [bx, r[1] + 6.0 * k, bh, bh], "<", several) {
+            self.base = before;
         }
         ui.text_in(&base, bx + bh + 8.0 * k, y, size * 0.9, ui.colour("accent"));
         let after = bx + bh + 16.0 * k + ui.measure(&base, size * 0.9);
-        if widgets::button(ui, input, [after, r[1] + 6.0 * k, bh, bh], ">", nb > 1) {
-            self.base = (self.base + 1) % nb;
+        if widgets::button(ui, input, [after, r[1] + 6.0 * k, bh, bh], ">", several) {
+            self.base = next;
         }
         // Time: one button per clock speed; then save and leave.
         let speeds = def.clock.speeds.len();

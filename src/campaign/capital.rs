@@ -59,6 +59,24 @@ impl Campaign {
         base.ship.as_ref().and(def.base_types[base.base_type].capital.as_ref())
     }
 
+    /// Whether there is anything to do at base `b`: a base on a planet always, a capital ship
+    /// only if it can hold craft, stores or modules. (The MacArthur of `interceptor` cannot:
+    /// she only waits for her mission.)
+    pub fn workplace(&self, def: &StrategyDef, b: usize) -> bool {
+        self.bases.get(b).is_some_and(|base| {
+            let bt = &def.base_types[base.base_type];
+            base.ship.is_none() || bt.hangar > 0.0 || bt.storage > 0.0 || !bt.limits.is_empty()
+        })
+    }
+
+    /// The next base after `from` to work at, `by` steps on (negative: back), round and
+    /// round; `from` itself if there is no other.
+    pub fn next_workplace(&self, def: &StrategyDef, from: usize, by: i32) -> usize {
+        let all: Vec<usize> = (0..self.bases.len()).filter(|&b| self.workplace(def, b)).collect();
+        let at = all.iter().position(|&b| b == from).unwrap_or(0) as i32;
+        all.get((at + by).rem_euclid(all.len().max(1) as i32) as usize).copied().unwrap_or(from)
+    }
+
     /// Where base `b` is on the map.
     pub fn base_pos(&self, b: usize) -> [f32; 2] {
         let base = &self.bases[b];
@@ -637,6 +655,28 @@ mod tests {
         assert!(c.bases[b].ready_at <= c.hours && !c.can_be_raided(&def, b) && c.can_be_raided(&def, 0));
         def.base_types[t].capital.as_mut().unwrap().safe = false;
         assert!(c.can_be_raided(&def, b));
+    }
+
+    #[test]
+    fn a_ship_without_rooms_is_no_place_to_work_at() {
+        let (mut def, mut c) = navy();
+        let b = carrier(&def, &mut c);
+        assert!(c.workplace(&def, b), "a carrier has a hangar");
+        assert_eq!(c.next_workplace(&def, 0, -1), b);
+        let bt = &mut def.base_types[c.bases[b].base_type];
+        (bt.hangar, bt.storage) = (0.0, 0.0);
+        bt.limits.clear();
+        assert!(!c.workplace(&def, b) && c.workplace(&def, 0));
+        // Choosing the next base passes it by, and so does what a dismantled base leaves.
+        assert!((0..c.bases.len()).all(|from| c.next_workplace(&def, from, 1) != b || from == b));
+        let mut second = c.bases[0].clone();
+        second.system = (0..c.systems.len()).find(|&s| s != second.system).unwrap();
+        second.modules.clear();
+        c.bases.push(second);
+        let last = c.bases.len() - 1;
+        c.craft.iter_mut().for_each(|x| x.base = last);
+        c.dismantle_base(&def, last).unwrap();
+        assert!(c.craft.iter().all(|x| x.base == 0), "craft go to the base, not to the ship");
     }
 
     #[test]

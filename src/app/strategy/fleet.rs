@@ -115,7 +115,7 @@ pub(super) fn fleet(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<Row
         }
         // In its cell only the star it makes for; how long it takes is in the detail box.
         let short = place.split(',').next().unwrap_or_default().to_string();
-        let choose = if b == base { Act::None } else { Act::SelectBase(b) };
+        let choose = if b == base || !c.workplace(def, b) { Act::None } else { Act::SelectBase(b) };
         let mark = if b == base { "> " } else { "" };
         let mut row = Row::new(format!("{mark}{name} - {} - {place} - {duty}", bt.name), choose)
             .cells(vec![format!("{mark}{name}"), short, duty.into()])
@@ -372,7 +372,7 @@ impl StrategyScreen {
             let other = if ship.duty == Duty::Escort { Duty::Station } else { Duty::Escort };
             acts.push((ShipOrder::Duty(b, other).label().into(), Act::Ship(ShipOrder::Duty(b, other))));
         }
-        if b != self.base {
+        if b != self.base && c.workplace(def, b) {
             acts.push((format!("Make {} current", c.bases[b].name), Act::SelectBase(b)));
         }
         (c.bases[b].name.clone(), text, acts)
@@ -389,7 +389,7 @@ impl StrategyScreen {
             *text += &format!(" {} ({}) lies here.", c.bases[b].name, bt.name);
             if b == self.base {
                 acts.push((format!("Send {} away", c.bases[b].name), Act::Ship(ShipOrder::Send(b))));
-            } else {
+            } else if c.workplace(def, b) {
                 acts.push((format!("Make {} current", c.bases[b].name), Act::SelectBase(b)));
             }
         }

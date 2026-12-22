@@ -506,6 +506,31 @@ mod tests {
     }
 
     #[test]
+    fn the_finale_leads_through_the_gate_to_the_engine() {
+        let c = content("cadet");
+        let (mut w, mut run) = started(mission(&c, "eclipse_assault"), &c);
+        let (pickets, engine) = (role(&run, "pickets"), role(&run, "engine"));
+        play(&mut w, &mut run, 5.0, |_, _| {});
+        assert!(!run.jumped && !run.roles[engine].arrived, "first the pickets");
+        // The pickets fall; the player's hyperdrive then leads on instead of away.
+        play(&mut w, &mut run, 60.0, |w, run| {
+            w.get_mut(run.player).unwrap().hull = 1e6;
+            for id in run.roles[pickets].members.clone() {
+                crate::sim::combat::apply_damage(w, id, 1e6, glam::Vec3::ZERO);
+            }
+            second_part(w, run);
+        });
+        assert!(run.jumped && run.roles[engine].arrived && run.debrief.is_none());
+        play(&mut w, &mut run, 60.0, |w, run| {
+            w.get_mut(run.player).unwrap().hull = 1e6;
+            for id in run.roles[engine].members.clone() {
+                crate::sim::combat::apply_damage(w, id, 1e6, glam::Vec3::ZERO);
+            }
+        });
+        assert_eq!(run.debrief.as_ref().map(|d| d.result.as_str()), Some("win"));
+    }
+
+    #[test]
     fn a_rescue_goes_in_when_the_guns_are_silent_and_gets_everyone_out() {
         let c = content("cadet");
         for id in ["rescue_station", "rescue_prison_ship", "rescue_fort"] {

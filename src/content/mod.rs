@@ -751,6 +751,12 @@ fn resolve_text(t: &text::TextTable, rules: &mut rules::Ruleset, scenarios: &mut
         for x in &mut s.modules {
             fix(&mut x.name, &format!("base_modules.{}.name", x.id));
         }
+        for x in &mut s.base_types {
+            fix(&mut x.name, &format!("base_types.{}.name", x.id));
+            for name in x.capital.iter_mut().flat_map(|c| c.names.iter_mut()) {
+                fix(name, &format!("base_types.{}.capital.names", x.id));
+            }
+        }
         for x in &mut s.raids {
             fix(&mut x.name, &format!("raids.{}.name", x.id));
         }

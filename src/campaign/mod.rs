@@ -1349,9 +1349,10 @@ impl Campaign {
             return Err(format!("{}'s quarters house pilots who would have nowhere to sleep", self.bases[base].name));
         }
         let name = self.bases[base].name.clone();
-        // The other bases, nearest first. (There is one: the last base cannot go, and a ship
-        // always has a base besides it.)
-        let others = self.bases_by_distance(base);
+        // The other bases, nearest first, without ships that have no room for anything. (There
+        // is one: the last base cannot go, and a ship always has a base besides it.)
+        let mut others = self.bases_by_distance(base);
+        others.retain(|&b| self.workplace(def, b));
         let Some(&nearest) = others.first() else { return Err("there is no other base".into()) };
         let price = self.ship_price(def, self.bases[base].base_type);
         let share = def.dismantle_refund as f64;
@@ -2960,6 +2961,13 @@ pub fn autoplay_run(def: &StrategyDef, o: &Autoplay, mut c: Campaign, days: f64)
     }
     let mut battles = c.story.battles_won;
     while c.hours < days * 24.0 {
+        // A mission that waits is flown at once, with the same results as an offered one.
+        if let Some(mission) = c.story.assignments.first().cloned() {
+            battles += 1;
+            let result = if battles % 3 == 0 { "lose" } else { "win" };
+            c.mission_result(def, result, &[], 2);
+            c.assignment_flown(&mission, result);
+        }
         // Fewer craft than the fleet (counting hulls on order): buy the cheapest hull
         // available, one a day, and put a ready pilot in each craft (hiring one when
         // nobody is free).

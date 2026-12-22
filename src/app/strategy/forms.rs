@@ -378,31 +378,29 @@ impl StrategyScreen {
     }
 
     /// What a list's order form does (`None`: the list orders nothing).
-    fn order_kind(&self, tab: Tab) -> Option<OrderKind> {
+    fn order_kind(&self, def: &StrategyDef, tab: Tab) -> Option<OrderKind> {
         match tab {
             Tab::Market => Some(OrderKind::Buy),
             Tab::Factory => Some(OrderKind::Make),
             Tab::Sell => Some(OrderKind::Sell),
-            Tab::Transfer => Some(OrderKind::Transfer(self.destination())),
+            Tab::Transfer => Some(OrderKind::Transfer(self.destination(def))),
             _ => None,
         }
     }
 
     /// The base transfers go to: the one chosen, else the next one after the current.
-    pub(super) fn destination(&self) -> usize {
-        let n = self.campaign.bases.len().max(1);
+    pub(super) fn destination(&self, def: &StrategyDef) -> usize {
         match self.dest {
-            Some(d) if d < n && d != self.base => d,
-            _ => (self.base + 1) % n,
+            Some(d) if d != self.base && self.campaign.workplace(def, d) => d,
+            _ => self.campaign.next_workplace(def, self.base, 1),
         }
     }
 
     /// Chooses the next base to send transfers to.
-    pub(super) fn next_destination(&mut self) {
-        let n = self.campaign.bases.len().max(1);
-        let mut d = (self.destination() + 1) % n;
+    pub(super) fn next_destination(&mut self, def: &StrategyDef) {
+        let mut d = self.campaign.next_workplace(def, self.destination(def), 1);
         if d == self.base {
-            d = (d + 1) % n;
+            d = self.campaign.next_workplace(def, d, 1);
         }
         self.dest = Some(d);
     }
@@ -437,7 +435,7 @@ impl StrategyScreen {
 
     /// Submits the form; it is emptied only when the order was taken.
     pub(super) fn submit_order(&mut self, def: &StrategyDef) {
-        let Some(kind) = self.order.of.and_then(|(tab, _)| self.order_kind(tab)) else {
+        let Some(kind) = self.order.of.and_then(|(tab, _)| self.order_kind(def, tab)) else {
             self.say("Nothing is on the order form");
             return;
         };
@@ -462,7 +460,7 @@ impl StrategyScreen {
 
     /// The money the form comes to.
     pub(super) fn order_total(&self, def: &StrategyDef) -> f64 {
-        let kind = self.order.of.and_then(|(tab, _)| self.order_kind(tab));
+        let kind = self.order.of.and_then(|(tab, _)| self.order_kind(def, tab));
         kind.map_or(0.0, |k| Campaign::order_total(def, k, &self.order.lines))
     }
 
