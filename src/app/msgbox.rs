@@ -171,7 +171,10 @@ pub fn layout(
     // 2-3. Centred on (320, 240), the style kit's side edges added, re-centred and pushed
     // on screen. (The style's change and the bands come after the push, so the final box
     // may overhang the screen, as in the exe.)
-    let w = w + own[2][0] + own[3][0];
+    // The exe's own texts fit; a longer one of a pack must not push the box past the screen
+    // (the text rect is wider than the content, so the text still fits: DEV-108).
+    let sides = own[2][0] + own[3][0];
+    let w = (w + sides).min(640);
     let (mut l, mut t) = ((320 - w / 2).clamp(0, (640 - w).max(0)), (240 - h / 2).clamp(0, (480 - h).max(0)));
     let (mut r, mut b) = (l + w, t + h);
     // 4. Rows (row 0 at the bottom), breaking past the box's width − 70; full-width

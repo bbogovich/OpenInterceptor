@@ -128,6 +128,21 @@ pub fn ellipsize(face: &text::Face, s: &str, w: i32) -> String {
     format!("{}...", out.trim_end())
 }
 
+/// A picture `size` drawn over `dst` with its ends in shape and its middle stretched: the
+/// (destination, source) rectangles of the left end, the middle and the right end. `cap`
+/// is an end's width in the picture's pixels (`None`: half its height).
+fn three_slice(dst: [f32; 4], size: [f32; 2], cap: Option<f32>) -> [([f32; 4], [f32; 4]); 3] {
+    let [x, y, w, h] = dst;
+    let cap = cap.unwrap_or(size[1] * 0.5).min(size[0] * 0.5);
+    // The picture is scaled to the button's height; the ends never pass its middle.
+    let end = (cap * h / size[1].max(1.0)).min(w * 0.5);
+    [
+        ([x, y, end, h], [0.0, 0.0, cap, size[1]]),
+        ([x + end, y, w - 2.0 * end, h], [cap, 0.0, size[0] - 2.0 * cap, size[1]]),
+        ([x + w - end, y, end, h], [size[0] - cap, 0.0, cap, size[1]]),
+    ]
+}
+
 /// Draws a text button in the skin's style at design rect `r` and returns whether it was
 /// clicked this frame. `down` is whether the mouse button is held (for the pressed look).
 #[allow(clippy::too_many_arguments)]
@@ -146,11 +161,22 @@ pub fn draw_text_button(
     let screen = layout.rect(r.map(|v| v as f32));
     let inside = super::widgets::contains(screen, mouse);
     let c = |v: [f32; 4]| Color::new(v[0], v[1], v[2], v[3]);
-    if inside && down {
+    let [up, hover, pressed] = &style.images;
+    let picture = match (inside, down) {
+        (true, true) => pressed.as_ref().or(up.as_ref()),
+        (true, false) => hover.as_ref().or(up.as_ref()),
+        _ => up.as_ref(),
+    };
+    let picture = picture.and_then(|i| ui.image(i));
+    if let Some(tex) = picture {
+        for (dst, src) in three_slice(screen, [tex.width(), tex.height()], style.cap) {
+            draw_part(tex, dst, src);
+        }
+    } else if inside && down {
         let f = layout.rect(p.fill.map(|v| v as f32));
         draw_rectangle(f[0], f[1], f[2], f[3], c(style.fill));
     }
-    for [x0, y, x1] in p.lines {
+    for [x0, y, x1] in p.lines.into_iter().filter(|_| picture.is_none()) {
         let l = layout.rect([x0 as f32, y as f32, (x1 - x0) as f32, 1.0]);
         draw_rectangle(l[0], l[1], l[2], l[3].max(1.0), c(style.line));
     }
@@ -597,6 +623,23 @@ fn draw_frame_piece(ui: &Ui, piece: &FramePiece, dialog: IRect, layout: &Layout)
     }
 }
 
+/// A line of news in a strip across the foot of the window, in the skin's prompt font on
+/// its panel. `false` when the skin has no such font.
+pub fn strip(ui: &Ui, said: &str) -> bool {
+    let Some(style) = &ui.skin.dialog else { return false };
+    let Some(sheet) = style.body_font.as_deref().and_then(|f| ui.sheet(f)) else { return false };
+    let layout = Layout::new(vec2(screen_width(), screen_height()), vec2(style.design[0], style.design[1]));
+    let shown = ellipsize(&sheet.face(), said, style.design[0] as i32 - 60);
+    let (w, h) = (text::width(&sheet.face(), &shown, false) + 24, sheet.font.line_height as i32 + 8);
+    let r = [(style.design[0] as i32 - w) / 2, style.design[1] as i32 - h - 6, w, h];
+    let s = layout.rect(r.map(|v| v as f32));
+    ui.panel(s[0], s[1], s[2], s[3]);
+    let mut buf = Vec::new();
+    text::draw_text_rect(&sheet.face(), &shown, r, Align::Centre, false, &mut buf);
+    ui.draw_glyphs(sheet, &buf, &layout, WHITE);
+    true
+}
+
 /// Draws one line of text in a sheet font anchored at `at` (DrawText rules).
 #[allow(clippy::too_many_arguments)]
 pub fn caption(
@@ -618,6 +661,18 @@ pub fn caption(
 mod tests {
     use super::*;
     use crate::formats::sheetfont::{tests::synthetic_sheet, SheetFont};
+
+    #[test]
+    fn a_pictured_button_keeps_its_ends_and_stretches_its_middle() {
+        // A 260 x 44 picture at half size, twice as long as it is.
+        let [l, m, r] = three_slice([10.0, 5.0, 260.0, 22.0], [260.0, 44.0], Some(20.0));
+        assert_eq!(l, ([10.0, 5.0, 10.0, 22.0], [0.0, 0.0, 20.0, 44.0]));
+        assert_eq!(m, ([20.0, 5.0, 240.0, 22.0], [20.0, 0.0, 220.0, 44.0]));
+        assert_eq!(r, ([260.0, 5.0, 10.0, 22.0], [240.0, 0.0, 20.0, 44.0]));
+        // A button narrower than its two ends: they meet in the middle.
+        let [l, m, _] = three_slice([0.0, 0.0, 8.0, 22.0], [260.0, 44.0], None);
+        assert_eq!((l.0[2], m.0[2]), (4.0, 0.0));
+    }
 
     #[test]
     fn a_text_buttons_parts_come_from_its_rect() {

@@ -803,6 +803,10 @@ pub struct PilotRules {
     /// Candidates offered at a time.
     pub pool: u32,
     pub names: Vec<String>,
+    /// Names put together from lists instead (`name: '{first} {last}'`, `name_parts:
+    /// {first: [..], last: [..]}`): the pattern, and each part's list.
+    pub name: Option<String>,
+    pub name_parts: Vec<(String, Vec<String>)>,
     /// Days to heal an injury.
     pub heal_days: f32,
     /// Chance that a pilot shot down survives (injured).
@@ -1608,6 +1612,14 @@ impl StrategyDef {
                 recruit_fee: g.num("recruit_fee").unwrap_or(0.0),
                 pool: g.num("pool").unwrap_or(6.0) as u32,
                 names: g.list("names"),
+                name: g.str("name").map(str::to_string),
+                name_parts: {
+                    let parts = g.map("name_parts");
+                    let lines = |v: &Node| {
+                        v.as_seq().unwrap_or(&[]).iter().filter_map(|x| x.as_str().map(str::to_string)).collect()
+                    };
+                    parts.iter().map(|(k, v)| (k.clone(), lines(v))).collect()
+                },
                 heal_days: g.num("heal_days").unwrap_or(14.0),
                 survive: g.qty("survive", Unit::Fraction).unwrap_or(0.6).clamp(0.0, 1.0),
                 train_gain: g.node("training").map(Get).and_then(|t| t.num("gain")).unwrap_or(0.0).max(0.0),
@@ -2303,6 +2315,8 @@ fn sections_core() -> Vec<super::schema::Field> {
                 f("recruit_fee", Ty::Num, "cost to hire"),
                 f("pool", Ty::Num, "candidates offered"),
                 f("names", Ty::List(Box::new(Ty::Text)), "names to draw from"),
+                f("name", Ty::Text, "a name put together from parts: '{first} {last}'"),
+                f("name_parts", dict(Ty::List(Box::new(Ty::Text))), "part of a name: its list (original:<file>/<section> for a list of the player's data)"),
                 f("heal_days", Ty::Num, "days to heal an injury"),
                 f(
                     "training",

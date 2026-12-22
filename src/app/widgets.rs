@@ -26,6 +26,9 @@ pub struct Input {
     pub mouse: Vec2,
     /// The left button went down this frame.
     pub clicked: bool,
+    /// The left button came up this frame, and whether it is down.
+    pub released: bool,
+    pub down: bool,
     /// Wheel movement this frame (positive: away from the user).
     pub wheel: f32,
     pub enter: bool,
@@ -39,6 +42,8 @@ impl Input {
         Input {
             mouse: vec2(mx, my),
             clicked: is_mouse_button_pressed(MouseButton::Left),
+            released: is_mouse_button_released(MouseButton::Left),
+            down: is_mouse_button_down(MouseButton::Left),
             wheel: mouse_wheel().1,
             enter: is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::KpEnter),
             escape: is_key_pressed(KeyCode::Escape),
@@ -48,6 +53,43 @@ impl Input {
     /// A click inside `r`.
     pub fn clicked_in(&self, r: Rect4) -> bool {
         self.clicked && contains(r, self.mouse)
+    }
+}
+
+/// Clicks played by themselves, one after another (`--click`): to try a screen's controls
+/// without a hand on the mouse, and to take screenshots of what they open.
+#[derive(Debug, Clone, Default)]
+pub struct Clicks {
+    /// Where, in the design space of the screens.
+    pub at: Vec<[f32; 2]>,
+    /// Frames played so far.
+    frame: usize,
+}
+
+impl Clicks {
+    /// Frames before the first click (the screen loads its pictures), and for each click.
+    const LEAD: usize = 10;
+    const EACH: usize = 12;
+
+    pub fn new(at: Vec<[f32; 2]>) -> Clicks {
+        Clicks { at, frame: 0 }
+    }
+
+    /// The next frame: where the cursor is, and whether the button goes down, is down and
+    /// comes up. The cursor arrives before the press and stays after the release, as a
+    /// hand's would. `None` when there are no clicks to play.
+    pub fn step(&mut self) -> Option<([f32; 2], bool, bool, bool)> {
+        let last = *self.at.last()?;
+        let frame = self.frame;
+        self.frame += 1;
+        let Some(t) = frame.checked_sub(Self::LEAD) else { return Some((self.at[0], false, false, false)) };
+        Some(match self.at.get(t / Self::EACH) {
+            Some(at) => {
+                let k = t % Self::EACH;
+                (*at, k == 2, (2..5).contains(&k), k == 5)
+            }
+            None => (last, false, false, false),
+        })
     }
 }
 
@@ -219,6 +261,18 @@ mod tests {
     /// Every character 10 pixels wide.
     fn m(s: &str) -> f32 {
         s.chars().count() as f32 * 10.0
+    }
+
+    #[test]
+    fn scripted_clicks_press_and_release_in_turn() {
+        assert!(Clicks::default().step().is_none(), "nothing to play");
+        let mut c = Clicks::new(vec![[1.0, 2.0], [3.0, 4.0]]);
+        let played: Vec<_> = (0..60).map(|_| c.step().unwrap()).collect();
+        let pressed: Vec<[f32; 2]> = played.iter().filter(|p| p.1).map(|p| p.0).collect();
+        let released: Vec<[f32; 2]> = played.iter().filter(|p| p.3).map(|p| p.0).collect();
+        assert_eq!(pressed, [[1.0, 2.0], [3.0, 4.0]]);
+        assert_eq!(released, pressed);
+        assert!(!played[59].1 && !played[59].2, "then the button stays up");
     }
 
     #[test]

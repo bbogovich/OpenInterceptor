@@ -124,6 +124,39 @@ pub struct Content {
     sprites: std::sync::OnceLock<Result<Vec<crate::formats::spritetable::SpriteRow>, String>>,
 }
 
+/// Replaces the `original:<file>/<section>` entries of one list of names (see
+/// `Content::expand_names`).
+fn expand_lists(names: &mut Vec<String>, whose: &str, original: Option<&OriginalData>, warnings: &mut Vec<String>) {
+    if !names.iter().any(|n| n.starts_with("original:")) {
+        return;
+    }
+    let mut out = Vec::new();
+    for n in names.iter() {
+        let Some((file, section)) = n.strip_prefix("original:").and_then(|r| r.split_once('/')) else {
+            out.push(n.clone());
+            continue;
+        };
+        match original.map(|o| o.read_file(file.trim())) {
+            Some(Ok(bytes)) => {
+                let list = list_section(&latin1(bytes), section.trim());
+                if list.is_empty() {
+                    warnings.push(format!("{whose} {n}: no such section, or it is empty"));
+                }
+                out.extend(list);
+            }
+            Some(Err(e)) => warnings.push(format!("{whose} {n}: {e}")),
+            None => warnings.push(format!("{whose} {n}: needs the original data")),
+        }
+    }
+    *names = out;
+}
+
+/// A text file's text: UTF-8, or one byte a character (Latin-1), as the original's files
+/// write their accents.
+fn latin1(bytes: Vec<u8>) -> String {
+    String::from_utf8(bytes).unwrap_or_else(|e| e.into_bytes().iter().map(|b| *b as char).collect())
+}
+
 /// The lines of `[section]` in a plain list file (the original's `Names1.txt`,
 /// `starcorp1.txt`): non-empty lines up to the next `[header]`.
 pub fn list_section(text: &str, section: &str) -> Vec<String> {
@@ -358,9 +391,9 @@ impl Content {
             errors,
             sprites: std::sync::OnceLock::new(),
         };
-        // A generated map's names may come from a list in the player's data:
+        // A generated map's names, and pilots', may come from a list in the player's data:
         // `names: [original:starcorp1.txt/STAR NAMES]` (D-28).
-        content.expand_map_names();
+        content.expand_names();
         // Terrains from heightmap images (generated ones were built with the rules).
         let mut fields = Vec::new();
         for (k, t) in content.rules.terrains.iter().enumerate() {
@@ -388,34 +421,24 @@ impl Content {
         Ok(content)
     }
 
-    /// Replaces each `original:<file>/<section>` entry of a generated map's `names` by the
-    /// lines of that section of the player's text file (a missing file or section is a
-    /// warning and the entry is dropped, so the map numbers its systems).
-    fn expand_map_names(&mut self) {
+    /// Replaces each `original:<file>/<section>` entry of a generated map's `names` and of
+    /// the pilots' `names` and `name_parts` by the lines of that section of the player's
+    /// text file (a missing file or section is a warning and the entry is dropped, so the
+    /// map numbers its systems).
+    fn expand_names(&mut self) {
         let Some(st) = self.rules.strategy.as_mut() else { return };
-        let strategy::MapKind::Generated { names, .. } = &mut st.map.kind else { return };
-        if !names.iter().any(|n| n.starts_with("original:")) {
-            return;
+        // (`original` and `warnings` are other fields than `rules`, so all three can be
+        // borrowed at once.)
+        let (original, warnings) = (self.original.as_ref(), &mut self.warnings);
+        if let strategy::MapKind::Generated { names, .. } = &mut st.map.kind {
+            expand_lists(names, "maps: names", original, warnings);
         }
-        let mut out = Vec::new();
-        for n in names.iter() {
-            let Some((file, section)) = n.strip_prefix("original:").and_then(|r| r.split_once('/')) else {
-                out.push(n.clone());
-                continue;
-            };
-            match self.original.as_ref().map(|o| o.read_file(file.trim())) {
-                Some(Ok(bytes)) => {
-                    let list = list_section(&String::from_utf8_lossy(&bytes), section.trim());
-                    if list.is_empty() {
-                        self.warnings.push(format!("maps: names {n}: no such section, or it is empty"));
-                    }
-                    out.extend(list);
-                }
-                Some(Err(e)) => self.warnings.push(format!("maps: names {n}: {e}")),
-                None => self.warnings.push(format!("maps: names {n}: needs the original data")),
+        if let Some(p) = st.pilots.as_mut() {
+            expand_lists(&mut p.names, "pilots: names", original, warnings);
+            for (part, list) in &mut p.name_parts {
+                expand_lists(list, &format!("pilots: name_parts: {part}"), original, warnings);
             }
         }
-        *names = out;
     }
 
     /// The index of the campaign's own pack (where its strategy data's pack files live).

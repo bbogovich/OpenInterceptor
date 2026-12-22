@@ -22,7 +22,8 @@ skins:
       title: {sheet: textures/font_title.png, top: 7, wrap_offset: 0}
       small: {sheet: "builtin:small", top: 0, centre_raise: 2}   # the engine's 6 px caption font
     # Text buttons and prompts drawn like the original's, in the deco colours.
-    text_button: {font: small, colour: [0.96, 0.91, 0.78], line: [0.86, 0.70, 0.34], fill: [0.85, 0.20, 0.15, 0.45]}
+    text_button: {font: body, colour: [0.96, 0.91, 0.78], line: [0.86, 0.70, 0.34], fill: [0.85, 0.20, 0.15, 0.45],
+                  images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, cap: 24}
     dialog: {width: 320, title_font: title, body_font: body, title_y: 22, body_top: 34}
     # Interface sounds (names of the sounds: below): a click for buttons and list arrows,
     # the radio blip when a prompt opens.

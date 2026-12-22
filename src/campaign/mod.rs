@@ -766,14 +766,45 @@ impl Campaign {
         });
     }
 
+    /// A name nobody bears, while there are any: put together from the rules' parts, or
+    /// from their list of names, else a number.
+    fn pilot_name(&mut self, def: &StrategyDef) -> String {
+        let rules = def.pilots.as_ref();
+        let borne = |c: &Campaign, n: &str| c.pilots.iter().chain(&c.recruits).any(|p| p.name == n);
+        if let Some((pattern, parts)) = rules.and_then(|r| Some((r.name.as_deref()?, &r.name_parts))) {
+            // Two of a name are rare with whole lists: a few tries are enough.
+            for _ in 0..8 {
+                let mut name = pattern.to_string();
+                for (part, list) in parts {
+                    let pick = (self.roll() * list.len() as f32) as usize;
+                    let word = list.get(pick.min(list.len().saturating_sub(1))).map_or("", String::as_str);
+                    name = name.replace(&format!("{{{part}}}"), word);
+                }
+                // (Without the player's data its lists are empty.)
+                if !parts.iter().any(|(_, list)| list.is_empty()) && !borne(self, &name) {
+                    return name;
+                }
+            }
+        }
+        let names = rules.map(|p| p.names.as_slice()).unwrap_or(&[]);
+        let mut free: Vec<&String> = names.iter().filter(|n| !borne(self, n)).collect();
+        if free.is_empty() {
+            free = names.iter().collect();
+        }
+        let pick = (self.roll() * free.len() as f32) as usize;
+        match free.get(pick.min(free.len().saturating_sub(1))) {
+            Some(n) => n.to_string(),
+            // No list: the first number nobody has.
+            None => {
+                let first = self.pilots.len() + self.recruits.len() + 1;
+                (first..).map(|n| format!("Pilot {n}")).find(|n| !borne(self, n)).unwrap_or_default()
+            }
+        }
+    }
+
     fn make_pilot(&mut self, def: &StrategyDef) -> Pilot {
         let rules = def.pilots.as_ref();
-        let names = rules.map(|p| p.names.as_slice()).unwrap_or(&[]);
-        let pick = (self.roll() * names.len() as f32) as usize;
-        let name = names
-            .get(pick.min(names.len().saturating_sub(1)))
-            .cloned()
-            .unwrap_or_else(|| format!("Pilot {}", self.pilots.len() + self.recruits.len() + 1));
+        let name = self.pilot_name(def);
         let ranges: Vec<[f32; 2]> = rules.map(|p| p.stats.iter().map(|(_, r)| *r).collect()).unwrap_or_default();
         let mut stats: Vec<f32> = ranges.iter().map(|[lo, hi]| (lo + (hi - lo) * self.roll()).round()).collect();
         // The original's generator (`pilots.generate`): a starting rank, and the rank's
@@ -875,7 +906,12 @@ impl Campaign {
 
     fn refresh_recruits(&mut self, def: &StrategyDef) {
         let n = def.pilots.as_ref().map_or(0, |p| p.pool);
-        self.recruits = (0..n).map(|_| self.make_pilot(def)).collect();
+        // One at a time, so that each sees the names of those before.
+        self.recruits.clear();
+        for _ in 0..n {
+            let p = self.make_pilot(def);
+            self.recruits.push(p);
+        }
     }
 
     /// A pilot's rank (index into `def.pilots.ranks`) from their experience.
@@ -4208,6 +4244,42 @@ pub(crate) mod tests {
 
     /// RQ-C-18 end to end: the default campaign given the hourly auto-resolve fights its
     /// interceptions off-screen in game time and keeps flying (D-24).
+    #[test]
+    fn pilots_have_names_of_their_own_while_the_list_lasts() {
+        let content = crate::content::Content::load(&crate::content::ContentConfig {
+            pack_dirs: crate::content::checkout_dirs(),
+            no_original: true,
+            campaign: Some("default".into()),
+            ..Default::default()
+        })
+        .unwrap();
+        let def = content.rules.strategy.clone().unwrap();
+        for seed in 0..20 {
+            let c = Campaign::new(&def, 1, seed);
+            let mut names: Vec<&str> = c.pilots.iter().chain(&c.recruits).map(|p| p.name.as_str()).collect();
+            let n = names.len();
+            assert!(n <= def.pilots.as_ref().unwrap().names.len(), "the list is long enough to begin with");
+            names.sort_unstable();
+            names.dedup();
+            assert_eq!(names.len(), n, "seed {seed}");
+        }
+        // Put together from parts, in the pattern's order.
+        let mut def = def;
+        let rules = def.pilots.as_mut().unwrap();
+        rules.name = Some("{first} \"{call}\" {last}".into());
+        rules.name_parts = vec![
+            ("last".into(), vec!["Frost".into()]),
+            ("first".into(), vec!["Ann".into()]),
+            ("call".into(), (0..40).map(|n| format!("C{n}")).collect()),
+        ];
+        let c = Campaign::new(&def, 1, 5);
+        assert!(c.pilots.iter().all(|p| p.name.starts_with("Ann \"C") && p.name.ends_with("\" Frost")));
+        // A list that is missing: the plain names.
+        def.pilots.as_mut().unwrap().name_parts[0].1.clear();
+        let c = Campaign::new(&def, 1, 5);
+        assert!(def.pilots.as_ref().unwrap().names.contains(&c.pilots[0].name));
+    }
+
     #[test]
     fn a_squadron_can_be_called_home_or_sent_after_another_contact() {
         let content = crate::content::Content::load(&crate::content::ContentConfig {

@@ -646,7 +646,13 @@
               "font": {"description": "a sheet font of this skin for the caption", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
               "colour": {"description": "caption colour, RGB or RGBA (original: 200,200,200)", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
               "line": {"description": "frame lines (original: 0,150,0)", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
-              "fill": {"description": "pressed fill, RGBA (original: 0,200,0 translucent)", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}}
+              "fill": {"description": "pressed fill, RGBA (original: 0,200,0 translucent)", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+              "images": {"description": "pictures instead of the lines and the fill, their middle stretched to the width", "type": "object", "additionalProperties": false, "properties": {
+                  "up": {"description": "the button", "type": "string"},
+                  "hover": {"description": "under the cursor (default: up)", "type": "string"},
+                  "down": {"description": "pressed (default: up)", "type": "string"}
+                }},
+              "cap": {"description": "the width of a picture's end, which keeps its shape (default: half its height)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
             }},
           "sounds": {"description": "the interface sounds by control (names in the rules' sounds:)", "type": "object", "additionalProperties": false, "properties": {
               "button": {"description": "a sprite or plain button (a sounds: name, or none)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
@@ -1358,6 +1364,8 @@
         "recruit_fee": {"description": "cost to hire", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "pool": {"description": "candidates offered", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "names": {"description": "names to draw from", "type": "array", "items": {"type": "string"}},
+        "name": {"description": "a name put together from parts: '{first} {last}'", "type": "string"},
+        "name_parts": {"description": "part of a name: its list (original:<file>/<section> for a list of the player's data)", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
         "heal_days": {"description": "days to heal an injury", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "training": {"description": "pilot training", "type": "object", "additionalProperties": false, "properties": {
             "gain": {"description": "stat points a day while training (up to each stat's maximum)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},

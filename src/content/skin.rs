@@ -109,6 +109,11 @@ pub struct TextButtonStyle {
     pub line: [f32; 4],
     /// The pressed fill. The original: RGB(0, 200, 0), translucent.
     pub fill: [f32; 4],
+    /// Pictures instead of the lines and the fill (`images: {up, hover, down}`): the ends
+    /// keep their shape and the middle is stretched to the button's width.
+    pub images: [Option<String>; 3],
+    /// How much of the picture each end is, in its pixels (`cap:`); `None`: half its height.
+    pub cap: Option<f32>,
 }
 
 impl Default for TextButtonStyle {
@@ -118,6 +123,8 @@ impl Default for TextButtonStyle {
             colour: [200.0 / 255.0, 200.0 / 255.0, 200.0 / 255.0, 1.0],
             line: [0.0, 150.0 / 255.0, 0.0, 1.0],
             fill: [0.0, 200.0 / 255.0, 0.0, 0.5],
+            images: [None, None, None],
+            cap: None,
         }
     }
 }
@@ -250,7 +257,7 @@ fn colour(n: &crate::formats::yaml::Node) -> Option<[f32; 4]> {
 }
 
 impl TextButtonStyle {
-    /// Parses `text_button: {font, colour, line, fill}` over the original's look.
+    /// Parses `text_button: {font, colour, line, fill, images, cap}` over the original's look.
     pub fn parse(g: Get) -> Result<TextButtonStyle, String> {
         let mut s = TextButtonStyle { font: g.str("font").map(str::to_string), ..Default::default() };
         for (k, slot) in [("colour", &mut s.colour), ("line", &mut s.line), ("fill", &mut s.fill)] {
@@ -258,6 +265,13 @@ impl TextButtonStyle {
                 *slot = colour(n).ok_or(format!("{k}: expected [r, g, b] or [r, g, b, a]"))?;
             }
         }
+        if let Some(i) = g.node("images") {
+            s.images = ["up", "hover", "down"].map(|k| Get(i).str(k).map(str::to_string));
+            if s.images[0].is_none() {
+                return Err("images: 'up' is missing".into());
+            }
+        }
+        s.cap = g.num("cap").map(|v| v.max(0.0));
         Ok(s)
     }
 }
@@ -565,6 +579,16 @@ pub fn schema() -> Ty {
                 f("colour", Ty::List(Box::new(Ty::Num)), "caption colour, RGB or RGBA (original: 200,200,200)"),
                 f("line", Ty::List(Box::new(Ty::Num)), "frame lines (original: 0,150,0)"),
                 f("fill", Ty::List(Box::new(Ty::Num)), "pressed fill, RGBA (original: 0,200,0 translucent)"),
+                f(
+                    "images",
+                    Ty::Struct(vec![
+                        f("up", Ty::Asset, "the button"),
+                        f("hover", Ty::Asset, "under the cursor (default: up)"),
+                        f("down", Ty::Asset, "pressed (default: up)"),
+                    ]),
+                    "pictures instead of the lines and the fill, their middle stretched to the width",
+                ),
+                f("cap", Ty::Num, "the width of a picture's end, which keeps its shape (default: half its height)"),
             ]),
             "the original's text button: list actions, labelled buttons, dialog buttons",
         ),
@@ -706,6 +730,11 @@ mod tests {
         );
         let d = s.dialog.unwrap();
         assert_eq!((d.width, d.title_y, d.body_top, d.design), (280, 54, 32, [640.0, 480.0]));
+        let t = yaml::parse("text_button: {images: {up: a.png, down: b.png}, cap: 9}").unwrap();
+        let t = Skin::parse("x", Get(&t), 0).unwrap().text_button.unwrap();
+        assert_eq!((t.images[0].as_deref(), &t.images[1], t.cap), (Some("a.png"), &None, Some(9.0)));
+        let bad = yaml::parse("text_button: {images: {down: b.png}}").unwrap();
+        assert!(Skin::parse("x", Get(&bad), 0).unwrap_err().contains("'up' is missing"));
         let bad = yaml::parse("text_button: {font: nope}").unwrap();
         assert!(Skin::parse("x", Get(&bad), 0).unwrap_err().contains("text_button.font: 'nope'"));
         let fr = yaml::parse(

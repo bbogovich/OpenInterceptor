@@ -470,6 +470,7 @@ pub async fn run(options: Options) {
                     s.notice(text);
                 }
                 s.hover = options.hover;
+                s.clicks = widgets::Clicks::new(options.clicks.clone());
                 if options.map_demo {
                     s.map_demo(&ctx);
                 }

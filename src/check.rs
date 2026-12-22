@@ -216,6 +216,12 @@ pub fn run(content: &Content) -> Report {
                 Err(e) => r.errors.push(format!("skins.{}.dialog: {img}: {e}", skin.id)),
             }
         }
+        for img in skin.text_button.iter().flat_map(|t| t.images.iter().flatten()) {
+            match content.load_image(img, skin.pack, false) {
+                Ok(_) => r.images += 1,
+                Err(e) => r.errors.push(format!("skins.{}.text_button: {img}: {e}", skin.id)),
+            }
+        }
         let ui = &skin.sounds;
         for (k, snd) in [
             ("button", &ui.button),

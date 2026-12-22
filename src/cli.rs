@@ -36,6 +36,8 @@ OPTIONS:
                         skin's dialog look)
     --hover <X,Y>       With --strategy: the map's labels act as if the cursor were at
                         X,Y of the screen set's design space (for screenshots)
+    --click <X,Y;X,Y>   With --strategy (testbed): click at these points of the screens'
+                        design space, one after another (12 frames each)
     --map-level <N>     With --strategy (testbed): open the CSD at zoom level N (2: the
                         picture of the nearest star that has one; for screenshots)
     --map-demo          With --strategy (testbed): put the rival's first base and
@@ -106,6 +108,8 @@ pub struct Options {
     pub notice: Option<String>,
     /// `--hover <x,y>`: with `--strategy`, where the map's labels think the cursor is.
     pub hover: Option<[f32; 2]>,
+    /// `--click <x,y;x,y>`: with `--strategy`, clicks played by themselves (testbed).
+    pub clicks: Vec<[f32; 2]>,
     /// `--map-demo`: the strategy map's objects staged near the base (testbed).
     pub map_demo: bool,
     /// `--map-level <n>`: the CSD's zoom level at start (testbed).
@@ -165,6 +169,16 @@ pub fn parse(args: &[String], env_data: Option<String>) -> Result<Options, Strin
             "--map-level" => {
                 let v = value("--map-level")?;
                 o.map_level = Some(v.parse().map_err(|_| format!("--map-level: expected a number, not '{v}'"))?);
+            }
+            "--click" => {
+                let v = value("--click")?;
+                for point in v.split(';') {
+                    let p: Vec<f32> = point.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+                    match p.as_slice() {
+                        [x, y] => o.clicks.push([*x, *y]),
+                        _ => return Err(format!("--click: expected X,Y;X,Y, not '{v}'")),
+                    }
+                }
             }
             "--hover" => {
                 let v = value("--hover")?;
@@ -346,6 +360,8 @@ mod tests {
         assert_eq!(parse(&args("--strategy --notice hello"), None).unwrap().notice.as_deref(), Some("hello"));
         assert_eq!(parse(&args("--strategy --hover 120,200"), None).unwrap().hover, Some([120.0, 200.0]));
         assert!(parse(&args("--hover x"), None).is_err());
+        assert_eq!(parse(&args("--strategy --click 1,2;3,4"), None).unwrap().clicks, [[1.0, 2.0], [3.0, 4.0]]);
+        assert!(parse(&args("--click 1,2;x"), None).is_err());
         assert!(parse(&args("--strategy --map-demo"), None).unwrap().map_demo);
         assert_eq!(parse(&args("--strategy --map-level 2"), None).unwrap().map_level, Some(2));
         assert!(parse(&args("--strategy --map-level x"), None).is_err());

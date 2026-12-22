@@ -282,7 +282,7 @@ impl StrategyScreen {
         glyphs: &mut Vec<text::Placed>,
     ) -> Option<i32> {
         let sheet = wd.font.as_deref().and_then(|f| ctx.ui.sheet(f))?;
-        let held = is_mouse_button_down(MouseButton::Left);
+        let held = input.down;
         let ticks = (get_time() * 60.0) as u64;
         // Each side's hot spot is wider than its picture, which is only a few pixels.
         let side = 14.min(cell[2] / 3);

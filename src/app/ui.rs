@@ -132,6 +132,7 @@ impl Ui {
             .map(|d| d.images())
             .unwrap_or_default()
             .into_iter()
+            .chain(skin.text_button.iter().flat_map(|t| t.images.iter().flatten().cloned()))
             .filter_map(|r| match content.load_image(&r, skin.pack, false) {
                 Ok(img) => {
                     let t = Texture2D::from_rgba8(img.width as u16, img.height as u16, &img.rgba);
@@ -140,7 +141,7 @@ impl Ui {
                     Some((r, t))
                 }
                 Err(e) => {
-                    eprintln!("skin {}: dialog image {r}: {e}", skin.id);
+                    eprintln!("skin {}: image {r}: {e}", skin.id);
                     None
                 }
             })

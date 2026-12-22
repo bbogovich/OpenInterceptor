@@ -423,6 +423,13 @@ craft_damage: {persist: true, repair_per_day: 10%}
 # maximum health (rand % 5 + 1) x rank + rand % 11 + 5.
 pilots:
   stats: {intelligence: [50, 99], accuracy: [25, 99], flying: [25, 99], aggression: [25, 99], bravery: [25, 99], psionics: [0, 100], stamina: [50, 99]}
+  # Names from Text/Names1.txt in the exe's own form (0x6702e0, VERIFIED); men's and women's
+  # first names from one list (DERIVED).
+  name: '{first} "{callsign}" {last}'
+  name_parts:
+    first: ["original:Names1.txt/MaleFirst", "original:Names1.txt/FemaleFirst"]
+    callsign: ["original:Names1.txt/CallSign"]
+    last: ["original:Names1.txt/Last"]
   stat_max: 100                      # training and bonuses stop at 100
   ranks: {rookie: 0, ensign: 2, lieutenant: 10, lt_commander: 24, commander: 38}   # experience: DERIVED
   generate:

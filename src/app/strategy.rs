@@ -502,6 +502,8 @@ pub struct StrategyScreen {
     dest: Option<usize>,
     /// `--hover`: where the map's labels take the cursor to be (design space; testbed).
     pub hover: Option<[f32; 2]>,
+    /// `--click`: clicks played by themselves (testbed).
+    pub clicks: widgets::Clicks,
     /// `--map-demo`: every rival place is drawn as known (testbed).
     reveal_all: bool,
     /// The freighters in flight this frame (filled once per frame, read by the map and
@@ -632,6 +634,10 @@ impl StrategyScreen {
             return;
         }
         let rules = &ctx.content.rules;
+        if !rules.screens.iter().any(|s| s.id == id) {
+            eprintln!("--screen: the campaign has no screen '{id}' (screens.<id>)");
+            return;
+        }
         if let Some(first) = rules.strategy_screen.clone() {
             let mut h = History::new(&first, history_limit(rules, &first));
             match rules.screens.iter().find(|s| s.id == id) {
@@ -735,6 +741,7 @@ impl StrategyScreen {
             map_round: false,
             map_labels: None,
             hover: None,
+            clicks: widgets::Clicks::default(),
             reveal_all: false,
             flights: Vec::new(),
             socket: 0,
@@ -1980,7 +1987,7 @@ impl StrategyScreen {
         // (Borrowed from `ctx`, which this screen does not otherwise change: the campaign
         // lives in `self`, so the two borrows never overlap.)
         let Some(def) = ctx.content.rules.strategy.as_ref() else { return Next::Launcher };
-        let input = Input::read();
+        let input = self.read_input(ctx);
         // Notices raised outside the clock (a debrief's change of stance), one at a time.
         if self.banner.is_none() && !self.campaign.notices.is_empty() {
             self.banner = Some(self.campaign.notices.remove(0));
@@ -2014,7 +2021,9 @@ impl StrategyScreen {
         }
         let ui = &ctx.ui;
         if let Some((t, until)) = &self.flash {
-            if get_time() < *until && map[2] > 0.0 {
+            // On the campaign's own screens, in the skin's font and panel.
+            if get_time() < *until && set_mode && caption::strip(ui, t) {
+            } else if get_time() < *until && map[2] > 0.0 {
                 ui.text_in(t, map[0] + 12.0, map[1] + map[3] - 12.0, 18.0 * k, YELLOW);
             } else if get_time() < *until {
                 // A screen without a map: a strip across the foot of the window.
@@ -2386,6 +2395,22 @@ impl StrategyScreen {
         self.images.get(ctx, reference, pack, key)
     }
 
+    /// This frame's input: the player's, or the next step of the scripted clicks, placed in
+    /// the design space of the screen on top.
+    fn read_input(&mut self, ctx: &AppContext) -> Input {
+        let mut input = Input::read();
+        if let Some((at, clicked, down, released)) = self.clicks.step() {
+            let rules = &ctx.content.rules;
+            let shown = self.history.as_ref().map(|h| h.top()).or(rules.strategy_screen.as_deref());
+            let design =
+                rules.screens.iter().find(|s| Some(s.id.as_str()) == shown).map_or([1280.0, 720.0], |s| s.design);
+            let l = crate::hud::Layout::new(vec2(screen_width(), screen_height()), vec2(design[0], design[1]));
+            input.mouse = l.offset + vec2(at[0], at[1]) * l.scale;
+            (input.clicked, input.down, input.released) = (clicked, down, released);
+        }
+        input
+    }
+
     /// The campaign's original-style screens (Stage 6.9): the open screen and any
     /// dialogs over it, each a background and widgets in its design space, scaled to
     /// the window keeping its shape (as cockpits are). Only the top screen takes input.
@@ -2476,7 +2501,7 @@ impl StrategyScreen {
                                 self.turning = Some((key, input.mouse));
                             }
                             if let Some((k, last)) = self.turning.filter(|(k, _)| *k == key) {
-                                if is_mouse_button_down(MouseButton::Left) {
+                                if input.down {
                                     let d = (input.mouse - last) * 0.01;
                                     let t = self.turns.entry(key).or_default();
                                     *t = [t[0] - d.x, (t[1] + d.y).clamp(-1.4, 1.4)];
@@ -2533,7 +2558,7 @@ impl StrategyScreen {
                         let key = (si, wi);
                         let (press, repeat) = self.presses.entry(key).or_default();
                         let went_down = input.clicked;
-                        let went_up = top && is_mouse_button_released(MouseButton::Left);
+                        let went_up = top && input.released;
                         let mut fire = press.update(inside, went_down, went_up, wd.fire_on_press);
                         if let Some([delay, interval]) = wd.repeat {
                             // Auto-repeat while held inside (its own first firing is the press).
@@ -2672,7 +2697,7 @@ impl StrategyScreen {
                         // the right in the caption font (the original's TextButton2).
                         let r = layout.rect(wd.rect);
                         let inside = widgets::contains(r, input.mouse);
-                        let went_up = top && is_mouse_button_released(MouseButton::Left);
+                        let went_up = top && input.released;
                         let (press, _) = self.presses.entry((si, wi)).or_default();
                         let fire = press.update(inside, input.clicked, went_up, wd.fire_on_press);
                         if input.clicked && inside && top {
@@ -2841,7 +2866,7 @@ impl StrategyScreen {
                     (input.mouse.x - layout.offset.x) / layout.scale,
                     (input.mouse.y - layout.offset.y) / layout.scale,
                 ];
-                let held = is_mouse_button_down(MouseButton::Left) || is_mouse_button_down(MouseButton::Right);
+                let held = input.down || is_mouse_button_down(MouseButton::Right);
                 let hovered = hovered_tip.map(|(s, w, _)| (s, w));
                 if let Some((s, w)) = self.floater.update(hovered, [cursor[0] as i32, cursor[1] as i32], held) {
                     if let (Some((_, _, rect)), Some(wd)) =
@@ -3049,7 +3074,15 @@ impl StrategyScreen {
                 .map(|(h, max)| format!("HULL {} / {}", money(h as f64), money(max as f64)))
                 .unwrap_or_default(),
             "order_total" => format!("${}", money(self.order_total(def))),
-            "order_size" => format!("{:.0}", self.order_size(def)),
+            "order_size" => {
+                let size = self.order_size(def);
+                // Small things: 0.2 is not "0".
+                if (size - size.round()).abs() < 0.05 {
+                    format!("{size:.0}")
+                } else {
+                    format!("{size:.1}")
+                }
+            }
             "destination" if c.bases.len() > 1 => c.bases[self.destination()].name.clone(),
             "destination" => String::new(),
             // The current base's store: used of its capacity ("no limit" without one).
@@ -3273,7 +3306,7 @@ impl StrategyScreen {
         let scroll = rows.len() > visible;
         let bar_w = if scroll && !style.compact { 4 } else { 0 };
         let ticks = (get_time() * 60.0) as u64;
-        let held = is_mouse_button_down(MouseButton::Left);
+        let held = input.down;
         let mut hit = None;
         for (i, row) in rows.iter().enumerate().skip(self.list.first).take(visible) {
             let y = first_y + (i - self.list.first) as i32 * pitch;
@@ -3320,12 +3353,16 @@ impl StrategyScreen {
                 for (ci, col) in cols.iter().enumerate() {
                     let w = listbox::column_width(&cols, ci, rr[2] - 2) - 2;
                     if let (true, Some(product)) = (col.editable, row.order) {
-                        let cell = [rr[0] + 2 + col.x, rr[1], w, rr[3]];
+                        // (A little air before the next column.)
+                        let cell = [rr[0] + 2 + col.x, rr[1], w - 6, rr[3]];
                         // The cells so far are drawn first: the stepper reuses the buffer.
                         ui.draw_glyphs(sheet, &glyphs, layout, WHITE);
                         if let Some(by) = self.draw_stepper(ctx, wd, pack, layout, input, cell, product, &mut glyphs) {
                             self.list.selected = i;
                             self.change_order(product, by);
+                            // Two quick steps are not a double click on the row, which
+                            // would buy one at once.
+                            self.last_click = (usize::MAX, 0.0);
                         }
                         continue;
                     }
@@ -3428,7 +3465,7 @@ impl StrategyScreen {
         // Its actions as text buttons.
         if let (Some(row), Some(b)) = (selected, style.buttons) {
             let rects = caption::button_block(b.map(|v| v as i32), row.acts.len(), 150, 60, 6);
-            let down = is_mouse_button_down(MouseButton::Left);
+            let down = input.down;
             for ((label, act), br) in row.acts.iter().zip(rects) {
                 let clicked = match &ui.skin.text_button {
                     Some(st) => caption::draw_text_button(
