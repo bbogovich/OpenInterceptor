@@ -456,6 +456,8 @@ impl StrategyScreen {
                     rows.push(row.with("Fit best", Act::FitBest(k)).with("Clear", Act::ClearFit(k)));
                 }
             }
+            // The craft of the base a mission leaves from (see `launch`).
+            Tab::Launch => rows = self.launch_rows(),
             // What goes in the chosen hard point.
             Tab::Fit => {
                 let Some((k, kind, n)) = self.chosen_point(def) else {

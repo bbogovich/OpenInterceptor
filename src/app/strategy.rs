@@ -37,6 +37,7 @@ use super::maplabel;
 use super::text;
 mod facts;
 mod forms;
+mod launch;
 
 mod battle;
 pub use battle::mission_of;
@@ -89,6 +90,8 @@ pub enum Tab {
     Construct,
     BaseInfo,
     BaseCosts,
+    /// The craft to choose from in the launch dialog (see `launch`).
+    Launch,
 }
 
 /// The map's icon kinds (`markers:`), in `StrategyScreen::marker_tex` order.
@@ -137,6 +140,7 @@ impl Tab {
             Tab::Ships => "Ships",
             Tab::Fit => "Fit",
             Tab::Pilots => "Pilots",
+            Tab::Launch => "Launch",
             Tab::Recruits => "Recruits",
             Tab::Sell => "Sell",
             Tab::Transfer => "Transfer",
@@ -209,6 +213,12 @@ enum Act {
     Survey(usize),
     BuildFacility(usize, usize),   // facility type, system
     StationResearch(usize, usize), // facility, topic
+    /// Take a craft into the mission being launched, or leave it out.
+    Pick(usize),
+    /// Order a craft's squadron home (`true`: and slow the clock), or choose it another
+    /// target with the next click on the map.
+    Recall(usize, bool),
+    Retarget(usize),
 }
 
 /// One line of a panel's list, with what can be done to it: the first action is the
@@ -232,6 +242,8 @@ struct Row {
     picture: Option<String>,
     /// The class a 3D view shows for it, where its action does not say (`shows:`).
     shows: Option<String>,
+    /// Chosen, in a list where several can be: drawn with the bar, and a click acts.
+    marked: Option<bool>,
 }
 
 impl Row {
@@ -257,6 +269,9 @@ impl Row {
             Act::RaiseJob(_) => "Move up",
             Act::FireEvent(_) => "Fire now",
             Act::CancelJob(_) => "Cancel",
+            Act::Pick(_) => "Choose",
+            Act::Recall(..) => "Return to base",
+            Act::Retarget(_) => "Select new target",
             Act::Intercept(_) => "Intercept",
             Act::JoinBattle(_) => "Join the battle",
             Act::Attack(_) => "Attack",
@@ -313,7 +328,8 @@ fn tab_of(source: &str) -> Option<Tab> {
     if let Some(k) = REPORTS.iter().position(|r| *r == source) {
         return Some(Tab::Report(k as u8));
     }
-    let management = [Tab::Ships, Tab::Fit, Tab::Pilots, Tab::Recruits, Tab::Sell, Tab::Transfer, Tab::Production];
+    let management =
+        [Tab::Launch, Tab::Ships, Tab::Fit, Tab::Pilots, Tab::Recruits, Tab::Sell, Tab::Transfer, Tab::Production];
     let facts = [Tab::Topics, Tab::Modules, Tab::Construct, Tab::BaseInfo, Tab::BaseCosts];
     Tab::ALL
         .into_iter()
@@ -463,6 +479,12 @@ pub struct StrategyScreen {
     text_of: String,
     picture: Option<String>,
     shows: Option<String>,
+    /// The order waiting on the launch dialog, the craft chosen in it, and the dialog's
+    /// screen; the squadron waiting for a new target (see `launch`).
+    launching: Option<Act>,
+    picked: Vec<usize>,
+    launch_screen: Option<String>,
+    redirecting: Option<usize>,
     /// What the base's 3D view points out.
     overlay: facts::Overlay,
     /// How many rows the list in use shows at once (a page).
@@ -621,6 +643,9 @@ impl StrategyScreen {
         if let (Some(def), true) = (&rules.strategy, rules.briefing_screen.as_deref() == Some(id)) {
             self.preview_briefing(rules, def);
         }
+        if let (Some(def), true) = (&rules.strategy, rules.launch_screen.as_deref() == Some(id)) {
+            self.preview_launch(def);
+        }
     }
 
     /// The saved campaign of the current campaign, if there is one.
@@ -696,6 +721,10 @@ impl StrategyScreen {
             text_of: String::new(),
             picture: None,
             shows: None,
+            launching: None,
+            picked: Vec::new(),
+            launch_screen: None,
+            redirecting: None,
             overlay: Default::default(),
             stepping: None,
             lists: Default::default(),
@@ -866,7 +895,14 @@ impl StrategyScreen {
         let mut rows = Vec::new();
         match self.tab {
             // Built by `form_rows` above.
-            Tab::Ships | Tab::Fit | Tab::Pilots | Tab::Recruits | Tab::Sell | Tab::Transfer | Tab::Production => {}
+            Tab::Ships
+            | Tab::Launch
+            | Tab::Fit
+            | Tab::Pilots
+            | Tab::Recruits
+            | Tab::Sell
+            | Tab::Transfer
+            | Tab::Production => {}
             // And by `fact_rows`.
             Tab::Topics | Tab::Modules | Tab::Construct | Tab::BaseInfo | Tab::BaseCosts => {}
             Tab::Bases => {
@@ -1315,6 +1351,9 @@ impl StrategyScreen {
             }
             return;
         }
+        if self.launch_act(def, act) {
+            return;
+        }
         if let Some(r) = self.form_act(def, act) {
             if let Err(e) = r {
                 self.say(e);
@@ -1372,21 +1411,14 @@ impl StrategyScreen {
             Act::Survey(s) => c.survey(def, base, s),
             Act::BuildFacility(t, s) => c.build_facility(def, t, s),
             Act::StationResearch(f, t) => c.start_station_research(def, f, t),
-            Act::JoinBattle(_) => Ok(()), // handled above
+            Act::JoinBattle(_) => Ok(()),                                // handled above
+            Act::Pick(_) | Act::Recall(..) | Act::Retarget(_) => Ok(()), // handled by `launch_act`
             // Handled by `form_act`.
             Act::Fit(_) | Act::Unfit | Act::ClearFit(_) | Act::PutInCraft(_) | Act::TakeOut(_) => Ok(()),
             // An assault: the ready craft of the current base, as an interception chooses
             // them (`Campaign::assault`).
-            Act::Attack(place) => {
-                let ready: Vec<usize> =
-                    (0..c.craft.len()).filter(|&k| c.craft[k].base == base && c.craft[k].away.is_none()).collect();
-                c.assault(def, place, &ready).map(|_| ())
-            }
-            Act::Intercept(id) => {
-                let ready: Vec<usize> =
-                    (0..c.craft.len()).filter(|&k| c.craft[k].base == base && c.craft[k].away.is_none()).collect();
-                c.intercept(def, id, &ready)
-            }
+            Act::Attack(place) => c.assault(def, place, &launch::ready(c, def, base)).map(|_| ()),
+            Act::Intercept(id) => c.intercept(def, id, &launch::ready(c, def, base)),
         };
         match r {
             Ok(()) if !matches!(act, Act::None | Act::SelectBase(_)) => self.say("Done."),
@@ -1906,7 +1938,7 @@ impl StrategyScreen {
             },
             Some(Sel::Survey(_)) => ("Survey ship".into(), "Surveying a system for deposits.".into(), Vec::new()),
             Some(Sel::Craft(k)) => match c.craft.get(k) {
-                Some(cr) => (cr.name.clone(), "On a mission.".into(), Vec::new()),
+                Some(_) => self.squadron_info(def, k),
                 None => ("Craft".into(), String::new(), Vec::new()),
             },
             // The rival's place: attack it with the current base's ready craft (#142).
@@ -2038,7 +2070,9 @@ impl StrategyScreen {
                         let site = self.placing && matches!(sel, Sel::System(_));
                         let again = self.sel == Some(sel);
                         self.sel = Some(sel);
-                        if set_mode && (again || site) {
+                        if self.redirecting.is_some() {
+                            self.redirect_to(def, sel);
+                        } else if set_mode && (again || site) {
                             if let Sel::System(s) = sel {
                                 self.system = Some(s);
                             }
@@ -2364,6 +2398,9 @@ impl StrategyScreen {
             History::new(&first, history_limit(rules, &first))
         });
         self.art = true;
+        if self.launch_screen != rules.launch_screen {
+            self.launch_screen = rules.launch_screen.clone();
+        }
         self.views.clear();
         // The current screen and the dialogs over it, bottom first.
         let open: Vec<String> = history.shown().map(str::to_string).collect();
@@ -2385,6 +2422,11 @@ impl StrategyScreen {
             let top = depth + 1 == open.len();
             // An open drop-down takes the mouse from everything under it.
             let input = if top && self.dropdown.is_none() { *live } else { Input::default() };
+            if let Some(f) = screen.frame {
+                // A dialog's box: what is under it is dimmed.
+                draw_rectangle(0.0, 0.0, w, h, Color::new(0.0, 0.0, 0.0, 0.45));
+                caption::dialog_frame(&ctx.ui, f.map(|v| v as i32), screen.frame_style, &layout);
+            }
             if let Some(img) = &screen.background {
                 if let Some(tex) = self.image(ctx, img, screen.pack) {
                     let r = layout.full();
@@ -2850,6 +2892,10 @@ impl StrategyScreen {
                 }
             }
             Some(UiAction::Battle(true)) => next = self.launch(),
+            Some(UiAction::Mission(true)) => self.launch_mission(def),
+            // (The launch dialog left by its Back button sends nobody.)
+            Some(UiAction::Mission(false) | UiAction::Back) if self.cancel_mission() => {}
+            Some(UiAction::Mission(false)) => {}
             // (A briefing left by its Back button is an abort.)
             Some(UiAction::Battle(false) | UiAction::Back) if self.abort() => {}
             // (The main menu's items mean nothing inside a campaign.)
@@ -3012,6 +3058,7 @@ impl StrategyScreen {
                 (None, used) => format!("{used:.0}"),
             },
             "category" => self.category_name.clone(),
+            "target" | "chosen" => self.launch_value(def, name).unwrap_or_default(),
             "mission" => self.briefing.as_ref().map(|b| b.title.clone()).unwrap_or_default(),
             "briefing" => self.briefing.as_ref().map(|b| b.text.clone()).unwrap_or_default(),
             "result" => self.debriefing.result.clone(),
@@ -3237,7 +3284,7 @@ impl StrategyScreen {
                 // A pressed row flashes amber on alternate frames.
                 let [cr, cg, cb] = listbox::PRESSED;
                 draw_rectangle(sr[0], sr[1], sr[2], sr[3], Color::new(cr, cg, cb, 1.0));
-            } else if i == self.list.selected {
+            } else if row.marked.unwrap_or(i == self.list.selected) {
                 let bar = if style.compact {
                     // The original's pulsing green bar (its level 75-153 of 255).
                     let k = listbox::pulse_level(listbox::pulse_step(ticks)) / 255.0;
@@ -3251,7 +3298,7 @@ impl StrategyScreen {
             if input.clicked_in(sr) {
                 // A second click on the same row soon after acts on it.
                 let now = get_time();
-                if self.last_click.0 == i && now - self.last_click.1 < 0.4 {
+                if row.marked.is_some() || (self.last_click.0 == i && now - self.last_click.1 < 0.4) {
                     hit = row.default_act();
                 }
                 self.last_click = (i, now);

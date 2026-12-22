@@ -406,3 +406,19 @@ screens:
       text_up: {kind: button, rect: [604, 64, 14, 14], images: {up: textures/ui_arrow_up.png, down: textures/ui_arrow_up_on.png}, action: list(text_up)}
       text_down: {kind: button, rect: [604, 212, 14, 14], images: {up: textures/ui_arrow_down.png, down: textures/ui_arrow_down_on.png}, action: list(text_down)}
       launch: {kind: button, rect: [450, 263, 100, 44], images: {up: textures/ui_lever_up.png, hover: textures/ui_lever_hover.png, down: textures/ui_lever_on.png}, label: LAUNCH, font: title, at: [500, 285], align: centre, action: battle(launch)}
+
+  # Which craft fly: a dialog over the bridge, its box in the look of the prompts.
+  launch:
+    design: [640, 360]
+    dialog: true
+    clock: pause
+    frame: [130, 50, 380, 250]
+    widgets:
+      caption: {kind: text, text: "SCRAMBLE", rect: [140, 60, 360, 18], font: title, at: [320, 72], align: centre}
+      target: {kind: value, value: target, rect: [140, 82, 360, 12], font: body, at: [320, 90], align: centre}
+      ships: {kind: list, source: launch, rect: [150, 104, 322, 130], font: body, style: compact, bar: [0.62, 0.20, 0.12], header: 14, title_font: body, columns: "ROCKET              ~ROCKETEER           ~STATE",
+              up: {rect: [478, 118, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [478, 220, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
+      chosen_title: {kind: text, text: "CHOSEN", rect: [150, 246, 60, 10], font: body}
+      chosen: {kind: value, value: chosen, rect: [200, 246, 60, 10], font: body}
+      launch: {kind: button, rect: [186, 268, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: LAUNCH, font: body, action: mission(launch)}
+      cancel: {kind: button, rect: [324, 268, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: "STAND DOWN", font: body, action: mission(cancel)}

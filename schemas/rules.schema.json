@@ -695,6 +695,8 @@
           "design": {"description": "the design space the rectangles are written in", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
           "background": {"description": "an image over the whole design space", "type": "string"},
           "dialog": {"description": "drawn over the screen under it", "type": "boolean"},
+          "frame": {"description": "a box in the look of the skin's prompts, under the widgets", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
+          "frame_style": {"description": "which of the skin's frame kits the box has (dialog.kits: style1 to style3; default 0: rows2)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "clock": {"description": "whether the campaign clock runs while this screen is on top (default run)", "enum": ["run", "pause"]},
           "history": {"description": "on the first screen: how many screens Back remembers (the original: 29)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "widgets": {"description": "widget → [x, y, w, h] (the testbed layout) or {kind, rect, …} (a screen of the set)", "type": "object", "additionalProperties": {"anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}, {"type": "object", "additionalProperties": false, "properties": {
@@ -1067,6 +1069,7 @@
         "intro_video": {"description": "a video played before a new campaign", "type": "string"},
         "strategy_screen": {"description": "the first of the original-style strategy screens (screens.<id>); none: the testbed layout", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
         "briefing_screen": {"description": "the screen shown before a campaign battle (screens.<id>); none: straight to it", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+        "launch_screen": {"description": "the dialog that chooses the craft of a mission (screens.<id>); none: all that are ready", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
         "debriefing_screen": {"description": "the screen shown after a campaign battle (screens.<id>); none: a notice", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
         "menu": {"description": "the main menu (Stage 6.2)", "type": "object", "additionalProperties": false, "properties": {
             "title": {"description": "the title (default: the campaign's name)", "type": "string"},
@@ -1385,6 +1388,9 @@
             "medical": {"description": "the base module effect: medical bay places", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
             "fly_from": {"description": "grounded below this share of the maximum (100 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
           }}
+      }},
+    "launch": {"description": "launching missions", "type": "object", "additionalProperties": false, "properties": {
+        "max_craft": {"description": "the most craft one mission takes (default: no limit; the original: 5)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
       }},
     "alien_bases": {"description": "the rival's bases and outposts, its raid planner and expansion", "type": "object", "additionalProperties": false, "properties": {
         "start": {"description": "what the rival holds at the start", "type": "object", "additionalProperties": false, "properties": {

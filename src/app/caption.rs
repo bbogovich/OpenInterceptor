@@ -371,6 +371,47 @@ pub fn dialog(
     Some(hit)
 }
 
+/// The box of a dialog screen (`frame:`), in the look of the skin's prompts: the fill and
+/// the frame kit tiled around it, or the skin's panel and its frame pieces.
+pub fn dialog_frame(ui: &Ui, rect: IRect, frame_style: u8, layout: &Layout) {
+    let to_screen = |r: IRect| layout.rect(r.map(|v| v as f32));
+    let style = ui.skin.dialog.as_ref();
+    let kit_name = if frame_style == 0 { "rows2".to_string() } else { format!("style{frame_style}") };
+    let base = style.and_then(|s| s.kit(&kit_name));
+    let pieces: Option<Vec<&Texture2D>> =
+        base.and_then(|b| (0..8).map(|i| ui.image(&DialogStyle::row(b, i))).collect::<Option<_>>());
+    if let Some(pieces) = pieces {
+        let mut kit: super::msgbox::Kit = [[0; 2]; 8];
+        for (k, t) in kit.iter_mut().zip(&pieces) {
+            *k = [t.width() as i32, t.height() as i32];
+        }
+        // The fill inside the edges' middles, so that it never shows past the frame.
+        let [l, t, w, h] = rect;
+        let (il, it) = (kit[2][0] / 2, kit[0][1] / 2);
+        let inner = [l + il, t + it, w - il - kit[3][0] / 2, h - it - kit[1][1] / 2];
+        let fills = style.map(|s| [s.fill_large.as_deref(), s.fill.as_deref()]).unwrap_or_default();
+        match fills.into_iter().flatten().find_map(|f| ui.image(f)) {
+            Some(f) => {
+                let (d, s) = super::msgbox::fill_rect(inner, inner, f.width() as i32, f.height() as i32);
+                draw_part(f, to_screen(d), s.map(|v| v as f32));
+            }
+            None => {
+                let r = to_screen(inner);
+                draw_rectangle(r[0], r[1], r[2], r[3], ui.colour("panel"));
+            }
+        }
+        for (i, r) in super::msgbox::kit_pieces(rect, &kit) {
+            draw_part(pieces[i], to_screen(r), [0.0, 0.0, r[2] as f32, r[3] as f32]);
+        }
+        return;
+    }
+    let r = to_screen(rect);
+    ui.panel(r[0], r[1], r[2], r[3]);
+    for piece in style.map(|s| s.frame.as_slice()).unwrap_or_default() {
+        draw_frame_piece(ui, piece, rect, layout);
+    }
+}
+
 /// The original's message box (`dialog.kits`, `app::msgbox`): its style from the
 /// prompt's kind, sized and laid out as the exe does, the fill centred and clipped to
 /// the box, the frame kit tiled around it, the style's live pieces, the caption, the text

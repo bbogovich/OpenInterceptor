@@ -17,3 +17,6 @@ raids:
 # Salvage chances, per cent by difficulty level (easiest first), for raids' salvage_items.
 goodies:
   dominion_wreck: {chances: [40, 30, 25, 20, 15]}
+
+# The most rockets one mission takes.
+launch: {max_craft: 4}

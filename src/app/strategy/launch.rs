@@ -1,0 +1,226 @@
+//! # Launching a mission, and orders to craft already out
+//!
+//! An interception or an attack takes the ready craft of the current base. With a launch
+//! dialog (`campaign.launch_screen`) the player chooses them first, up to the campaign's
+//! limit (`launch.max_craft`); without one they all go, up to the same limit.
+//!
+//! A squadron on the map can be ordered home or after another contact: its menu offers
+//! both, and a new target is the next contact clicked on the map.
+
+use super::*;
+
+/// The craft of `base` that can fly now — in their hangar, with a ready pilot — at most as
+/// many as one mission takes.
+pub(super) fn ready(c: &Campaign, def: &StrategyDef, base: usize) -> Vec<usize> {
+    let most = if def.max_launch == 0 { usize::MAX } else { def.max_launch };
+    (0..c.craft.len()).filter(|&k| c.craft[k].base == base && can_fly(c, k)).take(most).collect()
+}
+
+fn can_fly(c: &Campaign, k: usize) -> bool {
+    c.craft[k].away.is_none() && c.pilots.iter().any(|p| p.craft == Some(k) && p.state == PilotState::Ready)
+}
+
+/// Takes `k` into `picked` or leaves it out. An error when the mission is full.
+fn toggle(picked: &mut Vec<usize>, k: usize, most: usize) -> Result<(), String> {
+    if let Some(at) = picked.iter().position(|p| *p == k) {
+        picked.remove(at);
+    } else if most > 0 && picked.len() >= most {
+        return Err(format!("At most {most} craft fly one mission"));
+    } else {
+        picked.push(k);
+    }
+    Ok(())
+}
+
+impl StrategyScreen {
+    /// The orders this module carries out. `false`: another kind of order.
+    pub(super) fn launch_act(&mut self, def: &StrategyDef, act: Act) -> bool {
+        let done = match act {
+            // The dialog first, when the campaign's screens have one and somebody can fly.
+            Act::Intercept(_) | Act::Attack(_) => {
+                let shown = self.history.is_some() && !self.testbed;
+                let Some(screen) = self.launch_screen.clone().filter(|_| shown) else { return false };
+                self.picked = ready(&self.campaign, def, self.base);
+                if self.picked.is_empty() {
+                    Err("No ready craft with a pilot at this base".to_string())
+                } else {
+                    self.launching = Some(act);
+                    if let Some(h) = self.history.as_mut() {
+                        h.open_dialog(&screen);
+                    }
+                    Ok(None)
+                }
+            }
+            Act::Pick(k) if can_fly(&self.campaign, k) => toggle(&mut self.picked, k, def.max_launch).map(|_| None),
+            Act::Pick(_) => Err("It cannot fly now".into()),
+            Act::Recall(k, slow) => self.campaign.recall(def, k).map(|_| {
+                if slow {
+                    self.speed = def.clock.on_event;
+                }
+                Some("Returning to base")
+            }),
+            Act::Retarget(k) => {
+                self.redirecting = Some(k);
+                Ok(Some("Click the new target on the map"))
+            }
+            _ => return false,
+        };
+        match done {
+            Ok(Some(said)) => self.say(said),
+            Ok(None) => {}
+            Err(e) => self.say(e),
+        }
+        true
+    }
+
+    /// `mission(launch)`: sends the chosen craft and closes the dialog.
+    pub(super) fn launch_mission(&mut self, def: &StrategyDef) {
+        if self.picked.is_empty() {
+            self.say("Choose at least one craft");
+            return;
+        }
+        let Some(act) = self.launching else { return };
+        let craft = std::mem::take(&mut self.picked);
+        let sent = match act {
+            Act::Attack(place) => self.campaign.assault(def, place, &craft).map(|_| ()),
+            Act::Intercept(id) => self.campaign.intercept(def, id, &craft),
+            _ => Ok(()),
+        };
+        self.cancel_mission();
+        match sent {
+            Ok(()) => self.say(format!("{} craft launched", craft.len())),
+            Err(e) => self.say(e),
+        }
+    }
+
+    /// Closes the launch dialog. Returns whether it was open.
+    pub(super) fn cancel_mission(&mut self) -> bool {
+        if self.launching.take().is_none() {
+            return false;
+        }
+        if let Some(h) = self.history.as_mut() {
+            h.back();
+        }
+        true
+    }
+
+    /// `--screen` with the launch dialog: as if against the campaign's first raid.
+    pub(super) fn preview_launch(&mut self, def: &StrategyDef) {
+        let Some(pos) = self.campaign.systems.first().map(|s| s.pos).filter(|_| !def.raids.is_empty()) else { return };
+        let id = u32::MAX - 1;
+        self.campaign.contacts.push(crate::campaign::Contact {
+            id,
+            raid: 0,
+            pos,
+            dest: pos,
+            target_base: None,
+            detected: true,
+            route: Vec::new(),
+            plan: None,
+        });
+        self.picked = ready(&self.campaign, def, self.base);
+        self.launching = Some(Act::Intercept(id));
+    }
+
+    /// The launch dialog's list: the current base's craft with their pilots and state.
+    pub(super) fn launch_rows(&self) -> Vec<Row> {
+        let c = &self.campaign;
+        let row = |(k, cr): (usize, &crate::campaign::Craft)| {
+            let pilot = c.pilots.iter().find(|p| p.craft == Some(k));
+            let state = match (cr.away.is_some(), pilot.map(|p| p.state)) {
+                (true, _) => "On a mission".to_string(),
+                (_, None) => "No pilot".into(),
+                (_, Some(PilotState::Ready)) => match cr.condition {
+                    Some(d) if d[0] < 0.995 => format!("Hull {:.0} %", d[0] * 100.0),
+                    _ => "Ready".into(),
+                },
+                (_, Some(_)) => "Pilot unfit".into(),
+            };
+            let name = pilot.map_or("-".to_string(), |p| p.name.clone());
+            let mut row = Row::new(cr.name.clone(), Act::Pick(k)).cells(vec![cr.name.clone(), name, state]);
+            row.marked = Some(self.picked.contains(&k));
+            row.about = Some(Act::AssignPilot(k));
+            row
+        };
+        c.craft.iter().enumerate().filter(|(_, cr)| cr.base == self.base).map(row).collect()
+    }
+
+    /// The launch dialog's values: what the mission is against, and how many are chosen.
+    pub(super) fn launch_value(&self, def: &StrategyDef, name: &str) -> Option<String> {
+        let c = &self.campaign;
+        Some(match name {
+            "target" => match self.launching {
+                Some(Act::Intercept(id)) => {
+                    let k = c.contacts.iter().find(|k| k.id == id);
+                    k.map_or("Contact lost".into(), |k| def.raids[k.raid].name.clone())
+                }
+                Some(Act::Attack(AlienPlace::Base(_))) => "Attack on an enemy base".into(),
+                Some(Act::Attack(AlienPlace::Outpost(_))) => "Attack on an enemy outpost".into(),
+                _ => String::new(),
+            },
+            "chosen" if def.max_launch > 0 => format!("{} of {}", self.picked.len(), def.max_launch),
+            "chosen" => self.picked.len().to_string(),
+            _ => return None,
+        })
+    }
+
+    /// What the map says of the squadron craft `k` flies in, and the orders it can take.
+    pub(super) fn squadron_info(&self, def: &StrategyDef, k: usize) -> (String, String, Vec<(String, Act)>) {
+        let c = &self.campaign;
+        let squad = c.squadron(k);
+        let target = c.craft.get(k).and_then(|cr| cr.away).map_or(u32::MAX, |(id, _)| id);
+        let to = match c.contacts.iter().find(|x| x.id == target) {
+            _ if c.fighting(target) => "In battle.".to_string(),
+            Some(x) => format!("On the way to: {}.", def.raids[x.raid].name),
+            None => "Returning to base.".into(),
+        };
+        let mut text = to;
+        for &j in &squad {
+            let pilot = c.pilots.iter().find(|p| p.craft == Some(j)).map_or("no pilot", |p| p.name.as_str());
+            let hull = c.craft[j].condition.map_or(100.0, |d| d[0] * 100.0);
+            text += &format!("\n{} - {pilot} - hull {hull:.0} %", c.craft[j].name);
+        }
+        let mut acts = Vec::new();
+        if !squad.is_empty() && !c.fighting(target) {
+            if target != u32::MAX {
+                acts.push(("Return to base".into(), Act::Recall(k, false)));
+                // The original's second button also drops the clock to its slowest.
+                if def.clock.notices == NoticeClock::Ask {
+                    acts.push(("Return to base (5 secs)".into(), Act::Recall(k, true)));
+                }
+            }
+            acts.push(("Select new target".into(), Act::Retarget(k)));
+        }
+        ("Orders".into(), text, acts)
+    }
+
+    /// The click after "Select new target": a contact takes the squadron, anything else
+    /// leaves its orders as they were.
+    pub(super) fn redirect_to(&mut self, def: &StrategyDef, sel: Sel) {
+        let Some(k) = self.redirecting.take() else { return };
+        match sel {
+            Sel::Contact(id) => match self.campaign.redirect(def, k, id) {
+                Ok(()) => self.say("New target set"),
+                Err(e) => self.say(e),
+            },
+            _ => self.say("That is no target: orders unchanged"),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn craft_are_taken_and_left_up_to_the_limit() {
+        let mut p = vec![4];
+        toggle(&mut p, 7, 2).unwrap();
+        assert!(toggle(&mut p, 9, 2).unwrap_err().contains("At most 2"));
+        toggle(&mut p, 4, 2).unwrap();
+        toggle(&mut p, 9, 2).unwrap();
+        assert_eq!(p, [7, 9]);
+        toggle(&mut p, 1, 0).unwrap();
+        assert_eq!(p.len(), 3, "0: no limit");
+    }
+}

@@ -305,7 +305,7 @@ dependencies = [
 
 [[package]]
 name = "openinterceptor"
-version = "0.22.56"
+version = "0.22.57"
 dependencies = [
  "glam",
  "image",

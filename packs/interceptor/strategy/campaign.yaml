@@ -10,6 +10,9 @@ economy:
   delivery: 72h             # DERIVED
   salvage_per_kill: 20000   # DERIVED (the original's salvage tables, *Goodies, come later)
 
+# Craft in one mission: "Select a maximum of 5 to launch" (S_CSD_CHOOSESHIP, VERIFIED).
+launch: {max_craft: 5}
+
 # The time dial (Interceptor.exe, verified): six speeds of game time per real second and
 # no pause. Events and prompts drop the clock to the slowest; the original's "(5 secs)"
 # buttons select it too.

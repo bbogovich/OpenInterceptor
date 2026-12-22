@@ -529,6 +529,24 @@ screens:
       start_text: {kind: text, text: "@orig.S_TRAINING_START", rect: [141, 413, 222, 18], font: body, at: [252, 422], align: centre}
       start: {kind: button, centre: [445, 421], rect: [420, 396, 50, 50], images: {down: "original:SpritesDLL.dll#24012"}, action: battle(launch)}
 
+  # Launch Mission (0x5e5e43): the box 430 x 360, its caption, list columns and texts VERIFIED;
+  # where they sit in the box DERIVED.
+  launch:
+    design: [640, 480]
+    dialog: true
+    clock: pause
+    frame: [105, 60, 430, 360]
+    frame_style: 0
+    widgets:
+      caption: {kind: text, text: "@orig.S_CSD_CHOOSESHIPCAP", rect: [140, 92, 360, 16], font: readout, at: [320, 104], align: centre}
+      target: {kind: value, value: target, rect: [140, 112, 360, 16], font: body, at: [320, 126], align: centre}
+      ships: {kind: list, source: launch, rect: [140, 144, 336, 152], font: body, style: compact, header: 18, title_font: readout, columns: "@orig.S_CSD_CHOOSESHIPTAB",
+              up: {pos: [480, 164], images: ["original:WrappersDLL.dll#6911", "original:WrappersDLL.dll#6912", "original:WrappersDLL.dll#6913"]}, down: {pos: [480, 270], images: ["original:WrappersDLL.dll#6914", "original:WrappersDLL.dll#6915", "original:WrappersDLL.dll#6916"]}}
+      chosen_title: {kind: text, text: SELECTED, rect: [140, 304, 80, 14], font: caption, at: [142, 308]}
+      chosen: {kind: value, value: chosen, rect: [220, 300, 120, 14], font: body, at: [204, 312]}
+      launch: {kind: button, rect: [190, 324, 120, 20], label: "@orig.S_LAUNCH", action: mission(launch)}
+      cancel: {kind: button, rect: [330, 324, 120, 20], label: "@orig.S_CANCEL", action: mission(cancel)}
+
   briefing:   # Mission briefing (25)
     design: [640, 480]
     clock: pause

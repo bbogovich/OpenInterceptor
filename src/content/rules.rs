@@ -1165,6 +1165,8 @@ pub struct Ruleset {
     /// (`campaign.briefing_screen`, `campaign.debriefing_screen`).
     pub briefing_screen: Option<String>,
     pub debriefing_screen: Option<String>,
+    /// The dialog that chooses which craft fly (`campaign.launch_screen`).
+    pub launch_screen: Option<String>,
     /// A video played before a new campaign (`campaign.intro_video`).
     pub intro_video: Option<String>,
     /// The main menu and credits (`campaign.menu`, `campaign.credits`; Stage 6.2).
@@ -1547,6 +1549,7 @@ pub fn build_with(
         "pilots",
         "auto_resolve",
         "craft_damage",
+        "launch",
         "alien_bases",
         "scores",
         "evaluations",
@@ -2233,6 +2236,7 @@ pub fn build_with(
             ("strategy_screen", c.str("strategy_screen")),
             ("briefing_screen", c.str("briefing_screen")),
             ("debriefing_screen", c.str("debriefing_screen")),
+            ("launch_screen", c.str("launch_screen")),
             ("menu.screen", menu.and_then(|m| m.str("screen"))),
             ("menu.options_screen", menu.and_then(|m| m.str("options_screen"))),
             ("menu.simulator_screen", menu.and_then(|m| m.str("simulator_screen"))),
@@ -2365,6 +2369,7 @@ pub fn build_with(
             intro: campaign.as_ref().and_then(|c| Get(c).str("intro")).map(str::to_string),
             strategy_screen: campaign.as_ref().and_then(|c| Get(c).str("strategy_screen")).map(str::to_string),
             briefing_screen: campaign.as_ref().and_then(|c| Get(c).str("briefing_screen")).map(str::to_string),
+            launch_screen: campaign.as_ref().and_then(|c| Get(c).str("launch_screen")).map(str::to_string),
             debriefing_screen: campaign.as_ref().and_then(|c| Get(c).str("debriefing_screen")).map(str::to_string),
             intro_video: campaign.as_ref().and_then(|c| Get(c).str("intro_video")).map(str::to_string),
             menu: super::front::MenuDef::parse(campaign.as_ref().and_then(|c| Get(c).node("menu")).map(Get)),

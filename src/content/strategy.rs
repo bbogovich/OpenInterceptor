@@ -926,6 +926,8 @@ pub struct StrategyDef {
     pub expenses: Vec<Flow>,
     pub pilots: Option<PilotRules>,
     /// The rival's bases and outposts (`alien_bases:`); `None`: raids by their schedules.
+    /// The most craft one mission takes (`launch: {max_craft: 5}`); 0: no limit.
+    pub max_launch: usize,
     pub alien_bases: Option<super::aliens::AlienBasesDef>,
     /// The original's hourly auto-resolve (`auto_resolve:`); `None`: one roll of odds.
     pub auto_resolve: Option<super::autoresolve::AutoResolveDef>,
@@ -1793,6 +1795,10 @@ impl StrategyDef {
             incomes,
             expenses,
             pilots,
+            max_launch: global("launch")
+                .as_ref()
+                .and_then(|n| Get(n).num("max_craft"))
+                .map_or(0, |v| v.max(0.0) as usize),
             alien_bases: super::aliens::AlienBasesDef::parse(global("alien_bases").as_ref().map(Get)),
             auto_resolve: super::autoresolve::AutoResolveDef::parse(global("auto_resolve").as_ref().map(Get)),
             craft_damage: super::autoresolve::CraftDamage::parse(global("craft_damage").as_ref().map(Get)),
@@ -2352,6 +2358,11 @@ fn sections_core() -> Vec<super::schema::Field> {
                 ),
             ]),
             "pilot rules",
+        ),
+        f(
+            "launch",
+            Ty::Struct(vec![f("max_craft", Ty::Num, "the most craft one mission takes (default: no limit; the original: 5)")]),
+            "launching missions",
         ),
         f("alien_bases", super::aliens::AlienBasesDef::schema(), "the rival's bases and outposts, its raid planner and expansion"),
         f("auto_resolve", super::autoresolve::AutoResolveDef::schema(), "the original's hourly auto-resolve (absent: one roll of odds)"),

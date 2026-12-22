@@ -1145,6 +1145,11 @@ fn campaign() -> Ty {
                 name(),
                 "the screen shown before a campaign battle (screens.<id>); none: straight to it",
             ),
+            f(
+                "launch_screen",
+                name(),
+                "the dialog that chooses the craft of a mission (screens.<id>); none: all that are ready",
+            ),
             f("debriefing_screen", name(), "the screen shown after a campaign battle (screens.<id>); none: a notice"),
         ]
         .into_iter()

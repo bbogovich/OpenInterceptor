@@ -249,7 +249,7 @@ impl StrategyScreen {
         // The message box holds a few buttons; the testbed's panels have the rest.
         acts.truncate(5);
         let mut labels: Vec<&str> = acts.iter().map(|(l, _)| l.as_str()).collect();
-        labels.push("Close");
+        labels.push(if matches!(self.sel, Some(Sel::Craft(_))) { "Continue" } else { "Close" });
         let Some(k) = ask(ctx, input, "contact", &title, &text, &labels) else { return };
         self.menu_open = false;
         self.placing = false;

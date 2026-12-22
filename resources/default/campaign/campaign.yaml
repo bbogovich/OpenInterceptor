@@ -10,6 +10,7 @@ campaign:
   # The Guard's own screens (rules/screens.yaml); Ctrl+T: the testbed layout.
   strategy_screen: bridge
   briefing_screen: briefing
+  launch_screen: launch
   debriefing_screen: debriefing
   # The main menu and credits (Stage 6.2).
   menu: {screen: title, options_screen: options, simulator_screen: simulator, subtitle: "A serial of the space frontier, in twelve chapters", showcase: comet, starfield_seed: 31}

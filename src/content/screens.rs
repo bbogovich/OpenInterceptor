@@ -162,6 +162,9 @@ pub enum UiAction {
     /// `battle(launch)`: flies the battle the briefing is about; `battle(abort)`: back to
     /// the prompt it was started from.
     Battle(bool),
+    /// `mission(launch)`: sends the craft chosen in the launch dialog; `mission(cancel)`:
+    /// none.
+    Mission(bool),
     /// `title(<item>)`: an item of the main menu ([`TITLE_ITEMS`]), on the screen
     /// `campaign.menu.screen` names.
     Title(String),
@@ -290,6 +293,11 @@ impl UiAction {
                 "launch" => Ok(UiAction::Battle(true)),
                 "abort" => Ok(UiAction::Battle(false)),
                 _ => Err(format!("battle({arg}): expected battle(launch) or battle(abort)")),
+            },
+            "mission" => match arg {
+                "launch" => Ok(UiAction::Mission(true)),
+                "cancel" => Ok(UiAction::Mission(false)),
+                _ => Err(format!("mission({arg}): expected mission(launch) or mission(cancel)")),
             },
             "title" if TITLE_ITEMS.contains(&arg) => Ok(UiAction::Title(arg.to_string())),
             "title" => Err(format!("title({arg}): expected one of {}", TITLE_ITEMS.join(", "))),
@@ -536,7 +544,8 @@ pub const WIDGET_KINDS: [(&str, WidgetKind); 14] = [
 
 /// What a `list` can show (`source:`). The strategy screen draws each of them; its tests
 /// check that it knows them all.
-pub const LIST_SOURCES: [&str; 31] = [
+pub const LIST_SOURCES: [&str; 32] = [
+    "launch",
     "bases",
     "research",
     "build",
@@ -806,6 +815,10 @@ pub struct ScreenLayout {
     pub items: Vec<WidgetDef>,
     /// Drawn over the screen under it (a dialog), not on its own.
     pub dialog: bool,
+    /// A box in the look of the skin's prompts, drawn under the widgets (`frame:`), and
+    /// which of the skin's frame kits it has (`frame_style:`).
+    pub frame: Option<[f32; 4]>,
+    pub frame_style: u8,
     /// Whether the campaign clock runs while this screen (or dialog) is on top
     /// (`clock: run | pause`; RQ-UI-16). `None`: runs (as before).
     pub clock_runs: Option<bool>,
@@ -833,6 +846,8 @@ pub fn default_starmap() -> ScreenLayout {
         ],
         items: Vec::new(),
         dialog: false,
+        frame: None,
+        frame_style: 0,
         clock_runs: None,
         history: None,
         pack: 0,
@@ -850,6 +865,8 @@ impl ScreenLayout {
             widgets: Vec::new(),
             items: Vec::new(),
             dialog: false,
+            frame: None,
+            frame_style: 0,
             clock_runs: None,
             history: None,
             pack,
@@ -874,6 +891,8 @@ impl ScreenLayout {
         }
         l.background = g.str("background").map(str::to_string).or(l.background);
         l.dialog = g.bool("dialog").unwrap_or(l.dialog);
+        l.frame = rect_of(&g, "frame")?.or(l.frame);
+        l.frame_style = g.num("frame_style").map_or(l.frame_style, |v| v.clamp(0.0, 3.0) as u8);
         l.clock_runs = match g.str("clock") {
             None => l.clock_runs,
             Some("run") => Some(true),
@@ -931,6 +950,8 @@ pub fn schema() -> Ty {
         f("design", Ty::Numbers(2), "the design space the rectangles are written in"),
         f("background", Ty::Asset, "an image over the whole design space"),
         f("dialog", Ty::Bool, "drawn over the screen under it"),
+        f("frame", Ty::Numbers(4), "a box in the look of the skin's prompts, under the widgets"),
+        f("frame_style", Ty::Num, "which of the skin's frame kits the box has (dialog.kits: style1 to style3; default 0: rows2)"),
         f("clock", Ty::Enum(&["run", "pause"]), "whether the campaign clock runs while this screen is on top (default run)"),
         f("history", Ty::Num, "on the first screen: how many screens Back remembers (the original: 29)"),
         f(
@@ -1093,6 +1114,8 @@ mod tests {
             widgets: vec![],
             items: vec![],
             dialog: false,
+            frame: None,
+            frame_style: 0,
             clock_runs: None,
             history: None,
             pack: 0,
@@ -1206,6 +1229,8 @@ mod tests {
             widgets: vec![],
             items: vec![],
             dialog: false,
+            frame: None,
+            frame_style: 0,
             clock_runs: None,
             history: None,
             pack: 0,

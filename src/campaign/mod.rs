@@ -1600,6 +1600,78 @@ impl Campaign {
         Ok(())
     }
 
+    /// The craft out together with craft `k`: those from its base with the same target.
+    pub fn squadron(&self, k: usize) -> Vec<usize> {
+        let Some(Craft { away: Some((id, _)), base, .. }) = self.craft.get(k) else { return Vec::new() };
+        let same = |c: &Craft| c.base == *base && c.away.is_some_and(|(other, _)| other == *id);
+        (0..self.craft.len()).filter(|&j| same(&self.craft[j])).collect()
+    }
+
+    /// Orders craft `k`'s squadron home.
+    pub fn recall(&mut self, def: &StrategyDef, k: usize) -> Result<(), String> {
+        let (squad, id) = self.at_large(k)?;
+        if id == u32::MAX {
+            return Err("already on the way home".into());
+        }
+        for j in squad {
+            let home = self.bases[self.craft[j].base].system;
+            self.turn(def, j, u32::MAX, home);
+        }
+        self.drop_empty_assault(id);
+        Ok(())
+    }
+
+    /// Orders craft `k`'s squadron after another contact, from where it is.
+    pub fn redirect(&mut self, def: &StrategyDef, k: usize, contact: u32) -> Result<(), String> {
+        let (squad, id) = self.at_large(k)?;
+        let Some(c) = self.contacts.iter().find(|c| c.id == contact) else { return Err("no such contact".into()) };
+        if !c.detected {
+            return Err("not detected".into());
+        }
+        let to = self.nearest_system(c.pos);
+        for j in squad {
+            self.turn(def, j, contact, to);
+        }
+        if id != contact {
+            self.drop_empty_assault(id);
+        }
+        Ok(())
+    }
+
+    /// Craft `k`'s squadron and its target, when it can take orders: out, and not in a
+    /// battle being fought off-screen.
+    fn at_large(&self, k: usize) -> Result<(Vec<usize>, u32), String> {
+        let away = self.craft.get(k).and_then(|c| c.away);
+        let Some((id, _)) = away else { return Err("it is in its hangar".into()) };
+        if self.fighting(id) {
+            return Err("it is in battle".into());
+        }
+        Ok((self.squadron(k), id))
+    }
+
+    /// Points craft `j` at a contact (`u32::MAX`: home), on a lane map along the lanes to
+    /// system `to` from the system nearest it.
+    fn turn(&mut self, def: &StrategyDef, j: usize, target: u32, to: usize) {
+        let Some((_, pos)) = self.craft[j].away else { return };
+        let mut route = Vec::new();
+        if def.map.travel == Travel::Lanes {
+            let from = self.nearest_system(pos);
+            route.push(self.systems[from].pos);
+            route.extend(self.lane_route(def, from, to));
+        }
+        self.craft[j].route = route;
+        self.craft[j].away = Some((target, pos));
+    }
+
+    /// An attack on one of the rival's places that nobody flies any more is called off.
+    fn drop_empty_assault(&mut self, contact: u32) {
+        let assault = self.aliens.assaults.iter().any(|a| a.contact == contact);
+        if assault && self.battle_party(contact).is_empty() {
+            self.aliens.assaults.retain(|a| a.contact != contact);
+            self.contacts.retain(|c| c.id != contact);
+        }
+    }
+
     // --- Time -----------------------------------------------------------------------
 
     /// Lets `hours` of campaign time pass, in slices of at most an hour. Stops early
@@ -4136,6 +4208,49 @@ pub(crate) mod tests {
 
     /// RQ-C-18 end to end: the default campaign given the hourly auto-resolve fights its
     /// interceptions off-screen in game time and keeps flying (D-24).
+    #[test]
+    fn a_squadron_can_be_called_home_or_sent_after_another_contact() {
+        let content = crate::content::Content::load(&crate::content::ContentConfig {
+            pack_dirs: crate::content::checkout_dirs(),
+            no_original: true,
+            campaign: Some("default".into()),
+            ..Default::default()
+        })
+        .unwrap();
+        let def = content.rules.strategy.clone().unwrap();
+        let mut c = Campaign::new(&def, 1, 7);
+        let home = c.systems[c.bases[0].system].pos;
+        let far = [home[0] + 5000.0, home[1]];
+        for id in [71, 72] {
+            c.contacts.push(Contact {
+                id,
+                raid: 0,
+                pos: far,
+                dest: far,
+                target_base: None,
+                detected: id == 71,
+                route: Vec::new(),
+                plan: None,
+            });
+        }
+        assert_eq!(def.max_launch, 4, "the pack's `launch:` is read");
+        assert!(c.recall(&def, 0).is_err(), "still in its hangar");
+        c.intercept(&def, 71, &[0, 1]).unwrap();
+        assert_eq!(c.squadron(0), [0, 1]);
+        assert!(c.squadron(2).is_empty(), "the third stayed behind");
+        assert!(c.redirect(&def, 0, 72).is_err(), "not detected");
+        c.contacts[1].detected = true;
+        c.redirect(&def, 1, 72).unwrap();
+        assert_eq!((c.battle_party(71).len(), c.battle_party(72).len()), (0, 2), "the whole squadron turns");
+        c.recall(&def, 0).unwrap();
+        assert!(c.recall(&def, 0).is_err(), "it is on its way");
+        c.contacts.clear();
+        for _ in 0..48 {
+            c.advance(&def, 1.0);
+        }
+        assert!(c.craft.iter().all(|k| k.away.is_none()), "home again");
+    }
+
     #[test]
     fn interceptions_are_fought_off_screen_by_the_hour() {
         let content = crate::content::Content::load(&crate::content::ContentConfig {
