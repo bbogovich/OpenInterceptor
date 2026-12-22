@@ -56,6 +56,7 @@ impl StrategyScreen {
             if e.category.as_deref().unwrap_or(GENERAL) == self.category_name {
                 let mut row = Row::new(e.title.clone(), Act::None).detail(e.text.clone());
                 row.picture = e.picture.clone();
+                row.shows = e.shows.clone();
                 rows.push(row);
             }
         }

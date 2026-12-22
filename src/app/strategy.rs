@@ -230,6 +230,8 @@ struct Row {
     icon: Option<usize>,
     /// A picture shown beside the list (`kind: image, source: selected`).
     picture: Option<String>,
+    /// The class a 3D view shows for it, where its action does not say (`shows:`).
+    shows: Option<String>,
 }
 
 impl Row {
@@ -460,6 +462,7 @@ pub struct StrategyScreen {
     text_line: usize,
     text_of: String,
     picture: Option<String>,
+    shows: Option<String>,
     /// What the base's 3D view points out.
     overlay: facts::Overlay,
     /// How many rows the list in use shows at once (a page).
@@ -692,6 +695,7 @@ impl StrategyScreen {
             text_line: 0,
             text_of: String::new(),
             picture: None,
+            shows: None,
             overlay: Default::default(),
             stepping: None,
             lists: Default::default(),
@@ -2526,7 +2530,13 @@ impl StrategyScreen {
                                 }
                                 None => false,
                             };
-                        if fire {
+                        // A tab that opens another screen is not latched here: that screen
+                        // shows its own tab, and this one its own when it comes back.
+                        let leaves = matches!(
+                            &wd.action,
+                            Some(UiAction::Open(_) | UiAction::MenuOpen(_) | UiAction::Replace(_) | UiAction::NewBase)
+                        );
+                        if fire && !leaves {
                             if let Some(g) = &wd.group {
                                 self.radios.insert((si, g.clone()), wd.name.clone());
                             }
@@ -2554,7 +2564,16 @@ impl StrategyScreen {
                         };
                         let has_images = wd.sprite.is_some() || wd.images.iter().any(Option::is_some);
                         match chosen_image.and_then(|i| self.image(ctx, &i, screen.pack)) {
-                            Some(tex) => draw_widget_image(&tex, wd, &layout),
+                            Some(tex) => {
+                                draw_widget_image(&tex, wd, &layout);
+                                // A caption over its picture: centred in the widget's font.
+                                if let Some(label) = &wd.label {
+                                    let text = ctx.content.text.resolve(label).unwrap_or_else(|k| k);
+                                    let [x, y, w, h] = wd.rect;
+                                    let at = wd.at.unwrap_or([x + w * 0.5, y + h * 0.5]);
+                                    self.caption(&ctx.ui, wd, &text, at, &layout);
+                                }
+                            }
                             None if has_images => {}
                             None if wd.label.is_some() => {
                                 let label = wd.label.clone().unwrap_or_default();
@@ -2933,6 +2952,9 @@ impl StrategyScreen {
             return rules.ship_id(hull(c.craft[self.chosen_craft()?].hull)).map(view3d::Subject::Class);
         }
         let module = |m: usize| base_type.view.as_ref().and_then(|v| v.class_of(&def.modules[m]));
+        if let Some(class) = &self.shows {
+            return rules.ship_id(class).map(view3d::Subject::Class);
+        }
         let class = match self.focus? {
             Act::AssignPilot(k) | Act::FitBest(k) => hull(c.craft.get(k)?.hull),
             Act::Buy(Product::Hull(h), _) | Act::Make(Product::Hull(h), _) => hull(h),
@@ -3331,6 +3353,7 @@ impl StrategyScreen {
         }
         let selected = rows.get(self.list.selected);
         self.picture = selected.and_then(|r| r.picture.clone());
+        self.shows = selected.and_then(|r| r.shows.clone());
         self.focus = selected.and_then(|r| r.about.or(r.acts.first().map(|(_, a)| *a)));
         // The selected row in full, wrapped from the top of its own box; lines below the
         // box are left out.

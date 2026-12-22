@@ -1,8 +1,368 @@
-# The default campaign's strategy screen: the engine's own layout (`starmap`), with the
-# map labelled the original's way - only the stars and bases near the cursor, upper-cased,
-# taking turns every second - in the default skin's 5x9 body font (the 6 px `small` font
-# is too fine for this 1280 x 720 screen). See the docs' Modding > Screens.
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# The default campaign's screens (Stage 6.9.13): the Guard's rocketship, in the style of a
+# 1930s film serial. Everything is laid out in a 640 x 360 design space over art painted by
+# tools/default_assets/screens.py at twice that size; the glasses' rectangles are listed
+# there too. See the docs' Modding > Screens for every key.
+#
+# `chassis` is never opened: the other screens inherit its title strip and the nine buttons
+# along the foot, and light their own. `starmap` is the engine's single-screen testbed
+# layout (Ctrl+T).
 screens:
   starmap:
     widgets:
       map: {kind: map, rect: [8, 52, 790, 660], labels: {font: body, rise: 16, base_rise: 12, box: 40}}
+
+  chassis:
+    design: [640, 360]
+    clock: pause
+    widgets:
+      title: {kind: text, text: "", rect: [21, 4, 140, 16], font: title, at: [91, 12], align: centre}
+      date: {kind: value, value: date_long, rect: [206, 5, 100, 14], font: body, at: [256, 12], align: centre}
+      funds: {kind: value, value: money, rect: [314, 5, 116, 14], font: body, at: [372, 12], align: centre}
+      base: {kind: dropdown, rect: [440, 5, 160, 14], font: body, at: [520, 12], align: centre, tip: "Choose a base"}
+      back: {kind: button, rect: [612, 2, 20, 20], action: back, tip: "Back"}
+      nav_bridge: {kind: button, rect: [10, 339, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: BRIDGE, font: body, group: nav, action: menu(bridge)}
+      nav_bases: {kind: button, rect: [79, 339, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: BASES, font: body, group: nav, action: menu(bases)}
+      nav_hangar: {kind: button, rect: [148, 339, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: HANGAR, font: body, group: nav, action: menu(hangar)}
+      nav_market: {kind: button, rect: [217, 339, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: MARKET, font: body, group: nav, action: menu(market)}
+      nav_works: {kind: button, rect: [286, 339, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: WORKS, font: body, group: nav, action: menu(works)}
+      nav_laboratory: {kind: button, rect: [355, 339, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: LAB, font: body, group: nav, action: menu(laboratory)}
+      nav_supply: {kind: button, rect: [424, 339, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: SUPPLY, font: body, group: nav, action: menu(supply)}
+      nav_archive: {kind: button, rect: [493, 339, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: ARCHIVE, font: body, group: nav, action: menu(archive)}
+      nav_reports: {kind: button, rect: [562, 339, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: REPORTS, font: body, group: nav, action: menu(reports)}
+
+  bridge:
+    inherit: chassis
+    background: textures/ui_bridge.png
+    clock: run
+    history: 20
+    widgets:
+      title: {text: "BRIDGE"}
+      nav_bridge: {selected: true}
+      # The great porthole: the star map. Click twice on a place for what can be done there.
+      map: {kind: map, shape: round, rect: [32, 46, 268, 268], labels: {font: body, rise: 12, base_rise: 9, box: 30}}
+      contacts: {kind: list, source: contacts, rect: [354, 54, 252, 60], font: body, style: compact, bar: [0.62, 0.20, 0.12], detail: [354, 118, 266, 24], buttons: [354, 143, 268, 14],
+                 up: {rect: [610, 54, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [610, 98, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
+      messages: {kind: list, source: messages, rect: [354, 180, 252, 56], font: body, style: compact, bar: [0.62, 0.20, 0.12], up: {rect: [610, 180, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [610, 222, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
+      time: {kind: value, value: time, rect: [362, 262, 122, 16], font: title, at: [423, 270], align: centre, monospace: true}
+      selection: {kind: value, value: selection, rect: [492, 262, 122, 16], font: body, at: [553, 270], align: centre}
+      speed_0: {kind: button, rect: [356, 292, 50, 20], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: HOLD, font: body, action: speed(0)}
+      speed_1: {kind: button, rect: [410, 292, 50, 20], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: SLOW, font: body, action: speed(1)}
+      speed_2: {kind: button, rect: [464, 292, 50, 20], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: CRUISE, font: body, action: speed(2)}
+      speed_3: {kind: button, rect: [518, 292, 50, 20], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: FULL, font: body, action: speed(3)}
+      speed_4: {kind: button, rect: [572, 292, 50, 20], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: RACE, font: body, action: speed(4)}
+
+  bases:
+    inherit: chassis
+    background: textures/ui_bases.png
+    widgets:
+      title: {text: "BASES"}
+      nav_bases: {selected: true}
+      view: {kind: model, source: base, rect: [18, 38, 290, 218], spin: 8, pitch: 22, zoom: 1.1}
+      view_normal: {kind: button, rect: [14, 268, 98, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: PLAN, font: body, group: overlay, selected: true, action: overlay(normal)}
+      view_defences: {kind: button, rect: [114, 268, 98, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: DEFENCES, font: body, group: overlay, action: overlay(defences)}
+      view_damage: {kind: button, rect: [214, 268, 98, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: DAMAGE, font: body, group: overlay, action: overlay(damage)}
+      new_base: {kind: button, rect: [114, 290, 98, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: "NEW BASE", font: body, action: new_base, tip: "Choose a star for a new base"}
+      bases: {kind: button, rect: [330, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: BUILD, font: body, group: tabs, selected: true, action: replace(bases)}
+      modules: {kind: button, rect: [399, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: MODULES, font: body, group: tabs, action: replace(modules)}
+      base_facts: {kind: button, rect: [468, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: STATUS, font: body, group: tabs, action: replace(base_facts)}
+      base_bills: {kind: button, rect: [537, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: COSTS, font: body, group: tabs, action: replace(base_bills)}
+      list: {kind: list, source: construct, rect: [336, 56, 268, 172], font: body, style: compact, bar: [0.62, 0.20, 0.12], header: 14, title_font: body, columns: "MODULE                ~COST      ~DAYS", detail: [336, 250, 284, 52], buttons: [336, 304, 284, 16],
+             up: {rect: [608, 74, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [608, 212, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
+
+  modules:
+    inherit: bases
+    widgets:
+      bases: {selected: false}
+      modules: {selected: true}
+      list: {source: modules, columns: "MODULE                      ~STATE"}
+
+  base_facts:
+    inherit: bases
+    widgets:
+      bases: {selected: false}
+      base_facts: {selected: true}
+      list: {source: base_info, columns: "STATUS          ~"}
+
+  base_bills:
+    inherit: bases
+    widgets:
+      bases: {selected: false}
+      base_bills: {selected: true}
+      list: {source: base_costs, columns: "EACH MONTH                  ~COST"}
+
+  hangar:
+    inherit: chassis
+    background: textures/ui_hangar.png
+    widgets:
+      title: {text: "HANGAR"}
+      nav_hangar: {selected: true}
+      view: {kind: model, source: craft, rect: [68, 74, 192, 136], spin: 24, pitch: 18, zoom: 1.2}
+      ships: {kind: list, source: ships, rect: [20, 256, 272, 64], font: body, style: compact, bar: [0.62, 0.20, 0.12], up: {rect: [296, 258, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [296, 302, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
+      fit: {kind: list, source: fit, rect: [336, 56, 268, 172], font: body, style: compact, bar: [0.62, 0.20, 0.12], header: 14, title_font: body, columns: "FITS THE SOCKET               ~IN STORE", kinds: [beam, missile],
+            detail: [336, 250, 284, 52], buttons: [336, 304, 284, 16], up: {rect: [608, 74, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [608, 212, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]},
+            slots: [[47, 52], [81, 52], [115, 52], [149, 52], [183, 52], [217, 52], [251, 52], [285, 52]], slot_size: [30, 30], slot_unusable: textures/ui_socket_none.png, slot_empty: textures/ui_socket_empty.png,
+            slot_icons: {beam: textures/ui_socket_beam.png, missile: textures/ui_socket_missile.png, armor: textures/ui_socket_armor.png, shield: textures/ui_socket_shield.png}}
+      best: {kind: button, rect: [66, 226, 64, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: BEST, font: body, action: craft(best), tip: "Fit the best in store"}
+      remove: {kind: button, rect: [132, 226, 64, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: REMOVE, font: body, action: craft(remove), tip: "Empty the chosen socket"}
+      clear: {kind: button, rect: [198, 226, 64, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: STRIP, font: body, action: craft(clear), tip: "Empty every socket"}
+      hangar: {kind: button, rect: [330, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: WEAPONS, font: body, group: tabs, selected: true, action: replace(hangar)}
+      armour: {kind: button, rect: [399, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: ARMOUR, font: body, group: tabs, action: replace(armour)}
+      crew: {kind: button, rect: [468, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: CREW, font: body, group: tabs, action: replace(crew)}
+
+  armour:
+    inherit: hangar
+    widgets:
+      hangar: {selected: false}
+      armour: {selected: true}
+      fit: {kinds: [armor, shield]}
+
+  crew:
+    inherit: hangar
+    widgets:
+      hangar: {selected: false}
+      crew: {selected: true}
+      fit:
+      best:
+      remove:
+      clear:
+      ship: {kind: value, value: craft, rect: [20, 48, 288, 12], font: title, at: [164, 52], align: centre}
+      pilot: {kind: value, value: craft_pilot, rect: [66, 226, 196, 18], font: body, at: [164, 235], align: centre}
+      pilots: {kind: list, source: pilots, rect: [336, 56, 268, 172], font: body, style: compact, bar: [0.62, 0.20, 0.12], header: 14, title_font: body, columns: "ROCKETEER                 ~STATE", detail: [336, 250, 284, 52], buttons: [336, 304, 284, 16],
+               up: {rect: [608, 74, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [608, 212, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
+
+  market:
+    inherit: chassis
+    background: textures/ui_ledger.png
+    widgets:
+      title: {text: "MARKET"}
+      nav_market: {selected: true}
+      market: {kind: button, rect: [14, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: BUY, font: body, group: tabs, selected: true, action: replace(market)}
+      sell: {kind: button, rect: [83, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: SELL, font: body, group: tabs, action: replace(sell)}
+      send: {kind: button, rect: [152, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: SEND, font: body, group: tabs, action: replace(send)}
+      recruits: {kind: button, rect: [221, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: RECRUITS, font: body, group: tabs, action: replace(recruits)}
+      roster: {kind: button, rect: [290, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: ROSTER, font: body, group: tabs, action: replace(roster)}
+      list: {kind: list, source: market, rect: [20, 56, 584, 178], font: body, style: compact, bar: [0.62, 0.20, 0.12], header: 14, title_font: body, columns: "EQUIPMENT                              ~SIZE     ~PRICE          ~IN STORE   ~#ORDER    ", detail: [20, 256, 388, 50], buttons: [20, 306, 388, 16],
+             up: {rect: [608, 74, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [608, 218, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
+      store_title: {kind: text, text: "IN STORE", rect: [438, 256, 60, 10], font: body}
+      store: {kind: value, value: store, rect: [504, 256, 116, 10], font: body, align: right}
+      total_title: {kind: text, text: "TOTAL", rect: [438, 270, 60, 10], font: body}
+      total: {kind: value, value: order_total, rect: [504, 270, 116, 10], font: body, align: right}
+      size_title: {kind: text, text: "SIZE", rect: [438, 284, 60, 10], font: body}
+      size: {kind: value, value: order_size, rect: [504, 284, 116, 10], font: body, align: right}
+      submit: {kind: button, rect: [438, 302, 88, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: ORDER, font: body, action: order(submit)}
+      cancel: {kind: button, rect: [532, 302, 88, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: CANCEL, font: body, action: order(cancel)}
+
+  sell:
+    inherit: market
+    widgets:
+      market: {selected: false}
+      sell: {selected: true}
+      list: {source: sell, columns: "EQUIPMENT                              ~IN STORE    ~#SELL           ~PRICE"}
+      submit: {label: SELL}
+
+  send:
+    inherit: market
+    widgets:
+      market: {selected: false}
+      send: {selected: true}
+      list: {source: transfer, columns: "EQUIPMENT                              ~IN STORE    ~#SEND           ~SIZE"}
+      total_title: {text: "TO"}
+      total: {value: destination}
+      to: {kind: button, rect: [504, 268, 116, 14], action: destination, tip: "Another base"}
+      submit: {label: SEND}
+
+  recruits:
+    inherit: market
+    widgets:
+      market: {selected: false}
+      recruits: {selected: true}
+      list: {source: recruits, columns: "ROCKETEER                                         ~FEE"}
+      total_title:
+      total:
+      size_title:
+      size:
+      cancel:
+      submit: {label: HIRE, action: list(act)}
+
+  roster:
+    inherit: market
+    widgets:
+      market: {selected: false}
+      roster: {selected: true}
+      list: {source: pilots, columns: "ROCKETEER                                         ~STATE"}
+      total_title:
+      total:
+      size_title:
+      size:
+      cancel:
+      submit:
+
+  works:
+    inherit: chassis
+    background: textures/ui_ledger.png
+    widgets:
+      title: {text: "WORKS"}
+      nav_works: {selected: true}
+      works: {kind: button, rect: [14, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: BUILD, font: body, group: tabs, selected: true, action: replace(works)}
+      jobs: {kind: button, rect: [83, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: JOBS, font: body, group: tabs, action: replace(jobs)}
+      list: {kind: list, source: factory, rect: [20, 56, 584, 178], font: body, style: compact, bar: [0.62, 0.20, 0.12], header: 14, title_font: body, columns: "EQUIPMENT                              ~SIZE     ~WORK           ~IN STORE   ~#BUILD    ", detail: [20, 256, 388, 50], buttons: [20, 306, 388, 16],
+             up: {rect: [608, 74, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [608, 218, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
+      store_title: {kind: text, text: "IN STORE", rect: [438, 256, 60, 10], font: body}
+      store: {kind: value, value: store, rect: [504, 256, 116, 10], font: body, align: right}
+      size_title: {kind: text, text: "SIZE", rect: [438, 270, 60, 10], font: body}
+      size: {kind: value, value: order_size, rect: [504, 270, 116, 10], font: body, align: right}
+      submit: {kind: button, rect: [438, 302, 88, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: BUILD, font: body, action: order(submit)}
+      cancel: {kind: button, rect: [532, 302, 88, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: CANCEL, font: body, action: order(cancel)}
+
+  jobs:
+    inherit: works
+    widgets:
+      works: {selected: false}
+      jobs: {selected: true}
+      list: {source: production, columns: "UNDER WAY"}
+      size_title:
+      size:
+      cancel:
+      submit:
+
+  laboratory:
+    inherit: chassis
+    background: textures/ui_laboratory.png
+    widgets:
+      title: {text: "LAB"}
+      nav_laboratory: {selected: true}
+      view: {kind: model, source: selected, rect: [18, 38, 290, 198], spin: 20, pitch: 18, zoom: 1.15}
+      topics: {kind: list, source: topics, rect: [336, 38, 268, 198], font: body, style: compact, bar: [0.62, 0.20, 0.12], detail: [20, 258, 600, 48], buttons: [20, 306, 600, 16], up: {rect: [608, 38, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [608, 222, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
+
+  supply:
+    inherit: chassis
+    background: textures/ui_ledger.png
+    widgets:
+      title: {text: "SUPPLY"}
+      nav_supply: {selected: true}
+      supply: {kind: button, rect: [14, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: CONVOYS, font: body, group: tabs, selected: true, action: replace(supply)}
+      contacts: {kind: button, rect: [83, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: CONTACTS, font: body, group: tabs, action: replace(contacts)}
+      signals: {kind: button, rect: [152, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: SIGNALS, font: body, group: tabs, action: replace(signals)}
+      list: {kind: list, source: supply, rect: [20, 56, 584, 178], font: body, style: compact, bar: [0.62, 0.20, 0.12], detail: [20, 256, 388, 50], buttons: [20, 306, 388, 16], up: {rect: [608, 58, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [608, 218, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
+      store_title: {kind: text, text: "IN STORE", rect: [438, 256, 60, 10], font: body}
+      store: {kind: value, value: store, rect: [504, 256, 116, 10], font: body, align: right}
+
+  contacts:
+    inherit: supply
+    widgets:
+      supply: {selected: false}
+      contacts: {selected: true}
+      list: {source: contacts}
+
+  signals:
+    inherit: supply
+    widgets:
+      supply: {selected: false}
+      signals: {selected: true}
+      list: {source: messages}
+
+  archive:
+    inherit: chassis
+    background: textures/ui_archive.png
+    widgets:
+      title: {text: "ARCHIVE"}
+      nav_archive: {selected: true}
+      view: {kind: model, source: selected, rect: [18, 38, 290, 172], spin: 20, pitch: 18, zoom: 1.2}
+      previous: {kind: button, rect: [330, 32, 16, 16], images: {up: textures/ui_arrow_left.png, down: textures/ui_arrow_left_on.png}, action: category(prev)}
+      next: {kind: button, rect: [610, 32, 16, 16], images: {up: textures/ui_arrow_right.png, down: textures/ui_arrow_right_on.png}, action: category(next)}
+      category: {kind: value, value: category, rect: [350, 32, 256, 16], font: title, at: [478, 40], align: centre}
+      entries: {kind: list, source: databank, rect: [336, 60, 268, 150], font: body, style: compact, bar: [0.62, 0.20, 0.12], detail: [20, 232, 584, 88], up: {rect: [608, 60, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [608, 196, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
+      text_up: {kind: button, rect: [608, 232, 14, 14], images: {up: textures/ui_arrow_up.png, down: textures/ui_arrow_up_on.png}, action: list(text_up), repeat: [20, 5]}
+      text_down: {kind: button, rect: [608, 306, 14, 14], images: {up: textures/ui_arrow_down.png, down: textures/ui_arrow_down_on.png}, action: list(text_down), repeat: [20, 5]}
+
+  reports:
+    inherit: chassis
+    background: textures/ui_reports.png
+    widgets:
+      title: {text: "REPORTS"}
+      nav_reports: {selected: true}
+      reports: {kind: button, rect: [14, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: INCOME, font: body, group: tabs, selected: true, action: replace(reports)}
+      report_finance: {kind: button, rect: [83, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: FINANCE, font: body, group: tabs, action: replace(report_finance)}
+      report_alien: {kind: button, rect: [152, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: DOMINION, font: body, group: tabs, action: replace(report_alien)}
+      report_xcom: {kind: button, rect: [221, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: GUARD, font: body, group: tabs, action: replace(report_xcom)}
+      report_player: {kind: button, rect: [290, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: RECORD, font: body, group: tabs, action: replace(report_player)}
+      graph: {kind: graph, source: income, rect: [18, 56, 604, 264], font: small, months: [JAN, FEB, MAR, APR, MAY, JUN, JUL, AUG, SEP, OCT, NOV, DEC]}
+
+  report_finance:
+    inherit: reports
+    widgets:
+      reports: {selected: false}
+      report_finance: {selected: true}
+      graph: {source: finance, rect: [18, 56, 604, 176], legend: [LOW, HIGH]}
+      report: {kind: list, source: report_finance, rect: [120, 238, 400, 82], font: body, style: compact, bar: [0.62, 0.20, 0.12]}
+
+  report_alien:
+    inherit: reports
+    widgets:
+      reports: {selected: false}
+      report_alien: {selected: true}
+      graph: {source: alien, rect: [18, 56, 604, 176]}
+      report: {kind: list, source: report_alien, rect: [24, 238, 300, 82], font: body, style: compact, bar: [0.62, 0.20, 0.12]}
+      activity: {kind: map, source: activity_alien, rect: [340, 236, 270, 84], font: small, legend: [NONE, "1 - 5", "6 - 15", "16 +"]}
+
+  report_xcom:
+    inherit: reports
+    widgets:
+      reports: {selected: false}
+      report_xcom: {selected: true}
+      graph: {source: xcom, rect: [18, 56, 604, 176]}
+      report: {kind: list, source: report_xcom, rect: [24, 238, 300, 82], font: body, style: compact, bar: [0.62, 0.20, 0.12]}
+      activity: {kind: map, source: activity_xcom, rect: [340, 236, 270, 84], font: small, legend: [NONE, "1 - 5", "6 - 15", "16 +"]}
+
+  report_player:
+    inherit: reports
+    widgets:
+      reports: {selected: false}
+      report_player: {selected: true}
+      graph:
+      report: {kind: list, source: report_player, rect: [24, 58, 590, 260], font: body, style: compact, bar: [0.62, 0.20, 0.12]}
+
+  briefing:
+    design: [640, 360]
+    clock: pause
+    background: textures/ui_briefing.png
+    widgets:
+      title: {kind: text, text: "BRIEFING", rect: [21, 4, 140, 16], font: title, at: [91, 12], align: centre}
+      date: {kind: value, value: date_long, rect: [206, 5, 100, 14], font: body, at: [256, 12], align: centre}
+      mission: {kind: value, value: mission, rect: [440, 5, 160, 14], font: body, at: [520, 12], align: centre}
+      funds: {kind: value, value: money, rect: [314, 5, 116, 14], font: body, at: [372, 12], align: centre}
+      back: {kind: button, rect: [612, 2, 20, 20], action: battle(abort), tip: "Call it off"}
+      forces: {kind: map, source: battle, rect: [52, 58, 536, 170], font: body, spin: 24, pitch: 18}
+      text: {kind: text, value: briefing, rect: [52, 256, 396, 64], font: body}
+      text_up: {kind: button, rect: [454, 256, 14, 14], images: {up: textures/ui_arrow_up.png, down: textures/ui_arrow_up_on.png}, action: list(text_up), repeat: [20, 5]}
+      text_down: {kind: button, rect: [454, 304, 14, 14], images: {up: textures/ui_arrow_down.png, down: textures/ui_arrow_down_on.png}, action: list(text_down), repeat: [20, 5]}
+      launch: {kind: button, rect: [507, 265, 100, 44], images: {up: textures/ui_lever_up.png, hover: textures/ui_lever_hover.png, down: textures/ui_lever_on.png}, label: LAUNCH, font: title, action: battle(launch)}
+
+  debriefing:
+    inherit: briefing
+    widgets:
+      title: {text: "DEBRIEFING"}
+      mission: {value: result}
+      back: {action: back, tip: "Back to the bridge"}
+      forces:
+      launch: {label: DISMISS, action: back}
+      text: {value: debriefing, rect: [54, 62, 520, 160]}
+      text_up: {rect: [576, 60, 14, 14]}
+      text_down: {rect: [576, 212, 14, 14]}
+
+  title:
+    design: [640, 360]
+    background: textures/ui_title.png
+    widgets:
+      name: {kind: text, text: "PERILS OF THE VOID", rect: [120, 30, 400, 40], size: 38, colour: [0.98, 0.86, 0.5], align: centre}
+      subtitle: {kind: text, text: "A SERIAL OF THE SPACE FRONTIER, IN TWELVE CHAPTERS", rect: [120, 68, 400, 12], font: body, at: [320, 76], align: centre}
+      continue: {kind: button, rect: [30, 188, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: CONTINUE, font: body, at: [95, 199], align: centre, action: title(continue)}
+      new: {kind: button, rect: [30, 221, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: "NEW CAMPAIGN", font: body, at: [95, 232], align: centre, action: title(new)}
+      load: {kind: button, rect: [30, 254, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: "LOAD GAME", font: body, at: [95, 265], align: centre, action: title(load)}
+      battles: {kind: button, rect: [30, 287, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: BATTLES, font: body, at: [95, 298], align: centre, action: title(battles)}
+      simulator: {kind: button, rect: [480, 188, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: SIMULATOR, font: body, at: [545, 199], align: centre, action: title(simulator)}
+      options: {kind: button, rect: [480, 221, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: OPTIONS, font: body, at: [545, 232], align: centre, action: title(options)}
+      credits: {kind: button, rect: [480, 254, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: CREDITS, font: body, at: [545, 265], align: centre, action: title(credits)}
+      quit: {kind: button, rect: [480, 287, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: QUIT, font: body, at: [545, 298], align: centre, action: title(quit)}
+      page: {kind: info, rect: [185, 110, 270, 200]}

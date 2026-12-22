@@ -33,6 +33,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fonts  # noqa: E402  (after the path tweak, so `common` is importable)
 import models  # noqa: E402
 import music  # noqa: E402
+import screens  # noqa: E402
 import silhouettes  # noqa: E402
 import sounds  # noqa: E402
 import terrain  # noqa: E402
@@ -52,6 +53,7 @@ def build():
     rows, rects = models.build_all()
     tex = textures.build_all()
     tex += fonts.build_all()
+    tex += screens.build_all()  # the strategy screens' art
     # The flyable craft, seen from above (the ship status display's centre, #147).
     tex += silhouettes.build_all([models.comet(), models.meteor(), models.thunderbolt()])
     ground_tex, scatter = terrain.build_all()

@@ -173,7 +173,7 @@ impl StrategyScreen {
                 let image = match points.get(j) {
                     None => style.slot_unusable.clone(),
                     Some(Some(item)) => icon_of(style, &def.items[*item]),
-                    Some(None) => None,
+                    Some(None) => style.slot_empty.clone(),
                 };
                 let mut images = vec![(image, 0.0)];
                 if j == self.socket && j < points.len() {
@@ -182,7 +182,10 @@ impl StrategyScreen {
                 for (img, d) in images {
                     let Some(img) = img else { continue };
                     let Some(tex) = self.image_keyed(ctx, &img, pack, img.starts_with("original:")) else { continue };
-                    let (w, h) = (tex.width(), tex.height());
+                    // Its own size, or the socket's if that is smaller (art painted larger
+                    // than the design space, to stay sharp).
+                    let fit = (sw / tex.width()).min(sh / tex.height()).min(1.0);
+                    let (w, h) = (tex.width() * fit, tex.height() * fit);
                     let rr = layout.rect([slot[0] - w / 2.0 + d, slot[1] - h / 2.0 + d, w, h]);
                     draw_texture_ex(
                         &tex,

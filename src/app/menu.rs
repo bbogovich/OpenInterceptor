@@ -512,7 +512,7 @@ impl MainMenu {
                     }
                     let tint = match (usable, on) {
                         (false, _) => Color { a: text_colour.a * 0.35, ..text_colour },
-                        (_, true) => ctx.ui.colour("accent"),
+                        (_, true) => WHITE,
                         _ => text_colour,
                     };
                     if let Some(l) = &wd.label {

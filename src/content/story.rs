@@ -222,6 +222,8 @@ pub struct Entry {
     pub category: Option<String>,
     /// A picture shown with it.
     pub picture: Option<String>,
+    /// The ship or object class a 3D view shows for it.
+    pub shows: Option<String>,
     /// The research topic it is about: it is listed once that topic is known, and the
     /// research screen shows its picture.
     pub topic: Option<String>,
@@ -515,6 +517,7 @@ impl StoryDef {
                 },
                 category: g.str("category").map(str::to_string),
                 picture: g.str("picture").map(str::to_string),
+                shows: g.str("shows").map(str::to_string),
                 topic: g.str("topic").map(str::to_string),
             })
             .collect();
@@ -693,6 +696,7 @@ pub fn sections() -> Vec<super::schema::Field> {
                 f("unlock", Ty::Condition, "shown once this holds (default: once its topic is known)"),
                 f("category", Ty::Text, "the heading it is listed under (text or @key)"),
                 f("picture", Ty::Asset, "a picture shown with it"),
+                f("shows", Ty::Name, "the ship or object class a screen's 3D view shows for it"),
                 f("topic", Ty::Name, "the research topic it is about (also gives the research screen its picture)"),
             ])),
             "encyclopaedia entries",

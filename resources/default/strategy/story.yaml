@@ -135,8 +135,8 @@ campaign_end:
     - {when: "flag(engine_destroyed)", ending: engine_destroyed}
 
 encyclopaedia:
-  guard: {title: The Interplanetary Guard, text: "Rocket-borne defenders of the frontier colonies, funded by the Solar Senate.", unlock: day >= 0}
-  dominion: {title: The Umbral Dominion, text: "Regent Vexor's saucer legions, ruled from a dark moon at the edge of the map.", unlock: day >= 0}
-  cosmium: {title: Cosmium, text: "A glowing crystal found only in the frontier belts: the power of the inner worlds, and the fuel of the Regent's ambitions.", unlock: day >= 0}
-  eclipse_engine: {title: The Eclipse Engine, text: "A colossal lens that, fed with enough cosmium, will cast the inner worlds into night. Its shipments can be intercepted.", unlock: flag(regent_revealed)}
-  cartel: {title: The Nebula Cartel, text: "Smugglers who sell to whoever pays - the Regent included, unless the Guard makes them friends.", unlock: fired(ch07) >= 1}
+  guard: {shows: thunderbolt, category: Powers of the void, title: The Interplanetary Guard, text: "Rocket-borne defenders of the frontier colonies, funded by the Solar Senate.", unlock: day >= 0}
+  dominion: {shows: raider_saucer, category: Powers of the void, title: The Umbral Dominion, text: "Regent Vexor's saucer legions, ruled from a dark moon at the edge of the map.", unlock: day >= 0}
+  cosmium: {shows: cosmium_asteroid, category: Marvels, title: Cosmium, text: "A glowing crystal found only in the frontier belts: the power of the inner worlds, and the fuel of the Regent's ambitions.", unlock: day >= 0}
+  eclipse_engine: {shows: dreadnought, category: Marvels, title: The Eclipse Engine, text: "A colossal lens that, fed with enough cosmium, will cast the inner worlds into night. Its shipments can be intercepted.", unlock: flag(regent_revealed)}
+  cartel: {shows: cartel_freighter, category: Powers of the void, title: The Nebula Cartel, text: "Smugglers who sell to whoever pays - the Regent included, unless the Guard makes them friends.", unlock: fired(ch07) >= 1}

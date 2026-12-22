@@ -422,6 +422,8 @@ pub struct ListStyle {
     pub slot_size: [f32; 2],
     pub slot_icons: Vec<(String, String)>,
     pub slot_unusable: Option<String>,
+    /// A usable hard point with nothing fitted (none: nothing is drawn).
+    pub slot_empty: Option<String>,
     pub slot_selected: Option<String>,
     /// The slot kinds the sockets and a `fit` list are about (`kinds: [beam, missile]`;
     /// empty: every hard point), so a screen can part weapons from equipment.
@@ -711,6 +713,7 @@ impl WidgetDef {
                     .filter_map(|(k, n)| n.as_str().map(|v| (k.clone(), v.to_string())))
                     .collect(),
                 slot_unusable: g.str("slot_unusable").map(str::to_string),
+                slot_empty: g.str("slot_empty").map(str::to_string),
                 slot_selected: g.str("slot_selected").map(str::to_string),
                 kinds: g.list("kinds"),
                 steppers: g.list("steppers"),
@@ -957,6 +960,7 @@ pub fn schema() -> Ty {
                     f("slot_size", Ty::Numbers(2), "a socket's clickable size (default 76 x 75)"),
                     f("slot_icons", Ty::Dict(Box::new(Ty::Asset)), "a fitted item's icon by item id, else by item kind"),
                     f("slot_unusable", Ty::Asset, "drawn on sockets past the hull's hard points"),
+                    f("slot_empty", Ty::Asset, "a hard point with nothing fitted (default: nothing drawn)"),
                     f("slot_selected", Ty::Asset, "the selected socket's overlay, at (+1, +1)"),
                     f("kinds", Ty::List(Box::new(Ty::Name)), "the slot kinds the sockets and a fit list are about (default: all)"),
                     f("steppers", Ty::List(Box::new(Ty::Asset)), "the editable column's - and + image: [normal, pressed] (default: text)"),

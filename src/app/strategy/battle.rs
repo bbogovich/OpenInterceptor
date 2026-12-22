@@ -26,7 +26,7 @@ pub struct Force {
 
 impl Force {
     /// `RAIDER`, `RAIDER x3`, `RAIDER x2-4`.
-    fn caption(&self) -> String {
+    pub(super) fn caption(&self) -> String {
         let name = self.name.to_uppercase();
         match self.count {
             (a, b) if a != b => format!("{name} x{a}-{b}"),
@@ -309,7 +309,7 @@ impl StrategyScreen {
     }
 
     /// One centred line at the design point `at`, in the widget's font or the skin's.
-    fn caption(
+    pub(super) fn caption(
         &mut self,
         ui: &Ui,
         wd: &crate::content::screens::WidgetDef,

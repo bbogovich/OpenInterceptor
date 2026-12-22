@@ -1,0 +1,448 @@
+"""The default campaign's strategy screens: rocketship-serial art (Stage 6.9.13).
+
+Each screen of `resources/default/rules/screens.yaml` is laid out in a 640 x 360 design
+space over a background painted here at twice that size (1280 x 720), so it stays crisp in
+a window: a navy hull with a sunburst, polished fins and speed lines, and dark instrument
+glasses in stepped gold frames, as the 1930s film serials built their rockets.
+
+The rectangles of the glasses below are in design units and match the widgets in
+screens.yaml: move one, move the other.
+
+The painter works in *spans* (runs of pixels on one row) rather than pixel by pixel, which
+keeps pure Python fast enough for full-screen images: a shape is a function from a height y
+to the runs it covers there. Each pixel row samples it four times, so that edges are
+smooth; pixels covered by all four are filled in one slice.
+"""
+import math
+import os
+from concurrent.futures import ProcessPoolExecutor
+
+from common import PACK, png_bytes
+
+OUT = os.path.join(PACK, "textures")
+
+NAVY, NIGHT, STEEL = (24, 28, 56), (10, 11, 26), (96, 104, 132)
+GOLD, BRONZE, CREAM = (222, 180, 88), (128, 96, 40), (240, 230, 200)
+RED, MAROON, TEAL = (190, 42, 32), (92, 18, 18), (70, 190, 190)
+GLASS = (8, 14, 24)
+SAMPLES = 4
+
+
+def mix(a, b, t):
+    return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+
+
+def ramp(*stops):
+    """A colour by position: `ramp((0, a), (0.5, b), (1, c))(t)`."""
+    def at(t):
+        for (t0, a), (t1, b) in zip(stops, stops[1:]):
+            if t <= t1:
+                return mix(a, b, max(0.0, (t - t0) / (t1 - t0)))
+        return stops[-1][1]
+    return at
+
+
+CHROME = ramp((0, (70, 76, 100)), (0.3, (226, 230, 240)), (0.45, (150, 158, 180)), (0.55, (84, 90, 116)), (1, (40, 44, 66)))
+BRASS = ramp((0, (120, 88, 34)), (0.25, (250, 224, 150)), (0.5, GOLD), (1, (92, 66, 26)))
+ENAMEL = ramp((0, (120, 22, 18)), (0.25, (236, 92, 70)), (0.45, RED), (1, (74, 12, 12)))
+
+
+class Plate:
+    """An RGB image painted with spans. Coordinates are design units; a pixel is 1 / k of one."""
+
+    def __init__(self, w, h, k=2):
+        self.k, self.w, self.h = k, w * k, h * k
+        self.rows = [bytearray(3 * self.w) for _ in range(self.h)]
+
+    def _blend(self, row, x, colour, a):
+        o = 3 * x
+        for i in range(3):
+            row[o + i] = int(row[o + i] + (colour[i] - row[o + i]) * a + 0.5)
+
+    def shape(self, y0, y1, spans, colour, a=1.0):
+        """Fills the shape whose runs at height y are `spans(y)`, between y0 and y1. `colour`
+        is a colour, or a function of the position 0..1 down the shape."""
+        k = self.k
+        for y in range(max(0, int(y0 * k)), min(self.h, math.ceil(y1 * k))):
+            c = colour if isinstance(colour, tuple) else colour(min(1.0, max(0.0, ((y + 0.5) / k - y0) / (y1 - y0))))
+            runs = []
+            for s in range(SAMPLES):
+                sy = (y + (s + 0.5) / SAMPLES) / k
+                runs += [(max(0.0, l * k), min(float(self.w), r * k)) for l, r in (spans(sy) if y0 <= sy <= y1 else ()) if r > l]
+            row, edge = self.rows[y], {}
+            # What every sample covers, when each has the single run most shapes have.
+            full = (0, 0)
+            if len(runs) == SAMPLES:
+                lo, hi = math.ceil(max(r[0] for r in runs)), int(min(r[1] for r in runs))
+                if hi > lo:
+                    full = (lo, hi)
+                    if a >= 1:
+                        row[3 * lo:3 * hi] = bytes(int(v + 0.5) for v in c) * (hi - lo)
+                    else:
+                        seg = row[3 * lo:3 * hi]
+                        for i in range(3):
+                            # One table per channel: blending is the same for equal values.
+                            t = bytes(int(v + (c[i] - v) * a + 0.5) for v in range(256))
+                            seg[i::3] = seg[i::3].translate(t)
+                        row[3 * lo:3 * hi] = seg
+            for l, r in runs:
+                for x in range(int(l), min(self.w, math.ceil(r))):
+                    if full[0] <= x < full[1]:
+                        continue
+                    edge[x] = edge.get(x, 0) + (min(r, x + 1) - max(l, x)) / SAMPLES
+            for x, cover in edge.items():
+                self._blend(row, x, c, min(1.0, cover) * a)
+
+    def rect(self, x, y, w, h, colour, a=1.0, r=0.0):
+        """A rectangle, its corners rounded by r."""
+        def spans(sy):
+            d = max(y + r - sy, sy - (y + h - r), 0.0)
+            i = r - math.sqrt(max(0.0, r * r - d * d)) if d > 0 else 0.0
+            return ((x + i, x + w - i),)
+        self.shape(y, y + h, spans, colour, a)
+
+    def step(self, x, y, w, h, s, colour, a=1.0):
+        """A rectangle with stepped (ziggurat) corners, the deco panel's outline."""
+        def spans(sy):
+            d = min(sy - y, y + h - sy)
+            i = s if d < s / 2 else s / 2 if d < s else 0.0
+            return ((x + i, x + w - i),)
+        self.shape(y, y + h, spans, colour, a)
+
+    def disc(self, cx, cy, r, colour, a=1.0, inner=0.0):
+        """A disc, or a ring with a hole of radius `inner`."""
+        def spans(sy):
+            d = abs(sy - cy)
+            o = math.sqrt(max(0.0, r * r - d * d))
+            if d >= inner:
+                return ((cx - o, cx + o),)
+            i = math.sqrt(inner * inner - d * d)
+            return ((cx - o, cx - i), (cx + i, cx + o))
+        self.shape(cy - r, cy + r, spans, colour, a)
+
+    def poly(self, pts, colour, a=1.0):
+        edges = list(zip(pts, pts[1:] + pts[:1]))
+
+        def spans(sy):
+            xs = sorted(x1 + (sy - y1) * (x2 - x1) / (y2 - y1) for (x1, y1), (x2, y2) in edges if (y1 > sy) != (y2 > sy))
+            return tuple(zip(xs[::2], xs[1::2]))
+        self.shape(min(p[1] for p in pts), max(p[1] for p in pts), spans, colour, a)
+
+    def save(self, name):
+        with open(os.path.join(OUT, name), "wb") as fh:
+            fh.write(png_bytes(self.w, self.h, [bytes(r) for r in self.rows]))
+        return name, self.w, self.h
+
+
+# --- The parts ---------------------------------------------------------------------------
+
+def hull(focus=(320, 400)):
+    """The bare hull: night-blue plating, a sunburst rising from `focus`, seams and rivets."""
+    p = Plate(640, 360)
+    p.rect(0, 0, 640, 360, ramp((0, (38, 44, 84)), (0.5, NAVY), (1, (14, 16, 36))))
+    fx, fy = focus
+    for i in range(36):
+        a0, a1 = math.tau * i / 36, math.tau * (i + 0.5) / 36
+        far = 900
+        p.poly([(fx, fy), (fx + far * math.cos(a0), fy + far * math.sin(a0)),
+                (fx + far * math.cos(a1), fy + far * math.sin(a1))], (92, 104, 170), 0.10)
+    return p
+
+
+def rivets(p, x0, x1, y, step=20):
+    x = x0
+    while x <= x1:
+        p.disc(x, y + 0.4, 1.3, NIGHT, 0.7)
+        p.disc(x, y, 1.0, (150, 158, 190))
+        x += step
+
+
+def fascia(p, title):
+    """The strip along the top — a title plate with speed lines, the readouts' glasses, the
+    exit knob — and the rail the nine screen buttons sit on along the foot."""
+    p.rect(0, 0, 640, 25, ramp((0, (60, 66, 104)), (0.5, (34, 38, 70)), (1, (18, 20, 42))))
+    p.rect(0, 24, 640, 1.5, BRASS)
+    for i, w in enumerate((150, 134, 118)):
+        p.rect(0, 5 + 5 * i, 18 - 5 * i, 2, BRASS)
+        p.rect(164 + 4 * i, 5 + 5 * i, 26 - 7 * i, 2, BRASS)
+    p.step(20, 3, 142, 18, 4, BRASS)
+    p.step(21, 4, 140, 16, 4, ENAMEL if title else NAVY)
+    for x, w in ((206, 100), (314, 116), (440, 160)):
+        glass(p, x, 5, w, 14, 2)
+    knob(p, 622, 12, 8)
+    p.rect(0, 334, 640, 26, ramp((0, (52, 58, 94)), (0.4, (28, 32, 60)), (1, (12, 14, 30))))
+    p.rect(0, 333, 640, 1.5, BRASS)
+
+
+def glass(p, x, y, w, h, s=6, grid=False):
+    """An instrument glass: a stepped gold frame round a dark, faintly lit face."""
+    p.step(x - 3, y - 2, w + 6, h + 5, s, NIGHT, 0.55)
+    p.step(x - 2.5, y - 2.5, w + 5, h + 5, s, BRASS)
+    p.step(x - 1, y - 1, w + 2, h + 2, s, NIGHT)
+    p.step(x, y, w, h, s, ramp((0, (16, 26, 42)), (0.35, GLASS), (1, (6, 10, 18))))
+    if grid:
+        for i in range(1, int(w // 20) + 1):
+            if 20 * i < w - 2:
+                p.rect(x + 20 * i, y + 2, 0.5, h - 4, (40, 90, 100), 0.35)
+        for i in range(1, int(h // 20) + 1):
+            if 20 * i < h - 2:
+                p.rect(x + 2, y + 20 * i, w - 4, 0.5, (40, 90, 100), 0.35)
+
+
+def knob(p, x, y, r):
+    """A red enamel push-button in a chrome collar."""
+    p.disc(x + 0.6, y + 1, r + 1, NIGHT, 0.6)
+    p.disc(x, y, r, CHROME)
+    p.disc(x, y, r * 0.74, ENAMEL)
+    p.disc(x - r * 0.2, y - r * 0.3, r * 0.22, CREAM, 0.6)
+
+
+def porthole(p, cx, cy, r):
+    """The great round window: chrome collar, gold ring, eight bolts, black glass."""
+    p.disc(cx + 2, cy + 4, r + 17, NIGHT, 0.5)
+    p.disc(cx, cy, r + 15, CHROME)
+    p.disc(cx, cy, r + 11, ramp((0, (44, 50, 86)), (1, (20, 22, 46))))
+    p.disc(cx, cy, r + 4, BRASS)
+    p.disc(cx, cy, r + 1.5, NIGHT)
+    p.disc(cx, cy, r, (3, 5, 10))
+    for i in range(8):
+        a = math.tau * (i + 0.5) / 8
+        x, y = cx + (r + 7.5) * math.cos(a), cy + (r + 7.5) * math.sin(a)
+        p.disc(x, y, 3.2, CHROME)
+        p.rect(x - 2, y - 0.4, 4, 0.8, NIGHT, 0.8)
+
+
+def fin(p, x, y, w, h, flip=False):
+    """A swept tail fin, red enamel edged with gold, its root at the bottom."""
+    d = -1 if flip else 1
+    pts = [(0, h), (0, h * 0.42), (w, 0), (w * 0.86, h * 0.5), (w * 0.62, h)]
+    out = [(x + d * a, y + b) for a, b in pts]
+    p.poly([(a + 1.5, b + 2.5) for a, b in out], NIGHT, 0.5)
+    p.poly(out, BRASS)
+    cx, cy = sum(a for a, _ in out) / 5, sum(b for _, b in out) / 5
+    p.poly([(cx + (a - cx) * 0.9, cy + (b - cy) * 0.93) for a, b in out], ENAMEL)
+
+
+def rocket(p, x, y, s, flame=True):
+    """A rocketship standing on its tail: its nose at (x, y), s tall."""
+    def body(sy):
+        t = (sy - y) / s
+        w = 0.115 * s * math.sin(math.pi * min(1.0, 0.04 + t * 0.8)) ** 0.75
+        return ((x - w, x + w),)
+    if flame:
+        for w, h, c in ((0.10, 0.42, (220, 70, 30)), (0.065, 0.30, (250, 170, 60)), (0.03, 0.18, (255, 250, 220))):
+            p.poly([(x - w * s, y + s * 0.97), (x + w * s, y + s * 0.97), (x, y + s * (0.97 + h))], c, 0.9)
+    for d in (-1, 1):
+        fx = [(0.05, 0.62), (0.27, 0.98), (0.25, 1.10), (0.06, 0.93)]
+        p.poly([(x + d * a * s, y + b * s) for a, b in fx], ENAMEL)
+    p.shape(y, y + s * 0.95, body, CHROME)
+    # The bright side of the hull, the nose cone, bands and three ports.
+    p.shape(y + 0.05 * s, y + s * 0.93, lambda sy: tuple((l + (r - l) * 0.18, l + (r - l) * 0.38) for l, r in body(sy)), CREAM, 0.45)
+    p.shape(y, y + s * 0.2, body, ENAMEL)
+    for t in (0.2, 0.78):
+        p.shape(y + t * s, y + (t + 0.02) * s, body, BRASS)
+    for t in (0.32, 0.44, 0.56):
+        p.disc(x, y + t * s, 0.036 * s, BRASS)
+        p.disc(x, y + t * s, 0.024 * s, (40, 90, 120))
+    p.poly([(x - 0.012 * s, y + 0.02 * s), (x + 0.012 * s, y + 0.02 * s), (x, y - 0.09 * s)], BRASS)
+    p.rect(x - 0.012 * s, y + 0.62 * s, 0.024 * s, 0.42 * s, ENAMEL)
+
+
+def speed_lines(p, x, y, w, n=3, step=5, flip=False):
+    for i in range(n):
+        l = w * (1 - 0.22 * i)
+        p.rect(x - l if flip else x, y + i * step, l, 2, CHROME, r=1)
+
+
+# --- The screens -------------------------------------------------------------------------
+
+# The dark glasses of each screen: (x, y, w, h, with a grid). See screens.yaml.
+GLASSES = {
+    "bases": [(14, 34, 298, 226, True), (330, 52, 296, 180, False), (330, 246, 296, 78, False)],
+    "hangar": [(66, 72, 196, 140, True), (14, 252, 300, 72, False), (330, 52, 296, 180, False), (330, 246, 296, 78, False)],
+    "ledger": [(14, 52, 612, 186, False), (14, 252, 400, 72, False), (430, 252, 196, 72, False)],
+    "laboratory": [(14, 34, 298, 206, True), (330, 34, 296, 206, False), (14, 254, 612, 70, False)],
+    "archive": [(14, 34, 298, 180, True), (330, 56, 296, 158, False), (14, 228, 612, 96, False)],
+    "reports": [(14, 52, 612, 272, True)],
+}
+
+
+def bridge():
+    p = hull((166, 180))
+    fascia(p, True)
+    fin(p, 6, 220, 60, 108)
+    fin(p, 326, 220, 60, 108, flip=True)
+    porthole(p, 166, 180, 134)
+    glass(p, 350, 50, 276, 110)
+    glass(p, 350, 176, 276, 62)
+    # The clock's quadrant.
+    p.step(346, 252, 284, 74, 8, BRASS)
+    p.step(348, 254, 280, 70, 8, ramp((0, (120, 26, 22)), (1, (60, 10, 12))))
+    glass(p, 362, 262, 122, 16, 3)
+    glass(p, 492, 262, 122, 16, 3)
+    return p
+
+
+def panel(name):
+    p = hull({"laboratory": (163, 240), "archive": (163, 214)}.get(name, (320, 420)))
+    fascia(p, True)
+    if name == "hangar":
+        # The launch cradle: fins either side of the craft's glass.
+        fin(p, 18, 120, 44, 122)
+        fin(p, 310, 120, 44, 122, flip=True)
+    for x, y, w, h, grid in GLASSES[name]:
+        glass(p, x, y, w, h, 8, grid)
+    if name == "bases":
+        speed_lines(p, 14, 314, 130)
+        speed_lines(p, 312, 314, 130, flip=True)
+    if name == "laboratory":
+        for x in (321,):
+            p.rect(x - 2, 60, 4, 154, CHROME, r=2)
+            for y in range(70, 210, 14):
+                p.disc(x, y, 4.6, BRASS)
+                p.disc(x, y, 3, TEAL if (y // 14) % 2 else (24, 70, 74))
+    rivets(p, 330 if name == "bases" else 14, 626, 329)
+    return p
+
+
+def briefing():
+    p = hull((320, 200))
+    fascia(p, True)
+    fin(p, 4, 40, 34, 200)
+    fin(p, 636, 40, 34, 200, flip=True)
+    glass(p, 44, 52, 552, 180, 10, True)
+    glass(p, 44, 250, 430, 74, 8)
+    p.step(488, 247, 138, 80, 8, BRASS)
+    # Hazard stripes round the launch lever, kept inside its plate.
+    for i in range(-6, 11):
+        p.shape(251, 323, lambda y, x=490 + 14 * i: ((max(492, x + 323 - y), min(622, x + 330 - y)),), NIGHT)
+    p.step(500, 258, 114, 58, 8, ramp((0, (60, 66, 104)), (1, (18, 20, 42))))
+    return p
+
+
+def title():
+    """The title card: a rocket climbing out of a sunburst over a city of towers."""
+    p = Plate(640, 360)
+    p.rect(0, 0, 640, 360, ramp((0, (12, 14, 40)), (0.55, (70, 30, 70)), (0.8, (190, 74, 46)), (1, (240, 170, 80))))
+    for i in range(48):
+        a0, a1 = math.pi + math.pi * i / 48, math.pi + math.pi * (i + 0.5) / 48
+        p.poly([(320, 350), (320 + 900 * math.cos(a0), 350 + 900 * math.sin(a0)),
+                (320 + 900 * math.cos(a1), 350 + 900 * math.sin(a1))], (255, 214, 130), 0.10)
+    for i in range(70):
+        x, y = (i * 197) % 640, (i * 89) % 150
+        p.disc(x, y, 0.5 + (i % 3) * 0.3, CREAM, 0.8)
+    # A ringed planet.
+    p.disc(580, 52, 26, ramp((0, (230, 170, 120)), (1, (110, 40, 60))))
+    p.poly([(535, 66), (625, 35), (627, 39), (537, 70)], GOLD, 0.8)
+    # Two ranks of setback towers.
+    for rank, (base, c) in enumerate(((0.62, (74, 34, 62)), (1.0, (26, 16, 40)))):
+        for i in range(17):
+            w = 26 + (i * 7 + rank * 5) % 16
+            x = i * 40 - 14 + rank * 18
+            h = (60 + (i * 53 + rank * 31) % 90) * base
+            for s, t in ((1.0, 0.6), (0.7, 0.82), (0.4, 1.0)):
+                p.rect(x + w * (1 - s) / 2, 360 - h * t, w * s, h * t, c)
+            p.rect(x + w / 2 - 0.5, 360 - h - 14, 1, 14, c)
+            if rank:
+                for row in range(int(h * 0.55) // 7):
+                    if (row * 5 + i) % 3:
+                        p.rect(x + 5, 356 - 7 * row, w - 10, 1.6, (255, 206, 110), 0.7)
+    for d in (40, 28, 16):
+        p.disc(320, 352, d, (255, 220, 150), 0.25)
+    rocket(p, 320, 96, 170)
+    # The menu's two brass racks.
+    for x in (20, 470):
+        p.step(x, 176, 150, 148, 10, NIGHT, 0.55)
+        p.step(x, 176, 150, 2, 0, BRASS)
+        p.step(x, 322, 150, 2, 0, BRASS)
+    return p
+
+
+def button(w, h, face, rim, lamp=None):
+    """A stepped push-plate, twice its design size."""
+    p = Plate(w, h)
+    p.rect(0, 0, w, h, (22, 25, 50))
+    p.step(0, 0, w, h, 4, rim)
+    p.step(1, 1, w - 2, h - 2, 4, NIGHT)
+    p.step(1.5, 1.5, w - 3, h - 3, 4, face)
+    if lamp:
+        p.rect(5, h - 4, w - 10, 1.5, lamp, r=0.7)
+    return p
+
+
+def arrow(kind, face, rim):
+    p = Plate(16, 16)
+    p.rect(0, 0, 16, 16, GLASS)
+    p.step(0, 0, 16, 16, 4, rim)
+    p.step(1.2, 1.2, 13.6, 13.6, 4, face)
+    pts = {"up": [(8, 4), (12, 11), (4, 11)], "down": [(8, 12), (4, 5), (12, 5)],
+           "left": [(4, 8), (11, 4), (11, 12)], "right": [(12, 8), (5, 4), (5, 12)]}
+    p.poly(pts[kind], CREAM)
+    return p
+
+
+def socket(kind):
+    """A hard point's round socket with what is fitted in it."""
+    p = Plate(34, 34)
+    p.rect(0, 0, 34, 34, (20, 23, 46))
+    p.disc(17, 17, 16.5, BRASS if kind != "none" else CHROME)
+    p.disc(17, 17, 14, ramp((0, (18, 30, 46)), (1, GLASS)))
+    if kind == "beam":
+        p.rect(7, 15, 13, 4, CHROME, r=2)
+        p.disc(21, 17, 3.4, BRASS)
+        for r in (5, 7):
+            p.disc(21, 17, r, TEAL, 0.7, inner=r - 0.9)
+    elif kind == "missile":
+        rocket(p, 17, 6, 17)
+    elif kind == "armor":
+        p.poly([(9, 8), (25, 8), (25, 18), (17, 27), (9, 18)], BRASS)
+        p.poly([(11, 10), (23, 10), (23, 17.4), (17, 24.4), (11, 17.4)], CHROME)
+    elif kind == "shield":
+        for r, a in ((11, 0.35), (8.5, 0.6), (6, 0.9)):
+            p.disc(17, 17, r, TEAL, a, inner=r - 1.4)
+        p.disc(17, 17, 2.4, CREAM)
+    elif kind == "none":
+        p.poly([(10, 11.5), (11.5, 10), (24, 22.5), (22.5, 24)], (110, 40, 40))
+        p.poly([(24, 11.5), (22.5, 10), (10, 22.5), (11.5, 24)], (110, 40, 40))
+    return p
+
+
+NAVY_FACE = ramp((0, (64, 72, 118)), (0.5, (36, 40, 76)), (1, (22, 24, 50)))
+# A button's looks: its face, its rim, and the lamp line at its foot.
+LOOKS = {"up": (NAVY_FACE, BRASS, None), "hover": (NAVY_FACE, CHROME, GOLD), "on": (ENAMEL, BRASS, CREAM)}
+LEVER = {"up": ENAMEL, "hover": ENAMEL, "on": ramp((0, (255, 170, 90)), (1, RED))}
+
+
+def paint(name):
+    """Paints and writes the image `ui_<name>.png`."""
+    kind, _, rest = name.partition("_")
+    if name in GLASSES:
+        p = panel(name)
+    elif kind in ("bridge", "briefing", "title"):
+        p = {"bridge": bridge, "briefing": briefing, "title": title}[kind]()
+    elif kind == "socket":
+        p = socket(rest)
+    elif kind == "arrow":
+        shape, _, on = rest.partition("_")
+        p = arrow(shape, ENAMEL if on else NAVY_FACE, CREAM if on else BRASS)
+    else:
+        face, rim, lamp = LOOKS[rest]
+        w, h = {"plate": (66, 18), "bar": (130, 22), "lever": (100, 44)}[kind]
+        p = button(w, h, LEVER[rest] if kind == "lever" else face, rim, lamp)
+    return p.save(f"ui_{name}.png")
+
+
+def build_all():
+    """Paints every screen, button and socket, four at a time (each is independent, and a
+    full screen takes seconds). Returns the list of written files."""
+    names = ["title", "briefing", "bridge", *GLASSES]
+    names += [f"{k}_{look}" for k in ("plate", "bar", "lever") for look in LOOKS]
+    names += [f"arrow_{k}{on}" for k in ("up", "down", "left", "right") for on in ("", "_on")]
+    names += [f"socket_{k}" for k in ("beam", "missile", "armor", "shield", "empty", "none")]
+    with ProcessPoolExecutor(4) as pool:
+        return list(pool.map(paint, names))
+
+
+if __name__ == "__main__":
+    for name, w, h in build_all():
+        print(f"{name:28s} {w}x{h}")
