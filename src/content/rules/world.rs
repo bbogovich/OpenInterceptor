@@ -1,0 +1,273 @@
+//! What a battle is made of besides ship classes: missions and their voices, the
+//! places they are flown in, and the campaign's skins, screens, music and formations.
+
+use super::*;
+use crate::content::environment::{EnvironmentDef, TerrainDef};
+use crate::content::mission::MissionDef;
+use crate::content::screens::ScreenLayout;
+
+/// Missions: roles name classes, conditions use the battle context. Sorted by `order`, then id.
+pub(super) fn missions(
+    resolved: &Resolved,
+    ships: &[ShipClass],
+    difficulty_levels: &[String],
+    scripts: &crate::script::stmt::Library,
+    errors: &mut Vec<String>,
+) -> Vec<MissionDef> {
+    let class_ids: Vec<String> = ships.iter().map(|c| c.id.clone()).collect();
+    let mut missions = Vec::new();
+    for (_, id, e) in resolved.of("missions") {
+        match crate::content::mission::MissionDef::parse_with(
+            id,
+            Get(&e.node),
+            e.pack,
+            &class_ids,
+            difficulty_levels,
+            scripts,
+        ) {
+            Ok(m) => missions.push(m),
+            Err(msg) => errors.push(format!("{}: missions.{id}: {msg}", e.origin)),
+        }
+    }
+    missions.sort_by(|a, b| a.order.cmp(&b.order).then(a.id.cmp(&b.id)));
+    missions
+}
+
+/// The `voices:` sets. Each line's clips are appended to `voice_clips`.
+pub(super) fn voice_sets(
+    resolved: &Resolved,
+    cues: &mut SoundCues,
+    voice_clips: &mut Vec<(String, usize)>,
+) -> Vec<VoiceSet> {
+    let mut voices = Vec::new();
+    for (_, id, e) in resolved.of("voices") {
+        let g = Get(&e.node);
+        let lines = e
+            .node
+            .as_map()
+            .unwrap_or(&[])
+            .iter()
+            .filter(|(line, _)| line != "name" && line != "face")
+            .map(|(line, v)| {
+                let refs: Vec<String> = match (v.as_seq(), v.as_str()) {
+                    (Some(s), _) => s.iter().filter_map(|x| x.as_str().map(str::to_string)).collect(),
+                    (None, Some(one)) => vec![one.to_string()],
+                    _ => Vec::new(),
+                };
+                let idx = refs
+                    .into_iter()
+                    .map(|r| {
+                        // A clip may name a sound cue, like the `sounds:` section.
+                        let r = cues.sound_ref(&r, &format!("voices.{id}.{line}"));
+                        voice_clips.push((r, e.pack));
+                        (voice_clips.len() - 1) as u32
+                    })
+                    .collect();
+                (line.to_ascii_lowercase(), idx)
+            })
+            .collect();
+        voices.push(VoiceSet {
+            id: id.clone(),
+            lines,
+            name: g.str("name").map(str::to_string),
+            face: g.str("face").map(str::to_string),
+            pack: e.pack,
+        });
+    }
+    voices
+}
+
+/// Gives mission chatter its voice clips and speaker sets.
+pub(super) fn link_chatter(
+    missions: &mut [MissionDef],
+    voices: &[VoiceSet],
+    cues: &mut SoundCues,
+    voice_clips: &mut Vec<(String, usize)>,
+    errors: &mut Vec<String>,
+) {
+    for m in missions {
+        for c in &mut m.chatter {
+            if let Some(v) = &c.voice {
+                voice_clips.push((cues.sound_ref(v, &format!("missions.{}.chatter", m.id)), m.pack));
+                c.voice_clip = Some((voice_clips.len() - 1) as u32);
+            }
+            if let Some(s) = &c.speaker {
+                match voices.iter().position(|v: &VoiceSet| &v.id == s) {
+                    Some(k) => c.speaker_set = Some(k),
+                    None => errors.push(format!("missions.{}.chatter: no voice set '{s}' (speaker)", m.id)),
+                }
+            }
+        }
+    }
+}
+
+/// Every voice a ship class names must be a voice set.
+pub(super) fn check_ship_voices(ships: &[ShipClass], voices: &[VoiceSet], errors: &mut Vec<String>) {
+    for s in ships {
+        if let Some(v) = s.voice.as_ref().filter(|v| !voices.iter().any(|x: &VoiceSet| &x.id == *v)) {
+            errors.push(format!("ships.{}: unknown voice '{v}'", s.id));
+        }
+    }
+}
+
+/// The `terrains:` section.
+pub(super) fn terrains(resolved: &Resolved, errors: &mut Vec<String>) -> Vec<TerrainDef> {
+    let mut terrains = Vec::new();
+    for (_, id, e) in resolved.of("terrains") {
+        match crate::content::environment::TerrainDef::parse(id, Get(&e.node), e.pack) {
+            Ok(t) => terrains.push(t),
+            Err(msg) => errors.push(format!("{}: terrains.{id}: {msg}", e.origin)),
+        }
+    }
+    terrains
+}
+
+/// The `environments:` section; each may name a terrain.
+pub(super) fn environments(
+    resolved: &Resolved,
+    terrains: &[TerrainDef],
+    errors: &mut Vec<String>,
+) -> Vec<EnvironmentDef> {
+    let mut environments = Vec::new();
+    for (_, id, e) in resolved.of("environments") {
+        match crate::content::environment::EnvironmentDef::parse(id, Get(&e.node)) {
+            Ok(env) => {
+                if let Some(t) = env.terrain.as_ref().filter(|t| !terrains.iter().any(|x: &TerrainDef| &x.id == *t)) {
+                    errors.push(format!("{}: environments.{id}: unknown terrain '{t}'", e.origin));
+                }
+                environments.push(env)
+            }
+            Err(msg) => errors.push(format!("{}: environments.{id}: {msg}", e.origin)),
+        }
+    }
+    environments
+}
+
+/// The `skins:` section, the campaign's own first.
+pub(super) fn skins(
+    resolved: &Resolved,
+    campaign: Option<&Node>,
+    errors: &mut Vec<String>,
+) -> Vec<crate::content::skin::Skin> {
+    let mut skins = Vec::new();
+    for (_, id, e) in resolved.of("skins") {
+        match crate::content::skin::Skin::parse(id, Get(&e.node), e.pack) {
+            Ok(s) => skins.push(s),
+            Err(msg) => errors.push(format!("{}: skins.{id}: {msg}", e.origin)),
+        }
+    }
+    // The campaign's own skin goes first.
+    if let Some(want) = campaign.and_then(|c| Get(c).str("skin")) {
+        match skins.iter().position(|s: &crate::content::skin::Skin| s.id == want) {
+            Some(k) => skins.swap(0, k),
+            None => errors.push(format!("campaign.skin: unknown skin '{want}'")),
+        }
+    }
+    skins
+}
+
+/// The built-in starmap with the packs' `screens:` over it.
+pub(super) fn screens(resolved: &Resolved, errors: &mut Vec<String>) -> Vec<ScreenLayout> {
+    let mut screens = vec![crate::content::screens::default_starmap()];
+    for (_, id, e) in resolved.of("screens") {
+        let (base, known): (_, &[&str]) = match id.as_str() {
+            "starmap" => (crate::content::screens::default_starmap(), &crate::content::screens::STARMAP_WIDGETS),
+            _ => (crate::content::screens::ScreenLayout::empty(id, e.pack), &[]),
+        };
+        match crate::content::screens::ScreenLayout::parse(id, Get(&e.node), base, known, e.pack) {
+            Ok(l) => {
+                screens.retain(|s| s.id != l.id);
+                screens.push(l);
+            }
+            Err(msg) => errors.push(format!("{}: screens.{id}: {msg}", e.origin)),
+        }
+    }
+    screens
+}
+
+/// Checks that every screen named by a widget or by the campaign exists.
+pub(super) fn check_screen_names(screens: &[ScreenLayout], campaign: Option<&Node>, errors: &mut Vec<String>) {
+    // Every open(<screen>) names a screen of the set.
+    for s in screens {
+        for w in &s.items {
+            if let Some(
+                crate::content::screens::UiAction::Open(to)
+                | crate::content::screens::UiAction::MenuOpen(to)
+                | crate::content::screens::UiAction::Replace(to),
+            ) = &w.action
+            {
+                if !screens.iter().any(|x| &x.id == to) {
+                    errors.push(format!("screens.{}.widgets.{}: open({to}): no such screen", s.id, w.name));
+                }
+            }
+        }
+    }
+    // So does every screen the campaign itself names.
+    if let Some(c) = campaign.map(Get) {
+        let menu = c.node("menu").map(Get);
+        let named = [
+            ("strategy_screen", c.str("strategy_screen")),
+            ("briefing_screen", c.str("briefing_screen")),
+            ("debriefing_screen", c.str("debriefing_screen")),
+            ("launch_screen", c.str("launch_screen")),
+            ("menu.screen", menu.and_then(|m| m.str("screen"))),
+            ("menu.options_screen", menu.and_then(|m| m.str("options_screen"))),
+            ("menu.simulator_screen", menu.and_then(|m| m.str("simulator_screen"))),
+        ];
+        let loading = crate::content::front::LoadingDef::parse(c.node("loading").map(Get));
+        let loading = loading.screens.iter().map(|id| ("loading.screens", Some(id.as_str())));
+        for (key, id) in named.into_iter().chain(loading) {
+            if let Some(id) = id.filter(|id| !screens.iter().any(|s| s.id == *id)) {
+                errors.push(format!("campaign.{key}: no screen '{id}'"));
+            }
+        }
+    }
+}
+
+/// The `music:` section.
+pub(super) fn music(resolved: &Resolved, errors: &mut Vec<String>) -> Vec<crate::content::music::MusicSet> {
+    let mut music = Vec::new();
+    for (_, id, e) in resolved.of("music") {
+        match crate::content::music::MusicSet::parse(id, Get(&e.node), e.pack) {
+            Ok(m) => music.push(m),
+            Err(msg) => errors.push(format!("{}: music.{id}: {msg}", e.origin)),
+        }
+    }
+    music
+}
+
+/// The `formations:` section.
+pub(super) fn formations(
+    resolved: &Resolved,
+    errors: &mut Vec<String>,
+) -> Vec<crate::content::formation::FormationDef> {
+    let mut formations = Vec::new();
+    for (_, id, e) in resolved.of("formations") {
+        match crate::content::formation::FormationDef::parse(id, Get(&e.node)) {
+            Ok(f) => formations.push(f),
+            Err(msg) => errors.push(format!("{}: formations.{id}: {msg}", e.origin)),
+        }
+    }
+    formations
+}
+
+/// Every formation named must exist (a campaign with none uses the built-in vee).
+pub(super) fn check_formation_names(
+    formations: &[crate::content::formation::FormationDef],
+    flight_formation: &str,
+    missions: &[MissionDef],
+    errors: &mut Vec<String>,
+) {
+    let named = std::iter::once(("flight.formation".to_string(), flight_formation.to_string())).chain(
+        missions.iter().flat_map(|m| {
+            m.roles
+                .iter()
+                .filter_map(move |r| r.formation.clone().map(|f| (format!("missions.{}.roles.{}", m.id, r.name), f)))
+        }),
+    );
+    for (at, f) in named {
+        if !formations.is_empty() && !formations.iter().any(|x| x.id == f) {
+            errors.push(format!("{at}: unknown formation '{f}'"));
+        }
+    }
+}

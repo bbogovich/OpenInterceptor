@@ -1,0 +1,148 @@
+//! The strategy layer of a campaign and its cross-checks against what a battle is made
+//! of: missions, classes, factions and screens it names must exist.
+
+use super::*;
+use crate::content::mission::MissionDef;
+use crate::content::screens::ScreenLayout;
+use crate::content::strategy::StrategyDef;
+
+/// The battle definitions the strategy layer is built and checked against.
+pub(super) struct Battle<'a> {
+    pub(super) factions: &'a [Faction],
+    pub(super) ships: &'a [ShipClass],
+    pub(super) missions: &'a [MissionDef],
+    pub(super) screens: &'a [ScreenLayout],
+}
+
+impl Battle<'_> {
+    /// Whether a ship or object class has this id.
+    fn has_class(&self, id: &str) -> bool {
+        self.ships.iter().any(|x| x.id == id)
+    }
+
+    /// Whether a mission has this id.
+    fn has_mission(&self, id: &str) -> bool {
+        self.missions.iter().any(|x| x.id == id)
+    }
+}
+
+/// The strategy layer (Stage 4): `None` for a campaign without `start:`.
+pub(super) fn strategy_layer(
+    resolved: &Resolved,
+    strategy_globals: &[(&str, Node)],
+    battle: &Battle,
+    difficulty_levels: &[String],
+    scripts: &crate::script::stmt::Library,
+    errors: &mut Vec<String>,
+) -> Option<StrategyDef> {
+    let Battle { factions, ships, missions, .. } = *battle;
+    let defs: Vec<(&str, &str, &Node)> = resolved
+        .all()
+        .filter(|(s, _, _)| {
+            crate::content::strategy::DEF_SECTIONS.contains(&s.as_str())
+                || crate::content::logistics::DEF_SECTIONS.contains(&s.as_str())
+                || crate::content::story::DEF_SECTIONS.contains(&s.as_str())
+        })
+        .map(|(s, id, e)| (s.as_str(), id.as_str(), &e.node))
+        .collect();
+    let lookup = |name: &str| strategy_globals.iter().find(|(s, _)| *s == name).map(|(_, n)| n.clone());
+    let mut extra: Vec<String> = factions.iter().map(|f| f.id.clone()).collect();
+    extra.extend(ships.iter().map(|s| s.id.clone()));
+    extra.extend(missions.iter().map(|m| m.id.clone()));
+    // Flags missions set (set_flag(x) outcomes, also inside their scripts) may be
+    // tested by campaign conditions.
+    for m in missions {
+        for (_, actions) in &m.outcomes {
+            extra.extend(actions.iter().filter(|a| a.name == "set_flag").filter_map(|a| a.args.first().cloned()));
+            for p in actions.iter().filter_map(|a| a.program.as_ref()) {
+                extra.extend(p.action_words("set_flag"));
+            }
+        }
+    }
+    let s = StrategyDef::build(&defs, &lookup, difficulty_levels, &extra, scripts, errors);
+    if let Some(s) = &s {
+        check_campaign(s, battle, errors);
+    }
+    s
+}
+
+/// Checks every name the strategy layer takes from the battle definitions.
+fn check_campaign(s: &StrategyDef, battle: &Battle, errors: &mut Vec<String>) {
+    let Battle { factions, missions, screens, .. } = *battle;
+    for (_, label, open) in &s.clock.notice_links {
+        if !screens.iter().any(|x| &x.id == open) {
+            errors.push(format!("clock.notice_links: '{label}': no screen '{open}'"));
+        }
+    }
+    // What a mission's outcome learns or launches is the campaign's.
+    for m in missions {
+        for a in m.outcomes.iter().flat_map(|(_, a)| a) {
+            if let Some(e) = s.unknown_name(a) {
+                errors.push(format!("missions.{}.outcomes: {e}", m.id));
+            }
+        }
+    }
+    for r in &s.raids {
+        if !battle.has_mission(&r.mission) {
+            errors.push(format!("raids.{}: unknown mission '{}'", r.id, r.mission));
+        }
+        if !factions.iter().any(|f| f.id == r.faction) {
+            errors.push(format!("raids.{}: unknown faction '{}'", r.id, r.faction));
+        }
+    }
+    if let Some(l) = &s.logistics {
+        check_logistics(l, battle, errors);
+    }
+    for t in &s.research {
+        if let Some(c) = t.shows.as_ref().filter(|c| !battle.has_class(c)) {
+            errors.push(format!("research.{}.shows: no ship or object class '{c}'", t.id));
+        }
+    }
+    for bt in &s.base_types {
+        let Some(v) = &bt.view else { continue };
+        for c in std::iter::once(&v.class).chain(v.modules.iter().map(|(_, c)| c)) {
+            if !battle.has_class(c) {
+                errors.push(format!("base_types.{}.view: no ship or object class '{c}'", bt.id));
+            }
+        }
+    }
+    for h in &s.hulls {
+        if !battle.has_class(&h.id) {
+            errors.push(format!("hulls.{}: no ship class with this id", h.id));
+        }
+    }
+}
+
+/// The missions and classes named by the logistics rules.
+fn check_logistics(l: &crate::content::logistics::LogisticsDef, battle: &Battle, errors: &mut Vec<String>) {
+    if let Some(m) = &l.ambush_mission {
+        if !battle.has_mission(m) {
+            errors.push(format!("logistics.ambush_mission: unknown mission '{m}'"));
+        }
+    }
+    // Missions a campaign object stands in for need a protected role to put
+    // it in (see `MissionDef::with_stand_in`).
+    let stand_ins = [
+        ("logistics.survey_mission", l.survey_mission.as_ref()),
+        ("logistics.construction_strikes.mission", l.strikes.as_ref().and_then(|x| x.mission.as_ref())),
+    ];
+    for (key, m) in stand_ins {
+        let Some(m) = m else { continue };
+        match battle.missions.iter().find(|x| &x.id == m) {
+            None => errors.push(format!("{key}: unknown mission '{m}'")),
+            Some(x) if x.stand_in_role().is_none() => {
+                errors.push(format!("{key}: mission '{m}' has no protected role (protect: true) to stand in for"))
+            }
+            Some(_) => {}
+        }
+    }
+    let class_ok = |c: &str| battle.has_class(c);
+    for ft in &l.facility_types {
+        if let Some(h) = ft.hub.as_ref().filter(|h| !class_ok(h)) {
+            errors.push(format!("facility_types.{}.hub: no ship or object class '{h}'", ft.id));
+        }
+    }
+    if let Some(c) = l.survey_class.as_ref().filter(|c| !class_ok(c)) {
+        errors.push(format!("logistics.survey_class: no ship or object class '{c}'"));
+    }
+}
