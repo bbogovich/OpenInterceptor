@@ -40,6 +40,7 @@ pub mod flight;
 pub mod floater;
 pub mod graph;
 pub mod history;
+mod images;
 pub mod launcher;
 pub mod listbox;
 pub mod maplabel;
@@ -481,7 +482,11 @@ pub async fn run(options: Options) {
         None => match &options.model {
             Some(name) => Screen::Viewer(viewer::ModelViewer::open_at(&ctx, name)),
             // A campaign with a strategy layer opens on its main menu.
-            None if ctx.content.rules.strategy.is_some() => Screen::Menu(Box::new(menu::MainMenu::new(&ctx))),
+            None if ctx.content.rules.strategy.is_some() => {
+                // `--screen options`, `--screen load`: open on that page of it.
+                let page = options.screen.as_deref().unwrap_or("");
+                Screen::Menu(Box::new(menu::MainMenu::new(&ctx).on_page(page)))
+            }
             None => Screen::Launcher(launcher::Launcher::new(&ctx)),
         },
     };

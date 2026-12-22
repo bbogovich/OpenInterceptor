@@ -28,6 +28,8 @@ pub struct MenuDef {
     pub subtitle: Option<String>,
     pub showcase: Option<String>,
     pub starfield_seed: u64,
+    /// The screen (`screens.<id>`) that lays it out; `None`: the engine's own menu.
+    pub screen: Option<String>,
 }
 
 /// The credits.
@@ -50,6 +52,7 @@ impl MenuDef {
             subtitle: g.str("subtitle").map(str::to_string),
             showcase: g.str("showcase").map(str::to_string),
             starfield_seed: g.num("starfield_seed").unwrap_or(7.0) as u64,
+            screen: g.str("screen").map(str::to_string),
         }
     }
 }
@@ -91,6 +94,7 @@ pub fn fields() -> Vec<super::schema::Field> {
                 f("subtitle", Ty::Text, "a line under it"),
                 f("showcase", Ty::Name, "a ship class turning behind the menu"),
                 f("starfield_seed", Ty::Num, "the stars behind it"),
+                f("screen", Ty::Name, "the screen (screens.<id>) that lays it out, with title(<item>) buttons"),
             ]),
             "the main menu (Stage 6.2)",
         ),
@@ -113,9 +117,10 @@ mod tests {
     #[test]
     fn menu_and_credits_parse_with_defaults() {
         assert_eq!(MenuDef::parse(None).starfield_seed, 7);
-        let n = yaml::parse("title: T\nshowcase: comet\nstarfield_seed: 31").unwrap();
+        let n = yaml::parse("title: T\nshowcase: comet\nstarfield_seed: 31\nscreen: title").unwrap();
         let m = MenuDef::parse(Some(Get(&n)));
         assert_eq!((m.title.as_deref(), m.showcase.as_deref(), m.starfield_seed), (Some("T"), Some("comet"), 31));
+        assert_eq!(m.screen.as_deref(), Some("title"));
         let n = yaml::parse("lines: ['# Story', A. Modder]").unwrap();
         let c = CreditsDef::parse(Some(Get(&n)));
         let roll = c.roll();

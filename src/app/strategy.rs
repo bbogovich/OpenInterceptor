@@ -385,7 +385,7 @@ pub struct StrategyScreen {
     /// The testbed's single-screen layout instead (Ctrl+T, or a `testbed` button).
     testbed: bool,
     /// Images loaded for the screens, by reference.
-    images: std::collections::HashMap<String, Option<Texture2D>>,
+    images: super::images::Images,
     /// Glyph positions of the text being drawn (one buffer reused every frame).
     glyphs: Vec<text::Placed>,
     /// The open list's scroll arrows' auto-repeat (up, down).
@@ -2345,30 +2345,7 @@ impl StrategyScreen {
     /// An image, optionally keyed by its corner colour (the original's button sprites,
     /// such as the scroll arrows, carry their key colour in their corners).
     fn image_keyed(&mut self, ctx: &AppContext, reference: &str, pack: usize, key: bool) -> Option<Texture2D> {
-        // The keyed and plain versions are different textures: cache them apart.
-        let cache = if key { format!("keyed:{reference}") } else { reference.to_string() };
-        if let Some(t) = self.images.get(&cache) {
-            return t.clone();
-        }
-        let t = match ctx.content.load_image(reference, pack, false) {
-            Ok(mut i) => {
-                if key {
-                    crate::formats::tga::key_corner(&mut i);
-                }
-                let t = Texture2D::from_rgba8(i.width as u16, i.height as u16, &i.rgba);
-                // A keyed sprite is sampled pixel by pixel: smoothing would blend its
-                // (transparent) key colour into a visible fringe.
-                let sprite = key || reference.contains("sprite#");
-                t.set_filter(if sprite { FilterMode::Nearest } else { FilterMode::Linear });
-                Some(t)
-            }
-            Err(e) => {
-                eprintln!("strategy screen image {reference}: {e}");
-                None
-            }
-        };
-        self.images.insert(cache, t.clone());
-        t
+        self.images.get(ctx, reference, pack, key)
     }
 
     /// The campaign's original-style screens (Stage 6.9): the open screen and any
@@ -2854,7 +2831,8 @@ impl StrategyScreen {
             Some(UiAction::Battle(true)) => next = self.launch(),
             // (A briefing left by its Back button is an abort.)
             Some(UiAction::Battle(false) | UiAction::Back) if self.abort() => {}
-            Some(UiAction::Battle(false)) => {}
+            // (The main menu's items mean nothing inside a campaign.)
+            Some(UiAction::Battle(false) | UiAction::Title(_)) => {}
             Some(UiAction::Back) => {
                 if let Some(h) = self.history.as_mut() {
                     h.back();
@@ -4458,7 +4436,7 @@ fn widget_rect(wd: &crate::content::screens::WidgetDef, tex: Option<&Texture2D>)
 
 /// Draws a widget's image: a placed sprite at its own size centred on its rect (state
 /// images are drawn centred, as the exe draws them), anything else stretched over it.
-fn draw_widget_image(tex: &Texture2D, wd: &crate::content::screens::WidgetDef, layout: &crate::hud::Layout) {
+pub(super) fn draw_widget_image(tex: &Texture2D, wd: &crate::content::screens::WidgetDef, layout: &crate::hud::Layout) {
     let d = match wd.place {
         Some(p) => {
             let r = button::sprite_rect(p, tex.width(), tex.height());
@@ -4481,7 +4459,7 @@ fn draw_widget_image(tex: &Texture2D, wd: &crate::content::screens::WidgetDef, l
 /// at its `at` anchor (DrawText) or in its rect (DrawTextRect). `false` when the widget
 /// names no sheet font, or the skin has none by that name (the caller then falls back
 /// to the TrueType path). `buf` is reused every frame to avoid allocating.
-fn sheet_text(
+pub(super) fn sheet_text(
     ui: &Ui,
     wd: &crate::content::screens::WidgetDef,
     s: &str,

@@ -159,11 +159,18 @@ pub enum UiAction {
     /// `battle(launch)`: flies the battle the briefing is about; `battle(abort)`: back to
     /// the prompt it was started from.
     Battle(bool),
+    /// `title(<item>)`: an item of the main menu ([`TITLE_ITEMS`]), on the screen
+    /// `campaign.menu.screen` names.
+    Title(String),
     /// `new_base`: opens the campaign's first screen (its map) to choose a site.
     NewBase,
     /// `destination`: the next base to send transfers to.
     Destination,
 }
+
+/// The main menu's items, as `title(<item>)` names them.
+pub const TITLE_ITEMS: [&str; 9] =
+    ["continue", "new", "load", "battles", "simulator", "options", "intro", "credits", "quit"];
 
 /// What `craft(…)` does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -243,6 +250,8 @@ impl UiAction {
                 "abort" => Ok(UiAction::Battle(false)),
                 _ => Err(format!("battle({arg}): expected battle(launch) or battle(abort)")),
             },
+            "title" if TITLE_ITEMS.contains(&arg) => Ok(UiAction::Title(arg.to_string())),
+            "title" => Err(format!("title({arg}): expected one of {}", TITLE_ITEMS.join(", "))),
             "new_base" => Ok(UiAction::NewBase),
             "destination" => Ok(UiAction::Destination),
             "list" => match arg {

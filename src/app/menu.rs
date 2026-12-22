@@ -25,6 +25,10 @@ pub enum Item {
     Load,
     /// The testbed launcher: scenarios, missions, the simulator, the viewers.
     Battles,
+    /// The simulator's setup screen (a pack's own menu only).
+    Simulator,
+    /// The campaign's opening film or cutscene again (a pack's own menu only).
+    Intro,
     Options,
     Credits,
     Quit,
@@ -56,6 +60,21 @@ pub fn items(has_save: bool, has_slots: bool) -> Vec<Item> {
     }
     v.extend([Item::Battles, Item::Options, Item::Credits, Item::Quit]);
     v
+}
+
+/// The item a pack's menu button names (`title(<item>)`, checked at load).
+pub fn item_named(name: &str) -> Item {
+    match name {
+        "continue" => Item::Continue,
+        "new" => Item::NewCampaign,
+        "load" => Item::Load,
+        "battles" => Item::Battles,
+        "simulator" => Item::Simulator,
+        "options" => Item::Options,
+        "intro" => Item::Intro,
+        "credits" => Item::Credits,
+        _ => Item::Quit,
+    }
 }
 
 /// How long ago a save was written, for the load page: "just now", "5 minutes ago",
@@ -137,6 +156,27 @@ pub struct MainMenu {
     ages: Vec<Option<u64>>,
     /// The campaign id (for its save slots).
     campaign: String,
+    /// The pack's own layout (`campaign.menu.screen`), and its pictures.
+    screen: Option<crate::content::screens::ScreenLayout>,
+    images: super::images::Images,
+    /// Where the rows or buttons were drawn last frame, in window pixels: what the mouse
+    /// points at.
+    hits: Vec<[f32; 4]>,
+}
+
+/// The item a button of a pack's menu stands for.
+fn button_item(wd: &crate::content::screens::WidgetDef) -> Option<Item> {
+    match &wd.action {
+        Some(crate::content::screens::UiAction::Title(name)) => Some(item_named(name)),
+        _ => None,
+    }
+}
+
+/// The current campaign's name.
+fn campaign_name(ctx: &AppContext) -> &str {
+    let c = &ctx.content;
+    let found = c.campaigns.iter().find(|(id, _)| Some(id.as_str()) == c.campaign.as_deref());
+    found.map_or("OpenInterceptor", |(_, n)| n.as_str())
 }
 
 /// The most rows the options page has (its `Setting` list).
@@ -154,10 +194,18 @@ impl MainMenu {
         let ages = slot_ages(&id);
         let has_save = ages.first().is_some_and(Option::is_some);
         let has_slots = ages.iter().skip(1).any(Option::is_some);
+        // A pack's own menu: its buttons in the order written, those that can do nothing
+        // now (no save, no opening film) left dark.
+        let rules = &ctx.content.rules;
+        let screen = rules.menu.screen.as_ref().and_then(|id| rules.screens.iter().find(|s| &s.id == id)).cloned();
+        let items = match &screen {
+            Some(s) => s.items.iter().filter_map(button_item).collect(),
+            None => items(has_save, has_slots),
+        };
         let fullscreen = crate::cli::user_data_dir().is_some_and(|d| crate::settings::Settings::load(&d).fullscreen);
         MainMenu {
-            items: items(has_save, has_slots),
-            selected: 0,
+            selected: items.iter().position(|i| *i != Item::Continue || has_save).unwrap_or(0),
+            items,
             options: None,
             spin: 0.0,
             error: None,
@@ -165,6 +213,9 @@ impl MainMenu {
             load: None,
             ages,
             campaign: id,
+            screen,
+            images: Default::default(),
+            hits: Vec::new(),
         }
     }
 
@@ -177,6 +228,26 @@ impl MainMenu {
     pub fn on_options_at(mut self, row: usize) -> MainMenu {
         self.options = Some(kept_row(Some(row), SETTINGS_ROWS));
         self
+    }
+
+    /// Opens on the page named `options` or `load` (`--screen`); any other name: the menu.
+    pub fn on_page(mut self, page: &str) -> MainMenu {
+        match page {
+            "options" => self.options = Some(0),
+            "load" => self.load = Some(0),
+            _ => {}
+        }
+        self
+    }
+
+    /// Whether an item can be chosen now.
+    fn enabled(&self, ctx: &AppContext, item: Item) -> bool {
+        match item {
+            Item::Continue => self.ages.first().is_some_and(Option::is_some),
+            Item::Load => self.ages.iter().any(Option::is_some),
+            Item::Intro => ctx.content.rules.intro_video.is_some() || ctx.content.rules.intro.is_some(),
+            _ => true,
+        }
     }
 
     /// The options row selected, when the options page is open.
@@ -192,7 +263,22 @@ impl MainMenu {
         use crate::input::gamepad::Button;
         let (up, down) = (pressed("up") || pad(Button::DpadUp), pressed("down") || pad(Button::DpadDown));
         let (left, right) = (pressed("left") || pad(Button::DpadLeft), pressed("right") || pad(Button::DpadRight));
-        let enter = pressed("enter") || pressed("kpenter") || pad(Button::A) || pad(Button::Start);
+        let mut enter = pressed("enter") || pressed("kpenter") || pad(Button::A) || pad(Button::Start);
+        // The mouse: moving over a row selects it, a click chooses it (on the options page
+        // the right button steps back, as Left does).
+        let mouse: Vec2 = mouse_position().into();
+        let over = self.hits.iter().position(|r| super::widgets::contains(*r, mouse));
+        let left_click = is_mouse_button_pressed(MouseButton::Left);
+        let right_click = is_mouse_button_pressed(MouseButton::Right) && self.options.is_some();
+        let mut left = left;
+        if let Some(k) = over.filter(|_| left_click || right_click || mouse_delta_position() != Vec2::ZERO) {
+            match (&mut self.load, &mut self.options) {
+                (Some(row), _) | (None, Some(row)) => *row = k,
+                (None, None) => self.selected = k,
+            }
+            enter |= left_click;
+            left |= right_click;
+        }
         let back = pressed("escape") || pad(Button::Back) || pad(Button::B);
         // Music: the set's `menu` state, else its `strategy` state.
         {
@@ -225,12 +311,18 @@ impl MainMenu {
         match self.options {
             None => {
                 if up || down {
-                    self.selected = wrap_step(self.selected, self.items.len(), down);
+                    // The next one that can be chosen (an unusable one is only dark).
+                    for _ in 0..self.items.len() {
+                        self.selected = wrap_step(self.selected, self.items.len(), down);
+                        if self.enabled(ctx, self.items[self.selected]) {
+                            break;
+                        }
+                    }
                 }
                 if back {
                     return Next::Quit;
                 }
-                if enter {
+                if enter && self.items.get(self.selected).is_some_and(|i| self.enabled(ctx, *i)) {
                     match self.items[self.selected] {
                         Item::Continue => return Next::LoadCampaign,
                         Item::NewCampaign => return Next::NewCampaign,
@@ -239,6 +331,15 @@ impl MainMenu {
                             self.load = Some(0);
                         }
                         Item::Battles => return Next::Launcher,
+                        Item::Simulator => return Next::Simulator,
+                        Item::Intro => {
+                            let r = &ctx.content.rules;
+                            return match (&r.intro_video, &r.intro) {
+                                (Some(v), _) => Next::Video { reference: v.clone() },
+                                (None, Some(id)) => Next::Cutscene { id: id.clone() },
+                                (None, None) => Next::Stay, // (not enabled)
+                            };
+                        }
                         Item::Options => self.options = Some(0),
                         Item::Credits => return Next::Credits,
                         Item::Quit => return Next::Quit,
@@ -293,7 +394,10 @@ impl MainMenu {
         Next::Stay
     }
 
-    fn draw(&self, ctx: &mut AppContext, rows: &[Setting]) {
+    fn draw(&mut self, ctx: &mut AppContext, rows: &[Setting]) {
+        if self.screen.is_some() {
+            return self.draw_screen(ctx, rows);
+        }
         let content = &ctx.content;
         let r = &content.rules;
         let (sw, sh) = (screen_width(), screen_height());
@@ -329,20 +433,115 @@ impl MainMenu {
         set_default_camera();
         // Title.
         let ui = &ctx.ui;
-        let name = content
-            .campaigns
-            .iter()
-            .find(|(id, _)| Some(id.as_str()) == content.campaign.as_deref())
-            .map(|(_, n)| n.as_str())
-            .unwrap_or("OpenInterceptor");
+        let name = campaign_name(ctx);
         let title = r.menu.title.as_deref().unwrap_or(name);
         let size = (sh * 0.08).clamp(32.0, 84.0);
         ui.text_in(title, sw * 0.06, sh * 0.2, size, ui.colour("text"));
         if let Some(sub) = &r.menu.subtitle {
             ui.text_in(sub, sw * 0.06 + 4.0, sh * 0.2 + size * 0.7, size * 0.38, ui.colour("border"));
         }
-        // The list, in a skin panel.
         let line = (sh * 0.055).clamp(28.0, 52.0);
+        self.draw_list(ctx, rows, [sw * 0.06, sh * 0.34, (sw * 0.36).max(320.0)], line);
+    }
+
+    /// The menu a pack lays out: its screen's pictures, its buttons with their captions,
+    /// and the options or save slots as a list in its `info` rectangle.
+    fn draw_screen(&mut self, ctx: &mut AppContext, rows: &[Setting]) {
+        use crate::content::screens::WidgetKind;
+        let Some(screen) = self.screen.take() else { return };
+        clear_background(ctx.ui.colour("background"));
+        let layout =
+            crate::hud::Layout::new(vec2(screen_width(), screen_height()), vec2(screen.design[0], screen.design[1]));
+        if let Some(t) = screen.background.as_ref().and_then(|b| self.images.get(ctx, b, screen.pack, false)) {
+            let r = layout.full();
+            let size = DrawTextureParams { dest_size: Some(vec2(r[2], r[3])), ..Default::default() };
+            draw_texture_ex(&t, r[0], r[1], WHITE, size);
+        }
+        let paged = self.load.is_some() || self.options.is_some();
+        let mouse: Vec2 = mouse_position().into();
+        let ticks = (get_time() * 60.0) as usize;
+        let mut glyphs = Vec::new();
+        let mut page = None;
+        self.hits.clear();
+        for wd in &screen.items {
+            // An original image at its own size is a sprite, keyed by its corner colour.
+            let keyed = |i: &str| wd.place.is_some() && i.starts_with("original:");
+            let r = layout.rect(wd.rect);
+            let caption = |s: &str, tint: Color, glyphs: &mut Vec<super::text::Placed>| {
+                let text = ctx.content.text.resolve(s).unwrap_or_else(|k| k);
+                let coloured =
+                    crate::content::screens::WidgetDef { colour: Some([tint.r, tint.g, tint.b, tint.a]), ..wd.clone() };
+                if !super::strategy::sheet_text(&ctx.ui, &coloured, &text, &layout, glyphs) {
+                    let size = wd.size * layout.scale;
+                    let x = match wd.align.as_str() {
+                        "right" => r[0] + r[2] - ctx.ui.measure(&text, size),
+                        "centre" | "center" => r[0] + (r[2] - ctx.ui.measure(&text, size)) * 0.5,
+                        _ => r[0],
+                    };
+                    ctx.ui.text_in(&text, x, r[1] + r[3] * 0.5 + size * 0.35, size, tint);
+                }
+            };
+            let text_colour = wd.colour.map_or(ctx.ui.colour("text"), |c| Color::new(c[0], c[1], c[2], c[3]));
+            match wd.kind {
+                WidgetKind::Image | WidgetKind::Anim => {
+                    let frame = match wd.frames.len() {
+                        0 => wd.sprite.as_ref().or(wd.images[0].as_ref()),
+                        n => wd.frames.get(ticks / wd.interval.max(1) as usize % n),
+                    };
+                    if let Some(t) = frame.and_then(|i| self.images.get(ctx, i, screen.pack, keyed(i))) {
+                        super::strategy::draw_widget_image(&t, wd, &layout);
+                    }
+                }
+                WidgetKind::Text => caption(wd.source.as_deref().unwrap_or(""), text_colour, &mut glyphs),
+                WidgetKind::Info => page = Some(wd.rect),
+                WidgetKind::Button => {
+                    let Some(item) = button_item(wd) else { continue };
+                    let k = self.hits.len();
+                    let on = !paged && k == self.selected;
+                    let held = on && is_mouse_button_down(MouseButton::Left) && super::widgets::contains(r, mouse);
+                    let usable = self.enabled(ctx, item);
+                    let [up, down, hover, disabled] = &wd.images;
+                    let img = match (usable, held, on) {
+                        (false, ..) => disabled.as_ref().or(up.as_ref()),
+                        (_, true, _) => down.as_ref().or(hover.as_ref()).or(up.as_ref()),
+                        (_, _, true) => hover.as_ref().or(up.as_ref()),
+                        _ => up.as_ref(),
+                    };
+                    if let Some(t) = img.and_then(|i| self.images.get(ctx, i, screen.pack, keyed(i))) {
+                        super::strategy::draw_widget_image(&t, wd, &layout);
+                    }
+                    let tint = match (usable, on) {
+                        (false, _) => Color { a: text_colour.a * 0.35, ..text_colour },
+                        (_, true) => ctx.ui.colour("accent"),
+                        _ => text_colour,
+                    };
+                    if let Some(l) = &wd.label {
+                        caption(l, tint, &mut glyphs);
+                    }
+                    self.hits.push(r);
+                }
+                _ => {}
+            }
+        }
+        if paged {
+            // (Without a rectangle for it: the middle of the screen.)
+            let [w, h] = screen.design;
+            let r = layout.rect(page.unwrap_or([w * 0.25, h * 0.25, w * 0.5, h * 0.5]));
+            // Ten lines: the most rows a page has, with its margins and the hint.
+            let line = (r[3] / 9.6).max(12.0);
+            self.draw_list(ctx, rows, [r[0] + 16.0, r[1] + line * 0.3, r[2]], line);
+        } else if let Some(e) = &self.error {
+            ctx.ui.text_in(e, 12.0, screen_height() - 12.0, 18.0, RED);
+        }
+        self.screen = Some(screen);
+    }
+
+    /// The rows of the page shown (the main items, the options or the save slots) in a
+    /// skin panel: `at` is its left, top and width, `line` a row's height.
+    fn draw_list(&mut self, ctx: &AppContext, rows: &[Setting], at: [f32; 3], line: f32) {
+        let r = &ctx.content.rules;
+        let ui = &ctx.ui;
+        let name = campaign_name(ctx);
         let labels: Vec<(String, Option<String>)> = if self.load.is_some() {
             let mut v: Vec<(String, Option<String>)> = self
                 .ages
@@ -366,6 +565,8 @@ impl MainMenu {
                             Item::NewCampaign => "New campaign",
                             Item::Load => "Load game",
                             Item::Battles => "Battles & tools",
+                            Item::Simulator => "Simulator",
+                            Item::Intro => "Introduction",
                             Item::Options => "Options",
                             Item::Credits => "Credits",
                             Item::Quit => "Quit",
@@ -397,12 +598,14 @@ impl MainMenu {
             }
         };
         let selected = self.load.or(self.options).map_or(self.selected, |r| r.min(labels.len() - 1));
-        let (px, py, pw) = (sw * 0.06, sh * 0.34, (sw * 0.36).max(320.0));
+        let [px, py, pw] = at;
+        self.hits.clear();
         let ph = line * labels.len() as f32 + line * 0.6;
         ui.panel(px - 16.0, py - line * 0.3, pw, ph);
         for (i, (label, value)) in labels.iter().enumerate() {
             let y = py + i as f32 * line;
             let on = i == selected;
+            self.hits.push([px - 6.0, y, pw - 20.0, line * 0.9]);
             if on {
                 draw_rectangle(px - 6.0, y, pw - 20.0, line * 0.9, ui.colour("highlight"));
             }
@@ -425,9 +628,9 @@ impl MainMenu {
         } else {
             "Enter: choose    Esc: quit"
         };
-        ui.text_in(hint, px, py + ph + 10.0, 18.0, ui.colour("dim"));
+        ui.text_in(hint, px, py + ph + 10.0 * line / 40.0, line * 0.45, ui.colour("dim"));
         if let Some(e) = &self.error {
-            ui.text_in(e, px, sh - 30.0, 18.0, RED);
+            ui.text_in(e, px, screen_height() - 30.0, 18.0, RED);
         }
     }
 }
@@ -448,6 +651,14 @@ mod tests {
         assert_eq!(age_text(300), "5 minutes ago");
         assert_eq!(age_text(7300), "2 hours ago");
         assert_eq!(age_text(200000), "2 days ago");
+    }
+
+    #[test]
+    fn every_title_item_has_its_menu_item() {
+        let all: Vec<Item> = crate::content::screens::TITLE_ITEMS.iter().map(|n| item_named(n)).collect();
+        for (k, i) in all.iter().enumerate() {
+            assert!(!all[..k].contains(i), "{i:?} twice: a name fell through to Quit");
+        }
     }
 
     #[test]

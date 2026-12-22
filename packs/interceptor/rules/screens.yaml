@@ -434,6 +434,29 @@ screens:
   # DERIVED: the panels and every other position and size, the other graphs' fitted y
   # ranges, the activity colours, the series line's colour, the table's columns, the lists
   # beside the activity maps, and the player status title (no text key found).
+  title:   # Title / main menu (2)
+    design: [640, 480]
+    background: original:WrappersDLL.dll#7600
+    widgets:
+      # The doors open (their last frames 7615 and 7630; the opening is not played), the
+      # turning porthole ring (7632-7645) round its rect [245,206,398,359] and the two lamps
+      # (7646-7651, 7652-7657). Images VERIFIED; the ring's and lamps' places DERIVED.
+      door_left: {kind: image, pos: [0, 0], image: "original:WrappersDLL.dll#7615"}
+      door_right: {kind: image, pos: [506, 0], image: "original:WrappersDLL.dll#7630"}
+      ring: {kind: anim, pos: [211, 163], interval: 8, frames: ["original:WrappersDLL.dll#7632", "original:WrappersDLL.dll#7633", "original:WrappersDLL.dll#7634", "original:WrappersDLL.dll#7635", "original:WrappersDLL.dll#7636", "original:WrappersDLL.dll#7637", "original:WrappersDLL.dll#7638", "original:WrappersDLL.dll#7639", "original:WrappersDLL.dll#7640", "original:WrappersDLL.dll#7641", "original:WrappersDLL.dll#7642", "original:WrappersDLL.dll#7643", "original:WrappersDLL.dll#7644", "original:WrappersDLL.dll#7645"]}
+      # The eight buttons (rects, captions and actions VERIFIED, 0x510cd0 / 0x51131f). The
+      # third on the left was Multiplay, which this engine has not: Continue takes its place.
+      new: {kind: button, rect: [19, 79, 109, 30], pos: [19, 79], images: {hover: "original:WrappersDLL.dll#7631", down: "original:WrappersDLL.dll#7631"}, label: "@orig.S_MAIN_SINGLE", font: readout, at: [73, 94], align: centre, action: title(new)}
+      load: {kind: button, rect: [19, 150, 109, 30], pos: [19, 150], images: {hover: "original:WrappersDLL.dll#7631", down: "original:WrappersDLL.dll#7631"}, label: "@orig.S_MAIN_LOAD", font: readout, at: [73, 165], align: centre, action: title(load)}
+      continue: {kind: button, rect: [19, 292, 109, 30], pos: [19, 292], images: {hover: "original:WrappersDLL.dll#7631", down: "original:WrappersDLL.dll#7631"}, label: CONTINUE, font: readout, at: [73, 307], align: centre, action: title(continue)}
+      simulator: {kind: button, rect: [19, 364, 109, 30], pos: [19, 364], images: {hover: "original:WrappersDLL.dll#7631", down: "original:WrappersDLL.dll#7631"}, label: "@orig.S_MAIN_SIM", font: body, at: [73, 379], align: centre, action: title(simulator)}
+      options: {kind: button, rect: [512, 79, 109, 30], pos: [512, 79], images: {hover: "original:WrappersDLL.dll#7631", down: "original:WrappersDLL.dll#7631"}, label: "@orig.S_MAIN_SETUP", font: readout, at: [566, 94], align: centre, action: title(options)}
+      intro: {kind: button, rect: [513, 180, 109, 30], pos: [513, 180], images: {hover: "original:WrappersDLL.dll#7631", down: "original:WrappersDLL.dll#7631"}, label: "@orig.S_MAIN_INTRO", font: readout, at: [567, 195], align: centre, action: title(intro)}
+      credits: {kind: button, rect: [513, 251, 109, 30], pos: [513, 251], images: {hover: "original:WrappersDLL.dll#7631", down: "original:WrappersDLL.dll#7631"}, label: "@orig.S_MAIN_CREDITS", font: readout, at: [567, 266], align: centre, action: title(credits)}
+      quit: {kind: button, rect: [513, 362, 109, 30], pos: [513, 362], images: {hover: "original:WrappersDLL.dll#7631", down: "original:WrappersDLL.dll#7631"}, label: "@orig.S_MAIN_EXIT", font: readout, at: [567, 377], align: centre, action: title(quit)}
+      # The options and the save slots open over the porthole (an engine choice).
+      page: {kind: info, rect: [150, 160, 340, 250]}
+
   briefing:   # Mission briefing (25)
     design: [640, 480]
     clock: pause

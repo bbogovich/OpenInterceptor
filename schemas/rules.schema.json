@@ -1070,7 +1070,8 @@
             "title": {"description": "the title (default: the campaign's name)", "type": "string"},
             "subtitle": {"description": "a line under it", "type": "string"},
             "showcase": {"description": "a ship class turning behind the menu", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
-            "starfield_seed": {"description": "the stars behind it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+            "starfield_seed": {"description": "the stars behind it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "screen": {"description": "the screen (screens.<id>) that lays it out, with title(<item>) buttons", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
           }},
         "credits": {"description": "the credits", "type": "object", "additionalProperties": false, "properties": {
             "video": {"description": "a credits film, played instead of the scroll", "type": "string"},
