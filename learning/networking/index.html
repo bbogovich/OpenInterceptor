@@ -6710,7 +6710,15 @@ server against.</p>
 <li>rejects nesting deeper than 32 levels in JSON, so <code>[[[[…</code> cannot overflow the stack of the
   recursive-descent parser;</li>
 <li>serves only peers on the local network (<code>server::is_local</code>) and acts only after the pairing
-  code.</li>
+  code;</li>
+<li>counts wrong codes per address and in all (<code>server::Attempts</code>), not per connection: a limit per connection
+  is no limit, because the guesser just connects again (app 0.22.73);</li>
+<li>answers only its own page (<code>server::same_site</code>): any web site open in a browser on the same network can open a
+  WebSocket to a local address, but the browser names that site in <code>Origin</code>, and a foreign name pointed at
+  this machine ("DNS rebinding") shows in <code>Host</code>;</li>
+<li>takes its pairing code from the system's random numbers, not the clock (<code>server::random_seed</code>);</li>
+<li>holds at most 32 connections, gives each 10 seconds to send its request and two minutes to pair, and
+  queues at most 512 messages for the game, so a peer that sends without end cannot fill the memory.</li>
 </ul>
 <h2 id="threads-and-channels-in-rust">Threads and channels in Rust<a class="headerlink" href="#threads-and-channels-in-rust" title="Permanent link">&para;</a></h2>
 <p>The game loop must never wait for the network, so the server runs on its own threads and the

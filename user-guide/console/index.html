@@ -6728,8 +6728,9 @@ accept connections; the tablet needs that.</p>
 <em>Not flying (launcher)</em> and every button; they start working when a battle starts.</p>
 <p>The address can also carry the code: <code>http://192.168.1.20:8765/?code=123456</code> pairs straight
 away (a QR code in the game will use this later).</p>
-<p>A wrong code is answered with <em>wrong pairing code</em>; after <strong>three</strong> wrong codes the game
-closes that connection (reload the page to try again). The code is remembered for the
+<p>A wrong code is answered with <em>wrong pairing code</em>; after <strong>three</strong> wrong codes the
+tablet has to wait: 10 seconds, then twice as long after each further one (app 0.22.73). After 100 wrong codes in
+all, pairing stops until you switch the console off and on in the options. The code is remembered for the
 browser tab, so reloading the page reconnects without typing it again.</p>
 <p>If the game cannot be reached the page says <em>Could not reach the game. Is it still running?</em>
 If the connection drops (the game quits, Wi-Fi drops), the page returns to the code screen
@@ -6896,6 +6897,10 @@ longer time or <em>Never</em> while you play.</p>
 <tr>
 <td><em>wrong pairing code</em></td>
 <td>Type the code currently shown in the game; it changes every time the game starts.</td>
+</tr>
+<tr>
+<td><em>too many wrong codes</em></td>
+<td>Wait the seconds it names, then type the code shown in the game.</td>
 </tr>
 <tr>
 <td>The page stays on <em>Connecting…</em></td>

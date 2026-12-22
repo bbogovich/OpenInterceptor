@@ -7532,6 +7532,11 @@ stored, so several could take the last place in one tick; <code>my_turn</code> g
 (<code>AiState::bomb</code>); a missile is not a ship and cannot be a target, so <code>ai::shoot_at_point</code> flies at its
 position. <code>finish_crippled</code> runs once per tick after <code>think</code>, decides once per crippled craft
 (<code>AiState::given_up</code>) and gives the nearest mate <code>AiState::finish</code>.</p>
+<p><strong>Slots and results</strong> (app 0.22.73). A mission's ships are counted by their slots, so <code>World::spawn</code> reuses only the
+slots of dead short-lived ships (<code>Ship::expires</code>: doppelgangers and the like). Before, a late arrival could take a
+destroyed ship's slot, and the mission forgot the loss. <code>Ship::is_player</code> tells the player's ship from scenery,
+which is also flown from outside (<code>PilotState</code> external); targeting and damage rules ask it rather than the pilot
+kind.</p>
 <h2 id="key-symbols">Key Symbols<a class="headerlink" href="#key-symbols" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
