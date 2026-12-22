@@ -22,31 +22,31 @@ events:
       month >= 1
       and ((difficulty <= experienced and random(0.07)) or (difficulty >= veteran and difficulty <= genius and random(0.05)) or (difficulty >= superhuman and random(0.04)))
     check: after_battle
-    do: ["message(An alien transmission has been intercepted. Our scientists are decoding it.)", set_flag(alien_message_1), discover(alien_message_1), "video(original:alientrans1.smk)"]
+    do: ["transmission(An alien transmission has been intercepted. Our scientists are decoding it.)", set_flag(alien_message_1), discover(alien_message_1), "video(original:alientrans1.smk)"]
   alien_message_2:
     when: >-
       month >= 3 and research(alien_message_1) and research(alien_structural_component_piece_1) and research(type_1_saucer_examination)
       and ((difficulty <= experienced and random(0.07)) or (difficulty >= veteran and difficulty <= genius and random(0.05)) or (difficulty >= superhuman and random(0.04)))
     check: after_battle
-    do: ["message(A second alien transmission: the aliens are building something.)", set_flag(alien_message_2), discover(alien_message_2), "video(original:alientrans2.smk)"]
+    do: ["transmission(A second alien transmission: the aliens are building something.)", set_flag(alien_message_2), discover(alien_message_2), "video(original:alientrans2.smk)"]
   alien_message_3:
     when: >-
       month >= 5 and research(alien_message_2) and research(type_2_saucer_examination)
       and ((difficulty <= experienced and random(0.07)) or (difficulty >= veteran and difficulty <= genius and random(0.05)) or (difficulty >= superhuman and random(0.04)))
     check: after_battle
-    do: ["message(A third transmission speaks of a weapon beyond a gateway.)", set_flag(alien_message_3), discover(alien_message_3), "video(original:alientrans3.smk)"]
+    do: ["transmission(A third transmission speaks of a weapon beyond a gateway.)", set_flag(alien_message_3), discover(alien_message_3), "video(original:alientrans3.smk)"]
   alien_message_4:
     when: >-
       month >= 7 and research(alien_message_3) and research(type_3_saucer_examination) and research(alien_weapon_component_piece_2)
       and ((difficulty <= experienced and random(0.07)) or (difficulty >= veteran and difficulty <= genius and random(0.05)) or (difficulty >= superhuman and random(0.04)))
     check: after_battle
-    do: ["message(A fourth transmission: the weapon's drive is being assembled.)", set_flag(alien_message_4), discover(alien_message_4), "video(original:alientrans4.smk)"]
+    do: ["transmission(A fourth transmission: the weapon's drive is being assembled.)", set_flag(alien_message_4), discover(alien_message_4), "video(original:alientrans4.smk)"]
   alien_message_5:
     when: >-
       month >= 10 and research(alien_message_4) and research(alien_drive_component_piece_3)
       and ((difficulty <= experienced and random(0.07)) or (difficulty >= veteran and difficulty <= genius and random(0.05)) or (difficulty >= superhuman and random(0.04)))
     check: after_battle
-    do: ["message(The fifth transmission reveals the gateway: a black hole at the edge of the frontier.)", set_flag(alien_message_5), discover(alien_message_5), "video(original:alientrans5.smk)"]
+    do: ["transmission(The fifth transmission reveals the gateway: a black hole at the edge of the frontier.)", set_flag(alien_message_5), discover(alien_message_5), "video(original:alientrans5.smk)"]
   summon_macarthur:
     when: "research(alien_hull_alloys) and research(dimension_jump_drive) and research(nova_bomb)"
     do: ["message(@orig.MAC_PROMPT1)", set_flag(macarthur)]

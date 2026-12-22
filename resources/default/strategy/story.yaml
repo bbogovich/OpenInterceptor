@@ -96,9 +96,9 @@ plans:
     chance: 70%
     raid: eclipse_shipment
     warnings:
-      - {at: 33%, do: ["message(Intelligence: the Eclipse Engine's lens is complete.)"]}
-      - {at: 66%, do: ["message(Intelligence: the Engine's coils are charged. Two-thirds done!)"]}
-      - {at: 90%, do: ["message(Intelligence: the Engine's heart is nearly whole. Strike now or never!)"]}
+      - {at: 33%, do: ["transmission(The Eclipse Engine's lens is complete.)"]}
+      - {at: 66%, do: ["transmission(The Engine's coils are charged. Two-thirds done!)"]}
+      - {at: 90%, do: ["transmission(The Engine's heart is nearly whole. Strike now or never!)"]}
     complete: ["defeat(engine_lit)"]
 
 relations:

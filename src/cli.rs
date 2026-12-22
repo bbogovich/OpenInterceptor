@@ -33,7 +33,8 @@ OPTIONS:
     --chapter <N>       With --strategy: play the new campaign forward to story chapter N
     --screen <ID>       With --strategy: open this strategy screen (screens.<id>)
     --notice <TEXT>     With --strategy: show TEXT in a prompt at start (to try the
-                        skin's dialog look)
+                        skin's dialog look); KIND|TEXT for a notice of a kind, as
+                        research_complete|TEXT
     --hover <X,Y>       With --strategy: the map's labels act as if the cursor were at
                         X,Y of the screen set's design space (for screenshots)
     --click <X,Y;X,Y>   With --strategy (testbed): click at these points of the screens'

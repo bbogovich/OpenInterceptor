@@ -1525,7 +1525,12 @@
         "notices": {"description": "what a notice does to the speed: drop to on_event (default), keep it, or ask with two buttons", "enum": ["drop", "keep", "ask"]},
         "notice_buttons": {"description": "with ask: the two captions [keep the speed, drop to on_event]", "type": "array", "items": {"type": "string"}},
         "first_key": {"description": "the speed the number key 1 picks (default: the one after on_event)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
-        "ask_for": {"description": "with ask: the notice kinds that ask (default: all)", "type": "array", "items": {"enum": ["base_built", "module_built", "research_complete", "delivery", "report", "contact", "damage", "other"]}}
+        "ask_for": {"description": "with ask: the notice kinds that ask (default: all)", "type": "array", "items": {"enum": ["base_built", "module_built", "research_complete", "delivery", "report", "contact", "damage", "transmission", "other"]}},
+        "notice_titles": {"description": "notice kind: the title of its prompt (default Report)", "type": "object", "additionalProperties": {"type": "string"}},
+        "notice_links": {"description": "notice kind: more buttons on its prompt, each opening a screen", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                "label": {"description": "the button's caption", "type": "string"},
+                "open": {"description": "the screen it opens (screens.<id>)", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+              }}}}
       }},
     "economy": {"description": "economy settings", "type": "object", "additionalProperties": false, "properties": {
         "delivery": {"description": "time for a purchase to arrive", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},

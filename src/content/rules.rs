@@ -2301,6 +2301,11 @@ pub fn build_with(
         }
         let s = super::strategy::StrategyDef::build(&defs, &lookup, &difficulty_levels, &extra, scripts, &mut errors);
         if let Some(s) = &s {
+            for (_, label, open) in &s.clock.notice_links {
+                if !screens.iter().any(|x| &x.id == open) {
+                    errors.push(format!("clock.notice_links: '{label}': no screen '{open}'"));
+                }
+            }
             for r in &s.raids {
                 if !missions.iter().any(|m| m.id == r.mission) {
                     errors.push(format!("raids.{}: unknown mission '{}'", r.id, r.mission));

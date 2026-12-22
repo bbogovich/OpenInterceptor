@@ -623,6 +623,10 @@ impl StrategyScreen {
     /// Opens one of the campaign's screens over the first (the testbed's `--screen`).
     /// Shows `text` in the Report prompt (`--notice`, to try a skin's dialog look).
     pub fn notice(&mut self, text: &str) {
+        // `kind|text`: a notice of that kind, as `research_complete|…`.
+        let kind = text.split_once('|').and_then(|(k, t)| Some((NoticeKind::parse(k)?, t)));
+        let (kind, text) = kind.unwrap_or((NoticeKind::Other, text));
+        self.banner_kind = kind;
         self.banner = Some(text.to_string());
     }
 
@@ -1775,12 +1779,26 @@ impl StrategyScreen {
             let asks = clock.notices == NoticeClock::Ask && clock.asks(self.banner_kind);
             let labels: Vec<String> =
                 if asks { clock.notice_buttons.iter().map(|t| caption(t)).collect() } else { vec!["OK".into()] };
+            // Buttons that lead to a screen, on the campaign's own screens. (`~`: as wide as
+            // the box, so each has a row of its own.)
+            let kind = self.banner_kind;
+            let own_screens = self.history.is_some() && !self.testbed;
+            let links: Vec<_> = clock.notice_links.iter().filter(|l| l.0 == kind && own_screens).collect();
+            let first_link = labels.len();
+            let labels: Vec<String> =
+                labels.into_iter().chain(links.iter().map(|l| format!("~{}", caption(&l.1)))).collect();
+            let title = clock.notice_titles.iter().find(|t| t.0 == kind).map_or("Report".into(), |t| caption(&t.1));
             let refs: Vec<&str> = labels.iter().map(String::as_str).collect();
-            if let Some(k) = ask(ctx, input, notice_name(self.banner_kind), "Report", &b, &refs) {
+            if let Some(k) = ask(ctx, input, notice_name(kind), &title, &b, &refs) {
                 self.banner = None;
                 self.banner_kind = NoticeKind::Other;
-                if asks && k == 1 {
+                // Going to a screen also slows the clock, as in the original.
+                let link = k.checked_sub(first_link).and_then(|n| links.get(n));
+                if (asks && k == 1) || link.is_some() {
                     self.speed = clock.on_event;
+                }
+                if let (Some((_, _, screen)), Some(h)) = (link, self.history.as_mut()) {
+                    h.push(screen);
                 }
             }
             return Some(Next::Stay);

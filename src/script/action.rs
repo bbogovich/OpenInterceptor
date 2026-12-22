@@ -102,6 +102,12 @@ pub static EVENT_ACTIONS: &[ActionDef] = &[
         scope: Scope::Campaign,
         doc: "a message that stops the clock",
     },
+    ActionDef {
+        name: "transmission",
+        args: &[ArgKind::Text],
+        scope: Scope::Campaign,
+        doc: "an intercepted message: a notice of the kind `transmission` (clock.notice_titles, notice_links)",
+    },
     ActionDef { name: "news", args: &[ArgKind::Text], scope: Scope::Campaign, doc: "a news line in the log" },
     ActionDef { name: "video", args: &[ArgKind::Text], scope: Scope::Campaign, doc: "play a video (a Smacker file)" },
     ActionDef {

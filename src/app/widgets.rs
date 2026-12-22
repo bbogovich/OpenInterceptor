@@ -219,6 +219,9 @@ pub fn modal_kind(ui: &Ui, input: &Input, kind: &str, title: &str, body: &str, b
     if let Some(clicked) = styled {
         return clicked.or_else(|| keys(input, buttons));
     }
+    // (`~` makes a button of the original's box as wide as the box.)
+    let buttons: Vec<&str> = buttons.iter().map(|b| b.trim_start_matches('~')).collect();
+    let buttons = buttons.as_slice();
     let (sw, sh) = (screen_width(), screen_height());
     draw_rectangle(0.0, 0.0, sw, sh, Color::new(0.0, 0.0, 0.0, 0.55));
     let w = (sw * 0.5).clamp(360.0, 760.0);

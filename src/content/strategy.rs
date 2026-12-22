@@ -415,6 +415,11 @@ pub struct ClockDef {
     /// With `NoticeClock::Ask`: the Report's two buttons — keep the speed, or drop it
     /// to `on_event` (the original: "OK" and "OK (5 secs)").
     pub notice_buttons: [String; 2],
+    /// A notice kind's title (`notice_titles`; else "Report").
+    pub notice_titles: Vec<(NoticeKind, String)>,
+    /// More buttons of a notice kind, each opening a screen (`notice_links`): kind,
+    /// caption, screen (the original: "Allocate New Research", "View UFOpedia").
+    pub notice_links: Vec<(NoticeKind, String, String)>,
 }
 
 /// What a notice is about (`clock.ask_for` names these: `base_built`, `module_built`, …).
@@ -434,13 +439,15 @@ pub enum NoticeKind {
     Contact,
     /// Base modules wrecked or people lost in a raid (events 2 and 6).
     Damage,
+    /// An intercepted message (the event action `transmission(text)`).
+    Transmission,
     /// Anything else (story, stances, raids beaten off …).
     Other,
 }
 
 impl NoticeKind {
     /// The kinds by name, for `clock.ask_for`.
-    pub const NAMES: [(&'static str, NoticeKind); 8] = [
+    pub const NAMES: [(&'static str, NoticeKind); 9] = [
         ("base_built", NoticeKind::BaseBuilt),
         ("module_built", NoticeKind::ModuleBuilt),
         ("research_complete", NoticeKind::ResearchComplete),
@@ -448,6 +455,7 @@ impl NoticeKind {
         ("report", NoticeKind::Report),
         ("contact", NoticeKind::Contact),
         ("damage", NoticeKind::Damage),
+        ("transmission", NoticeKind::Transmission),
         ("other", NoticeKind::Other),
     ];
 
@@ -481,6 +489,8 @@ impl Default for ClockDef {
             notice_buttons: ["OK".into(), "OK (slow)".into()],
             first_key: 1,
             ask_for: Vec::new(),
+            notice_titles: Vec::new(),
+            notice_links: Vec::new(),
         }
     }
 }
@@ -548,7 +558,41 @@ impl ClockDef {
                 )),
             }
         }
-        ClockDef { speeds, labels, on_event, run, notices, notice_buttons, first_key, ask_for }
+        let mut kind_of = |key: &str, k: &str| {
+            let kind = NoticeKind::parse(k);
+            if kind.is_none() {
+                let known = NoticeKind::NAMES.map(|(n, _)| n).join(", ");
+                errors.push(format!("clock.{key}: '{k}' is not one of {known}"));
+            }
+            kind
+        };
+        let mut notice_titles = Vec::new();
+        for (k, v) in g.map("notice_titles") {
+            if let (Some(kind), Some(t)) = (kind_of("notice_titles", k), v.as_str()) {
+                notice_titles.push((kind, t.to_string()));
+            }
+        }
+        let mut notice_links = Vec::new();
+        for (k, v) in g.map("notice_links") {
+            let Some(kind) = kind_of("notice_links", k) else { continue };
+            for link in v.as_seq().unwrap_or(&[]).iter().map(Get) {
+                if let (Some(label), Some(open)) = (link.str("label"), link.str("open")) {
+                    notice_links.push((kind, label.to_string(), open.to_string()));
+                }
+            }
+        }
+        ClockDef {
+            speeds,
+            labels,
+            on_event,
+            run,
+            notices,
+            notice_buttons,
+            first_key,
+            ask_for,
+            notice_titles,
+            notice_links,
+        }
     }
 
     /// Whether a notice of this kind asks (`notices: ask` and in `ask_for`, or `ask_for`
@@ -2413,8 +2457,17 @@ fn sections_core() -> Vec<super::schema::Field> {
                 f("first_key", Ty::Num, "the speed the number key 1 picks (default: the one after on_event)"),
                 f(
                     "ask_for",
-                    Ty::List(Box::new(Ty::Enum(&["base_built", "module_built", "research_complete", "delivery", "report", "contact", "damage", "other"]))),
+                    Ty::List(Box::new(Ty::Enum(&["base_built", "module_built", "research_complete", "delivery", "report", "contact", "damage", "transmission", "other"]))),
                     "with ask: the notice kinds that ask (default: all)",
+                ),
+                f("notice_titles", dict(Ty::Text), "notice kind: the title of its prompt (default Report)"),
+                f(
+                    "notice_links",
+                    dict(Ty::List(Box::new(Ty::Struct(vec![
+                        f("label", Ty::Text, "the button's caption"),
+                        f("open", Ty::Name, "the screen it opens (screens.<id>)"),
+                    ])))),
+                    "notice kind: more buttons on its prompt, each opening a screen",
                 ),
             ]),
             "the time controls (default: a pause, then 1 h, 6 h, 1 d and 5 d per second)",
@@ -2473,6 +2526,15 @@ pub(crate) mod tests {
         assert!(e3[0].contains("lunch"), "{e3:?}");
         let a = ClockDef::parse(Some(&g("notices: ask\nnotice_buttons: [Fine, Slow down]")), &mut errors);
         assert_eq!((a.notices, a.notice_buttons[1].as_str()), (NoticeClock::Ask, "Slow down"));
+        // Titles and buttons of a kind's prompt.
+        let links = "notice_titles: {transmission: Signal}\nnotice_links: {research_complete: [{label: Lab, open: lab}, {label: Read, open: archive}]}";
+        let l = ClockDef::parse(Some(&g(links)), &mut errors);
+        assert!(errors.is_empty(), "{errors:?}");
+        assert_eq!(l.notice_titles, [(NoticeKind::Transmission, "Signal".to_string())]);
+        assert_eq!(l.notice_links[1], (NoticeKind::ResearchComplete, "Read".to_string(), "archive".to_string()));
+        let mut e4 = Vec::new();
+        ClockDef::parse(Some(&g("notice_links: {gossip: [{label: A, open: b}]}")), &mut e4);
+        assert!(e4[0].contains("notice_links: 'gossip'"), "{e4:?}");
         let mut e2 = Vec::new();
         ClockDef::parse(Some(&g("notices: sometimes\nnotice_buttons: [one]")), &mut e2);
         assert_eq!(e2.len(), 2, "{e2:?}");

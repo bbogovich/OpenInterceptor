@@ -26,7 +26,13 @@ clock:
   # deliveries, sightings and the like; every other box is a plain OK.
   notices: ask
   notice_buttons: ["@orig.S_OK", "@orig.S_OK5SECS"]
-  ask_for: [base_built, module_built, research_complete, delivery, report, contact, damage]
+  ask_for: [base_built, module_built, research_complete, delivery, report, contact, damage, transmission]
+  # Its transmission and research prompts lead to the research screen and the UFOpedia
+  # (VERIFIED, navigation.md); going there slows the clock.
+  notice_titles: {transmission: "@orig.S_ALIENTRANS"}
+  notice_links:
+    transmission: [{label: "@orig.S_ALLOCATERESEARCH", open: research}]
+    research_complete: [{label: "@orig.S_ALLOCATERESEARCH", open: research}, {label: "@orig.S_VIEWUFOPEDIA", open: ufopedia}]
   first_key: 0                              # keys 1-6 pick the six speeds (VERIFIED, OnCommand 49-54)
 
 start:

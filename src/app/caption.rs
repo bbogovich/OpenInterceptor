@@ -326,6 +326,9 @@ pub fn dialog(
             return Some(hit);
         }
     }
+    // (`~` makes a button of the original's box as wide as the box; here it is left out.)
+    let buttons: Vec<&str> = buttons.iter().map(|b| super::msgbox::full_width(b).0).collect();
+    let buttons = buttons.as_slice();
     let bf = body_sheet.face();
     let lines = text::wrap(&bf, body, style.width - 20, false);
     // Capsule buttons when the style has them and their six sprites are loaded.
@@ -397,6 +400,13 @@ pub fn dialog(
     Some(hit)
 }
 
+/// The area a frame's fill covers: up to the middle of each edge, so that it neither shows
+/// past the frame nor leaves a gap inside it.
+fn under_edges([l, t, w, h]: IRect, kit: &super::msgbox::Kit) -> IRect {
+    let (left, top) = (kit[2][0] / 2, kit[0][1] / 2);
+    [l + left, t + top, w - left - kit[3][0] / 2, h - top - kit[1][1] / 2]
+}
+
 /// The box of a dialog screen (`frame:`), in the look of the skin's prompts: the fill and
 /// the frame kit tiled around it, or the skin's panel and its frame pieces.
 pub fn dialog_frame(ui: &Ui, rect: IRect, frame_style: u8, layout: &Layout) {
@@ -411,10 +421,7 @@ pub fn dialog_frame(ui: &Ui, rect: IRect, frame_style: u8, layout: &Layout) {
         for (k, t) in kit.iter_mut().zip(&pieces) {
             *k = [t.width() as i32, t.height() as i32];
         }
-        // The fill inside the edges' middles, so that it never shows past the frame.
-        let [l, t, w, h] = rect;
-        let (il, it) = (kit[2][0] / 2, kit[0][1] / 2);
-        let inner = [l + il, t + it, w - il - kit[3][0] / 2, h - it - kit[1][1] / 2];
+        let inner = under_edges(rect, &kit);
         let fills = style.map(|s| [s.fill_large.as_deref(), s.fill.as_deref()]).unwrap_or_default();
         match fills.into_iter().flatten().find_map(|f| ui.image(f)) {
             Some(f) => {
@@ -506,7 +513,10 @@ fn kit_dialog(
         (_, l) => l,
     };
     if let Some(f) = fill {
-        let (d, s) = msgbox::fill_rect(m.client, m.client, f.width() as i32, f.height() as i32);
+        // The kits for more button rows have an opening wider than the text rect: there the
+        // fill reaches under the frame's edges, or the screen would show between the two.
+        let area = if matches!(choice, KitChoice::Own) { m.client } else { under_edges(m.frame, kit) };
+        let (d, s) = msgbox::fill_rect(area, area, f.width() as i32, f.height() as i32);
         draw_part(f, to_screen(d), s.map(|v| v as f32));
     }
     for (i, r) in msgbox::kit_pieces(m.frame, kit) {
@@ -661,6 +671,13 @@ pub fn caption(
 mod tests {
     use super::*;
     use crate::formats::sheetfont::{tests::synthetic_sheet, SheetFont};
+
+    #[test]
+    fn a_fill_reaches_the_middle_of_the_frames_edges() {
+        let mut kit: super::super::msgbox::Kit = [[0; 2]; 8];
+        (kit[0], kit[1], kit[2], kit[3]) = ([5, 20], [5, 60], [30, 5], [40, 5]);
+        assert_eq!(under_edges([100, 50, 400, 300], &kit), [115, 60, 365, 260]);
+    }
 
     #[test]
     fn a_pictured_button_keeps_its_ends_and_stretches_its_middle() {

@@ -218,10 +218,11 @@ impl Campaign {
             let arg = |i: usize| a.args.get(i).map(String::as_str).unwrap_or("");
             let num = |i: usize| arg(i).trim_start_matches('+').parse::<f32>().unwrap_or(0.0);
             match a.name {
-                "message" => {
+                name @ ("message" | "transmission") => {
                     let t = arg(0).to_string();
                     self.log(t.clone());
-                    events.push(Event::Notice(t, NoticeKind::Other));
+                    let kind = if name == "message" { NoticeKind::Other } else { NoticeKind::Transmission };
+                    events.push(Event::Notice(t, kind));
                 }
                 "news" => self.log(format!("News: {}", arg(0))),
                 "video" => events.push(Event::Video { reference: arg(0).to_string() }),
