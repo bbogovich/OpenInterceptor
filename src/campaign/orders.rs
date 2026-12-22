@@ -195,6 +195,92 @@ impl Campaign {
     }
 }
 
+/// Names and saved fits.
+impl Campaign {
+    /// A name as it is kept: without spaces around it, not empty, not too long.
+    fn tidy_name(name: &str) -> Result<String, String> {
+        let name = name.trim();
+        match name.chars().count() {
+            0 => Err("a name needs at least one letter".into()),
+            n if n > super::NAME_LETTERS => Err(format!("at most {} letters", super::NAME_LETTERS)),
+            _ => Ok(name.to_string()),
+        }
+    }
+
+    /// Names craft `k`; another craft must not have the name.
+    pub fn rename_craft(&mut self, k: usize, name: &str) -> Result<(), String> {
+        let name = Self::tidy_name(name)?;
+        if self.craft.iter().enumerate().any(|(j, c)| j != k && c.name == name) {
+            return Err(format!("another ship is called {name}"));
+        }
+        self.craft.get_mut(k).ok_or("no such craft")?.name = name;
+        Ok(())
+    }
+
+    /// Names a base; another base must not have the name.
+    pub fn rename_base(&mut self, base: usize, name: &str) -> Result<(), String> {
+        let name = Self::tidy_name(name)?;
+        if self.bases.iter().enumerate().any(|(j, b)| j != base && b.name == name) {
+            return Err(format!("another base is called {name}"));
+        }
+        self.bases.get_mut(base).ok_or("no such base")?.name = name;
+        Ok(())
+    }
+
+    /// Names a pilot; another pilot must not have the name (the original refuses it too).
+    pub fn rename_pilot(&mut self, pilot: usize, name: &str) -> Result<(), String> {
+        let name = Self::tidy_name(name)?;
+        if self.pilots.iter().enumerate().any(|(j, p)| j != pilot && p.name == name) {
+            return Err(format!("another pilot is called {name}"));
+        }
+        self.pilots.get_mut(pilot).ok_or("no such pilot")?.name = name;
+        Ok(())
+    }
+
+    /// Saves craft `k`'s fit under a name for its hull; one of that name is replaced.
+    pub fn save_config(&mut self, k: usize, name: &str) -> Result<(), String> {
+        let name = Self::tidy_name(name)?;
+        let cr = self.craft.get(k).ok_or("no such craft")?;
+        if cr.fit.is_empty() {
+            return Err("nothing is fitted".into());
+        }
+        let new = super::ShipConfig { name, hull: cr.hull, fit: cr.fit.clone() };
+        match self.configs.iter_mut().find(|c| c.hull == new.hull && c.name == new.name) {
+            Some(old) => *old = new,
+            None => self.configs.push(new),
+        }
+        Ok(())
+    }
+
+    /// Fits craft `k` with a saved fit, as far as its base's store has the items. Returns
+    /// the names of those it lacks.
+    pub fn apply_config(&mut self, def: &StrategyDef, k: usize, config: usize) -> Result<Vec<String>, String> {
+        let cf = self.configs.get(config).ok_or("no such configuration")?.clone();
+        if self.craft.get(k).ok_or("no such craft")?.hull != cf.hull {
+            return Err("that is for another class of ship".into());
+        }
+        self.clear_fit(def, k)?;
+        let mut missing = Vec::new();
+        for (kind, item) in &cf.fit {
+            // The first free hard point of the kind (one left out leaves no gap).
+            let n = self.craft[k].fit.iter().filter(|(s, _)| s == kind).count();
+            if self.fit_point(def, k, kind, n, Some(*item)).is_err() {
+                missing.push(def.items[*item].name.clone());
+            }
+        }
+        Ok(missing)
+    }
+
+    /// Forgets a saved fit.
+    pub fn delete_config(&mut self, config: usize) -> Result<(), String> {
+        if config >= self.configs.len() {
+            return Err("no such configuration".into());
+        }
+        self.configs.remove(config);
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -233,6 +319,44 @@ mod tests {
         assert!(c.bases[0].stock.is_empty(), "they leave at once");
         c.advance(&d, d.delivery as f64 + 1.0);
         assert_eq!(c.bases[1].stock, vec![(laser, 2)]);
+    }
+
+    #[test]
+    fn a_fit_is_saved_and_put_on_another_ship_as_far_as_the_store_goes() {
+        let (d, mut c) = sample();
+        let laser = d.item("laser").unwrap();
+        let kind = d.items[laser].kind.clone();
+        assert!(c.save_config(0, "Empty").is_err(), "nothing fitted");
+        c.fit_point(&d, 0, &kind, 0, Some(laser)).unwrap();
+        assert!(c.save_config(0, "  ").is_err(), "no name");
+        c.save_config(0, " Gunner ").unwrap();
+        c.save_config(0, "Gunner").unwrap();
+        assert_eq!((c.configs.len(), c.configs[0].name.as_str()), (1, "Gunner"), "the same name replaces it");
+        // It survives a save and a load.
+        let back = crate::campaign::save::read(&crate::campaign::save::write(&c, "x", &[]), &d, &[]).unwrap();
+        assert_eq!(back.configs, c.configs);
+        assert!(c.apply_config(&d, 1, 0).unwrap().is_empty());
+        assert_eq!(c.craft[1].fit, c.craft[0].fit);
+        // With the store empty the same order says what is missing.
+        c.clear_fit(&d, 1).unwrap();
+        c.bases[0].stock.clear();
+        assert_eq!(c.apply_config(&d, 1, 0).unwrap(), [d.items[laser].name.clone()]);
+        c.delete_config(0).unwrap();
+        assert!(c.apply_config(&d, 1, 0).is_err());
+    }
+
+    #[test]
+    fn names_are_tidied_and_not_given_twice() {
+        let (_, mut c) = sample();
+        c.rename_craft(0, "  Night Hawk ").unwrap();
+        assert_eq!(c.craft[0].name, "Night Hawk");
+        assert!(c.rename_craft(1, "Night Hawk").unwrap_err().contains("another ship"));
+        c.rename_craft(0, "Night Hawk").unwrap();
+        assert!(c.rename_base(0, &"x".repeat(60)).is_err());
+        c.rename_base(0, "Outer Gate").unwrap();
+        let other = c.pilots[1].name.clone();
+        assert!(c.rename_pilot(0, &other).is_err());
+        assert!(c.rename_pilot(99, "Nobody").is_err());
     }
 
     #[test]

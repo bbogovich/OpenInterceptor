@@ -119,6 +119,10 @@ screens:
       close_panel: {kind: button, centre: [484, 247], images: {sprite: "original:sprite#1381", states: 2}, action: list(act), sound: ui_slide, panel: side, tip: "@orig.S_BASE_ADDTOBASE"}
       next: {kind: button, centre: [580, 247], images: {sprite: "original:sprite#1379", states: 2}, action: list(next), panel: side}
       # 200, build a new base: the map opens and the next system clicked is its site.
+      # 700 and 701: 150 x 20 text buttons (VERIFIED); here narrower, side by side at the
+      # head of the info pane, where the module list leaves room (DERIVED).
+      rename: {kind: button, rect: [364, 52, 118, 20], label: "@orig.S_RENAMEBASE", action: base(rename)}
+      dismantle: {kind: button, rect: [488, 52, 118, 20], label: "@orig.S_DISMANTLEBASE", action: base(dismantle)}
       new_base: {kind: button, pos: [504, 287], images: {sprite: "original:sprite#1341", states: 2}, action: new_base, sound: ui_beep22, tip: "@orig.S_BASE_BUILDNEWBASE"}
       add_module: {kind: button, pos: [504, 324], images: {sprite: "original:sprite#1343", states: 2}, action: show(side), sound: ui_slide, tip: "@orig.S_BASE_ADDTOBASE"}
       # The view's three modes in the art's three 152 x 18 slots (VERIFIED; the original
@@ -188,9 +192,12 @@ screens:
       # 350: the ring's pointer (row 1238); its hint S_ES_REMOVEITEM (DERIVED: the texts and
       # the buttons run in the same order).
       remove: {kind: button, centre: [404, 222], images: {sprite: "original:sprite#1238", states: 1}, action: craft(remove), tip: "@orig.S_ES_REMOVEITEM"}
-      # 400 and 402 (places and rows VERIFIED, 1254 / 1260; what they do here DERIVED: the
-      # original edits its stock configurations with them): the best in store, and empty.
-      best: {kind: button, pos: [597, 391], images: {sprite: "original:sprite#1254", states: 2}, action: craft(best), tip: "Fit the best in store"}
+      # 300 renames the ship, 400 opens the saved configurations, 401 saves the ship's fit as
+      # one (VERIFIED: places, rows and texts, 0x5390xx, 0x53aa7d). 402 deletes one there; here
+      # it empties the ship (DERIVED).
+      rename: {kind: button, centre: [200, 356], images: {sprite: "original:sprite#1159", states: 2}, action: craft(rename), sound: ui_beep3025, tip: "@orig.S_ES_RENAMESHIP"}
+      configs: {kind: button, pos: [597, 391], images: {sprite: "original:sprite#1254", states: 2}, action: replace(equip_configs), tip: "@orig.S_ES_EDITCUSTOM"}
+      save: {kind: button, centre: [572, 409], images: {sprite: "original:sprite#1259", states: 1}, action: craft(save), tip: "@orig.S_ES_SAVECUSTOM"}
       clear: {kind: button, centre: [572, 451], images: {sprite: "original:sprite#1260", states: 1}, action: craft(clear), tip: "@orig.S_ES_CLEARLOADOUT"}
       # The red close button in the art's top-left corner (measured: centre (16, 16), radius 10;
       # DERIVED from the art); it goes back (the history, RQ-UI-15).
@@ -204,6 +211,15 @@ screens:
       tab_weapons: {selected: false}
       tab_equipment: {selected: true}
 
+  # The stock ship configurations: the fits saved for the ship's class in the lower list (a
+  # double click puts one on).
+  equip_configs:
+    inherit: equip_ships
+    widgets:
+      ships: {source: configs, columns: "STOCK SHIP CONFIGURATIONS     ~FIT"}
+      configs: {action: replace(equip_ships)}
+      clear: {action: craft(delete), tip: "@orig.S_ES_DELCUSTOM"}
+
   # 12's pilot tab: the base's pilots in the lower list, the chosen one in the panel.
   equip_pilots:
     inherit: equip_ships
@@ -211,12 +227,14 @@ screens:
       ships:
       fit:
       remove:
-      best:
+      configs:
+      save:
       clear:
+      rename: {action: list(5), tip: "@orig.S_TRAINING_CHANGENAME"}
       tab_weapons: {selected: false}
       tab_pilot: {selected: true}
-      ship: {kind: value, value: craft, rect: [104, 326, 194, 16], font: highlight, align: centre}
-      ship_pilot: {kind: value, value: craft_pilot, rect: [104, 344, 194, 16], font: body, align: centre}
+      ship: {kind: value, value: craft, rect: [104, 310, 194, 16], font: highlight, align: centre}
+      ship_pilot: {kind: value, value: craft_pilot, rect: [104, 325, 194, 16], font: body, align: centre}
       pilots: {kind: list, source: pilots, rect: [17, 382, 500, 76], font: body, style: compact, header: 16, title_font: readout, columns: "@orig.S_ES_PILOTLISTHEADER", detail: [440, 98, 190, 226],
               up: {rect: [518, 413, 24, 24], images: ["original:SpritesDLL.dll#27500", "original:SpritesDLL.dll#27501", "original:SpritesDLL.dll#27502"]},
               down: {rect: [518, 434, 24, 24], images: ["original:SpritesDLL.dll#27503", "original:SpritesDLL.dll#27504", "original:SpritesDLL.dll#27505"]}}

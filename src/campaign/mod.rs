@@ -164,6 +164,19 @@ pub struct Pilot {
     pub trained: f32,
 }
 
+/// The most letters a name the player gives may have.
+pub const NAME_LETTERS: usize = 28;
+
+/// A fit saved under a name, for every craft of its hull.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShipConfig {
+    pub name: String,
+    /// Index into `def.hulls`.
+    pub hull: usize,
+    /// As `Craft::fit`.
+    pub fit: Vec<(String, usize)>,
+}
+
 /// A craft.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Craft {
@@ -297,6 +310,8 @@ pub struct Campaign {
     /// Per topic: work done so far.
     pub progress: Vec<f32>,
     pub craft: Vec<Craft>,
+    /// Fits the player saved.
+    pub configs: Vec<ShipConfig>,
     pub pilots: Vec<Pilot>,
     /// Pilots who can be hired.
     pub recruits: Vec<Pilot>,
@@ -589,6 +604,7 @@ impl Campaign {
             craft: Vec::new(),
             pilots: Vec::new(),
             recruits: Vec::new(),
+            configs: Vec::new(),
             contacts: Vec::new(),
             deliveries: Vec::new(),
             next_flow: def.incomes.iter().chain(&def.expenses).map(|f| f.every as f64).collect(),

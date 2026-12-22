@@ -63,6 +63,8 @@ screens:
       view_defences: {kind: button, rect: [114, 268, 98, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: DEFENCES, font: body, group: overlay, action: overlay(defences)}
       view_damage: {kind: button, rect: [214, 268, 98, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: DAMAGE, font: body, group: overlay, action: overlay(damage)}
       new_base: {kind: button, rect: [114, 290, 98, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: "NEW BASE", font: body, action: new_base, tip: "Choose a star for a new base"}
+      rename: {kind: button, rect: [14, 290, 98, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: RENAME, font: body, action: base(rename)}
+      dismantle: {kind: button, rect: [214, 290, 98, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: DISMANTLE, font: body, action: base(dismantle)}
       bases: {kind: button, rect: [330, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: BUILD, font: body, group: tabs, selected: true, action: replace(bases)}
       modules: {kind: button, rect: [399, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: MODULES, font: body, group: tabs, action: replace(modules)}
       base_facts: {kind: button, rect: [468, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: STATUS, font: body, group: tabs, action: replace(base_facts)}
@@ -109,6 +111,7 @@ screens:
       hangar: {kind: button, rect: [330, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: WEAPONS, font: body, group: tabs, selected: true, action: replace(hangar)}
       armour: {kind: button, rect: [399, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: ARMOUR, font: body, group: tabs, action: replace(armour)}
       crew: {kind: button, rect: [468, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: CREW, font: body, group: tabs, action: replace(crew)}
+      fits: {kind: button, rect: [537, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: FITS, font: body, group: tabs, action: replace(fits)}
 
   armour:
     inherit: hangar
@@ -116,6 +119,19 @@ screens:
       hangar: {selected: false}
       armour: {selected: true}
       fit: {kinds: [armor, shield]}
+
+  # Fits saved under a name for the rocket's class, and the rocket's own name.
+  fits:
+    inherit: hangar
+    widgets:
+      hangar: {selected: false}
+      fits: {selected: true}
+      fit:
+      ship: {kind: value, value: craft, rect: [20, 48, 288, 12], font: title, at: [164, 52], align: centre}
+      best: {label: NAME, action: craft(rename), tip: "Give the rocket a name"}
+      remove: {label: SAVE, action: craft(save), tip: "Save the rocket's fit under a name"}
+      configs: {kind: list, source: configs, rect: [336, 56, 268, 172], font: body, style: compact, bar: [0.62, 0.20, 0.12], header: 14, title_font: body, columns: "FIT                 ~WHAT IS IN IT", detail: [336, 250, 284, 52], buttons: [336, 304, 284, 16],
+               up: {rect: [608, 74, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [608, 212, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
 
   crew:
     inherit: hangar

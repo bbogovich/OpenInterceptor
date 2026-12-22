@@ -515,14 +515,7 @@ pub fn write(c: &Campaign, campaign_id: &str, packs: &[PackRef]) -> String {
                         ("name", s(&k.name)),
                         ("hull", n(k.hull as f64)),
                         ("base", n(k.base as f64)),
-                        (
-                            "fit",
-                            seq(k
-                                .fit
-                                .iter()
-                                .map(|(slot, i)| map(vec![("slot", s(slot)), ("item", n(*i as f64))]))
-                                .collect()),
-                        ),
+                        ("fit", fit_node(&k.fit)),
                         ("away", k.away.map_or(Node::null(0), |(id, p)| nums(&[id as f64, p[0] as f64, p[1] as f64]))),
                         ("route", route(&k.route)),
                         (
@@ -532,6 +525,14 @@ pub fn write(c: &Campaign, campaign_id: &str, packs: &[PackRef]) -> String {
                         ),
                     ])
                 })
+                .collect()),
+        ),
+        (
+            "configs",
+            seq(c
+                .configs
+                .iter()
+                .map(|k| map(vec![("name", s(&k.name)), ("hull", n(k.hull as f64)), ("fit", fit_node(&k.fit))]))
                 .collect()),
         ),
         ("pilots", seq(c.pilots.iter().map(pilot).collect())),
@@ -803,16 +804,25 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
     if known.len() != def.research.len() || progress.len() != def.research.len() {
         return Err(bad("the research list"));
     }
+    let fit_of = |k: Get| -> Result<Vec<(String, usize)>, String> {
+        let mut fit = Vec::new();
+        for x in k.node("fit").and_then(|n| n.as_seq()).unwrap_or(&[]) {
+            let item = idx(Get(x), "item", def.items.len(), "a fitted item")?;
+            fit.push((Get(x).str("slot").unwrap_or("").to_string(), item));
+        }
+        Ok(fit)
+    };
+    // (Saves from before 0.22.61 have none.)
+    let mut configs = Vec::new();
+    for k in list("configs") {
+        let k = Get(k);
+        let hull = idx(k, "hull", def.hulls.len(), "a hull")?;
+        configs.push(ShipConfig { name: k.str("name").unwrap_or("").into(), hull, fit: fit_of(k)? });
+    }
     let mut craft = Vec::new();
     for k in list("craft") {
         let k = Get(k);
-        let mut fit = Vec::new();
-        for x in k.node("fit").and_then(|n| n.as_seq()).unwrap_or(&[]) {
-            fit.push((
-                Get(x).str("slot").unwrap_or("").to_string(),
-                idx(Get(x), "item", def.items.len(), "a fitted item")?,
-            ));
-        }
+        let fit = fit_of(k)?;
         let away = k.node("away").filter(|n| !n.is_null()).map(numbers).map(|v| {
             (
                 v.first().copied().unwrap_or(0.0) as u32,
@@ -885,6 +895,7 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         craft,
         pilots: list("pilots").iter().map(pilot).collect(),
         recruits: list("recruits").iter().map(pilot).collect(),
+        configs,
         contacts,
         offscreen: list("offscreen").iter().map(read_offscreen).collect(),
         autoplay_capture: false,
@@ -952,6 +963,11 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
             })
             .collect(),
     })
+}
+
+/// A craft's fit, or a saved one: `[{slot, item}, …]`.
+fn fit_node(fit: &[(String, usize)]) -> Node {
+    seq(fit.iter().map(|(slot, i)| map(vec![("slot", s(slot)), ("item", n(*i as f64))])).collect())
 }
 
 /// An off-screen battle under way (`Campaign::offscreen`), as a mapping: its clock, its

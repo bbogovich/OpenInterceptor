@@ -38,6 +38,7 @@ use super::text;
 mod facts;
 mod forms;
 mod launch;
+mod naming;
 
 mod battle;
 pub use battle::mission_of;
@@ -92,6 +93,8 @@ pub enum Tab {
     BaseCosts,
     /// The craft to choose from in the launch dialog (see `launch`).
     Launch,
+    /// The fits saved for the chosen craft's class (see `naming`).
+    Configs,
 }
 
 /// The map's icon kinds (`markers:`), in `StrategyScreen::marker_tex` order.
@@ -141,6 +144,7 @@ impl Tab {
             Tab::Fit => "Fit",
             Tab::Pilots => "Pilots",
             Tab::Launch => "Launch",
+            Tab::Configs => "Configs",
             Tab::Recruits => "Recruits",
             Tab::Sell => "Sell",
             Tab::Transfer => "Transfer",
@@ -219,6 +223,10 @@ enum Act {
     /// target with the next click on the map.
     Recall(usize, bool),
     Retarget(usize),
+    /// Put a saved fit on the chosen craft, or forget it.
+    ApplyConfig(usize),
+    DeleteConfig(usize),
+    RenamePilot(usize),
 }
 
 /// One line of a panel's list, with what can be done to it: the first action is the
@@ -272,6 +280,9 @@ impl Row {
             Act::Pick(_) => "Choose",
             Act::Recall(..) => "Return to base",
             Act::Retarget(_) => "Select new target",
+            Act::ApplyConfig(_) => "Fit",
+            Act::DeleteConfig(_) => "Delete",
+            Act::RenamePilot(_) => "Rename",
             Act::Intercept(_) => "Intercept",
             Act::JoinBattle(_) => "Join the battle",
             Act::Attack(_) => "Attack",
@@ -328,8 +339,17 @@ fn tab_of(source: &str) -> Option<Tab> {
     if let Some(k) = REPORTS.iter().position(|r| *r == source) {
         return Some(Tab::Report(k as u8));
     }
-    let management =
-        [Tab::Launch, Tab::Ships, Tab::Fit, Tab::Pilots, Tab::Recruits, Tab::Sell, Tab::Transfer, Tab::Production];
+    let management = [
+        Tab::Launch,
+        Tab::Configs,
+        Tab::Ships,
+        Tab::Fit,
+        Tab::Pilots,
+        Tab::Recruits,
+        Tab::Sell,
+        Tab::Transfer,
+        Tab::Production,
+    ];
     let facts = [Tab::Topics, Tab::Modules, Tab::Construct, Tab::BaseInfo, Tab::BaseCosts];
     Tab::ALL
         .into_iter()
@@ -485,6 +505,11 @@ pub struct StrategyScreen {
     picked: Vec<usize>,
     launch_screen: Option<String>,
     redirecting: Option<usize>,
+    /// The name being typed, and the order waiting for a yes (see `naming`).
+    naming: Option<(naming::Naming, String)>,
+    /// The row selected in the list of saved fits when it was last drawn.
+    config: usize,
+    confirm: Option<(String, Act)>,
     /// What the base's 3D view points out.
     overlay: facts::Overlay,
     /// How many rows the list in use shows at once (a page).
@@ -735,6 +760,9 @@ impl StrategyScreen {
             picked: Vec::new(),
             launch_screen: None,
             redirecting: None,
+            naming: None,
+            config: 0,
+            confirm: None,
             overlay: Default::default(),
             stepping: None,
             lists: Default::default(),
@@ -908,6 +936,7 @@ impl StrategyScreen {
             // Built by `form_rows` above.
             Tab::Ships
             | Tab::Launch
+            | Tab::Configs
             | Tab::Fit
             | Tab::Pilots
             | Tab::Recruits
@@ -1424,6 +1453,7 @@ impl StrategyScreen {
             Act::StationResearch(f, t) => c.start_station_research(def, f, t),
             Act::JoinBattle(_) => Ok(()),                                // handled above
             Act::Pick(_) | Act::Recall(..) | Act::Retarget(_) => Ok(()), // handled by `launch_act`
+            Act::ApplyConfig(_) | Act::DeleteConfig(_) | Act::RenamePilot(_) => Ok(()), // by `form_act`
             // Handled by `form_act`.
             Act::Fit(_) | Act::Unfit | Act::ClearFit(_) | Act::PutInCraft(_) | Act::TakeOut(_) => Ok(()),
             // An assault: the ready craft of the current base, as an interception chooses
@@ -1477,6 +1507,9 @@ impl StrategyScreen {
     /// The modal prompts (an interception, a convoy, a choice, an offer, the ending, a
     /// notice, a title card). `Some(next)` when one is up: it takes the frame's input.
     fn prompts(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) -> Option<Next> {
+        if self.name_prompt(ctx, def, input) {
+            return Some(Next::Stay);
+        }
         let ui = &ctx.ui;
         if self.menu_open {
             self.object_menu(ctx, def, input);
@@ -2023,6 +2056,8 @@ impl StrategyScreen {
             || self.survey.is_some()
             || self.saving
             || self.menu_open
+            || self.naming.is_some()
+            || self.confirm.is_some()
             || self.banner.is_some();
         // While a prompt is up, the screen underneath takes no input.
         let live = if prompting { Input::default() } else { input };
@@ -2967,6 +3002,12 @@ impl StrategyScreen {
                 let n = self.campaign.bases.len().max(1) as i32;
                 self.base = (self.base as i32 + by).rem_euclid(n) as usize;
             }
+            Some(UiAction::BaseName) => self.ask_name(naming::Naming::Base(self.base)),
+            Some(UiAction::BaseGone) => {
+                if let Some(b) = self.campaign.bases.get(self.base) {
+                    self.confirm = Some((format!("Dismantle {}?", b.name), Act::DismantleBase));
+                }
+            }
             Some(UiAction::Craft(op)) => {
                 use crate::content::screens::CraftOp;
                 match (op, self.chosen_craft()) {
@@ -2974,6 +3015,16 @@ impl StrategyScreen {
                     (CraftOp::Best, Some(k)) => self.act(def, Act::FitBest(k)),
                     (CraftOp::Clear, Some(k)) => self.act(def, Act::ClearFit(k)),
                     (CraftOp::Remove, Some(_)) => self.act(def, Act::Unfit),
+                    (CraftOp::Rename, Some(k)) => self.ask_name(naming::Naming::Craft(k)),
+                    (CraftOp::Save, Some(k)) => self.ask_name(naming::Naming::Config(k)),
+                    (CraftOp::Delete, Some(_)) => {
+                        let rows = self.config_rows(def);
+                        let chosen = rows.get(self.config).and_then(Row::default_act);
+                        match chosen {
+                            Some(Act::ApplyConfig(i)) => self.act(def, Act::DeleteConfig(i)),
+                            _ => self.say("Choose a saved configuration first"),
+                        }
+                    }
                 }
             }
             Some(UiAction::Overlay(k)) => {
@@ -3410,6 +3461,9 @@ impl StrategyScreen {
             draw_rectangle(t[0], t[1], t[2], t[3], ui.colour("panel"));
             let (n, first) = (rows.len() as f32, self.list.first as f32);
             draw_rectangle(t[0], t[1] + t[3] * first / n, t[2], t[3] * visible as f32 / n, ui.colour("border"));
+        }
+        if self.tab == Tab::Configs {
+            self.config = self.list.selected;
         }
         self.draw_sockets(ctx, def, style, pack, layout, input);
         // The scroll arrows: one row per step, firing on press and repeating while held

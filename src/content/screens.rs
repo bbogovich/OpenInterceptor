@@ -151,6 +151,10 @@ pub enum UiAction {
     Order(OrderOp),
     /// `base(prev)`, `base(next)`: the current base.
     Base(i32),
+    /// `base(rename)`: names the current base; `base(dismantle)`: takes it down, after a
+    /// question.
+    BaseName,
+    BaseGone,
     /// `craft(best)`, `craft(clear)`, `craft(remove)`: fits the chosen craft with the best
     /// in store, empties all its hard points, or empties the chosen one.
     Craft(CraftOp),
@@ -208,6 +212,11 @@ pub enum CraftOp {
     Best,
     Clear,
     Remove,
+    /// `craft(rename)`, `craft(save)`, `craft(delete)`: names the craft; saves its fit under
+    /// a name; forgets the saved fit selected in the list.
+    Rename,
+    Save,
+    Delete,
 }
 
 /// What `order(…)` does.
@@ -276,7 +285,9 @@ impl UiAction {
             "base" => match arg {
                 "prev" => Ok(UiAction::Base(-1)),
                 "next" => Ok(UiAction::Base(1)),
-                _ => Err(format!("base({arg}): expected base(prev) or base(next)")),
+                "rename" => Ok(UiAction::BaseName),
+                "dismantle" => Ok(UiAction::BaseGone),
+                _ => Err(format!("base({arg}): expected base(prev|next|rename|dismantle)")),
             },
             "overlay" => match arg {
                 "normal" => Ok(UiAction::Overlay(0)),
@@ -327,10 +338,13 @@ impl UiAction {
                 "best" => Ok(UiAction::Craft(CraftOp::Best)),
                 "clear" => Ok(UiAction::Craft(CraftOp::Clear)),
                 "remove" => Ok(UiAction::Craft(CraftOp::Remove)),
-                _ => Err(format!("craft({arg}): expected craft(best), craft(clear) or craft(remove)")),
+                "rename" => Ok(UiAction::Craft(CraftOp::Rename)),
+                "save" => Ok(UiAction::Craft(CraftOp::Save)),
+                "delete" => Ok(UiAction::Craft(CraftOp::Delete)),
+                _ => Err(format!("craft({arg}): expected craft(best|clear|remove|rename|save|delete)")),
             },
             _ => Err(format!(
-                "'{s}' is not open(<screen>), menu(<screen>), replace(<screen>), back, speed(n), save, menu, testbed, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove), order(submit|cancel), base(prev|next), overlay(normal|defences|damage), category(prev|next), battle(launch|abort), new_base, destination, hide(<panel>) or show(<panel>)"
+                "'{s}' is not open(<screen>), menu(<screen>), replace(<screen>), back, speed(n), save, menu, testbed, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage), category(prev|next), battle(launch|abort), new_base, destination, hide(<panel>) or show(<panel>)"
             )),
         }
     }
@@ -544,8 +558,9 @@ pub const WIDGET_KINDS: [(&str, WidgetKind); 14] = [
 
 /// What a `list` can show (`source:`). The strategy screen draws each of them; its tests
 /// check that it knows them all.
-pub const LIST_SOURCES: [&str; 32] = [
+pub const LIST_SOURCES: [&str; 33] = [
     "launch",
+    "configs",
     "bases",
     "research",
     "build",
@@ -977,7 +992,7 @@ pub fn schema() -> Ty {
                     f(
                         "action",
                         Ty::Text,
-                        "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove), order(submit|cancel), base(prev|next), overlay(normal|defences|damage), category(prev|next), battle(launch|abort), new_base, destination, hide(<panel>), show(<panel>)",
+                        "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage), category(prev|next), battle(launch|abort), new_base, destination, hide(<panel>), show(<panel>)",
                     ),
                     f("value", Ty::Name, "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, mission, briefing, result, debriefing, destination, craft, craft_pilot"),
                     f("source", Ty::Name, "a list: bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production, topics, modules, construct, base_info, base_costs"),

@@ -458,6 +458,7 @@ impl StrategyScreen {
             }
             // The craft of the base a mission leaves from (see `launch`).
             Tab::Launch => rows = self.launch_rows(),
+            Tab::Configs => rows = self.config_rows(def),
             // What goes in the chosen hard point.
             Tab::Fit => {
                 let Some((k, kind, n)) = self.chosen_point(def) else {
@@ -509,6 +510,7 @@ impl StrategyScreen {
                             .with("Unassign", Act::TakeOut(pi))
                             .with("Train", Act::Train(pi, !p.training))
                             .with("Dismiss", Act::Dismiss(pi))
+                            .with("Rename", Act::RenamePilot(pi))
                             .cells(vec![format!("{rank} {}", p.name), state])
                             .detail(detail.trim_start().to_string()),
                     );
@@ -568,6 +570,19 @@ impl StrategyScreen {
     /// The acts this module adds (`None`: another act).
     pub(super) fn form_act(&mut self, def: &StrategyDef, act: Act) -> Option<Result<(), String>> {
         Some(match act {
+            Act::ApplyConfig(i) => match self.chosen_craft() {
+                Some(k) => self.campaign.apply_config(def, k, i).map(|missing| {
+                    if !missing.is_empty() {
+                        self.say(format!("Not in store: {}", missing.join(", ")));
+                    }
+                }),
+                None => Err("choose a craft first".into()),
+            },
+            Act::DeleteConfig(i) => self.campaign.delete_config(i),
+            Act::RenamePilot(p) => {
+                self.ask_name(naming::Naming::Pilot(p));
+                Ok(())
+            }
             Act::Fit(item) => match self.chosen_point(def) {
                 Some((k, kind, n)) => self.campaign.fit_point(def, k, &kind, n, Some(item)),
                 None => Err("choose a craft first".into()),
