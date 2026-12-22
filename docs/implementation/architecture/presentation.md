@@ -264,6 +264,32 @@ walked. `value()` maps a value name to text; `weekday` uses `Date::weekday` (Zel
 0 = Monday; tested by `weekdays_follow_the_calendar`). `--screen <id>` calls
 `StrategyScreen::open_screen`, which puts that screen over the first.
 
+### The focus: keyboard and gamepad (`app::focus`)
+
+Every control of the strategy screens reads one pointer, `AppContext::input`. The focus uses that: it
+moves the pointer, so no control has a second code path for keys.
+
+```mermaid
+flowchart LR
+    D[screens draw] -->|"spot(rect), row(rect)"| F["Ui::focus"]
+    K[keys and pad] --> N["Keys::read → Nav"]
+    N --> S["Focus::step"]
+    F --> S
+    S -->|"mouse, clicked, down, released"| I["ctx.input"]
+    I --> D
+```
+
+- While drawing, each control reports its rectangle. `Focus::layer` starts a screen, prompt or open
+  drop-down and forgets what it covers, so only the top layer can be reached; each layer's place is
+  remembered for when it comes back.
+- `Focus::step` runs before the next frame's draw. `nearest` picks the spot in a direction: distance
+  ahead plus three times the distance to the side; something beside the spot counts only if it starts
+  beyond it. `cycle` goes from widget to widget.
+- `Input::acts` marks a press on a list's row, which acts at once. A stepper inside a row is its own
+  spot and does not set it: otherwise a press on `-` would also buy the item.
+- `Ui` is shared as `&Ui` while drawing, so the spots are in a `RefCell` (interior mutability).
+- `--keys` plays keys through the same path. Unit tests cover the moves, presses, layers and scrolling.
+
 ### Sheet fonts and text anchors (`formats::sheetfont`, `app::text`)
 
 *App 0.22.50, branch `parity/m2` (plan M2, issue #122; RQ-UI-03/04).* The original strategy

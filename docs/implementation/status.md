@@ -818,3 +818,9 @@ menu, the options and the simulator too, and limits X-COM to the original's 8 ba
 `--battle-result`; with it the way from the map through interception, briefing, loading, battle and
 debriefing back to the map was run in both campaigns (the battle itself not flown). The original's campaign start
 screen (27) is left out: three buttons without a text over a title picture, whose use was not traced.
+
+**Keyboard and gamepad on the strategy screens** (app 0.22.65; #98, #99; branch `strategy/focus`): a focus
+over every control of both campaigns' screens and prompts (`app::focus`), and a click on the minimap
+centres the map. Checked by unit tests and by `--keys` runs in both campaigns; no gamepad was used, and
+manual test MT-6-51 is not yet run. Left out of R-UI-014: rebinding these keys, a pack's own `focus`
+order and a skin's `focus` image. Left out of R-UI-010: the main map's view marked on the minimap.

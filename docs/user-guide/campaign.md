@@ -157,16 +157,26 @@ the screen with buttons; nothing else can be clicked until you answer.
 
 ## Keys
 
-The mouse does everything; the keys are shortcuts.
+The mouse does everything, and since app 0.22.65 so do the keyboard and a gamepad: on the campaign's
+own screens they move a bright frame, the *focus*, from control to control.
+
+| Keyboard | Gamepad | Does |
+|---|---|---|
+| Arrows | D-pad, left stick | Move the focus. The first press only shows it. In a list it selects the row it comes to, and at the edge of a long list the list scrolls. On the map it goes from star to star |
+| Tab / Shift+Tab | RB / LB | The next / previous control; a list or the map counts as one |
+| Enter | A | Press the control, held as long as the key is. On a list's row: do its first action, as a double click does |
+| Esc | B, Back | Close the prompt, dialog or screen. On the first screen Esc and Back save and leave; B does nothing |
+| Shift + arrows | Right stick | Move the map, or turn a 3D view that has the focus |
+| Page Up / Page Down | RT / LT | Map closer / away (the cursor or the focus is on the map) |
+
+Moving the mouse hides the frame; the next key shows it where it was. These keys cannot be rebound yet.
+A name can only be typed on a keyboard. The other keys:
 
 | Key | Does |
 |---|---|
 | Space | Pause, or resume at 1 day a second (`interceptor`: 5 seconds or 30 minutes a second) |
 | 1 – 4 | Clock speed: 1 hour, 6 hours, 1 day or 5 days a second (`interceptor`: 1 – 5, from 1 minute to 1 day a second) |
-| Tab / Shift+Tab | Next / previous list |
-| Up / Down | Choose a row |
-| Enter | Do the selected row's first action |
-| Left / Right | Change the current base |
+| Tab, Up / Down, Enter, Left / Right | On the testbed screen (Ctrl+T) only: the next list, choose a row, do its first action, change the current base |
 | 1 – 5 | While a choice is offered: pick that option |
 | Enter / Esc | In a prompt: the first / the last button |
 | F5 | Save (the automatic save) |

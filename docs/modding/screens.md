@@ -136,6 +136,15 @@ screens:
       back:   {kind: button, rect: [560, 440, 60, 28], label: Back, action: back}
 ```
 
+### Keyboard and gamepad
+
+A set needs nothing for them (app 0.22.65): every button, list row, stepper, socket, knob stop, map
+object and 3D view takes part, and the [focus](../user-guide/campaign.md#keys) goes to the nearest one in
+the direction pressed. Two things help it: put controls that belong together in rows or columns, and
+write the widgets in the order Tab should visit them. The frame has the skin's `text` colour.
+
+A click on a `map` with `source: minimap` centres the big map there (app 0.22.65).
+
 ### Screen keys
 
 | Key | Type | Default | Meaning |
@@ -843,7 +852,7 @@ and there are no toggles, labels, frames, lamps, clocks or model views yet
 ## Not built yet
 
 - Layouts for the launcher, the credits, the controls page and the prompts: they are placed in code.
-- In a screen set: keyboard and gamepad focus, image parts
+- In a screen set: a `focus` order written by the pack, image parts
   (`original:…@[x, y, w, h]`), the campaign `interface` keys, the Options switch between the set
   and the testbed layout, and the fallback to a built-in screen for one a set lacks.
 - Not checked at load: a `value`'s name (shown as `?<name>`). Since app 0.22.56 every screen the

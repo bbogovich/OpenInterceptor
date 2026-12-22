@@ -41,11 +41,11 @@ Plan: [Stage 6 › 6.9 Original-style strategy screens](../../implementation/pla
 | [R-UI-007 Toggles and radio groups](#r-ui-007-toggles-and-radio-groups) | Planned |
 | [R-UI-008 Labels and bound values](#r-ui-008-labels-and-bound-values) | Planned |
 | [R-UI-009 Lists](#r-ui-009-lists) | Planned |
-| [R-UI-010 Map, minimap, globe and clock](#r-ui-010-map-minimap-globe-and-clock) | Planned |
+| [R-UI-010 Map, minimap, globe and clock](#r-ui-010-map-minimap-globe-and-clock) | Partly built |
 | [R-UI-011 Model views](#r-ui-011-model-views) | Planned |
 | [R-UI-012 Text, images and frames](#r-ui-012-text-images-and-frames) | Planned |
 | [R-UI-013 Portraits and grid views](#r-ui-013-portraits-and-grid-views) | Planned |
-| [R-UI-014 Keyboard and gamepad navigation](#r-ui-014-keyboard-and-gamepad-navigation) | Planned |
+| [R-UI-014 Keyboard and gamepad navigation](#r-ui-014-keyboard-and-gamepad-navigation) | Partly built |
 | [R-UI-015 Scaling the design space](#r-ui-015-scaling-the-design-space) | Planned |
 | [R-UI-016 Localisable text](#r-ui-016-localisable-text) | Planned |
 | [R-UI-017 Screen sets are validated](#r-ui-017-screen-sets-are-validated) | Planned |
@@ -251,7 +251,7 @@ a strip of digit images.
 *Rationale:* The CSD: round star map, hover box, minimap, globe with status lamps, clock.
 
 - Implements: [F-UI-001](../../definition/interface.md#f-ui-001-original-style-strategy-screens), [F-UI-002](../../definition/interface.md#f-ui-002-screens-and-widgets-as-mod-data)
-- Status: planned
+- Status: partly built (app 0.22.65): the minimap centres the map on a click; its view is not marked on the minimap
 - Verified by: Planned.
 - See: [Format › Widgets](../design/format-interface.md#widgets)
 
@@ -319,7 +319,7 @@ so they can be rebound.
 *Rationale:* The engine is played with a gamepad from the couch as well as with the mouse.
 
 - Implements: [F-UI-003](../../definition/interface.md#f-ui-003-keyboard-and-gamepad-on-every-screen)
-- Status: planned
+- Status: partly built (app 0.22.65, `app::focus`): not rebindable, no `focus` order or skin image
 - Verified by: Planned.
 - See: [Format › Focus](../design/format-interface.md#focus-and-keys), [Input and gamepads](../../implementation/architecture/input.md)
 

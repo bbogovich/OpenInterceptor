@@ -2529,3 +2529,11 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.61 or later; both campaigns. |
 | Steps | 1. In the hangar rename a ship: type letters, digits and spaces, erase some, press Enter. 2. Give another ship the same name. 3. Fit a weapon, save the fit, put it on another ship, then on one whose items are not in store. 4. Delete it. 5. Rename a pilot and a base; open Dismantle base and answer No. 6. Save the game, load it, and look at the names and fits. |
 | Expected | 1: only the name changes while typing: Space and digits do not change the clock's speed. 2: refused, and the prompt stays open. 3: the ship gets what there is, and a line says what is missing. 5: nothing is dismantled. 6: as they were. |
+
+### MT-6-51 — The strategy screens without a mouse
+
+| Field | |
+|---|---|
+| Preconditions | App 0.22.65 or later; both campaigns; a gamepad. |
+| Steps | 1. With the keyboard only: buy two items through the order form, fit one to a ship, start research, save. 2. Run the clock, intercept a contact with the launch dialog, and answer the briefing. 3. Do the same with the gamepad only. 4. Hold a direction in a long list. 5. Move the map with the right stick, zoom with the triggers, turn a 3D view. 6. Press B on the first screen, then Back. 7. Click the minimap. |
+| Expected | 1 – 3: every control can be reached and the frame is always visible; nothing is bought twice. 4: the list scrolls and the selection follows. 5: smooth, in the direction pushed. 6: B does nothing; Back saves and leaves. 7: the map shows that part. |
