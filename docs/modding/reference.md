@@ -92,8 +92,38 @@ Times take `s`, `min`, `h` and, since app 0.6.7, `d` (days): `10d`.
 | `color` | RGB | 1, 0.2, 0.2 | Bolt colour. |
 | `effect` | `normal`, `systems` | `normal` | `systems` (app 0.22.14): the struck shield bank absorbs the hit 1:1 (no shield factor); what is left skips armour and hull and strikes the systems through [`damage.tachyon_table`](#damage) (or one random system). Stations ignore it. `interceptor`: the Tachyon Pulser (**verified**). |
 | `repair_slowdown` | number | 1 | With `effect: systems`: the ship hit repairs this many times more slowly until nothing is left to repair (app 0.22.14). `interceptor`: 10 (the original repairs once every 10 s instead of every second, **verified**). |
+| `knock` | number | 0 | App 0.22.69: a hit shoves the ship straight away from where it struck, by this many m/s for a 10-tonne ship and less for a heavier one. Stations stay put. `interceptor`: 2 for the Heavy Laser and the Plasma Cannon (**verified**). |
+| `psi` | `{bonus, panic_above, control_above, lasts}` | none | App 0.22.69: hits do no damage and strike the pilot's mind: see [Psi beams](#psi-beams). |
 | `hit_points` | number | 0 | A mount's hit points (app 0.22.6), struck by [`damage.system_table`](#damage); damaged, it fires at half rate or not at all (`damage.mounts`). 0: it cannot be damaged. `interceptor`: the beam section's `HitPoints` (inherited; Laser Cannon 20, **verified**). |
 | `sound` | asset | none | Firing sound. |
+
+#### Psi beams
+
+A beam with `psi:` attacks the pilot instead of the ship (app 0.22.69; the original's Psi Blaster, flight
+notes §4.4 and §16, **verified**). `interceptor` puts one on the Phantasm's back; the default campaign's
+Raider Saucer may carry a *hypno ray* once the Dominion's technology is at its highest.
+
+```yaml
+beams:
+  hypno_ray:
+    damage: 0
+    psi: {bonus: 10, panic_above: 40, control_above: 80, lasts: [15s, 40s]}
+```
+
+The attack works with a chance of *attacker's psionics + `bonus` − target's psionics − the target class's
+`psi_guard`* per cent. What the pilot then does, for a time between the two `lasts`, follows from
+100 − bravery:
+
+| 100 − bravery | The pilot |
+|---|---|
+| above `control_above` | attacks the nearest ship of its own side |
+| between the two | panics: friend or enemy at random, and shots at random |
+| below `panic_above` | flees, without jumping out |
+
+Exactly on a limit nothing happens. It never takes the player's own craft: the player sees *PSI ATTACK*.
+Stations, and ships with nobody aboard, are immune; a turret uses the pilot of the ship that carries it.
+A pilot's psionics come from its [record](#pilot-records-and-grades) or are rolled from its grade's
+`psionics` range.
 
 ### `missiles`
 
@@ -104,6 +134,7 @@ Times take `s`, `min`, `h` and, since app 0.6.7, `d` (days): `10d`.
 | `duration` | time | 10 s | Flight time before self-destruct. |
 | `impact_damage` | number | 300 | Damage on a direct hit. |
 | `proximity_damage` | number | 200 | Damage from the proximity fuse. |
+| `knock` | number | 0 | App 0.22.69: what it damages is shoved away by this many m/s per point of damage, for a 10-tonne ship. `interceptor`: 0.01 (**verified**). |
 | `proximity_radius` | distance | 25 m | Proximity fuse radius. |
 | `turn_rate` | number | 90 | Degrees per second while homing. `interceptor`: 143.2 for every type — the original's limit of 2.5 rad/s (verified, app 0.22.0). |
 | `lead_speed` | number | 0 | Homing leads the target as if it flew at this speed along its heading, m/s (app 0.22.0): the aim point is the target's position plus its heading × `lead_speed × distance / speed`. No lead for targets slower than 50 m/s or nearer than 100 m. 0 = pure pursuit of the target's position. `interceptor`: 200 for every type, the original's fixed figure (verified). |
@@ -122,7 +153,7 @@ Times take `s`, `min`, `h` and, since app 0.6.7, `d` (days): `10d`.
 | `ends_battle_after` | time | 0 | With `fuse`: the battle is over this long after the detonation — the `battle_over` mission query turns true (app 0.22.16). `interceptor`: 60 s (**verified**). |
 | `warnings` | list of `{at, line, text}` | none | With `fuse`: this long after launch, one of the launcher's wingmen says voice `line` and/or `text` goes on the message display (app 0.22.16; `line` app 0.22.19). `interceptor`: voice waves 33 – 36 (`wave33` … `wave36` of its `mpilot`/`fpilot` voice sets, the original's chatter clips) at 30 s, 60 s, 88 s and 107 s (**verified**). |
 | `launcher_rate` | number | 0 | App 0.22.50: shots per second from its launcher; the next launch is ready after 1 / rate (twice that with the launcher at half health or less). 0 = the engine's fixed 0.6 s. `interceptor`: each `*Launcher`'s `RateOfFire` (X-Winder 4, Fusion 6, Elerium 1, …; **verified**); -1 in the file (Doppelganger, Nova) keeps the engine's refire. |
-| `flight` | `engine`, `original` | `engine` | App 0.22.50: `original` — the original's missile flight: straight for 250 ms, then homing whose throttle falls while it is off target (−0.025 … −0.1 a frame beyond 5° / 10° / 15°) and recovers on target, pushing at least 250 m/s². `interceptor`: every missile but the Nova (**verified**). |
+| `flight` | `engine`, `original` | `engine` | App 0.22.50: `original` — the original's missile flight: straight for 250 ms, then homing whose throttle falls while it is off target (−0.025 … −0.1 a frame beyond 5° / 10° / 15°) and recovers on target, pushing at least 250 m/s². At launch it keeps the ship's speed along the nose under Simple physics (the original's rule, **verified**) and the ship's whole velocity under Realistic (app 0.22.69). `interceptor`: every missile but the Nova (**verified**). |
 | `pass_fuse` | distance | 0 | App 0.22.50: it also goes off this close to its target when it is more than 45° off it (passing). `interceptor`: 25 m. |
 | `blast` | `{impact, radius}` | none | App 0.22.50: the warhead hits **every object** round it, either side, with no falloff: `impact_damage` within `impact` (15 m), `proximity_damage` out to `radius` (200 m). Without it, only the target takes the proximity damage. `interceptor`: 15 m / 200 m (**verified**). |
 | `dud_on_expiry` | bool | `false` | App 0.22.50: out of fuel it vanishes without a blast. |
@@ -183,6 +214,7 @@ The same keys; `objects` defaults to `kind: station`.
 | `cargo` | bool | `false` | A cargo container, counted by the mission query `cargo(role)` and the mission key `cargo:` (app 0.9.2). |
 | `behaviour` | id | none (armed AI ships fly `builtin_attack`) | AI behaviour ([Behaviours](behaviours.md)). |
 | `accumulator_shields` | bool | `false` | App 0.22.50: while the struck shield bank holds points, an ordinary (direct) hit does no damage and adds a quarter of itself to that bank, up to its maximum (the original's ShieldType4, **verified**; the cap *derived*). `interceptor`: the Shade and the Harbinger. |
+| `psi_guard` | number | 0 | App 0.22.69: percentage points taken off the chance of a [psi beam](#psi-beams) working on its pilot. |
 | `fits` | list | none | App 0.22.68: what each ship of the class really carries, by the rival's technology, the difficulty and the month: see [Fits](#fits). |
 | `pilot_grade` | number | none | The grade of the pilot AI ships of this class carry (app 0.22.8; [`flight.pilot_grades`](#pilot-records-and-grades)); a scenario's `pilot: {grade}` overrides it. `interceptor`: X-COM 0, pirates 1, Wraith and Spectre 1, Phantasm 3, Shade 4 (**verified**), corporate 0 (*derived*). |
 | `grade_rise` | `{from_month, chance, per_month, grade}` | none | App 0.22.50: in a campaign battle from campaign month `from_month` (0 = the first) on, an AI pilot of the class without its own grade flies at `grade` with a chance of `chance + per_month × month`. `interceptor`: Wraith and Spectre grade 2 from month 2 with 50 + 2m % (**verified**; m counted from the campaign's start, *derived*; the higher grades from month 8 − d/2 are not traced). |
@@ -218,6 +250,7 @@ Two ships of one flight can so carry different weapons. The player's own craft i
 | `missiles` | `{id: rounds}` | unchanged | `{}` = none. |
 | `shields`, `armor` | number | unchanged | Points; or `fitted: {shield, armor}`, from a definition. |
 | `accumulator_shields` | bool | unchanged | |
+| `psi_guard` | number | unchanged | App 0.22.69. |
 | `systems` | list | none | Systems added to the class's own. |
 
 ```yaml
@@ -343,11 +376,12 @@ A state:
 
 Since app 0.22.8 (issue #118) an AI pilot may carry a **record**, as the original's do (flight notes
 §5.1, §9, **verified**): a scenario object's `pilot: {accuracy, intelligence, flying, bravery,
-stamina, grade}`, or none. What reads it:
+stamina, psionics, grade}`, or none. What reads it:
 
 - `skill: {accuracy: pilot}` — the aim model below at the pilot's Accuracy (50 % with no
   record), held to `pilot_clamp` on the easy levels.
-- `skill: {fire_mode: pilot}` — all mounts together with the chance (Intelligence +
+- `skill: {fire_mode: pilot}` — all mounts together (since app 0.22.69, with `flight.link_modes:
+  original`, all mounts of the selected type, as the original) with the chance (Intelligence +
   Accuracy) / 2 when the aim is within 5° in yaw.
 - `flight.pilot_grades` — the pilot's **grade** (its record's, else its class's `pilot_grade`):
 
@@ -364,7 +398,8 @@ flight:
   replaces the engine's predictive avoidance for every AI pilot of the campaign. `sprint`: a
   pilot whose grade sprints (`sprint`, default true) flies at `throttle` × its full throttle
   while its target is farther than `beyond`; from difficulty level index `from_level` every
-  pilot does.
+  pilot does. `psionics: [from, to]` in a grade (app 0.22.69): what a pilot without a record
+  rolls for [psi beams](#psi-beams); 50 when left out.
 
 `interceptor` uses all of it; campaign pilots are not yet handed to battle (#133), so its
 ships fly with no record — 50 % — and their class's grade. The default campaign sets none of
@@ -988,5 +1023,5 @@ An object:
 | `protect` | bool | false | An objective the player must keep alive: drawn in the `objective` radar colour with a ring, labelled PROTECT on the target brackets and the MFD, and never picked by "nearest enemy" (R) for the player or the player's wingmen. T can still select it. |
 | `hull` | fraction | 100 % | Starting hull. |
 | `behaviour` | id | the class's | Behaviour to fly instead of the class's. |
-| `pilot` | `{accuracy, intelligence, flying, bravery, stamina, grade, rank, health}` | none | The AI pilot's record (app 0.22.8): stats 0 – 100 (50 each when left out) and a grade (the class's `pilot_grade` when left out). Without it the ship has no record: 50 wherever a stat is read. See [Pilot records and grades](#pilot-records-and-grades). `health` (app 0.22.28): its health under [`damage.pilot_injury`](#damage). |
+| `pilot` | `{accuracy, intelligence, flying, bravery, stamina, psionics, grade, rank, health}` | none | The AI pilot's record (app 0.22.8): stats 0 – 100 (50 each when left out) and a grade (the class's `pilot_grade` when left out). Without it the ship has no record: 50 wherever a stat is read. See [Pilot records and grades](#pilot-records-and-grades). `health` (app 0.22.28): its health under [`damage.pilot_injury`](#damage). |
 | `state` | id | none | Model-set state to show it in (a construction stage such as `build_60`); an object placed in a state gets no modules or point defence. |

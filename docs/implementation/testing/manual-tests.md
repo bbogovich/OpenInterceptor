@@ -2561,3 +2561,19 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.68 or later, the X-COM campaign's data; the original game to compare with, if at hand. |
 | Steps | 1. Fly *Duel: Wraith*, *Spectre*, *Phantasm* and *Shade* at Veteran. 2. Fire missiles from standstill and at speed, and watch them turn. 3. Hit the Phantasm repeatedly. 4. Ram an enemy slowly, then fast. 5. Switch ECM on with missiles inbound for half a minute. |
 | Expected | 1: Wraiths carry one plasma cannon and no missiles; hit, Wraiths and Spectres often break off, the Shade never does while attacking. 2: missiles leave slowly, speed up in about a second and slide through turns. 3: it jumps aside but keeps firing. 4: no damage under 20 m/s, at most 60 when fast. 5: now and then, not steadily, missiles nearby lose their target. |
+
+### MT-6-55 — Psi beams and knock-back
+
+| | |
+|---|---|
+| Preconditions | App 0.22.69 or later; for steps 1 – 3 the X-COM data. |
+| Steps | 1. Fly *Duel: Phantasm* above it, within 2 km. 2. Fight a Phantasm with wingmen near it. 3. In a campaign, mount a salvaged Psi Blaster and fire it at Wraiths flying in a group. 4. Hit a fighter with a Heavy Laser and with missiles, then a freighter. |
+| Expected | 1: now and then *PSI ATTACK*, and your controls stay yours. 2: a wingman may turn on you, panic or run for 30 – 120 s, then fly as before. 3: *PSI: PILOT CONTROLLED*, *PANICKED* or *FLEEING*, or *RESISTED*; nobody loses shield points to it. 4: the fighter is nudged, by a few m/s at most; the freighter hardly moves. |
+
+### MT-6-56 — Missile launch by physics mode
+
+| | |
+|---|---|
+| Preconditions | App 0.22.69 or later; one of a campaign's first three difficulty levels. |
+| Steps | 1. Physics: Realistic. Fly fast, turn 90° so that the craft drifts sideways, and fire a missile with no lock. 2. The same with Physics: Simple. 3. Repeat 1 with a Permeator. |
+| Expected | 1: the missile keeps sliding with the craft at first, then straightens along the line it was fired. 2: it leaves straight ahead. 3: as 1, straightening in well under a second. |

@@ -841,3 +841,9 @@ were read from the program and corrected (DEV-110). New keys: missile `drag` and
 behaviour `dodge` and class [`fits`](../modding/reference.md#fits). `--soak` takes `--seed`. Checked by unit
 tests and by simulated duels; not flown by a person (MT-6-54). Not compared in this pass: turrets, stations,
 mines, freighters and off-screen battles.
+
+**Knock-back and the Psi Blaster** (app 0.22.69; branch `combat/psi-knockback`): hits of heavy beams and
+missiles shove ships by their mass (`knock`), and a [`psi`](../modding/reference.md#psi-beams) beam makes an
+AI pilot turn on its side, panic or flee (new module `sim::psi`). The Phantasm has its Psi Blaster turret;
+the default campaign's Dominion gets a hypno ray. AI pilots that fire "all mounts" now fire all of one
+type, as the original. Checked by unit tests and simulated duels; not flown by a person (MT-6-55).

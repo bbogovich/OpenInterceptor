@@ -291,6 +291,13 @@ flowchart LR
     ENV --> RN["render: terrain mesh, sky, fog"]
 ```
 
+### Attacks on the pilot (`sim::psi`)
+
+A bolt whose beam has a `psi` rule never reaches the damage chain: `combat::move_bolts` hands it to
+`psi::psi_hit`, which weighs the two pilots' minds (`Ship::mind`, rolled when first needed) and leaves a
+`Spell` in the target's `AiState`. While a spell runs, `ai::think` calls `psi::fly` in place of the
+pilot's behaviour, so nothing else has to know about it.
+
 ### Missile guidance (`sim::guidance`, Stage 2)
 
 `combat` fires a missile through `guidance::launch`, which applies the class's launch-time

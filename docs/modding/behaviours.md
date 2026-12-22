@@ -291,7 +291,7 @@ alien ships carry the original's fixed turrets too (flight notes §8.8, **verifi
 Phantasm a phase turret below, a plasma turret below and one above (besides its guns); the
 Shade a phase turret aft; the Harbinger two tachyon turrets ahead and a 275 m one behind (no
 guns of its own); the Spirit freighter a plasma turret below and one above (no guns of its own).
-The Phantasm's Psi Blaster turret is not built.
+Since app 0.22.69 the Phantasm also has its [Psi Blaster](reference.md#psi-beams) turret on top.
 
 ## Retreat rolls
 

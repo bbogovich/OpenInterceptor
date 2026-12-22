@@ -35,6 +35,9 @@ traditional space fighter games can choose **Simple** physics instead:
 - In Simple, your craft always travels where its nose points, at the speed the throttle sets,
   with no drift after a turn or a collision. The slide (VCT) keys still move it sideways.
   Enemy and wingman craft fly as before.
+- **Missiles** (app 0.22.69) leave every ship as the mode says. In Simple they start along the ship's
+  nose at its forward speed, the original's rule. In Realistic they keep all of the ship's motion, so a
+  missile fired while you drift sideways drifts too until its motor has taken over.
 - Simple is offered only on the campaign's **first three difficulty levels**. At higher levels
   the launcher shows *Physics: Realistic (always, at this level)* and P does nothing.
 - In flight, the HUD's status line shows **SIMPLE** while it is in use.
