@@ -2471,7 +2471,11 @@ impl Campaign {
             "retreat" => "broken off",
             other => other,
         };
-        self.log(format!("Battle with {raid_name}: {how}"));
+        // (A mission of the story is against no raid.)
+        self.log(match raid_name.is_empty() {
+            true => format!("Battle: {how}"),
+            false => format!("Battle with {raid_name}: {how}"),
+        });
         self.rescue_result(def, contact, result);
     }
 

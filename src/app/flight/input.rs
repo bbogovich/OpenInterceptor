@@ -94,8 +94,12 @@ impl FlightSession {
     pub(super) fn testbed_result(&mut self, ctx: &mut AppContext) -> Option<Next> {
         // --- `--battle-result` (testbed): the battle ends by itself after a second ------
         if let Some(result) = ctx.battle_result.as_ref().filter(|_| self.campaign_battle && self.world.time > 1.0) {
+            // What the mission does then, but for the words and scripts of the battle itself.
+            let outcome = self.mission.as_ref().map(|m| m.def.outcome(result)).unwrap_or_default();
+            let kept = outcome.iter().filter(|a| !matches!(a.name, "message" | "script"));
             ctx.battle_report = Some(crate::app::strategy::BattleReport {
                 result: result.clone(),
+                actions: kept.map(|a| a.display()).collect(),
                 condition: self.condition(),
                 squadron: self.squadron_report(),
                 ..Default::default()
