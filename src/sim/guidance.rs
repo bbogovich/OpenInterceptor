@@ -599,7 +599,8 @@ fn impact_or_fly_on(w: &World, mut m: Missile, class: &MissileClass, a: Approach
         match class.blast {
             Some(radii) => out.areas.push(area_warhead(class, m.position, radii, scale)),
             None => out.blasts.push((
-                m.target.map(|t| t.index as usize),
+                // (One that passes a decoy goes off there, and hurts nobody.)
+                m.target.filter(|_| !lured).map(|t| t.index as usize),
                 m.position,
                 class.proximity_damage * scale,
                 class.damage_mode,
@@ -1030,6 +1031,33 @@ mod tests {
         launch(&mut w, m);
         w.step();
         assert!(w.missiles.is_empty() && w.events.iter().any(|e| matches!(e, SimEvent::MissileExploded { .. })));
+    }
+
+    #[test]
+    fn a_missile_that_passes_a_decoy_spares_the_ship_behind_it() {
+        // No `blast:`, so the passing fuse damages one ship: its target, if that is what it passed.
+        for lured in [false, true] {
+            let (mut w, me, foe) = original_missile(|c| c.blast = None);
+            let total = |w: &World| {
+                let s = w.get(foe).unwrap();
+                s.hull + s.armor + s.armor_aft + s.shield_fore + s.shield_aft
+            };
+            let ship = w.get(foe).unwrap().position;
+            // The decoy, too far from the ship to lure what chases that.
+            let lure = ship + Vec3::new(4000.0, 0.0, 0.0);
+            let mut d = Missile::new(MissileId(0), foe, FactionId(1), None, lure, Vec3::ZERO, 5.0);
+            d.decoy = true;
+            w.missiles.push(d);
+            let at = if lured { lure } else { ship } + Vec3::new(20.0, 0.0, 0.0);
+            let mut m = Missile::new(MissileId(0), me, FactionId(0), Some(foe), at, Vec3::new(0.0, 0.0, -400.0), 5.0);
+            m.age = 1.0;
+            m.lured_by = lured.then_some(foe);
+            launch(&mut w, m);
+            let before = total(&w);
+            w.step();
+            assert!(!w.missiles.iter().any(|m| m.owner == me), "it goes off either way");
+            assert_eq!(total(&w) < before, !lured, "lured: {lured}");
+        }
     }
 
     #[test]
