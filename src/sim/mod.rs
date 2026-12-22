@@ -1533,7 +1533,8 @@ impl World {
                 group.push(found.ok_or(format!("object {}: goal: no object '{n}'", p.name))?.1);
             }
             let kind = if g.guard { tactics::GoalKind::Guard } else { tactics::GoalKind::Attack };
-            let goal = tactics::Goal { kind, group: w.groups.len(), leash: g.leash, respond: g.respond };
+            let goal =
+                tactics::Goal { kind, group: w.groups.len(), leash: g.leash, respond: g.respond, share: g.share };
             w.groups.push(group);
             if let Some(Ship { pilot: Pilot::Ai(state), .. }) = w.get_mut(*me) {
                 state.goal = Some(goal);

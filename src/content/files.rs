@@ -726,6 +726,8 @@ fn goal() -> Ty {
         f("guard", who(), "stay with these and meet what comes near them"),
         f("leash", dist(), "how far from them a fight may drift (default: the behaviour's tactics.leash)"),
         f("respond", dist(), "enemies nearer than this are met (default: tactics.respond)"),
+        f("chance", Ty::Qty(Unit::Fraction), "with attack: the chance that a pilot choosing a target takes the goal"),
+        f("attackers", Ty::Num, "with attack: no more than this many go for it at a time (0 = none)"),
     ])
 }
 

@@ -5,6 +5,12 @@
 # %s in briefings is filled by the strategy layer (Stage 4); here it shows as written.
 # The original grows compositions with campaign progress (Stage 4); these testbed counts
 # are early-war sized so every level is winnable and losable (soaked with --soak).
+#
+# Whom the enemy goes for is the original's (verified, notes/re/flight/README.md 17.2): in
+# a raid each pilot that needs a target takes the station with 75 % while fewer than
+# level + 2 (a base) or level (an outpost or OPP; none on the first level) are on it, and
+# otherwise the nearest ship. A freighter's escorts meet whoever comes, at any distance,
+# and keep station on it when nobody does. Everyone else fights the nearest ship.
 
 missions:
   xcom_base_defense:
@@ -20,6 +26,7 @@ missions:
         class: [wraith, wraith, spectre]
         count: {per_level: [[2, 2], [2, 3], [3, 3], [3, 4], [4, 5]]}
         at: {distance: 7km, from: base, bearing: random}
+        goal: {attack: base, chance: 75%, attackers: {per_level: [2, 3, 4, 5, 6]}}
     waves:
       - {role: attackers, when: "time > 2min and alive(base)", count: [1, 3]}
     objectives:
@@ -125,6 +132,7 @@ missions:
         class: [wraith, wraith, spectre]
         count: {per_level: [[2, 2], [3, 3], [3, 4], [4, 5], [5, 6]]}
         at: {distance: 7km, from: target, bearing: random}
+        goal: {attack: target, chance: 75%, attackers: {per_level: [2, 3, 4, 5, 6]}}
     objectives:
       lose: destroyed(target)
       win: destroyed_all(attackers)
@@ -146,6 +154,7 @@ missions:
         class: [wraith, wraith]
         count: {per_level: [[2, 2], [2, 2], [3, 3], [3, 3], [4, 4]]}
         at: {distance: 7km, from: target, bearing: random}
+        goal: {attack: target, chance: 75%, attackers: {per_level: [0, 1, 2, 3, 4]}}
     objectives:
       lose: destroyed(target)
       win: destroyed_all(attackers)
@@ -167,6 +176,7 @@ missions:
         class: [wraith, spectre]
         count: {per_level: [[3, 3], [3, 3], [4, 4], [4, 4], [5, 5]]}
         at: {distance: 7km, from: target, bearing: random}
+        goal: {attack: target, chance: 75%, attackers: {per_level: [0, 1, 2, 3, 4]}}
     objectives:
       lose: destroyed(target)
       win: destroyed_all(attackers)
@@ -188,6 +198,7 @@ missions:
         class: [wraith]
         count: {per_level: [[2, 2], [2, 2], [3, 3], [3, 3], [4, 4]]}
         at: {distance: 7km, from: target, bearing: random}
+        goal: {attack: target, chance: 75%, attackers: {per_level: [0, 1, 2, 3, 4]}}
     objectives:
       lose: destroyed(target)
       win: destroyed_all(attackers)
@@ -209,6 +220,7 @@ missions:
         class: [wraith, spectre]
         count: {per_level: [[2, 3], [2, 3], [3, 4], [3, 4], [4, 5]]}
         at: {distance: 7km, from: target, bearing: random}
+        goal: {attack: target, chance: 75%, attackers: {per_level: [0, 1, 2, 3, 4]}}
     objectives:
       lose: destroyed(target)
       win: destroyed_all(attackers)
@@ -230,6 +242,7 @@ missions:
         class: [spectre, shade]
         count: {per_level: [[3, 3], [3, 3], [4, 4], [4, 4], [5, 5]]}
         at: {distance: 7km, from: target, bearing: random}
+        goal: {attack: target, chance: 75%, attackers: {per_level: [0, 1, 2, 3, 4]}}
     objectives:
       lose: destroyed(target)
       win: destroyed_all(attackers)
@@ -356,6 +369,7 @@ missions:
         class: [wraith, spectre]
         count: {per_level: [[1, 2], [1, 2], [2, 3], [2, 3], [3, 4]]}
         at: {distance: 600m, from: freighters, bearing: random}
+        goal: {guard: freighters, respond: 30km, leash: 40km}
     objectives:
       win: destroyed_all(freighters)
     debrief: {win: "@orig.DEBRIEF_AFREIGHT_WIN", lose: "@orig.DEBRIEF_AFREIGHT_LOSE", draw: "@orig.DEBRIEF_AFREIGHT_DRAW"}
@@ -373,6 +387,7 @@ missions:
         class: [wraith, spectre]
         count: {per_level: [[2, 3], [2, 3], [3, 4], [3, 4], [4, 5]]}
         at: {distance: 600m, from: freighters, bearing: random}
+        goal: {guard: freighters, respond: 30km, leash: 40km}
     objectives:
       win: destroyed_all(freighters)
     debrief: {win: "@orig.DEBRIEF_AFREIGHT_WIN", lose: "@orig.DEBRIEF_AFREIGHT_LOSE", draw: "@orig.DEBRIEF_AFREIGHT_DRAW"}
@@ -391,6 +406,7 @@ missions:
         class: [wraith, spectre]
         count: {per_level: [[2, 3], [2, 3], [3, 4], [3, 4], [4, 5]]}
         at: {distance: 600m, from: freighters, bearing: random}
+        goal: {guard: freighters, respond: 30km, leash: 40km}
     objectives:
       win: destroyed_all(freighters)
     debrief: {win: "@orig.DEBRIEF_AFREIGHT_WIN", lose: "@orig.DEBRIEF_AFREIGHT_LOSE", draw: "@orig.DEBRIEF_AFREIGHT_DRAW"}

@@ -1174,8 +1174,9 @@ selection, only AlienType3's third **turret** ever fires one at the player's sid
 | 2,000 ms | a forced target list is checked | `0x5847a5` |
 
 At most `d / 2 + 1` ships (d = difficulty, 0–4) attack the player; a surplus one is moved to the enemy
-with the fewest attackers (`0x5837a6`). Side 9 also watches five mission objects (`0x7235a8`): when fewer
-than `d / 2 + 1` ships are on it, its nearest is sent, and with d > 2 and fewer than two, a second with an
+with the fewest attackers (`0x5837a6`). Side 9 also watches up to five **Nova Bombs in flight** (`0x7235a8`;
+the Nova agent enters itself at `0x596cf1` and leaves at `0x596c19`; corrected 2026-12-22, they were taken for
+mission objects): when fewer than `d / 2 + 1` ships are on one, its nearest is sent, and with d > 2 and fewer than two, a second with an
 escort (`0x582c30`, 500 / 850 m).
 
 ### 17.2 Choosing a target, by mission mode (`0x58323b`, jump table `0x58370a`)
@@ -1188,7 +1189,46 @@ escort (`0x582c30`, 500 / 850 m).
 | 7 | protects its freighter: the nearest free enemy within 3,500 m of the ship, else the enemy nearest to the freighter, else formation at 500–2,500 m |
 | 8 | none |
 
-What sets the mode (`0x582a22`) was not traced; which mission has which is derived from what they do.
+The "nearest enemy" of the ordinary choice comes from the list of **ships** (`0x7028d8`, filled for rt
+type 1 only, `0x4d2601`). Stations, outposts and OPPs (rt types 2, 4, 5) go into the mission-object list
+`0x6fd784` instead, so a pilot attacks one only through modes 1–3.
+
+**What sets the mode** (traced 2026-12-22, app 0.22.71; verified). The setter is `0x582a10`; a controller
+starts at 0, which chooses as 4–6 do.
+
+*Ordinary battles:* the tactical agent hands its strategic mission to the controller of its side
+(`0x5a07ba` → `0x57795b`, jump table `0x577ae5`), except in side missions (flight type 16).
+
+| Agent's mission | Target's location kind (`+0xc`, §12.4 of the unknowns) | Mode |
+|---|---|---|
+| 1 | — ; its plan has a freighter (hull class 11, `0x55d628`) | 7 |
+| 2 (raid) | 0 base | 1 |
+| 2 | 1 outpost | 2 |
+| 2 | 2 OPP | 3 |
+| 3 (outpost raid with the special armament), 4, 5, 6, 7 | any | left at 0 |
+
+So a raid on a base draws up to d + 2 ships onto it, one on an outpost or OPP up to d (**none** on the
+first level), and mission 3 never attacks the outpost itself.
+
+*Corporate ships* (side 11, `0x58220f`): mode 5 at an X-COM-side outpost (flight type 14 or rt type 4), 6 at an
+OPP (type 13 or rt type 5). Both choose as 4 does; they serve as a mark for the next step, which adds
+1 defender (`0x4050d0(1, 2)`) when d ≤ 2 and none above.
+
+*Side missions* set it in the agent's virtual method +0x4c (vtables `0x663718` + 0x50 · (k − 1)):
+
+| k | Kind | X-COM (0) | Aliens (9) | Pirates (10) |
+|---|---|---|---|---|
+| 1, 6, 7 | raiders, science station, recon | – | – | – |
+| 2 | rogue freighter | 1 | – | 4 |
+| 3 | pirate rescue | 4 | 1 | 4 |
+| 4 | Nova Bomb hijack | – | – | 7 |
+| 5 | arms dealer | 1 | 4 | 4 |
+
+(– = not set, so 0.) They also write the 4 × 4 table of who fights whom (`0x5a4b57`, `0x6a3e28`): in the pirate
+rescue aliens and pirates fight each other and X-COM sides with the pirates.
+
+The two shares each of these also sets (`0x581c5a`: 0.75 / 0.25 with mode 7, 0.9 / 0.1 or the reverse with 5
+and 6, 1 / 0 otherwise) become ship counts at +0x2b4 / +0x2b8 that **nothing reads**.
 
 ### 17.3 Formation (state 4) and leaving it
 

@@ -436,7 +436,7 @@ impl MissionRun {
                     if let Some(group) = self.def.roles.iter().position(|r| &r.name == name) {
                         use crate::sim::tactics::{Goal, GoalKind};
                         let kind = if g.guard { GoalKind::Guard } else { GoalKind::Attack };
-                        state.goal = Some(Goal { kind, group, leash: g.leash, respond: g.respond });
+                        state.goal = Some(Goal { kind, group, leash: g.leash, respond: g.respond, share: g.share });
                         if g.guard {
                             state.offset = formation.slot(k as usize);
                         }

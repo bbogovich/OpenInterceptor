@@ -13,6 +13,10 @@
 //! - **A limit on attackers** (`flight.attackers`). When enough ships are on one target,
 //!   the next pilot takes another.
 //!
+//! A goal can also be **shared** ([`Share`]): each pilot that needs a target takes the goal
+//! with some chance, up to a limit, and the rest fight whoever is near. This is the
+//! original's own rule for raids on bases and outposts (flight README §17.2).
+//!
 //! The original has all three in its team controller (`0x5849d1`, flight README §17): at
 //! most `level / 2 + 1` ships on the player, mission objects that draw the attackers, and
 //! escorts that leave their charge when an enemy comes within 1,000 m. The two-distance
@@ -24,6 +28,7 @@
 use super::ai::AiState;
 use super::{targeting, ShipId, World, TICK};
 use crate::content::behaviour::{Selector, Tactics};
+use crate::content::scenario::Share;
 
 /// Seconds between two looks at whether a target has too many attackers (the original's
 /// 1,750 ms).
@@ -41,6 +46,8 @@ pub struct Goal {
     /// The mission's own distances (`goal: {leash:, respond:}`); `None` = the behaviour's.
     pub leash: Option<f32>,
     pub respond: Option<f32>,
+    /// Only part of the group goes for it ([`share_of`]); `None` = all of them, on a leash.
+    pub share: Option<Share>,
 }
 
 /// The two kinds of goal.
@@ -108,11 +115,54 @@ pub fn choose(
     prefer: &[(Selector, f32)],
     within: f32,
 ) -> Option<ShipId> {
-    let ship = w.get(me)?;
     if let Some((goal, object)) = st.goal.and_then(|g| objective(w, me, &g).map(|o| (g, o))) {
-        return with_goal(w, me, &goal, object, tactics);
+        return match goal.share {
+            Some(share) => share_of(w, me, st, &goal, share, object, prefer),
+            None => with_goal(w, me, &goal, object, tactics),
+        };
     }
-    let current = ship.target.filter(|&t| valid(w, me, t));
+    fight(w, me, st, prefer, within, |_| true)
+}
+
+/// [`choose`] for a pilot whose goal draws only part of its group.
+fn share_of(
+    w: &World,
+    me: ShipId,
+    st: &mut AiState,
+    goal: &Goal,
+    share: Share,
+    object: ShipId,
+    prefer: &[(Selector, f32)],
+) -> Option<ShipId> {
+    let group = w.groups.get(goal.group)?;
+    let current = w.get(me)?.target.filter(|&t| valid(w, me, t));
+    // Whoever is on the goal stays on it.
+    if current.is_some_and(|t| group.contains(&t)) {
+        return current;
+    }
+    // A pilot rolls when it has to choose: with no target, or one that others crowd.
+    if current.is_none_or(|t| st.retarget_clock <= TICK && crowded(w, me, t)) {
+        let on_it: usize = group.iter().map(|&t| attackers_on(w, t, Some(me))).sum();
+        if on_it < share.attackers && super::ai::next_random(&mut st.rng) < share.chance {
+            return Some(object);
+        }
+    }
+    // The others leave the goal alone while there is anyone else to fight, however far off:
+    // otherwise a distant defender would send them all to it.
+    fight(w, me, st, prefer, f32::MAX, |t| !group.contains(&t)).or((share.attackers > 0).then_some(object))
+}
+
+/// Fights whoever is near among those `allow` accepts: the present target while it is not
+/// crowded, else the best free one, else the crowd.
+fn fight(
+    w: &World,
+    me: ShipId,
+    st: &mut AiState,
+    prefer: &[(Selector, f32)],
+    within: f32,
+    allow: impl Fn(ShipId) -> bool,
+) -> Option<ShipId> {
+    let current = w.get(me)?.target.filter(|&t| valid(w, me, t));
     st.retarget_clock -= TICK;
     if let Some(t) = current {
         if st.retarget_clock > 0.0 || !crowded(w, me, t) {
@@ -122,11 +172,12 @@ pub fn choose(
     // Pilots look at different moments, so two of them do not both leave a target that has
     // only one attacker too many.
     st.retarget_clock = RETARGET_EVERY * (0.8 + 0.4 * ((me.index % 5) as f32 / 4.0));
-    let free = targeting::preferred_among(w, me, prefer, |t| !crowded(w, me, t)).filter(|(_, d)| *d < within);
+    let free =
+        targeting::preferred_among(w, me, prefer, |t| allow(t) && !crowded(w, me, t)).filter(|(_, d)| *d < within);
     // Nobody free: stay, or join the crowd (the original does the same).
     free.map(|(t, _)| t)
         .or(current)
-        .or_else(|| targeting::preferred_hostile(w, me, prefer).filter(|(_, d)| *d < within).map(|(t, _)| t))
+        .or_else(|| targeting::preferred_among(w, me, prefer, &allow).filter(|(_, d)| *d < within).map(|(t, _)| t))
 }
 
 /// [`choose`] for a pilot with a goal whose `object` is still there.
@@ -226,7 +277,7 @@ mod tests {
     }
 
     fn attack_goal(group: usize) -> Goal {
-        Goal { kind: GoalKind::Attack, group, leash: Some(3000.0), respond: Some(2000.0) }
+        Goal { kind: GoalKind::Attack, group, leash: Some(3000.0), respond: Some(2000.0), share: None }
     }
 
     /// A raider's choice with `goal`, remembering it as the ship's target as `think` does.
@@ -292,6 +343,36 @@ mod tests {
         assert_eq!(look(&mut w, me, goal), Some(foe));
         w.get_mut(foe).unwrap().position.z = 3500.0;
         assert_eq!(look(&mut w, me, goal), None, "beyond the leash");
+    }
+
+    #[test]
+    fn a_shared_goal_draws_no_more_than_its_limit() {
+        let mut w = world();
+        let base = add(&mut w, false, Vec3::ZERO);
+        let foe = add(&mut w, false, Vec3::new(0.0, 0.0, 5000.0));
+        let raiders: Vec<ShipId> = (0..4).map(|i| add(&mut w, true, Vec3::new(i as f32 * 50.0, 0.0, 1000.0))).collect();
+        w.groups = vec![vec![base]];
+        let with = |chance: f32, attackers: usize| Goal { share: Some(Share { chance, attackers }), ..attack_goal(0) };
+        // Each looks in turn; the base is much nearer than the fighter.
+        let mut on_base = |goal: Goal| {
+            raiders.iter().for_each(|&r| w.get_mut(r).unwrap().target = None);
+            let picks: Vec<_> = raiders.iter().map(|&r| look(&mut w, r, goal)).collect();
+            assert!(picks.iter().all(|t| *t == Some(base) || *t == Some(foe)));
+            // A second look changes nobody's mind.
+            let again: Vec<_> = raiders.iter().map(|&r| look(&mut w, r, goal)).collect();
+            assert_eq!(picks, again);
+            picks.iter().filter(|t| **t == Some(base)).count()
+        };
+        assert_eq!(on_base(with(1.0, 2)), 2);
+        assert_eq!(on_base(with(1.0, 9)), 4);
+        assert_eq!(on_base(with(0.0, 9)), 0, "never chosen: they fight the farther ship");
+        assert_eq!(on_base(with(1.0, 0)), 0, "a limit of none");
+        // With nobody else left the goal is still theirs, unless nobody may attack it.
+        w.get_mut(foe).unwrap().alive = false;
+        w.get_mut(raiders[0]).unwrap().target = None;
+        assert_eq!(look(&mut w, raiders[0], with(0.0, 9)), Some(base));
+        w.get_mut(raiders[0]).unwrap().target = None;
+        assert_eq!(look(&mut w, raiders[0], with(1.0, 0)), None);
     }
 
     #[test]

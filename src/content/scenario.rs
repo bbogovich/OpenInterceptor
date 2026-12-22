@@ -107,6 +107,18 @@ pub struct GoalDef {
     /// Metres; `None` = the behaviour's `tactics:`.
     pub leash: Option<f32>,
     pub respond: Option<f32>,
+    /// Only some of an attacking group go for the goal (`chance:`, `attackers:`).
+    pub share: Option<Share>,
+}
+
+/// How much of a group a goal draws (`goal: {attack: base, chance: 75%, attackers: 3}`).
+/// The others, and those past the limit, fight whoever is near, without a leash.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Share {
+    /// The chance, 0..1, that a pilot choosing a target takes the goal.
+    pub chance: f32,
+    /// No more pilots than this go for it at a time; 0 = none does.
+    pub attackers: usize,
 }
 
 impl GoalDef {
@@ -123,11 +135,21 @@ impl GoalDef {
         }
         let dist = |k: &str| n.qty(k, Unit::Distance).map(|v| v.max(0.0));
         let guard = attack.is_empty();
+        // Either key makes it a share; the one left out does not limit.
+        let (chance, most) = (n.qty("chance", Unit::Fraction), n.num("attackers"));
+        let share = (chance.is_some() || most.is_some()).then(|| Share {
+            chance: chance.unwrap_or(1.0).clamp(0.0, 1.0),
+            attackers: most.map_or(usize::MAX, |v| v.max(0.0) as usize),
+        });
+        if guard && share.is_some() {
+            return Err("goal: chance: and attackers: go with attack:, not guard:".into());
+        }
         Ok(Some(GoalDef {
             guard,
             names: if guard { ward } else { attack },
             leash: dist("leash"),
             respond: dist("respond"),
+            share,
         }))
     }
 }
@@ -267,6 +289,23 @@ impl Scenario {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The goal of a one-object scenario whose `goal:` is `text`.
+    fn goal(text: &str) -> Result<Option<GoalDef>, String> {
+        let y = crate::formats::yaml::parse(&format!("goal: {text}\n")).map_err(|e| e.to_string())?;
+        GoalDef::parse(Get(&y))
+    }
+
+    #[test]
+    fn a_goal_may_draw_only_a_share() {
+        let share = |t: &str| goal(t).unwrap().unwrap().share;
+        assert_eq!(share("{attack: base}"), None);
+        assert_eq!(share("{attack: base, chance: 75%, attackers: 3}"), Some(Share { chance: 0.75, attackers: 3 }));
+        // The key left out does not limit, and 0 is a limit of its own.
+        assert_eq!(share("{attack: base, attackers: 0}"), Some(Share { chance: 1.0, attackers: 0 }));
+        assert_eq!(share("{attack: base, chance: 50%}"), Some(Share { chance: 0.5, attackers: usize::MAX }));
+        assert!(goal("{guard: base, attackers: 2}").unwrap_err().contains("attack:"));
+    }
 
     #[test]
     fn parses_objects_and_nav_points() {
