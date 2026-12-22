@@ -127,6 +127,8 @@ Times take `s`, `min`, `h` and, since app 0.6.7, `d` (days): `10d`.
 | `blast` | `{impact, radius}` | none | App 0.22.50: the warhead hits **every object** round it, either side, with no falloff: `impact_damage` within `impact` (15 m), `proximity_damage` out to `radius` (200 m). Without it, only the target takes the proximity damage. `interceptor`: 15 m / 200 m (**verified**). |
 | `dud_on_expiry` | bool | `false` | App 0.22.50: out of fuel it vanishes without a blast. |
 | `lose_lock_beyond` | number | 0 | App 0.22.50: degrees off the nose beyond which the lock is lost (0 = never). `interceptor`: 170, except the Enveloping and Passive Cloaking torpedoes. |
+| `drag` | number | 0 | App 0.22.68, with `flight: original`: space drag per second. The missile pushes along its nose and settles at push / drag, so its path lags its nose in a turn. 0 = it flies at the commanded speed, straight along its nose. `interceptor`: 2, except the Permeator (**verified**). |
+| `side_thrust` | `{per_degree, beyond}` | none | App 0.22.68, for `guidance: sidestep`: a sideways push of `per_degree` m/s² for each degree the target is off the nose, once it is further off than `beyond` degrees. It replaces the engine's weave. `interceptor`: 2.5 and 10 (**verified**). |
 | `hit_points` | number | 10 | App 0.22.50: what a beam bolt's damage must beat to destroy it, held to 10 – 500 ([`flight.beams_hit_missiles`](#flight)). `interceptor`: the missile section's `HitPoints`. |
 | `max_life` | time | 0 | App 0.22.50: its flight time is held to this (0 = `duration`). `interceptor`: Passive Cloaking torpedo 10 s (**verified**). |
 | `images` | `{count, offset, after}` | none | App 0.22.50: decoy images put out `after` launch, `offset` to either side. `interceptor`: Parallax torpedo, 2 at 20 m after 1 s (**verified**). |
@@ -181,6 +183,7 @@ The same keys; `objects` defaults to `kind: station`.
 | `cargo` | bool | `false` | A cargo container, counted by the mission query `cargo(role)` and the mission key `cargo:` (app 0.9.2). |
 | `behaviour` | id | none (armed AI ships fly `builtin_attack`) | AI behaviour ([Behaviours](behaviours.md)). |
 | `accumulator_shields` | bool | `false` | App 0.22.50: while the struck shield bank holds points, an ordinary (direct) hit does no damage and adds a quarter of itself to that bank, up to its maximum (the original's ShieldType4, **verified**; the cap *derived*). `interceptor`: the Shade and the Harbinger. |
+| `fits` | list | none | App 0.22.68: what each ship of the class really carries, by the rival's technology, the difficulty and the month: see [Fits](#fits). |
 | `pilot_grade` | number | none | The grade of the pilot AI ships of this class carry (app 0.22.8; [`flight.pilot_grades`](#pilot-records-and-grades)); a scenario's `pilot: {grade}` overrides it. `interceptor`: X-COM 0, pirates 1, Wraith and Spectre 1, Phantasm 3, Shade 4 (**verified**), corporate 0 (*derived*). |
 | `grade_rise` | `{from_month, chance, per_month, grade}` | none | App 0.22.50: in a campaign battle from campaign month `from_month` (0 = the first) on, an AI pilot of the class without its own grade flies at `grade` with a chance of `chance + per_month × month`. `interceptor`: Wraith and Spectre grade 2 from month 2 with 50 + 2m % (**verified**; m counted from the campaign's start, *derived*; the higher grades from month 8 − d/2 are not traced). |
 | `auto_resolve` | `{attack, defence}` | none | App 0.22.50: the class's base attack C and defence D in the campaign's [off-screen battles](strategy.md#auto_resolve-and-craft_damage). `interceptor`: the original's table — Lightning 25/10, Firestar 50/35, Super Avenger 60/45, Wraith 50/35, Spectre 60/45, Phantasm 95/50, Shade 150/100, the pirates as their X-COM hulls, freighters 10/5, Harbinger and container 10/10 (**verified**; corporate hulls and the Patton are uninitialised in the original, 0 here). |
@@ -199,6 +202,33 @@ The same keys; `objects` defaults to `kind: station`.
 | `probe` | `{sensors, jamming}` | none | Probes: `sensors` (distance) — its side's radar sees every contact this close to the probe; `jamming` (distance) — hostile ships this close have half radar range and lock missiles at half speed. |
 | `engine_color` | RGB | 0.5, 0.7, 1.0 | Engine glow colour. |
 
+### Fits
+
+A class's `fits:` (app 0.22.68) is a list of layers. When a ship enters a battle it goes down the list:
+each layer whose conditions hold, and whose chance comes up, replaces what it names and leaves the rest.
+Two ships of one flight can so carry different weapons. The player's own craft is never changed.
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `tech` | `[from, to]` | any | The rival's tech level (`strategist.economy`); 1 outside a campaign. |
+| `level` | `[from, to]` | any | The difficulty level's index, 0 = the easiest. |
+| `topic` | topic id | none | Only once the player has researched it; never outside a campaign. |
+| `chance`, `per_level`, `per_month` | fraction | 100 %, 0, 0 | The chance it applies: `chance` + `per_level` × the level's index + `per_month` × the campaign month. |
+| `beams` | list | unchanged | Beam ids, one per mount; `same` leaves that mount as it is. |
+| `missiles` | `{id: rounds}` | unchanged | `{}` = none. |
+| `shields`, `armor` | number | unchanged | Points; or `fitted: {shield, armor}`, from a definition. |
+| `accumulator_shields` | bool | unchanged | |
+| `systems` | list | none | Systems added to the class's own. |
+
+```yaml
+fits:
+  - {tech: [2, 3], chance: 40%, per_level: 5%, beams: [paralyzer_ray, death_ray, death_ray]}
+  - {tech: [3, 3], shields: 520, missiles: {seeker: 4}}
+```
+
+The default campaign's Raider Saucer is fitted this way, and every alien fighter and pirate of
+`interceptor`.
+
 ### `systems`
 
 | Key | Type | Default | Meaning |
@@ -209,6 +239,9 @@ The same keys; `objects` defaults to `kind: station`.
 | `power` | number | per kind | Power steps while switched on. |
 | `range` | distance | per kind | Tractor hold range, ECM radius, cloak detection range. |
 | `strength` | number | per kind | Tractor pull m/s²; ECM and cloak: chance per second, in %, that a homing missile loses its target. |
+| `every` | time | 0 | App 0.22.68, cloak and ECM: `strength` is one roll (%) at each interval, not a chance per second. ECM then acts on every missile in `range`, whoever fired it and whatever it chases. `interceptor`: ECM 10 s and 25 % (**verified**), cloak 2.5 s (*derived*: 2 – 3 s in the original). |
+| `strength_per_level` | `[own, others]` | [0, 0] | App 0.22.68, with `every`: added to `strength` per difficulty level, for the missiles of the player's side and for all others. |
+| `lock_factor` | fraction | ECM 50 %, else 100 % | App 0.22.68: how fast a hostile sensor still locks a ship running this. `interceptor`: 100 %. |
 | `drain` | number | 0 | Cloak (app 0.22.19): energy per second while on, **instead of** the shield recharge; at 0 energy the cloak drops. `interceptor`: 50 (**verified**). |
 | `shields_off` | bool | `false` | Cloak (app 0.22.19): while on, hits skip the ship's shields. `interceptor`: `true` (**verified**). |
 | `no_missiles` | bool | `false` | Cloak (app 0.22.19): while on, no missile can be fired. `interceptor`: `true` (**verified**). |
@@ -260,6 +293,7 @@ A cockpit needs an `image`, a `model`, or both. Guide: [Cockpits](cockpits.md).
 | `states` | mapping state name: state | *required* (at least one) | Manoeuvre and parameters (below). |
 | `retreat_when_disarmed` | `{to, every, settle, rows, clamp, no_pilot}` | none | App 0.22.50: when every beam mount is gone, the pilot rolls — at most every `every` (5 s), `settle` (5 s) after its last change of state — to switch to state `to`, with the chance its record gives ([Retreat rolls](behaviours.md#retreat-rolls)). |
 | `retreat_on_nova` | `{to, rows, clamp, no_pilot}` | none | App 0.22.50: one roll per pilot when a Nova bomb goes off. |
+| `dodge` | `{chance, per_level, every, push, fade}` | none | App 0.22.68: when hit, side thrusters throw the ship left, right, up or down while it flies and aims on: `chance` (50 %) + `per_level` × the level's index, at most once in `every` (0.75 s), `push` m/s² rolled in a band ([250, 450]), dying away at `fade` per second (1.5). `interceptor`: the Phantasm. |
 | `systems` | `{cloak, ecm, shields_first, beams_first}` | none | When the pilot uses its ship's systems: each a condition, checked with the transitions. `cloak` / `ecm` on while it holds, off otherwise (if fitted); `shields_first` moves power to shields one step at a time while it holds; else `beams_first` moves it to beams. |
 | `prefer` | mapping selector: weight | none | Target preferences: a hostile matching a selector counts as if `weight` times nearer when the AI picks a new target (several matches multiply). Selectors: `player`, a ship kind (`fighter`, `freighter`, `station`, …), `class:<id>`, `faction:<id>`; weights above 0. |
 | `transitions` | list of `{from, to, when}` | none | Tried in order; the first whose `from` matches and whose condition holds wins. `from` is a state name or `"*"` (any, the default); `when` is a [condition](behaviours.md#the-condition-language). |
@@ -454,7 +488,7 @@ Texture names match a model's textures by file name without folder or extension,
 | `bolt_carry` | time | 0.3 s | With `bolt_frame: ship`, how long a shot stays in the ship's frame. |
 | `bolt_inherit` | bool | `true` | `true`: a shot leaves with the firing ship's velocity (and the muzzle's turn velocity) plus its muzzle speed. `false`: with its muzzle speed alone, along the barrel (app 0.22.0). The AI's lead and the HUD's lead indicator follow it. `interceptor`: `false`, as the original (verified). |
 | `lighting` | map | see below | How ships are lit: `ambient` (light everywhere, 0.30), `sun` (extra light on faces towards the sun, 0.85), `rim` (extra light on edges seen side-on, outlining hulls against space, 0), `distant_dot` (pixels: a ship on the player's radar smaller than this on screen is drawn as a dot in its radar colour, 4; 0 = off). Keys left out keep their defaults ([Rendering](../implementation/architecture/rendering.md#lighting-rim-and-brightness-app-031)). |
-| `collision` | map | see below | How collisions feel: `restitution` (bounciness, 0 = the ships stop together … 1 = a perfect bounce; 0.5), `spin` (how strongly the angle of impact spins a ship; 1), `tumble` (time: the longest a hard hit leaves the pilot with reduced control; 2.5 s). Ships pressed together make one impact (sound and damage), not one per tick ([R-FLT-009](../specification/requirements/flight.md#r-flt-009-collisions)). |
+| `collision` | map | see below | How collisions feel: `restitution` (bounciness, 0 = the ships stop together … 1 = a perfect bounce; 0.5), `spin` (how strongly the angle of impact spins a ship; 1), `tumble` (time: the longest a hard hit leaves the pilot with reduced control; 2.5 s). Since app 0.22.68 the damage to each ship is data too: `damage` per m/s of closing speed (0.1), `damage_above` (m/s; slower impacts do none; 10) and `damage_max` (0 = no limit); `interceptor`: 0.5, 20 and 60 (**verified**). Ships pressed together make one impact (sound and damage), not one per tick ([R-FLT-009](../specification/requirements/flight.md#r-flt-009-collisions)). |
 | `formation` | id | `vee` | The formation wingmen fly in when their mission role names none ([`formations`](#formations), app 0.6.6). |
 | `debrief_delay` | time | 30 s | After a mission's result the verdict shows and the computer voice speaks at once; the battle runs on this long before the debrief, with a countdown (Enter shows it now; a retreat shows it at once). `0s` = at once (app 0.7.4). |
 | `formation_gap` | number | 3 | A wingman's formation slot is at least this many × the two ships' combined radii from its leader; tighter slots in scenarios and missions are pushed out ([R-CMB-022](../specification/requirements/combat.md#r-cmb-022-wingmen-keep-their-distance)). |
@@ -599,7 +633,7 @@ power:
 | `system_table` | `{tries, rolls}` | none | The original's system hits (app 0.22.6): the system share of a hit is dealt by up to `tries` weighted `rolls`, each `{chance, hit, carry}` — `hit` a system kind, `beams` (a random mount), `launchers` (a random rack), `special` (a random system other than engines, manoeuvring, sensors, shields, hyperdrive) or `none`; chances left over strike nothing. A roll whose target is missing or at 0 uses up its try. Damage beyond what the target has left goes on to the next try with `carry: true`, otherwise it is lost. Without it: one random system takes it all. `interceptor`: 5 tries; mounts 20 %, launchers 30 %, shields, flight control, sensor, engine 10 % each, hyperdrive 5 %, special 3 % (**verified**). |
 | `tachyon_table` | `{tries, rolls}` | none | App 0.22.50: the table `effect: systems` beams strike with, the same shape as `system_table`. A `hit: none` roll with `carry: true` only uses up its try (the damage stays). `interceptor`: beam mounts 10 %, empty 10 %, shield generator 10 %, sensor 5 %, engine 50 %, hyperdrive 10 %, special 3 % (**verified**; tries and carries *derived*). |
 | `mounts` | `{half_rate, no_fire}` | 50 %, 25 % | A damaged beam mount or launcher at or below `half_rate` of its hit points fires at half rate, at or below `no_fire` not at all (app 0.22.6; **verified** for `interceptor`). |
-| `pilot_injury` | `{amount, collision, health}` | none | App 0.22.50: pilots get hurt. A hit whose damage reaches the hull takes `amount` (whole numbers, [1, 3]) from the pilot's health with a chance of min(damage, 100) %; the split chains (Permeator, Enveloping, shield-bypassing hits) always do, once per chain; a collision takes `collision` ([5, 10]). At 0 the pilot is unconscious and the ship drifts (disabled); below 0 dead — the ship tumbles away as a wreck, and the player's craft counts lost. Only [`crewed`](#ships-and-objects) classes have a pilot (app 0.22.49, #146: stations had one, and a killed station "pilot" sent it tumbling). A ship's pilot record gives the health (a scenario's `pilot: {health}`, a campaign pilot's), else it is rolled from `health: {base, per_rank, rank_roll}`. `interceptor`: as the original (**verified**, `0x4516ae`; 5 – 15 + rank × 1 – 5). |
+| `pilot_injury` | `{amount, collision, destroyed, health}` | none | App 0.22.50: pilots get hurt. A hit whose damage reaches the hull takes `amount` (whole numbers, [1, 3]) from the pilot's health with a chance of min(damage, 100) %; the split chains (Permeator, Enveloping, shield-bypassing hits) always do, once per chain; a damaging collision takes `collision` ([5, 10]; `interceptor` [0, 0]), and the loss of the ship takes `destroyed` from the pilot who escapes it (app 0.22.68; [0, 0]; `interceptor` [5, 10], **verified**). At 0 the pilot is unconscious and the ship drifts (disabled); below 0 dead — the ship tumbles away as a wreck, and the player's craft counts lost. Only [`crewed`](#ships-and-objects) classes have a pilot (app 0.22.49, #146: stations had one, and a killed station "pilot" sent it tumbling). A ship's pilot record gives the health (a scenario's `pilot: {health}`, a campaign pilot's), else it is rolled from `health: {base, per_rank, rank_roll}`. `interceptor`: as the original (**verified**, `0x4516ae`; 5 – 15 + rank × 1 – 5). |
 
 `damage.difficulty` holds lists with one factor per level, easiest first; a level beyond a short
 list uses 100 %. The bank maxima are set when a ship is placed (and when a campaign craft's fit is

@@ -2553,3 +2553,11 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.67 or later; a campaign some months old; in the default campaign, quarters for more than eight pilots. |
 | Steps | 1. Default: open Market › Roster; click portraits, then a craft, then *Assign*. 2. Turn the pages with more than eight pilots. 3. Rename a pilot. 4. Hire from Recruits. 5. Save, load, look again. 6. Both campaigns: in the finance and activity reports step to earlier months and back. |
 | Expected | 1: the large portrait and the text follow the choice, and the craft shows the new pilot. 2: free places show an empty frame. 3 – 5: every pilot keeps their face. 6: figures, map and the line in the graph are those of the month; after the running month it says *TO DATE*. |
+
+### MT-6-54 — Combat against the original's rules
+
+| | |
+|---|---|
+| Preconditions | App 0.22.68 or later, the X-COM campaign's data; the original game to compare with, if at hand. |
+| Steps | 1. Fly *Duel: Wraith*, *Spectre*, *Phantasm* and *Shade* at Veteran. 2. Fire missiles from standstill and at speed, and watch them turn. 3. Hit the Phantasm repeatedly. 4. Ram an enemy slowly, then fast. 5. Switch ECM on with missiles inbound for half a minute. |
+| Expected | 1: Wraiths carry one plasma cannon and no missiles; hit, Wraiths and Spectres often break off, the Shade never does while attacking. 2: missiles leave slowly, speed up in about a second and slide through turns. 3: it jumps aside but keeps firing. 4: no damage under 20 m/s, at most 60 when fast. 5: now and then, not steadily, missiles nearby lose their target. |
