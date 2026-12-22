@@ -3400,6 +3400,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#goals-flights-and-inspections-app-02270" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals, flights and inspections (app 0.22.70)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ai-changes-made-with-missions" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6633,6 +6644,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#goals-flights-and-inspections-app-02270" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals, flights and inspections (app 0.22.70)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ai-changes-made-with-missions" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6801,6 +6823,12 @@ mission by id). See <a href="../campaign/#the-stand-in-a-campaign-object-in-a-re
   it may come again; a wave that has come is skipped unless that time has passed and its <code>when</code>
   still holds.</li>
 </ul>
+<h3 id="goals-flights-and-inspections-app-02270">Goals, flights and inspections (app 0.22.70)<a class="headerlink" href="#goals-flights-and-inspections-app-02270" title="Permanent link">&para;</a></h3>
+<p><code>spawn_role</code> hands each member its role's <code>goal</code> (an index into <code>World::groups</code>) and, for
+<code>flight: true</code>, a group of its own with formation slots behind the first member. A draw from
+<code>personalities</code> picks the behaviour. <code>MissionRun::inspect</code> watches the player's target each
+tick: held within <code>range</code> for <code>time</code>, it goes on the role's <code>inspected</code> list, which the battle
+query <code>inspected(role)</code> counts.</p>
 <h3 id="ai-changes-made-with-missions">AI changes made with missions<a class="headerlink" href="#ai-changes-made-with-missions" title="Permanent link">&para;</a></h3>
 <p>Enemies now launch missiles only when closing in (within 2.5 × their attack <code>range</code>, at least
 2 km); the first launch comes 3 s plus a random part of one interval into the attack, and each

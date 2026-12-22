@@ -3366,6 +3366,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#attacks-on-the-pilot-simpsi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Attacks on the pilot (sim::psi)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#missile-guidance-simguidance-stage-2" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3403,6 +3414,17 @@
     <span class="md-ellipsis">
       
         AI (sim::ai)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tactics-whom-a-pilot-goes-for-simtactics-app-02270" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tactics: whom a pilot goes for (sim::tactics, app 0.22.70)
       
     </span>
   </a>
@@ -6710,6 +6732,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#attacks-on-the-pilot-simpsi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Attacks on the pilot (sim::psi)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#missile-guidance-simguidance-stage-2" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6747,6 +6780,17 @@
     <span class="md-ellipsis">
       
         AI (sim::ai)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tactics-whom-a-pilot-goes-for-simtactics-app-02270" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tactics: whom a pilot goes for (sim::tactics, app 0.22.70)
       
     </span>
   </a>
@@ -7092,6 +7136,11 @@ object with <code>ground_height + 0.25 × shape radius</code> when the battle ha
     ENV --&gt; AG["ai::avoid_ground"]
     ENV --&gt; HUD["hud: ALT / VS, horizon"]
     ENV --&gt; RN["render: terrain mesh, sky, fog"]</code></pre>
+<h3 id="attacks-on-the-pilot-simpsi">Attacks on the pilot (<code>sim::psi</code>)<a class="headerlink" href="#attacks-on-the-pilot-simpsi" title="Permanent link">&para;</a></h3>
+<p>A bolt whose beam has a <code>psi</code> rule never reaches the damage chain: <code>combat::move_bolts</code> hands it to
+<code>psi::psi_hit</code>, which weighs the two pilots' minds (<code>Ship::mind</code>, rolled when first needed) and leaves a
+<code>Spell</code> in the target's <code>AiState</code>. While a spell runs, <code>ai::think</code> calls <code>psi::fly</code> in place of the
+pilot's behaviour, so nothing else has to know about it.</p>
 <h3 id="missile-guidance-simguidance-stage-2">Missile guidance (<code>sim::guidance</code>, Stage 2)<a class="headerlink" href="#missile-guidance-simguidance-stage-2" title="Permanent link">&para;</a></h3>
 <p><code>combat</code> fires a missile through <code>guidance::launch</code>, which applies the class's launch-time
 behaviour; <code>guidance::step</code> (called by <code>combat::step</code> every tick) steers, moves and detonates
@@ -7447,6 +7496,33 @@ class's behaviour (its first <code>attack</code> state):</p>
 </table>
 <p><code>wing_status(world, leader)</code> returns one line per wingman: name, hull and shield percentages,
 current order, and <code>DISABLED</code> if so.</p>
+<h3 id="tactics-whom-a-pilot-goes-for-simtactics-app-02270">Tactics: whom a pilot goes for (<code>sim::tactics</code>, app 0.22.70)<a class="headerlink" href="#tactics-whom-a-pilot-goes-for-simtactics-app-02270" title="Permanent link">&para;</a></h3>
+<p><code>ai</code> flies <em>at</em> something; <code>tactics</code> decides at what. It only reads the world; what a pilot
+remembers (<code>goal</code>, <code>flight</code>, <code>loose</code>, <code>retarget_clock</code>) is in its <code>AiState</code>.</p>
+<pre class="mermaid"><code>flowchart TD
+    A[attack state] --&gt; F{in a flight and&lt;br/&gt;not broken up?}
+    F -- yes --&gt; S[hold the formation slot]
+    F -- "enemy within break_at, or hit" --&gt; G{has a goal?}
+    G -- no --&gt; N[nearest or preferred hostile&lt;br/&gt;not over flight.attackers]
+    G -- yes --&gt; L{"enemy within respond or shooting at it,&lt;br/&gt;and fight within leash of the goal?"}
+    L -- yes --&gt; N
+    L -- "no, attack" --&gt; O[the nearest ship of the goal]
+    L -- "no, guard" --&gt; K[keep station on the ward]</code></pre>
+<p>Groups are lists in <code>World::groups</code> (one per mission role, then one per flight), so a goal
+names a group and ships that arrive later belong to it. The attackers' limit is looked at every
+1.75 s, the original's interval.</p>
+<p><strong>Where the rules come from.</strong> The attackers' limit, the preference for an enemy nobody attacks
+and formation that breaks near an enemy are the original's (<strong>verified</strong>, flight README §17). The
+original has no leash and no personalities. Those follow other simulators: FreeSpace's guard
+order engages near its ward and gives up when both have drifted off, and it limits attackers on
+the player by difficulty (<a href="https://github.com/scp-fs2open/fs2open.github.com/blob/master/code/ai/aicode.cpp">aicode.cpp</a>);
+TIE Fighter's flight groups have orders (attack, protect, escort, inspect) and skill ratings
+(<a href="https://github.com/MikeG621/Platform/blob/master/Tie/Strings.cs">Platform, Strings.cs</a>). Both
+checked 2026-12-22. How LucasArts' pilots break off and form up again is not documented anywhere
+we found, so nothing here claims to copy it.</p>
+<p><strong>Tailing.</strong> <code>close: tail</code> flies at the target's speed plus half the gap a second, capped at the
+speed it can still brake from (v² = 2·a·d with half the acceleration in hand). It never flies
+faster than 80 % of a slower target's speed once in place, or it would slide into it.</p>
 <h2 id="key-symbols">Key Symbols<a class="headerlink" href="#key-symbols" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -7664,7 +7740,8 @@ current order, and <code>DISABLED</code> if so.</p>
 <li><code>ai::think</code>, <code>ai::order_wingmen(world, leader, WingOrder) -&gt; usize</code>,
   <code>ai::wing_status(world, leader) -&gt; Vec&lt;String&gt;</code>, <code>steer_towards</code>, <code>lead_point</code>,
   <code>ai::nearest_prize(world, me, within) -&gt; Option&lt;ShipId&gt;</code>.</li>
-<li><code>targeting::cycle</code>, <code>nearest_hostile</code>, <code>in_sights(world, me, max_angle_deg)</code>, <code>off_nose_angle</code>.</li>
+<li><code>tactics::choose</code>, <code>with_goal</code>, <code>objective</code>, <code>attackers_on</code>, <code>flight_leader</code> (app 0.22.70).</li>
+<li><code>targeting::cycle</code>, <code>nearest_hostile</code>, <code>nearest_attacker(world, me)</code>, <code>in_sights(world, me, max_angle_deg)</code>, <code>off_nose_angle</code>.</li>
 <li><code>collision::segment_sphere</code>, <code>segment_triangle</code> (Möller–Trumbore), <code>segment_shape</code>.</li>
 <li><code>ship.body_velocity() -&gt; Vec3</code> — velocity in body axes (x right, y up, z forward).</li>
 <li><code>sim::euler(Vec3 degrees)</code> — yaw/pitch/roll to a quaternion (positive yaw turns left).</li>

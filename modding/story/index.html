@@ -4958,6 +4958,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#intelligence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        intelligence
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#endings-and-campaign_end" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6712,6 +6723,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#intelligence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        intelligence
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#endings-and-campaign_end" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7239,6 +7261,77 @@ events are <code>check: scheduled</code>.</p>
 <em>derived</em>, the original uses the aliens' aggression), every 6 – 9 days. Which mission stands for
 each, and the month offset (the original's month value − 1), are <em>derived</em>; the Nova Bomb hijack
 and the recon mission are not built. <code>default</code>: Dominion scouts and a Black Comet ambush call.</p>
+<h2 id="intelligence"><code>intelligence</code><a class="headerlink" href="#intelligence" title="Permanent link">&para;</a></h2>
+<p>What spies, defectors and captured papers reveal (app 0.22.70). The action <code>intel(&lt;table&gt;)</code>, in a
+mission's outcomes or an event's <code>do</code>, draws one entry of the table by weight, among those whose
+<code>when</code> holds, and runs its actions. With none left the player is told there was nothing new.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">intelligence</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">dominion_files</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">once</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> weight</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="nt"> when</span><span class="p">:</span><span class="w"> </span><span class="nv">not research(deep_radar)</span><span class="p p-Indicator">,</span><span class="nt"> do</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"advance(deep_radar,</span><span class="nv"> </span><span class="s">0.5)"</span><span class="p p-Indicator">]}</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">once</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> when</span><span class="p">:</span><span class="w"> </span><span class="nv">day &gt;= 40</span><span class="p p-Indicator">,</span><span class="nt"> do</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">reveal(dark_moon)</span><span class="p p-Indicator">]}</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">weight</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="nt"> do</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">track(supply_run)</span><span class="p p-Indicator">]}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>when</code></td>
+<td>always</td>
+<td>When it is of use.</td>
+</tr>
+<tr>
+<td><code>weight</code></td>
+<td>1</td>
+<td>How likely against the others of use.</td>
+</tr>
+<tr>
+<td><code>once</code></td>
+<td><code>false</code></td>
+<td>Drawn at most once a campaign (kept as the flag <code>intel.&lt;table&gt;.&lt;n&gt;</code>).</td>
+</tr>
+<tr>
+<td><code>do</code></td>
+<td><em>required</em></td>
+<td>The actions. Not <code>mission</code>, <code>card</code>, <code>video</code>, <code>play_cutscene</code>, <code>victory</code>, <code>defeat</code> or <code>intel</code>: the entry is drawn while a debriefing is on screen.</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>What the player learns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>advance(topic, share)</code></td>
+<td>Notes worth that share (0 to 1) of a topic's work. Never the last tenth: laboratories finish it.</td>
+</tr>
+<tr>
+<td><code>discover(topic)</code></td>
+<td>A <code>hidden</code> topic can be researched.</td>
+</tr>
+<tr>
+<td><code>reveal(system)</code></td>
+<td>A <code>hidden</code> system is on the map.</td>
+</tr>
+<tr>
+<td><code>track(raid)</code></td>
+<td>The raid flies now and its contact is on the map from the start, however far from any radar, with its destination and hours to go.</td>
+</tr>
+</tbody>
+</table>
+<p><code>track</code> works best with two <a href="../strategy/#raids">raid</a> keys: <code>strikes: false</code> for a flight that
+only passes through, and <code>stays: 20d</code> for something that does not move, such as a hidden outpost.
+With <code>chance: 0%</code> such a raid flies only when it is given away. A misspelt table, topic or raid
+is a load error.</p>
 <h2 id="endings-and-campaign_end"><code>endings</code> and <code>campaign_end</code><a class="headerlink" href="#endings-and-campaign_end" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="nt">endings</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">engine_destroyed</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">victory</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> text</span><span class="p">:</span><span class="w"> </span><span class="s">"…"</span><span class="p p-Indicator">}</span>

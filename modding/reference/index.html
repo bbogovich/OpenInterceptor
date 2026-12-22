@@ -4940,6 +4940,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="beams">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#psi-beams" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Psi beams
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -6926,6 +6943,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="beams">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#psi-beams" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Psi beams
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -7602,6 +7636,18 @@ schema <code>schemas/rules.schema.json</code>.</p>
 <td>With <code>effect: systems</code>: the ship hit repairs this many times more slowly until nothing is left to repair (app 0.22.14). <code>interceptor</code>: 10 (the original repairs once every 10 s instead of every second, <strong>verified</strong>).</td>
 </tr>
 <tr>
+<td><code>knock</code></td>
+<td>number</td>
+<td>0</td>
+<td>App 0.22.69: a hit shoves the ship straight away from where it struck, by this many m/s for a 10-tonne ship and less for a heavier one. Stations stay put. <code>interceptor</code>: 2 for the Heavy Laser and the Plasma Cannon (<strong>verified</strong>).</td>
+</tr>
+<tr>
+<td><code>psi</code></td>
+<td><code>{bonus, panic_above, control_above, lasts}</code></td>
+<td>none</td>
+<td>App 0.22.69: hits do no damage and strike the pilot's mind: see <a href="#psi-beams">Psi beams</a>.</td>
+</tr>
+<tr>
 <td><code>hit_points</code></td>
 <td>number</td>
 <td>0</td>
@@ -7615,6 +7661,44 @@ schema <code>schemas/rules.schema.json</code>.</p>
 </tr>
 </tbody>
 </table>
+<h4 id="psi-beams">Psi beams<a class="headerlink" href="#psi-beams" title="Permanent link">&para;</a></h4>
+<p>A beam with <code>psi:</code> attacks the pilot instead of the ship (app 0.22.69; the original's Psi Blaster, flight
+notes §4.4 and §16, <strong>verified</strong>). <code>interceptor</code> puts one on the Phantasm's back; the default campaign's
+Raider Saucer may carry a <em>hypno ray</em> once the Dominion's technology is at its highest.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">beams</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">hypno_ray</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">damage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
+<span class="w">    </span><span class="nt">psi</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">bonus</span><span class="p">:</span><span class="w"> </span><span class="nv">10</span><span class="p p-Indicator">,</span><span class="nt"> panic_above</span><span class="p">:</span><span class="w"> </span><span class="nv">40</span><span class="p p-Indicator">,</span><span class="nt"> control_above</span><span class="p">:</span><span class="w"> </span><span class="nv">80</span><span class="p p-Indicator">,</span><span class="nt"> lasts</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">15s</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">40s</span><span class="p p-Indicator">]}</span>
+</code></pre></div>
+<p>The attack works with a chance of <em>attacker's psionics + <code>bonus</code> − target's psionics − the target class's
+<code>psi_guard</code></em> per cent. What the pilot then does, for a time between the two <code>lasts</code>, follows from
+100 − bravery:</p>
+<table>
+<thead>
+<tr>
+<th>100 − bravery</th>
+<th>The pilot</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>above <code>control_above</code></td>
+<td>attacks the nearest ship of its own side</td>
+</tr>
+<tr>
+<td>between the two</td>
+<td>panics: friend or enemy at random, and shots at random</td>
+</tr>
+<tr>
+<td>below <code>panic_above</code></td>
+<td>flees, without jumping out</td>
+</tr>
+</tbody>
+</table>
+<p>Exactly on a limit nothing happens. It never takes the player's own craft: the player sees <em>PSI ATTACK</em>.
+Stations, and ships with nobody aboard, are immune; a turret uses the pilot of the ship that carries it.
+A pilot's psionics come from its <a href="#pilot-records-and-grades">record</a> or are rolled from its grade's
+<code>psionics</code> range.</p>
 <h3 id="missiles"><code>missiles</code><a class="headerlink" href="#missiles" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -7655,6 +7739,12 @@ schema <code>schemas/rules.schema.json</code>.</p>
 <td>number</td>
 <td>200</td>
 <td>Damage from the proximity fuse.</td>
+</tr>
+<tr>
+<td><code>knock</code></td>
+<td>number</td>
+<td>0</td>
+<td>App 0.22.69: what it damages is shoved away by this many m/s per point of damage, for a 10-tonne ship. <code>interceptor</code>: 0.01 (<strong>verified</strong>).</td>
 </tr>
 <tr>
 <td><code>proximity_radius</code></td>
@@ -7768,7 +7858,7 @@ schema <code>schemas/rules.schema.json</code>.</p>
 <td><code>flight</code></td>
 <td><code>engine</code>, <code>original</code></td>
 <td><code>engine</code></td>
-<td>App 0.22.50: <code>original</code> — the original's missile flight: straight for 250 ms, then homing whose throttle falls while it is off target (−0.025 … −0.1 a frame beyond 5° / 10° / 15°) and recovers on target, pushing at least 250 m/s². <code>interceptor</code>: every missile but the Nova (<strong>verified</strong>).</td>
+<td>App 0.22.50: <code>original</code> — the original's missile flight: straight for 250 ms, then homing whose throttle falls while it is off target (−0.025 … −0.1 a frame beyond 5° / 10° / 15°) and recovers on target, pushing at least 250 m/s². At launch it keeps the ship's speed along the nose under Simple physics (the original's rule, <strong>verified</strong>) and the ship's whole velocity under Realistic (app 0.22.69). <code>interceptor</code>: every missile but the Nova (<strong>verified</strong>).</td>
 </tr>
 <tr>
 <td><code>pass_fuse</code></td>
@@ -8097,10 +8187,22 @@ schema <code>schemas/rules.schema.json</code>.</p>
 <td>AI behaviour (<a href="../behaviours/">Behaviours</a>).</td>
 </tr>
 <tr>
+<td><code>personalities</code></td>
+<td>mapping behaviour: weight</td>
+<td>none</td>
+<td>App 0.22.70: behaviours its AI pilots are drawn from (<a href="../behaviours/#personalities-pilots-that-differ">Behaviours</a>).</td>
+</tr>
+<tr>
 <td><code>accumulator_shields</code></td>
 <td>bool</td>
 <td><code>false</code></td>
 <td>App 0.22.50: while the struck shield bank holds points, an ordinary (direct) hit does no damage and adds a quarter of itself to that bank, up to its maximum (the original's ShieldType4, <strong>verified</strong>; the cap <em>derived</em>). <code>interceptor</code>: the Shade and the Harbinger.</td>
+</tr>
+<tr>
+<td><code>psi_guard</code></td>
+<td>number</td>
+<td>0</td>
+<td>App 0.22.69: percentage points taken off the chance of a <a href="#psi-beams">psi beam</a> working on its pilot.</td>
 </tr>
 <tr>
 <td><code>fits</code></td>
@@ -8273,6 +8375,12 @@ Two ships of one flight can so carry different weapons. The player's own craft i
 <td>bool</td>
 <td>unchanged</td>
 <td></td>
+</tr>
+<tr>
+<td><code>psi_guard</code></td>
+<td>number</td>
+<td>unchanged</td>
+<td>App 0.22.69.</td>
 </tr>
 <tr>
 <td><code>systems</code></td>
@@ -8575,6 +8683,12 @@ original's first targeting system: 2.5 s, 2.5° and 3 km (verified). See
 <td>Target preferences: a hostile matching a selector counts as if <code>weight</code> times nearer when the AI picks a new target (several matches multiply). Selectors: <code>player</code>, a ship kind (<code>fighter</code>, <code>freighter</code>, <code>station</code>, …), <code>class:&lt;id&gt;</code>, <code>faction:&lt;id&gt;</code>; weights above 0.</td>
 </tr>
 <tr>
+<td><code>tactics</code></td>
+<td><code>{respond, leash, break_at, rejoin_at}</code></td>
+<td>2 km, 3 km, 2 km, 4 km</td>
+<td>App 0.22.70: distances for goals and flights (<a href="../behaviours/#goals-leashes-and-flights">Behaviours</a>).</td>
+</tr>
+<tr>
 <td><code>transitions</code></td>
 <td>list of <code>{from, to, when}</code></td>
 <td>none</td>
@@ -8702,6 +8816,30 @@ original's first targeting system: 2.5 s, 2.5° and 3 km (verified). See
 <td>Attack: how long a break-off lasts before the pilot comes round again; with <code>reengage_beyond</code>, how long before the <code>reengage_chance</code> roll may end it (app 0.22.19). <code>interceptor</code>: 5 s − 0.5 s × level (<strong>verified</strong>).</td>
 </tr>
 <tr>
+<td><code>close</code></td>
+<td><code>pass</code>, <code>turn_away</code>, <code>tail</code></td>
+<td><code>pass</code></td>
+<td>Attack (app 0.22.70): what the pilot does near its target (<a href="../behaviours/#personalities-pilots-that-differ">Personalities</a>).</td>
+</tr>
+<tr>
+<td><code>keep</code></td>
+<td>distance</td>
+<td>350 m</td>
+<td><code>close: tail</code>: the distance it keeps (at least 50 m).</td>
+</tr>
+<tr>
+<td><code>turn_speed</code></td>
+<td>fraction</td>
+<td>100 %</td>
+<td>Attack (app 0.22.70): top speed while the target is more than 60° off the nose.</td>
+</tr>
+<tr>
+<td><code>come_about</code></td>
+<td>distance</td>
+<td>0</td>
+<td>Attack (app 0.22.70): a break-off ends beyond this distance; 0 = after <code>break_time</code> only.</td>
+</tr>
+<tr>
 <td><code>reengage_beyond</code></td>
 <td>distance</td>
 <td>0</td>
@@ -8814,11 +8952,12 @@ original's first targeting system: 2.5 s, 2.5° and 3 km (verified). See
 <h4 id="pilot-records-and-grades">Pilot records and grades<a class="headerlink" href="#pilot-records-and-grades" title="Permanent link">&para;</a></h4>
 <p>Since app 0.22.8 (issue #118) an AI pilot may carry a <strong>record</strong>, as the original's do (flight notes
 §5.1, §9, <strong>verified</strong>): a scenario object's <code>pilot: {accuracy, intelligence, flying, bravery,
-stamina, grade}</code>, or none. What reads it:</p>
+stamina, psionics, grade}</code>, or none. What reads it:</p>
 <ul>
 <li><code>skill: {accuracy: pilot}</code> — the aim model below at the pilot's Accuracy (50 % with no
   record), held to <code>pilot_clamp</code> on the easy levels.</li>
-<li><code>skill: {fire_mode: pilot}</code> — all mounts together with the chance (Intelligence +
+<li><code>skill: {fire_mode: pilot}</code> — all mounts together (since app 0.22.69, with <code>flight.link_modes:
+  original</code>, all mounts of the selected type, as the original) with the chance (Intelligence +
   Accuracy) / 2 when the aim is within 5° in yaw.</li>
 <li><code>flight.pilot_grades</code> — the pilot's <strong>grade</strong> (its record's, else its class's <code>pilot_grade</code>):</li>
 </ul>
@@ -8833,7 +8972,8 @@ stamina, grade}</code>, or none. What reads it:</p>
   replaces the engine's predictive avoidance for every AI pilot of the campaign. <code>sprint</code>: a
   pilot whose grade sprints (<code>sprint</code>, default true) flies at <code>throttle</code> × its full throttle
   while its target is farther than <code>beyond</code>; from difficulty level index <code>from_level</code> every
-  pilot does.</p>
+  pilot does. <code>psionics: [from, to]</code> in a grade (app 0.22.69): what a pilot without a record
+  rolls for <a href="#psi-beams">psi beams</a>; 50 when left out.</p>
 <p><code>interceptor</code> uses all of it; campaign pilots are not yet handed to battle (#133), so its
 ships fly with no record — 50 % — and their class's grade. The default campaign sets none of
 these keys.</p>
@@ -9143,6 +9283,12 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 <td>id</td>
 <td><code>vee</code></td>
 <td>The formation wingmen fly in when their mission role names none (<a href="#formations"><code>formations</code></a>, app 0.6.6).</td>
+</tr>
+<tr>
+<td><code>attackers</code></td>
+<td><code>{player, other}</code></td>
+<td>no limit</td>
+<td>App 0.22.70: the most AI pilots on the player, and on any other ship, at a time (<code>per_level</code> allowed, at least 1). <code>interceptor</code>: 1, 1, 2, 2, 3 on the player (<strong>verified</strong>) and 1 on others (<em>derived</em>: its pilots prefer an enemy nobody attacks).</td>
 </tr>
 <tr>
 <td><code>debrief_delay</code></td>
@@ -10490,7 +10636,7 @@ and <code>missions/</code> (the convention for missions). Full reference, battle
 </tr>
 <tr>
 <td><code>roles</code></td>
-<td>mapping name: <code>{class, count, faction, ai, behaviour, protect, state, hull, destroyed_systems, speed, formation, escort, at, arrive}</code></td>
+<td>mapping name: <code>{class, count, faction, ai, behaviour, protect, state, hull, destroyed_systems, speed, formation, escort, goal, flight, personalities, inspect, at, arrive}</code></td>
 <td>—</td>
 <td>Groups of craft. <code>class</code>: an id or a list (random per member); <code>count</code>: <code>n</code> or <code>[min, max]</code>; <code>at</code>: <code>{distance, bearing, from, spread}</code>; <code>arrive</code>: a condition.</td>
 </tr>
@@ -10891,7 +11037,7 @@ its type and default is on <a href="../cutscenes/#the-file">Cutscenes › The fi
 </tr>
 <tr>
 <td><code>pilot</code></td>
-<td><code>{accuracy, intelligence, flying, bravery, stamina, grade, rank, health}</code></td>
+<td><code>{accuracy, intelligence, flying, bravery, stamina, psionics, grade, rank, health}</code></td>
 <td>none</td>
 <td>The AI pilot's record (app 0.22.8): stats 0 – 100 (50 each when left out) and a grade (the class's <code>pilot_grade</code> when left out). Without it the ship has no record: 50 wherever a stat is read. See <a href="#pilot-records-and-grades">Pilot records and grades</a>. <code>health</code> (app 0.22.28): its health under <a href="#damage"><code>damage.pilot_injury</code></a>.</td>
 </tr>

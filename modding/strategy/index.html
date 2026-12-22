@@ -8700,6 +8700,18 @@ its <code>cargo</code> modules limit nothing: the original hub's own cargo room 
 <td>0</td>
 <td>App 0.22.50: once a base's sensors see the contact, with this chance it turns on that base — it heads for it (along the lanes on a lane map) and strikes it if not stopped. A plan's shipment keeps its course. <code>interceptor</code>: alien raids <code>{per_level: [25%, 35%, 45%, 55%, 65%]}</code> (the original's 25 + 10 × level %, <strong>verified</strong>; that it re-tasks against the detector is <em>derived</em>).</td>
 </tr>
+<tr>
+<td><code>strikes</code></td>
+<td>bool</td>
+<td>yes</td>
+<td>It attacks what it reaches unopposed. No: a courier or a supply run, which just gets through (app 0.22.70).</td>
+</tr>
+<tr>
+<td><code>stays</code></td>
+<td>time</td>
+<td>none</td>
+<td>It does not fly: it is at one system without a base of the player's for this long, then gone (app 0.22.70).</td>
+</tr>
 </tbody>
 </table>
 <p>On a free-travel map a launched raid appears well outside the map, in a random direction, and

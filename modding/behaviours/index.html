@@ -4522,6 +4522,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#personalities-pilots-that-differ" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Personalities: pilots that differ
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals-leashes-and-flights" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals, leashes and flights
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#skill-and-fire-discipline" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6619,6 +6641,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#personalities-pilots-that-differ" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Personalities: pilots that differ
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals-leashes-and-flights" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals, leashes and flights
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#skill-and-fire-discipline" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6799,7 +6843,7 @@ sets how well the pilot aims and how fast it reacts.</p>
 </tr>
 <tr>
 <td><code>attack</code></td>
-<td>Pursues the target (its current one, else the nearest visible hostile within 8 km) with lead and aim error; fires in bursts inside <code>fire_cone</code> and <code>range</code> (and 95 % of its first beam's reach); launches a missile every <code>missiles</code> seconds when locked and within <code>missile_range</code>; breaks off for 2 s when about to ram; VCT hulls strafe when the target faces them. Without a target it cruises at half speed.</td>
+<td>Pursues the target (its current one, else its <a href="#goals-leashes-and-flights">goal</a>, else the nearest visible hostile) with lead and aim error; fires in bursts inside <code>fire_cone</code> and <code>range</code> (and 95 % of its first beam's reach); launches a missile every <code>missiles</code> seconds when locked and within <code>missile_range</code>; breaks off for 2 s when about to ram; VCT hulls strafe when the target faces them. Without a target it cruises at half speed.</td>
 <td><code>range</code>, <code>fire_cone</code>, <code>burst</code>, <code>pause</code>, <code>missiles</code>, <code>missile_range</code>, <code>speed</code></td>
 </tr>
 <tr>
@@ -6939,6 +6983,99 @@ first <code>attack</code> state).</p>
 <code>engage</code> (attack with default parameters) and <code>evade</code> for 2.5 s, entered on
 <code>hit_recently(0.3s) and random(0.2)</code> and left on <code>time_in_state &gt; 2.5s</code>, with skill aim 0.5,
 reaction 0.7 s. A pack may define its own <code>builtin_attack</code> to change it.</p>
+<h2 id="personalities-pilots-that-differ">Personalities: pilots that differ<a class="headerlink" href="#personalities-pilots-that-differ" title="Permanent link">&para;</a></h2>
+<p>A class or a mission role may list several behaviours with weights; each craft draws one when
+it enters (app 0.22.70, <code>personalities:</code>). So two saucers of one flight need not fight alike.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">ships</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">raider_saucer</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">behaviour</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">saucer_raider</span><span class="w">        </span><span class="c1"># flown where no personality applies</span>
+<span class="w">    </span><span class="nt">personalities</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">saucer_raider</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span><span class="w">              </span><span class="c1"># one pass after another</span>
+<span class="w">      </span><span class="nt">saucer_hunter</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span><span class="w">              </span><span class="c1"># gets behind its target and stays there</span>
+<span class="w">      </span><span class="nt">saucer_cautious</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">per_level</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">]}</span>
+<span class="w">      </span><span class="nt">saucer_bold</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">per_level</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">]}</span><span class="w">    </span><span class="c1"># weight 0: never at the first level</span>
+</code></pre></div>
+<p><code>behaviour:</code> on a role or an object wins over the class's personalities. A class that inherits
+from one with personalities inherits those too: give the unwanted ones weight 0.</p>
+<p>What sets one <code>attack</code> apart from another:</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Default</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>close</code></td>
+<td><code>pass</code></td>
+<td>What the pilot does near its target: <code>pass</code> flies on past it and comes round (the original's way), <code>turn_away</code> turns before it gets there (at <code>break_off</code>, earlier the faster it closes), <code>tail</code> matches the target's speed and stays behind it.</td>
+</tr>
+<tr>
+<td><code>keep</code></td>
+<td>350 m</td>
+<td><code>close: tail</code>: the distance it keeps. Nearer than 40 % of it, it swerves.</td>
+</tr>
+<tr>
+<td><code>turn_speed</code></td>
+<td>100 %</td>
+<td>Top speed while the target is more than 60° off the nose. Slower turns are tighter, so the fight stays smaller.</td>
+</tr>
+<tr>
+<td><code>come_about</code></td>
+<td>0</td>
+<td>A break-off ends as soon as the target is this far away (0: only after <code>break_time</code>).</td>
+</tr>
+<tr>
+<td><code>break_off</code>, <code>break_time</code>, <code>speed</code>, <code>range</code></td>
+<td></td>
+<td>As before: see <a href="../reference/#behaviours">the reference</a>.</td>
+</tr>
+</tbody>
+</table>
+<p>A change of heart is a second <code>attack</code> state and a transition. The default campaign's cautious
+pilot keeps its distance once it is hurt, and its bold one goes for the kill:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">transitions</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">from</span><span class="p">:</span><span class="w"> </span><span class="nv">engage</span><span class="p p-Indicator">,</span><span class="nt"> to</span><span class="p">:</span><span class="w"> </span><span class="nv">wary</span><span class="p p-Indicator">,</span><span class="nt"> when</span><span class="p">:</span><span class="w"> </span><span class="s">"hull</span><span class="nv"> </span><span class="s">&lt;</span><span class="nv"> </span><span class="s">60%</span><span class="nv"> </span><span class="s">or</span><span class="nv"> </span><span class="s">attackers</span><span class="nv"> </span><span class="s">&gt;=</span><span class="nv"> </span><span class="s">2"</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">from</span><span class="p">:</span><span class="w"> </span><span class="nv">engage</span><span class="p p-Indicator">,</span><span class="nt"> to</span><span class="p">:</span><span class="w"> </span><span class="nv">finish</span><span class="p p-Indicator">,</span><span class="nt"> when</span><span class="p">:</span><span class="w"> </span><span class="s">"target_hull</span><span class="nv"> </span><span class="s">&lt;</span><span class="nv"> </span><span class="s">45%</span><span class="nv"> </span><span class="s">and</span><span class="nv"> </span><span class="s">target_distance</span><span class="nv"> </span><span class="s">&lt;</span><span class="nv"> </span><span class="s">1.5km"</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<h2 id="goals-leashes-and-flights">Goals, leashes and flights<a class="headerlink" href="#goals-leashes-and-flights" title="Permanent link">&para;</a></h2>
+<p><code>tactics:</code> on a behaviour sets four distances (app 0.22.70). The first two matter to craft with
+a <a href="../missions/#goals-and-flights"><code>goal:</code></a>, the others to craft that arrive as a <code>flight</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>respond</code></td>
+<td>2 km</td>
+<td>An enemy nearer than this is worth turning on.</td>
+</tr>
+<tr>
+<td><code>leash</code></td>
+<td>3 km</td>
+<td>How far from the goal a fight may drift. Beyond it the pilot lets go and returns to the goal.</td>
+</tr>
+<tr>
+<td><code>break_at</code></td>
+<td>2 km</td>
+<td>An enemy nearer than this (or a hit) breaks the formation.</td>
+</tr>
+<tr>
+<td><code>rejoin_at</code></td>
+<td>4 km</td>
+<td>With no enemy nearer than this, it forms up again.</td>
+</tr>
+</tbody>
+</table>
+<p><code>flight.attackers: {player: 2, other: 3}</code> limits how many AI pilots go for one ship at a time;
+the next one takes another target or its goal. Both numbers take <code>per_level</code>.</p>
 <h2 id="skill-and-fire-discipline">Skill and fire discipline<a class="headerlink" href="#skill-and-fire-discipline" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -7074,6 +7211,21 @@ Fractions are 0..1 (write <code>25%</code> or <code>0.25</code>), distances metr
 <td><code>target_hull</code></td>
 <td>number</td>
 <td>The target's hull fraction (1 without one).</td>
+</tr>
+<tr>
+<td><code>target_shields</code></td>
+<td>number</td>
+<td>The target's shields, 0..1 (1 without a target; app 0.22.70).</td>
+</tr>
+<tr>
+<td><code>attackers</code></td>
+<td>number</td>
+<td>AI pilots that have this ship as their target (app 0.22.70).</td>
+</tr>
+<tr>
+<td><code>goal_distance</code></td>
+<td>distance</td>
+<td>Metres to the nearest ship of its goal; very far without one (app 0.22.70).</td>
 </tr>
 <tr>
 <td><code>target_disabled</code></td>
@@ -7249,7 +7401,7 @@ alien ships carry the original's fixed turrets too (flight notes §8.8, <strong>
 Phantasm a phase turret below, a plasma turret below and one above (besides its guns); the
 Shade a phase turret aft; the Harbinger two tachyon turrets ahead and a 275 m one behind (no
 guns of its own); the Spirit freighter a plasma turret below and one above (no guns of its own).
-The Phantasm's Psi Blaster turret is not built.</p>
+Since app 0.22.69 the Phantasm also has its <a href="../reference/#psi-beams">Psi Blaster</a> turret on top.</p>
 <h2 id="retreat-rolls">Retreat rolls<a class="headerlink" href="#retreat-rolls" title="Permanent link">&para;</a></h2>
 <p>Since app 0.22.16 (issue #119) a behaviour can send its pilot home the way the original does
 (flight notes §9, <strong>verified</strong>) — not on hull damage, but when it is <strong>disarmed</strong> or when a

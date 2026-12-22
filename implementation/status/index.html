@@ -8389,6 +8389,18 @@ were read from the program and corrected (DEV-110). New keys: missile <code>drag
 behaviour <code>dodge</code> and class <a href="../../modding/reference/#fits"><code>fits</code></a>. <code>--soak</code> takes <code>--seed</code>. Checked by unit
 tests and by simulated duels; not flown by a person (MT-6-54). Not compared in this pass: turrets, stations,
 mines, freighters and off-screen battles.</p>
+<p><strong>Knock-back and the Psi Blaster</strong> (app 0.22.69; branch <code>combat/psi-knockback</code>): hits of heavy beams and
+missiles shove ships by their mass (<code>knock</code>), and a <a href="../../modding/reference/#psi-beams"><code>psi</code></a> beam makes an
+AI pilot turn on its side, panic or flee (new module <code>sim::psi</code>). The Phantasm has its Psi Blaster turret;
+the default campaign's Dominion gets a hypno ray. AI pilots that fire "all mounts" now fire all of one
+type, as the original. Checked by unit tests and simulated duels; not flown by a person (MT-6-55).</p>
+<p><strong>Pilots with a purpose, and the secret war</strong> (app 0.22.70; user request; branch <code>ai/pilots</code>): AI pilots have
+<a href="../../modding/behaviours/#personalities-pilots-that-differ">personalities</a>, goals with a leash, flights that break
+and form up again, and a limit on attackers. Measured in the default campaign with the computer flying the
+player's ship: at the easiest level the nearest enemy is now typically 340 – 570 m away in duels, where it was about
+1,000 – 1,130 m. Four intelligence missions and <a href="../../modding/story/#intelligence"><code>intelligence:</code></a> tables were
+added, with raids that are tracked beyond radar range. New key <strong>V</strong>: nearest attacker. Checked by unit tests and
+simulated battles; not flown by a person (MT-6-57 – 59).</p>
 
 
 

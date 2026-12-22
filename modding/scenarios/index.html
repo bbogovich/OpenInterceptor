@@ -6646,7 +6646,7 @@ type and default: <a href="../reference/#scenario-files-scenariosyaml">Mod file 
 </tr>
 <tr>
 <td><code>pilot</code></td>
-<td>The AI pilot's record, <code>{accuracy, intelligence, flying, bravery, stamina, grade, rank, health}</code> (app 0.22.8; <code>health</code> app 0.22.28, for <a href="../reference/#damage"><code>damage.pilot_injury</code></a>; <a href="../reference/#pilot-records-and-grades">reference</a>) — an ace with <code>accuracy: 95</code>.</td>
+<td>The AI pilot's record, <code>{accuracy, intelligence, flying, bravery, stamina, psionics, grade, rank, health}</code> (app 0.22.8; <code>health</code> app 0.22.28, for <a href="../reference/#damage"><code>damage.pilot_injury</code></a>; <a href="../reference/#pilot-records-and-grades">reference</a>) — an ace with <code>accuracy: 95</code>.</td>
 </tr>
 <tr>
 <td><code>state</code></td>
@@ -6654,6 +6654,8 @@ type and default: <a href="../reference/#scenario-files-scenariosyaml">Mod file 
 </tr>
 </tbody>
 </table>
+<p>An object may also have a <code>goal:</code> (<code>{attack: names}</code> or <code>{guard: names}</code>, naming objects), as a
+mission's role does: see <a href="../missions/#goals-and-flights">Goals and flights</a> (app 0.22.70).</p>
 <h2 id="example">Example<a class="headerlink" href="#example" title="Permanent link">&para;</a></h2>
 <p>Using the <code>default</code> campaign's classes:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># yaml-language-server: $schema=../../../schemas/scenario.schema.json</span>
