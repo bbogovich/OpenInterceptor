@@ -731,8 +731,8 @@ levels 1-2); armour ArmorType1 at d ≥ 2. Beams are listed per mount; missiles 
 | Class | Tech 1 | Tech 2 | Tech 3 |
 |---|---|---|---|
 | AlienType1 | Engine1, STS1; **Plasma** | same | Engine2, STS2, Shield2; **Phase** (chance rising with month) or **Plasma** |
-| AlienType2 | 75 %: Engine1/STS1, else Engine2/STS2; **Plasma × 3**; **Elerium × 3** | Engine2, STS2; **Phase or Plasma**, Plasma × 2; **Elerium × 3** (25 %) or **Parallax × 3** | 85 %: Engine3/STS3 else Engine2/STS2, Shield2, Cloak; Phase or Plasma, Plasma × 2; **Elerium × 3**, a second Elerium × 3 at 50 % |
-| AlienType3 | 75 %: Engine3/STS3, else Engine2/STS2; **Phase, Plasma, Psi, Plasma**; **Enveloping × 3** in three mounts | same at 85 % | Engine3, STS3, Shield3, Cloak; same weapons |
+| AlienType2 | 75 %: Engine1/STS1, else Engine2/STS2; **Plasma × 3**; **Elerium × 3** | Engine2, STS2; **Phase or Plasma**, Plasma × 2; **Elerium × 3** (25 %) or **Parallax × 3** | 85 %: Engine3/STS3 else Engine2/STS2, Shield2, Cloak; Phase or Plasma, Plasma × 2; at 50 % two launchers of **Elerium × 3**, else one of **Parallax × 3** (corrected 2026-12-22) |
+| AlienType3 | 75 %: Engine3/STS3, else Engine2/STS2; **Phase, Plasma, Psi, Plasma**; **Enveloping × 3** in three mounts | same at 85 %, with Shield2 and Cloak (`0x5a3a37`; corrected 2026-12-22) | Engine3, STS3, Shield3, Cloak; same weapons |
 | AlienType4 | Engine3, STS3, accumulator shields, Cloak; **Phase, Phase, Tracer, Tracer, Psi**; **PassiveCloaking × 3, Fusion × 3** | same | same with × 4 rounds |
 | AlienType5 | Engine1, Tractor, hull 250 if unset; **Tachyon × 2** | same | same |
 | AlienType6 | ShieldType1, ArmorType1, no weapons set here | | |

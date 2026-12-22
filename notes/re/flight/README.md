@@ -1112,7 +1112,7 @@ d ≥ 2, else none. At tech 1–2, ShieldType1 at d ≤ 1, else ShieldType2.
 | Class | Fit |
 |---|---|
 | AlienType1 | one Plasma. Tech 3: ShieldType2, Phase instead with (15 + m) % |
-| AlienType2 | three Plasma. Tech 1: Elerium × 3. Tech 2: the first beam Phase with (25 + m) %; 25 % Elerium × 3, else Parallax × 3. Tech 3: ShieldType2, cloak, the first beam Phase with (50 + m) %, Elerium × 3 and a second launcher, half Elerium, half Parallax |
+| AlienType2 | three Plasma. Tech 1: Elerium × 3. Tech 2: the first beam Phase with (25 + m) %; 25 % Elerium × 3, else Parallax × 3. Tech 3: ShieldType2, cloak, the first beam Phase with (50 + m) %, 50 % two launchers of Elerium × 3, else one of Parallax × 3 (it replaces the first, `0x5a3d3f`) |
 | AlienType3 | Phase, Plasma, Psi, Plasma; three launchers of Enveloping × 3. Tech 2: ShieldType2 and cloak. Tech 3: ShieldType3 and cloak |
 | AlienType4 | accumulator shield, cloak, Phase × 2, Tracer × 2, Psi; PassiveCloaking × 3 and Fusion × 3 (× 4 at tech 3) |
 | AlienType5 | EngineType1, tractor, Tachyon × 2 |

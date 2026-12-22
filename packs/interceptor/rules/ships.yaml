@@ -163,9 +163,9 @@ ships:
       - {tech: [2, 2], chance: 75%, missiles: {parallax_torpedo: 3}}
       - {tech: [3, 3], fitted: {shield: original:GameSettings.ini/ShieldType2}, systems: [cloak]}
       - {tech: [3, 3], chance: 50%, per_month: 1%, beams: [phase_cannon, same, same]}
-      # Two launchers, both elerium or one of each (one rack a type here: the rounds add up).
+      # Two elerium launchers (one rack a type here: the rounds add up) or one parallax.
       - {tech: [3, 3], missiles: {elerium_torpedo: 6}}
-      - {tech: [3, 3], chance: 50%, missiles: {elerium_torpedo: 3, parallax_torpedo: 3}}
+      - {tech: [3, 3], chance: 50%, missiles: {parallax_torpedo: 3}}
   phantasm:
     auto_resolve: {attack: 95, defence: 50}   # off-screen battles (flight README §13.2, VERIFIED)
     inherit: original:GameSettings.ini/Ship_AlienType3
