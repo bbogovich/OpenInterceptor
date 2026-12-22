@@ -101,6 +101,12 @@ options:
 A broken file cannot lock you out: it is reported and the defaults are used. Deleting it
 recreates the defaults on the next run.
 
+## The gamepad outside the cockpit
+
+Every screen works with a gamepad (app 0.22.73). In the pause menu **B** resumes, **X** restarts, **Y** opens the
+controls and **Back** leaves; in the debrief **A** goes on and **B** leaves. In the simulator, the model
+viewer and the asset browser the d-pad moves and **B** goes back.
+
 ## Mouse flight
 
 Press **C** to fly with the mouse: the cursor's offset from the centre steers (cursor down

@@ -712,6 +712,12 @@ stored, so several could take the last place in one tick; `my_turn` gives each s
 position. `finish_crippled` runs once per tick after `think`, decides once per crippled craft
 (`AiState::given_up`) and gives the nearest mate `AiState::finish`.
 
+**Slots and results** (app 0.22.73). A mission's ships are counted by their slots, so `World::spawn` reuses only the
+slots of dead short-lived ships (`Ship::expires`: doppelgangers and the like). Before, a late arrival could take a
+destroyed ship's slot, and the mission forgot the loss. `Ship::is_player` tells the player's ship from scenery,
+which is also flown from outside (`PilotState` external); targeting and damage rules ask it rather than the pilot
+kind.
+
 ## Key Symbols
 
 | Symbol | What it is |

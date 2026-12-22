@@ -151,7 +151,15 @@ A server on a network must assume its peer may be broken or hostile. The console
 - rejects nesting deeper than 32 levels in JSON, so `[[[[…` cannot overflow the stack of the
   recursive-descent parser;
 - serves only peers on the local network (`server::is_local`) and acts only after the pairing
-  code.
+  code;
+- counts wrong codes per address and in all (`server::Attempts`), not per connection: a limit per connection
+  is no limit, because the guesser just connects again (app 0.22.73);
+- answers only its own page (`server::same_site`): any web site open in a browser on the same network can open a
+  WebSocket to a local address, but the browser names that site in `Origin`, and a foreign name pointed at
+  this machine ("DNS rebinding") shows in `Host`;
+- takes its pairing code from the system's random numbers, not the clock (`server::random_seed`);
+- holds at most 32 connections, gives each 10 seconds to send its request and two minutes to pair, and
+  queues at most 512 messages for the game, so a peer that sends without end cannot fill the memory.
 
 ## Threads and channels in Rust
 

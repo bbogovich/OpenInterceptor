@@ -2617,3 +2617,11 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.72 or later; the X-COM data; a craft that carries a Nova Bomb. |
 | Steps | 1. Fire a Nova Bomb with several aliens near, on the first and the last level. 2. Fire homing missiles at a Wraith from 2 km. 3. On the last level, shoot out an alien's engines while another is near, and repeat with several aliens. |
 | Expected | 1. The nearest alien (up to three on the last level, with one more flying along) turns to the bomb and shoots at it; if it is destroyed, its warnings stop and the battle does not end by it. 2. The Wraith breaks off as the missile closes. 3. About half the time another alien comes and destroys the drifting one. |
+
+### MT-6-62 — After the audit: tablet, gamepad and prompts
+
+| | |
+|---|---|
+| Preconditions | App 0.22.73 or later; a tablet or phone on the same network; a gamepad; the default campaign. |
+| Steps | 1. Pair the tablet with a wrong code three times, wait, then with the right one; fly a battle with it. 2. With the gamepad only: open and leave the pause menu, the simulator, the model viewer and the asset browser; restart a simulator battle that you flew with the mouse. 3. On a campaign screen with a base drop-down, open it and press Esc. 4. Save while a convoy is under attack and load that save. |
+| Expected | 1. The tablet names the seconds to wait, then pairs and works as before. 2. Each screen opens and closes with the pad; after the restart the cursor is free. 3. The drop-down closes and the screen still takes input. 4. The question about the convoy is asked again. |

@@ -56,8 +56,9 @@ You can pair from any screen, the menus included, or during a battle. On the lau
 The address can also carry the code: `http://192.168.1.20:8765/?code=123456` pairs straight
 away (a QR code in the game will use this later).
 
-A wrong code is answered with *wrong pairing code*; after **three** wrong codes the game
-closes that connection (reload the page to try again). The code is remembered for the
+A wrong code is answered with *wrong pairing code*; after **three** wrong codes the
+tablet has to wait: 10 seconds, then twice as long after each further one (app 0.22.73). After 100 wrong codes in
+all, pairing stops until you switch the console off and on in the options. The code is remembered for the
 browser tab, so reloading the page reconnects without typing it again.
 
 If the game cannot be reached the page says *Could not reach the game. Is it still running?*
@@ -191,6 +192,7 @@ longer time or *Never* while you play.
 | The page does not load | The tablet is on another network (guest Wi-Fi, mobile data), or a firewall blocks the port. On macOS, allow incoming connections for OpenInterceptor when asked. |
 | The address shows `this-computer` | The game could not work out the computer's network address; use the computer's IP address instead. |
 | *wrong pairing code* | Type the code currently shown in the game; it changes every time the game starts. |
+| *too many wrong codes* | Wait the seconds it names, then type the code shown in the game. |
 | The page stays on *Connecting…* | The game is older than 0.4.7, where only a running battle answered: update, or start a battle. |
 | *Could not reach the game* | The game has quit, or the tablet is on another network. |
 | The tablet goes to sleep | See [Keeping the screen on](#keeping-the-screen-on); set Auto-Lock as a fallback. |

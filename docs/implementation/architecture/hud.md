@@ -131,7 +131,7 @@ diamond.
   fov_y, aspect) -> Vec3`, `layout::pick(triangles, offset, dir) -> Option<(at, normal)>`,
   `layout::grip(rect, point, handle) -> Option<Grip>`, `layout::drag_rect(rect, grip, delta,
   min)`, `layout::layout_yaml(cockpit, &instruments, &anchors) -> String`.
-- `hud::default_instruments()`, `format_distance(m)`, `faction_color(&Ruleset, FactionId)`, `DESIGN`, `MESSAGE_TIME`.
+- `hud::default_instruments()`, `format_distance(m)`, `DESIGN`, `MESSAGE_TIME`.
 - `draw::draw_instrument(&HudFrame, &Ship, name, rect)` (one painter per instrument),
   `draw::draw_instruments(&HudFrame)`, `draw_targeting(&HudFrame)`, `draw_cockpit(&Texture2D, Layout)`, `draw_caption`.
 

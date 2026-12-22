@@ -848,6 +848,18 @@ AI pilot turn on its side, panic or flee (new module `sim::psi`). The Phantasm h
 the default campaign's Dominion gets a hypno ray. AI pilots that fire "all mounts" now fire all of one
 type, as the original. Checked by unit tests and simulated duels; not flown by a person (MT-6-55).
 
+**Code audit** (app 0.22.73; user request; branch `chore/audit`): four reviews of the whole code, and fixes with tests.
+*Tablet server*: limits on wrong codes, connections and queues, and only its own page may connect. *Files*:
+settings with a mistake are never overwritten, files are replaced whole, and damaged models, sounds, images, YAML
+and saves give errors instead of crashes. *Battles*: a mission no longer forgets a destroyed ship when another
+arrives, and minefield mines are live. *Campaign*: ejected pilots return to duty, component-built ships wait for a
+bay instead of earning money, a topic finished by other means frees its base, and a convoy under attack is asked
+about again after loading. *Screens*: gamepad everywhere, Esc closes a drop-down, Enter on the map no longer
+orders from a hidden list. Every public item is documented; large test modules have their own files. Known and
+left: some simulation and campaign values are still in the code instead of the pack (lure chance, missile refire,
+knock-back mass, AI engage and cover distances, research bonus per defence point), and several functions are very
+long (`content::rules`, `content::strategy`, `app::strategy`). Not played by a person yet (MT-6-62).
+
 **The original's reactions** (app 0.22.72; user request; branch `ai/original-reactions`): alien ships shoot down
 Nova Bombs in flight, may destroy a mate that was shot helpless, and Wraiths and Spectres break off from a missile;
 a freighter's escorts choose as the original's do. At least one raider always attacks an outpost or mining
