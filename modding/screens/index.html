@@ -4842,6 +4842,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#keyboard-and-gamepad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keyboard and gamepad
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#screen-keys" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6863,6 +6874,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#keyboard-and-gamepad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keyboard and gamepad
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#screen-keys" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7314,6 +7336,12 @@ in error messages and to replace it from a later pack); its <code>kind</code> sa
 <span class="w">      </span><span class="nt">topics</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="nv">list</span><span class="p p-Indicator">,</span><span class="nt"> source</span><span class="p">:</span><span class="w"> </span><span class="nv">research</span><span class="p p-Indicator">,</span><span class="nt"> rect</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">20</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">48</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">600</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">380</span><span class="p p-Indicator">]}</span>
 <span class="w">      </span><span class="nt">back</span><span class="p">:</span><span class="w">   </span><span class="p p-Indicator">{</span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="nv">button</span><span class="p p-Indicator">,</span><span class="nt"> rect</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">560</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">440</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">60</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">28</span><span class="p p-Indicator">],</span><span class="nt"> label</span><span class="p">:</span><span class="w"> </span><span class="nv">Back</span><span class="p p-Indicator">,</span><span class="nt"> action</span><span class="p">:</span><span class="w"> </span><span class="nv">back</span><span class="p p-Indicator">}</span>
 </code></pre></div>
+<h3 id="keyboard-and-gamepad">Keyboard and gamepad<a class="headerlink" href="#keyboard-and-gamepad" title="Permanent link">&para;</a></h3>
+<p>A set needs nothing for them (app 0.22.65): every button, list row, stepper, socket, knob stop, map
+object and 3D view takes part, and the <a href="../../user-guide/campaign/#keys">focus</a> goes to the nearest one in
+the direction pressed. Two things help it: put controls that belong together in rows or columns, and
+write the widgets in the order Tab should visit them. The frame has the skin's <code>text</code> colour.</p>
+<p>A click on a <code>map</code> with <code>source: minimap</code> centres the big map there (app 0.22.65).</p>
 <h3 id="screen-keys">Screen keys<a class="headerlink" href="#screen-keys" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -8578,7 +8606,7 @@ and there are no toggles, labels, frames, lamps, clocks or model views yet
 <h2 id="not-built-yet">Not built yet<a class="headerlink" href="#not-built-yet" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Layouts for the launcher, the credits, the controls page and the prompts: they are placed in code.</li>
-<li>In a screen set: keyboard and gamepad focus, image parts
+<li>In a screen set: a <code>focus</code> order written by the pack, image parts
   (<code>original:…@[x, y, w, h]</code>), the campaign <code>interface</code> keys, the Options switch between the set
   and the testbed layout, and the fallback to a built-in screen for one a set lacks.</li>
 <li>Not checked at load: a <code>value</code>'s name (shown as <code>?&lt;name&gt;</code>). Since app 0.22.56 every screen the

@@ -3590,6 +3590,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-focus-keyboard-and-gamepad-appfocus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The focus: keyboard and gamepad (app::focus)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#sheet-fonts-and-text-anchors-formatssheetfont-apptext" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6804,6 +6815,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-focus-keyboard-and-gamepad-appfocus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The focus: keyboard and gamepad (app::focus)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#sheet-fonts-and-text-anchors-formatssheetfont-apptext" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7257,6 +7279,28 @@ collected during the draw and applied after it, so the stack is not changed whil
 walked. <code>value()</code> maps a value name to text; <code>weekday</code> uses <code>Date::weekday</code> (Zeller's congruence,
 0 = Monday; tested by <code>weekdays_follow_the_calendar</code>). <code>--screen &lt;id&gt;</code> calls
 <code>StrategyScreen::open_screen</code>, which puts that screen over the first.</p>
+<h3 id="the-focus-keyboard-and-gamepad-appfocus">The focus: keyboard and gamepad (<code>app::focus</code>)<a class="headerlink" href="#the-focus-keyboard-and-gamepad-appfocus" title="Permanent link">&para;</a></h3>
+<p>Every control of the strategy screens reads one pointer, <code>AppContext::input</code>. The focus uses that: it
+moves the pointer, so no control has a second code path for keys.</p>
+<pre class="mermaid"><code>flowchart LR
+    D[screens draw] --&gt;|"spot(rect), row(rect)"| F["Ui::focus"]
+    K[keys and pad] --&gt; N["Keys::read → Nav"]
+    N --&gt; S["Focus::step"]
+    F --&gt; S
+    S --&gt;|"mouse, clicked, down, released"| I["ctx.input"]
+    I --&gt; D</code></pre>
+<ul>
+<li>While drawing, each control reports its rectangle. <code>Focus::layer</code> starts a screen, prompt or open
+  drop-down and forgets what it covers, so only the top layer can be reached; each layer's place is
+  remembered for when it comes back.</li>
+<li><code>Focus::step</code> runs before the next frame's draw. <code>nearest</code> picks the spot in a direction: distance
+  ahead plus three times the distance to the side; something beside the spot counts only if it starts
+  beyond it. <code>cycle</code> goes from widget to widget.</li>
+<li><code>Input::acts</code> marks a press on a list's row, which acts at once. A stepper inside a row is its own
+  spot and does not set it: otherwise a press on <code>-</code> would also buy the item.</li>
+<li><code>Ui</code> is shared as <code>&amp;Ui</code> while drawing, so the spots are in a <code>RefCell</code> (interior mutability).</li>
+<li><code>--keys</code> plays keys through the same path. Unit tests cover the moves, presses, layers and scrolling.</li>
+</ul>
 <h3 id="sheet-fonts-and-text-anchors-formatssheetfont-apptext">Sheet fonts and text anchors (<code>formats::sheetfont</code>, <code>app::text</code>)<a class="headerlink" href="#sheet-fonts-and-text-anchors-formatssheetfont-apptext" title="Permanent link">&para;</a></h3>
 <p><em>App 0.22.50, branch <code>parity/m2</code> (plan M2, issue #122; RQ-UI-03/04).</em> The original strategy
 screens draw text with bitmap <strong>sheet fonts</strong> placed by two routines; the engine had guessed

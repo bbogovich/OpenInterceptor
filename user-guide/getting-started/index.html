@@ -6969,6 +6969,10 @@ scripts/check.sh
 <td>On the menu, simulator and strategy screens (testbed): clicks at these points of the screen's design space, one after another, 12 frames each; they wait while another screen (a battle, a film) is open. With <code>--screenshot</code> and <code>--frames</code> (24 + 12 for each click) it shows what a control does. Only the strategy screens until app 0.22.63.</td>
 </tr>
 <tr>
+<td><code>--keys &lt;K,K&gt;</code></td>
+<td>On the strategy screens (testbed, app 0.22.65): these keys pressed one after another, 12 frames each: <code>up</code>, <code>down</code>, <code>left</code>, <code>right</code>, <code>tab</code>, <code>backtab</code>, <code>enter</code>, <code>escape</code>, <code>pageup</code>, <code>pagedown</code>. The real keyboard and mouse are ignored meanwhile, so do not use it with <code>--click</code>.</td>
+</tr>
+<tr>
 <td><code>--hover &lt;X,Y&gt;</code></td>
 <td>With <code>--strategy</code>: the map's hover labels act as if the cursor were at X,Y of the screen's design space (for screenshots).</td>
 </tr>
