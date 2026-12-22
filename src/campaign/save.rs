@@ -213,14 +213,15 @@ fn read_story(node: Option<&Node>, def: &StrategyDef) -> Result<story::StoryStat
     };
     let bad = |what: &str| format!("save: the story's {what} do not match the loaded rules (was a mod changed?)");
     let (fired, last, arcs) = (nums_of("fired"), nums_of("last_fired"), nums_of("arc_step"));
-    if fired.len() != st.fired.len() || arcs.len() != st.arc_step.len() {
+    if fired.len() != st.fired.len() || last.len() != fired.len() || arcs.len() != st.arc_step.len() {
         return Err(bad("events or arcs"));
     }
     st.fired = fired.iter().map(|x| *x as u32).collect();
     st.last_fired = last.iter().map(|x| if *x <= -1e12 { f64::NEG_INFINITY } else { *x }).collect();
     st.arc_step = arcs.iter().map(|x| *x as usize).collect();
     let (done, next, warned) = (nums_of("plan_done"), nums_of("plan_next"), nums_of("plan_warned"));
-    if done.len() != st.plan_done.len() {
+    let started = g.node("plan_started").and_then(|n| n.as_seq()).map_or(0, |s| s.len());
+    if [done.len(), next.len(), warned.len(), started].iter().any(|n| *n != st.plan_done.len()) {
         return Err(bad("plans"));
     }
     st.plan_started = g
@@ -326,7 +327,10 @@ fn read_logistics(
             .node("project")
             .filter(|n| !n.is_null())
             .map(nums_of)
-            .map(|v| (v[0] as usize, v.get(1).copied().unwrap_or(0.0) > 0.5));
+            .and_then(|v| Some((*v.first()? as usize, v.get(1).copied().unwrap_or(0.0) > 0.5)));
+        if project.is_some_and(|(t, _)| l.station_topics.get(t).is_none_or(|t| t.is_none())) {
+            return Err(bad("a research station's project"));
+        }
         out.facilities.push(logistics::Facility {
             ftype,
             system: num(f, "system") as usize,
@@ -398,6 +402,27 @@ fn read_logistics(
     if out.surveyed.len() != systems || out.facilities.iter().any(|f| f.system >= systems) {
         return Err(bad("the map"));
     }
+    // Everything that names a facility or a system by its place in a list.
+    let facility_ok = |d: &logistics::Dest| !matches!(d, logistics::Dest::Facility(f) if *f >= out.facilities.len());
+    if out.orders.iter().any(|o| o.source >= out.facilities.len() || !facility_ok(&o.to))
+        || out.convoys.iter().any(|v| !facility_ok(&v.to))
+        || out.surveys.iter().any(|v| v.system >= systems)
+    {
+        return Err(bad("a convoy, an order or a survey"));
+    }
+    // The deposits' reserves: those the loaded rules have and the save has not (a mod was
+    // updated) start full.
+    let fresh = logistics::Logistics::new(l, systems).reserves;
+    let saved = std::mem::take(&mut out.reserves);
+    out.reserves = fresh
+        .into_iter()
+        .enumerate()
+        .map(|(s, full)| {
+            let old = saved.get(s);
+            full.into_iter().enumerate().map(|(k, r)| old.and_then(|o| o.get(k)).copied().unwrap_or(r)).collect()
+        })
+        .collect();
+    out.base_goods.resize(bases, Vec::new());
     Ok(out)
 }
 
@@ -572,6 +597,7 @@ pub fn write(c: &Campaign, campaign_id: &str, packs: &[PackRef]) -> String {
                         ("count", n(d.count as f64)),
                         ("arrive_at", n(d.arrive_at)),
                         ("held", s(d.held)),
+                        ("from_parts", s(d.from_parts)),
                     ])
                 })
                 .collect()),
@@ -713,7 +739,14 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         let p = Get(p);
         Pilot {
             name: p.str("name").unwrap_or("").to_string(),
-            stats: p.node("stats").map(numbers).unwrap_or_default().into_iter().map(|x| x as f32).collect(),
+            stats: {
+                let saved = p.node("stats").map(numbers).unwrap_or_default();
+                // A stat the save does not know (a mod added it) starts at its lowest.
+                let all = def.pilots.as_ref().map_or(&[][..], |r| &r.stats);
+                let mut v: Vec<f32> = saved.into_iter().map(|x| x as f32).collect();
+                v.extend(all.iter().skip(v.len()).map(|(_, range)| range[0]));
+                v
+            },
             experience: f(p, "experience") as f32,
             kills: f(p, "kills") as u32,
             missions: f(p, "missions") as u32,
@@ -779,6 +812,7 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
                 count: f(j, "count") as u32,
                 started: j.bool("started").unwrap_or(false),
             });
+            jobs.retain(|j| j.count > 0);
         }
         let mut stock = Vec::new();
         for st in b.node("stock").and_then(|n| n.as_seq()).unwrap_or(&[]) {
@@ -878,6 +912,7 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
             count: f(d, "count") as u32,
             arrive_at: f(d, "arrive_at"),
             held: d.bool("held").unwrap_or(false),
+            from_parts: d.bool("from_parts").unwrap_or(false),
         });
     }
     let strings =
@@ -888,7 +923,7 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         return Err(bad("the incomes, expenses or raids"));
     }
     let logistics = read_logistics(g.node("logistics"), def, bases.len(), systems.len())?;
-    let system_count = systems.len();
+    let (system_count, base_count) = (systems.len(), bases.len());
     Ok(Campaign {
         notices: changed,
         logistics,
@@ -909,7 +944,7 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         offscreen: list("offscreen").iter().map(read_offscreen).collect(),
         autoplay_capture: false,
         battle_rules: Default::default(),
-        aliens: g.node("aliens").map(|n| read_aliens(n, system_count)).unwrap_or_default(),
+        aliens: g.node("aliens").map(|n| read_aliens(n, system_count, base_count)).unwrap_or_default(),
         deliveries,
         next_flow,
         next_raid,
@@ -965,7 +1000,7 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         activity: list("activity_grid")
             .iter()
             .filter_map(|a| match numbers(a).as_slice() {
-                [m, cell, who, n] => {
+                [m, cell, who, n] if (0.0..(super::ACTIVITY_GRID * super::ACTIVITY_GRID) as f64).contains(cell) => {
                     Some(ActivityCell { month: *m as u32, cell: *cell as u16, who: *who as u8, count: *n as u32 })
                 }
                 _ => None,
@@ -1222,7 +1257,7 @@ fn write_aliens(a: &super::aliens::AlienState) -> Node {
 }
 
 /// Reads [`write_aliens`] back; places in systems the map no longer has are dropped.
-fn read_aliens(node: &Node, systems: usize) -> super::aliens::AlienState {
+fn read_aliens(node: &Node, systems: usize, bases: usize) -> super::aliens::AlienState {
     let g = Get(node);
     let row =
         |n: &Node| -> Vec<f64> { n.as_seq().unwrap_or(&[]).iter().filter_map(|x| x.as_str()?.parse().ok()).collect() };
@@ -1278,6 +1313,7 @@ fn read_aliens(node: &Node, systems: usize) -> super::aliens::AlienState {
             .collect(),
         assaults: rows("assaults")
             .iter()
+            .filter(|v| (at(v, 2) as usize) < systems)
             .map(|v| super::aliens::Assault {
                 contact: at(v, 0) as u32,
                 base: at(v, 1) > 0.5,
@@ -1287,6 +1323,7 @@ fn read_aliens(node: &Node, systems: usize) -> super::aliens::AlienState {
         scouts: g.node("scouts").map(row).unwrap_or_default().into_iter().map(|x| x as u32).collect(),
         hunts: rows("hunts")
             .iter()
+            .filter(|v| (at(v, 2) as usize) < bases)
             .map(|v| super::aliens::Hunt {
                 contact: at(v, 0) as u32,
                 outpost: at(v, 1) as usize,
@@ -1303,6 +1340,53 @@ fn read_aliens(node: &Node, systems: usize) -> super::aliens::AlienState {
 mod tests {
     use super::*;
     use crate::content::strategy::tests::{build, SAMPLE};
+
+    /// Damage of every kind a hand edit or a changed mod can do to a save: each number in
+    /// turn is replaced by a huge, a negative or an unreadable one. Loading must answer with
+    /// a campaign or an error, and a campaign that loads must be able to run on.
+    #[test]
+    fn a_damaged_save_is_refused_or_runs_but_never_crashes() {
+        let (d, errors) = build(SAMPLE);
+        assert!(errors.is_empty(), "{errors:?}");
+        let d = d.unwrap();
+        let mut c = Campaign::new(&d, 1, 7);
+        c.buy(&d, 0, Product::Item(0), 2).unwrap();
+        c.manufacture(&d, 0, Product::Hull(0), 2).unwrap();
+        let _ = c.survey(&d, 0, 1);
+        for _ in 0..40 {
+            c.advance(&d, 24.0);
+        }
+        let _ = c.manufacture(&d, 0, Product::Hull(0), 2);
+        c.count_activity(&d, [100.0, 100.0], 1);
+        let packs = [PackRef { id: "default".into(), version: "1".into() }];
+        let text = write(&c, "default", &packs);
+        let bytes = text.as_bytes();
+        let mut at = 0;
+        let mut tried = 0;
+        while at < bytes.len() {
+            // A run of digits that is not part of a word.
+            let word = at > 0 && (bytes[at - 1].is_ascii_alphanumeric() || b"_.".contains(&bytes[at - 1]));
+            if !bytes[at].is_ascii_digit() || word {
+                at += 1;
+                continue;
+            }
+            let end =
+                (at..bytes.len()).find(|&k| !(bytes[k].is_ascii_digit() || bytes[k] == b'.')).unwrap_or(bytes.len());
+            for bad in ["999", "-1", "x"] {
+                let broken = format!("{}{bad}{}", &text[..at], &text[end..]);
+                tried += 1;
+                let run = std::panic::catch_unwind(|| {
+                    if let Ok(mut c) = read(&broken, &d, &packs) {
+                        c.advance(&d, 30.0);
+                    }
+                });
+                let line = text[..at].lines().count();
+                assert!(run.is_ok(), "line {line}, {bad}: {}", text.lines().nth(line.max(1) - 1).unwrap_or(""));
+            }
+            at = end;
+        }
+        assert!(tried > 100, "{tried}");
+    }
 
     #[test]
     fn a_save_round_trips_and_refuses_missing_packs() {
@@ -1328,6 +1412,7 @@ mod tests {
             count: 3,
             arrive_at: c.hours + 1.0,
             held: true,
+            from_parts: false,
         });
         let packs = [
             PackRef { id: "default".into(), version: "0.6.7".into() },

@@ -331,7 +331,7 @@ mod tests {
 
     #[test]
     fn a_settings_file_with_a_mistake_is_never_overwritten() {
-        let dir = std::env::temp_dir().join(format!("oi-settings-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("oi-settings-mistake-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("settings.yaml");
         // A YAML mistake, and a file that is not UTF-8 text.

@@ -244,7 +244,7 @@ impl Campaign {
                 "relation" => self.change_standing(def, arg(0), num(1), events),
                 "research" => {
                     if let Some(t) = def.topic(arg(0)) {
-                        self.known[t] = true;
+                        self.learn(t);
                     }
                 }
                 // A hidden topic is discovered (kept as the flag `discovered.<topic>`).

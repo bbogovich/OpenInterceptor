@@ -726,7 +726,16 @@ fn caught(c: &mut Campaign, def: &StrategyDef, h: &Hunt, events: &mut Vec<Event>
     // The flight's shipments are the ones unloading at `arrive` + the unloading time.
     let unload = def.shipments.as_ref().map_or(0.0, |s| s.unload as f64);
     let before = c.deliveries.len();
-    c.deliveries.retain(|d| !(d.base == h.base && (d.arrive_at - (h.arrive + unload)).abs() < 1e-6));
+    let aboard = |d: &super::Delivery| d.base == h.base && (d.arrive_at - (h.arrive + unload)).abs() < 1e-6;
+    // A pilot on the way to the base is lost with it, as with any lost delivery.
+    for d in c.deliveries.iter().filter(|d| aboard(d)) {
+        if let super::Product::Pilot(p) = d.product {
+            if let Some(x) = c.pilots.get_mut(p) {
+                x.state = super::PilotState::Dead;
+            }
+        }
+    }
+    c.deliveries.retain(|d| !aboard(d));
     if c.deliveries.len() < before {
         let t = format!("Aliens caught a freighter bound for {}: its cargo is lost", c.bases[h.base].name);
         c.log(t.clone());
@@ -976,8 +985,27 @@ mod tests {
         assert_eq!(c.deliveries.len(), 1);
         // One hour out the freighter is 1,000 units from system b: an outpost there is in reach.
         c.aliens.outposts = vec![AlienOutpost { system: 1, founded: 0.0, opps: 0 }];
+        // A hired pilot is aboard too, and is lost with the ship (not "arriving" for ever).
+        let mut hired = c.deliveries[0].clone();
+        hired.product = crate::campaign::Product::Pilot(0);
+        c.deliveries.push(hired);
+        c.pilots[0].state = crate::campaign::PilotState::Arriving;
         harass(&mut c, &d, &mut ev);
         assert!(c.deliveries.is_empty(), "attacked: the cargo is lost");
+        assert_eq!(c.pilots[0].state, crate::campaign::PilotState::Dead);
+        // A ship built from components finds no bay: it waits, and no money appears.
+        d.base_types[0].hangar = 0.0;
+        let money = c.money;
+        c.deliveries.push(crate::campaign::Delivery {
+            product: crate::campaign::Product::Hull(0),
+            base: 0,
+            count: 1,
+            arrive_at: c.hours,
+            held: false,
+            from_parts: true,
+        });
+        c.advance(&d, 1.0);
+        assert!(c.money <= money && c.deliveries.iter().any(|x| x.from_parts && x.held), "{:?}", c.deliveries);
     }
 
     #[test]

@@ -507,7 +507,7 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
             }
             Role::Research => {
                 let Some((topic, started)) = c.logistics.facilities[f].project else { continue };
-                let st = l.station_topics[topic].clone().expect("a station project is a station topic");
+                let Some(st) = l.station_topics.get(topic).cloned().flatten() else { continue };
                 if !started {
                     let ready = st.start_cost.iter().all(|(g, a)| amount(&c.logistics.facilities[f].store, g) >= *a);
                     if ready {
@@ -524,7 +524,7 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
                 } else {
                     c.progress[topic] += ft.research_rate * dtf;
                     if c.progress[topic] >= def.research[topic].size {
-                        c.known[topic] = true;
+                        c.learn(topic);
                         c.research_score(def, topic);
                         c.logistics.facilities[f].project = None;
                         let t = format!("Research complete: {}", def.research[topic].name);

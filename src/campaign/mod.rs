@@ -240,6 +240,8 @@ pub struct Delivery {
     pub arrive_at: f64,
     /// Arrived but waiting for room in the base's store (announced once).
     pub held: bool,
+    /// Built from components, not bought: sent back, there is no money to refund.
+    pub from_parts: bool,
 }
 
 /// A line in the message log.
@@ -1258,6 +1260,9 @@ impl Campaign {
         if self.bases.len() == 1 {
             return Err("you cannot dismantle your last base".into());
         }
+        if let Some(c) = self.craft.iter().find(|c| c.base == base && c.away.is_some()) {
+            return Err(format!("{} is still out", c.name));
+        }
         let own_quarters = def.base_types[self.bases[base].base_type].quarters + self.effect(def, base, "quarters");
         let total = self.quarters(def) as f32;
         let living = self.pilots.iter().filter(|p| p.state != PilotState::Dead).count() as f32;
@@ -1274,7 +1279,10 @@ impl Campaign {
         });
         let nearest = others[0]; // there are at least two bases (checked above)
         let share = def.dismantle_refund as f64;
-        let mut refund = def.base_types[self.bases[base].base_type].cost as f64 * share;
+        let bt = &def.base_types[self.bases[base].base_type];
+        // What the hub itself cost: its share of a price made up of parts, else the price.
+        let hub = if bt.price_share > 0.0 { bt.hub_cost * bt.price_share } else { bt.cost };
+        let mut refund = hub as f64 * share;
         refund += self.bases[base]
             .modules
             .iter()
@@ -1339,6 +1347,9 @@ impl Campaign {
         }
         for c in &mut self.contacts {
             c.target_base = c.target_base.filter(|b| *b != base).map(after);
+        }
+        for h in &mut self.aliens.hunts {
+            h.base = if h.base == base { to_nearest } else { after(h.base) };
         }
         let lg = &mut self.logistics;
         if base < lg.base_goods.len() {
@@ -1568,6 +1579,7 @@ impl Campaign {
             count,
             arrive_at: if def.shipments.is_some() { QUEUED } else { self.hours + def.delivery as f64 },
             held: false,
+            from_parts: false,
         });
         Ok(())
     }
@@ -1629,6 +1641,7 @@ impl Campaign {
                 count: 1,
                 arrive_at: QUEUED,
                 held: false,
+                from_parts: false,
             });
             return Ok(());
         }
@@ -1789,14 +1802,8 @@ impl Campaign {
             let rate = self.research_rate(def, b);
             self.progress[t] += rate * dt as f32;
             if self.progress[t] >= def.research[t].size && !self.known[t] {
-                self.known[t] = true;
-                self.story.research_pending = true;
+                self.learn(t);
                 self.research_score(def, t);
-                for base in &mut self.bases {
-                    if base.research == Some(t) {
-                        base.research = None;
-                    }
-                }
                 notice(
                     self,
                     format!("Research complete: {}", def.research[t].name),
@@ -1836,14 +1843,7 @@ impl Campaign {
                 // hull instead waits for its components (see `logistics::step`).
                 if !self.bases[b].jobs[0].started {
                     let product = self.bases[b].jobs[0].product;
-                    let needs_parts = match product {
-                        Product::Hull(h) => def
-                            .logistics
-                            .as_ref()
-                            .is_some_and(|l| l.hull_components.get(h).is_some_and(|c| !c.is_empty())),
-                        Product::Item(_) | Product::Pilot(_) => false,
-                    };
-                    if needs_parts {
+                    if needs_parts(def, product) {
                         break;
                     }
                     // An item needs room in the store for when it is done (R-STR-014:
@@ -1870,6 +1870,7 @@ impl Campaign {
                 work -= used;
                 if job.left <= 0.0 {
                     let product = job.product;
+                    let from_parts = needs_parts(def, product);
                     job.count -= 1;
                     job.started = false;
                     job.left = match product {
@@ -1882,7 +1883,14 @@ impl Campaign {
                     }
                     // With shipments the output is carried from an outpost (RQ-S-21).
                     if def.shipments.is_some() {
-                        self.deliveries.push(Delivery { product, base: b, count: 1, arrive_at: QUEUED, held: false });
+                        self.deliveries.push(Delivery {
+                            product,
+                            base: b,
+                            count: 1,
+                            arrive_at: QUEUED,
+                            held: false,
+                            from_parts,
+                        });
                     } else {
                         self.receive(def, b, product, 1);
                     }
@@ -1948,9 +1956,22 @@ impl Campaign {
                 }
             }
             // A ship with no bay free is sent back and refunded (RQ-S-19, README §2.6).
+            // One built from components was never paid for: it waits at the works instead.
             if let (Product::Hull(h), true) = (d.product, def.shipments.is_some()) {
                 let craft_here = self.craft.iter().filter(|c| c.base == d.base).count() as u32;
                 let room = self.hangar(def, d.base).saturating_sub(craft_here);
+                if room < d.count && d.from_parts {
+                    d.arrive_at = now + 1.0;
+                    if !d.held {
+                        d.held = true;
+                        let what = crate::content::label(&def.hulls[h].id);
+                        let t =
+                            format!("{}: no hangar bay for {what}; it waits until there is", self.bases[d.base].name);
+                        notice(self, t, NoticeKind::Delivery, events);
+                    }
+                    self.deliveries.push(d);
+                    continue;
+                }
                 if room < d.count {
                     let back = d.count - room;
                     let refund = def.hulls[h].cost as f64 * back as f64;
@@ -2132,9 +2153,10 @@ impl Campaign {
             self.refresh_recruits(def);
             notice(self, t, NoticeKind::Report, events);
         }
-        // Pilots heal (with `pilots.health`, by their health above).
+        // Pilots heal (with `pilots.health`, by their health above; one who ejected unhurt
+        // has only the days off).
         let by_health = def.pilots.as_ref().is_some_and(|r| r.health.is_some());
-        for p in self.pilots.iter_mut().filter(|_| !by_health) {
+        for p in self.pilots.iter_mut().filter(|p| !by_health || p.health >= p.max_health) {
             if let PilotState::Injured(until) = p.state {
                 if now >= until {
                     p.state = PilotState::Ready;
@@ -2533,6 +2555,19 @@ impl Campaign {
         present && self.flags.contains(&flag)
     }
 
+    /// A topic is finished, however that came about: it is known, no base works on it any
+    /// more, and the story's `on_research` events are due.
+    pub(crate) fn learn(&mut self, topic: usize) {
+        if self.known[topic] {
+            return;
+        }
+        self.known[topic] = true;
+        self.story.research_pending = true;
+        for base in self.bases.iter_mut().filter(|b| b.research == Some(topic)) {
+            base.research = None;
+        }
+    }
+
     /// A battle's events (§15.3) — `destroyed(<class>)`, `captured(<class>)`, `won(<raid>)`,
     /// `won(<raid>#<n>)`, `kind(<kind>)` — open the topics they `unlock_on` and finish those they
     /// `complete_on`.
@@ -2542,7 +2577,7 @@ impl Campaign {
                 continue;
             }
             if topic.complete_on.iter().any(|e| events.contains(e)) {
-                self.known[t] = true;
+                self.learn(t);
                 self.research_score(def, t);
                 let text = format!("Research complete: {}", topic.name);
                 self.log(text.clone());
@@ -3091,6 +3126,9 @@ impl Campaign {
     /// available, as many as there are slots (a missile slot takes `rounds` of its
     /// missile). What was fitted before goes back into the store first.
     pub fn fit_best(&mut self, def: &StrategyDef, k: usize) -> Result<String, String> {
+        if self.craft[k].away.is_some() {
+            return Err(format!("{} is not at its base", self.craft[k].name));
+        }
         let base = self.craft[k].base;
         for (_, item) in std::mem::take(&mut self.craft[k].fit) {
             self.add_stock(base, item, def.items[item].rounds);
@@ -3509,6 +3547,12 @@ fn generate_map(
         }
     }
     out
+}
+
+/// Whether `product` is built from components the supply chain brings (paid for as such).
+fn needs_parts(def: &StrategyDef, product: Product) -> bool {
+    let Product::Hull(h) = product else { return false };
+    def.logistics.as_ref().is_some_and(|l| l.hull_components.get(h).is_some_and(|c| !c.is_empty()))
 }
 
 #[cfg(test)]
@@ -4130,6 +4174,27 @@ pub(crate) mod tests {
             (rec.health, rec.accuracy, rec.intelligence),
             (Some(c.pilots[1].health), c.pilots[1].stats[1], 75.0)
         );
+    }
+
+    #[test]
+    fn a_pilot_who_ejected_unhurt_flies_again_after_the_days_off() {
+        // With `pilots.health` a pilot can be off duty at full health (a wrecked hangar).
+        let (d, mut c) = original_pilots();
+        c.pilots[0].state = PilotState::Injured(c.hours + 48.0);
+        c.advance(&d, 24.0);
+        assert!(matches!(c.pilots[0].state, PilotState::Injured(_)));
+        c.advance(&d, 25.0);
+        assert_eq!(c.pilots[0].state, PilotState::Ready);
+    }
+
+    #[test]
+    fn a_topic_finished_by_other_means_frees_the_base_and_tells_the_story() {
+        let (d, mut c) = sample();
+        let t = d.topic("plasma").unwrap();
+        c.bases[0].research = Some(t);
+        c.learn(t);
+        assert!(c.known[t] && c.story.research_pending);
+        assert_eq!(c.bases[0].research, None);
     }
 
     #[test]

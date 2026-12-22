@@ -2102,6 +2102,14 @@ impl StrategyScreen {
                 self.speed = def.clock.on_event;
             }
         }
+        // A convoy or survey ship under attack waits (`held`) for the player's answer. Asking
+        // the campaign, rather than remembering the event, finds those of a loaded save and
+        // the second of two in the same hour. One being flown or briefed is not asked again.
+        if self.flying.is_none() {
+            let l = &self.campaign.logistics;
+            self.convoy = l.convoys.iter().position(|v| v.held);
+            self.survey = l.surveys.iter().position(|v| v.held);
+        }
         let prompting = self.card.is_some()
             || self.battle.is_some()
             || self.ending.is_some()
@@ -2277,10 +2285,8 @@ impl StrategyScreen {
                         self.battle = Some(contact);
                         self.sel = Some(Sel::Contact(contact));
                     }
-                    Event::Convoy { convoy } => {
-                        self.banner = None;
-                        self.convoy = Some(convoy);
-                    }
+                    // The prompt comes from the convoy itself (`prompt_held`).
+                    Event::Convoy { .. } => self.banner = None,
                     Event::Choice { event } => {
                         self.banner = None;
                         self.choice = Some(event);
@@ -2304,10 +2310,7 @@ impl StrategyScreen {
                         self.banner = None;
                         self.strike = Some(facility);
                     }
-                    Event::Survey { survey } => {
-                        self.banner = None;
-                        self.survey = Some(survey);
-                    }
+                    Event::Survey { .. } => self.banner = None,
                 }
             }
             // A video takes the whole screen; the campaign waits here.

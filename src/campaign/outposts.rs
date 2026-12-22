@@ -284,6 +284,11 @@ impl Campaign {
         let mut withdrawn = 0;
         while let Some(k) = self.outposts.iter().position(|o| o.funding < rules.withdraw_below) {
             let o = self.outposts.remove(k);
+            // Hunts name the outpost their freighter flies from; those after `k` move up.
+            self.aliens.hunts.retain(|h| h.outpost != k);
+            for h in self.aliens.hunts.iter_mut().filter(|h| h.outpost > k) {
+                h.outpost -= 1;
+            }
             withdrawn += 1;
             self.money -= rules.withdraw_cost as f64;
             self.this_month.spent += rules.withdraw_cost as f64;
