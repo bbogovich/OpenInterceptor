@@ -99,12 +99,12 @@ value or the feature off. Every new key is documented on the Modding pages in th
 
 * **Original:** price 0.75 × (hub + best shield + best downlink + hangar + personnel + cargo + comms + best
   sensor + probe launch + 2 × best beam defence); 29 days; within 130 screen px of a base and 30,000 map
-  units of the map centre; ≤ 20 bases (§3.1).
+  units of the map centre; ≤ 20 bases by the rule, ≤ 8 by the Bases screen's button (§3.1).
 * **Engine:** `cost: 1500000` flat, `build_time: 7d`, `placement: base_distance(system) <= 9000`,
   `max_bases: 8`, a similar template.
 * **Data:** `base_types.xcom.cost: template_sum * 0.75` (needs a `template_sum` expression),
   `build_time: 29d`, `placement: base_distance(system) <= <130 px at default zoom, in map units> and
-  centre_distance(system) <= 30000`, `max_bases: 20`.
+  centre_distance(system) <= 30000`, `max_bases: 8` (the button's limit).
 * **Test:** unit test of the price with synthetic module costs and research; soak: a base is ready on day 29.
 
 ## RQ-S-09 Manufacturing by outpost technicians (V) — #102, #34

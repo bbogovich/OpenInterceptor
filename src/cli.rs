@@ -37,8 +37,9 @@ OPTIONS:
                         research_complete|TEXT
     --hover <X,Y>       With --strategy: the map's labels act as if the cursor were at
                         X,Y of the screen set's design space (for screenshots)
-    --click <X,Y;X,Y>   With --strategy (testbed): click at these points of the screens'
-                        design space, one after another (12 frames each)
+    --click <X,Y;X,Y>   (Testbed) On the menu, simulator and strategy screens: click at
+                        these points of the screen's design space, one after another
+                        (12 frames each)
     --map-level <N>     With --strategy (testbed): open the CSD at zoom level N (2: the
                         picture of the nearest star that has one; for screenshots)
     --map-demo          With --strategy (testbed): put the rival's first base and
@@ -111,7 +112,8 @@ pub struct Options {
     pub notice: Option<String>,
     /// `--hover <x,y>`: with `--strategy`, where the map's labels think the cursor is.
     pub hover: Option<[f32; 2]>,
-    /// `--click <x,y;x,y>`: with `--strategy`, clicks played by themselves (testbed).
+    /// `--click <x,y;x,y>`: clicks played by themselves on the menu, simulator and strategy
+    /// screens (testbed).
     pub clicks: Vec<[f32; 2]>,
     /// `--map-demo`: the strategy map's objects staged near the base (testbed).
     pub map_demo: bool,

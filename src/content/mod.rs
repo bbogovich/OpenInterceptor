@@ -869,8 +869,23 @@ fn files_with_ext(dir: &Path, ext: &str) -> Vec<PathBuf> {
     v
 }
 
+/// An id as a label: `open_space` is "Open space".
+pub fn label(id: &str) -> String {
+    let words = id.replace('_', " ");
+    let mut letters = words.chars();
+    // (A letter may have more than one capital form, so upper-casing one gives a sequence.)
+    letters.next().map_or(String::new(), |first| first.to_uppercase().chain(letters).collect())
+}
+
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn an_id_becomes_a_label() {
+        assert_eq!(label("open_space"), "Open space");
+        assert_eq!(label("ranger"), "Ranger");
+        assert_eq!(label(""), "");
+    }
 
     #[test]
     fn list_sections_read_lines_until_the_next_header() {

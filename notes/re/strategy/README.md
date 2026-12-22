@@ -145,7 +145,8 @@ ProdTime), so ProdTime is in technician-hours. Progress then carries to the next
   PLASMA (48), HEAVY_LASERS (37) …, else Laser (25). The new base gets that template (derived).
 * **Construction time 29 days** (0x263b80 s, `0x4207a6`).
 * **Placement**: the click must be within **130 screen pixels** of an existing X-COM base at the current
-  zoom, and within **30,000 map units (5 ly) of the map centre** (30000, 30000). At most 20 bases.
+  zoom, and within **30,000 map units (5 ly) of the map centre** (30000, 30000). At most 20 bases by
+  this rule; the Bases screen's button already refuses at **8** (`cmp 8` at 0x47f42a, S_BASE_MAXBASES).
 * The base's name is asked for (max 25 characters).
 
 ### 3.2 Base tick `0x4223a1` (500 ms; verified)

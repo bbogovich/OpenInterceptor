@@ -244,11 +244,13 @@ base_types:
       modules: {beam_defense: xcom_beam_defense, missile_defense: xcom_beam_defense, shield: xcom_shield_generator, default: xcom_hangar}
     # A new base (RQ-S-08, strategy README §3.1, VERIFIED): 0.75 x (the hub, M_XCOMCentralHub
     # 1,500 thousand, + the best shield, downlink and sensor + hangar, personnel, cargo,
-    # communications and probe launch + 2 x the best beam defence); 29 days; at most 20.
+    # communications and probe launch + 2 x the best beam defence); 29 days. The
+    # Bases screen's button refuses at 8 (0x47f42a, S_BASE_MAXBASES, VERIFIED); the 20 of the
+    # rule behind it is never reached.
     price_share: 0.75
     hub_cost: 1500000
     build_time: 29d
-    max_bases: 20
+    max_bases: 8
     # Within 130 screen px of a base at the CSD's level 0 (45 units a px: 5,850 units; the
     # zoom level DERIVED) and 30,000 units (5 ly) of the map's centre (VERIFIED).
     placement: base_distance(system) <= 5850 and centre_distance(system) <= 30000

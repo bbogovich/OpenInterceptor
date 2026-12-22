@@ -33,6 +33,8 @@ pub struct Input {
     pub wheel: f32,
     pub enter: bool,
     pub escape: bool,
+    /// The mouse was moved this frame.
+    pub moved: bool,
 }
 
 impl Input {
@@ -47,6 +49,7 @@ impl Input {
             wheel: mouse_wheel().1,
             enter: is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::KpEnter),
             escape: is_key_pressed(KeyCode::Escape),
+            moved: mouse_delta_position() != Vec2::ZERO,
         }
     }
 
@@ -73,6 +76,17 @@ impl Clicks {
 
     pub fn new(at: Vec<[f32; 2]>) -> Clicks {
         Clicks { at, frame: 0 }
+    }
+
+    /// Puts the next frame in place of the player's mouse, for a screen with this design
+    /// size. Does nothing when there are no clicks to play.
+    pub fn play(&mut self, input: &mut Input, design: [f32; 2]) {
+        if let Some((at, clicked, down, released)) = self.step() {
+            let l = crate::hud::Layout::new(vec2(screen_width(), screen_height()), vec2(design[0], design[1]));
+            input.mouse = l.offset + vec2(at[0], at[1]) * l.scale;
+            (input.clicked, input.down, input.released) = (clicked, down, released);
+            input.moved = true;
+        }
     }
 
     /// The next frame: where the cursor is, and whether the button goes down, is down and

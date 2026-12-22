@@ -333,6 +333,13 @@ impl MainMenu {
         self.options
     }
 
+    /// The design size of the page shown: what `--click`'s points are measured in.
+    pub fn design(&self) -> [f32; 2] {
+        let page = if self.options.is_some() { self.options_page.as_ref() } else { self.page.as_ref() };
+        page.map_or([1280.0, 720.0], |p| p.design())
+    }
+
+    /// One frame.
     pub fn frame(&mut self, ctx: &mut AppContext) -> Next {
         super::console_idle(ctx, "menu");
         let raw = ctx.devices.read();
@@ -344,15 +351,15 @@ impl MainMenu {
         let mut enter = pressed("enter") || pressed("kpenter") || pad(Button::A) || pad(Button::Start);
         // The mouse: moving over a row selects it, a click chooses it (on the options page
         // the right button steps back, as Left does).
-        let mouse: Vec2 = mouse_position().into();
+        let mouse = ctx.input.mouse;
         let over = self.hits.iter().position(|r| super::widgets::contains(*r, mouse));
-        let left_click = is_mouse_button_pressed(MouseButton::Left);
+        let left_click = ctx.input.clicked;
         let right_click = is_mouse_button_pressed(MouseButton::Right) && self.options.is_some();
         let mut left = left;
         // On a page laid out by the pack a click may be on one of its buttons.
         let shown = if self.options.is_some() { self.options_page.as_ref() } else { self.page.as_ref() };
         let button = shown.filter(|_| left_click && self.load.is_none()).and_then(|p| p.at(mouse)).cloned();
-        if let Some(k) = over.filter(|_| left_click || right_click || mouse_delta_position() != Vec2::ZERO) {
+        if let Some(k) = over.filter(|_| left_click || right_click || ctx.input.moved) {
             match (&mut self.load, &mut self.options) {
                 (Some(row), _) | (None, Some(row)) => *row = k,
                 (None, None) => self.selected = k,
@@ -599,7 +606,9 @@ impl MainMenu {
         let percent = |v: f32| format!("{:.0} %", v * 100.0);
         let (name, value) = match s {
             Setting::Campaign => ("Campaign", Some(campaign_name(ctx).to_string())),
-            Setting::Difficulty => ("Difficulty", r.difficulty_levels.get(r.difficulty).map(|l| l.replace('_', " "))),
+            Setting::Difficulty => {
+                ("Difficulty", r.difficulty_levels.get(r.difficulty).map(|l| crate::content::label(l)))
+            }
             Setting::Physics => ("Physics", Some(if ctx.simple_physics { "Simple" } else { "Realistic" }.to_string())),
             Setting::Music => ("Music", Some(percent(ctx.music.volume))),
             Setting::Effects => ("Effects", Some(percent(ctx.sounds.effects_volume))),

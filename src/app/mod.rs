@@ -93,6 +93,10 @@ pub struct AppContext {
     pub ui: ui::Ui,
     /// The music playing (Stage 6.4): screens say which set and state they want.
     pub music: crate::audio::MusicPlayer,
+    /// This frame's mouse and keys, for the menu, simulator and strategy screens.
+    pub input: widgets::Input,
+    /// `--click`: clicks played by themselves on those screens (testbed).
+    pub clicks: widgets::Clicks,
 }
 
 /// What a campaign battle starts with besides its mission and craft.
@@ -406,6 +410,8 @@ pub async fn run(options: Options) {
         battle_report: None,
         music: crate::audio::MusicPlayer::new(settings_now.music_volume),
         ui: skin,
+        input: Default::default(),
+        clicks: widgets::Clicks::new(options.clicks.clone()),
     };
     let direct = match (&options.mission, &options.scenario) {
         (Some(m), _) => Some((m, true)),
@@ -471,7 +477,6 @@ pub async fn run(options: Options) {
                     s.notice(text);
                 }
                 s.hover = options.hover;
-                s.clicks = widgets::Clicks::new(options.clicks.clone());
                 if options.map_demo {
                     s.map_demo(&ctx);
                 }
@@ -502,6 +507,17 @@ pub async fn run(options: Options) {
         // Screens without music of their own are silent.
         if !matches!(screen, Screen::Flight(_) | Screen::Strategy(_) | Screen::Menu(_)) {
             ctx.music.stop(&ctx.sounds);
+        }
+        ctx.input = widgets::Input::read();
+        let design = match &screen {
+            Screen::Menu(m) => Some(m.design()),
+            Screen::Simulator(s) => Some(s.design()),
+            Screen::Strategy(s) => Some(s.design(&ctx)),
+            _ => None,
+        };
+        // (The other screens do not follow them, so the clicks wait there.)
+        if let Some(design) = design {
+            ctx.clicks.play(&mut ctx.input, design);
         }
         let next = match &mut screen {
             Screen::Launcher(l) => l.frame(&mut ctx),

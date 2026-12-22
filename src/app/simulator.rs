@@ -149,13 +149,13 @@ impl SimSetup {
         let (asteroid, mine) = hazard_classes(rules);
         let onoff = |b: bool| if b { "on" } else { "off" }.to_string();
         let ship = rules.playable_ships().get(self.ship).map(|c| rules.ship(*c).name.clone());
-        let words = |id: &str| id.replace('_', " ");
+        let words = crate::content::label;
         [
             def.name.clone(),
             if def.player_class.is_some() { "(the mission's own)".into() } else { ship.unwrap_or_default() },
             match self.environment.checked_sub(1).and_then(|k| rules.environments.get(k)) {
                 Some(e) => words(&e.id),
-                None => def.environment.as_deref().map_or("open space".into(), words),
+                None => def.environment.as_deref().map_or("Open space".into(), words),
             },
             if asteroid.is_some() { onoff(self.asteroids) } else { "none here".into() },
             if mine.is_some() { onoff(self.minefield) } else { "none here".into() },
@@ -225,6 +225,11 @@ impl Simulator {
         Ok(Next::Simulate { mission: Box::new(m), ship })
     }
 
+    /// The design size of the page shown: what `--click`'s points are measured in.
+    pub fn design(&self) -> [f32; 2] {
+        self.page.as_ref().map_or([1280.0, 720.0], |p| p.design())
+    }
+
     /// One frame: input, then drawing. Returns where to go next.
     pub fn frame(&mut self, ctx: &mut AppContext) -> Next {
         super::console_idle(ctx, "simulator");
@@ -249,9 +254,8 @@ impl Simulator {
         let mut step = pressed(KeyCode::Right) as i32 - pressed(KeyCode::Left) as i32;
         let mut fly = pressed(KeyCode::Enter) || pressed(KeyCode::KpEnter);
         // The mouse: the left button steps a row on (or flies), the right one steps it back.
-        let mouse: Vec2 = mouse_position().into();
-        let clicked =
-            is_mouse_button_pressed(MouseButton::Left) as i32 - is_mouse_button_pressed(MouseButton::Right) as i32;
+        let mouse = ctx.input.mouse;
+        let clicked = ctx.input.clicked as i32 - is_mouse_button_pressed(MouseButton::Right) as i32;
         if clicked != 0 {
             let action = self.page.as_ref().and_then(|p| p.at(mouse)).cloned();
             match &action {

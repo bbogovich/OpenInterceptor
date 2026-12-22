@@ -450,7 +450,7 @@ impl StrategyScreen {
                     let mut row = Row::new(format!("{}{away} - {pilot}", cr.name), Act::None).cells(vec![
                         format!("{}{away}", cr.name),
                         pilot,
-                        def.hulls[cr.hull].id.replace('_', " "),
+                        crate::content::label(&def.hulls[cr.hull].id),
                     ]);
                     row.about = Some(Act::AssignPilot(k));
                     rows.push(row.with("Fit best", Act::FitBest(k)).with("Clear", Act::ClearFit(k)));
@@ -550,7 +550,7 @@ impl StrategyScreen {
                 for (ji, j) in jobs.iter().enumerate() {
                     let what = match j.product {
                         Product::Item(i) => def.items[i].name.clone(),
-                        Product::Hull(h) => def.hulls[h].id.replace('_', " "),
+                        Product::Hull(h) => crate::content::label(&def.hulls[h].id),
                         Product::Pilot(_) => "pilot".into(),
                     };
                     let sooner = if ji > 0 { Act::RaiseJob(ji) } else { Act::None };

@@ -245,7 +245,7 @@ impl Launcher {
         let switch = if content.campaigns.len() > 1 { "   (Tab: switch campaign)" } else { "" };
         let r = &content.rules;
         let level = match r.difficulty_levels.get(r.difficulty) {
-            Some(l) => format!("   Difficulty: {}   (D: change)", l.replace('_', " ")),
+            Some(l) => format!("   Difficulty: {}   (D: change)", crate::content::label(l)),
             None => String::new(),
         };
         let physics = match (r.simple_physics_allowed(), ctx.simple_physics) {

@@ -113,7 +113,7 @@ impl Page {
             let size = DrawTextureParams { dest_size: Some(vec2(r[2], r[3])), ..Default::default() };
             draw_texture_ex(&t, r[0], r[1], WHITE, size);
         }
-        let mouse: Vec2 = mouse_position().into();
+        let mouse = ctx.input.mouse;
         let ticks = (get_time() * 60.0) as usize;
         let mut glyphs = Vec::new();
         self.buttons.clear();
@@ -168,7 +168,7 @@ impl Page {
                     let Some(action) = &wd.action else { continue };
                     let Look { usable, on } = facts.look(action);
                     let over = super::widgets::contains(r, mouse);
-                    let held = over && is_mouse_button_down(MouseButton::Left);
+                    let held = over && ctx.input.down;
                     let [up, down, hover, disabled] = &wd.images;
                     let img = match (usable, held, on || over) {
                         (false, ..) => disabled.as_ref().or(up.as_ref()),

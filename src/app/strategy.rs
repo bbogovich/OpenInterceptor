@@ -527,8 +527,6 @@ pub struct StrategyScreen {
     dest: Option<usize>,
     /// `--hover`: where the map's labels take the cursor to be (design space; testbed).
     pub hover: Option<[f32; 2]>,
-    /// `--click`: clicks played by themselves (testbed).
-    pub clicks: widgets::Clicks,
     /// `--map-demo`: every rival place is drawn as known (testbed).
     reveal_all: bool,
     /// The freighters in flight this frame (filled once per frame, read by the map and
@@ -774,7 +772,6 @@ impl StrategyScreen {
             map_round: false,
             map_labels: None,
             hover: None,
-            clicks: widgets::Clicks::default(),
             reveal_all: false,
             flights: Vec::new(),
             socket: 0,
@@ -1066,12 +1063,12 @@ impl StrategyScreen {
                     if c.available(def, &format!("hulls.{}", hu.id)) {
                         rows.push(
                             Row::new(
-                                format!("{} (craft) - {}", hu.id, money(hu.cost as f64)),
+                                format!("{} (craft) - {}", crate::content::label(&hu.id), money(hu.cost as f64)),
                                 Act::Buy(Product::Hull(h), 1),
                             )
                             .order(Product::Hull(h))
                             .cells(vec![
-                                format!("{} (craft)", hu.id),
+                                format!("{} (craft)", crate::content::label(&hu.id)),
                                 String::new(),
                                 money(hu.cost as f64),
                             ]),
@@ -1105,12 +1102,12 @@ impl StrategyScreen {
                     if hu.prod_time > 0.0 && c.available(def, &format!("hulls.{}", hu.id)) {
                         rows.push(
                             Row::new(
-                                format!("{} (craft) - {:.0} units", hu.id, hu.prod_time),
+                                format!("{} (craft) - {:.0} units", crate::content::label(&hu.id), hu.prod_time),
                                 Act::Make(Product::Hull(h), 1),
                             )
                             .order(Product::Hull(h))
                             .cells(vec![
-                                format!("{} (craft)", hu.id),
+                                format!("{} (craft)", crate::content::label(&hu.id)),
                                 String::new(),
                                 format!("{:.0}", hu.prod_time),
                             ]),
@@ -1121,7 +1118,7 @@ impl StrategyScreen {
                     for (ji, j) in b.jobs.iter().enumerate() {
                         let what = match j.product {
                             Product::Item(i) => def.items[i].name.clone(),
-                            Product::Hull(h) => def.hulls[h].id.clone(),
+                            Product::Hull(h) => crate::content::label(&def.hulls[h].id),
                             Product::Pilot(_) => "pilot".into(),
                         };
                         let row = Row::new(
@@ -2039,7 +2036,7 @@ impl StrategyScreen {
         // (Borrowed from `ctx`, which this screen does not otherwise change: the campaign
         // lives in `self`, so the two borrows never overlap.)
         let Some(def) = ctx.content.rules.strategy.as_ref() else { return Next::Launcher };
-        let input = self.read_input(ctx);
+        let input = ctx.input;
         // Notices raised outside the clock (a debrief's change of stance), one at a time.
         if self.banner.is_none() && !self.campaign.notices.is_empty() {
             self.banner = Some(self.campaign.notices.remove(0));
@@ -2449,20 +2446,11 @@ impl StrategyScreen {
         self.images.get(ctx, reference, pack, key)
     }
 
-    /// This frame's input: the player's, or the next step of the scripted clicks, placed in
-    /// the design space of the screen on top.
-    fn read_input(&mut self, ctx: &AppContext) -> Input {
-        let mut input = Input::read();
-        if let Some((at, clicked, down, released)) = self.clicks.step() {
-            let rules = &ctx.content.rules;
-            let shown = self.history.as_ref().map(|h| h.top()).or(rules.strategy_screen.as_deref());
-            let design =
-                rules.screens.iter().find(|s| Some(s.id.as_str()) == shown).map_or([1280.0, 720.0], |s| s.design);
-            let l = crate::hud::Layout::new(vec2(screen_width(), screen_height()), vec2(design[0], design[1]));
-            input.mouse = l.offset + vec2(at[0], at[1]) * l.scale;
-            (input.clicked, input.down, input.released) = (clicked, down, released);
-        }
-        input
+    /// The design size of the screen on top: what `--click`'s points are measured in.
+    pub fn design(&self, ctx: &AppContext) -> [f32; 2] {
+        let rules = &ctx.content.rules;
+        let shown = self.history.as_ref().map(|h| h.top()).or(rules.strategy_screen.as_deref());
+        rules.screens.iter().find(|s| Some(s.id.as_str()) == shown).map_or([1280.0, 720.0], |s| s.design)
     }
 
     /// The campaign's original-style screens (Stage 6.9): the open screen and any
