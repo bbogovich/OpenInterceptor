@@ -12,6 +12,7 @@
 //! Everything that decides something (the viewport's pixels, the camera's distance, which
 //! module sits where) is a plain function without a window, and is tested here.
 
+use super::strategy::Overlay;
 use super::viewer::{near_plane, Orbit};
 use crate::campaign::ModuleInst;
 use crate::content::rules::{Ruleset, ShipClassId};
@@ -32,8 +33,8 @@ const FOV: f32 = 0.6;
 pub enum Subject {
     /// One ship or object class.
     Class(ShipClassId),
-    /// A base: its hub, and modules as `(attachment point, class, finished)`.
-    Base { hub: ShipClassId, modules: Vec<(String, ShipClassId, bool)> },
+    /// A base: its hub, and modules as `(attachment point, class, tint)`.
+    Base { hub: ShipClassId, modules: Vec<(String, ShipClassId, [f32; 3])> },
 }
 
 /// One view to draw this frame.
@@ -64,6 +65,19 @@ pub fn fit_distance(radius: f32, fov_y: f32, aspect: f32) -> f32 {
     radius / narrow.sin()
 }
 
+/// The light added to a module, by what the view points out: normally only one still being
+/// built (or wrecked) is amber; the defences in green; the damage in red.
+fn tint_of(overlay: Overlay, m: &ModuleInst, now: f64, defends: bool) -> [f32; 3] {
+    const AMBER: [f32; 3] = [0.35, 0.18, 0.0];
+    match overlay {
+        Overlay::Defences if defends && m.working(now) => [0.0, 0.4, 0.05],
+        Overlay::Defences => [0.0; 3],
+        Overlay::Damage if m.wrecked => [0.55, 0.0, 0.0],
+        _ if m.working(now) => [0.0; 3],
+        _ => AMBER,
+    }
+}
+
 /// The base as its view shows it: each module's class on the hub's next free attachment
 /// point, in the order they were built. A module without a class for it takes no point;
 /// modules past the last point are left out. `None`: the base type has no `view:`.
@@ -73,14 +87,16 @@ pub fn base_subject(
     defs: &[ModuleDef],
     modules: &[ModuleInst],
     now: f64,
+    overlay: Overlay,
 ) -> Option<Subject> {
     let view = base_type.view.as_ref()?;
     let hub = rules.ship_id(&view.class)?;
     let shown = modules.iter().filter_map(|m| {
-        let class = rules.ship_id(view.class_of(&defs[m.module])?)?;
-        Some((class, m.working(now)))
+        let def = &defs[m.module];
+        let class = rules.ship_id(view.class_of(def)?)?;
+        Some((class, tint_of(overlay, m, now, view.defences.contains(&def.group))))
     });
-    let modules = view.slots.iter().zip(shown).map(|(s, (class, done))| (s.clone(), class, done)).collect();
+    let modules = view.slots.iter().zip(shown).map(|(s, (class, tint))| (s.clone(), class, tint)).collect();
     Some(Subject::Base { hub, modules })
 }
 
@@ -102,7 +118,7 @@ pub fn draw(renderer: &mut Renderer, content: &Content, views: &[View], window_h
         renderer.begin_solid(&cam, rot * Vec3::new(-0.5, 0.6, 0.8));
         renderer.draw_model_lod(&cam, &model, Vec3::ZERO, Quat::IDENTITY, Vec3::ZERO, Some(0));
         if let Subject::Base { modules, .. } = &v.subject {
-            for (slot, class, done) in modules {
+            for (slot, class, tint) in modules {
                 let points = &model.model.attachments;
                 let point = match slot.parse::<usize>() {
                     Ok(i) => points.get(i),
@@ -112,9 +128,7 @@ pub fn draw(renderer: &mut Renderer, content: &Content, views: &[View], window_h
                 let Some(m) = class_model(renderer, content, *class) else { continue };
                 // Mounted as the battle mounts them (`World::spawn_modules`): -Z outwards.
                 let turn = Quat::from_rotation_arc(Vec3::NEG_Z, point.forward.normalize_or(Vec3::NEG_Z));
-                // A module still being built (or wrecked) is tinted amber.
-                let tint = if *done { Vec3::ZERO } else { Vec3::new(0.35, 0.18, 0.0) };
-                renderer.draw_model_lod(&cam, &m, point.position, turn, tint, Some(0));
+                renderer.draw_model_lod(&cam, &m, point.position, turn, Vec3::from(*tint), Some(0));
             }
         }
         gl_use_default_material();
@@ -141,6 +155,18 @@ mod tests {
         assert_eq!(gl_viewport([10.0, 20.0, 100.0, 50.0], 400.0, 2.0), (20, 660, 200, 100));
         // Never empty: OpenGL refuses a viewport without pixels.
         assert_eq!(gl_viewport([0.0, 0.0, 0.0, 0.0], 10.0, 1.0), (0, 10, 1, 1));
+    }
+
+    #[test]
+    fn an_overlay_tints_what_it_points_out() {
+        let m = |ready_at: f64, wrecked: bool| ModuleInst { module: 0, ready_at, wrecked };
+        let lit = |o, m: &ModuleInst, d| tint_of(o, m, 10.0, d) != [0.0; 3];
+        let (done, building, wreck) = (m(0.0, false), m(20.0, false), m(0.0, true));
+        assert!(!lit(Overlay::Normal, &done, true) && lit(Overlay::Normal, &building, false));
+        assert!(lit(Overlay::Defences, &done, true) && !lit(Overlay::Defences, &done, false));
+        assert!(!lit(Overlay::Defences, &wreck, true), "a wreck defends nothing");
+        assert!(lit(Overlay::Damage, &wreck, false) && !lit(Overlay::Damage, &done, false));
+        assert_ne!(tint_of(Overlay::Damage, &wreck, 10.0, false), tint_of(Overlay::Damage, &building, 10.0, false));
     }
 
     #[test]

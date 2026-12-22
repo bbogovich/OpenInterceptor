@@ -782,6 +782,9 @@ fn resolve_text(t: &text::TextTable, rules: &mut rules::Ruleset, scenarios: &mut
         for e in &mut story.encyclopaedia {
             fix(&mut e.title, &format!("encyclopaedia.{}.title", e.id));
             fix(&mut e.text, &format!("encyclopaedia.{}.text", e.id));
+            if let Some(c) = &mut e.category {
+                fix(c, &format!("encyclopaedia.{}.category", e.id));
+            }
         }
     }
     for s in &mut rules.systems {

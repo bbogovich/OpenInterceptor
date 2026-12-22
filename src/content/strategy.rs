@@ -699,6 +699,8 @@ pub struct BaseView {
     pub slots: Vec<String>,
     /// Module id, module group or `default` → the class that stands for it.
     pub modules: Vec<(String, String)>,
+    /// The module groups that defend the base (pointed out by `overlay(defences)`).
+    pub defences: Vec<String>,
 }
 
 impl BaseView {
@@ -707,6 +709,7 @@ impl BaseView {
         Some(BaseView {
             class: v.str("class")?.to_string(),
             slots: v.list("slots"),
+            defences: v.list("defences"),
             modules: v
                 .map("modules")
                 .iter()
@@ -2222,6 +2225,7 @@ fn sections_core() -> Vec<super::schema::Field> {
                     Ty::Struct(vec![
                         f("class", Ty::Name, "the hub's object class"),
                         f("slots", Ty::List(Box::new(Ty::Name)), "its attachment points, in the order modules fill them"),
+                        f("defences", Ty::List(Box::new(Ty::Name)), "the module groups that defend the base (overlay(defences))"),
                         f("modules", dict(Ty::Name), "module id, group or default: the class standing for it"),
                     ]),
                     "how a screen's 3D view (kind: model) shows a base",

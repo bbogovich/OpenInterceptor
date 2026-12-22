@@ -35,7 +35,10 @@ use super::history::History;
 use super::listbox;
 use super::maplabel;
 use super::text;
+mod facts;
 mod forms;
+
+pub use facts::Overlay;
 
 use super::ui::Ui;
 use super::widgets::{self, Input, ListView};
@@ -77,6 +80,13 @@ pub enum Tab {
     Transfer,
     /// What the current base is making.
     Production,
+    /// Lists about a base (see `facts`): topics it can research, its modules, the modules
+    /// it can build, its state, its monthly costs.
+    Topics,
+    Modules,
+    Construct,
+    BaseInfo,
+    BaseCosts,
 }
 
 /// The map's icon kinds (`markers:`), in `StrategyScreen::marker_tex` order.
@@ -129,6 +139,11 @@ impl Tab {
             Tab::Sell => "Sell",
             Tab::Transfer => "Transfer",
             Tab::Production => "Production",
+            Tab::Topics => "Topics",
+            Tab::Modules => "Modules",
+            Tab::Construct => "Construct",
+            Tab::BaseInfo => "Base_info",
+            Tab::BaseCosts => "Base_costs",
         }
     }
 }
@@ -196,7 +211,7 @@ enum Act {
 
 /// One line of a panel's list, with what can be done to it: the first action is the
 /// default (Enter, or a double click), all of them are buttons under the list.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 struct Row {
     text: String,
     acts: Vec<(&'static str, Act)>,
@@ -211,23 +226,15 @@ struct Row {
     order: Option<Product>,
     /// The row's picture in an icon grid (an item's index).
     icon: Option<usize>,
+    /// A picture shown beside the list (`kind: image, source: selected`).
+    picture: Option<String>,
 }
 
 impl Row {
     /// A row with one action (none for `Act::None`), labelled by its kind.
     fn new(text: String, act: Act) -> Row {
         let label = match act {
-            Act::None => {
-                return Row {
-                    text,
-                    acts: Vec::new(),
-                    cells: Vec::new(),
-                    detail: None,
-                    about: None,
-                    order: None,
-                    icon: None,
-                }
-            }
+            Act::None => return Row { text, ..Default::default() },
             Act::SelectBase(_) => "Select",
             Act::NewBase(..) | Act::Build(_) | Act::BuildFacility(..) => "Build",
             Act::Research(_) => "Research",
@@ -257,7 +264,7 @@ impl Row {
             Act::PutInCraft(_) => "Assign",
             Act::TakeOut(_) => "Unassign",
         };
-        Row { text, acts: vec![(label, act)], cells: Vec::new(), detail: None, about: None, order: None, icon: None }
+        Row { text, acts: vec![(label, act)], ..Default::default() }
     }
 
     /// Gives the row a longer text for the detail box.
@@ -303,9 +310,11 @@ fn tab_of(source: &str) -> Option<Tab> {
         return Some(Tab::Report(k as u8));
     }
     let management = [Tab::Ships, Tab::Fit, Tab::Pilots, Tab::Recruits, Tab::Sell, Tab::Transfer, Tab::Production];
+    let facts = [Tab::Topics, Tab::Modules, Tab::Construct, Tab::BaseInfo, Tab::BaseCosts];
     Tab::ALL
         .into_iter()
         .chain(management)
+        .chain(facts)
         .find(|t| t.name().eq_ignore_ascii_case(source) || (source == "supply" && *t == Tab::Logistics))
 }
 
@@ -428,6 +437,20 @@ pub struct StrategyScreen {
     socket: usize,
     kinds: Vec<String>,
     followed: Option<usize>,
+    /// The open drop-down (screen, widget), the map object's menu, and whether the next
+    /// system clicked is the site of a new base.
+    dropdown: Option<(usize, usize)>,
+    menu_open: bool,
+    placing: bool,
+    /// The databank's heading (a position in the open ones) and its name, the first line
+    /// shown of the selected row's text and whose text that was, and the row's picture.
+    category: usize,
+    category_name: String,
+    text_line: usize,
+    text_of: String,
+    picture: Option<String>,
+    /// What the base's 3D view points out.
+    overlay: facts::Overlay,
     /// How many rows the list in use shows at once (a page).
     page: usize,
     /// The order-form button being held: its product, side (- or +) and repeat timer.
@@ -645,6 +668,15 @@ impl StrategyScreen {
             kinds: Vec::new(),
             followed: None,
             page: 1,
+            dropdown: None,
+            menu_open: false,
+            placing: false,
+            category: 0,
+            category_name: String::new(),
+            text_line: 0,
+            text_of: String::new(),
+            picture: None,
+            overlay: Default::default(),
             stepping: None,
             lists: Default::default(),
             active: None,
@@ -804,12 +836,17 @@ impl StrategyScreen {
         if let Some(rows) = self.form_rows(def) {
             return rows;
         }
+        if let Some(rows) = self.fact_rows(def) {
+            return rows;
+        }
         let c = &mut self.campaign;
         let base = self.base.min(c.bases.len().saturating_sub(1));
         let mut rows = Vec::new();
         match self.tab {
             // Built by `form_rows` above.
             Tab::Ships | Tab::Fit | Tab::Pilots | Tab::Recruits | Tab::Sell | Tab::Transfer | Tab::Production => {}
+            // And by `fact_rows`.
+            Tab::Topics | Tab::Modules | Tab::Construct | Tab::BaseInfo | Tab::BaseCosts => {}
             Tab::Bases => {
                 for (i, b) in c.bases.clone().iter().enumerate() {
                     let building = b.modules.iter().filter(|m| m.ready_at > c.hours).count();
@@ -1209,20 +1246,8 @@ impl StrategyScreen {
                     rows.extend(report_rows(c, def, k));
                 }
             }
-            Tab::Databank => {
-                // The databank: every topic researched (its description in the detail
-                // box), then the encyclopaedia's unlocked entries.
-                for t in (0..def.research.len()).filter(|&t| c.known[t]) {
-                    let r = &def.research[t];
-                    rows.push(Row::new(r.name.clone(), Act::None).detail(format!("{}: {}", r.name, r.description)));
-                }
-                for (title, text) in c.encyclopaedia(def) {
-                    rows.push(Row::new(title.clone(), Act::None).detail(format!("{title}: {text}")));
-                }
-                if rows.is_empty() {
-                    rows.push(Row::new("No entries yet".into(), Act::None));
-                }
-            }
+            // Built by `fact_rows`.
+            Tab::Databank => {}
             Tab::Report(k) => rows = report_rows(c, def, k),
             Tab::Debug => {
                 // Every story event: has it fired, does its condition hold now.
@@ -1388,6 +1413,10 @@ impl StrategyScreen {
     /// notice, a title card). `Some(next)` when one is up: it takes the frame's input.
     fn prompts(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) -> Option<Next> {
         let ui = &ctx.ui;
+        if self.menu_open {
+            self.object_menu(ctx, def, input);
+            return Some(Next::Stay);
+        }
         if let Some((title, text)) = self.card.clone() {
             if ask(ctx, input, "card", &title, &text, &["Continue"]).is_some() || input.clicked {
                 self.card = None;
@@ -1914,6 +1943,7 @@ impl StrategyScreen {
             || self.strike.is_some()
             || self.survey.is_some()
             || self.saving
+            || self.menu_open
             || self.banner.is_some();
         // While a prompt is up, the screen underneath takes no input.
         let live = if prompting { Input::default() } else { input };
@@ -1930,8 +1960,15 @@ impl StrategyScreen {
         }
         let ui = &ctx.ui;
         if let Some((t, until)) = &self.flash {
-            if get_time() < *until {
+            if get_time() < *until && map[2] > 0.0 {
                 ui.text_in(t, map[0] + 12.0, map[1] + map[3] - 12.0, 18.0 * k, YELLOW);
+            } else if get_time() < *until {
+                // A screen without a map: a strip across the foot of the window.
+                let size = 11.0 * k;
+                let (w, h) = (ui.measure(t, size) + 24.0 * k, size * 1.9);
+                let (x, y) = ((screen_width() - w) * 0.5, screen_height() - h - 6.0 * k);
+                ui.panel(x, y, w, h);
+                ui.text_in(t, x + 12.0 * k, y + h * 0.5 + size * 0.35, size, ui.colour("accent"));
             }
         }
         // A prompt opening plays the box's sound once (the original's MsgBoxOpen).
@@ -1973,12 +2010,27 @@ impl StrategyScreen {
                         // A second click on the selected contact or rival place acts on it —
                         // intercept, join its battle, or attack (screens without an info
                         // panel, the CSD).
-                        if self.sel == Some(sel) && matches!(sel, Sel::Contact(_) | Sel::Alien(_)) {
+                        // On a screen set without an info panel the object's menu opens;
+                        // so it does on the first click while choosing a base's site.
+                        let site = self.placing && matches!(sel, Sel::System(_));
+                        let again = self.sel == Some(sel);
+                        self.sel = Some(sel);
+                        if set_mode && (again || site) {
+                            if let Sel::System(s) = sel {
+                                self.system = Some(s);
+                            }
+                            self.price_bases(def);
+                            if self.info(def).2.is_empty() {
+                                self.say("Nothing to order there");
+                            } else {
+                                self.menu_open = true;
+                                return Next::Stay;
+                            }
+                        } else if again && matches!(sel, Sel::Contact(_) | Sel::Alien(_)) {
                             if let Some(a) = self.info(def).2.first().map(|(_, a)| *a) {
                                 self.act(def, a);
                             }
                         }
-                        self.sel = Some(sel);
                         if let Sel::System(sys) = sel {
                             self.system = Some(sys);
                             // Fixed levels: a system with a picture goes to it (level 2);
@@ -2322,7 +2374,8 @@ impl StrategyScreen {
             let layout = crate::hud::Layout::new(vec2(w, h), vec2(screen.design[0], screen.design[1]));
             k = layout.scale;
             let top = depth + 1 == open.len();
-            let input = if top { *live } else { Input::default() };
+            // An open drop-down takes the mouse from everything under it.
+            let input = if top && self.dropdown.is_none() { *live } else { Input::default() };
             if let Some(img) = &screen.background {
                 if let Some(tex) = self.image(ctx, img, screen.pack) {
                     let r = layout.full();
@@ -2335,6 +2388,7 @@ impl StrategyScreen {
                     );
                 }
             }
+            let opened_now = self.dropdown.is_none();
             // The control under the cursor that has hover help (screen, widget, rect).
             let mut hovered_tip: Option<(usize, usize, [f32; 4])> = None;
             for (wi, wd) in screen.items.iter().enumerate() {
@@ -2394,10 +2448,23 @@ impl StrategyScreen {
                             }
                         }
                     }
+                    WidgetKind::Dropdown => {
+                        let v = self.value(def, "base");
+                        if !sheet_text(&ctx.ui, wd, &v, &layout, &mut self.glyphs) {
+                            place_text(&ctx.ui, &v);
+                        }
+                        if input.clicked_in(r) {
+                            self.dropdown = Some((si, wi));
+                            play_ui(ctx, wd.sound.as_deref(), ctx.ui.skin.sounds.button.as_deref());
+                        }
+                    }
                     WidgetKind::Graph => self.draw_graph(ctx, def, wd, &layout),
                     WidgetKind::Knob => self.draw_knob(ctx, def, wd, &layout, &input, screen.pack),
                     WidgetKind::Image => {
-                        let img = wd.sprite.clone().or_else(|| wd.images[0].clone());
+                        let img = match wd.source.as_deref() {
+                            Some("selected") => self.picture.clone(),
+                            _ => wd.sprite.clone().or_else(|| wd.images[0].clone()),
+                        };
                         if let Some(tex) = img.and_then(|i| self.image(ctx, &i, screen.pack)) {
                             draw_widget_image(&tex, wd, &layout);
                         }
@@ -2482,7 +2549,9 @@ impl StrategyScreen {
                             Some(tex) => draw_widget_image(&tex, wd, &layout),
                             None if has_images => {}
                             None if wd.label.is_some() => {
-                                let label = wd.label.as_deref().unwrap_or("");
+                                let label = wd.label.clone().unwrap_or_default();
+                                let label = ctx.content.text.resolve(&label).unwrap_or(label);
+                                let label = label.as_str();
                                 match &ctx.ui.skin.text_button {
                                     // The original's TextButton: its caption is placed from
                                     // its own rect (RQ-UI-06).
@@ -2562,7 +2631,9 @@ impl StrategyScreen {
                                 DrawTextureParams { dest_size: Some(vec2(lr[2], lr[3])), ..Default::default() },
                             );
                         }
-                        let label = wd.label.as_deref().unwrap_or("");
+                        let label = wd.label.clone().unwrap_or_default();
+                        let label = ctx.content.text.resolve(&label).unwrap_or(label);
+                        let label = label.as_str();
                         let tb = ctx.ui.skin.text_button.clone().unwrap_or_default();
                         let tint =
                             wd.colour.map_or(Color::new(tb.colour[0], tb.colour[1], tb.colour[2], tb.colour[3]), |c| {
@@ -2685,27 +2756,36 @@ impl StrategyScreen {
                         }
                     }
                 }
-                // Hover help on the top screen: a floating box once the cursor rests (RQ-UI-10).
-                if top {
-                    let cursor = [
-                        (input.mouse.x - layout.offset.x) / layout.scale,
-                        (input.mouse.y - layout.offset.y) / layout.scale,
-                    ];
-                    let held = is_mouse_button_down(MouseButton::Left) || is_mouse_button_down(MouseButton::Right);
-                    let hovered = hovered_tip.map(|(s, w, _)| (s, w));
-                    if let Some((s, w)) = self.floater.update(hovered, [cursor[0] as i32, cursor[1] as i32], held) {
-                        if let (Some((_, _, rect)), Some(wd)) =
-                            (hovered_tip, rules.screens.get(s).and_then(|sc| sc.items.get(w)))
-                        {
-                            draw_floater(
-                                ctx,
-                                wd.tip.as_deref().unwrap_or(""),
-                                rect,
-                                cursor[0] as i32,
-                                &layout,
-                                &mut self.glyphs,
-                            );
-                        }
+            }
+            // Hover help on the top screen: a floating box once the cursor rests (RQ-UI-10).
+            if top {
+                let cursor = [
+                    (input.mouse.x - layout.offset.x) / layout.scale,
+                    (input.mouse.y - layout.offset.y) / layout.scale,
+                ];
+                let held = is_mouse_button_down(MouseButton::Left) || is_mouse_button_down(MouseButton::Right);
+                let hovered = hovered_tip.map(|(s, w, _)| (s, w));
+                if let Some((s, w)) = self.floater.update(hovered, [cursor[0] as i32, cursor[1] as i32], held) {
+                    if let (Some((_, _, rect)), Some(wd)) =
+                        (hovered_tip, rules.screens.get(s).and_then(|sc| sc.items.get(w)))
+                    {
+                        draw_floater(
+                            ctx,
+                            wd.tip.as_deref().unwrap_or(""),
+                            rect,
+                            cursor[0] as i32,
+                            &layout,
+                            &mut self.glyphs,
+                        );
+                    }
+                }
+            }
+            // The open drop-down's list, over the rest.
+            if let Some((_, w)) = self.dropdown.filter(|(s, _)| top && *s == si) {
+                if let Some(wd) = screen.items.get(w) {
+                    // (`live`: the click that opened it is over by the next frame.)
+                    if !opened_now {
+                        self.draw_dropdown(ctx, wd, &layout, live);
                     }
                 }
             }
@@ -2766,6 +2846,21 @@ impl StrategyScreen {
                     (CraftOp::Remove, Some(_)) => self.act(def, Act::Unfit),
                 }
             }
+            Some(UiAction::Overlay(k)) => {
+                self.overlay =
+                    [facts::Overlay::Normal, facts::Overlay::Defences, facts::Overlay::Damage][k as usize % 3];
+            }
+            Some(UiAction::Category(by)) => {
+                let n = self.categories(def).len().max(1) as i32;
+                self.category = (self.category as i32 + by).rem_euclid(n) as usize;
+                self.list = ListView::default();
+            }
+            Some(UiAction::NewBase) => {
+                self.placing = true;
+                self.level = 0;
+                self.history = None;
+                self.say("Click the system to build the new base in");
+            }
             Some(UiAction::Destination) => self.next_destination(),
             Some(UiAction::List(op)) => {
                 let rows = self.rows(def);
@@ -2773,6 +2868,9 @@ impl StrategyScreen {
                     // The list's own fit brings the new selection into view next frame.
                     crate::content::screens::ListOp::Prev => self.list.step(-1, rows.len(), usize::MAX),
                     crate::content::screens::ListOp::Next => self.list.step(1, rows.len(), usize::MAX),
+                    crate::content::screens::ListOp::TextUp => self.text_line = self.text_line.saturating_sub(1),
+                    // (Drawing the text keeps it from scrolling past its end.)
+                    crate::content::screens::ListOp::TextDown => self.text_line += 1,
                     // A page keeps the selection in the same cell of the next one.
                     crate::content::screens::ListOp::PageUp => {
                         self.list.first = self.list.first.saturating_sub(self.page);
@@ -2808,7 +2906,7 @@ impl StrategyScreen {
         let base = c.bases.get(self.base)?;
         let base_type = &def.base_types[base.base_type];
         if source == "base" {
-            return view3d::base_subject(rules, base_type, &def.modules, &base.modules, c.hours);
+            return view3d::base_subject(rules, base_type, &def.modules, &base.modules, c.hours, self.overlay);
         }
         let hull = |h: usize| def.hulls[h].id.as_str();
         if source == "craft" {
@@ -2869,6 +2967,7 @@ impl StrategyScreen {
                 (Some(cap), used) => format!("{used:.0} / {cap:.0}"),
                 (None, used) => format!("{used:.0}"),
             },
+            "category" => self.category_name.clone(),
             "craft" => self.chosen_craft().map(|k| c.craft[k].name.clone()).unwrap_or_default(),
             "craft_pilot" => self
                 .chosen_craft()
@@ -2949,11 +3048,8 @@ impl StrategyScreen {
         }
     }
 
-    /// The info panel: the selection's name, wrapped details and its actions as buttons.
-    fn draw_info(&mut self, ui: &Ui, def: &StrategyDef, r: [f32; 4], input: &Input, k: f32) -> Option<Act> {
-        if !self.art {
-            ui.panel(r[0], r[1], r[2], r[3]);
-        }
+    /// Works out what a new base costs at the selected system, when that may have changed.
+    fn price_bases(&mut self, def: &StrategyDef) {
         // The base prices depend on the research known (the template's best modules).
         let key = (self.system, self.campaign.known.iter().filter(|k| **k).count());
         if self.base_prices_key != Some(key) {
@@ -2964,6 +3060,14 @@ impl StrategyScreen {
                 self.base_prices.push(p);
             }
         }
+    }
+
+    /// The info panel: the selection's name, wrapped details and its actions as buttons.
+    fn draw_info(&mut self, ui: &Ui, def: &StrategyDef, r: [f32; 4], input: &Input, k: f32) -> Option<Act> {
+        if !self.art {
+            ui.panel(r[0], r[1], r[2], r[3]);
+        }
+        self.price_bases(def);
         let (title, text, acts) = self.info(def);
         // Room for a nine-slice frame's corners.
         let pad = 22.0 * k;
@@ -3142,7 +3246,12 @@ impl StrategyScreen {
                     );
                 }
             }
-            let tint = if row.acts.is_empty() { Color::new(0.65, 0.65, 0.65, 1.0) } else { WHITE };
+            // Rows of facts in columns are not greyed for having nothing to do.
+            let tint = if row.acts.is_empty() && row.cells.is_empty() && row.detail.is_none() {
+                Color::new(0.65, 0.65, 0.65, 1.0)
+            } else {
+                WHITE
+            };
             ui.draw_glyphs(sheet, &glyphs, layout, tint);
         }
         if scroll && bar_w > 0 {
@@ -3197,6 +3306,7 @@ impl StrategyScreen {
             }
         }
         let selected = rows.get(self.list.selected);
+        self.picture = selected.and_then(|r| r.picture.clone());
         self.focus = selected.and_then(|r| r.about.or(r.acts.first().map(|(_, a)| *a)));
         // The selected row in full, wrapped from the top of its own box; lines below the
         // box are left out.
@@ -3204,7 +3314,19 @@ impl StrategyScreen {
             let df = style.detail_font.as_deref().and_then(|f| ui.sheet(f)).unwrap_or(sheet);
             let d = d.map(|v| v as i32);
             glyphs.clear();
-            text::draw_text_top(&df.face(), row.detail.as_deref().unwrap_or(&row.text), d, &mut glyphs);
+            // A text longer than its box scrolls (the wheel over it, or `list(text_down)`);
+            // another row's text starts from its top.
+            let words = row.detail.as_deref().unwrap_or(&row.text);
+            if self.text_of != row.text {
+                self.text_of = row.text.clone();
+                self.text_line = 0;
+            }
+            if input.wheel != 0.0 && widgets::contains(layout.rect(d.map(|v| v as f32)), input.mouse) {
+                let up = input.wheel > 0.0;
+                self.text_line = if up { self.text_line.saturating_sub(1) } else { self.text_line + 1 };
+            }
+            let (lines, fit) = text::draw_text_from(&df.face(), words, d, self.text_line, &mut glyphs);
+            self.text_line = self.text_line.min(lines.saturating_sub(fit));
             ui.draw_glyphs(df, &glyphs, layout, WHITE);
         }
         // Its actions as text buttons.
@@ -3684,7 +3806,7 @@ impl StrategyScreen {
         // round map: the circle inside the rectangle) — the art's scope is only a frame.
         if self.map_round {
             let (c, rad) = (vec2(r[0] + r[2] * 0.5, r[1] + r[3] * 0.5), r[2].min(r[3]) * 0.5);
-            draw_circle(c.x, c.y, rad, Color::new(0.01, 0.02, 0.04, 1.0));
+            draw_poly(c.x, c.y, 96, rad, 0.0, Color::new(0.01, 0.02, 0.04, 1.0));
         } else {
             draw_rectangle(r[0], r[1], r[2], r[3], Color::new(0.01, 0.02, 0.04, 1.0));
         }
@@ -3833,7 +3955,7 @@ impl StrategyScreen {
         let round = self.map_round;
         if round {
             // Space behind the stars: the art's viewport is only a frame.
-            draw_circle(centre.x, centre.y, radius, Color::new(0.01, 0.02, 0.04, 1.0));
+            draw_poly(centre.x, centre.y, 96, radius, 0.0, Color::new(0.01, 0.02, 0.04, 1.0));
         }
         let inside = |p: Vec2| if round { p.distance(centre) <= radius } else { widgets::contains(r, p) };
         let clip_line = |p: Vec2, q: Vec2, w: f32, col: Color| {
@@ -4339,6 +4461,13 @@ fn sheet_text(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_list_source_has_its_list() {
+        for s in crate::content::screens::LIST_SOURCES {
+            assert!(tab_of(s).is_some(), "{s}");
+        }
+    }
 
     #[test]
     fn the_map_fits_its_rectangle_centred() {

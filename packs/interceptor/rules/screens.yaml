@@ -99,7 +99,7 @@ screens:
       # The base's 3D view [30,50,330,354] (VERIFIED), turned by dragging it (the original's
       # rotate pad is not built); its own turning speed and pitch are DERIVED.
       view: {kind: model, source: base, rect: [30, 50, 300, 304], spin: 6, pitch: 20}
-      base: {kind: value, value: base, rect: [475, 13, 150, 16], font: body, align: centre}   # the base drop-down [475,13] w 150 (VERIFIED); font and centring DERIVED (D-40)
+      base: {kind: dropdown, rect: [475, 13, 150, 16], font: body, align: centre, tip: "@orig.S_BASE_SELECTBASE"}   # the base drop-down [475,13] w 150 (VERIFIED); font and centring DERIVED (D-40)
       # The base's hull (RQ-S-16) in the info pane's second 152 x 18 row (the row VERIFIED,
       # what it shows DERIVED).
       hull: {kind: value, value: base_hull, rect: [464, 82, 152, 18], font: body, at: [464, 91]}
@@ -113,16 +113,24 @@ screens:
       # list's selection (DERIVED) and a double click builds. The panel is reopened by 202,
       # "add module", at (504, 324) (VERIFIED position; sprite rows 1343 / 1344 DERIVED from the
       # side buttons' numbering, 28104 -> 1345). It starts open (DERIVED).
-      modules: {kind: list, source: build, rect: [356, 104, 274, 108], font: body, style: compact, detail: [356, 212, 274, 18], panel: side}
+      modules: {kind: list, source: construct, rect: [356, 104, 274, 108], font: body, style: compact, header: 14, title_font: readout, columns: "MODULE                      ~COST       ~DAYS", detail: [356, 214, 274, 18], panel: side}
+      # 400 on the panel, the round tick, builds the chosen module.
       previous: {kind: button, centre: [387, 247], images: {sprite: "original:sprite#1377", states: 2}, action: list(prev), panel: side}
-      close_panel: {kind: button, centre: [484, 247], images: {sprite: "original:sprite#1381", states: 2}, action: hide(side), sound: ui_slide, panel: side}
+      close_panel: {kind: button, centre: [484, 247], images: {sprite: "original:sprite#1381", states: 2}, action: list(act), sound: ui_slide, panel: side, tip: "@orig.S_BASE_ADDTOBASE"}
       next: {kind: button, centre: [580, 247], images: {sprite: "original:sprite#1379", states: 2}, action: list(next), panel: side}
-      add_module: {kind: button, pos: [504, 324], images: {sprite: "original:sprite#1343", states: 2}, action: show(side), sound: ui_slide}
+      # 200, build a new base: the map opens and the next system clicked is its site.
+      new_base: {kind: button, pos: [504, 287], images: {sprite: "original:sprite#1341", states: 2}, action: new_base, sound: ui_beep22, tip: "@orig.S_BASE_BUILDNEWBASE"}
+      add_module: {kind: button, pos: [504, 324], images: {sprite: "original:sprite#1343", states: 2}, action: show(side), sound: ui_slide, tip: "@orig.S_BASE_ADDTOBASE"}
+      # The view's three modes in the art's three 152 x 18 slots (VERIFIED; the original
+      # picks one with a switch, 300): what the 3D view points out.
+      view_normal: {kind: button, rect: [130, 380, 152, 18], label: "@orig.S_BASE_NORMAL", action: overlay(normal), sound: ui_beep3025}
+      view_defences: {kind: button, rect: [130, 404, 152, 18], label: "@orig.S_BASE_DEFENSES", action: overlay(defences), sound: ui_beep3025}
+      view_damage: {kind: button, rect: [130, 428, 152, 18], label: "@orig.S_BASE_DAMAGE", action: overlay(damage), sound: ui_beep3025}
       # The side buttons 204/206/208 (VERIFIED): SpriteButtonTL with their top-left at
       # these points, two states (rows 1345/1347/1349: up, then pressed).
-      purchase: {kind: button, pos: [504, 361], images: {sprite: "original:sprite#1345", states: 2}, action: open(purchase), sound: ui_beep22}
+      purchase: {kind: button, pos: [504, 361], images: {sprite: "original:sprite#1345", states: 2}, action: open(purchase), sound: ui_beep22, tip: "@orig.S_BASE_EQUIPANDPERS"}
       equip_ships: {kind: button, pos: [504, 398], images: {sprite: "original:sprite#1347", states: 2}, action: open(equip_ships), sound: ui_beep22}
-      stats: {kind: button, pos: [504, 435], images: {sprite: "original:sprite#1349", states: 2}, action: open(base_stats), sound: ui_beep22}
+      stats: {kind: button, pos: [504, 435], images: {sprite: "original:sprite#1349", states: 2}, action: open(base_stats), sound: ui_beep22, tip: "@orig.S_BASE_BASESTATUS"}
       # The red close button in the art's top-left corner (measured: centre (16, 16), radius 10;
       # DERIVED from the art); it goes back (the history, RQ-UI-15).
       back: {kind: button, rect: [5, 5, 22, 22], action: back}
@@ -135,7 +143,7 @@ screens:
     widgets:
       # The selected ship's 3D view [104,124,298,316] (VERIFIED); turning and pitch DERIVED.
       view: {kind: model, source: craft, rect: [104, 124, 194, 192], spin: 20, pitch: 20, zoom: 1.35}
-      base: {kind: value, value: base, rect: [475, 13, 150, 16], font: body, align: centre}   # the base drop-down [475,13] w 150 (VERIFIED); font and centring DERIVED (D-40)
+      base: {kind: dropdown, rect: [475, 13, 150, 16], font: body, align: centre, tip: "@orig.S_BASE_SELECTBASE"}   # the base drop-down [475,13] w 150 (VERIFIED); font and centring DERIVED (D-40)
       # The docked-ships ListBox [17,397,517,457] (VERIFIED).
       # A compact list box (3 rows) with this screen's own header S_ES_SHIPLISTHEADER, in a
       # strip above the rows' box (DERIVED: where the exe draws the header is not recovered).
@@ -227,7 +235,7 @@ screens:
     clock: pause
     background: original:WrappersDLL.dll#6110
     widgets:
-      base: {kind: value, value: base, rect: [475, 13, 150, 16], font: body, align: centre}   # the base drop-down [475,13] w 150 (VERIFIED); font and centring DERIVED (D-40)
+      base: {kind: dropdown, rect: [475, 13, 150, 16], font: body, align: centre, tip: "@orig.S_BASE_SELECTBASE"}   # the base drop-down [475,13] w 150 (VERIFIED); font and centring DERIVED (D-40)
       funds: {kind: value, value: money, rect: [299, 229, 145, 22], font: value, align: centre}   # the readout slot (rect VERIFIED, wrappers/screens.yaml); font: E&P values (23013, DERIVED)
       # The ListBox [18,272,556,460] (VERIFIED) with its green header strip (DERIVED, the
       # art); the selected item in info box 3 [301,42,441,165] and its actions in info box 2
@@ -338,12 +346,18 @@ screens:
     clock: pause
     background: original:WrappersDLL.dll#5101
     widgets:
-      # The topic's 3D view [20,48,285,313] (VERIFIED); turning and pitch DERIVED.
-      view: {kind: model, source: selected, rect: [20, 48, 265, 265], spin: 20, pitch: 20, zoom: 1.25}
+      # The topic's picture [20,48,285,313] (VERIFIED): its databank entry's.
+      picture: {kind: image, source: selected, rect: [20, 48, 265, 265]}
       # The topic rows: 250x25 from [330,49,580,74], one every 34 px (VERIFIED, 0x4684a8),
       # on the art's eight black slots; the selected topic in the description pane
       # [20,368,444,466] (VERIFIED), its actions at the pane's foot (DERIVED).
-      topics: {kind: list, source: research, rect: [330, 49, 250, 264], font: body, row_height: 34, row_size: 25, detail: [26, 374, 412, 64], buttons: [26, 442, 412, 20]}
+      topics: {kind: list, source: topics, rect: [330, 49, 250, 264], font: body, row_height: 34, row_size: 25, detail: [26, 374, 412, 88]}
+      # 101 / 100: the previous and next topic; 102: research the topic at this base
+      # (centres, place and rows VERIFIED; the hints are the exe's texts).
+      previous: {kind: button, centre: [53, 336], images: {sprite: "original:sprite#1077", states: 2}, action: list(prev), tip: "@orig.S_RES_VIEWPREV"}
+      download: {kind: button, pos: [130, 320], images: {sprite: "original:sprite#1069", states: 2}, action: list(act), tip: "@orig.S_RES_DOWNLOADCURRENT"}
+      next: {kind: button, centre: [253, 336], images: {sprite: "original:sprite#1075", states: 2}, action: list(next), tip: "@orig.S_RES_VIEWNEXT"}
+      base: {kind: dropdown, rect: [475, 13, 150, 16], font: body, align: centre, tip: "@orig.S_BASE_SELECTBASE"}
       # The red close button in the art's top-left corner (measured: centre (16, 16), radius 10;
       # DERIVED from the art); it goes back (the history, RQ-UI-15).
       back: {kind: button, rect: [5, 5, 22, 22], action: back}
@@ -357,11 +371,27 @@ screens:
       # The stats view [26,60,371,390] (VERIFIED): rows, then the selected row and its actions.
       # Arrows 401 / 400 at (list right + 8, list top + 65) and (list right + 8, list bottom
       # - 20) (VERIFIED, §13.3); their size, 24 x 24 hot spots over the art, is DERIVED.
-      stats: {kind: list, source: bases, rect: [32, 64, 334, 256], font: body, style: compact, detail: [32, 324, 334, 42], buttons: [32, 368, 334, 20],
+      stats: {kind: list, source: base_info, rect: [32, 64, 334, 318], font: body, style: compact, header: 18, title_font: readout, columns: "GENERAL INFO                  ~ ",
               up: [374, 129, 24, 24], down: [374, 300, 24, 24]}
+      base: {kind: dropdown, rect: [475, 13, 150, 16], font: body, align: centre, tip: "@orig.S_BASE_SELECTBASE"}
+      # The dial's three 35 x 35 pictures (rects VERIFIED; which page each opens DERIVED from
+      # the pictures): the base, its modules, its monthly costs.
+      page_info: {kind: button, rect: [499, 223, 35, 35], action: replace(base_stats), sound: ui_dial, tip: "@orig.S_BS_GENINFO"}
+      page_modules: {kind: button, rect: [531, 214, 35, 35], action: replace(base_modules), sound: ui_dial, tip: "@orig.S_BS_MODINFO"}
+      page_costs: {kind: button, rect: [564, 223, 35, 35], action: replace(base_costs), sound: ui_dial, tip: "@orig.S_BS_MONTHLYCOSTS"}
       # The red close button in the art's top-left corner (measured: centre (16, 16), radius 10;
       # DERIVED from the art); it goes back (the history, RQ-UI-15).
       back: {kind: button, rect: [5, 5, 22, 22], action: back}
+
+  # 22's other pages.
+  base_modules:
+    inherit: base_stats
+    widgets:
+      stats: {source: modules, columns: "BASE MODULES                            ~ ", rect: [32, 64, 334, 222], detail: [32, 292, 334, 72], buttons: [32, 366, 334, 20]}
+  base_costs:
+    inherit: base_stats
+    widgets:
+      stats: {source: base_costs, columns: "MONTHLY COSTS                 ~ "}
 
   # 23: the UFOpedia (databank).
   ufopedia:
@@ -369,12 +399,23 @@ screens:
     clock: pause
     background: original:WrappersDLL.dll#5107
     widgets:
+      # The article's picture [32,12,297,277] (VERIFIED), from the entry (strategy/databank.yaml).
+      picture: {kind: image, source: selected, rect: [32, 12, 265, 265]}
+      # The category, centred at (475, 61) (VERIFIED), between 103 previous (336, 64) and 102
+      # next (616, 64) (centres and images VERIFIED; which way each goes DERIVED).
+      category: {kind: value, value: category, rect: [352, 56, 246, 14], font: readout, at: [475, 63], align: centre}
+      previous_category: {kind: button, centre: [336, 64], images: {sprite: "original:sprite#398", states: 2}, action: category(prev)}
+      next_category: {kind: button, centre: [616, 64], images: {sprite: "original:sprite#396", states: 2}, action: category(next)}
       # Topics ListBox [346,105,596,275] and the article ListBox [95,325,592,446] (VERIFIED).
-      # The topic list's scroll anchor (616, 222) (VERIFIED, §13.3): its upper and lower
-      # halves scroll up and down (24 x 48 around the anchor, DERIVED). The article text's
-      # anchor (616, 386) is not built: the article box does not scroll yet.
-      topics: {kind: list, source: databank, rect: [346, 105, 250, 170], font: body, style: compact, detail: [95, 325, 497, 121],
+      # Their scroll anchors (616, 222) and (616, 386) (VERIFIED, §13.3): the upper and lower
+      # halves scroll up and down (24 x 48 around the anchor, DERIVED).
+      topics: {kind: list, source: databank, rect: [346, 105, 250, 170], font: body, style: compact, detail: [97, 328, 493, 116],
                up: [604, 198, 24, 24], down: [604, 222, 24, 24]}
+      text_up: {kind: button, rect: [604, 362, 24, 24], action: list(text_up), repeat: [20, 5]}
+      text_down: {kind: button, rect: [604, 386, 24, 24], action: list(text_down), repeat: [20, 5]}
+      # 108 / 109: the next and the previous entry (centres VERIFIED, the ways from the art).
+      next: {kind: button, centre: [614, 123], images: {sprite: "original:sprite#400", states: 2}, action: list(next)}
+      previous: {kind: button, centre: [614, 160], images: {sprite: "original:sprite#402", states: 2}, action: list(prev)}
       # The exit, control 106 (VERIFIED, 0x530d66): a 23x23 sprite button (rows 4/5,
       # WrappersDLL 4000/4001) centred at (619, 466); it goes back.
       back: {kind: button, centre: [619, 466], images: {sprite: "original:sprite#4", states: 2}, action: back}

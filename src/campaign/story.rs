@@ -386,9 +386,16 @@ impl Campaign {
 
     /// The encyclopaedia entries unlocked now: `(title, text)`.
     pub fn encyclopaedia(&mut self, def: &StrategyDef) -> Vec<(String, String)> {
+        self.open_entries(def)
+            .into_iter()
+            .map(|k| (def.story.encyclopaedia[k].title.clone(), def.story.encyclopaedia[k].text.clone()))
+            .collect()
+    }
+
+    /// The same as indices into `def.story.encyclopaedia`.
+    pub fn open_entries(&mut self, def: &StrategyDef) -> Vec<usize> {
         (0..def.story.encyclopaedia.len())
             .filter(|&k| self.holds(def, def.story.encyclopaedia[k].unlock.as_ref()))
-            .map(|k| (def.story.encyclopaedia[k].title.clone(), def.story.encyclopaedia[k].text.clone()))
             .collect()
     }
 }
@@ -611,6 +618,20 @@ endings: {lit: {text: The engine is lit}, saved: {text: Saved, victory: true}}
 campaign_end: {victory: [{when: \"flag(saved_flag_never) or battles_won >= 99\", ending: saved}]}
 encyclopaedia: {e1: {title: Act one, text: It began, unlock: arc(main) >= 1}}
 "
+    }
+
+    #[test]
+    fn an_entry_about_a_topic_opens_when_it_is_known() {
+        let entry = "encyclopaedia: {p: {title: Plasma, category: Weapons, picture: textures/p.png, topic: plasma}}\n";
+        let (d, errors) = build(&format!("{SAMPLE}{entry}"));
+        assert!(errors.is_empty(), "{errors:?}");
+        let d = d.unwrap();
+        let e = &d.story.encyclopaedia[0];
+        assert_eq!((e.category.as_deref(), e.picture.as_deref()), (Some("Weapons"), Some("textures/p.png")));
+        let mut c = Campaign::new(&d, 0, 1);
+        assert!(c.open_entries(&d).is_empty());
+        c.known[d.topic("plasma").unwrap()] = true;
+        assert_eq!(c.open_entries(&d), [0]);
     }
 
     fn run(c: &mut Campaign, d: &StrategyDef, hours: f64) -> Vec<Event> {

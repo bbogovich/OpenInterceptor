@@ -176,19 +176,28 @@ pub fn draw_text_rect(face: &Face, s: &str, rect: [i32; 4], align: Align, mono: 
 /// glyph tops of the first line at the rect's top, then one line every `lh + lh/3`;
 /// lines that would end below the rect are left out.
 pub fn draw_text_top(face: &Face, s: &str, rect: [i32; 4], out: &mut Vec<Placed>) {
+    draw_text_from(face, s, rect, 0, out);
+}
+
+/// The same, starting at line `first` (a text scrolled in its box). Returns how many lines
+/// the whole text has and how many of them the box holds.
+pub fn draw_text_from(face: &Face, s: &str, rect: [i32; 4], first: usize, out: &mut Vec<Placed>) -> (usize, usize) {
     let lh = face.font.line_height as i32;
     let step = lh + lh / 3;
-    let bottom = rect[1] + rect[3];
+    let fit = ((rect[3] - lh).div_euclid(step.max(1)) + 1).max(0) as usize;
     // Each line of the text wraps on its own, so a line break always starts a new line.
-    let lines =
-        s.split('\n').flat_map(|l| if l.is_empty() { vec![String::new()] } else { wrap(face, l, rect[2], false) });
-    for (i, l) in lines.enumerate() {
-        let top = rect[1] + i as i32 * step;
-        if top + lh > bottom {
-            break;
+    let mut lines = Vec::new();
+    for l in s.split('\n') {
+        if l.is_empty() {
+            lines.push(String::new());
+        } else {
+            lines.extend(wrap(face, l, rect[2], false));
         }
-        draw_text(face, &l, rect[0], top + face.top, Align::Left, false, out);
     }
+    for (i, l) in lines.iter().skip(first).take(fit).enumerate() {
+        draw_text(face, l, rect[0], rect[1] + i as i32 * step + face.top, Align::Left, false, out);
+    }
+    (lines.len(), fit)
 }
 
 #[cfg(test)]
@@ -214,6 +223,18 @@ mod tests {
         draw_text_top(&face(&f), "A\nB\n\nC", [10, 20, 200, 200], &mut out);
         // 14 px lines, a third apart: rows at 20, 38 and (after an empty line) 74.
         assert_eq!(out.iter().map(|p| (p.x, p.y)).collect::<Vec<_>>(), [(10, 20), (10, 38), (10, 74)]);
+    }
+
+    #[test]
+    fn a_text_scrolls_in_its_box() {
+        let f = font();
+        let mut out = Vec::new();
+        // Room for two 14 px lines, 18 apart, in 32 px; not for a third.
+        let size = draw_text_from(&face(&f), "A\nB\nC\nD", [0, 0, 200, 32], 1, &mut out);
+        assert_eq!(size, (4, 2));
+        assert_eq!(out.len(), 2, "lines B and C");
+        out.clear();
+        assert_eq!(draw_text_from(&face(&f), "A", [0, 0, 200, 10], 0, &mut out), (1, 0), "no room at all");
     }
 
     #[test]

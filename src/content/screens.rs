@@ -55,6 +55,8 @@ pub enum WidgetKind {
     /// A turning 3D model in its rectangle (`source: base`, the current base with its
     /// modules, or `source: selected`, what the screen's list has selected).
     Model,
+    /// The current base in a box; a click drops the list of bases down.
+    Dropdown,
 }
 
 /// A view knob (the CSD's control 101, `unknowns-2026-11.md` §14.5): its turning `frames`
@@ -149,6 +151,13 @@ pub enum UiAction {
     /// `craft(best)`, `craft(clear)`, `craft(remove)`: fits the chosen craft with the best
     /// in store, empties all its hard points, or empties the chosen one.
     Craft(CraftOp),
+    /// `overlay(normal)`, `overlay(defences)`, `overlay(damage)`: what the base's 3D view
+    /// points out (a number: 0, 1, 2).
+    Overlay(u8),
+    /// `category(prev)`, `category(next)`: the databank's heading.
+    Category(i32),
+    /// `new_base`: opens the campaign's first screen (its map) to choose a site.
+    NewBase,
     /// `destination`: the next base to send transfers to.
     Destination,
 }
@@ -176,6 +185,9 @@ pub enum ListOp {
     /// A page up or down (an icon grid's arrows).
     PageUp,
     PageDown,
+    /// The selected row's text a line up or down.
+    TextUp,
+    TextDown,
     /// The selected row's n-th action (0 = the first).
     Act(usize),
 }
@@ -212,18 +224,32 @@ impl UiAction {
                 "next" => Ok(UiAction::Base(1)),
                 _ => Err(format!("base({arg}): expected base(prev) or base(next)")),
             },
+            "overlay" => match arg {
+                "normal" => Ok(UiAction::Overlay(0)),
+                "defences" => Ok(UiAction::Overlay(1)),
+                "damage" => Ok(UiAction::Overlay(2)),
+                _ => Err(format!("overlay({arg}): expected overlay(normal), overlay(defences) or overlay(damage)")),
+            },
+            "category" => match arg {
+                "prev" => Ok(UiAction::Category(-1)),
+                "next" => Ok(UiAction::Category(1)),
+                _ => Err(format!("category({arg}): expected category(prev) or category(next)")),
+            },
+            "new_base" => Ok(UiAction::NewBase),
             "destination" => Ok(UiAction::Destination),
             "list" => match arg {
                 "prev" => Ok(UiAction::List(ListOp::Prev)),
                 "next" => Ok(UiAction::List(ListOp::Next)),
                 "page_up" => Ok(UiAction::List(ListOp::PageUp)),
                 "page_down" => Ok(UiAction::List(ListOp::PageDown)),
+                "text_up" => Ok(UiAction::List(ListOp::TextUp)),
+                "text_down" => Ok(UiAction::List(ListOp::TextDown)),
                 "act" => Ok(UiAction::List(ListOp::Act(0))),
                 // Counted from 1, as the buttons of a list are.
                 n => match n.parse::<usize>() {
                     Ok(n) if n > 0 => Ok(UiAction::List(ListOp::Act(n - 1))),
                     _ => Err(format!(
-                        "list({arg}): expected list(prev), list(next), list(page_up), list(page_down), list(act) or list(<action number>)"
+                        "list({arg}): expected list(prev), list(next), list(page_up), list(page_down), list(text_up), list(text_down), list(act) or list(<action number>)"
                     )),
                 },
             },
@@ -234,7 +260,7 @@ impl UiAction {
                 _ => Err(format!("craft({arg}): expected craft(best), craft(clear) or craft(remove)")),
             },
             _ => Err(format!(
-                "'{s}' is not open(<screen>), menu(<screen>), replace(<screen>), back, speed(n), save, menu, testbed, list(prev|next|page_up|page_down|act|<n>), craft(best|clear|remove), order(submit|cancel), base(prev|next), destination, hide(<panel>) or show(<panel>)"
+                "'{s}' is not open(<screen>), menu(<screen>), replace(<screen>), back, speed(n), save, menu, testbed, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove), order(submit|cancel), base(prev|next), overlay(normal|defences|damage), category(prev|next), new_base, destination, hide(<panel>) or show(<panel>)"
             )),
         }
     }
@@ -423,7 +449,7 @@ impl Arrow {
 }
 
 /// The widget kinds by name.
-pub const WIDGET_KINDS: [(&str, WidgetKind); 12] = [
+pub const WIDGET_KINDS: [(&str, WidgetKind); 13] = [
     ("image", WidgetKind::Image),
     ("button", WidgetKind::Button),
     ("value", WidgetKind::Value),
@@ -436,15 +462,60 @@ pub const WIDGET_KINDS: [(&str, WidgetKind); 12] = [
     ("graph", WidgetKind::Graph),
     ("knob", WidgetKind::Knob),
     ("model", WidgetKind::Model),
+    ("dropdown", WidgetKind::Dropdown),
+];
+
+/// What a `list` can show (`source:`). The strategy screen draws each of them; its tests
+/// check that it knows them all.
+pub const LIST_SOURCES: [&str; 31] = [
+    "bases",
+    "research",
+    "build",
+    "market",
+    "factory",
+    "hangar",
+    "contacts",
+    "supply",
+    "archive",
+    "reports",
+    "messages",
+    "databank",
+    "report_income",
+    "report_finance",
+    "report_alien",
+    "report_xcom",
+    "report_outpost",
+    "report_player",
+    "ships",
+    "fit",
+    "pilots",
+    "recruits",
+    "sell",
+    "transfer",
+    "production",
+    "topics",
+    "modules",
+    "construct",
+    "base_info",
+    "base_costs",
+    "debug",
 ];
 
 impl WidgetDef {
     /// Parses one `widgets.<name>: {kind, rect, …}` entry.
     pub fn parse(name: &str, g: Get) -> Result<WidgetDef, String> {
         let kind_name = g.str("kind").unwrap_or("image");
-        let kind = WIDGET_KINDS.iter().find(|(n, _)| *n == kind_name).map(|(_, k)| *k).ok_or(format!(
-            "kind: '{kind_name}' is not one of image, button, value, text, list, map, info, check, anim, graph, knob, model"
-        ))?;
+        let kind = WIDGET_KINDS
+            .iter()
+            .find(|(n, _)| *n == kind_name)
+            .map(|(_, k)| *k)
+            .ok_or(format!("kind: '{kind_name}' is not one of {}", WIDGET_KINDS.map(|(n, _)| n).join(", ")))?;
+        // A list whose source has no rows to give would be an empty box for ever.
+        if let (WidgetKind::List, Some(s)) = (kind, g.str("source")) {
+            if !LIST_SOURCES.contains(&s) {
+                return Err(format!("source: '{s}' is not one of {}", LIST_SOURCES.join(", ")));
+            }
+        }
         let point = |k: &str| -> Result<Option<[f32; 2]>, String> {
             match g.node(k) {
                 None => Ok(None),
@@ -791,7 +862,7 @@ pub fn schema() -> Ty {
             Ty::Dict(Box::new(Ty::Either(
                 Box::new(Ty::Numbers(4)),
                 Box::new(Ty::Struct(vec![
-                    f("kind", Ty::Enum(&["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "model"]), "what it is"),
+                    f("kind", Ty::Enum(&["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "model", "dropdown"]), "what it is"),
                     f("rect", Ty::Numbers(4), "x, y, w, h in the design space"),
                     f("image", Ty::Asset, "its picture"),
                     f(
@@ -809,10 +880,10 @@ pub fn schema() -> Ty {
                     f(
                         "action",
                         Ty::Text,
-                        "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, list(prev|next|page_up|page_down|act|<n>), craft(best|clear|remove), order(submit|cancel), base(prev|next), destination, hide(<panel>), show(<panel>)",
+                        "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove), order(submit|cancel), base(prev|next), overlay(normal|defences|damage), category(prev|next), new_base, destination, hide(<panel>), show(<panel>)",
                     ),
-                    f("value", Ty::Name, "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, destination, craft, craft_pilot"),
-                    f("source", Ty::Name, "a list: bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production"),
+                    f("value", Ty::Name, "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, destination, craft, craft_pilot"),
+                    f("source", Ty::Name, "a list: bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production, topics, modules, construct, base_info, base_costs"),
                     f("text", Ty::Text, "fixed text (a text key)"),
                     f("label", Ty::Text, "a button's caption when it has no images"),
                     f("size", Ty::Num, "text size, design pixels"),

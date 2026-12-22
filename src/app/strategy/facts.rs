@@ -1,0 +1,305 @@
+//! # Lists about a base and its research
+//!
+//! Another child of the strategy screen, beside `forms`: the rows that tell the player
+//! about the current base (its modules, its state, what it costs a month) and about the
+//! topics it can research, and the two controls that choose a base: the **drop-down** and
+//! the **object menu** a map click opens.
+
+use super::*;
+
+/// What a 3D view of a base points out (`overlay(<mode>)`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Overlay {
+    #[default]
+    Normal,
+    Defences,
+    Damage,
+}
+
+/// The heading of the known topics no encyclopaedia entry is about, and of entries without
+/// a `category:`.
+const GENERAL: &str = "General";
+
+/// Whether an encyclopaedia entry is about topic `t` (which then has no row of its own).
+fn has_entry(def: &StrategyDef, t: usize) -> bool {
+    def.story.encyclopaedia.iter().any(|e| e.topic.as_deref() == Some(def.research[t].id.as_str()))
+}
+
+impl StrategyScreen {
+    /// The databank's headings with something under them, in the order the entries give.
+    pub(super) fn categories(&mut self, def: &StrategyDef) -> Vec<String> {
+        let entries = &def.story.encyclopaedia;
+        let mut out: Vec<String> = Vec::new();
+        let mut add = |c: &str| {
+            if !out.iter().any(|x| x == c) {
+                out.push(c.to_string());
+            }
+        };
+        for k in self.campaign.open_entries(def) {
+            add(entries[k].category.as_deref().unwrap_or(GENERAL));
+        }
+        if (0..def.research.len()).any(|t| self.campaign.known[t] && !has_entry(def, t)) {
+            add(GENERAL);
+        }
+        out
+    }
+
+    /// The databank under its current heading: each entry's text in the detail box and its
+    /// picture beside it.
+    fn databank_rows(&mut self, def: &StrategyDef) -> Vec<Row> {
+        let headings = self.categories(def);
+        self.category = self.category.min(headings.len().saturating_sub(1));
+        self.category_name = headings.get(self.category).cloned().unwrap_or_default();
+        let mut rows = Vec::new();
+        for k in self.campaign.open_entries(def) {
+            let e = &def.story.encyclopaedia[k];
+            if e.category.as_deref().unwrap_or(GENERAL) == self.category_name {
+                let mut row = Row::new(e.title.clone(), Act::None).detail(e.text.clone());
+                row.picture = e.picture.clone();
+                rows.push(row);
+            }
+        }
+        if self.category_name == GENERAL {
+            for t in (0..def.research.len()).filter(|&t| self.campaign.known[t] && !has_entry(def, t)) {
+                let r = &def.research[t];
+                let mut row = Row::new(r.name.clone(), Act::None).detail(r.description.clone());
+                row.about = Some(Act::Research(t));
+                rows.push(row);
+            }
+        }
+        if rows.is_empty() {
+            rows.push(Row::new("No entries yet".into(), Act::None));
+        }
+        rows
+    }
+
+    /// The rows of the lists this module adds (`None`: another list).
+    pub(super) fn fact_rows(&mut self, def: &StrategyDef) -> Option<Vec<Row>> {
+        if self.tab == Tab::Databank {
+            return Some(self.databank_rows(def));
+        }
+        // What needs the campaign mutably (conditions may roll dice) is asked first.
+        let here = self.base < self.campaign.bases.len();
+        let mut topics = Vec::new();
+        let mut rate = 0.0;
+        let mut plans = Vec::new();
+        match self.tab {
+            Tab::Topics if here => {
+                topics = self.campaign.researchable(def);
+                rate = self.campaign.research_rate(def, self.base);
+            }
+            Tab::Construct => {
+                plans = (0..def.modules.len())
+                    .filter(|&m| self.campaign.available(def, &format!("modules.{}", def.modules[m].id)))
+                    .collect();
+            }
+            _ => {}
+        }
+        let c = &self.campaign;
+        let base = c.bases.get(self.base);
+        let mut rows = Vec::new();
+        let line = |a: &str, b: String| Row::new(format!("{a} {b}"), Act::None).cells(vec![a.into(), b]);
+        match (self.tab, base) {
+            (Tab::Topics, Some(b)) => {
+                // What this base is working on comes first, so the screen opens on it.
+                topics.sort_by_key(|t| b.research != Some(*t));
+                for t in topics {
+                    let r = &def.research[t];
+                    let (done, here) = (c.progress[t], b.research == Some(t));
+                    let elsewhere = c.bases.iter().find(|x| x.research == Some(t)).map(|x| x.name.as_str());
+                    let state = match elsewhere {
+                        _ if here => "in progress".to_string(),
+                        Some(name) => format!("in progress at {name}"),
+                        None => "available".into(),
+                    };
+                    let time = if rate > 0.0 {
+                        let days = ((r.size - done).max(0.0) / rate / 24.0).ceil();
+                        format!("{days:.0} days")
+                    } else {
+                        "no laboratory at work here".into()
+                    };
+                    let mark = if here { "> " } else { "" };
+                    let part = if done > 0.0 { format!(" - {:.0}%", 100.0 * done / r.size) } else { String::new() };
+                    let mut detail =
+                        format!("{}\nStatus: {state}\nSize: {:.0} of {:.0}\nTime left: {time}", r.name, done, r.size);
+                    if !r.description.is_empty() {
+                        detail += &format!("\n{}", r.description);
+                    }
+                    let mut row = Row::new(format!("{mark}{}{part}", r.name), Act::Research(t)).detail(detail);
+                    // Its databank picture, so the screen shows what is being looked into.
+                    let entry = def.story.encyclopaedia.iter().find(|e| e.topic.as_deref() == Some(r.id.as_str()));
+                    row.picture = entry.and_then(|e| e.picture.clone());
+                    rows.push(row);
+                }
+                if rows.is_empty() {
+                    rows.push(Row::new("No research available".into(), Act::None));
+                }
+            }
+            // The base's modules: name, state.
+            (Tab::Modules, Some(b)) => {
+                for (mi, m) in b.modules.iter().enumerate() {
+                    let md = &def.modules[m.module];
+                    let days = (m.ready_at - c.hours) / 24.0;
+                    let state = if m.wrecked {
+                        "wrecked".to_string()
+                    } else if days > 0.0 {
+                        format!("{:.0} days to complete", days.ceil())
+                    } else {
+                        "working".into()
+                    };
+                    let effects: Vec<String> =
+                        md.effects.iter().map(|(k, v)| format!("{} {v}", k.replace('_', " "))).collect();
+                    let detail = format!(
+                        "{}\n{state}\n{}\nUpkeep {} a month",
+                        md.name,
+                        effects.join(", "),
+                        money(md.maintenance as f64)
+                    );
+                    let mut row = Row::new(format!("{} - {state}", md.name), Act::None)
+                        .cells(vec![md.name.clone(), state.clone()])
+                        .detail(detail);
+                    row.about = Some(Act::Dismantle(mi));
+                    if m.wrecked {
+                        row = row.with("Repair", Act::Repair(mi));
+                    }
+                    rows.push(row.with("Dismantle", Act::Dismantle(mi)));
+                }
+            }
+            // The base at a glance.
+            (Tab::BaseInfo, Some(b)) => {
+                let bt = &def.base_types[b.base_type];
+                rows.push(line("Location", format!("{} system", c.systems[b.system].name)));
+                if b.ready_at > c.hours {
+                    rows.push(line("Ready in", format!("{:.0} days", ((b.ready_at - c.hours) / 24.0).ceil())));
+                }
+                if bt.hull > 0.0 {
+                    rows.push(line("Hull", format!("{:.0} of {:.0}", b.hull, bt.hull)));
+                }
+                if let Some(v) = bt.view.as_ref().filter(|v| !v.defences.is_empty()) {
+                    let count = |m: &&crate::campaign::ModuleInst| {
+                        m.working(c.hours) && v.defences.contains(&def.modules[m.module].group)
+                    };
+                    rows.push(line("Defences", format!("{} modules", b.modules.iter().filter(count).count())));
+                }
+                rows.push(line("Sensors", format!("{:.0}", c.sensor_range(def, self.base))));
+                let craft = c.craft.iter().filter(|x| x.base == self.base).count();
+                rows.push(line("Hangar", format!("{craft} of {} bays", c.hangar(def, self.base))));
+                rows.push(line("Store", self.value(def, "store")));
+                let pilots = c.pilots.iter().filter(|p| p.state != PilotState::Dead).count();
+                rows.push(line("Quarters", format!("{pilots} of {} pilots", c.quarters(def))));
+                let topic = b.research.map_or("nothing", |t| def.research[t].name.as_str());
+                rows.push(line("Research", topic.into()));
+                rows.push(line("Jobs", format!("{} in production", b.jobs.len())));
+                for (i, n) in &b.stock {
+                    rows.push(line(&format!("  {}", def.items[*i].name), format!("{n} in store")));
+                }
+            }
+            // What the base costs a month, as the month's end charges it.
+            (Tab::BaseCosts, Some(b)) => {
+                let mut total = 0.0;
+                let mut add = |rows: &mut Vec<Row>, name: String, cost: f32| {
+                    if cost > 0.0 {
+                        total += cost as f64;
+                        rows.push(line(&name, money(cost as f64)));
+                    }
+                };
+                for m in b.modules.iter().filter(|m| m.working(c.hours)) {
+                    let md = &def.modules[m.module];
+                    add(&mut rows, md.name.clone(), md.maintenance);
+                }
+                for cr in c.craft.iter().filter(|x| x.base == self.base) {
+                    add(&mut rows, cr.name.clone(), def.hulls[cr.hull].upkeep);
+                }
+                // Pilots belong to the campaign, not to a base: the ones flying from here.
+                for p in &c.pilots {
+                    if p.craft.and_then(|k| c.craft.get(k)).is_some_and(|x| x.base == self.base) {
+                        add(&mut rows, p.name.clone(), Campaign::salary(def, p));
+                    }
+                }
+                rows.push(line("Total a month", money(total)));
+            }
+            // The modules that can be built: name, cost, days.
+            (Tab::Construct, Some(_)) => {
+                for m in plans {
+                    let md = &def.modules[m];
+                    let days = format!("{:.0}", md.build_time / 24.0);
+                    let effects: Vec<String> =
+                        md.effects.iter().map(|(k, v)| format!("{} {v}", k.replace('_', " "))).collect();
+                    rows.push(
+                        Row::new(md.name.clone(), Act::Build(m))
+                            .cells(vec![md.name.clone(), money(md.cost as f64), days])
+                            .detail(format!("{} ({}) {}", md.name, md.group.replace('_', " "), effects.join(", "))),
+                    );
+                }
+            }
+            (Tab::Topics | Tab::Modules | Tab::BaseInfo | Tab::BaseCosts | Tab::Construct, None) => {
+                rows.push(Row::new("No base".into(), Act::None));
+            }
+            _ => return None,
+        }
+        Some(rows)
+    }
+
+    /// The menu of a map object clicked twice (or a site chosen for a new base): its
+    /// details, and all it can be asked to do as buttons.
+    pub(super) fn object_menu(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) {
+        self.price_bases(def);
+        let (title, text, mut acts) = self.info(def);
+        // The message box holds a few buttons; the testbed's panels have the rest.
+        acts.truncate(5);
+        let mut labels: Vec<&str> = acts.iter().map(|(l, _)| l.as_str()).collect();
+        labels.push("Close");
+        let Some(k) = ask(ctx, input, "contact", &title, &text, &labels) else { return };
+        self.menu_open = false;
+        self.placing = false;
+        if let Some((_, act)) = acts.get(k) {
+            self.act(def, *act);
+        }
+    }
+
+    /// The open drop-down's list under its box, over everything else on the screen: a click
+    /// on a base takes it, a click anywhere closes the list.
+    pub(super) fn draw_dropdown(
+        &mut self,
+        ctx: &AppContext,
+        wd: &crate::content::screens::WidgetDef,
+        layout: &crate::hud::Layout,
+        input: &Input,
+    ) {
+        let ui = &ctx.ui;
+        let row = wd.rect[3].max(14.0);
+        let n = self.campaign.bases.len();
+        let all = layout.rect([wd.rect[0], wd.rect[1] + wd.rect[3], wd.rect[2], row * n as f32]);
+        draw_rectangle(all[0], all[1], all[2], all[3], Color::new(0.0, 0.0, 0.0, 0.92));
+        let mut glyphs = std::mem::take(&mut self.glyphs);
+        for k in 0..n {
+            let r = [wd.rect[0], wd.rect[1] + wd.rect[3] + row * k as f32, wd.rect[2], row];
+            let sr = layout.rect(r);
+            if widgets::contains(sr, input.mouse) {
+                draw_rectangle(sr[0], sr[1], sr[2], sr[3], ui.colour("highlight"));
+                if input.clicked {
+                    self.base = k;
+                }
+            }
+            let name = &self.campaign.bases[k].name;
+            match wd.font.as_deref().and_then(|f| ui.sheet(f)) {
+                Some(sheet) => {
+                    glyphs.clear();
+                    let (align, r) = (text::Align::parse(&wd.align), r.map(|v| v as i32));
+                    let shown = caption::ellipsize(&sheet.face(), name, r[2]);
+                    text::draw_text_rect(&sheet.face(), &shown, r, align, false, &mut glyphs);
+                    ui.draw_glyphs(sheet, &glyphs, layout, WHITE);
+                }
+                None => {
+                    let size = wd.size * layout.scale;
+                    ui.text_in(name, sr[0] + 4.0, sr[1] + sr[3] * 0.5 + size * 0.35, size, ui.colour("text"));
+                }
+            }
+        }
+        self.glyphs = glyphs;
+        draw_rectangle_lines(all[0], all[1], all[2], all[3], 1.5, ui.colour("border"));
+        if input.clicked {
+            self.dropdown = None;
+        }
+    }
+}

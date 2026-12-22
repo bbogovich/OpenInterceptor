@@ -1383,6 +1383,11 @@ impl Campaign {
 
     // --- Orders ---------------------------------------------------------------------
 
+    /// The research units a base does an hour (`research_model.rate`).
+    pub fn research_rate(&mut self, def: &StrategyDef, base: usize) -> f32 {
+        self.eval(def, &def.research_model.rate, Some(base)).max(0.0)
+    }
+
     /// Sets a base researching a topic. Switching away may lose the old topic's
     /// progress (`research_model.switching`).
     pub fn start_research(&mut self, def: &StrategyDef, base: usize, topic: usize) -> Result<(), String> {
@@ -1639,7 +1644,7 @@ impl Campaign {
             if self.bases[b].ready_at > now {
                 continue;
             }
-            let rate = self.eval(def, &def.research_model.rate.clone(), Some(b)).max(0.0);
+            let rate = self.research_rate(def, b);
             self.progress[t] += rate * dt as f32;
             if self.progress[t] >= def.research[t].size && !self.known[t] {
                 self.known[t] = true;

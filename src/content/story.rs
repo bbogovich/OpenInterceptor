@@ -217,6 +217,14 @@ pub struct Entry {
     pub title: String,
     pub text: String,
     pub unlock: Option<Expr>,
+    /// The heading it is listed under (none: "General"); headings are paged through in the
+    /// order they first appear.
+    pub category: Option<String>,
+    /// A picture shown with it.
+    pub picture: Option<String>,
+    /// The research topic it is about: it is listed once that topic is known, and the
+    /// research screen shows its picture.
+    pub topic: Option<String>,
 }
 
 /// The story layer.
@@ -499,7 +507,15 @@ impl StoryDef {
                 id: id.to_string(),
                 title: g.str("title").unwrap_or(id).to_string(),
                 text: g.str("text").unwrap_or("").to_string(),
-                unlock: cond(g.str("unlock"), &format!("encyclopaedia.{id}.unlock"), errors),
+                unlock: match (g.str("unlock"), g.str("topic")) {
+                    (None, Some(t)) => {
+                        cond(Some(&format!("research({t})")), &format!("encyclopaedia.{id}.topic"), errors)
+                    }
+                    (u, _) => cond(u, &format!("encyclopaedia.{id}.unlock"), errors),
+                },
+                category: g.str("category").map(str::to_string),
+                picture: g.str("picture").map(str::to_string),
+                topic: g.str("topic").map(str::to_string),
             })
             .collect();
         let hours_of = |g: Get, k: &str| -> Option<f32> { g.qty(k, Unit::Time).map(|s| s / 3600.0) };
@@ -674,7 +690,10 @@ pub fn sections() -> Vec<super::schema::Field> {
             dict(Ty::Def(vec![
                 f("title", Ty::Text, "title"),
                 f("text", Ty::Text, "text"),
-                f("unlock", Ty::Condition, "shown once this holds"),
+                f("unlock", Ty::Condition, "shown once this holds (default: once its topic is known)"),
+                f("category", Ty::Text, "the heading it is listed under (text or @key)"),
+                f("picture", Ty::Asset, "a picture shown with it"),
+                f("topic", Ty::Name, "the research topic it is about (also gives the research screen its picture)"),
             ])),
             "encyclopaedia entries",
         ),
