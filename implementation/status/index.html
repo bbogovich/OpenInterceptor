@@ -8382,6 +8382,13 @@ unit tests (a real socket is let go, the port reused) and scripted clicks; manua
 campaign's roster and recruits show painted portraits in a ring, with the craft beside it to assign them to;
 both campaigns' reports can be turned to any month. Checked by unit tests and scripted clicks; a second page of
 portraits was not seen (quarters hold six at the start), and MT-6-53 is not yet run.</p>
+<p><strong>Combat checked against the original again</strong> (app 0.22.68; user request; branch <code>combat/accuracy</code>): missile
+drag and launch, ECM, cloak, collisions, pilot injury, reactions to hits and the aliens' and pirates' fits
+were read from the program and corrected (DEV-110). New keys: missile <code>drag</code> and <code>side_thrust</code>, system
+<code>every</code>, <code>strength_per_level</code> and <code>lock_factor</code>, <code>flight.collision</code> damage, <code>pilot_injury.destroyed</code>,
+behaviour <code>dodge</code> and class <a href="../../modding/reference/#fits"><code>fits</code></a>. <code>--soak</code> takes <code>--seed</code>. Checked by unit
+tests and by simulated duels; not flown by a person (MT-6-54). Not compared in this pass: turrets, stations,
+mines, freighters and off-screen battles.</p>
 
 
 

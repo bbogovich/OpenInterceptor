@@ -6645,7 +6645,7 @@ one looks like a bug.</p>
 </tr>
 <tr>
 <td>DEV-036</td>
-<td><strong>Special missile behaviours are engine models of the original's descriptions</strong>: Sidestep turns twice as hard inside 600 m and weaves; Parallax decoys lure at 80 % per second within 2.5 km; Passive Cloaking waits for prey within 800 m; Doppelganger copies are fragile and short-lived; mines blast four times their fuse radius.</td>
+<td><strong>Special missile behaviours are engine models of the original's descriptions</strong>: Sidestep turns twice as hard inside 600 m and weaves (not in <code>interceptor</code> since app 0.22.68: <code>side_thrust</code> is the original's); Parallax decoys lure at 80 % per second within 2.5 km; Passive Cloaking waits for prey within 800 m; Doppelganger copies are fragile and short-lived; mines blast four times their fuse radius.</td>
 <td>The original's guidance code is not data; names and one-line descriptions are all that is known (derived). Every number is a missile key or an engine constant documented on <em>Missiles and mines</em>.</td>
 <td>2</td>
 </tr>
@@ -6903,7 +6903,7 @@ one looks like a bug.</p>
 </tr>
 <tr>
 <td>DEV-079</td>
-<td><strong>Missile blasts are not the original's.</strong> Here a missile hits for <code>impact_damage</code> inside the target's shape and its proximity fuse fires on a near miss inside <code>proximity_radius</code> (DEV-010), hitting the target only. In the original every object within 15 m takes <code>ImpactDamage</code> and every object within 15 – 200 m <code>ProximityDamage</code>, each × 75 – 100 % with no distance falloff, and a missile also detonates within 25 m when more than 45° off its target (<strong>verified</strong>).</td>
+<td><strong>Missile blasts are not the original's by default</strong> (<code>interceptor</code> uses the original's, <code>blast:</code>, measured to the ship's centre since app 0.22.68). Without <code>blast:</code> a missile hits for <code>impact_damage</code> inside the target's shape and its proximity fuse fires on a near miss inside <code>proximity_radius</code> (DEV-010), hitting the target only. In the original every object within 15 m takes <code>ImpactDamage</code> and every object within 15 – 200 m <code>ProximityDamage</code>, each × 75 – 100 % with no distance falloff, and a missile also detonates within 25 m when more than 45° off its target (<strong>verified</strong>).</td>
 <td>The blast is the engine's Stage 1 model; adopting the original's radii is part of the missile work (Track A, A5).</td>
 <td>4 (A5)</td>
 </tr>
@@ -6999,7 +6999,7 @@ one looks like a bug.</p>
 </tr>
 <tr>
 <td>DEV-095</td>
-<td><strong>Missiles, cloak and hulls as built</strong> (app 0.22.19, #120). The original's missile flight, fuse, blast, dud expiry and lock loss, launcher rates and rounds, bolts striking missiles at 90 %, the cloak's 50 a second drain, shield skip and missile ban, the start at 50 % throttle and the Parallax, Passive Cloaking and Doppelganger timings are <strong>verified</strong>. Still different or unknown: a bolt must pass within 3 m of a missile (<em>derived</em>); the next mount of the same type being ready after 500 / RateOfFire ms is not modelled (each shot waits 1 / rate); a launcher <code>RateOfFire</code> of −1 (Doppelganger, Nova) keeps the engine's 0.6 s; whether the original's drag slows missiles is <em>unknown</em>; a cloaked target's lock-keeping roll (50 ± d %) is not modelled; the Doppelganger's retarget is <em>derived</em>; the pirate and corporate hulls take the X-COM hulls' flight values, fits and loadouts (<em>derived</em>: their sections have none) Since app 0.22.20 the Patton has its fit (ShieldType3 × 3, ArmorType3 × 4, the X-COM difficulty factors; <strong>verified</strong>).</td>
+<td><strong>Missiles, cloak and hulls as built</strong> (app 0.22.19, #120). The original's missile flight, fuse, blast, dud expiry and lock loss, launcher rates and rounds, bolts striking missiles at 90 %, the cloak's 50 a second drain, shield skip and missile ban, the start at 50 % throttle and the Parallax, Passive Cloaking and Doppelganger timings are <strong>verified</strong>. Still different or unknown: a bolt must pass within 3 m of a missile (<em>derived</em>); the next mount of the same type being ready after 500 / RateOfFire ms is not modelled (each shot waits 1 / rate); a launcher <code>RateOfFire</code> of −1 (Doppelganger, Nova) keeps the engine's 0.6 s; since app 0.22.68 missiles have the original's drag and a cloaked target its lock-keeping roll, every 2.5 s instead of 2 – 3 s; the Doppelganger's retarget is <em>derived</em>; the pirate and corporate hulls take the X-COM hulls' flight values, and the corporate hulls their fits and loadouts (<em>derived</em>: their sections have none) Since app 0.22.20 the Patton has its fit (ShieldType3 × 3, ArmorType3 × 4, the X-COM difficulty factors; <strong>verified</strong>).</td>
 <td>Data; the 3 m and the hull fits are tunable.</td>
 <td></td>
 </tr>
@@ -7086,6 +7086,12 @@ one looks like a bug.</p>
 <td><strong>Pilots' first names from one list</strong> (app 0.22.58). Names come from the player's <code>Text/Names1.txt</code> in the original's form, first name, call sign, last name (format string at 0x6702e0, <em>verified</em>); men's and women's first names are drawn from one list (<em>derived</em>).</td>
 <td>How the original chooses between its two lists was not traced, and nothing in this engine depends on it.</td>
 <td>6</td>
+</tr>
+<tr>
+<td>DEV-110</td>
+<td><strong>Combat after the second pass over the original's code</strong> (app 0.22.68). Missile drag and launch, ECM, the cloak's lock roll, collision damage, injury on losing a ship, the reactions to hits and what aliens and pirates carry are the original's (<strong>verified</strong>, flight README §15). Different: ECM measures its range to the missile (the original, by a bug, to another object); a collision ignores the 4 m size limit; the Phantasm's flight in a direction other than its nose, and its reversals when hit, are not modelled; hits do not knock ships about; there is no Psi Blaster, so the Phantasm and the Shade lack one; the pirates' missile choice is simplified and their better engines and sensors are left out; a class has one rack for each missile type, so several launchers' rounds are added up; the Harbinger keeps its three tachyon turrets and derived protection. <em>Derived</em>: the dodge's fade (30 frames a second), when the Spectre and the Phantasm cloak, and the month counted from 0.</td>
+<td>Data where a key exists; the rest is engine work still to do.</td>
+<td></td>
 </tr>
 </tbody>
 </table>

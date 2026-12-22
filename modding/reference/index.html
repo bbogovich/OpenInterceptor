@@ -4965,6 +4965,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fits
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#systems" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6940,6 +6951,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fits
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#systems" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7773,6 +7795,18 @@ schema <code>schemas/rules.schema.json</code>.</p>
 <td>App 0.22.50: degrees off the nose beyond which the lock is lost (0 = never). <code>interceptor</code>: 170, except the Enveloping and Passive Cloaking torpedoes.</td>
 </tr>
 <tr>
+<td><code>drag</code></td>
+<td>number</td>
+<td>0</td>
+<td>App 0.22.68, with <code>flight: original</code>: space drag per second. The missile pushes along its nose and settles at push / drag, so its path lags its nose in a turn. 0 = it flies at the commanded speed, straight along its nose. <code>interceptor</code>: 2, except the Permeator (<strong>verified</strong>).</td>
+</tr>
+<tr>
+<td><code>side_thrust</code></td>
+<td><code>{per_degree, beyond}</code></td>
+<td>none</td>
+<td>App 0.22.68, for <code>guidance: sidestep</code>: a sideways push of <code>per_degree</code> m/s² for each degree the target is off the nose, once it is further off than <code>beyond</code> degrees. It replaces the engine's weave. <code>interceptor</code>: 2.5 and 10 (<strong>verified</strong>).</td>
+</tr>
+<tr>
 <td><code>hit_points</code></td>
 <td>number</td>
 <td>10</td>
@@ -8069,6 +8103,12 @@ schema <code>schemas/rules.schema.json</code>.</p>
 <td>App 0.22.50: while the struck shield bank holds points, an ordinary (direct) hit does no damage and adds a quarter of itself to that bank, up to its maximum (the original's ShieldType4, <strong>verified</strong>; the cap <em>derived</em>). <code>interceptor</code>: the Shade and the Harbinger.</td>
 </tr>
 <tr>
+<td><code>fits</code></td>
+<td>list</td>
+<td>none</td>
+<td>App 0.22.68: what each ship of the class really carries, by the rival's technology, the difficulty and the month: see <a href="#fits">Fits</a>.</td>
+</tr>
+<tr>
 <td><code>pilot_grade</code></td>
 <td>number</td>
 <td>none</td>
@@ -8172,6 +8212,82 @@ schema <code>schemas/rules.schema.json</code>.</p>
 </tr>
 </tbody>
 </table>
+<h3 id="fits">Fits<a class="headerlink" href="#fits" title="Permanent link">&para;</a></h3>
+<p>A class's <code>fits:</code> (app 0.22.68) is a list of layers. When a ship enters a battle it goes down the list:
+each layer whose conditions hold, and whose chance comes up, replaces what it names and leaves the rest.
+Two ships of one flight can so carry different weapons. The player's own craft is never changed.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tech</code></td>
+<td><code>[from, to]</code></td>
+<td>any</td>
+<td>The rival's tech level (<code>strategist.economy</code>); 1 outside a campaign.</td>
+</tr>
+<tr>
+<td><code>level</code></td>
+<td><code>[from, to]</code></td>
+<td>any</td>
+<td>The difficulty level's index, 0 = the easiest.</td>
+</tr>
+<tr>
+<td><code>topic</code></td>
+<td>topic id</td>
+<td>none</td>
+<td>Only once the player has researched it; never outside a campaign.</td>
+</tr>
+<tr>
+<td><code>chance</code>, <code>per_level</code>, <code>per_month</code></td>
+<td>fraction</td>
+<td>100 %, 0, 0</td>
+<td>The chance it applies: <code>chance</code> + <code>per_level</code> × the level's index + <code>per_month</code> × the campaign month.</td>
+</tr>
+<tr>
+<td><code>beams</code></td>
+<td>list</td>
+<td>unchanged</td>
+<td>Beam ids, one per mount; <code>same</code> leaves that mount as it is.</td>
+</tr>
+<tr>
+<td><code>missiles</code></td>
+<td><code>{id: rounds}</code></td>
+<td>unchanged</td>
+<td><code>{}</code> = none.</td>
+</tr>
+<tr>
+<td><code>shields</code>, <code>armor</code></td>
+<td>number</td>
+<td>unchanged</td>
+<td>Points; or <code>fitted: {shield, armor}</code>, from a definition.</td>
+</tr>
+<tr>
+<td><code>accumulator_shields</code></td>
+<td>bool</td>
+<td>unchanged</td>
+<td></td>
+</tr>
+<tr>
+<td><code>systems</code></td>
+<td>list</td>
+<td>none</td>
+<td>Systems added to the class's own.</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="nt">fits</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">tech</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">],</span><span class="nt"> chance</span><span class="p">:</span><span class="w"> </span><span class="nv">40%</span><span class="p p-Indicator">,</span><span class="nt"> per_level</span><span class="p">:</span><span class="w"> </span><span class="nv">5%</span><span class="p p-Indicator">,</span><span class="nt"> beams</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">paralyzer_ray</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">death_ray</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">death_ray</span><span class="p p-Indicator">]}</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">tech</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">],</span><span class="nt"> shields</span><span class="p">:</span><span class="w"> </span><span class="nv">520</span><span class="p p-Indicator">,</span><span class="nt"> missiles</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">seeker</span><span class="p">:</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">}}</span>
+</code></pre></div>
+<p>The default campaign's Raider Saucer is fitted this way, and every alien fighter and pirate of
+<code>interceptor</code>.</p>
 <h3 id="systems"><code>systems</code><a class="headerlink" href="#systems" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -8218,6 +8334,24 @@ schema <code>schemas/rules.schema.json</code>.</p>
 <td>number</td>
 <td>per kind</td>
 <td>Tractor pull m/s²; ECM and cloak: chance per second, in %, that a homing missile loses its target.</td>
+</tr>
+<tr>
+<td><code>every</code></td>
+<td>time</td>
+<td>0</td>
+<td>App 0.22.68, cloak and ECM: <code>strength</code> is one roll (%) at each interval, not a chance per second. ECM then acts on every missile in <code>range</code>, whoever fired it and whatever it chases. <code>interceptor</code>: ECM 10 s and 25 % (<strong>verified</strong>), cloak 2.5 s (<em>derived</em>: 2 – 3 s in the original).</td>
+</tr>
+<tr>
+<td><code>strength_per_level</code></td>
+<td><code>[own, others]</code></td>
+<td>[0, 0]</td>
+<td>App 0.22.68, with <code>every</code>: added to <code>strength</code> per difficulty level, for the missiles of the player's side and for all others.</td>
+</tr>
+<tr>
+<td><code>lock_factor</code></td>
+<td>fraction</td>
+<td>ECM 50 %, else 100 %</td>
+<td>App 0.22.68: how fast a hostile sensor still locks a ship running this. <code>interceptor</code>: 100 %.</td>
 </tr>
 <tr>
 <td><code>drain</code></td>
@@ -8421,6 +8555,12 @@ original's first targeting system: 2.5 s, 2.5° and 3 km (verified). See
 <td><code>{to, rows, clamp, no_pilot}</code></td>
 <td>none</td>
 <td>App 0.22.50: one roll per pilot when a Nova bomb goes off.</td>
+</tr>
+<tr>
+<td><code>dodge</code></td>
+<td><code>{chance, per_level, every, push, fade}</code></td>
+<td>none</td>
+<td>App 0.22.68: when hit, side thrusters throw the ship left, right, up or down while it flies and aims on: <code>chance</code> (50 %) + <code>per_level</code> × the level's index, at most once in <code>every</code> (0.75 s), <code>push</code> m/s² rolled in a band ([250, 450]), dying away at <code>fade</code> per second (1.5). <code>interceptor</code>: the Phantasm.</td>
 </tr>
 <tr>
 <td><code>systems</code></td>
@@ -8996,7 +9136,7 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 <td><code>collision</code></td>
 <td>map</td>
 <td>see below</td>
-<td>How collisions feel: <code>restitution</code> (bounciness, 0 = the ships stop together … 1 = a perfect bounce; 0.5), <code>spin</code> (how strongly the angle of impact spins a ship; 1), <code>tumble</code> (time: the longest a hard hit leaves the pilot with reduced control; 2.5 s). Ships pressed together make one impact (sound and damage), not one per tick (<a href="../../specification/requirements/flight/#r-flt-009-collisions">R-FLT-009</a>).</td>
+<td>How collisions feel: <code>restitution</code> (bounciness, 0 = the ships stop together … 1 = a perfect bounce; 0.5), <code>spin</code> (how strongly the angle of impact spins a ship; 1), <code>tumble</code> (time: the longest a hard hit leaves the pilot with reduced control; 2.5 s). Since app 0.22.68 the damage to each ship is data too: <code>damage</code> per m/s of closing speed (0.1), <code>damage_above</code> (m/s; slower impacts do none; 10) and <code>damage_max</code> (0 = no limit); <code>interceptor</code>: 0.5, 20 and 60 (<strong>verified</strong>). Ships pressed together make one impact (sound and damage), not one per tick (<a href="../../specification/requirements/flight/#r-flt-009-collisions">R-FLT-009</a>).</td>
 </tr>
 <tr>
 <td><code>formation</code></td>
@@ -9400,9 +9540,9 @@ give shape or slots, not both</code>; <code>shape: 'y' is not vee, line_abreast,
 </tr>
 <tr>
 <td><code>pilot_injury</code></td>
-<td><code>{amount, collision, health}</code></td>
+<td><code>{amount, collision, destroyed, health}</code></td>
 <td>none</td>
-<td>App 0.22.50: pilots get hurt. A hit whose damage reaches the hull takes <code>amount</code> (whole numbers, [1, 3]) from the pilot's health with a chance of min(damage, 100) %; the split chains (Permeator, Enveloping, shield-bypassing hits) always do, once per chain; a collision takes <code>collision</code> ([5, 10]). At 0 the pilot is unconscious and the ship drifts (disabled); below 0 dead — the ship tumbles away as a wreck, and the player's craft counts lost. Only <a href="#ships-and-objects"><code>crewed</code></a> classes have a pilot (app 0.22.49, #146: stations had one, and a killed station "pilot" sent it tumbling). A ship's pilot record gives the health (a scenario's <code>pilot: {health}</code>, a campaign pilot's), else it is rolled from <code>health: {base, per_rank, rank_roll}</code>. <code>interceptor</code>: as the original (<strong>verified</strong>, <code>0x4516ae</code>; 5 – 15 + rank × 1 – 5).</td>
+<td>App 0.22.50: pilots get hurt. A hit whose damage reaches the hull takes <code>amount</code> (whole numbers, [1, 3]) from the pilot's health with a chance of min(damage, 100) %; the split chains (Permeator, Enveloping, shield-bypassing hits) always do, once per chain; a damaging collision takes <code>collision</code> ([5, 10]; <code>interceptor</code> [0, 0]), and the loss of the ship takes <code>destroyed</code> from the pilot who escapes it (app 0.22.68; [0, 0]; <code>interceptor</code> [5, 10], <strong>verified</strong>). At 0 the pilot is unconscious and the ship drifts (disabled); below 0 dead — the ship tumbles away as a wreck, and the player's craft counts lost. Only <a href="#ships-and-objects"><code>crewed</code></a> classes have a pilot (app 0.22.49, #146: stations had one, and a killed station "pilot" sent it tumbling). A ship's pilot record gives the health (a scenario's <code>pilot: {health}</code>, a campaign pilot's), else it is rolled from <code>health: {base, per_rank, rank_roll}</code>. <code>interceptor</code>: as the original (<strong>verified</strong>, <code>0x4516ae</code>; 5 – 15 + rank × 1 – 5).</td>
 </tr>
 </tbody>
 </table>
