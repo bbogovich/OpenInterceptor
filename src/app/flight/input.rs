@@ -97,6 +97,7 @@ impl FlightSession {
             ctx.battle_report = Some(crate::app::strategy::BattleReport {
                 result: result.clone(),
                 condition: self.condition(),
+                squadron: self.squadron_report(),
                 ..Default::default()
             });
             return Some(Next::Strategy);
@@ -158,6 +159,7 @@ impl FlightSession {
                 cargo: d.cargo,
                 pilot_health,
                 condition: self.condition(),
+                squadron: self.squadron_report(),
                 ships: d.ships.clone(),
                 prisoners: d.prisoners,
             });
@@ -231,6 +233,7 @@ impl FlightSession {
                 kills: 0,
                 pilot_health: self.world.get(self.player).and_then(|s| s.pilot_health),
                 condition: self.condition(),
+                squadron: self.squadron_report(),
                 ..Default::default()
             });
             return Some(Next::Strategy);

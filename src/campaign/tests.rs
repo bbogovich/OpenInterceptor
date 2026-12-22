@@ -1258,3 +1258,20 @@ fn a_face_goes_with_its_name_and_stays_the_same() {
     assert_eq!(face_of("Someone", &names), face_of("Someone", &[]), "from the letters");
     assert_ne!(face_of("Someone", &[]), face_of("Another", &[]));
 }
+
+#[test]
+fn the_squadron_brings_its_own_damage_home_and_a_lost_craft_is_gone() {
+    let (d, mut c) = sample();
+    let first = c.craft[0].clone();
+    c.craft.truncate(1);
+    for name in ["Two", "Three"] {
+        let mut x = first.clone();
+        x.name = name.into();
+        c.craft.push(x);
+    }
+    c.squadron_result(&d, &[(1, None, None), (2, Some([0.5, 1.0, 1.0, 1.0, 1.0]), None)]);
+    let names: Vec<&str> = c.craft.iter().map(|x| x.name.as_str()).collect();
+    assert_eq!(names, [first.name.as_str(), "Three"], "the lost one is gone, the others moved down");
+    let expected = d.craft_damage.is_some().then_some([0.5, 1.0, 1.0, 1.0, 1.0]);
+    assert_eq!(c.craft[1].condition, expected);
+}

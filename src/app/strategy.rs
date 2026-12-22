@@ -468,6 +468,8 @@ pub struct BattleReport {
     /// The player's craft's state at the end, `[hull, shield fore, aft, armour fore, aft]`
     /// as fractions (`craft_damage`).
     pub condition: Option<[f32; 5]>,
+    /// How the rest of the squadron came through.
+    pub squadron: Vec<super::flight::MateReport>,
     /// How the campaign's capital ships came through.
     pub ships: Vec<crate::mission::ShipReport>,
     /// Containers with people in them the enemy carried off.
@@ -954,6 +956,9 @@ impl StrategyScreen {
             }
         }
         let noted = self.campaign.messages.len();
+        let mates: Vec<crate::campaign::MateResult> =
+            report.squadron.iter().map(|m| (m.craft, m.condition, m.pilot_health)).collect();
+        self.campaign.squadron_result(def, &mates);
         // Whoever was carried off is a prisoner now, whatever the battle was.
         self.campaign.take_prisoners(def, report.prisoners);
         match self.flying.take() {
@@ -1256,8 +1261,30 @@ impl StrategyScreen {
             topics: def.research.iter().zip(known).filter(|(_, k)| **k).map(|(t, _)| t.id.clone()).collect(),
         };
         let (attacked, escorts) = self.ships_there(def, pending);
-        let carry = Box::new(super::CampaignCarry { pilot, month, condition, fits, size, attacked, escorts });
+        let squadron = self.squadron_of(def, k, pending);
+        let carry = Box::new(super::CampaignCarry { pilot, month, condition, fits, size, attacked, escorts, squadron });
         Next::CampaignBattle { mission, ship: Some(ship), loadout, stances: self.stances(def), stand_in, carry }
+    }
+
+    /// Who flies with craft `k`: the others sent to a contact, or for a mission of the story
+    /// the ready craft of its base, as many as one mission takes.
+    fn squadron_of(&self, def: &StrategyDef, k: usize, pending: PendingBattle) -> Vec<super::flight::Mate> {
+        let c = &self.campaign;
+        let party = match pending {
+            PendingBattle::Contact(id) => c.battle_party(def, id),
+            PendingBattle::Story => launch::ready(c, def, c.craft[k].base),
+            _ => Vec::new(),
+        };
+        let most = if def.max_launch == 0 { usize::MAX } else { def.max_launch - 1 };
+        let mate = |j: usize| super::flight::Mate {
+            craft: j,
+            name: c.craft[j].name.clone(),
+            class: def.hulls[c.craft[j].hull].id.clone(),
+            loadout: c.loadout(def, j),
+            condition: c.craft[j].condition,
+            pilot: c.battle_pilot(def, j),
+        };
+        party.into_iter().filter(|&j| j != k).take(most).map(mate).collect()
     }
 
     /// The first ready craft with a ready pilot, anywhere.

@@ -126,6 +126,8 @@ pub struct CampaignCarry {
     /// The capital ship under attack, and those that join the battle as escorts.
     pub attacked: Option<crate::content::mission::ShipInBattle>,
     pub escorts: Vec<crate::content::mission::ShipInBattle>,
+    /// The other craft of the squadron, which fly as the player's wingmen.
+    pub squadron: Vec<flight::Mate>,
 }
 
 /// What the app should do after a screen's frame.

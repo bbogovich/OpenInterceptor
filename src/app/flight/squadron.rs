@@ -1,0 +1,174 @@
+//! # The rest of the squadron
+//!
+//! A campaign mission can take several craft. The player flies the first; the others are
+//! wingmen, each with the weapons, shields, damage and pilot it has in the campaign.
+//! [`enter`] gives them those when the battle starts, and [`report`] says at the end what
+//! became of each.
+//!
+//! Beams and protection belong to a ship *class* in the rules. Two craft of one class can be
+//! fitted differently, so every mate gets a class of its own: a copy of its real one, added
+//! to this battle's copy of the rules. The copy keeps the class's id, so everything that
+//! names classes by id (the debrief, the campaign) still knows it.
+
+use super::apply_loadout;
+use crate::content::behaviour::PilotStats;
+use crate::content::mission::squadron_role;
+use crate::content::rules::ShipClassId;
+use crate::mission::MissionRun;
+use crate::sim::{Pilot, ShipId, World};
+use std::sync::Arc;
+
+/// A craft that flies with the player.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Mate {
+    /// The campaign's index of the craft.
+    pub craft: usize,
+    pub name: String,
+    pub class: String,
+    pub loadout: crate::campaign::Loadout,
+    pub condition: Option<[f32; 5]>,
+    pub pilot: Option<PilotStats>,
+}
+
+/// What became of one.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MateReport {
+    pub craft: usize,
+    /// `[hull, shield fore, aft, armour fore, aft]` as fractions; `None`: it was lost.
+    pub condition: Option<[f32; 5]>,
+    pub pilot_health: Option<f32>,
+}
+
+/// The ship that mate `k` flies.
+fn ship_of(run: &MissionRun, k: usize) -> Option<ShipId> {
+    let name = squadron_role(k);
+    let role = run.def.roles.iter().position(|r| r.name == name)?;
+    run.roles[role].members.first().copied()
+}
+
+/// Gives each mate's ship its own fit, damage and pilot.
+pub fn enter(w: &mut World, run: &MissionRun, mates: &[Mate]) {
+    for (k, mate) in mates.iter().enumerate() {
+        let Some((id, class)) = ship_of(run, k).and_then(|id| Some((id, w.get(id)?.class))) else { continue };
+        let shape = w.shapes[class.0 as usize].clone();
+        Arc::make_mut(&mut w.shapes).push(shape);
+        let rules = Arc::make_mut(&mut w.rules);
+        let own = rules.ship(class).clone();
+        rules.ships.push(own);
+        let own = ShipClassId((rules.ships.len() - 1) as u16);
+        if let Some(s) = w.get_mut(id) {
+            s.class = own;
+            if let Some(p) = &mate.pilot {
+                if let Pilot::Ai(a) = &mut s.pilot {
+                    a.pilot = Some(*p);
+                }
+                if let (Some(h), true) = (p.health, s.pilot_health.is_some()) {
+                    s.pilot_health = Some(h);
+                }
+                s.mind = p.psionics.map(|n| crate::sim::psi::Mind { psionics: n, bravery: p.bravery });
+            }
+        }
+        apply_loadout(w, id, &mate.loadout);
+        if let Some(v) = mate.condition {
+            set_condition(w, id, v);
+        }
+    }
+}
+
+/// What became of each mate. One that jumped away on its own is as safe as one still there.
+pub fn report(w: &World, run: &MissionRun, mates: &[Mate]) -> Vec<MateReport> {
+    let one = |(k, mate): (usize, &Mate)| {
+        let id = ship_of(run, k)?;
+        let ship = w.same_slot(id).then(|| &w.ships[id.index as usize]);
+        Some(MateReport {
+            craft: mate.craft,
+            condition: ship.filter(|s| s.alive || s.departed).map(|s| state_of(w, s)),
+            pilot_health: ship.and_then(|s| s.pilot_health),
+        })
+    };
+    mates.iter().enumerate().filter_map(one).collect()
+}
+
+/// Starts ship `id` with battle damage: `[hull, shield fore, aft, armour fore, aft]` as
+/// fractions of the maxima.
+pub fn set_condition(w: &mut World, id: ShipId, v: [f32; 5]) {
+    let hull = w.get(id).map(|s| w.rules.ship(s.class).hull).unwrap_or(0.0);
+    if let Some(s) = w.get_mut(id) {
+        s.hull = hull * v[0];
+        (s.shield_fore, s.shield_aft) = (s.shield_max * v[1], s.shield_max * v[2]);
+        // One armour pool (the aft bank empty) takes the fore fraction only.
+        let per_side = s.armor_aft > 0.0;
+        s.armor = s.armor_max * v[3];
+        if per_side {
+            s.armor_aft = s.armor_max * v[4];
+        }
+    }
+}
+
+/// The state of ship `id` now, as [`set_condition`] takes it (`None` once it is gone).
+pub fn condition(w: &World, id: ShipId) -> Option<[f32; 5]> {
+    w.get(id).map(|s| state_of(w, s))
+}
+
+fn state_of(w: &World, s: &crate::sim::Ship) -> [f32; 5] {
+    let f = |v: f32, m: f32| if m > 0.0 { (v / m).clamp(0.0, 1.0) } else { 1.0 };
+    // With one armour pool the aft bank is empty: it reads as the fore one.
+    let aft = if s.armor_aft > 0.0 || s.armor <= 0.0 { s.armor_aft } else { s.armor };
+    [
+        f(s.hull, w.rules.ship(s.class).hull),
+        f(s.shield_fore, s.shield_max),
+        f(s.shield_aft, s.shield_max),
+        f(s.armor, s.armor_max),
+        f(aft, s.armor_max),
+    ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::content::mission::MissionDef;
+    use crate::content::schema::Get;
+    use crate::sim::test_support::{rules, shapes};
+
+    fn mate(craft: usize, name: &str, beams: &[&str], condition: Option<[f32; 5]>) -> Mate {
+        let loadout = crate::campaign::Loadout {
+            beams: beams.iter().map(|b| b.to_string()).collect(),
+            shields: Some(40.0 + craft as f32),
+            ..Default::default()
+        };
+        Mate { craft, name: name.into(), class: "fighter".into(), loadout, condition, pilot: None }
+    }
+
+    #[test]
+    fn each_mate_flies_its_own_fit_and_reports_its_own_damage() {
+        let r = rules();
+        let classes: Vec<String> = r.ships.iter().map(|c| c.id.clone()).collect();
+        let text = "player: {class: fighter}\nroles:\n  foe: {class: raider, ai: idle, at: {distance: 9km}}\nobjectives: {win: destroyed_all(foe)}\n";
+        let doc = crate::formats::yaml::parse(text).unwrap();
+        let def = MissionDef::parse("t", Get(&doc), 0, &classes, &r.difficulty_levels).unwrap();
+        let beam = r.beams[0].id.clone();
+        let mates = [mate(4, "Red Two", &[&beam], Some([0.5, 1.0, 1.0, 1.0, 1.0])), mate(7, "Red Three", &[], None)];
+        let names: Vec<_> = mates.iter().map(|m| (m.class.clone(), m.name.clone())).collect();
+        let s = shapes(&r);
+        let (mut w, run) = MissionRun::start(&def.with_squadron(&names), r.clone(), s, None).unwrap();
+        enter(&mut w, &run, &mates);
+
+        let (two, three) = (ship_of(&run, 0).unwrap(), ship_of(&run, 1).unwrap());
+        let (a, b) = (w.get(two).unwrap(), w.get(three).unwrap());
+        assert_eq!((a.name.as_str(), w.rules.ship(a.class).id.as_str()), ("Red Two", "fighter"));
+        assert_eq!((w.rules.ship(a.class).shields, w.rules.ship(b.class).shields), (44.0, 47.0));
+        assert_eq!(
+            w.rules.ship(w.get(run.player).unwrap().class).shields,
+            r.ship(r.ship_id("fighter").unwrap()).shields
+        );
+        assert!(matches!(&a.pilot, Pilot::Ai(s) if s.leader == Some(run.player)));
+
+        w.get_mut(three).unwrap().alive = false;
+        let out = report(&w, &run, &mates);
+        assert_eq!((out[0].craft, out[0].condition.map(|c| c[0])), (4, Some(0.5)));
+        assert_eq!((out[1].craft, out[1].condition), (7, None), "lost");
+        for _ in 0..30 {
+            w.step(); // and the battle runs with the added classes
+        }
+    }
+}

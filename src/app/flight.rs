@@ -24,7 +24,10 @@
 
 mod draw;
 mod input;
+mod squadron;
 mod ticks;
+
+pub use squadron::{Mate, MateReport};
 
 use super::{AppContext, Next};
 use crate::content::rules::Anchor;
@@ -347,6 +350,8 @@ pub struct FlightSession {
     console_clock: f32,
     /// A campaign battle: the debrief returns to the strategy screen, with the result.
     pub campaign_battle: bool,
+    /// The campaign's other craft in it, the player's wingmen.
+    squadron: Vec<Mate>,
     /// World time the mission's result was decided (the debrief waits
     /// `flight.debrief_delay` after it, so the battle can be watched to its end).
     ended_at: Option<f64>,
@@ -464,34 +469,27 @@ impl FlightSession {
     /// Starts the player's craft with its campaign battle damage (`craft_damage`):
     /// `[hull, shield fore, aft, armour fore, aft]` as fractions of the maxima.
     pub fn set_condition(&mut self, v: [f32; 5]) {
-        let hull = self.world.get(self.player).map(|s| self.world.rules.ship(s.class).hull).unwrap_or(0.0);
-        if let Some(s) = self.world.get_mut(self.player) {
-            s.hull = hull * v[0];
-            (s.shield_fore, s.shield_aft) = (s.shield_max * v[1], s.shield_max * v[2]);
-            // One armour pool (the aft bank empty) takes the fore fraction only.
-            let per_side = s.armor_aft > 0.0;
-            s.armor = s.armor_max * v[3];
-            if per_side {
-                s.armor_aft = s.armor_max * v[4];
-            }
-        }
+        squadron::set_condition(&mut self.world, self.player, v);
     }
 
     /// The player's craft's state now, as [`FlightSession::set_condition`] takes it
     /// (`None` once it is gone).
     fn condition(&self) -> Option<[f32; 5]> {
-        let s = self.world.get(self.player)?;
-        let hull = self.world.rules.ship(s.class).hull;
-        let f = |v: f32, m: f32| if m > 0.0 { (v / m).clamp(0.0, 1.0) } else { 1.0 };
-        // With one armour pool the aft bank is empty: it reads as the fore one.
-        let aft = if s.armor_aft > 0.0 || s.armor <= 0.0 { s.armor_aft } else { s.armor };
-        Some([
-            f(s.hull, hull),
-            f(s.shield_fore, s.shield_max),
-            f(s.shield_aft, s.shield_max),
-            f(s.armor, s.armor_max),
-            f(aft, s.armor_max),
-        ])
+        squadron::condition(&self.world, self.player)
+    }
+
+    /// Gives the squadron's craft their own fits, damage and pilots. Call it before
+    /// [`FlightSession::apply_loadout`], which changes the player's class.
+    pub fn bring_squadron(&mut self, mates: Vec<Mate>) {
+        if let Some(run) = &self.mission {
+            squadron::enter(&mut self.world, run, &mates);
+        }
+        self.squadron = mates;
+    }
+
+    /// How the squadron's craft came through.
+    fn squadron_report(&self) -> Vec<MateReport> {
+        self.mission.as_ref().map_or(Vec::new(), |run| squadron::report(&self.world, run, &self.squadron))
     }
 
     /// Seconds still to wait before the debrief (0 once it shows).
@@ -677,6 +675,7 @@ impl FlightSession {
             start_guard: Default::default(),
             custom: None,
             campaign_battle: false,
+            squadron: Vec::new(),
             ended_at: None,
             skip_wait: false,
             console_hits: [0, 0],

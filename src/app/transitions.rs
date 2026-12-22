@@ -304,8 +304,9 @@ fn prepare_battle(
     stances: &[(String, bool)],
     carry: CampaignCarry,
 ) {
-    let CampaignCarry { pilot, month, condition, fits, .. } = carry;
+    let CampaignCarry { pilot, month, condition, fits, squadron, .. } = carry;
     f.campaign_battle = true;
+    f.bring_squadron(squadron);
     f.apply_loadout(loadout);
     flight::apply_stances(&mut f.world, f.player, stances);
     f.world.campaign_month(month);

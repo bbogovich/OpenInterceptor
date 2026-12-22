@@ -617,6 +617,31 @@ impl MissionDef {
         Ok(m)
     }
 
+    /// The mission with the rest of the player's squadron in it: each craft, by class and
+    /// name, a wingman role of its own beside the player, because each has its own fit,
+    /// damage and pilot (which the battle's start gives it).
+    pub fn with_squadron(&self, mates: &[(String, String)]) -> MissionDef {
+        let mut m = self.clone();
+        for (k, (class, name)) in mates.iter().enumerate() {
+            // Alternately to the right and the left, each pair farther out.
+            let side = if k % 2 == 0 { -90.0 } else { 90.0 };
+            m.roles.push(RoleDef {
+                name: squadron_role(k),
+                classes: vec![class.clone()],
+                named: Some(name.clone()),
+                ai: AiRole::Wingman,
+                at: Arrival {
+                    distance: 90.0 * (k / 2 + 1) as f32,
+                    bearing: Some([side, 0.0]),
+                    from: None,
+                    spread: 0.0,
+                },
+                ..RoleDef::empty()
+            });
+        }
+        m
+    }
+
     /// The mission sized for a planned raid (`alien_bases.raids.sizes`): its first enemy
     /// role flies `ships`, and an `escort` of that class joins as a role of its own.
     pub fn with_size(&self, ships: u32, escort: Option<&str>) -> MissionDef {
@@ -634,6 +659,11 @@ impl MissionDef {
         }
         m
     }
+}
+
+/// The role of the squadron's craft `k` ([`MissionDef::with_squadron`]).
+pub fn squadron_role(k: usize) -> String {
+    format!("squadron_{}", k + 1)
 }
 
 /// What a campaign battle puts in its mission's first protected role (see

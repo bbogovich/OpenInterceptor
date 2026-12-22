@@ -622,6 +622,10 @@ impl Context for Cx<'_> {
     }
 }
 
+/// What a flown battle did to one of the squadron's craft: its index, its condition
+/// (`None`: destroyed) and its pilot's health, where the campaign keeps one.
+pub type MateResult = (usize, Option<[f32; 5]>, Option<f32>);
+
 impl Campaign {
     /// A new campaign from the strategy data, at a difficulty level, with a seed (used
     /// for a generated map unless the map fixes its own, and for every roll).
@@ -2432,8 +2436,6 @@ impl Campaign {
             }
         }
         // Pilots: missions and kills to the leader; a killed leader may survive injured.
-        let survive = def.pilots.as_ref().map_or(0.6, |p| p.survive);
-        let heal = def.pilots.as_ref().map_or(14.0, |p| p.heal_days) as f64 * 24.0;
         for (n, &k) in party.iter().enumerate() {
             if let Some(p) = self.pilots.iter().position(|p| p.craft == Some(k)) {
                 self.pilots[p].missions += 1;
@@ -2441,14 +2443,8 @@ impl Campaign {
                     self.pilots[p].kills += kills;
                     self.pilots[p].experience += kills as f32 + 1.0;
                 }
-                if n == 0 && result == "killed" && self.pilots[p].state != PilotState::Dead {
-                    let lives = self.roll() < survive;
-                    self.pilots[p].state =
-                        if lives { PilotState::Injured(self.hours + heal) } else { PilotState::Dead };
-                    self.pilots[p].craft = None;
-                    let t =
-                        format!("{} {}", self.pilots[p].name, if lives { "ejected, injured" } else { "was killed" });
-                    self.log(t);
+                if n == 0 && result == "killed" {
+                    self.shot_down(def, p);
                 }
             }
         }
@@ -2698,6 +2694,44 @@ impl Campaign {
         let t = format!("Auto-resolved battle: {}", result.to_uppercase());
         self.log(t.clone());
         events.push(Event::Notice(t, NoticeKind::Other));
+    }
+
+    /// Pilot `p`'s craft was destroyed under them: they eject, injured, or die.
+    fn shot_down(&mut self, def: &StrategyDef, p: usize) {
+        if self.pilots[p].state == PilotState::Dead {
+            return;
+        }
+        let survive = def.pilots.as_ref().map_or(0.6, |p| p.survive);
+        let heal = def.pilots.as_ref().map_or(14.0, |p| p.heal_days) as f64 * 24.0;
+        let lives = self.roll() < survive;
+        self.pilots[p].state = if lives { PilotState::Injured(self.hours + heal) } else { PilotState::Dead };
+        self.pilots[p].craft = None;
+        self.log(format!("{} {}", self.pilots[p].name, if lives { "ejected, injured" } else { "was killed" }));
+    }
+
+    /// What a flown battle did to the squadron's other craft. Call it before [`Campaign::battle_result`],
+    /// while the craft are still where the battle found them.
+    pub fn squadron_result(&mut self, def: &StrategyDef, mates: &[MateResult]) {
+        let mut mates: Vec<_> = mates.iter().filter(|m| m.0 < self.craft.len()).copied().collect();
+        // The highest index first: a lost craft moves the ones after it down.
+        mates.sort_by_key(|m| std::cmp::Reverse(m.0));
+        for (k, condition, health) in mates {
+            if let Some(h) = health {
+                self.pilot_back(def, k, h);
+            }
+            match condition {
+                Some(v) => self.set_condition(def, k, v),
+                None => {
+                    let name = self.craft[k].name.clone();
+                    self.log(format!("{name} was lost"));
+                    if let Some(p) = self.pilots.iter().position(|p| p.craft == Some(k)) {
+                        self.pilots[p].missions += 1;
+                        self.shot_down(def, p);
+                    }
+                    self.remove_craft(k);
+                }
+            }
+        }
     }
 
     fn remove_craft(&mut self, k: usize) {

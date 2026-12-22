@@ -70,7 +70,9 @@ pub fn mission_of(
         Some((ships, escort)) => m.with_size(*ships, escort.as_deref()),
         None => m,
     };
-    m.with_ships(carry.attacked.as_ref(), &carry.escorts, None)
+    let m = m.with_ships(carry.attacked.as_ref(), &carry.escorts, None)?;
+    let mates: Vec<(String, String)> = carry.squadron.iter().map(|m| (m.class.clone(), m.name.clone())).collect();
+    Ok(m.with_squadron(&mates))
 }
 
 /// Who will be there: the player's craft, then the mission's roles, those of one class
