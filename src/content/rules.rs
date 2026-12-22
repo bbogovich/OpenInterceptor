@@ -1172,6 +1172,8 @@ pub struct Ruleset {
     /// The main menu and credits (`campaign.menu`, `campaign.credits`; Stage 6.2).
     pub menu: super::front::MenuDef,
     pub credits: super::front::CreditsDef,
+    /// The screens shown while a battle is set up (`campaign.loading`).
+    pub loading: super::front::LoadingDef,
     /// Skins for the menus and strategy screens (Stage 6.1; see [`super::skin`]): the
     /// campaign's (`campaign.skin`, else the first) is `skins[0]` after loading.
     pub skins: Vec<super::skin::Skin>,
@@ -2241,7 +2243,9 @@ pub fn build_with(
             ("menu.options_screen", menu.and_then(|m| m.str("options_screen"))),
             ("menu.simulator_screen", menu.and_then(|m| m.str("simulator_screen"))),
         ];
-        for (key, id) in named {
+        let loading = super::front::LoadingDef::parse(c.node("loading").map(Get));
+        let loading = loading.screens.iter().map(|id| ("loading.screens", Some(id.as_str())));
+        for (key, id) in named.into_iter().chain(loading) {
             if let Some(id) = id.filter(|id| !screens.iter().any(|s| s.id == *id)) {
                 errors.push(format!("campaign.{key}: no screen '{id}'"));
             }
@@ -2378,6 +2382,7 @@ pub fn build_with(
             debriefing_screen: campaign.as_ref().and_then(|c| Get(c).str("debriefing_screen")).map(str::to_string),
             intro_video: campaign.as_ref().and_then(|c| Get(c).str("intro_video")).map(str::to_string),
             menu: super::front::MenuDef::parse(campaign.as_ref().and_then(|c| Get(c).node("menu")).map(Get)),
+            loading: super::front::LoadingDef::parse(campaign.as_ref().and_then(|c| Get(c).node("loading")).map(Get)),
             credits: super::front::CreditsDef::parse(campaign.as_ref().and_then(|c| Get(c).node("credits")).map(Get)),
             skins,
             screens,

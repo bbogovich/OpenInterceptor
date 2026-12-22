@@ -398,6 +398,45 @@ def title():
     return p
 
 
+def loading():
+    """The reel's leader, shown while a battle is set up: a rocket in a target of rings
+    between two strips of film perforations."""
+    p = Plate(640, 360)
+    p.rect(0, 0, 640, 360, ramp((0, (44, 18, 36)), (0.5, (120, 40, 38)), (1, (44, 18, 36))))
+    for i in range(24):
+        a0, a1 = 2 * math.pi * i / 24, 2 * math.pi * (i + 0.5) / 24
+        p.poly([(320, 170), (320 + 700 * math.cos(a0), 170 + 700 * math.sin(a0)),
+                (320 + 700 * math.cos(a1), 170 + 700 * math.sin(a1))], (255, 196, 110), 0.12)
+    p.disc(320, 170, 132, GOLD)
+    p.disc(320, 170, 128, ramp((0, (24, 30, 74)), (1, NIGHT)))
+    for r in (112, 84):
+        p.disc(320, 170, r, BRASS, 0.8, inner=r - 1.5)
+    p.rect(192, 169.4, 256, 1.2, GOLD, 0.45)
+    p.rect(319.4, 42, 1.2, 256, GOLD, 0.45)
+    for i in range(26):
+        a, d = i * 2.4, 20 + (i * 37) % 100
+        p.disc(320 + d * math.cos(a), 170 + d * math.sin(a), 0.6 + (i % 3) * 0.3, CREAM, 0.8)
+    rocket(p, 320, 78, 170)
+    for x in (0, 604):
+        p.rect(x, 0, 36, 360, NIGHT)
+        p.rect(x + (34.5 if x == 0 else 0), 0, 1.5, 360, BRASS)
+        for i in range(12):
+            p.rect(x + 9, 8 + i * 30, 18, 14, (226, 208, 170), r=3)
+    p.step(150, 312, 340, 34, 8, BRASS)
+    p.step(151.5, 313.5, 337, 31, 7, NIGHT)
+    return p
+
+
+def lamps(lit):
+    """The row of lamps under the leader, `lit` of them on."""
+    p = Plate(100, 12)
+    p.rect(0, 0, 100, 12, NIGHT)
+    for i in range(5):
+        p.disc(10 + i * 20, 6, 4.5, BRASS)
+        p.disc(10 + i * 20, 6, 3.2, (255, 206, 110) if i < lit else (70, 30, 34))
+    return p
+
+
 def button(w, h, face, rim, lamp=None):
     """A stepped push-plate, twice its design size."""
     p = Plate(w, h)
@@ -458,8 +497,10 @@ def paint(name):
     kind, _, rest = name.partition("_")
     if name in GLASSES:
         p = panel(name)
-    elif kind in ("bridge", "briefing", "title"):
-        p = {"bridge": bridge, "briefing": briefing, "title": title}[kind]()
+    elif kind in ("bridge", "briefing", "title", "loading"):
+        p = {"bridge": bridge, "briefing": briefing, "title": title, "loading": loading}[kind]()
+    elif kind == "lamps":
+        p = lamps(int(rest))
     elif name in ("options", "simulator"):
         p = menu_page(name)
     elif kind == "slider":
@@ -479,10 +520,11 @@ def paint(name):
 def build_all():
     """Paints every screen, button and socket, four at a time (each is independent, and a
     full screen takes seconds). Returns the list of written files."""
-    names = ["title", "briefing", "bridge", "options", "simulator", *GLASSES, "slider"]
+    names = ["title", "loading", "briefing", "bridge", "options", "simulator", *GLASSES, "slider"]
     names += [f"{k}_{look}" for k in ("plate", "bar", "lever") for look in LOOKS]
     names += [f"arrow_{k}{on}" for k in ("up", "down", "left", "right") for on in ("", "_on")]
     names += [f"socket_{k}" for k in ("beam", "missile", "armor", "shield", "empty", "none")]
+    names += [f"lamps_{n}" for n in range(6)]
     with ProcessPoolExecutor(4) as pool:
         return list(pool.map(paint, names))
 

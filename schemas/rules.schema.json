@@ -1077,6 +1077,10 @@
         "briefing_screen": {"description": "the screen shown before a campaign battle (screens.<id>); none: straight to it", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
         "launch_screen": {"description": "the dialog that chooses the craft of a mission (screens.<id>); none: all that are ready", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
         "debriefing_screen": {"description": "the screen shown after a campaign battle (screens.<id>); none: a notice", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+        "loading": {"description": "the picture shown while a battle is set up", "type": "object", "additionalProperties": false, "properties": {
+            "screens": {"description": "one of these screens (screens.<id>) is shown while a battle is set up", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+            "time": {"description": "how long it is shown before the loading (default 1 s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+          }},
         "menu": {"description": "the main menu (Stage 6.2)", "type": "object", "additionalProperties": false, "properties": {
             "title": {"description": "the title (default: the campaign's name)", "type": "string"},
             "subtitle": {"description": "a line under it", "type": "string"},

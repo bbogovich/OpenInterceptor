@@ -43,6 +43,7 @@ pub mod history;
 mod images;
 pub mod launcher;
 pub mod listbox;
+mod loading;
 pub mod maplabel;
 pub mod menu;
 pub mod msgbox;
@@ -753,6 +754,7 @@ pub async fn run(options: Options) {
                 if let Screen::Strategy(s) = old {
                     ctx.campaign = Some(s);
                 }
+                loading::show(&ctx, &mission).await;
                 let started = strategy::mission_of(&ctx.content.rules, &mission, stand_in.as_ref(), &carry)
                     .and_then(|m| flight::FlightSession::start_mission_def(&mut ctx, m, ship.as_deref()));
                 let CampaignCarry { pilot, month, condition, .. } = *carry;
@@ -788,6 +790,11 @@ pub async fn run(options: Options) {
                 }
             }
             Next::Fly { .. } | Next::Mission { .. } | Next::Simulate { .. } => {
+                match &next {
+                    Next::Mission { mission, .. } => loading::show(&ctx, mission).await,
+                    Next::Simulate { mission, .. } => loading::show(&ctx, &mission.id).await,
+                    _ => {}
+                }
                 let started = match &next {
                     Next::Simulate { mission, ship } => {
                         flight::FlightSession::start_custom(&mut ctx, (**mission).clone(), ship.as_deref())

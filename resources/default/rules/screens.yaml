@@ -422,3 +422,11 @@ screens:
       chosen: {kind: value, value: chosen, rect: [200, 246, 60, 10], font: body}
       launch: {kind: button, rect: [186, 268, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: LAUNCH, font: body, action: mission(launch)}
       cancel: {kind: button, rect: [324, 268, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: "STAND DOWN", font: body, action: mission(cancel)}
+
+  # While a battle is set up: the reel's leader.
+  loading:
+    design: [640, 360]
+    background: textures/ui_loading.png
+    widgets:
+      mission: {kind: value, value: mission, rect: [160, 316, 320, 14], font: body, at: [320, 322], align: centre}
+      lamps: {kind: anim, rect: [270, 330, 100, 12], frames: [textures/ui_lamps_0.png, textures/ui_lamps_1.png, textures/ui_lamps_2.png, textures/ui_lamps_3.png, textures/ui_lamps_4.png, textures/ui_lamps_5.png], interval: 9}

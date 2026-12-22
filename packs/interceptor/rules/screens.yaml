@@ -529,6 +529,20 @@ screens:
       start_text: {kind: text, text: "@orig.S_TRAINING_START", rect: [141, 413, 222, 18], font: body, at: [252, 422], align: centre}
       start: {kind: button, centre: [445, 421], rect: [420, 396, 50, 50], images: {down: "original:SpritesDLL.dll#24012"}, action: battle(launch)}
 
+  # Flight loading (0x45d0a3): one of two pictures, half the time each, with moving eyes
+  # (VERIFIED). Where the eyes go is DERIVED by laying the first frame over the picture; their
+  # pace is a guess.
+  loading_yellow:
+    design: [640, 480]
+    background: original:WrappersDLL.dll#8100
+    widgets:
+      eyes: {kind: anim, pos: [228, 243], frames: ["original:WrappersDLL.dll#8101", "original:WrappersDLL.dll#8102", "original:WrappersDLL.dll#8103", "original:WrappersDLL.dll#8104", "original:WrappersDLL.dll#8105", "original:WrappersDLL.dll#8106", "original:WrappersDLL.dll#8107", "original:WrappersDLL.dll#8108", "original:WrappersDLL.dll#8109", "original:WrappersDLL.dll#8110", "original:WrappersDLL.dll#8111", "original:WrappersDLL.dll#8112", "original:WrappersDLL.dll#8113", "original:WrappersDLL.dll#8114", "original:WrappersDLL.dll#8115"], interval: 5}
+  loading_green:
+    design: [640, 480]
+    background: original:WrappersDLL.dll#8116
+    widgets:
+      eyes: {kind: anim, pos: [218, 172], frames: ["original:WrappersDLL.dll#8117", "original:WrappersDLL.dll#8118", "original:WrappersDLL.dll#8119", "original:WrappersDLL.dll#8120", "original:WrappersDLL.dll#8121", "original:WrappersDLL.dll#8122", "original:WrappersDLL.dll#8123", "original:WrappersDLL.dll#8124", "original:WrappersDLL.dll#8125", "original:WrappersDLL.dll#8126", "original:WrappersDLL.dll#8127", "original:WrappersDLL.dll#8128", "original:WrappersDLL.dll#8129", "original:WrappersDLL.dll#8130", "original:WrappersDLL.dll#8131"], interval: 5}
+
   # Launch Mission (0x5e5e43): the box 430 x 360, its caption, list columns and texts VERIFIED;
   # where they sit in the box DERIVED.
   launch:

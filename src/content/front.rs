@@ -36,6 +36,24 @@ pub struct MenuDef {
     pub simulator_screen: Option<String>,
 }
 
+/// The screens shown while a battle is set up (`campaign.loading`).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct LoadingDef {
+    /// One of these is shown (`screens.<id>`); empty: none.
+    pub screens: Vec<String>,
+    /// For how long before the loading itself, seconds.
+    pub time: f32,
+}
+
+impl LoadingDef {
+    /// Parses `campaign.loading: {screens: [..], time: 1s}`.
+    pub fn parse(g: Option<Get>) -> LoadingDef {
+        let Some(g) = g else { return LoadingDef::default() };
+        let time = g.qty("time", super::schema::Unit::Time).unwrap_or(1.0).clamp(0.0, 30.0);
+        LoadingDef { screens: g.list("screens"), time }
+    }
+}
+
 /// The credits.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct CreditsDef {
@@ -93,6 +111,18 @@ impl CreditsDef {
 /// The fields `campaign.menu` and `campaign.credits`, for the campaign section's schema.
 pub fn fields() -> Vec<super::schema::Field> {
     vec![
+        f(
+            "loading",
+            Ty::Struct(vec![
+                f(
+                    "screens",
+                    Ty::List(Box::new(Ty::Name)),
+                    "one of these screens (screens.<id>) is shown while a battle is set up",
+                ),
+                f("time", Ty::Qty(super::schema::Unit::Time), "how long it is shown before the loading (default 1 s)"),
+            ]),
+            "the picture shown while a battle is set up",
+        ),
         f(
             "menu",
             Ty::Struct(vec![
