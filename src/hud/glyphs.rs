@@ -18,6 +18,21 @@
 //!    the set of glyphs is bounded instead of one set per fractional fitted size.
 //! 2. [`warm`] puts every printable ASCII character at every size into the atlas once,
 //!    at start-up, before any other texture exists — the only growth happens then.
+//!
+//! Growing has a second fault, so it is kept to the moment the atlas is still empty. In
+//! macroquad 0.4.14 a glyph that ends exactly one pixel before a row's end is put in the row and then
+//! found to be out of bounds, and the atlas doubles though it is far from full. Every
+//! doubling packs all glyphs again in the random order of a `HashMap`, which can meet the
+//! same case again: most starts wasted some memory, and about one in seventy doubled up to
+//! 32768 × 32768 pixels, more than a texture may have, and ended the program. So [`warm`]
+//! first adds one very wide, flat glyph: the empty atlas grows to its final size at once,
+//! and the rest go in without packing anything again.
+//!
+//! The rest go in in the same order at every start, so whether one of them meets that pixel
+//! depends only on the first glyph's width. [`WIDE`] was chosen by replaying the packing with
+//! the same font and rasteriser: with it none does at screen scales of 1, 1.25, 1.5, 1.75, 2,
+//! 2.25, 2.5 and 3. Changing [`SIZES`], [`WIDE`] or macroquad needs the replay again (the
+//! docs site's debugging page has the steps).
 
 use macroquad::prelude::*;
 
@@ -36,11 +51,26 @@ fn printable() -> String {
     (' '..='~').collect()
 }
 
+/// The width in pixels of the glyph that sets the atlas's size: over half of 4096, so the
+/// atlas doubles from its 512 to 4096, which holds every size of [`SIZES`] on a 3× screen.
+/// The exact value matters: see the module's text.
+const WIDE: f32 = 2877.0;
+
+/// The font size at which a glyph `width` wide at size 64 is [`WIDE`] pixels on a screen
+/// with `dpi` pixels per point.
+fn wide_size(width: f32, dpi: f32) -> u16 {
+    // (A width or scale of nothing would divide by zero; the font has neither.)
+    (64.0 * WIDE / (width.max(1.0) * dpi.max(0.5))) as u16
+}
+
 /// Fills the glyph atlas with every printable character at every size in [`SIZES`] and
 /// lets it rebuild its texture once. Call at start-up, before any other texture is
 /// created or bound.
 pub fn warm() {
     let all = printable();
+    // The underscore: as wide as any letter and low, so it costs little of the height.
+    let one = measure_text("_", None, 64, 1.0).width;
+    measure_text("_", None, wide_size(one, screen_dpi_scale()), 1.0);
     for &size in &SIZES {
         // Measuring rasterises the glyphs into the atlas image (no GPU work yet).
         measure_text(&all, None, size, 1.0);
@@ -62,5 +92,15 @@ mod tests {
         assert_eq!(snap(500.0), 64.0);
         assert!(SIZES.windows(2).all(|w| w[0] < w[1]), "ascending");
         assert_eq!(printable().len(), 95);
+    }
+
+    #[test]
+    fn the_first_glyph_is_as_wide_on_every_screen() {
+        for dpi in [1.0, 1.5, 2.0, 3.0] {
+            // 32 points wide at size 64, so half its size.
+            let pixels = wide_size(32.0, dpi) as f32 * 0.5 * dpi;
+            assert!((2048.0..4090.0).contains(&pixels), "{pixels} at {dpi}");
+        }
+        assert!(wide_size(0.0, 0.0) > 0, "no division by zero");
     }
 }

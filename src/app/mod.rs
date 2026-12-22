@@ -454,7 +454,7 @@ pub async fn run(options: Options) {
             eprintln!("--chapter only works with --strategy");
             Screen::Launcher(launcher::Launcher::new(&ctx))
         }
-        None if options.strategy => match strategy::StrategyScreen::new_campaign(&ctx) {
+        None if options.strategy => match strategy::StrategyScreen::new_campaign(&ctx, options.seed) {
             // `--chapter n`: played forward to the story's chapter n (testbed).
             Some(mut s) => {
                 // `--chapter n`: played forward to the story's chapter n (testbed); the
@@ -658,7 +658,7 @@ pub async fn run(options: Options) {
                     }
                 }
                 let made = match next {
-                    Next::NewCampaign => strategy::StrategyScreen::new_campaign(&ctx)
+                    Next::NewCampaign => strategy::StrategyScreen::new_campaign(&ctx, None)
                         .ok_or("this campaign has no strategy layer".to_string()),
                     Next::LoadSlot { slot } => strategy::StrategyScreen::load_slot(&ctx, slot),
                     _ => strategy::StrategyScreen::load(&ctx),

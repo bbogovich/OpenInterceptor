@@ -78,6 +78,35 @@ pub struct KnobDef {
     pub unavailable: Option<String>,
 }
 
+/// The colours of a `graph` and of an activity `map` (`chart:`). Without the key they are
+/// the greens of the original's report screens.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ChartColours {
+    /// The lines behind the graph.
+    pub grid: [f32; 4],
+    /// The axes, their ticks and the year brackets.
+    pub axis: [f32; 4],
+    /// The numbers, months and legends.
+    pub text: [f32; 4],
+    /// The finance report's low and high lines.
+    pub mark: [f32; 4],
+    /// An activity map's cells: none, 1 – 5, 6 – 15, 16+ a month.
+    pub levels: [[f32; 4]; 4],
+}
+
+impl Default for ChartColours {
+    fn default() -> ChartColours {
+        let rgb = |r: u8, g: u8, b: u8| [r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0, 1.0];
+        ChartColours {
+            grid: rgb(0, 50, 0),
+            axis: rgb(0, 100, 0),
+            text: rgb(0, 200, 0),
+            mark: rgb(0, 150, 0),
+            levels: [rgb(70, 70, 70), rgb(0, 200, 0), rgb(200, 200, 0), rgb(220, 40, 0)],
+        }
+    }
+}
+
 /// How a map labels its objects (the original's CSD, `notes/re/unknowns-2026-11.md` §1.3):
 /// on hover only — objects inside a `box` × `box` square around the cursor, inside the
 /// round viewport — upper-cased, centred `rise` px above a star (`base_rise` above a
@@ -431,6 +460,8 @@ pub struct WidgetDef {
     /// original's); without it the range fits the values.
     pub y_range: Option<[f64; 2]>,
     pub y_steps: usize,
+    /// The colours of a `graph` or an activity `map` (`chart: {grid, axis, text, mark, levels}`).
+    pub chart: ChartColours,
     pub base_portrait_frames: u32,
     /// A `map`'s fixed zoom levels in map units per design pixel (the CSD's 45 and 30):
     /// the wheel picks one, a click on a system with a portrait shows it (level 2).
@@ -709,6 +740,25 @@ impl WidgetDef {
                 _ => None,
             },
             y_steps: g.num("y_steps").map_or(0, |v| v.max(1.0) as usize),
+            chart: {
+                let mut c = ChartColours::default();
+                if let Some(cg) = g.node("chart").map(Get) {
+                    let set = |to: &mut [f32; 4], v: Option<Vec<f32>>| {
+                        if let Some([r, gg, b]) = v.as_deref() {
+                            *to = [*r, *gg, *b, 1.0];
+                        }
+                    };
+                    set(&mut c.grid, cg.nums("grid"));
+                    set(&mut c.axis, cg.nums("axis"));
+                    set(&mut c.text, cg.nums("text"));
+                    set(&mut c.mark, cg.nums("mark"));
+                    let levels = cg.node("levels").and_then(|n| n.as_seq()).unwrap_or(&[]);
+                    for (to, n) in c.levels.iter_mut().zip(levels) {
+                        set(to, numbers(n));
+                    }
+                }
+                c
+            },
             base_portrait_frames: g.num("base_portrait_frames").map_or(1, |v| v.max(1.0) as u32),
             knob: match g.node("knob").map(Get) {
                 None => None,
@@ -1085,6 +1135,17 @@ pub fn schema() -> Ty {
                     f("markers", Ty::Dict(Box::new(Ty::Asset)), "a map's icons: base, alien_base, alien_outpost, freighter, contact; with source: battle, a picture per ship class"),
                     f("y_range", Ty::Numbers(2), "a graph's fixed y range (default: fitted to the values)"),
                     f("y_steps", Ty::Num, "a graph's y grid steps (fixed: default 18; fitted: about 6)"),
+                    f(
+                        "chart",
+                        Ty::Struct(vec![
+                            f("grid", Ty::Numbers(3), "the lines behind a graph"),
+                            f("axis", Ty::Numbers(3), "a graph's axes and brackets"),
+                            f("text", Ty::Numbers(3), "numbers, months and legends"),
+                            f("mark", Ty::Numbers(3), "the finance report's low and high lines"),
+                            f("levels", Ty::List(Box::new(Ty::Numbers(3))), "an activity map's cells: none, 1-5, 6-15, 16+"),
+                        ]),
+                        "the colours of a graph or an activity map, RGB (default: the original's greens)",
+                    ),
                     f("base_portraits", Ty::List(Box::new(Ty::Asset)), "a map's level-2 picture of a system with a base: x-com, enemy"),
                     f("base_portrait_frames", Ty::Num, "the base pictures' animation frames"),
                     f(
@@ -1251,6 +1312,17 @@ mod tests {
             pack: 0,
         };
         assert!(ScreenLayout::parse("csd", Get(&bad), base, &[], 0).unwrap_err().contains("dial"));
+    }
+
+    #[test]
+    fn a_graph_takes_its_colours_from_the_pack() {
+        let y = "w: {kind: graph, rect: [0, 0, 9, 9], chart: {text: [1, 0.5, 0], levels: [[0, 0, 0], [0, 0, 1]]}}";
+        let doc = yaml::parse(y).unwrap();
+        let w = WidgetDef::parse("w", Get(Get(&doc).node("w").unwrap())).unwrap();
+        assert_eq!(w.chart.text, [1.0, 0.5, 0.0, 1.0]);
+        assert_eq!(w.chart.levels[1], [0.0, 0.0, 1.0, 1.0]);
+        let d = ChartColours::default();
+        assert_eq!((w.chart.grid, w.chart.levels[2]), (d.grid, d.levels[2]), "the rest as they were");
     }
 
     #[test]

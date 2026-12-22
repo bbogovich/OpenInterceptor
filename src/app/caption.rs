@@ -85,8 +85,8 @@ pub fn stack_buttons(dialog: IRect, n: usize, step: i32) -> Vec<IRect> {
 }
 
 /// `n` buttons in `r`: a row of equal buttons (at most `max_w` wide, `gap` apart) when
-/// each would be at least `min_w` wide, else a column of 20 px buttons `gap` apart.
-/// Buttons that do not fit are left out.
+/// each would be at least `min_w` wide, else a column of 20 px buttons `gap` apart, closer
+/// when they would not all fit. Buttons that still do not fit are left out.
 pub fn button_block(r: IRect, n: usize, max_w: i32, min_w: i32, gap: i32) -> Vec<IRect> {
     if n == 0 {
         return Vec::new();
@@ -97,6 +97,9 @@ pub fn button_block(r: IRect, n: usize, max_w: i32, min_w: i32, gap: i32) -> Vec
         let h = r[3].min(20);
         return (0..k).map(|i| [r[0] + i * (w + gap), r[1], w, h]).collect();
     }
+    // The gap with which all of them just fit, when that is less than the one asked for.
+    let tight = if k > 1 { (r[3] - 20 * k) / (k - 1) } else { gap };
+    let gap = if tight >= 1 { gap.min(tight) } else { gap };
     let fit = ((r[3] + gap) / (20 + gap)).max(0) as usize;
     (0..n.min(fit)).map(|i| [r[0], r[1] + i as i32 * (20 + gap), r[2].min(max_w), 20]).collect()
 }
@@ -770,6 +773,9 @@ mod tests {
         let col = button_block([0, 0, 100, 60], 3, 150, 60, 4);
         assert_eq!(col.len(), 2, "only two 20 px buttons fit in 60 px with gaps");
         assert_eq!(col[1], [0, 24, 100, 20]);
+        // Five need 100 px and four gaps: they move closer rather than lose the last.
+        let close = button_block([0, 0, 100, 115], 5, 150, 60, 6);
+        assert_eq!((close.len(), close[4]), (5, [0, 92, 100, 20]));
         assert!(button_block([0, 0, 10, 10], 0, 150, 60, 4).is_empty());
     }
 

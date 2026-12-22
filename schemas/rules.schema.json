@@ -791,6 +791,13 @@
                   "markers": {"description": "a map's icons: base, alien_base, alien_outpost, freighter, contact; with source: battle, a picture per ship class", "type": "object", "additionalProperties": {"type": "string"}},
                   "y_range": {"description": "a graph's fixed y range (default: fitted to the values)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                   "y_steps": {"description": "a graph's y grid steps (fixed: default 18; fitted: about 6)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "chart": {"description": "the colours of a graph or an activity map, RGB (default: the original's greens)", "type": "object", "additionalProperties": false, "properties": {
+                      "grid": {"description": "the lines behind a graph", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                      "axis": {"description": "a graph's axes and brackets", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                      "text": {"description": "numbers, months and legends", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                      "mark": {"description": "the finance report's low and high lines", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                      "levels": {"description": "an activity map's cells: none, 1-5, 6-15, 16+", "type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}}
+                    }},
                   "base_portraits": {"description": "a map's level-2 picture of a system with a base: x-com, enemy", "type": "array", "items": {"type": "string"}},
                   "base_portrait_frames": {"description": "the base pictures' animation frames", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                   "knob": {"description": "a view knob setting the map's zoom level", "type": "object", "additionalProperties": false, "properties": {

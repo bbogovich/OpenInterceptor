@@ -44,6 +44,8 @@ OPTIONS:
     --map-demo          With --strategy (testbed): put the rival's first base and
                         outpost next to yours, reveal them, send a freighter with a
                         purchase and start an off-screen battle nearby (screenshots)
+    --seed <N>          With --strategy (testbed): the new campaign's random seed, for
+                        the same galaxy each time (default: from the clock)
     --credits           Show the campaign's credits roll
     --cutscene <ID>     Play a cutscene of the campaign
     --video <REF>       Play a video (original:<file>.smk or a pack path) and quit to the launcher
@@ -113,6 +115,8 @@ pub struct Options {
     pub clicks: Vec<[f32; 2]>,
     /// `--map-demo`: the strategy map's objects staged near the base (testbed).
     pub map_demo: bool,
+    /// `--seed <n>`: the new campaign's random seed (testbed).
+    pub seed: Option<u64>,
     /// `--map-level <n>`: the CSD's zoom level at start (testbed).
     pub map_level: Option<usize>,
     /// `--video <ref>`: play a video first.
@@ -167,6 +171,10 @@ pub fn parse(args: &[String], env_data: Option<String>) -> Result<Options, Strin
             "--screen" => o.screen = Some(value("--screen")?),
             "--notice" => o.notice = Some(value("--notice")?),
             "--map-demo" => o.map_demo = true,
+            "--seed" => {
+                let v = value("--seed")?;
+                o.seed = Some(v.parse().map_err(|_| format!("--seed: expected a whole number, not '{v}'"))?);
+            }
             "--map-level" => {
                 let v = value("--map-level")?;
                 o.map_level = Some(v.parse().map_err(|_| format!("--map-level: expected a number, not '{v}'"))?);
@@ -364,6 +372,8 @@ mod tests {
         assert_eq!(parse(&args("--strategy --click 1,2;3,4"), None).unwrap().clicks, [[1.0, 2.0], [3.0, 4.0]]);
         assert!(parse(&args("--click 1,2;x"), None).is_err());
         assert!(parse(&args("--strategy --map-demo"), None).unwrap().map_demo);
+        assert_eq!(parse(&args("--strategy --seed 7"), None).unwrap().seed, Some(7));
+        assert!(parse(&args("--strategy --seed x"), None).is_err());
         assert_eq!(parse(&args("--strategy --map-level 2"), None).unwrap().map_level, Some(2));
         assert!(parse(&args("--strategy --map-level x"), None).is_err());
         assert!(parse(&args("--frames many"), None).is_err());

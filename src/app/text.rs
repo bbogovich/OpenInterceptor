@@ -104,7 +104,8 @@ pub fn draw_text(face: &Face, s: &str, x: i32, y: i32, align: Align, mono: bool,
 
 /// Splits text into lines no wider than `max` the way the original does: words are
 /// separated by spaces and `~`; a word goes to a new line when the line would get too
-/// wide, or when the character just before it is `~`. Lines carry no trailing space.
+/// wide, or when the character just before it is `~`. Lines carry no trailing space. A line break (in
+/// the engine's own texts, and what its text tables make of `~`) counts as `~`.
 pub fn wrap(face: &Face, s: &str, max: i32, mono: bool) -> Vec<String> {
     let mut lines = Vec::new();
     let mut line = String::new();
@@ -114,6 +115,7 @@ pub fn wrap(face: &Face, s: &str, max: i32, mono: bool) -> Vec<String> {
     // as with C's `strtok`, but the last one before a word decides a forced break).
     let mut words: Vec<(String, Option<char>)> = Vec::new();
     for c in s.chars() {
+        let c = if c == '\n' { '~' } else { c };
         if c == ' ' || c == '~' {
             if !word.is_empty() {
                 words.push((std::mem::take(&mut word), prev_delim));
@@ -295,6 +297,7 @@ mod tests {
         // Each letter 6 px, space 6 px: "aaa bbb" = 42 px.
         assert_eq!(wrap(&fc, "aaa bbb ccc", 42, false), vec!["aaa bbb", "ccc"]);
         assert_eq!(wrap(&fc, "aaa~bbb", 200, false), vec!["aaa", "bbb"]);
+        assert_eq!(wrap(&fc, "aaa\nbbb", 200, false), vec!["aaa", "bbb"], "a line break too");
         assert_eq!(wrap(&fc, "aaa~ bbb", 200, false), vec!["aaa bbb"], "the last delimiter decides");
         assert_eq!(wrap(&fc, "aaaaaaaaaa b", 30, false), vec!["aaaaaaaaaa", "b"], "a long word overflows");
         // Left: first y = top + lh/2 + lh + wrap_offset = 0 + 7 + 14 + 4 = 25; step 14 + 4.

@@ -631,10 +631,11 @@ fn money(v: f64) -> String {
 }
 
 impl StrategyScreen {
-    /// A new campaign at the content's difficulty, seeded from the clock.
-    pub fn new_campaign(ctx: &AppContext) -> Option<StrategyScreen> {
+    /// A new campaign at the content's difficulty, from `seed`, or one from the clock.
+    pub fn new_campaign(ctx: &AppContext, seed: Option<u64>) -> Option<StrategyScreen> {
         let def = ctx.content.rules.strategy.as_ref()?;
-        let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(1);
+        let clock = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+        let seed = seed.unwrap_or(clock.map_or(1, |d| d.as_secs()));
         let mut c = Campaign::new(def, ctx.content.rules.difficulty, seed);
         c.battle_rules = crate::campaign::BattleRules::of(&ctx.content.rules);
         Some(Self::with(c))
@@ -3756,14 +3757,15 @@ impl StrategyScreen {
         now.score = c.month_score;
         let values: Vec<f64> = c.history.iter().chain(std::iter::once(&now)).map(pick).collect();
         let px = layout.scale;
-        let rgb = |r: u8, g: u8, b: u8| Color::from_rgba(r, g, b, 255);
+        let of = |c: [f32; 4]| Color::new(c[0], c[1], c[2], c[3]);
+        let (grid, axis, ink, mark) = (of(wd.chart.grid), of(wd.chart.axis), of(wd.chart.text), of(wd.chart.mark));
         let sheet = wd.font.as_deref().and_then(|f| ui.sheet(f));
         let mut glyphs = Vec::new();
         let mut label = |s: &str, x: f32, y: f32, align: text::Align| {
             if let Some(sh) = sheet {
                 glyphs.clear();
                 text::draw_text(&sh.face(), s, x as i32, y as i32, align, false, &mut glyphs);
-                ui.draw_glyphs(sh, &glyphs, layout, rgb(0, 200, 0));
+                ui.draw_glyphs(sh, &glyphs, layout, ink);
             }
         };
         let width = |s: &str| sheet.map_or(0.0, |sh| text::width(&sh.face(), s, false) as f32);
@@ -3785,17 +3787,17 @@ impl StrategyScreen {
         let right = pl + g.column * axes.months as f32;
         // The grid and ticks per step, the values at the left.
         for (y, v) in &g.grid {
-            line(pl, *y, right, *y, rgb(0, 50, 0));
-            line(pl - 3.0, *y, pl, *y, rgb(0, 100, 0));
+            line(pl, *y, right, *y, grid);
+            line(pl - 3.0, *y, pl, *y, axis);
             label(&format!("{:.0}", crate::campaign::shown(*v)), pl - 5.0, *y, text::Align::Right);
         }
         // A vertical grid line per month column, then the axes.
         for k in 0..=axes.months {
             let x = pl + g.column * k as f32;
-            line(x, pt, x, bottom, rgb(0, 50, 0));
+            line(x, pt, x, bottom, grid);
         }
-        line(pl, pt, pl, bottom, rgb(0, 100, 0));
-        line(pl, bottom, right, bottom, rgb(0, 100, 0));
+        line(pl, pt, pl, bottom, axis);
+        line(pl, bottom, right, bottom, axis);
         // The months, upper-cased, centred under their columns at bottom + 10; each year at
         // bottom + 25 between bracket lines at bottom + 20 across its months.
         let names: Vec<String> = if wd.months.len() == 12 {
@@ -3815,11 +3817,11 @@ impl StrategyScreen {
             let mid = (x0 + x1) / 2.0;
             let half = width(&t) / 2.0 + 3.0;
             if x1 - x0 > 2.0 * half {
-                line(x0, bottom + 20.0, mid - half, bottom + 20.0, rgb(0, 100, 0));
-                line(mid + half, bottom + 20.0, x1, bottom + 20.0, rgb(0, 100, 0));
+                line(x0, bottom + 20.0, mid - half, bottom + 20.0, axis);
+                line(mid + half, bottom + 20.0, x1, bottom + 20.0, axis);
             }
-            line(x0, bottom + 17.0, x0, bottom + 20.0, rgb(0, 100, 0));
-            line(x1, bottom + 17.0, x1, bottom + 20.0, rgb(0, 100, 0));
+            line(x0, bottom + 17.0, x0, bottom + 20.0, axis);
+            line(x1, bottom + 17.0, x1, bottom + 20.0, axis);
             label(&t, mid, bottom + 25.0, text::Align::Centre);
         }
         // Finance: the low and high lines of the months shown.
@@ -3831,13 +3833,17 @@ impl StrategyScreen {
                 wd.legend.get(k).map(|t| ctx.content.text.resolve(t).unwrap_or(t.clone())).unwrap_or(d.to_string())
             };
             for (v, k, d) in [(lo, 0, "LOW"), (hi, 1, "HIGH")] {
+                // (One line has one label: the two would be drawn over each other.)
+                if k == 0 && lo == hi {
+                    continue;
+                }
                 let y = g.y_of(v);
-                line(pl, y, right, y, rgb(0, 150, 0));
+                line(pl, y, right, y, mark);
                 label(&text_of(k, d), right - 2.0, y - 5.0, text::Align::Right);
             }
         }
         // The series, 1 px.
-        let col = wd.colour.map(|c| Color::new(c[0], c[1], c[2], c[3])).unwrap_or(rgb(0, 255, 0));
+        let col = wd.colour.map_or(Color::new(0.0, 1.0, 0.0, 1.0), of);
         for w in g.points.windows(2) {
             line(w[0][0], w[0][1], w[1][0], w[1][1], col);
         }
@@ -3850,8 +3856,8 @@ impl StrategyScreen {
     /// The activity reports' map (D-27, §13.1, §14.7): the 16 × 16 activity grid over the
     /// galaxy, each cell tinted by its average alien (`activity_alien`) or X-COM
     /// (`activity_xcom`) incursions a month — none, 1 – 5, 6 – 15, 16+ — with the systems as
-    /// dots in their cell's colour and the `legend` beneath in `font`. The colours and the
-    /// tint are DERIVED.
+    /// dots in their cell's colour and the `legend` beneath in `font`. The colours (`chart`)
+    /// and the tint are DERIVED.
     fn draw_activity_map(
         &self,
         ctx: &AppContext,
@@ -3865,12 +3871,7 @@ impl StrategyScreen {
         let cells = c.activity_by_cell(who);
         let size = crate::campaign::activity_cell_size(def, &c.systems);
         let months = c.history.len() + 1;
-        let colours = [
-            Color::from_rgba(70, 70, 70, 255),
-            Color::from_rgba(0, 200, 0, 255),
-            Color::from_rgba(200, 200, 0, 255),
-            Color::from_rgba(220, 40, 0, 255),
-        ];
+        let colours = wd.chart.levels.map(|c| Color::new(c[0], c[1], c[2], c[3]));
         // The map fills the rectangle minus the legend's rows.
         let legend_h = if wd.legend.len() == 4 { 4.0 * 9.0 * layout.scale } else { 0.0 };
         let mr = [r[0], r[1], r[2], r[3] - legend_h];
@@ -3895,6 +3896,7 @@ impl StrategyScreen {
         if wd.legend.len() != 4 {
             return;
         }
+        let ink = wd.chart.text;
         let mut glyphs = Vec::new();
         let base = (r[1] + r[3] - legend_h - layout.offset.y) / layout.scale;
         let left = (r[0] - layout.offset.x) / layout.scale;
@@ -3914,7 +3916,7 @@ impl StrategyScreen {
             }
             glyphs.clear();
             text::draw_text(&sheet.face(), &t, left as i32 + 9, y as i32 + 3, text::Align::Left, false, &mut glyphs);
-            ctx.ui.draw_glyphs(sheet, &glyphs, layout, Color::from_rgba(0, 200, 0, 255));
+            ctx.ui.draw_glyphs(sheet, &glyphs, layout, Color::new(ink[0], ink[1], ink[2], ink[3]));
         }
     }
 
