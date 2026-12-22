@@ -606,7 +606,9 @@ modules' hit points (**verified**); its station pool (the chart's SD) and the cr
 | `salary` | number or table | 0 | Per month, per living pilot. App 0.22.50: or the original's table `{base, rank, brackets, kills, max_health}` — a month's pay is `base` + (the rank's entry of `rank` + every bracket bonus) / 12, where `brackets: {<stat>: [[from, bonus], …]}`, `kills` and `max_health` give the bonus of the last entry whose `from` the value reaches (the first when none does). `interceptor`: 4,000 + the exe's rank and bracket tables (**verified**, `0x410297`). |
 | `recruit_fee` | number | 0 | Cost to hire one. |
 | `pool` | number | 6 | Recruits offered at a time (refreshed every month). |
-| `names` | list of text | none | Names to draw from. |
+| `names` | list of text | none | Names to draw from; one in use is not given twice while others are free (app 0.22.58). Without names pilots are numbered. |
+| `name` | text | none | A name put together from parts, `'{first} "{callsign}" {last}'` (app 0.22.58). When a part's list is empty, `names` is used. |
+| `name_parts` | part → list of text | none | The words for each `{part}` of `name`, one drawn from each. An entry `original:<file>/<section>` stands for the lines of that section of the player's text file, as in the map's `names`; `interceptor` takes its pilots' names so. |
 | `heal_days` | number | 14 | Days an injured pilot is out. |
 | `survive` | fraction | 60 % | Chance that a pilot shot down ejects (injured) rather than dies. |
 | `training` | `{gain, cost}` | none | Pilot training (app 0.16.7): a ready pilot put into training gains `gain` points in **every** stat a day, up to the top of that stat's `stats` range, and costs `cost` money a day. Without it (or with `gain: 0`) the Hangar offers no *Train* button. Training continues until stopped; it is saved. |

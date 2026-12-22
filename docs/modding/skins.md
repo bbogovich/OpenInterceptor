@@ -269,6 +269,8 @@ come with the sprite work (#125).
 | `text_button.colour` | colour | 200, 200, 200 | Caption colour (tints the font). |
 | `text_button.line` | colour | 0, 150, 0 | The frame lines. |
 | `text_button.fill` | colour | 0, 200, 0 at 50 % | The pressed fill (the original's level 50, read as half: **derived**). |
+| `text_button.images` | `{up, hover, down}` | none | Pictures instead of the lines and the fill (app 0.22.58). `up` is required; the others default to it. The picture is scaled to the button's height, its ends keep their shape and its middle is stretched to the width. The `default` campaign's prompts use this. |
+| `text_button.cap` | number | half the height | The width of each end in the picture's own pixels. |
 
 **`dialog`** draws every strategy prompt as the original's message box: an interception, an offer,
 a choice, a report. The box is laid out in its own design space, scaled to the window and centred:

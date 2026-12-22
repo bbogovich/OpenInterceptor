@@ -801,6 +801,11 @@ set of screens with generated art. Checked by unit tests, `--check` and screensh
 Clicking through them, and the debriefing after a real battle, are manual tests MT-6-44 to MT-6-46,
 not yet run. App 0.22.56 adds the options and the simulator as screens in both campaigns (DEV-107,
 MT-6-47). App 0.22.57 (#100) adds the launch dialog, the limit of craft per mission, and orders to a
-squadron on the map (`Campaign::recall`, `redirect`; MT-6-48). Still in the built-in style for
+squadron on the map (`Campaign::recall`, `redirect`; MT-6-48). App 0.22.58 adds `--click`, which plays
+clicks on a screen, and fixes what the first such pass found: two quick clicks on a `+` also bought one
+item at once, a long prompt ran off the original's screen (DEV-108), pilots shared names (DEV-109), and
+the `default` prompts' buttons and notices were in the plain style. That pass went through ordering,
+selling, hiring, fitting, research, the launch dialog, the interception prompt and the briefing up to
+the flight; it does not replace the manual cases, which are still to be played. Still in the built-in style for
 `interceptor`: the campaign start screen and the flight loading screen; the transmission's film plays
 full screen, not inside a dialog.
