@@ -36,6 +36,7 @@ import music  # noqa: E402
 import screens  # noqa: E402
 import silhouettes  # noqa: E402
 import sounds  # noqa: E402
+import systems  # noqa: E402
 import terrain  # noqa: E402
 import textures  # noqa: E402
 from common import PACK, ValidationError  # noqa: E402
@@ -54,6 +55,7 @@ def build():
     tex = textures.build_all()
     tex += fonts.build_all()
     tex += screens.build_all()  # the strategy screens' art
+    tex += systems.build_all()  # stars, planets and belts seen from close by
     # The flyable craft, seen from above (the ship status display's centre, #147).
     tex += silhouettes.build_all([models.comet(), models.meteor(), models.thunderbolt()])
     ground_tex, scatter = terrain.build_all()

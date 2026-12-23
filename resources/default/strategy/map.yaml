@@ -9,12 +9,12 @@ maps:
     travel: lanes
     unit_ly: 0.001
     systems:
-      mercury_gate: {name: Mercury Gate, pos: [1200, 2600], class: yellow}
-      ajax: {name: Ajax, pos: [3300, 1500], class: red_dwarf}
-      cinder: {name: Cinder, pos: [3600, 3900], class: orange, habitable: yes}
-      vesta_reach: {name: Vesta Reach, pos: [5600, 2500], class: white, habitable: yes}
-      tycho_drift: {name: Tycho Drift, pos: [7400, 1200], class: red_dwarf, habitable: yes}
-      nebula_haven: {name: Nebula Haven, pos: [7700, 3800], class: blue, habitable: yes}
+      mercury_gate: {name: Mercury Gate, pos: [1200, 2600], class: yellow, bodies: [planet 4, planet 3, belt]}
+      ajax: {name: Ajax, pos: [3300, 1500], class: red_dwarf, bodies: [planet 2, none, belt, planet 5]}
+      cinder: {name: Cinder, pos: [3600, 3900], class: orange, habitable: yes, bodies: [planet 2, planet 4, none, planet 1]}
+      vesta_reach: {name: Vesta Reach, pos: [5600, 2500], class: white, habitable: yes, bodies: [none, planet 3, planet 5, belt, planet 1]}
+      tycho_drift: {name: Tycho Drift, pos: [7400, 1200], class: red_dwarf, habitable: yes, bodies: [belt, planet 4, belt]}
+      nebula_haven: {name: Nebula Haven, pos: [7700, 3800], class: blue, habitable: yes, bodies: [planet 4, planet 3, planet 5, none, planet 1]}
       dark_moon: {name: The Dark Moon, pos: [9800, 2600], class: black_hole, hidden: true}
     lanes:
       - {between: [mercury_gate, ajax]}
@@ -26,9 +26,9 @@ maps:
       - {between: [tycho_drift, nebula_haven]}
 
 star_classes:
-  yellow: {color: [1.0, 0.92, 0.55], weight: 3}
-  orange: {color: [1.0, 0.7, 0.35], weight: 3}
-  red_dwarf: {color: [1.0, 0.45, 0.35], weight: 4}
-  white: {color: [0.95, 0.95, 1.0], weight: 2}
-  blue: {color: [0.55, 0.7, 1.0], weight: 1}
+  yellow: {color: [1.0, 0.92, 0.55], weight: 3, portrait: textures/ui_star_yellow_0.png, portrait_frames: 6}
+  orange: {color: [1.0, 0.7, 0.35], weight: 3, portrait: textures/ui_star_orange_0.png, portrait_frames: 6}
+  red_dwarf: {color: [1.0, 0.45, 0.35], weight: 4, portrait: textures/ui_star_red_0.png, portrait_frames: 6}
+  white: {color: [0.95, 0.95, 1.0], weight: 2, portrait: textures/ui_star_white_0.png, portrait_frames: 6}
+  blue: {color: [0.55, 0.7, 1.0], weight: 1, portrait: textures/ui_star_blue_0.png, portrait_frames: 6}
   black_hole: {color: [0.5, 0.2, 0.7], weight: 0}

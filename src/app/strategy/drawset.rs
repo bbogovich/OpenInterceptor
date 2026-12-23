@@ -635,13 +635,16 @@ impl StrategyScreen {
             let img = wd.markers.iter().find(|(n, _)| n == kind).map(|(_, v)| v.clone());
             self.marker_tex[k] = img.and_then(|m| self.image_keyed(ctx, &m, screen.pack, m.starts_with("original:")));
         }
-        if self.level > wd.zoom_levels.len() {
-            self.level = 0;
+        self.open_at = wd.system.as_ref().map(|v| v.open_at);
+        let closest = self.picture_level();
+        if closest.is_none_or(|n| self.level > n) {
+            // (`--map-level 2` on a map that zooms freely means its one level.)
+            self.level = closest.filter(|_| wd.zoom_levels.is_empty()).unwrap_or(0);
         }
-        // Level 2: the selected system's picture instead of the map.
+        // The closest level: the selected system instead of the map.
         self.main_view = None;
-        if !wd.zoom_levels.is_empty() && self.level == wd.zoom_levels.len() {
-            self.draw_portrait(ctx, def, r, &layout);
+        if self.inside_one() {
+            self.draw_system(ctx, def, wd, r, &layout, screen.pack);
             // (The system is in the middle of the map under its picture.)
             ctx.ui.focus.spot_at([r[0] + r[2] * 0.3, r[1] + r[3] * 0.3, r[2] * 0.4, r[3] * 0.4], true);
             return;

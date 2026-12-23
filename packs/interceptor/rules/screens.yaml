@@ -24,10 +24,10 @@ screens:
       # above a star (8 above a base), kept 3 px inside the circle, taking turns every second.
       # Zoom levels 0 and 1: 45 and 30 map units a pixel (VERIFIED, §1.1), set by the view knob
       # below (the wheel steps them too, an engine extra). A click on a system shows its picture
-      # (level 2, §13.4, §14.4): its star class's, or the base picture where X-COM has a base
-      # (rows 566-585; the enemy bases' 586-605 are listed for when the map has them); centred,
-      # DERIVED. A black hole cannot be opened.
-      map: {kind: map, shape: round, rect: [66, 61, 333, 333], labels: {font: caption}, zoom_levels: [45, 30],
+      # (level 2, §13.4, §14.4, `system:` below), or the base picture where X-COM (rows 566-585)
+      # or a known enemy (586-605) has a base. A black hole cannot be opened.
+      # The window is 333 x 333 round (227, 232) (VERIFIED, 0x438574-0x4385cc).
+      map: {kind: map, shape: round, rect: [60.5, 65.5, 333, 333], labels: {font: caption}, zoom_levels: [45, 30],
             # The green rings and stars behind the map (VERIFIED, 0x439b9b: SpritesDLL 570, 600 x 600),
             # sliding 192 px across the galaxy at level 0 and 117 at level 1.
             backdrop: {image: "original:SpritesDLL.dll#570", travel: [192, 117]},
@@ -41,6 +41,18 @@ screens:
                               squadron: "@orig.S_CSD_XCOMSQUAD", rival_squadron: "@orig.S_CSD_ALIENSQUAD", freighter: "@orig.S_S3_FREIGHTER", probe: "@orig.S_S3_PROBE",
                               nobody: "@orig.S_GREP_27"}},
             base_portraits: ["original:sprite#566", "original:sprite#586"], base_portrait_frames: 20,
+            # A system from close by (VERIFIED, 0x43d493 and 0x43e995, unknowns-2026-11.md §22; `turn`, the
+            # belts' speed, follows the frame rate there, and `fleet` is measured in a screenshot).
+            system: {star: 60, star_drop: 3, star_ticks: 7,
+                     orbits: [[40, 35], [65, 55], [90, 75], [115, 95], [140, 115]], orbit_colour: [0.784, 0.784, 0],
+                     number_font: caption, number_gap: 3, speed: [2, 9],
+                     planets: {images: ["original:sprite#434", "original:sprite#438", "original:sprite#442", "original:sprite#446", "original:sprite#450"],
+                               frames: 4, ticks: 28, sizes: [9.4, 11.25, 13.1, 15], weights: [4, 4, 2, 0]},
+                     belts: {image: "original:sprite#554", frames: 5, ticks: 7, sizes: [6, 3], count: 54, turn: 200, chances: [0.2, 0.1, 0.3, 0.1, 0]},
+                     installations: {outpost: "original:sprite#610", rival: "original:sprite#612", platform: "original:sprite#565",
+                                     distance: 10, per_belt: 4, label: "@orig.S_CSD_OPP", fleet: 11},
+                     base: {rings: [[50, 45, 10], [85, 75, 20], [120, 105, 30]], label: "@orig.S_CSD_KILOMETERS"},
+                     name: {font: body, y: 20}, owner: {font: body, y: -35}, nobody: {font: body, y: -20, text: "@orig.S_CSD_NOOUTPOST"}},
             outpost_marker: "original:sprite#916",   # under a star with an X-COM outpost (VERIFIED, §1.2)
             # Level-0 icons (VERIFIED, unknowns-2026-11.md §1.2): X-COM base 902, alien base 903,
             # alien outpost 917 (blinking), fleets: X-COM plans (the freighters) 606, alien 608.

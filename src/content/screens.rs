@@ -26,6 +26,7 @@ use starmap::{Backdrop, Details, PanDef};
 
 pub mod boxes;
 pub mod starmap;
+pub mod system;
 
 /// What a widget is (Stage 6.9: the original-style screens).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -509,6 +510,8 @@ pub struct WidgetDef {
     /// A `map`'s picture behind the stars, and its lines about the chosen object.
     pub backdrop: Option<Backdrop>,
     pub details: Option<Details>,
+    /// How a `map`'s closest level shows one star system ([`system::SystemView`]).
+    pub system: Option<system::SystemView>,
     /// A `pan` ball's pictures and speed.
     pub pan: Option<PanDef>,
     pub facts: Option<boxes::Facts>,
@@ -877,6 +880,7 @@ impl WidgetDef {
             base_portrait_frames: g.num("base_portrait_frames").map_or(1, |v| v.max(1.0) as u32),
             backdrop: g.node("backdrop").map(|n| Backdrop::parse(Get(n))).transpose()?,
             details: g.node("details").map(|n| Details::parse(Get(n))),
+            system: g.node("system").map(|n| system::SystemView::parse(Get(n))).transpose()?,
             pan: g.node("pan").map(|n| PanDef::parse(Get(n))).transpose()?,
             facts: g.node("facts").map(|n| boxes::Facts::parse(Get(n))).transpose()?,
             stats: g.node("stats").map(|n| boxes::StatBars::parse(Get(n))).transpose()?,
@@ -1384,6 +1388,7 @@ pub fn schema() -> Ty {
                     f("base_portrait_frames", Ty::Num, "the base pictures' animation frames"),
                     f("backdrop", Ty::Struct(Backdrop::schema()), "a map's picture behind the stars, sliding less than they do"),
                     f("details", Ty::Struct(Details::schema()), "a map's lines about the chosen object, over the map"),
+                    f("system", Ty::Struct(system::SystemView::schema()), "a map's closest level: one star with its planets, belts and installations"),
                     f("pan", Ty::Struct(PanDef::schema()), "a ball that moves the map's view"),
                     f(
                         "knob",

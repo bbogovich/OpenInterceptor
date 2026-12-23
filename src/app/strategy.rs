@@ -45,6 +45,7 @@ mod period;
 mod probes;
 mod prompts;
 mod starmap;
+mod system;
 mod tabs;
 
 mod battle;
@@ -595,6 +596,10 @@ pub struct StrategyScreen {
     view_at: Option<[f32; 2]>,
     /// The map's base pictures and their frame count (`base_portraits`), this frame.
     base_pics: (Vec<String>, u32),
+    /// The zoom at which a freely zooming map opens a star's picture (`system: {open_at}`), and
+    /// the bodies of the system opened last, by the number that stands for it.
+    open_at: Option<f32>,
+    bodies: Option<(u64, crate::content::screens::system::Bodies)>,
     /// The map's outpost marker this frame (`outpost_marker`), if it has one.
     outpost_tex: Option<Texture2D>,
     /// The map's icons this frame (`markers:`), by kind: base, alien base, alien outpost,
@@ -972,6 +977,8 @@ impl StrategyScreen {
             level: 0,
             view_at: None,
             base_pics: (Vec::new(), 1),
+            open_at: None,
+            bodies: None,
             knob_frame: 0.0,
             outpost_tex: None,
             marker_tex: [const { None }; 7],
@@ -1431,7 +1438,12 @@ impl StrategyScreen {
 
     fn pick(&self, def: &StrategyDef, p: Vec2, s: f32, origin: Vec2, reach: f32) -> Option<Sel> {
         let mut best: Option<(f32, Sel)> = None;
+        // Inside one system only what is there can be hit: the map around it is not shown.
+        let only = self.system.filter(|_| self.inside_one()).and_then(|i| self.campaign.systems.get(i)).map(|s| s.pos);
         self.each_object(def, |q, sel, bias| {
+            if only.is_some_and(|o| (q[0] - o[0]).abs() >= 1.0 || (q[1] - o[1]).abs() >= 1.0) {
+                return;
+            }
             let d = (origin + vec2(q[0], q[1]) * s).distance(p) - bias;
             if d < reach && best.is_none_or(|(b, _)| d < b) {
                 best = Some((d, sel));
@@ -1448,6 +1460,7 @@ impl StrategyScreen {
             (self.view_at, self.pan) = (Some(at), Vec2::ZERO);
             return;
         }
+        self.level = 0;
         let pos: Vec<[f32; 2]> = self.campaign.systems.iter().map(|s| s.pos).collect();
         // The free view is a pan from the middle of the galaxy (`map_view`): with a window
         // of no particular size, that middle is what the transform puts in its centre.
@@ -1778,17 +1791,12 @@ impl StrategyScreen {
                         self.level.saturating_sub(1)
                     };
                 } else if input.wheel != 0.0 {
-                    // Zoom about the cursor: the map point under it stays under it.
-                    let before = (input.mouse - origin) / s;
-                    self.zoom = (self.zoom * if input.wheel > 0.0 { 1.2 } else { 1.0 / 1.2 }).clamp(0.5, 12.0);
-                    let (s2, o2) = self.map_view(map);
-                    let after = (input.mouse - o2) / s2;
-                    self.pan += before - after;
+                    self.zoom_freely(def, map, input.mouse, input.wheel);
                 }
                 if input.clicked {
                     let found = self.pick(def, input.mouse, s, origin, 22.0);
                     // Inside one system (the last fixed level) empty space means that system.
-                    let inside_one = !self.levels.0.is_empty() && self.level == self.levels.0.len();
+                    let inside_one = self.inside_one();
                     let found = found.or(self.system.filter(|_| inside_one).map(Sel::System));
                     let point = (input.mouse - origin) / s;
                     if self.answer_on_map(def, point.into(), found) {
@@ -3240,50 +3248,6 @@ impl StrategyScreen {
             let r = layout.rect([tl[0], tl[1], w, h]);
             let params = DrawTextureParams { dest_size: Some(vec2(r[2], r[3])), ..Default::default() };
             draw_texture_ex(&tex, r[0], r[1], WHITE, params);
-        }
-    }
-
-    /// The CSD's level 2 (§13.4): the selected system's star-class picture, animated one
-    /// frame every 4 ticks, centred in the map (the placement and the frame rate are
-    /// DERIVED), the system's name above it in the map labels' style if set.
-    fn draw_portrait(&mut self, ctx: &AppContext, def: &StrategyDef, r: [f32; 4], layout: &crate::hud::Layout) {
-        let Some(sys) = self.system.filter(|s| *s < self.campaign.systems.len()) else {
-            self.level = 0;
-            return;
-        };
-        // The map's black background behind the picture, as at the other levels (the
-        // round map: the circle inside the rectangle) — the art's scope is only a frame.
-        if self.map_round {
-            let (c, rad) = (vec2(r[0] + r[2] * 0.5, r[1] + r[3] * 0.5), r[2].min(r[3]) * 0.5);
-            draw_poly(c.x, c.y, 96, rad, 0.0, Color::new(0.01, 0.02, 0.04, 1.0));
-        } else {
-            draw_rectangle(r[0], r[1], r[2], r[3], Color::new(0.01, 0.02, 0.04, 1.0));
-        }
-        let class = self.campaign.systems[sys].class.clone();
-        // A system with the player's base shows the base picture (§14.4: rows 566 - 585
-        // for X-COM's; the enemy's, 586 - 605, belong to bases this map does not have yet).
-        let has_base = self.campaign.bases.iter().any(|b| b.system == sys);
-        let (base, frames) = match (has_base, self.base_pics.0.first()) {
-            (true, Some(p)) => (p.clone(), self.base_pics.1),
-            _ => {
-                let Some(sc) = def.star_classes.iter().find(|c| c.id == class) else { return };
-                let Some(p) = sc.portrait.clone() else { return };
-                (p, sc.portrait_frames)
-            }
-        };
-        let frame = ((get_time() * 60.0) as u64 / 4 % frames.max(1) as u64) as usize;
-        let pack = ctx.content.campaign_pack().unwrap_or(0);
-        let img = crate::content::skin::DialogStyle::row(&base, frame);
-        if let Some(tex) = self.image_keyed(ctx, &img, pack, img.starts_with("original:")) {
-            let (w, h) = (tex.width() * layout.scale, tex.height() * layout.scale);
-            let (cx, cy) = (r[0] + r[2] / 2.0, r[1] + r[3] / 2.0);
-            draw_texture_ex(
-                &tex,
-                cx - w / 2.0,
-                cy - h / 2.0,
-                WHITE,
-                DrawTextureParams { dest_size: Some(vec2(w, h)), ..Default::default() },
-            );
         }
     }
 
