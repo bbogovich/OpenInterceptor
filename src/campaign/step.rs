@@ -136,7 +136,7 @@ impl Campaign {
             if !d.held && def.delivery_loss > 0.0 && self.roll() < def.delivery_loss {
                 let what = match d.product {
                     Product::Item(i) => def.items[i].name.clone(),
-                    Product::Hull(h) => crate::content::label(&def.hulls[h].id),
+                    Product::Hull(h) => def.hulls[h].name.clone(),
                     Product::Pilot(p) => {
                         // A pilot lost on the way is lost for good.
                         if let Some(x) = self.pilots.get_mut(p) {
@@ -188,7 +188,7 @@ impl Campaign {
                     d.arrive_at = now + 1.0;
                     if !d.held {
                         d.held = true;
-                        let what = crate::content::label(&def.hulls[h].id);
+                        let what = def.hulls[h].name.clone();
                         let t =
                             format!("{}: no hangar bay for {what}; it waits until there is", self.bases[d.base].name);
                         self.notice(t, NoticeKind::Delivery, events);
@@ -203,7 +203,7 @@ impl Campaign {
                     let t = format!(
                         "{}: no hangar bay for {back} x {}; returned, {refund:.0} refunded",
                         self.bases[d.base].name,
-                        crate::content::label(&def.hulls[h].id)
+                        def.hulls[h].name.clone()
                     );
                     self.notice(t, NoticeKind::Delivery, events);
                     d.count = room;

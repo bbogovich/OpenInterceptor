@@ -167,6 +167,7 @@ impl StrategyScreen {
             WidgetKind::Model => self.model_widget(on, wi, wd, r),
             WidgetKind::Dropdown => self.dropdown_widget(on, wi, wd, r),
             WidgetKind::Graph => self.draw_graph(ctx, def, wd, &layout),
+            WidgetKind::Pan => self.draw_pan(ctx, wd, &layout, &input, screen.pack, top),
             WidgetKind::Knob => self.draw_knob(ctx, def, wd, &layout, &input, screen.pack),
             WidgetKind::Image => self.image_widget(on, wd),
             WidgetKind::Button => fired = self.button_widget(on, wi, wd, hovered_tip),
@@ -635,6 +636,8 @@ impl StrategyScreen {
         let (s, origin) = self.map_view(r);
         let middle = (vec2(r[0] + r[2] * 0.5, r[1] + r[3] * 0.5) - origin) / s;
         self.main_view = Some(([middle.x, middle.y], [r[2] * 0.5 / s, r[3] * 0.5 / s], wd.round));
+        self.map_half = wd.rect[2] * 0.5;
+        self.set_sky(ctx, &wd.backdrop, r, middle, &layout, screen.pack);
         // Labels need their font; without it the map names every star.
         self.map_labels = wd
             .labels
@@ -644,6 +647,9 @@ impl StrategyScreen {
         let icons = self.star_icons(ctx, def);
         self.campaign.freighters_in_flight_into(def, &mut self.flights);
         self.draw_map(&ctx.ui, def, r, s, origin, layout.scale, &icons);
+        if let Some(d) = &wd.details {
+            self.draw_details(ctx, def, d, &layout, r);
+        }
         self.map_spots(&ctx.ui, def, r, s, origin, layout.scale);
     }
 

@@ -179,9 +179,9 @@ hulls:
   # One shield and one armour slot beside the original's mount counts (DERIVED).
   # Strategic speed by mass (RQ-S-22, unknowns §2.3, VERIFIED): the hulls' base masses; with
   # speed_by_mass below, `speed` is only a fallback.
-  lightning: {inherit: original:GameSettings.ini/Ship_IntType1, speed: 3000, mass: 6700, slots: {shield: 1, armor: 1}}
-  firestar: {inherit: original:GameSettings.ini/Ship_IntType2, speed: 3600, mass: 12700, slots: {shield: 1, armor: 1}}
-  avenger: {inherit: original:GameSettings.ini/Ship_IntType3, speed: 4200, mass: 22700, slots: {shield: 1, armor: 1}}
+  lightning: {inherit: original:GameSettings.ini/Ship_IntType1, name: "@orig.S_S3_INT1", speed: 3000, mass: 6700, slots: {shield: 1, armor: 1}}
+  firestar: {inherit: original:GameSettings.ini/Ship_IntType2, name: "@orig.S_S3_INT2", speed: 3600, mass: 12700, slots: {shield: 1, armor: 1}}
+  avenger: {inherit: original:GameSettings.ini/Ship_IntType3, name: "@orig.S_S3_INT3", speed: 4200, mass: 22700, slots: {shield: 1, armor: 1}}
 
 # Missile racks: rounds per missile slot, the launchers' Rounds (VERIFIED,
 # GameSettings.ini *Launcher; flight README §5.2: Rounds fills the mount).
@@ -337,6 +337,7 @@ manufacture: {per_outpost: 10, per_opp: 10}
 # with a random body class and richness.
 outposts:
   exchange_rate_from: original:GameSettings.ini/ExchangeRate
+  owners: ["original:starcorp1.txt/CORPORATIONS"]
   yield_table: [[200, 400, 600, 800, 800], [300, 600, 900, 1200, 1200], [400, 700, 1000, 1300, 1600]]
   start_funding: 0.75
   max_funding: 0.95

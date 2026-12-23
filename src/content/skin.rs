@@ -314,13 +314,22 @@ impl DialogStyle {
         find(kind).or_else(|| find("default")).unwrap_or(1)
     }
 
-    /// Row `i` after a sprite reference (`original:sprite#190`, 2 → `…#190+2`).
+    /// The `i`-th picture of a run whose first is `base`: row `i` after a sprite
+    /// (`original:sprite#190`, 2 → `…#190+2`), else the last number in the name counted on
+    /// (`original:X.dll#1800` → `#1802`, `textures/ball_0.png` → `ball_2.png`).
     pub fn row(base: &str, i: usize) -> String {
         if i == 0 {
-            base.to_string()
-        } else {
-            format!("{base}+{i}")
+            return base.to_string();
         }
+        if base.contains("sprite#") {
+            return format!("{base}+{i}");
+        }
+        // The last run of digits: from the end, skip to a digit, then to what is none.
+        let digit = |c: char| c.is_ascii_digit();
+        let Some(end) = base.rfind(digit).map(|p| p + 1) else { return format!("{base}+{i}") };
+        let start = base[..end].rfind(|c| !digit(c)).map_or(0, |p| p + base[p..].chars().next().map_or(1, char::len_utf8));
+        let Ok(n) = base[start..end].parse::<usize>() else { return format!("{base}+{i}") };
+        format!("{}{:0width$}{}", &base[..start], n + i, &base[end..], width = end - start)
     }
 
     /// Parses `dialog: {design, width, title_font, body_font, title_y, body_top, button_step,
@@ -692,6 +701,16 @@ pub fn schema() -> Ty {
 mod tests {
     use super::*;
     use crate::formats::yaml;
+
+    #[test]
+    fn a_run_of_pictures_counts_on_from_its_first() {
+        let row = |b: &str| DialogStyle::row(b, 2);
+        assert_eq!(row("original:sprite#190"), "original:sprite#190+2");
+        assert_eq!(row("original:SpritesDLL.dll#1799"), "original:SpritesDLL.dll#1801");
+        assert_eq!(row("textures/ball_0.png"), "textures/ball_2.png");
+        assert_eq!(row("a/f009.png"), "a/f011.png", "leading zeros stay");
+        assert_eq!(DialogStyle::row("a/x_7.png", 0), "a/x_7.png");
+    }
 
     #[test]
     fn skins_parse_colours_with_fallbacks() {

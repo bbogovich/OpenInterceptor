@@ -226,6 +226,7 @@ fn outpost_and_model_fields() -> Vec<Field> {
             "outposts",
             Ty::Struct(vec![
                 f("exchange_rate", Ty::Num, "credits per yield point"),
+                f("owners", Ty::List(Box::new(Ty::Text)), "who owns the outposts: each system has one of these names (or original:<file>/<section>)"),
                 f(
                     "exchange_rate_from",
                     Ty::Text,
@@ -321,6 +322,7 @@ fn hardware_fields() -> Vec<Field> {
             "hulls",
             dict(Ty::Def(vec![
                 f("cost", Ty::Num, "purchase price"),
+                f("name", Ty::Text, "what the screens call it, text or @key (its id as words)"),
                 f("prod_time", Ty::Num, "work units to manufacture"),
                 f("upkeep", Ty::Num, "per month"),
                 f("speed", Ty::Num, "map units per hour"),

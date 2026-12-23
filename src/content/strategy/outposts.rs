@@ -13,6 +13,7 @@ pub(super) fn outpost_rules(n: &Node) -> OutpostRules {
     let gr = g.node("growth").map(Get);
     OutpostRules {
         exchange_rate: g.num("exchange_rate").unwrap_or(250.0),
+        owners: g.list("owners"),
         yield_table: g
             .node("yield_table")
             .and_then(|t| t.as_seq())

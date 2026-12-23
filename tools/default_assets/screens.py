@@ -15,6 +15,7 @@ smooth; pixels covered by all four are filled in one slice.
 """
 import math
 import os
+import random
 from concurrent.futures import ProcessPoolExecutor
 
 from common import PACK, png_bytes
@@ -522,6 +523,52 @@ def loading():
     return p
 
 
+def starfield():
+    """The sky behind the bridge's star map: navigation rings, a compass cross and faint far stars."""
+    p = Plate(420, 420)
+    p.rect(0, 0, 420, 420, (4, 6, 16))
+    # Two veils of gas, so that the sky is not one flat colour.
+    for x, y, r, c in ((140, 150, 130, (26, 20, 60)), (300, 270, 150, (14, 34, 60)), (250, 110, 70, (50, 18, 44))):
+        for k in range(14):
+            p.disc(x, y, r * (1 - k / 14), c, 0.07)
+    rnd = random.Random(1936)
+    for _ in range(520):
+        v = rnd.random() ** 3
+        p.disc(rnd.uniform(0, 420), rnd.uniform(0, 420), 0.35 + 0.5 * v, (190, 200, 230), 0.25 + 0.5 * v)
+    line = (150, 120, 60)
+    for k in range(1, 11):
+        r = k * 28
+        p.disc(210, 210, r + 0.3, line, 0.32, inner=r - 0.3)
+    for k in range(8):
+        a = math.tau * k / 8
+        (c, s) = (math.cos(a), math.sin(a))
+        p.poly([(210 + c * 28 - s * 0.3, 210 + s * 28 + c * 0.3), (210 + c * 300 - s * 0.3, 210 + s * 300 + c * 0.3),
+                (210 + c * 300 + s * 0.3, 210 + s * 300 - c * 0.3), (210 + c * 28 + s * 0.3, 210 + s * 28 - c * 0.3)], line, 0.26)
+    return p
+
+
+def ball(k):
+    """The map's steering ball: an enamel globe in a chrome ring. 0 is at rest; 1 to 16 roll
+    it that way, clockwise from up."""
+    p = Plate(44, 44)
+    # Nearly black, so that the ring's smooth edge fades into shadow, not into a bright key.
+    p.clear = KEY = (1, 2, 3)
+    p.rect(0, 0, 44, 44, KEY)
+    p.disc(22, 22, 20, CHROME)
+    p.disc(22, 22, 17, BRASS)
+    p.disc(22, 22, 15.5, NIGHT)
+    p.disc(22, 22, 14.5, ENAMEL)
+    a = math.tau * (k - 1) / 16
+    (x, y) = (22, 22) if k == 0 else (22 + 8 * math.sin(a), 22 - 8 * math.cos(a))
+    p.disc(x, y, 5, BRASS)
+    for i in range(4):
+        b = math.tau * i / 4 + (a if k else 0)
+        p.poly([(x + 4.4 * math.cos(b), y + 4.4 * math.sin(b)), (x + 1.2 * math.cos(b + 0.8), y + 1.2 * math.sin(b + 0.8)),
+                (x + 1.2 * math.cos(b - 0.8), y + 1.2 * math.sin(b - 0.8))], CREAM)
+    p.disc(17, 14, 3, CREAM, 0.35)
+    return p
+
+
 def lamps(lit):
     """The row of lamps under the leader, `lit` of them on."""
     p = Plate(100, 12)
@@ -704,7 +751,7 @@ LOOKS = {"up": (NAVY_FACE, BRASS, None), "hover": (NAVY_FACE, CHROME, GOLD), "on
 LEVER = {"up": ENAMEL, "hover": ENAMEL, "on": ramp((0, (255, 170, 90)), (1, RED))}
 
 
-PICTURES = {"bridge": bridge, "briefing": briefing, "title": title, "loading": loading,
+PICTURES = {"starfield": starfield, "bridge": bridge, "briefing": briefing, "title": title, "loading": loading,
             "load": load, "credits": credits, "victory": victory, "defeat": defeat}
 
 
@@ -715,6 +762,8 @@ def paint(name):
         p = panel(name)
     elif kind in PICTURES:
         p = PICTURES[kind]()
+    elif kind == "ball":
+        p = ball(int(rest))
     elif kind == "lamps":
         p = lamps(int(rest))
     elif name in ("options", "simulator"):
@@ -744,6 +793,7 @@ def build_all():
     names += [f"socket_{k}" for k in ("beam", "missile", "armor", "shield", "empty", "none")]
     names += [f"face_{k}" for k in (*range(len(FACES)), "empty", "chosen")]
     names += [f"lamps_{n}" for n in range(6)]
+    names += [f"ball_{n}" for n in range(17)]
     with ProcessPoolExecutor(4) as pool:
         return list(pool.map(paint, names))
 

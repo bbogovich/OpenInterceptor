@@ -41,7 +41,11 @@ screens:
       title: {text: "BRIDGE"}
       nav_bridge: {selected: true}
       # The great porthole: the star map. Click twice on a place for what can be done there.
-      map: {kind: map, shape: round, rect: [32, 46, 268, 268], labels: {font: body, rise: 12, base_rise: 9, box: 30}}
+      map: {kind: map, shape: round, rect: [32, 46, 268, 268], labels: {font: body, rise: 12, base_rise: 9, box: 30},
+            backdrop: {image: textures/ui_starfield.png, travel: [200], scale: 2},
+            details: {font: body, colour: [0.87, 0.71, 0.35], bright: [1, 0.96, 0.8], size: [170, 40], gap: 26, line_height: 12,
+                      names: {own: The Guard, rival: The Dominion, rival_installation: Dominion installation, rival_squadron: Dominion raiders}}}
+      pan_ball: {kind: pan, centre: [30, 308], rect: [0, 0, 44, 44], pan: {frames: textures/ui_ball_0.png, count: 17, speed: 200, reach: 20}, tip: Steer the map}
       contacts: {kind: list, source: contacts, rect: [354, 54, 252, 60], font: body, style: compact, bar: [0.62, 0.20, 0.12], detail: [354, 118, 266, 24], buttons: [354, 143, 268, 14],
                  up: {rect: [610, 54, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [610, 98, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
       messages: {kind: list, source: messages, rect: [354, 180, 252, 56], font: body, style: compact, bar: [0.62, 0.20, 0.12], up: {rect: [610, 180, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [610, 222, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}

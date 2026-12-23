@@ -28,6 +28,18 @@ screens:
       # (rows 566-585; the enemy bases' 586-605 are listed for when the map has them); centred,
       # DERIVED. A black hole cannot be opened.
       map: {kind: map, shape: round, rect: [66, 61, 333, 333], labels: {font: caption}, zoom_levels: [45, 30],
+            # The green rings and stars behind the map (VERIFIED, 0x439b9b: SpritesDLL 570, 600 x 600),
+            # sliding 192 px across the galaxy at level 0 and 117 at level 1.
+            backdrop: {image: "original:SpritesDLL.dll#570", travel: [192, 117]},
+            # The three lines about the chosen object (VERIFIED, 0x441f7c and 0x43ef74: words, colours,
+            # 13 px a line, 30 px off the middle; on the half away from the object - upper or lower,
+            # DERIVED), typed in the 6 px font.
+            details: {font: caption, size: [187, 47], gap: 30, line_height: 13,
+                      lines: ["@orig.S_S3_OBJECT", "@orig.S_S3_CLASS", "@orig.S_S3_OWNER"],
+                      names: {star: "@orig.S_S3_STAR", installation: "@orig.S_S3_HUMANINSTALLATION", base: "@orig.S_S3_XCOMBASE", own: "@orig.S_XCOM",
+                              rival_installation: "@orig.S_S3_ALIENINSTALLATION", rival_base: "@orig.S_S3_ALIENBASE", rival_outpost: "@orig.S_S3_OUTPOST", rival: "@orig.S_S3_ALIENS",
+                              squadron: "@orig.S_CSD_XCOMSQUAD", rival_squadron: "@orig.S_CSD_ALIENSQUAD", freighter: "@orig.S_S3_FREIGHTER", probe: "@orig.S_S3_PROBE",
+                              nobody: "@orig.S_GREP_27"}},
             base_portraits: ["original:sprite#566", "original:sprite#586"], base_portrait_frames: 20,
             outpost_marker: "original:sprite#916",   # under a star with an X-COM outpost (VERIFIED, §1.2)
             # Level-0 icons (VERIFIED, unknowns-2026-11.md §1.2): X-COM base 902, alien base 903,
@@ -43,6 +55,9 @@ screens:
                          lamps_off: ["original:sprite#992", "original:sprite#994", "original:sprite#996"],
                          lamps_on: ["original:sprite#993", "original:sprite#995", "original:sprite#997"],
                          unavailable: "original:sprite#991"}}
+      # The ball that pans the map: 17 pictures (SpritesDLL 1800-1816, VERIFIED): at rest, then 16 ways.
+      # Its place is measured in a screenshot of the original, its speed DERIVED.
+      pan_ball: {kind: pan, centre: [32, 442], pan: {frames: "original:SpritesDLL.dll#1800", count: 17, speed: 240, reach: 34}, tip: "@orig.S_CSD_PANCONTROL"}
       minimap: {kind: map, source: minimap, shape: round, rect: [502, 43, 94, 94], tip: "@orig.S_CSD_MINIMAP"}
       # The four green readouts (VERIFIED, Interceptor.exe 0x43fb0f): font 23010, centred
       # on x 561 at y 370/390/410/430 (glyph tops 363/383/403/423); the time monospaced.

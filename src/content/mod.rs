@@ -435,6 +435,9 @@ impl Content {
         if let strategy::MapKind::Generated { names, .. } = &mut st.map.kind {
             expand_lists(names, "maps: names", original, warnings);
         }
+        if let Some(o) = st.outposts.as_mut() {
+            expand_lists(&mut o.owners, "outposts: owners", original, warnings);
+        }
         if let Some(p) = st.pilots.as_mut() {
             expand_lists(&mut p.names, "pilots: names", original, warnings);
             for (part, list) in &mut p.name_parts {
@@ -747,6 +750,9 @@ fn resolve_text(t: &text::TextTable, rules: &mut rules::Ruleset, scenarios: &mut
         }
         for x in &mut s.items {
             fix(&mut x.name, &format!("items.{}.name", x.id));
+        }
+        for x in &mut s.hulls {
+            fix(&mut x.name, &format!("hulls.{}.name", x.id));
         }
         for x in &mut s.modules {
             fix(&mut x.name, &format!("base_modules.{}.name", x.id));

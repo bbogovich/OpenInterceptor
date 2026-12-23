@@ -43,6 +43,7 @@ mod naming;
 mod period;
 mod probes;
 mod prompts;
+mod starmap;
 mod tabs;
 
 mod battle;
@@ -547,6 +548,9 @@ pub struct StrategyScreen {
     /// What the main map showed last: its centre and half its size in map units, and whether
     /// its window is round. The minimap marks it.
     main_view: Option<([f32; 2], [f32; 2], bool)>,
+    /// Half the main map's width, design pixels, and the picture behind its stars.
+    map_half: f32,
+    sky: Option<starmap::Sky>,
     /// Images loaded for the screens, by reference.
     images: super::images::Images,
     /// Glyph positions of the text being drawn (one buffer reused every frame).
@@ -943,6 +947,8 @@ impl StrategyScreen {
             dest: None,
             map_round: false,
             map_labels: None,
+            map_half: 0.0,
+            sky: None,
             hover: None,
             reveal_all: false,
             flights: Vec::new(),
@@ -1740,7 +1746,9 @@ impl StrategyScreen {
                     self.level = if self.level >= n {
                         n - 1
                     } else if input.wheel > 0.0 {
-                        (self.level + 1).min(n - 1)
+                        // Past the closest level: the chosen system's picture.
+                        let open = self.system.is_some_and(|s| self.can_open(def, s));
+                        (self.level + 1).min(if open { n } else { n - 1 })
                     } else {
                         self.level.saturating_sub(1)
                     };
@@ -1794,14 +1802,11 @@ impl StrategyScreen {
                         }
                         if let Sel::System(sys) = sel {
                             self.system = Some(sys);
-                            // Fixed levels: a system with a picture goes to it (level 2);
-                            // one without (a black hole) is only centred.
+                            // Fixed levels: the system is centred. Its picture (level 2) is
+                            // the wheel's or the view knob's next step.
                             if !self.levels.0.is_empty() && self.level < self.levels.0.len() {
                                 self.view_at = Some(self.campaign.systems[sys].pos);
                                 self.pan = Vec2::ZERO;
-                                if self.can_open(def, sys) {
-                                    self.level = self.levels.0.len();
-                                }
                             }
                             // Its base becomes the current one, unless that is a ship lying there
                             // or one being given orders.
@@ -3330,6 +3335,9 @@ impl StrategyScreen {
             // Space behind the stars: the art's viewport is only a frame.
             draw_poly(centre.x, centre.y, 96, radius, 0.0, Color::new(0.01, 0.02, 0.04, 1.0));
         }
+        if !self.minimap {
+            self.draw_sky(r, round);
+        }
         let inside = |p: Vec2| if round { p.distance(centre) <= radius } else { widgets::contains(r, p) };
         let clip_line = |p: Vec2, q: Vec2, w: f32, col: Color| {
             if let Some((p, q)) = clip_segment(p, q, r, round) {
@@ -3348,9 +3356,11 @@ impl StrategyScreen {
             clip_line(at(c.systems[i].pos), at(c.systems[j].pos), 1.0, Color::new(0.3, 0.35, 0.5, 1.0));
         }
         for b in 0..c.bases.len() {
-            let p = at(c.base_pos(b));
-            if inside(p) {
-                draw_circle_lines(p.x, p.y, c.sensor_range(def, b) * s, 1.0, Color::new(0.2, 0.6, 0.3, 0.5));
+            // As short lines, so that each is kept inside the map's window.
+            let (p, reach) = (at(c.base_pos(b)), c.sensor_range(def, b) * s);
+            let on_ring = |k: i32| p + Vec2::from_angle(k as f32 * std::f32::consts::TAU / 64.0) * reach;
+            for k in (0..64).filter(|_| reach > 0.0) {
+                clip_line(on_ring(k), on_ring(k + 1), 1.0, Color::new(0.2, 0.6, 0.3, 0.5));
             }
         }
         let text_c = ui.colour("text");

@@ -40,6 +40,7 @@ pub(super) fn hulls(src: &Source, scale: f32, errors: &mut Vec<String>) -> Vec<H
             }
             Hull {
                 id: id.to_string(),
+                name: g.str("name").map_or_else(|| crate::content::label(id), str::to_string),
                 cost: g.num("cost").unwrap_or(0.0) * scale,
                 prod_time: g.num("prod_time").unwrap_or(0.0),
                 upkeep: g.num("upkeep").or_else(|| g.num("maint_cost")).unwrap_or(0.0) * scale,

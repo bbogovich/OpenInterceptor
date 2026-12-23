@@ -22,6 +22,9 @@
 //! can move one panel without restating the rest.
 
 use super::schema::{f, Get, Ty};
+use starmap::{Backdrop, Details, PanDef};
+
+pub mod starmap;
 
 /// What a widget is (Stage 6.9: the original-style screens).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,6 +55,8 @@ pub enum WidgetKind {
     /// The CSD's view knob (`knob:`): clicked at one of its stops, it sets the map's zoom
     /// level (§14.5).
     Knob,
+    /// The ball that moves the map's view (`pan:`, [`starmap::PanDef`]).
+    Pan,
     /// A turning 3D model in its rectangle (`source: base`, the current base with its
     /// modules, or `source: selected`, what the screen's list has selected).
     Model,
@@ -496,6 +501,11 @@ pub struct WidgetDef {
     /// Where a button is pressed (`hot`), when that is not its whole picture: keys whose
     /// pictures' corners overlap.
     pub hot: Option<[f32; 4]>,
+    /// A `map`'s picture behind the stars, and its lines about the chosen object.
+    pub backdrop: Option<Backdrop>,
+    pub details: Option<Details>,
+    /// A `pan` ball's pictures and speed.
+    pub pan: Option<PanDef>,
     /// A `knob`'s frames, stops and lamps.
     pub knob: Option<KnobDef>,
     /// A `map`'s picture for an opened system with a base: `[x-com, enemy]` portraits
@@ -627,7 +637,7 @@ impl Arrow {
 }
 
 /// The widget kinds by name.
-pub const WIDGET_KINDS: [(&str, WidgetKind); 14] = [
+pub const WIDGET_KINDS: [(&str, WidgetKind); 15] = [
     ("image", WidgetKind::Image),
     ("button", WidgetKind::Button),
     ("value", WidgetKind::Value),
@@ -639,6 +649,7 @@ pub const WIDGET_KINDS: [(&str, WidgetKind); 14] = [
     ("anim", WidgetKind::Anim),
     ("graph", WidgetKind::Graph),
     ("knob", WidgetKind::Knob),
+    ("pan", WidgetKind::Pan),
     ("model", WidgetKind::Model),
     ("dropdown", WidgetKind::Dropdown),
     ("gauge", WidgetKind::Gauge),
@@ -822,6 +833,9 @@ impl WidgetDef {
                 c
             },
             base_portrait_frames: g.num("base_portrait_frames").map_or(1, |v| v.max(1.0) as u32),
+            backdrop: g.node("backdrop").map(|n| Backdrop::parse(Get(n))).transpose()?,
+            details: g.node("details").map(|n| Details::parse(Get(n))),
+            pan: g.node("pan").map(|n| PanDef::parse(Get(n))).transpose()?,
             knob: match g.node("knob").map(Get) {
                 None => None,
                 Some(k) => Some(KnobDef {
@@ -1129,7 +1143,7 @@ pub fn schema() -> Ty {
             Ty::Dict(Box::new(Ty::Either(
                 Box::new(Ty::Numbers(4)),
                 Box::new(Ty::Struct(vec![
-                    f("kind", Ty::Enum(&["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "model", "dropdown", "gauge"]), "what it is"),
+                    f("kind", Ty::Enum(&["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "pan", "model", "dropdown", "gauge"]), "what it is"),
                     f("rect", Ty::Numbers(4), "x, y, w, h in the design space"),
                     f("image", Ty::Asset, "its picture"),
                     f(
@@ -1266,6 +1280,9 @@ pub fn schema() -> Ty {
                     ),
                     f("base_portraits", Ty::List(Box::new(Ty::Asset)), "a map's level-2 picture of a system with a base: x-com, enemy"),
                     f("base_portrait_frames", Ty::Num, "the base pictures' animation frames"),
+                    f("backdrop", Ty::Struct(Backdrop::schema()), "a map's picture behind the stars, sliding less than they do"),
+                    f("details", Ty::Struct(Details::schema()), "a map's lines about the chosen object, over the map"),
+                    f("pan", Ty::Struct(PanDef::schema()), "a ball that moves the map's view"),
                     f(
                         "knob",
                         Ty::Struct(vec![

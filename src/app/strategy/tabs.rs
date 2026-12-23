@@ -187,7 +187,7 @@ pub(super) fn factory(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<R
         for (ji, j) in b.jobs.iter().enumerate() {
             let what = match j.product {
                 Product::Item(i) => def.items[i].name.clone(),
-                Product::Hull(h) => crate::content::label(&def.hulls[h].id),
+                Product::Hull(h) => def.hulls[h].name.clone(),
                 Product::Pilot(_) => "pilot".into(),
             };
             let row = Row::new(

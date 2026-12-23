@@ -316,6 +316,8 @@ pub struct OutpostRules {
     pub exchange_rate: f32,
     /// OPP yield by body class (rows 1 – 3) and richness (columns 0 – 4).
     pub yield_table: Vec<Vec<f32>>,
+    /// Whose outposts they are: each system has one of these (the map's `{owner}`).
+    pub owners: Vec<String>,
     /// A new outpost's funding (0.75).
     pub start_funding: f32,
     /// Funding never passes this (0.95).
@@ -676,6 +678,8 @@ pub struct Evaluation {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Hull {
     pub id: String,
+    /// What the screens call it (default: its id as words).
+    pub name: String,
     pub cost: f32,
     pub prod_time: f32,
     /// Per month.

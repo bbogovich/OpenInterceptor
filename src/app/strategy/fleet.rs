@@ -242,7 +242,7 @@ pub(super) fn wings(c: &Campaign, def: &StrategyDef, base: usize) -> Vec<Row> {
                 if cr.base == base || cr.away.is_some() { Act::None } else { Act::Ship(ShipOrder::Home(k, base)) };
             let mut row = Row::new(format!("{} - {home} - {state}", cr.name), act)
                 .cells(vec![cr.name.clone(), home, state.into()])
-                .detail(format!("{} ({})", cr.name, def.hulls[cr.hull].id.replace('_', " ")));
+                .detail(format!("{} ({})", cr.name, def.hulls[cr.hull].name));
             row.about = Some(Act::AssignPilot(k));
             row
         })
