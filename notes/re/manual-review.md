@@ -26,6 +26,10 @@ a warning.
 | Six status reports | Yes |
 | Interceptors turn back after 24 hours; a mission can patrol a region; redirecting needs a Communications Module (p. 45, 58) | Since 0.22.80 (`unknowns-2026-11.md` §21) |
 | Production priority: Normal, High, Urgent (p. 69) | Since 0.22.80 (§21) |
+| The pan ball and a drag on the minimap move the map | Since 0.22.81 (§24) |
+| A pilot's photo in the dossier (p. 70) | Since 0.22.81 (§24) |
+| Weekly report with advice; news; module and research boxes; debriefing table; briefing with every ship | Since 0.22.81 (§23, `strategy/README.md`) |
+| Research: topic card, eight base rows with stop buttons, downlink monitor (p. 82) | Since 0.22.81 (§24) |
 | Ships repair their systems in flight | Yes |
 | Beam link key; hyperdrive countdown that can be aborted | Yes |
 
@@ -39,10 +43,22 @@ a warning.
 | A saved ship configuration can be ordered like a stock ship | Saved fits are put on ships that are there | not traced |
 | A right click on an item opens its UFOpaedia page | No | not traced |
 | A click on a module in the base's view dismantles it | From the list of modules | not traced |
-| A drag on the Frontier Map, and the pan ball, pan the map | Right-drag pans; the ball is not built | pan ball: not traced |
 | Help Wizards and the screen tour (p. 46-47) | Tips under the cursor only | not traced |
 | Ten save slots | Three and the automatic one (DEV-112) | `0x465af4` |
-| A pilot's photo in the dossier (p. 70) | None; no pilot pictures have been found in the data | search again |
+| Keys: D match speed, W cycle beam, M cycle missile, E ECM, B tractor, C cloak, I base modules as targets (p. 124) | Other keys; no beam choice; no I | not traced |
+| A pull-down menu bar over every strategy screen (p. 21-23) | None | `0x4a7f26` |
+| Base information with inventory and ship pages (p. 78-79) | Base, modules, costs | texts are there |
+| A module is put on a hardpoint by clicking it (p. 65) | Taken from a list | not traced |
+| Reports and UFOpaedia open a sliding panel of icons first (p. 52, 84) | They open at once | WrappersDLL 5057, 5052 |
+| Cockpit display: target, tracking, alien picture, damage, beam, missile, missile camera, radio (p. 86-101) | Five pages | in part |
+| Orders to one wingman, *Cover me*, *Radio silence*; taunts (p. 100-103) | Six orders to all; no taunts | in part |
+| Simulator with its own pilots, records and mission kinds (p. 29-31) | One page of settings | in part |
+| Injured pilots are sent to the medical module; health in the dossier (p. 71-78) | They heal by themselves | not traced |
+| Months in debt, and shooting friends, have consequences (p. 33, 43) | No | not traced |
+| A new campaign asks for the difficulty and the first base's name (p. 32, 45) | Difficulty is in the options | not traced |
+| Quick Finder and a menu for objects close together (p. 48-49) | No | not traced |
+| A switch between an entry's text and its figures in the UFOpaedia (p. 84) | No | not traced |
+| Choose which pilot to fly as (p. 58-60) | On the briefing, by clicking a ship (0.22.81) | not traced |
 | Wingmen retreat when the player's ship is lost | The mission ends | not traced |
 
 The key chart (p. 124) differs from the engine's keys, which can all be changed in the controls menu.

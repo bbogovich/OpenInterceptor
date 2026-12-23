@@ -195,7 +195,7 @@ screens:
          columns_from_keys: [S_S6B_PURCHASE_HDR, S_S6B_SELL_HDR, S_S6B_TRANSFER_HDR, S_S6B_MANUFACTURE_HDR],
          columns: "item | SIZE | COST | STORES | QUANTITY (purchase); '~' separates columns, '#' marks the editable quantity column",
          columns_conf: verified}
-      - {kind: number, what: per-row quantity spinners, widget: Spinner 0x56db90, images: "sprite 1035 / 1036", conf: verified,
+      - {kind: number, what: per-row quantity spinners, widget: Spinner 0x56db90, images: "6923 / 6924 (corrected 2026-12-23; sprite 1035 / 1036 are the gauges of a ship's figures)", conf: verified,
          note: "created per row in 0x5647c4 at x offsets 35 and 100 relative to the row"}
       - {kind: button, id: 700, pos: [562, 290], alt_pos: [195, 290], images: [6911, 6912], action: list up, conf: verified}
       - {kind: button, id: 701, pos: [562, 314], alt_pos: [195, 314], images: [6914, 6915], action: list down, conf: verified}

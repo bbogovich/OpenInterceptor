@@ -1148,3 +1148,34 @@ over -1 OK, over -2 poor, else terrible.
 **Places** (`0x540d39`), font 23011, 12 px a row, 10 after a group: title centred at y 28, headings x 76 from y 40, rows x 84, counts x 380, points
 x 460, last row y 264. Then the result with the score, 14 lower the time (ms at `0x6deaf8`) with the rating. Narrative [102,328,540,436], 23010.
 Arrows (548,42) and (548,67) scroll a row (`0x543adb`, `0x543b5e`). The door plays backwards on opening; the lever takes no click.
+
+## 24. The strategy screens' pictures and places (verified 2026-12-23 in `Interceptor.exe`, unless marked)
+
+Places are design pixels on 640 x 480. `spr:` is a row of the sprite table (`0x69bc18`), other numbers are resource ids.
+
+**Star map.** Backdrop SpritesDLL 570 (`0x439b9b`); over the whole map it travels 192 px (x) and 117 px (y). The text of the object under the cursor:
+`0x441f7c`, `0x43ef74`. Pan ball 1800-1816 (`0x5156ad`), tips `S_CSD_PANCONTROL`, `S_CSD_VIEW`. The selection ring is spr:891.
+Placing a new base: disc SpritesDLL 1005, one for each base, 130 px radius, opaque, colour about (18,31,1).
+The red boxes are one kit, spr:190-198 = WrappersDLL 6591-6599, at (362,104) alert, (330,12) orders, (370,187) new base. Object information is the
+kit of style 1 (spr:163). Lines of text are 13 px apart.
+
+**Equipment & Personnel, Equip Ships.** Item pictures: table `0x69a770` (SpritesDLL 28800-28854); ships 28870-28875; pilot photos `0x65f2d0`,
+`0x65f310`. Quantity arrows WrappersDLL 6923/6924. Sockets of the hulls: table `0x690a98`; a cell of the parts grid is spr:1236. The gauges of a ship's
+figures: table `0x69a890`, pictures spr:1035/1036 (**correction**: `wrappers/screens.yaml` and `re-notes.md` took these for the quantity spinners).
+`SellPrice` is in whole dollars; the purchase cost is not.
+
+**Bases.** Module icons: table `0x67a714` (SpritesDLL 28701-28722 = spr:1455-1476). Panel of the module list: SpritesDLL 3020 at (346,36). Base selector:
+class `0x511a9b`, centred at (475,13), capsule WrappersDLL 7032, arrow SpritesDLL 948/949. Treasury line `S_GREP_6` (`0x67b150`, `0x48305e`); closed
+texts `S_GREP_7`, `S_GREP_8`, `S_CLICKTODIS`. Tips of the dial: `S_BASES_QUICKVIEW1`-`5`.
+
+**Mouse pointer.** SpritesDLL 23100-23107, 16 x 29, eight frames.
+
+**Research** (`0x4681e0`).
+* The iris, 111 x 113 at (493,366), spr:1092-1121 amber and 1122-1151 red. Its first 10 pictures play once when the screen opens, the other 20 go round, one
+  picture every 4 ticks. Red when a downlink of any base is jammed or offline (`0x46857b`-`0x468612`, with the sound `Comp_DownlinkOffline`). The number of
+  working downlinks does not change it.
+* Eight base rows, 250 x 25 from (330,49), 34 apart. Plates spr:1081 (green) and 1082-1091 (the cover opening), lamps 1079/1080, stop buttons 1073/1074.
+* Arrows spr:204/205 choose the base before or after. Exit 104 at (620,460).
+* The one-line descriptions come from `Text/short1.txt`, by the table `0x6776e8`.
+
+**Pirates' badge** on the briefing: WrappersDLL 6884.
