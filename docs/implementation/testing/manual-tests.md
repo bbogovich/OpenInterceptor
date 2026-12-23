@@ -248,7 +248,7 @@ MT-1-36 is retired with the Dart and ring station.
 | Field | |
 |---|---|
 | Scenario | `gunnery-range` |
-| Steps | Target a drone (R); press M; fly behind it; then press `=`. |
+| Steps | Target a drone (R); press D; fly behind it; then press `=`. |
 | Expected | M shows `HOLD n` with the drone's speed; the ship settles at that speed and stops drifting sideways. Any throttle key (or B, Z) clears HOLD and returns to manual thrust. |
 
 ### MT-1-24 — Arena edge
@@ -431,7 +431,7 @@ on the Meteor and Thunderbolt, cloak on the Thunderbolt, ECM on all three rocket
 | Field | |
 |---|---|
 | Scenario | `systems-trial`; `default`: Meteor or Thunderbolt; `interceptor`: Super Avenger or Firestar |
-| Steps | 1. Target the crippled ship (T) and press Shift+T from far away. 2. Close to within 250 m and press Shift+T. 3. Fly around for a while; try to fire beams. 4. Press H and wait for the jump. 5. Restart, tow the prize, then press Shift+T again. |
+| Steps | 1. Target the crippled ship (T) and press B from far away. 2. Close to within 250 m and press B. 3. Fly around for a while; try to fire beams. 4. Press H and wait for the jump. 5. Restart, tow the prize, then press B again. |
 | Expected | 1: "NO TARGET IN TRACTOR RANGE". 2: "TRACTOR BEAM ON", the tractor sound, `TRACTOR` in the status strip and a cyan `TRC` lamp; the target follows at a fixed distance. 3: "BEAMS OFF-LINE: TRACTOR BEAM ON". 4: countdown, then "JUMPED TO HYPERSPACE" with "Captured: <ship>" on the end screen. 5: "TRACTOR BEAM OFF"; the prize drifts. A ship without a tractor gets "NO TRACTOR BEAM FITTED". |
 
 ### MT-2-05 — Cloak and enemy sensors
@@ -439,7 +439,7 @@ on the Meteor and Thunderbolt, cloak on the Thunderbolt, ECM on all three rocket
 | Field | |
 |---|---|
 | Scenario | `systems-trial`; `default`: Thunderbolt; `interceptor`: Super Avenger |
-| Steps | 1. Press Shift+C with the budget full, then lower a setting and press it again. 2. Fly away from the enemies, then close in. 3. Fire beams. 4. Watch an enemy cloaker (the Shade or a raider saucer) from a distance and close. |
+| Steps | 1. Press C with the budget full, then lower a setting and press it again. 2. Fly away from the enemies, then close in. 3. Fire beams. 4. Watch an enemy cloaker (the Shade or a raider saucer) from a distance and close. |
 | Expected | 1: "INSUFFICIENT POWER FOR …", then "… ON", the cloak sound and `CLOAKED`. 2: beyond the cloak's range enemies lose you ("TARGET LOST" on their side; they stop attacking); close in they find you again. 3: "CLOAK DROPPED". 4: a cloaked enemy vanishes from your radar and target cycling beyond its range and reappears nearer. |
 
 ### MT-2-06 — ECM against missiles
@@ -447,7 +447,7 @@ on the Meteor and Thunderbolt, cloak on the Thunderbolt, ECM on all three rocket
 | Field | |
 |---|---|
 | Scenario | `dominion-raid` in a Comet (ECM fitted), or `combat-test` in any `interceptor` hull |
-| Steps | 1. Let enemies lock and fire missiles with ECM off; note how often they hit. 2. Press Shift+J and repeat. 3. Watch your own lock time on an enemy with ECM on (if any). |
+| Steps | 1. Let enemies lock and fire missiles with ECM off; note how often they hit. 2. Press E and repeat. 3. Watch your own lock time on an enemy with ECM on (if any). |
 | Expected | 2: "… ON", the ECM sound and `ECM` in the status strip; incoming missiles more often lose their lock and fly past. 3: locking onto a jamming ship takes about twice as long. |
 
 ### MT-2-07 — Hyperspace countdown and abort
@@ -2835,3 +2835,21 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.81 or later. Such a save, with numbered pilots. |
 | Steps | 1. Load it. 2. Check bases, stores, research and pilots. 3. Save and load again. |
 | Expected | The first base is a station, not a ship; items and topics are right; pilots have names. |
+
+### MT-6-88 — The original's keys and beam choice
+
+| | |
+|---|---|
+| Scenario | `openinterceptor --campaign interceptor --scenario gunnery-range --ship avenger` |
+| Preconditions | App 0.22.82 or later; the player's data. A `bindings.yaml` from an earlier version, if there is one. |
+| Steps | 1. Open *Controls* and compare the keys with the controls page. 2. Hold Enter with the guns unlinked. 3. Press X and fire; press X again and fire. 4. Press W and fire. 5. Press D, M, E, B and C. 6. Turn with Left, then hold Shift. |
+| Expected | 1: old defaults have moved, changed keys have not. 2: the two heavy lasers take turns. 3: linked fires both; full fires all four guns. 4: the header names the laser cannon and only those fire. 5: speed match, next missile, and the systems the ship carries. 6: the ship rolls instead of turning. |
+
+### MT-6-89 — Cover me, radio silence and station modules
+
+| | |
+|---|---|
+| Scenario | A base assault and any battle with wingmen, in either campaign |
+| Preconditions | App 0.22.82 or later. |
+| Steps | 1. Let an enemy chase you and press Shift+C. 2. Press Shift+U and give an order; press it again. 3. Near a station press I, then T several times; press I again. |
+| Expected | 1: wingmen attack the ship that is after you, and form up when there is none. 2: no voices until it is switched off; messages still show. 3: only the station itself is offered, then its modules too. |

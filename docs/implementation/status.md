@@ -938,3 +938,8 @@ and research screens follow the original's layout. Weekly and monthly reports, t
 debriefing table are built, with rating. In battle, beam bolts, the cockpit's instrument pictures and the skin's mouse
 pointer are new. Saves record what their numbers mean. All of it is pack data. See DEV-119 on. Not played by a person
 yet (MT-6-78 on).
+
+**The original's keys and guns** (app 0.22.82; branch `cockpit/keys-beams`). The default keys follow the manual's key
+chart, and older `bindings.yaml` files are brought up to date. The player chooses the type of beam; unlinked guns take
+turns, and X-COM's computer pilots choose guns by range, all as in the original program. New: *cover me*, radio
+silence, and targeting without station modules. Not flown by a person yet (MT-6-88, MT-6-89).

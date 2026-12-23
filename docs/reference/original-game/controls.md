@@ -48,9 +48,12 @@ layout. The hat switch drives the VCT.
 
 Key and button names are those used in `bindings.yaml` (case does not matter). `Shift+F` is a
 keyboard chord; `LeftShoulder+A` is a gamepad chord (hold the left shoulder, press A). Since
-Stage 2 every action of the original has a default except **letterbox**, **include base
-modules** and **quit (Alt+Q)**, which are still unbound (they arrive with the views and the
-strategy layer; the pause menu quits).
+app 0.22.82 the defaults follow the key chart in the original's manual (p. 124). Not built: **letterbox**, the
+**taunts** and the **default display** key; `Esc` opens the menu, which also quits.
+
+A `bindings.yaml` from an earlier version is brought up to date when it is read: a key still at its old
+default takes the new one, and every key you changed stays. A new default gives way to a key you chose.
+`options: layout: 2` in the file marks the new layout.
 
 ### Flight
 
@@ -60,8 +63,8 @@ strategy layer; the pause menu quits).
 | `pitch_down` | Nose down | `Up` | — | as original |
 | `yaw_left` | Turn left | `Left` | — | as original |
 | `yaw_right` | Turn right | `Right` | — | as original |
-| `roll_left` | Roll left | `Kp7`, `Q` | — | Q added for keyboards without a keypad |
-| `roll_right` | Roll right | `Kp9`, `E` | — | E added; `Shift+E` is the wingman evasive order, which does not also roll |
+| `roll_left` | Roll left | `Kp7`, `Shift+Left` | — | `Shift+Left` added for keyboards without a keypad |
+| `roll_right` | Roll right | `Kp9`, `Shift+Right` | — | `Shift+Right` added |
 | `slide_left` | Slide left (VCT) | `Kp4` | — | VCT; engine default (ships fitted with `vct` only) |
 | `slide_right` | Slide right (VCT) | `Kp6` | — | VCT |
 | `slide_up` | Slide up (VCT) | `Kp8` | — | VCT |
@@ -76,9 +79,9 @@ strategy layer; the pause menu quits).
 | `throttle_full` | Full throttle | `Backspace` | — | as original |
 | `throttle_zero` | Zero throttle | `Backslash` | — | with the newtonian flight model, zero throttle means *no thrust*: the ship coasts |
 | `reverse` | Reverse thrust | `Z` | — | toggle: thrust points backwards along the nose |
-| `match_speed` | Match target speed | `M` | `X` | engine default ([DEV-001](../../implementation/deviations/index.md)); speed hold (`HOLD n` on the HUD) until any throttle input |
+| `match_speed` | Match target speed | `D` | `X` | as original; speed hold (`HOLD n` on the HUD) until any throttle input |
 | `afterburner` | Afterburner (hold) | `Tab` | `A` | hold |
-| `brake` | Brake (hold) | `B` | `B` | hold: retro-thrust against the direction of travel ([DEV-019](../../implementation/deviations/index.md)) |
+| `brake` | Brake (hold) | `Kp0`, `Slash` | `B` | engine extension; hold: retro-thrust against the direction of travel ([DEV-019](../../implementation/deviations/index.md)) |
 
 ### Weapons
 
@@ -86,8 +89,9 @@ strategy layer; the pause menu quits).
 |---|---|---|---|---|
 | `fire_beams` | Fire beams | `Enter`, `LeftControl` | `RightTrigger` | hold; LeftControl added; blocked while the tractor beam is on |
 | `fire_missile` | Fire missile | `Space` | `LeftTrigger` |  |
-| `cycle_link` | Beam link mode | `X` | `Back` | Linked → Full → Unlinked |
-| `cycle_missile` | Next missile type | `W` | `LeftThumb` | engine default |
+| `cycle_link` | Beam link mode | `X` | `Back` | Unlinked → Linked → Full. In `interceptor` guns start unlinked: guns of one type take turns; linked fires all of that type, full fires every gun |
+| `cycle_beam` | Next beam type | `W` | `LeftShoulder+RightTrigger` | as original (app 0.22.82): selects the next type of beam carried; the HUD names it |
+| `cycle_missile` | Next missile type | `M` | `LeftThumb` | as original |
 
 ### Targeting
 
@@ -97,6 +101,7 @@ strategy layer; the pause menu quits).
 | `prev_target` | Previous target | `Y` | `LeftShoulder+RightShoulder` |  |
 | `nearest_enemy` | Nearest enemy | `R` | `RightThumb` |  |
 | `target_in_sights` | Target in sights | `G` | `LeftShoulder+RightThumb` | within 15° of the nose |
+| `toggle_modules` | Station modules on/off | `I` | — | as original (app 0.22.82): targeting passes over station modules, or includes them (the start) |
 
 ### Power and systems
 
@@ -107,24 +112,26 @@ strategy layer; the pause menu quits).
 | `power_to_shields` | Power to shields | `Semicolon` | `LeftShoulder+DpadDown` | as original (`;`): raises shield charge, lowering beam charge if the budget needs it |
 | `power_to_beams` | Power to beams | `Apostrophe` | `LeftShoulder+DpadUp` | as original (`'`): raises beam charge, lowering shield charge if needed |
 | `shield_balance` | Shield balance | `S` | `LeftShoulder+B` | as original: equal → forward → aft |
-| `tractor` | Tractor beam | `Shift+T` | `LeftShoulder+X` | engine default ([DEV-027](../../implementation/deviations/index.md)); needs a target in range |
-| `cloak` | Cloaking device | `Shift+C` | `LeftShoulder+Y` | engine default (DEV-027); firing drops it |
-| `ecm` | ECM | `Shift+J` | `LeftShoulder+Back` | engine default (DEV-027) |
+| `tractor` | Tractor beam | `B` | `LeftShoulder+X` | as original; needs a target in range |
+| `cloak` | Cloaking device | `C` | `LeftShoulder+Y` | as original; firing drops it |
+| `ecm` | ECM | `E` | `LeftShoulder+Back` | as original |
 | `hyperspace` | Hyperspace out / abort | `H` | `LeftShoulder+A` | as original; press again to abort the countdown |
 
 ### Wingmen and comms
 
 | Action (`bindings.yaml` name) | Label | Default keys | Default gamepad | Notes |
 |---|---|---|---|---|
-| `wing_menu` | Wingman menu | `RightBracket` | `LeftShoulder+LeftThumb` | as original: opens the comms menu (digits 1–6 or d-pad and A choose) |
+| `wing_menu` | Wingman menu | `RightBracket` | `LeftShoulder+LeftThumb` | as original: opens the comms menu (digits 1–7 or d-pad and A choose) |
 | `wing_fire_at_will` | Wingmen: fire at will | `Shift+F` | — |  |
 | `wing_attack_my_target` | Wingmen: attack my target | `Shift+A` | — |  |
 | `wing_formation` | Wingmen: ignore my target (form up) | `Shift+I` | — | "ignore my target": hold formation (`Shift+R` is now retreat) |
 | `wing_evasive` | Wingmen: evasive | `Shift+E` | — |  |
 | `wing_retreat` | Wingmen: retreat | `Shift+R` | — |  |
+| `wing_cover` | Wingmen: cover me | `Shift+C` | — | as original (app 0.22.82): they attack whoever has you as its target |
 | `wing_status` | Wingmen: status report | `Shift+S` | — | engine default: one line per wingman |
 | `wing_next_formation` | Wingmen: next formation | `Shift+O` | — | engine extension (MD1, app 0.6.6): cycles the campaign's `formations` |
 | `repeat_message` | Repeat last message | `L` | — | as original |
+| `radio_silence` | Radio silence on/off | `Shift+U` | — | as original (app 0.22.82): your wingmen's voices stop; messages still show |
 
 ### Views
 
@@ -160,15 +167,15 @@ strategy layer; the pause menu quits).
 | `next_nav` | Next nav point | `N` | — | engine extension ([DEV-002](../../implementation/deviations/index.md)) |
 | `pause` | Pause | `P` | `Start` |  |
 | `menu` | Menu | `Escape` | `LeftShoulder+Start` | pause menu: Esc resume, R restart, K controls, L back to launcher; points to `?` for the keys |
-| `mouse_flight` | Mouse flight on/off | `C` | — | toggles mouse flight (hides and confines the cursor) |
+| `mouse_flight` | Mouse flight on/off | `J` | — | toggles mouse flight (hides and confines the cursor) |
 | `help` | Keys help (this list) | `Shift+Slash`, `Shift+F1` | — | the keys overlay (`?`): every action by group with its current keys; pauses the battle; Esc also closes it ([Controls](../../user-guide/controls.md)). Engine extension; F1 stays the cockpit view |
 
 **Shift chords and held keys.** A `Shift+` chord only fires with Shift held, and a plain key
 only fires without it, so `F` and `Shift+F` can do different things. While Shift is held, a key
 that belongs to some Shift chord is ignored by the held actions bound to it: `Shift+E` orders
-the wingmen to evade without also rolling the ship on `E`.
+the wingmen to evade without also switching the ECM on `E`.
 
-**Mouse flight** (after `C`): cursor offset from the screen centre steers — moving the cursor
+**Mouse flight** (after `J`): cursor offset from the screen centre steers — moving the cursor
 **down lowers the nose** (the readme's "Nose Down = Mouse Back"), right turns right. Left
 button fires beams, right button fires a missile. `mouse_range` (pixels for full deflection,
 default 200) and `mouse_invert` (`true` = moving up lowers the nose) are in `bindings.yaml` and
@@ -238,7 +245,7 @@ rewritten in full whenever the controls menu saves. Anything not mentioned keeps
 ```yaml
 keyboard:
   fire_beams: [Enter, LeftControl]    # a list: several keys per action
-  tractor: [Shift+T]                  # Shift+ makes a chord
+  tractor: [Shift+G]                  # Shift+ makes a chord
   ecm: []                             # an empty list unbinds the action
 gamepad:
   hyperspace: [LeftShoulder+A]        # Modifier+Button chord

@@ -51,7 +51,7 @@ flowchart LR
   chord fires only with Shift held; a plain `X` only without it, so both can be bound to
   different actions. While Shift is held, a key used in any Shift chord is ignored by *held*
   actions bound to the plain key (`shifted_keys`): `Shift+E` (wingmen evasive) does not also
-  roll the ship on `E`.
+  switch the ECM on `E`.
 - **Gamepad chords.** A `PadChord` is a button with an optional modifier button
   (`LeftShoulder+A`). Any button used as a modifier somewhere (`modifiers()`) does nothing on its
   own, and a plain binding does not fire while another modifier is held — holding the modifier
@@ -61,7 +61,7 @@ flowchart LR
   (`input::dead`). `StickLayout::Space` (default): left stick yaw and pitch, right stick roll
   and vertical slide; `StickLayout::Aircraft` swaps yaw and roll (the original's Alt+J). Stick
   forward = nose down unless `invert_pitch`.
-- **Mouse flight** (toggle `C`): cursor offset from the centre / `mouse range` gives yaw and
+- **Mouse flight** (toggle `J`): cursor offset from the centre / `mouse range` gives yaw and
   pitch, cursor down = nose down (as the original readme states) unless `mouse_invert`; left
   button = beams, right button = missile.
 - **Bindings file**: `bindings.yaml` in the user data folder (macOS

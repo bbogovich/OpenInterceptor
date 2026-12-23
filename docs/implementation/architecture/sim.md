@@ -63,7 +63,7 @@ flowchart TD
 - **Throttle is thrust**: `acceleration × throttle` along the nose. At zero throttle the ship
   coasts at its current velocity — it does not slow down.
 - **Reverse** (`Z`) points the thrust backwards along the nose.
-- **Brake** (hold `B`, gamepad B) retro-thrusts *against the velocity* at full
+- **Brake** (hold `/`, gamepad B) retro-thrusts *against the velocity* at full
   `acceleration` and stops exactly at zero (`approach_vec`).
 - **Speed limit**: `max_speed`, or `max_speed + boost` while the afterburner burns (double
   thrust, `cost` energy per second). Thrust may not push past the cap; excess speed (after the
@@ -71,7 +71,7 @@ flowchart TD
 - **Turning** changes the nose, not the velocity: a hard turn at speed makes the ship slide.
   VCT hulls add sideways/vertical thrust at `0.5 × acceleration` (`VCT_THRUST_FRACTION`).
 - **Flight computer (speed hold)**: `Controls::hold_speed` (set every tick by AI pilots) or
-  `Ship::speed_hold` (set by match speed, `M`) drives the velocity towards
+  `Ship::speed_hold` (set by match speed, `D`) drives the velocity towards
   `nose × hold` within the hull's acceleration — holding a forward speed *and* cancelling
   drift. Any manual throttle, reverse or brake input clears `speed_hold`. AI pilots therefore
   obey exactly the same thrust limits as the player.
