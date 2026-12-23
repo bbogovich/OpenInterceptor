@@ -414,7 +414,10 @@ fn under_edges([l, t, w, h]: IRect, kit: &super::msgbox::Kit) -> IRect {
 
 /// The box of a dialog screen (`frame:`), in the look of the skin's prompts: the fill and
 /// the frame kit tiled around it, or the skin's panel and its frame pieces.
-pub fn dialog_frame(ui: &Ui, rect: IRect, frame_style: u8, layout: &Layout) {
+///
+/// `window` is what the fill covers, for a kit whose edges are wider than its frame (the
+/// original's third); `None`: up to the middle of the edges.
+pub fn dialog_frame(ui: &Ui, rect: IRect, frame_style: u8, layout: &Layout, window: Option<IRect>) {
     let to_screen = |r: IRect| layout.rect(r.map(|v| v as f32));
     let style = ui.skin.dialog.as_ref();
     let kit_name = if frame_style == 0 { "rows2".to_string() } else { format!("style{frame_style}") };
@@ -426,7 +429,12 @@ pub fn dialog_frame(ui: &Ui, rect: IRect, frame_style: u8, layout: &Layout) {
         for (k, t) in kit.iter_mut().zip(&pieces) {
             *k = [t.width() as i32, t.height() as i32];
         }
-        let inner = under_edges(rect, &kit);
+        let inner = window.unwrap_or_else(|| under_edges(rect, &kit));
+        if window.is_some() {
+            // The fill's picture has holes; what is behind the box must not show through them.
+            let r = to_screen(inner);
+            draw_rectangle(r[0], r[1], r[2], r[3], Color::new(0.0, 0.01, 0.06, 1.0));
+        }
         let fills = style.map(|s| [s.fill_large.as_deref(), s.fill.as_deref()]).unwrap_or_default();
         match fills.into_iter().flatten().find_map(|f| ui.image(f)) {
             Some(f) => {
@@ -440,6 +448,9 @@ pub fn dialog_frame(ui: &Ui, rect: IRect, frame_style: u8, layout: &Layout) {
         }
         for (i, r) in super::msgbox::kit_pieces(rect, &kit) {
             draw_part(pieces[i], to_screen(r), [0.0, 0.0, r[2] as f32, r[3] as f32]);
+        }
+        if let Some(style) = style.filter(|_| window.is_some()) {
+            live_pieces(ui, style, frame_style, rect, &kit, layout);
         }
         return;
     }
@@ -527,40 +538,8 @@ fn kit_dialog(
     for (i, r) in msgbox::kit_pieces(m.frame, kit) {
         draw_part(pieces[i], to_screen(r), [0.0, 0.0, r[2] as f32, r[3] as f32]);
     }
-    // The style's live pieces (only on its own kit), on the dialog counter (every 5 ticks).
-    let ticks = (get_time() * 60.0) as u64;
-    let step = msgbox::step(ticks);
-    let [l, t, w, h] = m.frame;
-    let (r, b) = (l + w, t + h);
-    let base = style.kit(&format!("style{frame_style}"));
-    let row = |i: usize| base.and_then(|bs| ui.image(&DialogStyle::row(bs, i)));
-    let put = |i: usize, x: i32, y: i32| {
-        if let Some(tex) = row(i) {
-            let (tw, th) = (tex.width(), tex.height());
-            draw_part(tex, to_screen([x, y, tw as i32, th as i32]), [0.0, 0.0, tw, th]);
-        }
-    };
-    match (frame_style, choice) {
-        // The knob in the top-right corner, back and forth.
-        (1, KitChoice::Own) => {
-            let kw = row(8).map_or(0, |t| t.width() as i32);
-            put(8 + msgbox::knob_frame(step), r - kw, t);
-        }
-        // The ornament on the top edge; two sliders running along the sides.
-        (2, KitChoice::Own) => {
-            if let Some(o) = row(8) {
-                put(8, l + (w - o.width() as i32) / 2, t + (kit[0][1] - o.height() as i32) / 2);
-            }
-            let sh = row(9).map_or(0, |t| t.height() as i32);
-            let span = (h - kit[4][1] - kit[7][1] - sh).max(0);
-            let y = t + kit[4][1] + msgbox::slider_offset(ticks, kit[2][1], span);
-            put(9, l, y);
-            let rw = row(10).map_or(0, |t| t.width() as i32);
-            put(10, r - rw, y);
-        }
-        // The blinking ornament at (r − 47, b − 54).
-        (3, KitChoice::Own) if msgbox::ornament_on(step) => put(8, r - 47, b - 54),
-        _ => {}
+    if matches!(choice, KitChoice::Own) {
+        live_pieces(ui, style, frame_style, m.frame, kit, layout);
     }
     // The caption: only style 3 draws one, at (text centre, top + 54), centred (§4.3);
     // the other styles show the message text alone (the exe's "title" routine 0x519622
@@ -568,7 +547,7 @@ fn kit_dialog(
     let mut buf = Vec::new();
     if frame_style == 3 {
         let cx = m.client[0] + m.client[2] / 2;
-        caption(ui, title_sheet, layout, &heading, [cx, t + 54], Align::Centre, WHITE, &mut buf);
+        caption(ui, title_sheet, layout, &heading, [cx, m.frame[1] + 54], Align::Centre, WHITE, &mut buf);
     }
     buf.clear();
     // The text: centred in the text rect inset 5 px each side; no clip, no growth (text
@@ -607,6 +586,95 @@ fn kit_dialog(
         }
     }
     Some(hit)
+}
+
+/// The moving pieces of a style's own kit on the box `frame`, on the dialog counter (every
+/// 5 ticks).
+pub fn live_pieces(
+    ui: &Ui,
+    style: &DialogStyle,
+    frame_style: u8,
+    frame: IRect,
+    kit: &super::msgbox::Kit,
+    layout: &Layout,
+) {
+    use super::msgbox;
+    let to_screen = |r: IRect| layout.rect(r.map(|v| v as f32));
+    let ticks = (get_time() * 60.0) as u64;
+    let step = msgbox::step(ticks);
+    let [l, t, w, h] = frame;
+    let (r, b) = (l + w, t + h);
+    let base = style.kit(&format!("style{frame_style}"));
+    let row = |i: usize| base.and_then(|bs| ui.image(&DialogStyle::row(bs, i)));
+    let put = |i: usize, x: i32, y: i32| {
+        if let Some(tex) = row(i) {
+            let (tw, th) = (tex.width(), tex.height());
+            draw_part(tex, to_screen([x, y, tw as i32, th as i32]), [0.0, 0.0, tw, th]);
+        }
+    };
+    match frame_style {
+        // The knob in the top-right corner, back and forth.
+        1 => {
+            let kw = row(8).map_or(0, |t| t.width() as i32);
+            put(8 + msgbox::knob_frame(step), r - kw, t);
+        }
+        // The ornament on the top edge; two sliders running along the sides.
+        2 => {
+            if let Some(o) = row(8) {
+                put(8, l + (w - o.width() as i32) / 2, t + (kit[0][1] - o.height() as i32) / 2);
+            }
+            let sh = row(9).map_or(0, |t| t.height() as i32);
+            let span = (h - kit[4][1] - kit[7][1] - sh).max(0);
+            let y = t + kit[4][1] + msgbox::slider_offset(ticks, kit[2][1], span);
+            put(9, l, y);
+            let rw = row(10).map_or(0, |t| t.width() as i32);
+            put(10, r - rw, y);
+        }
+        // The blinking ornament at (r − 47, b − 54).
+        3 if msgbox::ornament_on(step) => put(8, r - 47, b - 54),
+        _ => {}
+    }
+}
+
+/// Draws a capsule button of the message boxes centred on `br` (or, without the capsule's
+/// pictures, a text button) and returns whether it was clicked.
+#[allow(clippy::too_many_arguments)]
+pub fn capsule_button(
+    ui: &Ui,
+    style: &DialogStyle,
+    layout: &Layout,
+    br: IRect,
+    label: &str,
+    mouse: Vec2,
+    down: bool,
+    clicked: bool,
+) -> bool {
+    let mut buf = Vec::new();
+    let caps: Option<Vec<&Texture2D>> =
+        style.capsule.as_ref().and_then(|c| (0..6).map(|k| ui.image(&DialogStyle::row(c, k))).collect());
+    let sheet = style.title_font.as_deref().and_then(|f| ui.sheet(f));
+    let (Some(caps), Some(sheet)) = (caps, sheet) else {
+        let tb = ui.skin.text_button.clone().unwrap_or_default();
+        return draw_text_button(ui, &tb, layout, br, label, mouse, clicked, down, &mut buf);
+    };
+    let screen = layout.rect(br.map(|v| v as f32));
+    ui.focus.spot(screen);
+    let inside = super::widgets::contains(screen, mouse);
+    let pressed = inside && down;
+    let (cw, mw, chh) = (caps[0].width() as i32, caps[1].width() as i32, caps[0].height() as i32);
+    let cr = [br[0], br[1] + (br[3] - chh) / 2, br[2], chh];
+    let (lp, mids, rp) = capsule_parts(cr, cw, mw);
+    let k = if pressed { 3 } else { 0 };
+    let put = |t: &Texture2D, r: IRect, w: i32| {
+        draw_part(t, layout.rect(r.map(|v| v as f32)), [0.0, 0.0, w as f32, chh as f32]);
+    };
+    put(caps[k], lp, cw);
+    for m in mids {
+        put(caps[k + 1], m, m[2]);
+    }
+    put(caps[k + 2], rp, cw);
+    caption_at(ui, sheet, layout, label, capsule_caption(cr, pressed), &mut buf);
+    clicked && inside
 }
 
 /// A centred caption at an anchor.

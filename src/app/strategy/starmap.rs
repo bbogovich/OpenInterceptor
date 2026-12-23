@@ -127,7 +127,7 @@ impl StrategyScreen {
 
     /// What `{object}`, `{class}` and `{owner}` are for the thing chosen on the map. Each is
     /// a kind of `details.names` (`Ok`) or a text as it is (`Err`).
-    fn describe(&self, def: &StrategyDef, sel: Sel) -> Option<[Result<&'static str, String>; 3]> {
+    pub(super) fn describe(&self, def: &StrategyDef, sel: Sel) -> Option<[Result<&'static str, String>; 3]> {
         let c = &self.campaign;
         let kind = |k: &'static str| Ok(k);
         Some(match sel {

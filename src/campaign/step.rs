@@ -502,6 +502,7 @@ impl Campaign {
                     Some(b) => format!(", heading for {}", self.bases[b].name),
                     None => String::new(),
                 };
+                events.push(Event::Sighted { contact: self.contacts[k].id });
                 self.notice(format!("Contact: {}{what}", raid.name), NoticeKind::Contact, events);
             }
         }

@@ -107,6 +107,8 @@ fn map_fields() -> Vec<Field> {
                     "lanes",
                 ),
                 f("travel", Ty::Enum(&["free", "lanes"]), "straight lines anywhere, or only along lanes"),
+                f("base_reach", Ty::Num, "how far from a base of the player's a new one may be built (0: anywhere)"),
+                f("reach_colour", Ty::List(Box::new(Ty::Num)), "the disc that shows it, RGBA"),
                 f("size", Ty::Numbers(2), "generated: width and height, map units"),
                 f("names", Ty::List(Box::new(Ty::Text)), "generated: system names to draw from"),
                 f("seed", Ty::Num, "generated: a fixed seed (default: new every campaign)"),
@@ -429,6 +431,7 @@ fn flow_fields() -> Vec<Field> {
                 f("chance", Ty::Qty(Unit::Fraction), "chance per roll"),
                 f("requires", expr(), "only while this holds"),
                 f("target", Ty::Enum(&["base", "system"]), "what it heads for"),
+                f("sighted", Ty::Text, "what the alert says when it is found (default: words.alert_text)"),
                 f(
                     "react_on_detect",
                     Ty::Qty(Unit::Fraction),

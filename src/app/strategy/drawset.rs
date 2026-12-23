@@ -721,7 +721,7 @@ impl StrategyScreen {
         if let Some(f) = screen.frame {
             // A dialog's box: what is under it is dimmed.
             draw_rectangle(0.0, 0.0, w, h, Color::new(0.0, 0.0, 0.0, 0.45));
-            caption::dialog_frame(&ctx.ui, f.map(|v| v as i32), screen.frame_style, layout);
+            caption::dialog_frame(&ctx.ui, f.map(|v| v as i32), screen.frame_style, layout, None);
         }
         if let Some(img) = &screen.background {
             if let Some(tex) = self.image(ctx, img, screen.pack) {

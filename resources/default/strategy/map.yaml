@@ -8,6 +8,8 @@ maps:
     kind: fixed
     travel: lanes
     unit_ly: 0.001
+    base_reach: 3000   # a new base: one lane away from another
+    reach_colour: [0.1, 0.16, 0.3, 0.8]
     systems:
       mercury_gate: {name: Mercury Gate, pos: [1200, 2600], class: yellow}
       ajax: {name: Ajax, pos: [3300, 1500], class: red_dwarf}

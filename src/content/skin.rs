@@ -211,6 +211,8 @@ pub struct DialogStyle {
     pub styles: Vec<(String, u8)>,
     /// The fill for boxes bigger than `fill` (the original: row 429, 640 × 480).
     pub fill_large: Option<String>,
+    /// The boxes that stand beside the star map, by name (`boxes:`, `content::side_box`).
+    pub boxes: Vec<(String, super::side_box::BoxStyle)>,
 }
 
 /// Where a frame piece sits on its dialog's rectangle.
@@ -287,6 +289,7 @@ impl Default for DialogStyle {
             kits: Vec::new(),
             styles: Vec::new(),
             fill_large: None,
+            boxes: Vec::new(),
         }
     }
 }
@@ -322,6 +325,11 @@ impl TextButtonStyle {
 }
 
 impl DialogStyle {
+    /// Where box `name` stands, if the skin places it.
+    pub fn box_style(&self, name: &str) -> Option<&super::side_box::BoxStyle> {
+        self.boxes.iter().find(|(k, _)| k == name).map(|(_, b)| b)
+    }
+
     /// Every image the style draws (for loading them once): the fill, the capsule's six
     /// sprites and the frame pieces.
     pub fn images(&self) -> Vec<String> {
@@ -422,6 +430,17 @@ impl DialogStyle {
                 v
             },
             fill_large: g.str("fill_large").map(str::to_string),
+            boxes: {
+                let mut v = Vec::new();
+                for (k, n) in g.map("boxes") {
+                    if !super::side_box::BOXES.contains(&k.as_str()) {
+                        return Err(format!("boxes.{k}: not one of {}", super::side_box::BOXES.join(", ")));
+                    }
+                    let b = super::side_box::BoxStyle::parse(Get(n)).map_err(|e| format!("boxes.{k}.{e}"))?;
+                    v.push((k.clone(), b));
+                }
+                v
+            },
             frame: match g.node("frame").and_then(|n| n.as_seq()) {
                 None => Vec::new(),
                 Some(items) => items
@@ -726,6 +745,11 @@ pub fn schema() -> Ty {
                     "the style (0-3) per prompt kind (a notice kind, a prompt name, or default)",
                 ),
                 f("fill_large", Ty::Asset, "the fill for boxes bigger than fill (original: sprite#429)"),
+                f(
+                    "boxes",
+                    Ty::Struct(super::side_box::BoxStyle::schema()),
+                    "boxes placed beside the star map, by name",
+                ),
                 f(
                     "frame",
                     Ty::List(Box::new(Ty::Struct(vec![

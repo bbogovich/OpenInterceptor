@@ -41,6 +41,7 @@ mod fleet;
 mod forms;
 mod launch;
 mod naming;
+mod orders;
 mod period;
 mod probes;
 mod prompts;
@@ -631,6 +632,10 @@ pub struct StrategyScreen {
     dropdown: Option<(usize, usize)>,
     menu_open: bool,
     placing: bool,
+    /// The contact the notice on show is about.
+    sighted: Option<u32>,
+    /// The box beside the map now up (its name and title), and its list's scroll position.
+    side: (String, String, usize),
     /// The kind of probe, or the craft, the next click on the map sends (see `probes`).
     probing: Option<usize>,
     targeting: Option<Vec<usize>>,
@@ -930,6 +935,8 @@ impl StrategyScreen {
             dropdown: None,
             menu_open: false,
             placing: false,
+            sighted: None,
+            side: Default::default(),
             probing: None,
             targeting: None,
             seen_screens: Vec::new(),
@@ -1547,13 +1554,15 @@ impl StrategyScreen {
                             acts.push((format!("Make {} current", bb.name), Act::SelectBase(b)));
                         }
                     }
-                    None => {
+                    None if c.base_in_reach(def, s) => {
                         let fixed = def.base_types.iter().enumerate().filter(|(_, t)| t.capital.is_none());
                         for (t, bt) in fixed {
                             let price = self.base_prices.get(t).copied().unwrap_or(bt.cost as f64);
                             acts.push((format!("Build {} ({})", bt.name, money(price)), Act::NewBase(t, s)));
                         }
                     }
+                    None if self.placing => text += " Too far from our bases for a new one.",
+                    None => {}
                 }
                 // Missions that wait are flown from the current base: its star's menu has them.
                 if c.bases.get(base).is_some_and(|b| b.system == s) {
@@ -1721,7 +1730,8 @@ impl StrategyScreen {
             || self.confirm.is_some()
             || self.banner.is_some();
         // While a prompt is up, the screen underneath takes no input.
-        let live = if prompting { Input::default() } else { input };
+        let over_box = self.over_site_box(&ctx.ui, input.mouse);
+        let live = if prompting || over_box { Input::default() } else { input };
         clear_background(ctx.ui.colour("background"));
         // The campaign's original-style screens (Stage 6.9), or the testbed's single
         // screen (also the fallback, and Ctrl+T's switch).
@@ -1762,7 +1772,10 @@ impl StrategyScreen {
 
         // --- Map input: select, zoom, pan ------------------------------------------
         let (s, origin) = self.map_view(map);
-        if !prompting {
+        if self.placing && !prompting {
+            self.site_box(ctx, def, &input);
+        }
+        if !prompting && !over_box {
             if widgets::contains(map, input.mouse) {
                 if input.wheel != 0.0 && !self.levels.0.is_empty() {
                     // Fixed levels: the wheel steps between them (in place of the CSD's
@@ -1874,7 +1887,8 @@ impl StrategyScreen {
         let dt = rate * get_frame_time().min(0.1) as f64;
         // A screen of the set that holds the clock (the original: every screen but the
         // CSD) stops it while it is on top; the testbed layout never does.
-        let held = self.screen_holds_clock && set_mode;
+        // So does an order waiting for its place on the map.
+        let held = self.screen_holds_clock && set_mode || self.redirecting.is_some();
         if dt > 0.0 && !prompting && !held {
             // The clock-driven animations (the dial's globe) move with it.
             self.clock_seconds += get_frame_time().min(0.1) as f64;
@@ -1885,7 +1899,7 @@ impl StrategyScreen {
             for e in events {
                 // A notice drops the clock unless the campaign keeps it or asks (RQ-S-18);
                 // every other event (a battle, a choice …) drops it.
-                if !matches!(e, Event::Notice(..)) || def.clock.notices == NoticeClock::Drop {
+                if !matches!(e, Event::Notice(..) | Event::Sighted { .. }) || def.clock.notices == NoticeClock::Drop {
                     self.speed = def.clock.on_event;
                 }
                 match e {
@@ -1896,6 +1910,7 @@ impl StrategyScreen {
                         self.banner = Some(t);
                         self.banner_kind = kind;
                     }
+                    Event::Sighted { contact } => self.sighted = Some(contact),
                     Event::Battle { contact } => {
                         self.banner = None;
                         self.battle = Some(contact);
@@ -3418,6 +3433,7 @@ impl StrategyScreen {
                 draw_line(p.x, p.y, q.x, q.y, w, col);
             }
         };
+        self.draw_reach(def, &at, s, r);
         for (a, b) in &def.map.lanes {
             let (Some(i), Some(j)) =
                 (c.systems.iter().position(|s| &s.id == a), c.systems.iter().position(|s| &s.id == b))

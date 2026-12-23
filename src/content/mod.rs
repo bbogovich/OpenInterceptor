@@ -42,6 +42,7 @@ pub mod rules;
 pub mod scenario;
 pub mod schema;
 pub mod screens;
+pub mod side_box;
 pub mod skin;
 pub mod smallfont;
 pub mod story;
@@ -805,6 +806,9 @@ fn resolve_text(t: &text::TextTable, rules: &mut rules::Ruleset, scenarios: &mut
         }
         for x in &mut s.raids {
             fix(&mut x.name, &format!("raids.{}.name", x.id));
+            if let Some(t) = &mut x.sighted {
+                fix(t, &format!("raids.{}.sighted", x.id));
+            }
         }
         for (key, text) in s.words.texts_mut() {
             fix(text, &format!("words.{key}"));

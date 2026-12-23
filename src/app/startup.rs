@@ -153,6 +153,9 @@ fn strategy_screen(ctx: &mut AppContext, options: &Options) -> Screen {
             if options.map_demo {
                 s.map_demo(ctx);
             }
+            if let Some(name) = &options.map_box {
+                s.map_box(ctx, name);
+            }
             if let Some(level) = options.map_level {
                 s.map_level(ctx, level);
             }

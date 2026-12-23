@@ -50,7 +50,10 @@ skins:
              kits: {style1: "original:sprite#163", style2: "original:sprite#179", style3: "original:sprite#190",
                     rows2: "original:sprite#242", rows3: "original:sprite#250"},
              styles: {default: 1, research_complete: 0, report: 2, delivery: 2, contact: 3, interception: 3, offer: 3},
-             fill: "original:sprite#430", fill_large: "original:sprite#429", capsule: "original:sprite#258"}
+             fill: "original:sprite#430", fill_large: "original:sprite#429", capsule: "original:sprite#258",
+             # The map's boxes: places and sizes measured in screenshots of the original.
+             boxes: {alert: {rect: [362, 104, 270, 308], line_height: 13, capitals: yes, arrow: [0.55, 0.93, 0.6]}, orders: {rect: [330, 12, 302, 408], line_height: 13, capitals: yes, arrow: [0.55, 0.93, 0.6]}, new_base: {rect: [370, 187, 262, 250], line_height: 13, capitals: yes, arrow: [0.55, 0.93, 0.6]},
+                     object: {rect: [30, 14, 510, 450], frame: 1, line_height: 13, capitals: yes, arrow: [0.55, 0.93, 0.6], title_font: title, title_bar: [0.2, 0.06, 0.13, 1], bar: [0.2, 0.06, 0.13, 1], line: [0.4, 0.4, 0.05, 1], capsules: yes}}}
     # Interface sounds by control (names of the sounds: in screens.yaml) and the hover
     # help box: font 23011, fill RGB(0,0,100) at level 75 (read as 75 %: DERIVED), frame,
     # kept left of x = 630 (Floaters.cpp, VERIFIED).

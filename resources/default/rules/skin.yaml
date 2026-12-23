@@ -24,7 +24,12 @@ skins:
     # Text buttons and prompts drawn like the original's, in the deco colours.
     text_button: {font: body, colour: [0.96, 0.91, 0.78], line: [0.86, 0.70, 0.34], fill: [0.85, 0.20, 0.15, 0.45],
                   images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, cap: 24}
-    dialog: {width: 320, title_font: title, body_font: body, title_y: 22, body_top: 34}
+    dialog: {width: 320, title_font: title, body_font: body, title_y: 22, body_top: 34,
+             # The boxes beside the star map, over the panels at its right.
+             boxes: {alert: {rect: [392, 60, 236, 168], title_y: 24, inset: [14, 34, 14, 10], bar: [0.42, 0.1, 0.07, 1], line: [0.78, 0.6, 0.25, 1], highlight: [1, 0.82, 0.35, 1]},
+                     orders: {rect: [392, 40, 236, 270], title_y: 24, inset: [14, 34, 14, 10], bar: [0.42, 0.1, 0.07, 1], line: [0.78, 0.6, 0.25, 1], highlight: [1, 0.82, 0.35, 1]},
+                     new_base: {rect: [392, 60, 236, 130], title_y: 24, inset: [14, 34, 14, 10], highlight: [1, 0.82, 0.35, 1]},
+                     object: {rect: [392, 40, 236, 270], title_y: 24, inset: [14, 34, 14, 10], line: [0.78, 0.6, 0.25, 1], highlight: [1, 0.82, 0.35, 1]}}}
     # The mouse pointer: a chrome nose cone with red fins.
     pointer: {image: textures/ui_pointer.png, size: [15, 19.5]}
     # Interface sounds (names of the sounds: below): a click for buttons and list arrows,
