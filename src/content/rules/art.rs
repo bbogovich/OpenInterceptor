@@ -53,6 +53,16 @@ pub struct CockpitArt {
     pub speed_number_at: Option<[f32; 2]>,
     pub shields: ShieldArt,
     pub screen: Option<ScreenArt>,
+    /// The incoming-missile sign, blinking `rate` times a second in the two header slots
+    /// (`enemy_lock` and `link`) while a missile homes on the player.
+    pub missile_warning: Option<ArtPiece>,
+    /// The animation in the left header slot (`enemy_lock`) while the ECM is on.
+    pub ecm: Option<ArtPiece>,
+    /// The right header slot (`link`): one picture per number of guns firing together,
+    /// one gun first.
+    pub link: Option<ArtPiece>,
+    /// The beam weapons' charge bar (`beam_charge`), from empty to full.
+    pub beam_charge: Option<ArtPiece>,
 }
 
 /// What one of the dials `gauge1`–`gauge4` shows (`gauges: [..]`).
@@ -151,6 +161,10 @@ pub(super) fn cockpit_art(g: Get, id: &str, errors: &mut Vec<String>) -> Cockpit
         speed_number_at: a.node("speed").map(Get).and_then(|s| pair(s, "number_at")),
         shields: shields.unwrap_or_default(),
         screen,
+        missile_warning: piece(a, "missile_warning", &at, errors),
+        ecm: piece(a, "ecm", &at, errors),
+        link: piece(a, "link", &at, errors),
+        beam_charge: piece(a, "beam_charge", &at, errors),
     }
 }
 

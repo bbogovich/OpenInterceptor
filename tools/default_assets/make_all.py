@@ -12,7 +12,8 @@ It writes into resources/default/:
                 MTL), plus `guard_cockpit.instruments.yaml` (models.py);
 * `textures/` - hull paint and its damage variants (PNG, textures.py), the skin's
                 grid sheet fonts `font_*.png` (fonts.py), the ray guns' animated bolts
-                `beam_*.png` (beams.py) and the player craft's top-down
+                `beam_*.png` (beams.py),
+                the cockpit header's `hud_*.png` (instruments.py) and the player craft's top-down
                 `silhouette_*.png` for the ship status display (silhouettes.py);
 * terrain dressing - ground detail textures and scatter models (rocks, a tree) for the
                 default terrains (terrain.py);
@@ -33,6 +34,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import beams  # noqa: E402  (after the path tweak, so `common` is importable)
 import fonts  # noqa: E402
+import instruments  # noqa: E402
 import models  # noqa: E402
 import music  # noqa: E402
 import screens  # noqa: E402
@@ -55,6 +57,7 @@ def build():
     rows, rects = models.build_all()
     tex = textures.build_all()
     tex += beams.build_all()  # the ray guns' bolts
+    instruments.build_all()  # the cockpit header's pictures
     tex += fonts.build_all()
     tex += screens.build_all()  # the strategy screens' art
     # The flyable craft, seen from above (the ship status display's centre, #147).

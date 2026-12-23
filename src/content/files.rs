@@ -598,6 +598,13 @@ fn cockpit_art() -> Ty {
             ]),
             "the ship_status pictures, each centred on the instrument",
         ),
+        plain(
+            "missile_warning",
+            "a missile is homing on the player: blinks `rate` times a second in enemy_lock and link",
+        ),
+        plain("ecm", "plays in enemy_lock while the ECM is on"),
+        plain("link", "in link: one picture per number of guns firing together, one gun first"),
+        plain("beam_charge", "the beams' charge bar in beam_charge, from empty to full"),
         f(
             "screen",
             Ty::Struct(vec![
@@ -1172,10 +1179,11 @@ fn flight() -> Ty {
         f(
             "sight",
             Ty::Struct(vec![
-                f("dashes", Ty::Num, "dashes in the missile-lock ring (24)"),
+                f("dashes", Ty::Num, "dashes in the missile-lock ring; 0 is a solid ring (24)"),
+                f("ticks", Ty::Num, "triangles round the ring, pointing in; they light as the lock builds (0)"),
                 f("radius", Ty::Num, "the ring's smallest radius, design px; it is otherwise the lock cone (45)"),
                 f("aim", rgb(), "the sight's triangles and the lead reticle"),
-                f("color", rgb(), "a lit dash while the lock builds"),
+                f("color", rgb(), "the ring, and what lights while the lock builds"),
                 f("locked", rgb(), "the ring once locked"),
             ]),
             "the sight and missile-lock ring of the head-up display",
