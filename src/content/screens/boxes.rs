@@ -153,7 +153,10 @@ mod tests {
         let b = Facts::parse(Get(&doc)).unwrap();
         assert_eq!((b.top, b.first, b.step), (11.0, 22.0, 11.0));
         assert_eq!(b.lines[0].value.as_deref(), Some("item_size"));
-        for bad in ["{lines: []}", "{lines: [{value: x}]}", "{lines: [{title: x, when: never}]}"] {
+        // A value may stand alone on its line.
+        let alone = yaml::parse("{lines: [{value: x}]}").unwrap();
+        assert!(Facts::parse(Get(&alone)).is_ok());
+        for bad in ["{lines: []}", "{lines: [{title: x, when: never}]}"] {
             assert!(Facts::parse(Get(&yaml::parse(bad).unwrap())).is_err(), "{bad}");
         }
     }

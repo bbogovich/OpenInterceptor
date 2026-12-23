@@ -85,7 +85,7 @@ fn map_fields() -> Vec<Field> {
                             f("class", Ty::Name, "star class"),
                             f("hidden", Ty::Bool, "not drawn until found"),
                             f("habitable", Ty::Bool, "people can live here: a colony ship may come (the star class's)"),
-                            f("bodies", Ty::List(Box::new(Ty::Text)), "planets, moons and belts (descriptive)"),
+                            f("bodies", Ty::List(Box::new(Ty::Text)), "what is on its orbits, from the star out: planet, planet 2 (a picture of its own), belt, none; shown at the map's closest level"),
                             f(
                                 "deposits",
                                 Ty::Dict(Box::new(Ty::Struct(vec![

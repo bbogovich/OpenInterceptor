@@ -182,6 +182,9 @@ pub struct SystemDef {
     pub hidden: bool,
     /// People can live here (`None`: the star class says).
     pub habitable: Option<bool>,
+    /// What is on its orbits, from the star out (`belt`, `none`, `planet 2`; empty: drawn from
+    /// the star's place). Only the map's closest level shows them.
+    pub bodies: Vec<String>,
 }
 
 /// How craft travel between systems.

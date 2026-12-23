@@ -17,11 +17,6 @@ fn with(text: &str, value: &str) -> String {
     text.replacen("%s", value, 1).replacen("%d", value, 1)
 }
 
-/// `words.new_base_cost` with a price; a text that brings its own `$` keeps only that one.
-fn priced(text: &str, amount: f64) -> String {
-    with(text, &money(amount)).replace("$$", "$")
-}
-
 impl StrategyScreen {
     /// `--map-box` (testbed, for screenshots): opens a box of the map on a contact staged
     /// near the first base, with that base's craft sent after it.
@@ -308,8 +303,11 @@ impl StrategyScreen {
         let t = def.base_types.iter().position(|t| t.capital.is_none())?;
         let price = self.base_prices.get(t).copied().unwrap_or(def.base_types[t].cost as f64);
         let w = &def.words;
-        let text =
-            [w.new_base_text.clone(), priced(&w.new_base_cost, price), priced(&w.new_base_funds, self.campaign.money)];
+        let text = [
+            w.new_base_text.clone(),
+            with(&w.new_base_cost, &money(price)),
+            with(&w.new_base_funds, &money(self.campaign.money)),
+        ];
         let c = Content {
             title: w.new_base_title.clone(),
             text: text.join("~"),
@@ -360,6 +358,6 @@ mod tests {
     fn a_text_of_the_originals_takes_its_value() {
         assert_eq!(with("%s has arrived", "Fleet 1"), "Fleet 1 has arrived");
         assert_eq!(with("Fleet #%d", "2"), "Fleet #2");
-        assert_eq!(priced("Cost: $%s", 1500.0), priced("Cost: %s", 1500.0));
+        assert_eq!(with("Cost: $%s", &money(1500.0)), "Cost: $1,500");
     }
 }

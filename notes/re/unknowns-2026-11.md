@@ -25,7 +25,7 @@ strategic map units, 6,000 per light year; colours are RGB.
 ### 1.1 Geometry and transform (verified)
 
 * **Map window** (`0x438101`, CSD member +0x553c): a 333 × 333 square, offset so its centre is near
-  (232, 227) on the 640 × 480 screen. Labels and hover only count inside the **inscribed circle**: the
+  (227, 232) on the 640 × 480 screen (x first; corrected in §22). Labels and hover only count inside the **inscribed circle**: the
   label routine `0x4398c2` rejects the cursor when its distance from the window centre exceeds half the
   width, so the visible map is a round viewport (derived from that test).
 * **Minimap** rect [502, 43, 596, 137] (+0x555c).
@@ -48,8 +48,8 @@ strategic map units, 6,000 per light year; colours are RGB.
   rect on a world point, then clamps it so the view never shows past the galaxy's edge. Clicking a black
   hole (star class 8) only re-centres; any other system zooms to level 2.
 * **Level-2 picture** (`0x440a61`): a system shows an animated star portrait chosen by star class
-  (sprite rows 454 / 474 / 494 / 514 / 534, 120 × 120, by class through the jump table at 0x440b35, 554
-  for an unknown class); a base shows 566, or 586 for an alien or pirate base.
+  (sprite rows 454 / 474 / 494 / 514 / 534, 120 × 120, by class through the jump table at 0x440b35; 554,
+  which this took for an unknown class, is an asteroid, §22); a base shows 566, or 586 for an alien or pirate base.
 
 ### 1.2 What is drawn, per pass (verified)
 
@@ -101,7 +101,8 @@ counter (`+0x5e10` bit 0). Alien plans with an identified lead ship get a 5 px r
 620/621; side 11 (corporate) ring RGB(100,200,0) and 606/607, 610/611 or 614/615; X-COM 606…615 likewise.
 The selected plan blinks (drawn on 2 of every 3 counter steps). Labels: X-COM squadron name RGB(0,120,0),
 corporate "corporate squadron" text RGB(100,200,0), alien "alien" / "alien probe" (or "jammer probe")
-RGB(200,100,50), pirates RGB(255,50,50). At level 2 the plan's map marker 910 is drawn in the system picture.
+RGB(200,100,50), pirates RGB(255,50,50). Row 910 marks the *destination* of a selected own plan, at levels 0 and
+1 only (level 2 is skipped at 0x43cf76; corrected in §22).
 
 **Battles in progress** (`0x43c051`): a square, 15 px (level 0) or 25 px (level 1), filled translucent
 RGB(255,50,50) at level 25 and outlined RGB(100,100,100), shown for 5 of every 10 counter steps; label
@@ -612,7 +613,7 @@ socket, and an overlay 1249 + n in a socket mode n. Names and stats are drawn in
   (`0x447c42` → `0x4cdd20(2)`); clicking a black hole only re-centres. Level 3 shows the "removed"
   message.
 * Level 2 picture: `0x440a61` picks the portrait (star class rows 454-554, bases 566/586) and
-  `0x43d493` draws the system view; the portrait's exact placement was not traced.
+  `0x43d493` draws the system view: §22.
 
 ### 13.5 Star classes of the generated galaxy (`0x5da74e`, verified)
 
@@ -1049,3 +1050,40 @@ base has no module 0x20, Communications (`0x5e14a3`).
 **Production** (`0x413443`). A job's share (+0x10) is 25 when ordered; the Production dialog steps it 100, 50, 25, 10 (`0x517539`). In
 queue order: more than what is left takes what is left; a 25 with fewer than 4 jobs takes left / jobs (whole numbers, all jobs
 counted, so two jobs get 50 and 25); a lone job takes all; else its share.
+
+## 22. The star map's level 2: one system (verified 2026-12-23 in `Interceptor.exe`, unless marked)
+
+**The map window** is 333 x 333 round (227, 232) (`0x438574`-`0x4385cc`), so it begins at x 60.5, y 65.5; section 1.1's rectangle has x and y
+swapped. Drawing: `0x439b9b` -> `0x43d19e`: the grid stays as it lay at the last map position (`0x439c04`), then `0x43d493` (a system) or
+`0x43e995` (a base), the fleets (`0x43c330`), the selection mark and the label under the cursor (`0x4397aa`).
+
+**What a system has** (`0x5da74e`, bodies `0x5dab53`-`0x5dae69`). Random per system when the galaxy is made, and saved: 5 records of 0x24 bytes at
+system +0x30 (+0 exists, +4 number, +8 type 0 planet / 1 belt, +0xc speed, +0x10 phase, +0x14 size, +0x1c class, +0x20 look). Black holes have none.
+* Count 2-5 (section 13.5), on different random orbits. Chance of a belt on orbits 1-5: 20, 10, 30, 10, 0 % (`0x662ec0`). If only belts come out, the last
+  is made a planet.
+* Size 0, 1, 2, 3: 40, 40, 20, 0 % (`0x662ef4`). Phase 0-65534. Speed 2-9, all bodies of a system the same way round (a coin).
+
+**Where they are** (`0x5db399`). Angle = speed x game seconds / (60 x orbit number) + phase, modulo 65535 (65536 is a full turn), clockwise on the screen.
+Half width of the orbits 40, 65, 90, 115, 140 px; half height 35, 55, 75, 95, 115 px.
+
+**Pictures.** Star: its portrait at half size (60 px), 3 px below the middle, 20 frames of 7 ticks. Planets: rows 434 + 4 x (look mod 5), 30 x 30, 4 frames of 28
+ticks, drawn 10, 12, 14 or 16 thirty-seconds of that. Belts: rows 554-558, 54 asteroids, by turns a quarter and an eighth of 24 px, each one frame ahead of the
+last. A belt turns by 10/65536 per redraw. *Derived*: some minutes a turn; it follows the frame rate.
+
+**Orbit lines** (`0x5df66e`, colour `0x5eb9f0`), for planets only: RGB(v, v, 0), v = 200 x (1 - d / (2 x half width + 10)), d the distance from the planet. The
+number of each orbit, belts too: built-in 6 px font, RGB(200, 200, 0), 3 px above the orbit's top.
+
+**Outpost.** Founded at a planet, never a belt or a black hole (`0x425f1d`). Drawn 10 px from it, circling at 1 or 2 per 80 s, either way (`0x428c96`): row 610, an alien one
+612; label `S_S3_OUTPOST` or its name, RGB(0, 200, 200), 20 px above. Under attack it blinks and the label turns RGB(200, 0, 0). With hull 0 a 12 x 5 repair bar stands 10 px below.
+**OPPs** (`0x4264d4`-`0x4268b1`, 20 at most): every body but the outpost's own, from the star out; a planet has 1, a belt 4, a quarter turn apart. Row 565, label `S_CSD_OPP`.
+
+**Names.** The system's, white, font 23011, centred 20 px below the window's top; the outpost's 35 px above its bottom (`S_GREP_26` round it when destroyed); without one
+`S_CSD_NOOUTPOST`, 20 px above the bottom.
+
+**A base** (`0x43e995`): row 566 or 586 at full size, 3 px below the middle; three rings, half widths 50, 85, 120, half heights 45, 75, 105, brightest at the top, with
+`S_CSD_KILOMETERS` 10, 20, 30, 5 px above each.
+
+**Fleets** (`0x43c330`): only those in the system, with their usual icons and rings. *By eye*: about 11 px below the planet they are at.
+
+**OpenInterceptor differs:** the bodies come from the star's place on the map, not from the save; an outpost keeps the number of platforms the campaign's economy gave it, which
+are put on the bodies in the order above, any left over at the outpost's planet.

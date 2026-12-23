@@ -56,6 +56,7 @@ fn map_systems(g: Get, at: &str, errors: &mut Vec<String>) -> Vec<SystemDef> {
                 class: s.str("class").unwrap_or("yellow").to_string(),
                 hidden: s.bool("hidden").unwrap_or(false),
                 habitable: s.bool("habitable"),
+                bodies: s.list("bodies"),
             }
         })
         .collect()

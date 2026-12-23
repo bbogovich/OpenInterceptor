@@ -105,7 +105,7 @@ impl StrategyScreen {
         let press = p.press(m[0] - centre[0], m[1] - centre[1]).filter(|_| top && input.down);
         if let Some((_, v)) = press {
             // A system's picture has nowhere to move to: back to the map around it.
-            if !self.levels.0.is_empty() && self.level == self.levels.0.len() {
+            if self.inside_one() {
                 self.level -= 1;
             }
             // Design pixels to map units: what one is worth on the map now.
