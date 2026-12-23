@@ -6,6 +6,8 @@
 # its width in metres at the tail and the head, how it grows in its first 150 ms, and the
 # colours of the sparks its hits throw. `color` is the thin line a far-off bolt becomes.
 #
+# `ai_near`/`ai_far` are what computer pilots choose within and beyond 1,500 m (0x5853b8;
+# flight README §5.1, VERIFIED).
 
 beams:
   laser_cannon:
@@ -23,6 +25,8 @@ beams:
   heavy_laser:
     inherit: original:GameSettings.ini/HeavyLaser
     name: Heavy Laser
+    ai_near: never
+    ai_far: preferred
     knock: 2   # m/s for a 10-tonne ship (0x45127b; README §16, VERIFIED)
     color: [0.95, 0.45, 0.07]
     look:
@@ -36,6 +40,7 @@ beams:
   gatling_laser:
     inherit: original:GameSettings.ini/GatlingLaser
     name: Gatling Laser
+    ai_near: preferred
     color: [0.91, 0.32, 0.31]
     look:
       texture: original:FBEAMG
@@ -48,6 +53,7 @@ beams:
   tracer_cannon:
     inherit: original:GameSettings.ini/TracerCannon
     name: Tracer Cannon
+    ai_near: never
     color: [0.18, 0.15, 0.57]
     look:
       texture: original:BBEAM
@@ -60,6 +66,8 @@ beams:
   phase_cannon:
     inherit: original:GameSettings.ini/PhaseCannon
     name: Phase Cannon
+    ai_near: preferred
+    ai_far: preferred
     shield_factor: 1.5   # x 1.5 against shields (Interceptor.exe, verified)
     color: [0.6, 0.55, 0.71]
     look:
@@ -87,6 +95,8 @@ beams:
   psi_blaster:
     inherit: original:GameSettings.ini/PsiBlaster
     name: Psi Blaster
+    ai_near: never
+    ai_far: never
     # No damage: it strikes the pilot (0x452bd0; README §4.4 and §16, VERIFIED).
     psi: {bonus: 10, panic_above: 40, control_above: 80, lasts: [30s, 120s]}
     color: [0.2, 0.24, 0.64]
@@ -102,6 +112,7 @@ beams:
   tachyon_pulser:
     inherit: original:GameSettings.ini/TachyonPulser
     name: Tachyon Pulser
+    ai_far: never
     # The struck shield takes it 1:1, the rest strikes systems only (damage.tachyon_table),
     # and the target repairs once every 10 s instead of every 1 s until it is whole
     # (README §4.4, VERIFIED).

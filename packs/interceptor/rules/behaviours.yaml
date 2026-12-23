@@ -69,6 +69,7 @@ behaviours:
       pilot_clamp: {below_level: 2, own: [50, 100], others: [25, 50], per_level: 10}
       steer: original
       fire_mode: pilot
+      choose_guns: true
       lead_range: 1750m
       reaction: 0.1s
 
@@ -96,6 +97,7 @@ behaviours:
   phantasm:
     inherit: original_attack
     systems: {cloak: target_distance > 2km}   # when it cloaks is DERIVED
+    skill: {choose_guns: false}   # hull classes 8-10 keep their first gun (0x5853b8, VERIFIED)
     dodge: {chance: 50%, per_level: 5%, every: 0.75s, push: [250, 450], fade: 1.5}
 
   # Elite Aereon pilots: hits do not put them off an attack (0x59036a; README §15, VERIFIED).

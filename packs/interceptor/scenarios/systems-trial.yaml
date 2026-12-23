@@ -5,8 +5,8 @@ order: 25
 title: "Systems trial: power, tractor, cloak, hyperspace"
 description: >-
   Try the power controls (F9/F10 charge rates, ; and ' to move power, S shield balance),
-  tow the disabled Wraith with the tractor beam (Shift+T; the Super Avenger and Firestar
-  carry one) and jump out with it (H) to capture it. A Shade cloaks (Shift+C on your
+  tow the disabled Wraith with the tractor beam (B; the Super Avenger and Firestar
+  carry one) and jump out with it (H) to capture it. A Shade cloaks (C on your
   side too, if fitted); a Harbinger tries to tow you. Wingman orders: ] menu.
 player: choose
 player_position: [0, 0, 0]

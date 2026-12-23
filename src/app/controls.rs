@@ -180,14 +180,14 @@ impl ControlsMenu {
         draw_text(
             "Up/Down select  Left/Right column  Enter change  Delete clear  D default  Shift+D all defaults  Esc save and leave",
             l.left,
-            78.0,
+            70.0,
             17.0,
             GRAY,
         );
         draw_text(
             "Gamepad: D-pad select  A change  X clear  Y default  LB/RB page  B save and leave",
             l.left,
-            98.0,
+            87.0,
             17.0,
             GRAY,
         );

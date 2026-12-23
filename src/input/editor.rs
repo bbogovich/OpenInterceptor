@@ -387,7 +387,6 @@ pub fn pretty_key(k: &KeyChord) -> String {
         n => {
             let mut c = n.chars();
             match c.next() {
-                Some(f) if n.len() <= 3 => f.to_ascii_uppercase().to_string() + &c.as_str().to_ascii_uppercase(),
                 Some(f) => f.to_ascii_uppercase().to_string() + c.as_str(),
                 None => String::new(),
             }
@@ -502,11 +501,11 @@ mod tests {
     fn clear_reset_and_settings() {
         let mut e = editor_at(Action::RollLeft, 1);
         assert_eq!(e.cell(Action::RollLeft, 0), "Num 7");
-        assert_eq!(e.cell(Action::RollLeft, 1), "Q");
+        assert_eq!(e.cell(Action::RollLeft, 1), "Shift+Left");
         e.clear();
         assert_eq!(e.cell(Action::RollLeft, 1), "");
         e.reset_selected();
-        assert_eq!(e.cell(Action::RollLeft, 1), "Q");
+        assert_eq!(e.cell(Action::RollLeft, 1), "Shift+Left");
         e.reset_all();
         assert_eq!(e.bindings, Bindings::default());
         e.selected = e.rows.iter().position(|r| *r == Row::Setting(Setting::DeadZone)).unwrap();
@@ -529,6 +528,7 @@ mod tests {
         assert_eq!(k("kp7"), "Num 7");
         assert_eq!(k("Shift+t"), "Shift+T");
         assert_eq!(k("f10"), "F10");
+        assert_eq!((k("up"), k("tab")), ("Up".into(), "Tab".into()));
         assert_eq!(k("backspace"), "Backspace");
         assert_eq!(k("semicolon"), ";");
         assert_eq!(k("key1"), "1");

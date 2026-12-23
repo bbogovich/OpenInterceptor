@@ -145,9 +145,15 @@ pub fn charge_dots(energy: f32, capacity: f32, max: usize) -> usize {
     (share(energy, capacity) * max as f32).ceil() as usize
 }
 
-/// The link indicator: how many of the `mounts` guns fire together.
-pub fn linked_guns(mode: LinkMode, mounts: usize) -> usize {
-    match mode {
+/// The link indicator: how many of the ship's guns fire together. Linked guns are the next
+/// two, or in the original's way (`flight.link_modes`) every gun of the selected type.
+pub fn linked_guns(rules: &Ruleset, s: &Ship) -> usize {
+    let beams = &rules.ship(s.class).beams;
+    let mounts = beams.len();
+    match s.link_mode {
+        LinkMode::Linked if rules.flight.link_modes == crate::content::rules::LinkModes::Original => {
+            beams.iter().filter(|b| beams.get(s.next_mount) == Some(b)).count()
+        }
         LinkMode::Unlinked => mounts.min(1),
         LinkMode::Linked => mounts.min(2),
         LinkMode::Full => mounts,
@@ -159,9 +165,9 @@ pub fn missile_label(rules: &Ruleset, s: &Ship) -> Option<String> {
     s.missiles.get(s.selected_rack).map(|(m, n)| format!("{}: {n}", rules.missile(*m).name))
 }
 
-/// The active beam weapon's name (the class's first mount).
+/// The active beam weapon's name (the selected mount's).
 pub fn beam_label(rules: &Ruleset, s: &Ship) -> Option<String> {
-    rules.ship(s.class).beams.first().map(|b| rules.beam(*b).name.clone())
+    rules.ship(s.class).beams.get(s.next_mount).map(|b| rules.beam(*b).name.clone())
 }
 
 /// The enemy missile-lock light: [`Lamp::Destroyed`] is never used here; `None` = dark,
@@ -257,12 +263,35 @@ mod tests {
     }
 
     #[test]
+    fn the_link_indicator_counts_the_guns_that_fire_together() {
+        let (mut w, me, _) = pair();
+        let mut r = (*w.rules).clone();
+        // Three guns of one type and one of another.
+        let mut other = r.beams[0].clone();
+        other.name = "Other".into();
+        r.beams.push(other);
+        let (a, b) = (crate::content::rules::BeamId(0), crate::content::rules::BeamId(r.beams.len() as u16 - 1));
+        let class = w.get(me).unwrap().class.0 as usize;
+        r.ships[class].beams = vec![b, a, a, a];
+        let count = |r: &Ruleset, w: &mut World, mode, at| {
+            let s = w.get_mut(me).unwrap();
+            (s.link_mode, s.next_mount) = (mode, at);
+            linked_guns(r, w.get(me).unwrap())
+        };
+        assert_eq!(count(&r, &mut w, LinkMode::Unlinked, 1), 1);
+        assert_eq!(count(&r, &mut w, LinkMode::Linked, 1), 2, "the engine links two");
+        assert_eq!(count(&r, &mut w, LinkMode::Full, 1), 4);
+        r.flight.link_modes = crate::content::rules::LinkModes::Original;
+        assert_eq!(count(&r, &mut w, LinkMode::Linked, 1), 3, "the original links a type");
+        assert_eq!(count(&r, &mut w, LinkMode::Linked, 0), 1);
+        assert_eq!(beam_label(&r, w.get(me).unwrap()).as_deref(), Some("Other"), "the selected gun's name");
+    }
+
+    #[test]
     fn pictures_follow_readings() {
         assert_eq!((level_frame(0.0, 9), level_frame(0.5, 9), level_frame(1.0, 9)), (0, 4, 8));
         assert_eq!((condition_frame(0.0, 5), condition_frame(0.1, 5), condition_frame(1.0, 5)), (0, 1, 4));
         assert_eq!(sweep_frame(1.7, 10.0, 16), 1);
-        assert_eq!(linked_guns(LinkMode::Unlinked, 4), 1);
-        assert_eq!((linked_guns(LinkMode::Linked, 4), linked_guns(LinkMode::Full, 4)), (2, 4));
         assert_eq!(kilometres(800.0), "0.80 km");
     }
 

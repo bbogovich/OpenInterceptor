@@ -116,11 +116,12 @@ pub fn shows_own_ship(view: View) -> bool {
 }
 
 /// The wingman menu's entries, in the original's order: `(label, command)`.
-pub const WING_MENU: [(&str, Command); 6] = [
+pub const WING_MENU: [(&str, Command); 7] = [
     ("Fire at will", Command::WingFireAtWill),
     ("Attack my target", Command::WingAttackMyTarget),
     ("Ignore my target", Command::WingFormation),
     ("Evasive!", Command::WingEvasive),
+    ("Cover me", Command::WingCover),
     ("Retreat!", Command::WingRetreat),
     ("Status report", Command::WingStatus),
 ];
@@ -224,6 +225,14 @@ pub fn apply_command(world: &mut World, player: ShipId, cmd: Command) -> Vec<Str
         Command::WingFormation => return order(world, player, ai::WingOrder::Formation, "WINGMEN: IGNORE MY TARGET"),
         Command::WingEvasive => return order(world, player, ai::WingOrder::Evasive, "WINGMEN: EVASIVE!"),
         Command::WingRetreat => return order(world, player, ai::WingOrder::Retreat, "WINGMEN: RETREAT!"),
+        Command::WingCover => return order(world, player, ai::WingOrder::Cover, "WINGMEN: COVER ME"),
+        Command::ToggleModules => {
+            let Some(s) = world.get_mut(player) else { return Vec::new() };
+            s.skip_modules = !s.skip_modules;
+            let text =
+                if s.skip_modules { "TARGETING IGNORES STATION MODULES" } else { "TARGETING INCLUDES STATION MODULES" };
+            return vec![text.into()];
+        }
         Command::WingNextFormation => {
             return vec![match ai::next_formation(world, player) {
                 Some(f) => format!("WINGMEN: FORM {}", f.replace('_', " ").to_uppercase()),
@@ -337,6 +346,8 @@ pub struct FlightSession {
     sun: Vec3,
     seed: u64,
     effects: Effects,
+    /// The wingmen keep off the radio (`Command::RadioSilence`).
+    radio_silence: bool,
     /// The comms panel: who is speaking on the radio (Stage 6.6).
     comms: super::comms::Comms,
     messages: MessageLog,
@@ -716,6 +727,7 @@ impl FlightSession {
             scenario_id: scenario.id,
             ship_choice: ship.map(str::to_string),
             wing_menu: None,
+            radio_silence: false,
             controls: None,
             captured: Vec::new(),
             captured_ids: Vec::new(),
@@ -1472,6 +1484,9 @@ mod tests {
         assert_eq!(apply_command(&mut w, me, Command::WingFormation), vec!["WINGMEN: IGNORE MY TARGET"]);
         assert_eq!(apply_command(&mut w, me, Command::WingEvasive), vec!["WINGMEN: EVASIVE!"]);
         assert_eq!(apply_command(&mut w, me, Command::WingRetreat), vec!["WINGMEN: RETREAT!"]);
+        assert_eq!(apply_command(&mut w, me, Command::WingCover), vec!["WINGMEN: COVER ME"]);
+        assert_eq!(apply_command(&mut w, me, Command::ToggleModules), vec!["TARGETING IGNORES STATION MODULES"]);
+        assert!(w.get(me).unwrap().skip_modules);
         assert_eq!(apply_command(&mut w, me, Command::WingStatus).len(), 1, "one line per wingman");
         assert!(apply_command(&mut w, me, Command::Pause).is_empty(), "not a world command");
         w.get_mut(foe).unwrap().alive = false;
@@ -1480,7 +1495,7 @@ mod tests {
         assert!(apply_command(&mut w, me, Command::NextTarget)[0].starts_with("TARGET:"));
         assert!(!apply_command(&mut w, me, Command::PrevTarget).is_empty());
         assert!(!apply_command(&mut w, me, Command::TargetInSights).is_empty());
-        assert_eq!(WING_MENU[5].1, Command::WingStatus);
+        assert_eq!(WING_MENU[6].1, Command::WingStatus);
     }
 
     #[test]

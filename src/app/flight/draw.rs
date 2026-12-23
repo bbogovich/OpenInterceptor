@@ -147,7 +147,7 @@ impl FlightSession {
             "{} - {:?} view{}",
             self.scenario_title,
             view,
-            if self.mouse_flight { " - mouse flight (C)" } else { "" }
+            if self.mouse_flight { " - mouse flight" } else { "" }
         );
         hud::draw::draw_caption(&caption, false);
         if departed {

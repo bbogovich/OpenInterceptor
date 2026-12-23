@@ -79,7 +79,7 @@ impl FlightSession {
             if let SimEvent::Destroyed { ship, .. } = e {
                 let was_wingman = matches!(&self.world.ships[ship.index as usize].pilot,
                             Pilot::Ai(a) if a.behaviour == Behaviour::Wingman && a.leader == Some(self.player));
-                if was_wingman {
+                if was_wingman && !self.radio_silence {
                     let pick = (self.world.time * 11.0) as usize;
                     if let Some(clip) = wingman_voice(&self.world, self.player, Some(*ship), "down", pick) {
                         radio(ctx, &mut self.comms, &self.world, clip, None);
@@ -90,7 +90,9 @@ impl FlightSession {
             // one of the player's wingmen's (a Nova bomb's messages).
             if let SimEvent::RadioLine { ship, line, wingmen } = e {
                 let pick = (self.world.time * 13.0) as usize;
-                let clip = if *wingmen {
+                let clip = if *wingmen && self.radio_silence {
+                    None
+                } else if *wingmen {
                     wingman_voice(&self.world, self.player, None, line, pick)
                 } else {
                     let s = &self.world.ships[ship.index as usize];

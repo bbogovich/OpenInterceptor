@@ -54,6 +54,9 @@ fn faction() -> Ty {
     ])
 }
 
+/// `ai_near` and `ai_far` of a beam.
+const GUN_USE: Ty = Ty::Enum(&["preferred", "normal", "never"]);
+
 fn beam() -> Ty {
     Ty::Def(vec![
         f("name", Ty::Text, "display name"),
@@ -71,6 +74,8 @@ fn beam() -> Ty {
         ),
         f("repair_slowdown", Ty::Num, "effect: systems: the target repairs this many times more slowly (1)"),
         f("knock", Ty::Num, "how hard a hit shoves the ship: m/s for a 10-tonne ship (0)"),
+        f("ai_near", GUN_USE, "skill.choose_guns: how gladly pilots pick it within flight.ai.gun_split (normal)"),
+        f("ai_far", GUN_USE, "skill.choose_guns: how gladly pilots pick it beyond flight.ai.gun_split (normal)"),
         f(
             "psi",
             Ty::Struct(vec![
@@ -1158,6 +1163,7 @@ fn behaviour() -> Ty {
                     Ty::Enum(&["linked", "pilot"]),
                     "pilot: every mount with chance (intelligence + accuracy) / 2 near the aim, else one at a time",
                 ),
+                f("choose_guns", Ty::Bool, "the pilot changes beams by range: ai_near and ai_far of each beam (no)"),
                 f("lead_range", dist(), "beyond this, aim straight at the target without lead (0 = always lead)"),
             ]),
             "how well the pilot flies and shoots",

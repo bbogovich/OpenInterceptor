@@ -587,6 +587,34 @@ pub struct BeamClass {
     pub knock: f32,
     /// Its hits strike the pilot's mind instead of the ship (`psi:`).
     pub psi: Option<PsiRule>,
+    /// How gladly an AI pilot with `skill.choose_guns` picks this beam near its target and
+    /// far from it (`ai_near`, `ai_far`; the split is `flight.ai.gun_split`).
+    pub ai_use: [GunUse; 2],
+}
+
+/// How gladly an AI pilot picks a beam at some range (the original's `0x5853b8`, flight
+/// README §5.1, verified).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum GunUse {
+    /// The first choice, when the pilot is clever enough.
+    Preferred,
+    /// An alternative.
+    #[default]
+    Normal,
+    /// Not chosen.
+    Never,
+}
+
+impl GunUse {
+    /// Reads `preferred`, `normal` or `never`; anything else is `normal` (the schema
+    /// check has already reported it).
+    pub fn parse(s: Option<&str>) -> GunUse {
+        match s {
+            Some("preferred") => GunUse::Preferred,
+            Some("never") => GunUse::Never,
+            _ => GunUse::Normal,
+        }
+    }
 }
 
 /// A beam that attacks the pilot (`psi:`; the original's Psi Blaster, `0x452bd0`, flight

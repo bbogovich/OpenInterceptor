@@ -74,6 +74,14 @@ Each shot costs `EnergyCost` and sets the next shot `1000 / RateOfFire` ms later
 shots per second per mount**. A mount above 50 % of its `HitPoints` fires at the full rate, one at
 25–50 % at half rate, and one at 25 % or below cannot fire.
 
+Mode 0 in full (`0x4ff6d3`–`0x4ff840`, verified): after a shot the selection moves to the next mount of the
+same type, whose timer is set to `500 / RateOfFire` ms (doubled at 25–50 % health); the mount that fired gets
+no timer. With no other mount of the type that can fire, the shot sets its own full period. So two guns take
+turns half a period apart, and the type never changes by itself. The block starts at mode 0 with the first
+filled mount (`0x4d0f7f`, `0x4d0f98`). The link key (`0x606cd8`) steps 0 → 1 → 2 → 0 whatever is fitted
+(the manual, p. 88, says *full* is offered only with several types). The beam key (`0x4fff7b`) selects the next
+mount of another type, wrapping round.
+
 Bolts (`0x4fd32d`). Velocity is `Speed × aim direction`, **without the firing ship's velocity**.
 Lifetime is `Range × 1,000,000 / Speed` ms, so **Range is in km** (DEV-008 confirmed).
 

@@ -44,6 +44,15 @@ pub fn step(w: &mut World, dt: f32) {
         fire_beams(w, i, id, dt);
         handle_missile_controls(w, i, id, dt);
         let s = &mut w.ships[i];
+        if s.controls.cycle_beam {
+            let class = rules.ship(s.class);
+            if let Some(k) = next_beam_type(&class.beams, s.next_mount) {
+                s.next_mount = k;
+                let text = rules.beam(class.beams[k]).name.to_uppercase();
+                w.events.push(SimEvent::Message { ship: id, text });
+            }
+        }
+        let s = &mut w.ships[i];
         if s.controls.cycle_link {
             s.link_mode = match s.link_mode {
                 LinkMode::Linked => LinkMode::Full,
@@ -175,6 +184,20 @@ pub fn mount_offset(k: usize, n: usize, r: f32) -> Vec3 {
     Vec3::new(spread, -0.1 * r, -0.5 * r)
 }
 
+/// The first mount after `from` (wrapping round) that carries another type of beam than
+/// `from` does; `None` when every mount carries the same (the original's `0x4fff7b`).
+pub fn next_beam_type(beams: &[crate::content::rules::BeamId], from: usize) -> Option<usize> {
+    let n = beams.len();
+    let from = from % n.max(1);
+    (1..n).map(|step| (from + step) % n).find(|&k| beams[k] != beams[from])
+}
+
+/// The next mount after `from` (wrapping round) with the same type of beam, if any.
+fn next_of_type(beams: &[crate::content::rules::BeamId], from: usize) -> Option<usize> {
+    let n = beams.len();
+    (1..n).map(|step| (from + step) % n).find(|&k| beams[k] == beams[from])
+}
+
 fn fire_beams(w: &mut World, i: usize, id: ShipId, dt: f32) {
     let rules = w.rules.clone();
     let radius = w.shapes[w.ships[i].class.0 as usize].radius;
@@ -188,6 +211,9 @@ fn fire_beams(w: &mut World, i: usize, id: ShipId, dt: f32) {
     }
     let class = rules.ship(s.class);
     let n = class.beams.len();
+    if let Some(k) = s.controls.select_beam.filter(|k| *k < n) {
+        s.next_mount = k;
+    }
     if !s.controls.fire_beams || n == 0 {
         return;
     }
@@ -217,8 +243,10 @@ fn fire_beams(w: &mut World, i: usize, id: ShipId, dt: f32) {
     let group: Vec<(usize, f32)> =
         group.into_iter().map(|k| (k, mount_rate(&rules, class, s, k))).filter(|&(_, r)| r > 0.0).collect();
     if group.is_empty() {
-        // Every mount of this group is out: move on to the next one.
-        s.next_mount = (s.next_mount + 1) % n;
+        // Every mount of this group is out: move on to the next one. (The original stays
+        // with the type; its pilot chooses another.)
+        s.next_mount =
+            if original { next_of_type(&class.beams, selected).unwrap_or(selected) } else { (selected + 1) % n };
         return;
     }
     let free = s.controls.free_fire;
@@ -261,7 +289,16 @@ fn fire_beams(w: &mut World, i: usize, id: ShipId, dt: f32) {
         return;
     }
     s.energy -= cost;
-    s.next_mount = (group.last().map(|g| g.0).unwrap_or(0) + 1) % n;
+    // The original keeps the type selected; one gun at a time, its guns take turns half a
+    // firing period apart (0x4ff6fd, verified).
+    let turn = (original && s.link_mode == LinkMode::Unlinked && !free)
+        .then(|| next_of_type(&class.beams, selected))
+        .flatten()
+        .map(|k| (k, mount_rate(&rules, class, s, k)))
+        .filter(|&(_, rate)| rate > 0.0);
+    if !original {
+        s.next_mount = (group.last().map(|g| g.0).unwrap_or(0) + 1) % n;
+    }
     drop_cloak(s, id, &mut w.events);
     let (pos, rot, vel, faction) = (s.position, s.rotation, s.velocity, s.faction);
     // The ship's turn rate in world axes. `angular_velocity` is kept in the ship's own
@@ -282,7 +319,14 @@ fn fire_beams(w: &mut World, i: usize, id: ShipId, dt: f32) {
     };
     for &(k, rate) in &group {
         let beam = rules.beam(class.beams[k]);
-        s.beam_cooldown[k] = 1.0 / (beam.rate_of_fire * rate);
+        match turn {
+            // The next gun waits; this one is ready again when its turn comes.
+            Some((next, next_rate)) => {
+                s.beam_cooldown[next] = 0.5 / (beam.rate_of_fire * next_rate);
+                s.next_mount = next;
+            }
+            None => s.beam_cooldown[k] = 1.0 / (beam.rate_of_fire * rate),
+        }
         let offset = rot * mount_offset(k, n, radius);
         // A point on a turning body moves at ω × r, where r is its offset from the
         // centre: a gun on the right wing of a ship yawing left is swinging forwards.

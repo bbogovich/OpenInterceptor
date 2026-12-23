@@ -89,6 +89,10 @@ pub struct Controls {
     pub fire_missile: bool,
     /// Cycle beam link mode (edge-triggered).
     pub cycle_link: bool,
+    /// Select the next type of beam (edge-triggered).
+    pub cycle_beam: bool,
+    /// AI pilots: select this beam mount (`skill.choose_guns`).
+    pub select_beam: Option<usize>,
     /// Select the next missile type (edge-triggered).
     pub cycle_missile: bool,
     /// Power and equipment switches (all edge-triggered).
@@ -176,6 +180,7 @@ impl Controls {
             match_speed: self.match_speed || pending.match_speed,
             fire_missile: self.fire_missile || pending.fire_missile,
             cycle_link: self.cycle_link || pending.cycle_link,
+            cycle_beam: self.cycle_beam || pending.cycle_beam,
             cycle_missile: self.cycle_missile || pending.cycle_missile,
             requests: self.requests.merge(pending.requests),
             ..self
@@ -463,6 +468,8 @@ pub struct Ship {
     /// The model-set state it is drawn in (`build_25` for a station under construction),
     /// from the scenario's `state:`; `None` = intact.
     pub look_state: Option<String>,
+    /// Its pilot's targeting passes over station modules (the original's `I` key).
+    pub skip_modules: bool,
     /// Station modules: the hub it is mounted on, and where (in the hub's frame).
     pub mount: Option<(ShipId, Vec3, Quat)>,
     /// A scenario objective protected by this faction (the player's): its pilots never
@@ -1068,6 +1075,11 @@ impl World {
         let c = self.rules.ship(class);
         let systems = c.systems.iter().map(|&sid| SystemState::from_def(sid, self.rules.system(sid))).collect();
         let p = &self.rules.power;
+        // The original starts a pilot's guns unlinked (0x4d0f7f); the AI sets its own.
+        let link_mode = match self.rules.flight.link_modes {
+            crate::content::rules::LinkModes::Original if matches!(pilot, Pilot::External) => LinkMode::Unlinked,
+            _ => LinkMode::Linked,
+        };
         let ship = Ship {
             class,
             faction,
@@ -1104,7 +1116,7 @@ impl World {
             controls: Controls::default(),
             pilot,
             target: None,
-            link_mode: LinkMode::Linked,
+            link_mode,
             beam_cooldown: vec![0.0; c.beams.len()],
             next_mount: 0,
             beam_hp: c.beams.iter().map(|b| self.rules.beam(*b).hit_points).collect(),
@@ -1127,6 +1139,7 @@ impl World {
             mind: None,
             departed: false,
             expires: None,
+            skip_modules: false,
             pd_cooldown: 0.0,
             look_state: None,
             mount: None,
@@ -1450,6 +1463,7 @@ impl World {
         for s in &mut self.ships {
             s.controls.fire_missile = false;
             s.controls.cycle_link = false;
+            s.controls.cycle_beam = false;
             s.controls.cycle_missile = false;
             s.controls.toggle_reverse = false;
             s.controls.match_speed = false;

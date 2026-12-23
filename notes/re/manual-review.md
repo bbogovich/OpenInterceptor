@@ -45,13 +45,13 @@ a warning.
 | A click on a module in the base's view dismantles it | From the list of modules | not traced |
 | Help Wizards and the screen tour (p. 46-47) | Tips under the cursor only | not traced |
 | Ten save slots | Three and the automatic one (DEV-112) | `0x465af4` |
-| Keys: D match speed, W cycle beam, M cycle missile, E ECM, B tractor, C cloak, I base modules as targets (p. 124) | Other keys; no beam choice; no I | not traced |
+| Keys: D match speed, W cycle beam, M cycle missile, E ECM, B tractor, C cloak, I base modules as targets (p. 124) | Since 0.22.82 | `0x606cd8`, `0x4fff7b` |
 | A pull-down menu bar over every strategy screen (p. 21-23) | None | `0x4a7f26` |
 | Base information with inventory and ship pages (p. 78-79) | Base, modules, costs | texts are there |
 | A module is put on a hardpoint by clicking it (p. 65) | Taken from a list | not traced |
 | Reports and UFOpaedia open a sliding panel of icons first (p. 52, 84) | They open at once | WrappersDLL 5057, 5052 |
 | Cockpit display: target, tracking, alien picture, damage, beam, missile, missile camera, radio (p. 86-101) | Five pages | in part |
-| Orders to one wingman, *Cover me*, *Radio silence*; taunts (p. 100-103) | Six orders to all; no taunts | in part |
+| Orders to one wingman; taunts (p. 100-103) | Orders to all, with *Cover me* and *Radio silence* since 0.22.82; no taunts | in part |
 | Simulator with its own pilots, records and mission kinds (p. 29-31) | One page of settings | in part |
 | Injured pilots are sent to the medical module; health in the dossier (p. 71-78) | They heal by themselves | not traced |
 | Months in debt, and shooting friends, have consequences (p. 33, 43) | No | not traced |
@@ -61,4 +61,5 @@ a warning.
 | Choose which pilot to fly as (p. 58-60) | On the briefing, by clicking a ship (0.22.81) | not traced |
 | Wingmen retreat when the player's ship is lost | The mission ends | not traced |
 
-The key chart (p. 124) differs from the engine's keys, which can all be changed in the controls menu.
+The default keys follow the key chart (p. 124) since 0.22.82. Not built: the default display key (Esc), letterbox
+and the taunt keys. Esc opens our menu.

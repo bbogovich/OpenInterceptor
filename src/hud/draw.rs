@@ -509,7 +509,7 @@ fn draw_link(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4], px: f32) {
     if mounts == 0 {
         return;
     }
-    let lit = instruments::linked_guns(me.link_mode, mounts);
+    let lit = instruments::linked_guns(&f.world.rules, me).min(mounts);
     if let Some(pictures) = f.art.and_then(|a| a.link.as_ref()) {
         pictures.draw(lit.saturating_sub(1), centre_of(r), px);
         return;

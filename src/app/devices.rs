@@ -82,6 +82,11 @@ mod tests {
 
     /// Key names used by the default bindings, checked against `key_name` above.
     const KNOWN: &[&str] = &[
+        "d",
+        "i",
+        "j",
+        "u",
+        "kp0",
         "slash",
         "kpenter",
         "o",

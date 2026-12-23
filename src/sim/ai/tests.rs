@@ -1025,3 +1025,45 @@ fn closing_styles_pass_turn_away_or_stay_behind() {
     assert!(away > 200.0 && away > pass + 100.0, "turned away at {away} m, passed at {pass} m");
     assert!(tail > 100.0 && (end - 300.0).abs() < 200.0, "tail: nearest {tail} m, at the end {end} m");
 }
+
+#[test]
+fn a_clever_pilot_takes_the_gun_preferred_at_the_range() {
+    use crate::content::rules::{BeamId, GunUse};
+    let mut w = original_ai_world();
+    let me = spawn_ai(&mut w, "ace", 1, Vec3::ZERO, Behaviour::Idle, None);
+    let mut r = (*w.rules).clone();
+    let gun = |ai_use| crate::content::rules::BeamClass { ai_use, ..r.beams[0].clone() };
+    let guns = [gun([GunUse::Never, GunUse::Preferred]), gun([GunUse::Preferred, GunUse::Never])];
+    let first = r.beams.len() as u16;
+    r.beams.extend(guns);
+    r.ships[w.get(me).unwrap().class.0 as usize].beams = vec![BeamId(first), BeamId(first + 1)];
+    w.rules = std::sync::Arc::new(r);
+    w.get_mut(me).unwrap().beam_hp = vec![0.0; 2];
+    let mut st = AiState::new(Behaviour::Idle, None, Vec3::ZERO);
+    let mut pick = |wits: f32, dist| {
+        st.pilot = Some(PilotStats { intelligence: wits, flying: wits, ..PilotStats::NONE });
+        st.gun_clock = 0.0;
+        choose_gun(&w, w.get(me).unwrap(), &mut st, dist)
+    };
+    assert_eq!((pick(100.0, 1000.0), pick(100.0, 2000.0)), (Some(1), Some(0)));
+    assert_eq!(pick(0.0, 1000.0), None, "a dull pilot keeps the gun in hand");
+    // And it thinks about it only every three seconds.
+    assert_eq!(choose_gun(&w, w.get(me).unwrap(), &mut st, 1000.0), None);
+}
+
+#[test]
+fn covering_wingmen_go_for_whoever_is_after_the_leader() {
+    let mut w = world();
+    let lead =
+        w.spawn(w.rules.ship_id("fighter").unwrap(), FactionId(0), "lead", Vec3::ZERO, Quat::IDENTITY, Pilot::External);
+    let wing = spawn_ai(&mut w, "fighter", 0, Vec3::new(-60.0, 0.0, 30.0), Behaviour::Wingman, Some(lead));
+    let near = spawn_ai(&mut w, "raider", 1, Vec3::new(0.0, 0.0, -700.0), Behaviour::Idle, None);
+    let hunter = spawn_ai(&mut w, "raider", 1, Vec3::new(0.0, 0.0, 1500.0), Behaviour::Idle, None);
+    order_wingmen(&mut w, lead, WingOrder::Cover);
+    w.step();
+    assert_eq!(w.get(wing).unwrap().target, None, "nobody is after the leader");
+    // (Set again before each step: an idle pilot keeps no target of its own.)
+    w.get_mut(hunter).unwrap().target = Some(lead);
+    w.step();
+    assert_eq!(w.get(wing).unwrap().target, Some(hunter), "not the nearer {near:?}");
+}

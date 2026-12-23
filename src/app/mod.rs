@@ -237,7 +237,11 @@ fn load_bindings() -> Bindings {
         return Bindings::default();
     }
     let b = match std::fs::read(dir.join("bindings.ini")) {
-        Ok(bytes) => Bindings::from_ini(&Ini::parse_bytes(&bytes)),
+        Ok(bytes) => {
+            let mut b = Bindings::from_ini(&Ini::parse_bytes(&bytes));
+            b.modernise(); // such a file is older than today's default keys
+            b
+        }
         Err(_) => Bindings::default(),
     };
     let _ = save_bindings(&b);

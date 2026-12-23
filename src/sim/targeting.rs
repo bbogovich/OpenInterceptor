@@ -21,6 +21,7 @@ fn others(w: &World, me: ShipId) -> Vec<(ShipId, f32)> {
     let Some(ship) = w.get(me) else { return Vec::new() };
     w.live_ids()
         .into_iter()
+        .filter(|&id| !(ship.skip_modules && w.ships[id.index as usize].mount.is_some()))
         .filter(|&id| id != me && super::systems::detectable(w, ship, &w.ships[id.index as usize]))
         .map(|id| (id, w.ships[id.index as usize].position.distance(ship.position)))
         .collect()
@@ -127,6 +128,18 @@ pub fn off_nose_angle(w: &World, me: ShipId, other: ShipId) -> Option<f32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_pilot_can_pass_over_station_modules() {
+        let mut w = crate::sim::test_support::world();
+        let f = w.rules.ship_id("fighter").unwrap();
+        let mut at = |z: f32| w.spawn(f, FactionId(0), "x", Vec3::new(0.0, 0.0, z), Quat::IDENTITY, Pilot::External);
+        let (me, hub, module) = (at(0.0), at(-500.0), at(-400.0));
+        w.get_mut(module).unwrap().mount = Some((hub, Vec3::ZERO, Quat::IDENTITY));
+        assert_eq!(cycle(&w, me, Some(hub), true), Some(module));
+        w.get_mut(me).unwrap().skip_modules = true;
+        assert_eq!(cycle(&w, me, Some(hub), true), Some(hub), "only the hub is left");
+    }
     use crate::sim::test_support::world;
     use crate::sim::Pilot;
     use glam::{Quat, Vec3};

@@ -71,6 +71,9 @@ tuning! {
         engage_radius: 3000.0, DIST, "a wingman firing at will takes enemies this near its leader (3km)";
         hunt_radius: 8000.0, DIST, "how far an attacker looks for prey (8km)";
         evasive_time: 10.0, TIME, "how long the evasive order lasts (10s)";
+        // The original's 0x5853b8: 1,500 m and 3,000 ms.
+        gun_split: 1500.0, DIST, "skill.choose_guns: a beam's ai_near counts up to this range, ai_far beyond it (1500m)";
+        gun_every: 3.0, TIME, "skill.choose_guns: how often a pilot thinks about which beam to use (3s)";
         avoid_ahead: 2.5, TIME, "how far ahead a pilot looks for collisions (2.5s)";
         max_aim_error: 8.0, ANGLE, "the largest aim error, at skill aim 0 (8)";
         // The original's 0.06.

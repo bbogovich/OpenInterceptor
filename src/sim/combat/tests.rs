@@ -1002,3 +1002,60 @@ fn pressed_together_ships_make_one_impact() {
     ship_collisions(&mut w);
     assert_eq!(w.events.iter().filter(|e| matches!(e, SimEvent::Collision { .. })).count(), 1);
 }
+
+/// A duel by the original's link modes, my fighter carrying laser, heavy, laser.
+fn mixed_guns() -> (World, ShipId) {
+    let (mut w, me, _) = duel();
+    let mut r = (*w.rules).clone();
+    r.flight.link_modes = crate::content::rules::LinkModes::Original;
+    let mut heavy = r.beams[0].clone();
+    (heavy.id, heavy.name) = ("heavy".into(), "Heavy".into());
+    r.beams.push(heavy);
+    let h = crate::content::rules::BeamId(r.beams.len() as u16 - 1);
+    let c = w.get(me).unwrap().class.0 as usize;
+    let laser = r.ships[c].beams[0];
+    r.beams[laser.0 as usize].rate_of_fire = 2.0;
+    r.ships[c].beams = vec![laser, h, laser];
+    w.rules = Arc::new(r);
+    let s = w.get_mut(me).unwrap();
+    (s.beam_cooldown, s.beam_hp) = (vec![0.0; 3], vec![0.0; 3]);
+    (s.link_mode, s.energy) = (LinkMode::Unlinked, 1000.0);
+    (w, me)
+}
+
+#[test]
+fn unlinked_guns_of_one_type_take_turns_half_a_period_apart() {
+    let (mut w, me) = mixed_guns();
+    // Two shots a second each: the two lasers together fire every quarter second, and the
+    // heavy gun between them never does.
+    let mut shots = Vec::new();
+    for tick in 0..60 {
+        w.get_mut(me).unwrap().controls.fire_beams = true;
+        let before = w.bolts.len();
+        step(&mut w, TICK);
+        if w.bolts.len() > before {
+            shots.push(tick);
+        }
+        assert_ne!(w.get(me).unwrap().next_mount, 1);
+    }
+    assert!((4..=5).contains(&shots.len()), "{shots:?}");
+    assert!(shots.windows(2).all(|p| (14..=17).contains(&(p[1] - p[0]))), "{shots:?}");
+}
+
+#[test]
+fn the_beam_key_selects_the_next_type_and_passes_over_guns_of_the_same() {
+    let (mut w, me) = mixed_guns();
+    let press = |w: &mut World| {
+        w.get_mut(me).unwrap().controls.cycle_beam = true;
+        step(w, TICK);
+        w.get_mut(me).unwrap().controls.cycle_beam = false;
+        w.get(me).unwrap().next_mount
+    };
+    assert_eq!(press(&mut w), 1);
+    assert!(w.events.iter().any(|e| matches!(e, SimEvent::Message { text, .. } if text == "HEAVY")));
+    assert_eq!(press(&mut w), 2, "back to a laser");
+    assert_eq!(press(&mut w), 1);
+    let l = crate::content::rules::BeamId(0);
+    assert_eq!(next_beam_type(&[l, l], 0), None, "only one type");
+    assert_eq!(next_beam_type(&[], 0), None);
+}

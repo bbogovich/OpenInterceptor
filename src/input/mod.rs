@@ -59,12 +59,14 @@ pub enum Action {
     FireBeams,
     FireMissile,
     CycleLink,
+    CycleBeam,
     CycleMissile,
     NextTarget,
     PrevTarget,
     NearestEnemy,
     NearestAttacker,
     TargetInSights,
+    ToggleModules,
     BeamCharge,
     ShieldCharge,
     PowerToShields,
@@ -97,9 +99,11 @@ pub enum Action {
     WingFormation,
     WingEvasive,
     WingRetreat,
+    WingCover,
     WingStatus,
     WingNextFormation,
     RepeatMessage,
+    RadioSilence,
     NextNav,
     Pause,
     Menu,
@@ -205,8 +209,8 @@ pub const ACTIONS: &[ActionInfo] = &[
     a("pitch_down", A::PitchDown, "Up", "", G::Flight, "Nose down", "Pushes the nose down to dive."),
     a("yaw_left", A::YawLeft, "Left", "", G::Flight, "Turn left", "Swings the nose to the left."),
     a("yaw_right", A::YawRight, "Right", "", G::Flight, "Turn right", "Swings the nose to the right."),
-    a("roll_left", A::RollLeft, "Kp7, Q", "", G::Flight, "Roll left", "Rolls the craft anticlockwise about its nose."),
-    a("roll_right", A::RollRight, "Kp9, E", "", G::Flight, "Roll right", "Rolls the craft clockwise about its nose."),
+    a("roll_left", A::RollLeft, "Kp7, Shift+Left", "", G::Flight, "Roll left", "Rolls the craft anticlockwise about its nose."),
+    a("roll_right", A::RollRight, "Kp9, Shift+Right", "", G::Flight, "Roll right", "Rolls the craft clockwise about its nose."),
     a("slide_left", A::SlideLeft, "Kp4", "", G::Flight, "Slide left (VCT)", "Thrusts sideways to the left without turning."),
     a("slide_right", A::SlideRight, "Kp6", "", G::Flight, "Slide right (VCT)", "Thrusts sideways to the right without turning."),
     a("slide_up", A::SlideUp, "Kp8", "", G::Flight, "Slide up (VCT)", "Thrusts straight up without turning."),
@@ -216,26 +220,28 @@ pub const ACTIONS: &[ActionInfo] = &[
     a("throttle_full", A::ThrottleFull, "Backspace", "", G::Throttle, "Full throttle", "Sets the throttle to maximum speed."),
     a("throttle_zero", A::ThrottleZero, "Backslash", "", G::Throttle, "Zero throttle", "Sets the throttle to zero so the craft coasts to a stop."),
     a("reverse", A::Reverse, "Z", "", G::Throttle, "Reverse thrust", "Reverses thrust to fly backwards."),
-    a("match_speed", A::MatchSpeed, "M", "X", G::Throttle, "Match target speed", "Sets your speed to match the current target's."),
+    a("match_speed", A::MatchSpeed, "D", "X", G::Throttle, "Match target speed", "Sets your speed to match the current target's."),
     a("afterburner", A::Afterburner, "Tab", "A", G::Throttle, "Afterburner (hold)", "Burns extra fuel for a burst of speed while held."),
-    a("brake", A::Brake, "B", "B", G::Throttle, "Brake (hold)", "Slows the craft down quickly while held."),
+    a("brake", A::Brake, "Kp0, Slash", "B", G::Throttle, "Brake (hold)", "Slows the craft down quickly while held."),
     a("fire_beams", A::FireBeams, "Enter, LeftControl", "RightTrigger", G::Weapons, "Fire beams", "Fires the beam weapons while held."),
     a("fire_missile", A::FireMissile, "Space", "LeftTrigger", G::Weapons, "Fire missile", "Launches the selected missile at the target."),
     a("cycle_link", A::CycleLink, "X", "Back", G::Weapons, "Beam link mode", "Switches between firing beams together or one at a time."),
-    a("cycle_missile", A::CycleMissile, "W", "LeftThumb", G::Weapons, "Next missile type", "Selects the next missile type carried."),
+    a("cycle_beam", A::CycleBeam, "W", "LeftShoulder+RightTrigger", G::Weapons, "Next beam type", "Selects the next type of beam weapon carried."),
+    a("cycle_missile", A::CycleMissile, "M", "LeftThumb", G::Weapons, "Next missile type", "Selects the next missile type carried."),
     a("next_target", A::NextTarget, "T", "RightShoulder", G::Targeting, "Next target", "Locks on to the next contact in range."),
     a("prev_target", A::PrevTarget, "Y", "LeftShoulder+RightShoulder", G::Targeting, "Previous target", "Locks on to the previous contact in range."),
     a("nearest_enemy", A::NearestEnemy, "R", "RightThumb", G::Targeting, "Nearest enemy", "Locks on to the closest hostile craft."),
     a("nearest_attacker", A::NearestAttacker, "V", "", G::Targeting, "Nearest attacker", "Locks on to the closest hostile craft that is after you."),
     a("target_in_sights", A::TargetInSights, "G", "LeftShoulder+RightThumb", G::Targeting, "Target in sights", "Locks on to the contact nearest your crosshair."),
+    a("toggle_modules", A::ToggleModules, "I", "", G::Targeting, "Station modules on/off", "Lets targeting pick a station's modules, or passes over them."),
     a("beam_charge", A::BeamCharge, "F9", "LeftShoulder+DpadLeft", G::Power, "Beam charge rate (A-E)", "Steps the beam recharge rate through settings A to E."),
     a("shield_charge", A::ShieldCharge, "F10", "LeftShoulder+DpadRight", G::Power, "Shield charge rate (A-E)", "Steps the shield recharge rate through settings A to E."),
     a("power_to_shields", A::PowerToShields, "Semicolon", "LeftShoulder+DpadDown", G::Power, "Power to shields", "Moves energy from the beams into the shields."),
     a("power_to_beams", A::PowerToBeams, "Apostrophe", "LeftShoulder+DpadUp", G::Power, "Power to beams", "Moves energy from the shields into the beams."),
     a("shield_balance", A::ShieldBalance, "S", "LeftShoulder+B", G::Power, "Shield balance", "Spreads shield strength evenly front and rear."),
-    a("tractor", A::Tractor, "Shift+T", "LeftShoulder+X", G::Power, "Tractor beam", "Switches the tractor beam on the target on or off."),
-    a("cloak", A::Cloak, "Shift+C", "LeftShoulder+Y", G::Power, "Cloaking device", "Switches the cloaking device on or off."),
-    a("ecm", A::Ecm, "Shift+J", "LeftShoulder+Back", G::Power, "ECM", "Switches the missile-jamming countermeasures on or off."),
+    a("tractor", A::Tractor, "B", "LeftShoulder+X", G::Power, "Tractor beam", "Switches the tractor beam on the target on or off."),
+    a("cloak", A::Cloak, "C", "LeftShoulder+Y", G::Power, "Cloaking device", "Switches the cloaking device on or off."),
+    a("ecm", A::Ecm, "E", "LeftShoulder+Back", G::Power, "ECM", "Switches the missile-jamming countermeasures on or off."),
     a("hyperspace", A::Hyperspace, "H", "LeftShoulder+A", G::Power, "Hyperspace out / abort", "Jumps out of the battle, or cancels a jump in progress."),
     a("mfd_next", A::MfdNext, "Period", "DpadRight", G::Interface, "Next MFD page", "Shows the next page on the cockpit display."),
     a("mfd_prev", A::MfdPrev, "Comma", "DpadLeft", G::Interface, "Previous MFD page", "Shows the previous page on the cockpit display."),
@@ -260,13 +266,15 @@ pub const ACTIONS: &[ActionInfo] = &[
     a("wing_formation", A::WingFormation, "Shift+I", "", G::Wingmen, "Wingmen: ignore my target (form up)", "Orders your wingmen to leave your target and form up on you."),
     a("wing_evasive", A::WingEvasive, "Shift+E", "", G::Wingmen, "Wingmen: evasive", "Orders your wingmen to break off and dodge enemy fire."),
     a("wing_retreat", A::WingRetreat, "Shift+R", "", G::Wingmen, "Wingmen: retreat", "Orders your wingmen to leave the battle."),
+    a("wing_cover", A::WingCover, "Shift+C", "", G::Wingmen, "Wingmen: cover me", "Orders your wingmen to attack whoever is after you."),
     a("wing_status", A::WingStatus, "Shift+S", "", G::Wingmen, "Wingmen: status report", "Asks your wingmen to report their condition."),
     a("wing_next_formation", A::WingNextFormation, "Shift+O", "", G::Wingmen, "Wingmen: next formation", "Changes the shape your wingmen fly in."),
     a("repeat_message", A::RepeatMessage, "L", "", G::Wingmen, "Repeat last message", "Shows the last radio message again."),
+    a("radio_silence", A::RadioSilence, "Shift+U", "", G::Wingmen, "Radio silence on/off", "Stops or allows your wingmen's radio chatter."),
     a("next_nav", A::NextNav, "N", "", G::Interface, "Next nav point", "Moves the navigation marker to the next nav point."),
     a("pause", A::Pause, "P", "Start", G::Interface, "Pause", "Pauses or resumes the battle."),
     a("menu", A::Menu, "Escape", "LeftShoulder+Start", G::Interface, "Menu", "Opens the in-flight menu."),
-    a("mouse_flight", A::MouseFlight, "C", "", G::Interface, "Mouse flight on/off", "Switches steering with the mouse on or off."),
+    a("mouse_flight", A::MouseFlight, "J", "", G::Interface, "Mouse flight on/off", "Switches steering with the mouse on or off."),
     a("help", A::Help, "Shift+Slash, Shift+F1", "", G::Interface, "Keys help (this list)", "Shows or hides this list of keys."),
     a("focus_up", A::FocusUp, "Up", "DpadUp", G::Screens, "Move up", "Moves the frame to the control above; with Shift, moves the map."),
     a("focus_down", A::FocusDown, "Down", "DpadDown", G::Screens, "Move down", "Moves the frame to the control below; with Shift, moves the map."),
@@ -428,6 +436,27 @@ pub struct Bindings {
     pub mouse_invert: bool,
 }
 
+/// The version of the default keys that `bindings.yaml` records (`options: layout:`).
+const LAYOUT: u32 = 2;
+
+/// The default keys of layout 1 (before 0.22.82) that differ from today's; `""` marks an
+/// action that layout did not have.
+const OLD_KEYS: &[(&str, &str)] = &[
+    ("roll_left", "Kp7, Q"),
+    ("roll_right", "Kp9, E"),
+    ("match_speed", "M"),
+    ("brake", "B"),
+    ("cycle_missile", "W"),
+    ("tractor", "Shift+T"),
+    ("cloak", "Shift+C"),
+    ("ecm", "Shift+J"),
+    ("mouse_flight", "C"),
+    ("cycle_beam", ""),
+    ("toggle_modules", ""),
+    ("wing_cover", ""),
+    ("radio_silence", ""),
+];
+
 impl Default for Bindings {
     fn default() -> Self {
         Self::from_ini(&Ini::default())
@@ -518,6 +547,8 @@ impl Bindings {
     ///   mouse_range: 200
     ///   mouse_invert: false
     /// ```
+    /// Files without `options: layout: 2` come from before 0.22.82, which listed every
+    /// key: what they leave at the old default moves to the new one ([`Bindings::modernise`]).
     pub fn from_yaml(doc: &crate::formats::yaml::Node) -> Bindings {
         use crate::content::schema::Get;
         let d = Bindings::default();
@@ -542,7 +573,33 @@ impl Bindings {
         };
         b.mouse_range = o.num("mouse_range").unwrap_or(d.mouse_range).max(10.0);
         b.mouse_invert = o.bool("mouse_invert").unwrap_or(d.mouse_invert);
+        if o.num("layout").unwrap_or(1.0) < LAYOUT as f32 {
+            b.modernise();
+        }
         b
+    }
+
+    /// Brings the keys of a file from before 0.22.82 to today's defaults: an action still at
+    /// its old default ([`OLD_KEYS`]) takes the new one, except keys the player has given to
+    /// something else; everything the player changed stays.
+    pub fn modernise(&mut self) {
+        let parse = |spec: &str| -> Vec<KeyChord> { spec.split(',').filter_map(KeyChord::parse).collect() };
+        let old = |i: &ActionInfo| parse(OLD_KEYS.iter().find(|(n, _)| *n == i.name).map_or(i.keys, |(_, k)| k));
+        // The keys the player chose, which no new default may take.
+        let custom: Vec<(Action, KeyChord)> = ACTIONS
+            .iter()
+            .filter(|i| self.keys[&i.action] != old(i))
+            // (An action the old file did not know is at its new default, not chosen.)
+            .filter(|i| self.keys[&i.action] != parse(i.keys))
+            .flat_map(|i| self.keys[&i.action].iter().map(move |k| (i.action, k.clone())))
+            .collect();
+        for i in ACTIONS.iter().filter(|i| OLD_KEYS.iter().any(|(n, _)| *n == i.name)) {
+            let keys = self.keys.get_mut(&i.action).expect("every action has a key list");
+            if *keys == old(i) || *keys == parse(i.keys) {
+                *keys = parse(i.keys);
+                keys.retain(|k| !custom.iter().any(|(a, c)| c == k && compete(*a, i.action)));
+            }
+        }
     }
 
     /// Writes the full bindings as `bindings.yaml` text.
@@ -564,7 +621,7 @@ impl Bindings {
             out += &format!("  {}: {}\n", i.name, list(self.pad[&i.action].iter().map(PadChord::text).collect()));
         }
         out += &format!(
-            "options:\n  dead_zone: {}\n  invert_pitch: {}\n  stick_layout: {}\n  mouse_range: {}\n  mouse_invert: {}\n",
+            "options:\n  layout: {LAYOUT}\n  dead_zone: {}\n  invert_pitch: {}\n  stick_layout: {}\n  mouse_range: {}\n  mouse_invert: {}\n",
             self.dead_zone,
             self.pad_invert_pitch,
             match self.stick_layout {
@@ -711,6 +768,11 @@ pub enum Command {
     WingFormation,
     WingEvasive,
     WingRetreat,
+    WingCover,
+    /// Targeting passes over station modules, or not.
+    ToggleModules,
+    /// The wingmen's radio chatter off or on.
+    RadioSilence,
     WingStatus,
     WingNextFormation,
     RepeatMessage,
@@ -786,6 +848,9 @@ const COMMANDS: &[(Action, Command)] = &[
     (A::WingFormation, Command::WingFormation),
     (A::WingEvasive, Command::WingEvasive),
     (A::WingRetreat, Command::WingRetreat),
+    (A::WingCover, Command::WingCover),
+    (A::ToggleModules, Command::ToggleModules),
+    (A::RadioSilence, Command::RadioSilence),
     (A::WingStatus, Command::WingStatus),
     (A::WingNextFormation, Command::WingNextFormation),
     (A::RepeatMessage, Command::RepeatMessage),
@@ -912,6 +977,7 @@ impl Bindings {
             fire_beams: f.held(A::FireBeams),
             fire_missile: f.pressed(A::FireMissile),
             cycle_link: f.pressed(A::CycleLink),
+            cycle_beam: f.pressed(A::CycleBeam),
             cycle_missile: f.pressed(A::CycleMissile),
             toggle_reverse: f.pressed(A::Reverse),
             match_speed: f.pressed(A::MatchSpeed),
@@ -1088,15 +1154,15 @@ mod tests {
     #[test]
     fn default_keys_follow_the_original_layout() {
         let b = Bindings::default();
-        let (c, _, _) = b.translate(&raw(&["Up", "Right", "Kp7", "Tab", "Enter", "B"], &["Space", "X"]), false);
-        assert!(c.brake, "B brakes");
+        let (c, _, _) = b.translate(&raw(&["Up", "Right", "Kp7", "Tab", "Enter", "Slash"], &["Space", "X"]), false);
+        assert!(c.brake, "/ brakes");
         assert_eq!((c.pitch, c.yaw, c.roll), (-1.0, 1.0, -1.0), "Up = nose down");
         assert!(c.afterburner && c.fire_beams && c.fire_missile && c.cycle_link);
         let (c, _, _) = b.translate(&raw(&[], &["Equal"]), false);
         assert!((c.throttle_delta - 0.1).abs() < 1e-6);
         let (c, _, _) = b.translate(&raw(&[], &["Backspace"]), false);
         assert_eq!(c.throttle_set, Some(1.0));
-        let (c, _, _) = b.translate(&raw(&[], &["Backslash", "Minus", "Z", "M"]), false);
+        let (c, _, _) = b.translate(&raw(&[], &["Backslash", "Minus", "Z", "D"]), false);
         assert_eq!(c.throttle_set, Some(0.0));
         assert!(c.toggle_reverse && c.match_speed && c.throttle_delta < 0.0);
         let (c, _, _) = b.translate(&raw(&["Kp6", "Kp8"], &[]), false);
@@ -1110,11 +1176,46 @@ mod tests {
         let r = c.requests;
         assert!(r.beam_charge && r.shield_charge && r.power_to_shields && r.power_to_beams);
         assert!(r.shield_balance && r.hyperspace && !r.tractor);
-        let mut shifted = raw(&[], &["T", "C", "J"]);
+        let (c, _, _) = b.translate(&raw(&[], &["B", "C", "E", "W", "M"]), false);
+        assert!(c.requests.tractor && c.requests.cloak && c.requests.ecm && c.cycle_beam && c.cycle_missile);
+        let mut shifted = raw(&[], &["C", "U"]);
         shifted.shift = true;
         let (c, cmds, _) = b.translate(&shifted, false);
-        assert!(c.requests.tractor && c.requests.cloak && c.requests.ecm);
-        assert!(cmds.is_empty(), "Shift+T is not next target");
+        assert!(!c.requests.cloak, "Shift+C is an order, not the cloak");
+        assert_eq!(cmds, vec![Command::WingCover, Command::RadioSilence]);
+    }
+
+    #[test]
+    fn an_old_bindings_file_moves_to_the_new_defaults_but_keeps_changes() {
+        // A file of the old layout, every action listed; the player had moved the pause to
+        // `D` and the brake to `V`.
+        let mut b = Bindings::default();
+        for (name, keys) in OLD_KEYS {
+            let i = ACTIONS.iter().find(|i| i.name == *name).unwrap();
+            b.keys.insert(i.action, keys.split(',').filter_map(KeyChord::parse).collect());
+        }
+        for new in [Action::CycleBeam, Action::ToggleModules, Action::WingCover, Action::RadioSilence] {
+            b.keys.remove(&new);
+        }
+        let key = |k: &str| vec![KeyChord::parse(k).unwrap()];
+        b.keys.insert(Action::Pause, key("D"));
+        b.keys.insert(Action::Brake, key("V"));
+        let mut text = String::from("keyboard:\n");
+        for i in ACTIONS.iter().filter(|i| b.keys.contains_key(&i.action)) {
+            let list: Vec<String> = b.keys[&i.action].iter().map(|k| format!("\"{}\"", k.text())).collect();
+            text += &format!("  {}: [{}]\n", i.name, list.join(", "));
+        }
+        let m = Bindings::from_yaml(&crate::formats::yaml::parse(&text).unwrap());
+        assert_eq!(m.keys[&Action::CycleMissile], key("M"));
+        assert_eq!(m.keys[&Action::CycleBeam], key("W"));
+        assert_eq!(m.keys[&Action::Cloak], key("C"));
+        assert_eq!(m.keys[&Action::WingCover], key("Shift+C"));
+        assert_eq!((&m.keys[&Action::Pause], &m.keys[&Action::Brake]), (&key("D"), &key("V")), "changes stay");
+        assert!(m.keys[&Action::MatchSpeed].is_empty(), "D is the player's; it is not taken away");
+        assert_eq!(m.keys[&Action::NearestAttacker], key("V"), "its default did not change: left alone");
+        // Saved again it carries the new layout, and is read as written.
+        let again = Bindings::from_yaml(&crate::formats::yaml::parse(&m.to_yaml_text()).unwrap());
+        assert_eq!(again.keys, m.keys);
     }
 
     #[test]
@@ -1145,11 +1246,13 @@ mod tests {
     #[test]
     fn a_shift_chord_does_not_also_trigger_the_plain_held_key() {
         let b = Bindings::default();
-        let mut r = raw(&["E"], &["E"]);
-        assert_eq!(b.translate(&r, false).0.roll, 1.0, "E rolls");
+        let mut r = raw(&["Right"], &["E"]);
+        let (c, cmds, _) = b.translate(&r, false);
+        assert!(c.yaw == 1.0 && c.roll == 0.0 && c.requests.ecm && cmds.is_empty(), "Right turns, E is the ECM");
         r.shift = true;
         let (c, cmds, _) = b.translate(&r, false);
-        assert_eq!(c.roll, 0.0, "Shift+E belongs to the wingman order");
+        assert_eq!((c.yaw, c.roll), (0.0, 1.0), "Shift+Right rolls and does not turn");
+        assert!(!c.requests.ecm, "Shift+E belongs to the wingman order");
         assert_eq!(cmds, vec![Command::WingEvasive]);
         // A key with no Shift chord still works with Shift held.
         let mut up = raw(&["Up"], &[]);

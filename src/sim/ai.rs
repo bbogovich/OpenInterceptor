@@ -58,6 +58,7 @@ use crate::content::behaviour::{
     BehaviourDef, BehaviourId, Close, Manoeuvre, Params, PilotStats, Skill, StateScript, Steer, TurretAim,
 };
 use crate::content::equipment::SystemKind;
+use crate::content::rules::GunUse;
 use crate::script::action::Action;
 use crate::script::object::MAX_VARS;
 use crate::script::stmt::Host;
@@ -86,6 +87,8 @@ pub enum WingOrder {
     /// Break formation and jink unpredictably near the leader for [`EVASIVE_TIME`]
     /// seconds, then form up again.
     Evasive,
+    /// Attack whoever has the leader as its target ("cover me").
+    Cover,
     /// Leave the battle: run from the nearest hostile and jump to hyperspace.
     Retreat,
 }
@@ -113,6 +116,8 @@ pub struct AiState {
     pub break_timer: f32,
     /// Seconds until the next missile may be considered.
     pub missile_timer: f32,
+    /// Seconds until the pilot next thinks about which beam to use (`skill.choose_guns`).
+    pub gun_clock: f32,
     /// Fire-discipline clock (bursts and pauses).
     pub burst_clock: f32,
     /// Seconds until the pilot's next look at the target.
@@ -195,6 +200,7 @@ impl AiState {
             check_clock: 0.0,
             break_timer: 0.0,
             missile_timer: f32::NAN, // set on the first attack tick (see `attack`)
+            gun_clock: 0.0,
             burst_clock: 0.0,
             reaction_clock: 0.0,
             seen: None,
@@ -843,6 +849,7 @@ fn wingman(w: &World, me: ShipId, state: &mut AiState) -> (Controls, Option<Ship
     // Orders that turn the wingman into an attacker.
     let engage = match state.order {
         WingOrder::Formation | WingOrder::Evasive | WingOrder::Retreat => None,
+        WingOrder::Cover => state.leader.and_then(|l| targeting::nearest_attacker(w, l)),
         WingOrder::AttackMyTarget => {
             leader.target.filter(|t| w.get(*t).is_some_and(|s| w.rules.hostile(ship.faction, s.faction)))
         }
@@ -1315,6 +1322,9 @@ pub(super) fn attack(w: &World, me: ShipId, target: ShipId, st: &mut AiState, p:
         };
         c.link = Some(if all { group } else { super::LinkMode::Unlinked });
     }
+    if skill.choose_guns {
+        c.select_beam = choose_gun(w, ship, st, dist);
+    }
     // Missiles: only once closing in (2.5× the attack range, at least 2 km) — a pilot
     // does not empty its racks from the edge of radar.
     let missile_reach = if p.missile_range > 0.0 { p.missile_range } else { (p.range * 2.5).max(2000.0) };
@@ -1774,6 +1784,41 @@ pub fn next_formation(w: &mut World, leader: ShipId) -> Option<String> {
     Some(f.id)
 }
 
+/// Which beam mount the pilot changes to, at most every `flight.ai.gun_every`; `None` keeps
+/// the one selected (the original's `0x5853b8`, flight README §5.1, verified). A clever
+/// pilot (intelligence 75 %, flying 25 %) takes a beam preferred at this range; failing
+/// that, a second roll picks among the others, each replacing the one before with 33 %.
+fn choose_gun(w: &World, ship: &Ship, st: &mut AiState, dist: f32) -> Option<usize> {
+    let ai = &w.rules.flight.ai;
+    st.gun_clock -= TICK;
+    if st.gun_clock > 0.0 {
+        return None;
+    }
+    st.gun_clock = ai.gun_every;
+    let class = w.rules.ship(ship.class);
+    let zone = usize::from(dist > ai.gun_split);
+    let wits = st.pilot.map_or(0.25, |p| (0.75 * p.intelligence + 0.25 * p.flying) / 100.0);
+    // Mounts that can still fire and are used as `want` at this range, in mount order.
+    let of = |want: GunUse| {
+        (0..class.beams.len()).filter(move |&k| {
+            w.rules.beam(class.beams[k]).ai_use[zone] == want
+                && super::combat::mount_rate(&w.rules, class, ship, k) > 0.0
+        })
+    };
+    if let Some(k) = of(GunUse::Preferred).next() {
+        if next_random(&mut st.rng) < wits {
+            return Some(k);
+        }
+    }
+    let mut pick = None;
+    for k in of(GunUse::Normal) {
+        if pick.is_none() || next_random(&mut st.rng) < 0.33 {
+            pick = Some(k);
+        }
+    }
+    pick.filter(|_| next_random(&mut st.rng) < wits)
+}
+
 /// One status line per wingman of `leader`: name, hull, shields and current order.
 pub fn wing_status(w: &World, leader: ShipId) -> Vec<String> {
     let mut out = Vec::new();
@@ -1788,6 +1833,7 @@ pub fn wing_status(w: &World, leader: ShipId) -> Vec<String> {
             WingOrder::Formation => "IN FORMATION",
             WingOrder::AttackMyTarget => "ATTACKING YOUR TARGET",
             WingOrder::FireAtWill => "ENGAGING",
+            WingOrder::Cover => "COVERING YOU",
             WingOrder::Evasive => "EVADING",
             WingOrder::Retreat => "RETREATING",
         };

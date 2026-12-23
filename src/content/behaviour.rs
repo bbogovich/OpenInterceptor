@@ -429,6 +429,8 @@ pub struct Skill {
     /// `fire_mode: pilot`: near the aim point the pilot fires every mount with the chance
     /// `(intelligence + accuracy) / 2`, otherwise one mount at a time (the original).
     pub fire_mode_from_pilot: bool,
+    /// `choose_guns`: the pilot changes beams by range (`ai_near`, `ai_far` of each beam).
+    pub choose_guns: bool,
 }
 
 /// How an AI pilot turns towards a point (`skill.steer`).
@@ -573,6 +575,7 @@ impl Default for Skill {
             pilot_clamp: None,
             steer: Steer::Smooth,
             fire_mode_from_pilot: false,
+            choose_guns: false,
         }
     }
 }
@@ -982,6 +985,7 @@ impl BehaviourDef {
                         Some(other) => return Err(format!("skill.steer: '{other}' is not smooth or original")),
                     },
                     fire_mode_from_pilot: sk.str("fire_mode") == Some("pilot"),
+                    choose_guns: sk.bool("choose_guns").unwrap_or(false),
                 }
             }
             None => d,

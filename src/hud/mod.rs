@@ -309,7 +309,7 @@ pub fn mfd_lines(world: &World, player: ShipId, page: MfdPage, nav: Option<(&str
         MfdPage::Weapons => {
             let c = rules.ship(me.class);
             let mut lines = vec![format!("BEAMS x{}  {}", c.beams.len(), link_name(me.link_mode))];
-            if let Some(b) = c.beams.first() {
+            if let Some(b) = c.beams.get(me.next_mount) {
                 lines.push(rules.beam(*b).name.clone());
             }
             for (i, (m, n)) in me.missiles.iter().enumerate() {

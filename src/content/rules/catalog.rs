@@ -44,6 +44,7 @@ pub(super) fn beams(resolved: &Resolved, cues: &mut SoundCues) -> Vec<BeamClass>
                 repair_slowdown: g.num("repair_slowdown").unwrap_or(1.0).max(1.0),
                 knock: g.num("knock").unwrap_or(0.0).max(0.0),
                 psi: g.node("psi").map(|n| PsiRule::parse(Get(n))),
+                ai_use: [GunUse::parse(g.str("ai_near")), GunUse::parse(g.str("ai_far"))],
                 color,
                 look: BeamLook::parse(g.node("look").map(Get), color, speed),
                 sound: g.str("sound").map(|x| cues.sound_ref(x, &format!("beams.{id}.sound"))),

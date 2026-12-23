@@ -281,6 +281,11 @@ impl FlightSession {
                     self.messages
                         .push(self.world.time, format!("NAV {}", self.nav[self.nav_index].name.to_uppercase()));
                 }
+                Command::RadioSilence => {
+                    self.radio_silence = !self.radio_silence;
+                    let text = if self.radio_silence { "RADIO SILENCE ON" } else { "RADIO SILENCE OFF" };
+                    self.messages.push(self.world.time, text);
+                }
                 Command::MouseFlight => {
                     self.mouse_flight = !self.mouse_flight;
                     set_cursor_grab(self.mouse_flight);
@@ -304,10 +309,12 @@ impl FlightSession {
             | Command::WingAttackMyTarget
             | Command::WingFormation
             | Command::WingEvasive
+            | Command::WingCover
             | Command::WingRetreat => Some("acknowledge"),
             _ => None,
         };
         let pick = (self.world.time * 7.0) as usize;
+        let line = line.filter(|_| !self.radio_silence);
         if let Some(clip) = line.and_then(|l| wingman_voice(&self.world, self.player, None, l, pick)) {
             radio(ctx, &mut self.comms, &self.world, clip, None);
         }
