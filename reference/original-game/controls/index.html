@@ -6962,9 +6962,11 @@ layout. The hat switch drives the VCT.</p>
 <h2 id="openinterceptor-defaults">OpenInterceptor defaults<a class="headerlink" href="#openinterceptor-defaults" title="Permanent link">&para;</a></h2>
 <p>Key and button names are those used in <code>bindings.yaml</code> (case does not matter). <code>Shift+F</code> is a
 keyboard chord; <code>LeftShoulder+A</code> is a gamepad chord (hold the left shoulder, press A). Since
-Stage 2 every action of the original has a default except <strong>letterbox</strong>, <strong>include base
-modules</strong> and <strong>quit (Alt+Q)</strong>, which are still unbound (they arrive with the views and the
-strategy layer; the pause menu quits).</p>
+app 0.22.82 the defaults follow the key chart in the original's manual (p. 124). Not built: <strong>letterbox</strong>, the
+<strong>taunts</strong> and the <strong>default display</strong> key; <code>Esc</code> opens the menu, which also quits.</p>
+<p>A <code>bindings.yaml</code> from an earlier version is brought up to date when it is read: a key still at its old
+default takes the new one, and every key you changed stays. A new default gives way to a key you chose.
+<code>options: layout: 2</code> in the file marks the new layout.</p>
 <h3 id="flight">Flight<a class="headerlink" href="#flight" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -7008,16 +7010,16 @@ strategy layer; the pause menu quits).</p>
 <tr>
 <td><code>roll_left</code></td>
 <td>Roll left</td>
-<td><code>Kp7</code>, <code>Q</code></td>
+<td><code>Kp7</code>, <code>Shift+Left</code></td>
 <td>—</td>
-<td>Q added for keyboards without a keypad</td>
+<td><code>Shift+Left</code> added for keyboards without a keypad</td>
 </tr>
 <tr>
 <td><code>roll_right</code></td>
 <td>Roll right</td>
-<td><code>Kp9</code>, <code>E</code></td>
+<td><code>Kp9</code>, <code>Shift+Right</code></td>
 <td>—</td>
-<td>E added; <code>Shift+E</code> is the wingman evasive order, which does not also roll</td>
+<td><code>Shift+Right</code> added</td>
 </tr>
 <tr>
 <td><code>slide_left</code></td>
@@ -7099,9 +7101,9 @@ strategy layer; the pause menu quits).</p>
 <tr>
 <td><code>match_speed</code></td>
 <td>Match target speed</td>
-<td><code>M</code></td>
+<td><code>D</code></td>
 <td><code>X</code></td>
-<td>engine default (<a href="../../../implementation/deviations/">DEV-001</a>); speed hold (<code>HOLD n</code> on the HUD) until any throttle input</td>
+<td>as original; speed hold (<code>HOLD n</code> on the HUD) until any throttle input</td>
 </tr>
 <tr>
 <td><code>afterburner</code></td>
@@ -7113,9 +7115,9 @@ strategy layer; the pause menu quits).</p>
 <tr>
 <td><code>brake</code></td>
 <td>Brake (hold)</td>
+<td><code>Kp0</code>, <code>Slash</code></td>
 <td><code>B</code></td>
-<td><code>B</code></td>
-<td>hold: retro-thrust against the direction of travel (<a href="../../../implementation/deviations/">DEV-019</a>)</td>
+<td>engine extension; hold: retro-thrust against the direction of travel (<a href="../../../implementation/deviations/">DEV-019</a>)</td>
 </tr>
 </tbody>
 </table>
@@ -7150,14 +7152,21 @@ strategy layer; the pause menu quits).</p>
 <td>Beam link mode</td>
 <td><code>X</code></td>
 <td><code>Back</code></td>
-<td>Linked → Full → Unlinked</td>
+<td>Unlinked → Linked → Full. In <code>interceptor</code> guns start unlinked: guns of one type take turns; linked fires all of that type, full fires every gun</td>
+</tr>
+<tr>
+<td><code>cycle_beam</code></td>
+<td>Next beam type</td>
+<td><code>W</code></td>
+<td><code>LeftShoulder+RightTrigger</code></td>
+<td>as original (app 0.22.82): selects the next type of beam carried; the HUD names it</td>
 </tr>
 <tr>
 <td><code>cycle_missile</code></td>
 <td>Next missile type</td>
-<td><code>W</code></td>
+<td><code>M</code></td>
 <td><code>LeftThumb</code></td>
-<td>engine default</td>
+<td>as original</td>
 </tr>
 </tbody>
 </table>
@@ -7200,6 +7209,13 @@ strategy layer; the pause menu quits).</p>
 <td><code>G</code></td>
 <td><code>LeftShoulder+RightThumb</code></td>
 <td>within 15° of the nose</td>
+</tr>
+<tr>
+<td><code>toggle_modules</code></td>
+<td>Station modules on/off</td>
+<td><code>I</code></td>
+<td>—</td>
+<td>as original (app 0.22.82): targeting passes over station modules, or includes them (the start)</td>
 </tr>
 </tbody>
 </table>
@@ -7253,23 +7269,23 @@ strategy layer; the pause menu quits).</p>
 <tr>
 <td><code>tractor</code></td>
 <td>Tractor beam</td>
-<td><code>Shift+T</code></td>
+<td><code>B</code></td>
 <td><code>LeftShoulder+X</code></td>
-<td>engine default (<a href="../../../implementation/deviations/">DEV-027</a>); needs a target in range</td>
+<td>as original; needs a target in range</td>
 </tr>
 <tr>
 <td><code>cloak</code></td>
 <td>Cloaking device</td>
-<td><code>Shift+C</code></td>
+<td><code>C</code></td>
 <td><code>LeftShoulder+Y</code></td>
-<td>engine default (DEV-027); firing drops it</td>
+<td>as original; firing drops it</td>
 </tr>
 <tr>
 <td><code>ecm</code></td>
 <td>ECM</td>
-<td><code>Shift+J</code></td>
+<td><code>E</code></td>
 <td><code>LeftShoulder+Back</code></td>
-<td>engine default (DEV-027)</td>
+<td>as original</td>
 </tr>
 <tr>
 <td><code>hyperspace</code></td>
@@ -7297,7 +7313,7 @@ strategy layer; the pause menu quits).</p>
 <td>Wingman menu</td>
 <td><code>RightBracket</code></td>
 <td><code>LeftShoulder+LeftThumb</code></td>
-<td>as original: opens the comms menu (digits 1–6 or d-pad and A choose)</td>
+<td>as original: opens the comms menu (digits 1–7 or d-pad and A choose)</td>
 </tr>
 <tr>
 <td><code>wing_fire_at_will</code></td>
@@ -7335,6 +7351,13 @@ strategy layer; the pause menu quits).</p>
 <td></td>
 </tr>
 <tr>
+<td><code>wing_cover</code></td>
+<td>Wingmen: cover me</td>
+<td><code>Shift+C</code></td>
+<td>—</td>
+<td>as original (app 0.22.82): they attack whoever has you as its target</td>
+</tr>
+<tr>
 <td><code>wing_status</code></td>
 <td>Wingmen: status report</td>
 <td><code>Shift+S</code></td>
@@ -7354,6 +7377,13 @@ strategy layer; the pause menu quits).</p>
 <td><code>L</code></td>
 <td>—</td>
 <td>as original</td>
+</tr>
+<tr>
+<td><code>radio_silence</code></td>
+<td>Radio silence on/off</td>
+<td><code>Shift+U</code></td>
+<td>—</td>
+<td>as original (app 0.22.82): your wingmen's voices stop; messages still show</td>
 </tr>
 </tbody>
 </table>
@@ -7540,7 +7570,7 @@ strategy layer; the pause menu quits).</p>
 <tr>
 <td><code>mouse_flight</code></td>
 <td>Mouse flight on/off</td>
-<td><code>C</code></td>
+<td><code>J</code></td>
 <td>—</td>
 <td>toggles mouse flight (hides and confines the cursor)</td>
 </tr>
@@ -7556,8 +7586,8 @@ strategy layer; the pause menu quits).</p>
 <p><strong>Shift chords and held keys.</strong> A <code>Shift+</code> chord only fires with Shift held, and a plain key
 only fires without it, so <code>F</code> and <code>Shift+F</code> can do different things. While Shift is held, a key
 that belongs to some Shift chord is ignored by the held actions bound to it: <code>Shift+E</code> orders
-the wingmen to evade without also rolling the ship on <code>E</code>.</p>
-<p><strong>Mouse flight</strong> (after <code>C</code>): cursor offset from the screen centre steers — moving the cursor
+the wingmen to evade without also switching the ECM on <code>E</code>.</p>
+<p><strong>Mouse flight</strong> (after <code>J</code>): cursor offset from the screen centre steers — moving the cursor
 <strong>down lowers the nose</strong> (the readme's "Nose Down = Mouse Back"), right turns right. Left
 button fires beams, right button fires a missile. <code>mouse_range</code> (pixels for full deflection,
 default 200) and <code>mouse_invert</code> (<code>true</code> = moving up lowers the nose) are in <code>bindings.yaml</code> and
@@ -7682,7 +7712,7 @@ rewritten in full whenever the controls menu saves. Anything not mentioned keeps
 <code>bindings.yaml</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">keyboard</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">fire_beams</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">Enter</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">LeftControl</span><span class="p p-Indicator">]</span><span class="w">    </span><span class="c1"># a list: several keys per action</span>
-<span class="w">  </span><span class="nt">tractor</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">Shift+T</span><span class="p p-Indicator">]</span><span class="w">                  </span><span class="c1"># Shift+ makes a chord</span>
+<span class="w">  </span><span class="nt">tractor</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">Shift+G</span><span class="p p-Indicator">]</span><span class="w">                  </span><span class="c1"># Shift+ makes a chord</span>
 <span class="w">  </span><span class="nt">ecm</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span><span class="w">                             </span><span class="c1"># an empty list unbinds the action</span>
 <span class="nt">gamepad</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">hyperspace</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">LeftShoulder+A</span><span class="p p-Indicator">]</span><span class="w">        </span><span class="c1"># Modifier+Button chord</span>

@@ -6495,8 +6495,8 @@ one looks like a bug.</p>
 <tbody>
 <tr>
 <td>DEV-001</td>
-<td><strong>Default keys for actions the original left undocumented</strong>: <code>M</code> match speed, <code>W</code> cycle missile, <code>Kp4/6/8/2</code> VCT slides, <code>Q</code>/<code>E</code> roll, <code>LeftControl</code> also fires beams, <code>C</code> mouse flight.</td>
-<td>These actions exist in the original's bindable list but their release defaults are not documented anywhere found; Q/E and LeftControl help keyboards without a keypad.</td>
+<td><strong>Default keys beside the original's</strong> (since app 0.22.82 the defaults follow the key chart, manual p. 124): <code>Shift+Left</code>/<code>Shift+Right</code> also roll, <code>LeftControl</code> also fires beams, <code>J</code> is mouse flight, <code>/</code> and <code>Kp0</code> brake, <code>V</code> picks the nearest attacker. <code>Esc</code> opens the menu instead of the default display page.</td>
+<td>Help for keyboards without a keypad, and actions the original did not have.</td>
 <td>1</td>
 </tr>
 <tr>
@@ -6603,7 +6603,7 @@ one looks like a bug.</p>
 </tr>
 <tr>
 <td>DEV-019</td>
-<td><strong>Newtonian flight model by default</strong>: throttle is thrust, ships coast at zero throttle, <code>Z</code> reverses thrust, a held <strong>brake</strong> (<code>B</code>) retro-thrusts to a stop, <code>MaxSpeed</code> caps speed, turning does not steer the velocity. <code>flight: {model: assisted}</code> restores the arcade model (throttle = target speed, automatic slowing, drift damped).</td>
+<td><strong>Newtonian flight model by default</strong>: throttle is thrust, ships coast at zero throttle, <code>Z</code> reverses thrust, a held <strong>brake</strong> (<code>/</code>) retro-thrusts to a stop, <code>MaxSpeed</code> caps speed, turning does not steer the velocity. <code>flight: {model: assisted}</code> restores the arcade model (throttle = target speed, automatic slowing, drift damped).</td>
 <td>The original's flight model is not documented and felt arcade-like; the project owner chose physics where deceleration only comes from thrust. Keeping both as data lets each campaign choose.</td>
 <td>1</td>
 </tr>
@@ -6651,8 +6651,8 @@ one looks like a bug.</p>
 </tr>
 <tr>
 <td>DEV-027</td>
-<td><strong>Default keys for tractor, cloak and ECM</strong>: <code>Shift+T</code>, <code>Shift+C</code>, <code>Shift+J</code>.</td>
-<td>The original's key list has no documented default for these; Shift chords keep the plain <code>T</code>, <code>C</code> and <code>J</code> free. Rebindable in the controls menu.</td>
+<td><strong>Closed in app 0.22.82</strong>: tractor, cloak and ECM are on the original's keys <code>B</code>, <code>C</code> and <code>E</code>.</td>
+<td>The key chart in the manual (p. 124) gives them.</td>
 <td>2</td>
 </tr>
 <tr>

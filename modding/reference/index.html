@@ -7736,6 +7736,12 @@ schema <code>schemas/rules.schema.json</code>.</p>
 <td>App 0.22.69: a hit shoves the ship straight away from where it struck, by this many m/s for a 10-tonne ship and less for a heavier one. Stations stay put. <code>interceptor</code>: 2 for the Heavy Laser and the Plasma Cannon (<strong>verified</strong>).</td>
 </tr>
 <tr>
+<td><code>ai_near</code>, <code>ai_far</code></td>
+<td><code>preferred</code>, <code>normal</code>, <code>never</code></td>
+<td><code>normal</code></td>
+<td>App 0.22.82: how gladly a pilot with <code>skill: {choose_guns: yes}</code> picks this beam within and beyond <code>flight.ai.gun_split</code>.</td>
+</tr>
+<tr>
 <td><code>psi</code></td>
 <td><code>{bonus, panic_above, control_above, lasts}</code></td>
 <td>none</td>
@@ -8816,9 +8822,9 @@ original's first targeting system: 2.5 s, 2.5° and 3 km (verified). See
 </tr>
 <tr>
 <td><code>skill</code></td>
-<td><code>{aim, reaction, accuracy, lead_range, pilot_clamp, steer, fire_mode}</code></td>
+<td><code>{aim, reaction, accuracy, lead_range, pilot_clamp, steer, fire_mode, choose_guns}</code></td>
 <td>aim 0.5, reaction 0.7 s</td>
-<td><code>aim</code>: fraction, 0 wild … 1 perfect; <code>reaction</code>: time between looks at the target. <code>accuracy</code> (fraction, app 0.22.0): use the original's aim model instead of <code>aim</code> (<a href="#the-accuracy-aim-model">below</a>); <strong><code>pilot</code></strong> (app 0.22.8): the same model at the pilot's own Accuracy (<a href="#pilot-records-and-grades">pilot records</a>). <code>lead_range</code> (distance, app 0.22.0, with <code>accuracy</code>): beyond it the pilot aims straight at the target, without lead; 0 = always leads. <code>pilot_clamp: {below_level, own, others, per_level}</code> (app 0.22.8): below difficulty level index <code>below_level</code> (2) a pilot's Accuracy is held to <code>own</code> (pilots of the player's faction, [50, 100]) or <code>others</code> + <code>per_level</code> × level ([25, 50], 10). <code>steer</code> (app 0.22.8): <code>smooth</code> (default) or <code>original</code> — each axis turns at its angle error in degrees read as rad/s, up to the AI turn rate, closing a small error within about a tick; a sluggish frame turns at 6 % of it. <code>fire_mode: pilot</code> (app 0.22.8): within 5° of the aim in yaw, every mount fires together with the chance (Intelligence + Accuracy) / 2, otherwise one mount at a time.</td>
+<td><code>aim</code>: fraction, 0 wild … 1 perfect; <code>reaction</code>: time between looks at the target. <code>accuracy</code> (fraction, app 0.22.0): use the original's aim model instead of <code>aim</code> (<a href="#the-accuracy-aim-model">below</a>); <strong><code>pilot</code></strong> (app 0.22.8): the same model at the pilot's own Accuracy (<a href="#pilot-records-and-grades">pilot records</a>). <code>lead_range</code> (distance, app 0.22.0, with <code>accuracy</code>): beyond it the pilot aims straight at the target, without lead; 0 = always leads. <code>pilot_clamp: {below_level, own, others, per_level}</code> (app 0.22.8): below difficulty level index <code>below_level</code> (2) a pilot's Accuracy is held to <code>own</code> (pilots of the player's faction, [50, 100]) or <code>others</code> + <code>per_level</code> × level ([25, 50], 10). <code>steer</code> (app 0.22.8): <code>smooth</code> (default) or <code>original</code> — each axis turns at its angle error in degrees read as rad/s, up to the AI turn rate, closing a small error within about a tick; a sluggish frame turns at 6 % of it. <code>fire_mode: pilot</code> (app 0.22.8): within 5° of the aim in yaw, every mount fires together with the chance (Intelligence + Accuracy) / 2, otherwise one mount at a time. <code>choose_guns</code> (app 0.22.82, default no): the pilot <a href="#pilot-records-and-grades">changes beams by range</a>.</td>
 </tr>
 <tr>
 <td><code>vars</code></td>
@@ -9079,6 +9085,11 @@ stamina, psionics, grade}</code>, or none. What reads it:</p>
 <li><code>skill: {fire_mode: pilot}</code> — all mounts together (since app 0.22.69, with <code>flight.link_modes:
   original</code>, all mounts of the selected type, as the original) with the chance (Intelligence +
   Accuracy) / 2 when the aim is within 5° in yaw.</li>
+<li><code>skill: {choose_guns: yes}</code> (app 0.22.82) — every <code>flight.ai.gun_every</code> the pilot looks at its working guns.
+  With the chance <code>W</code> = 0.75 × Intelligence + 0.25 × Flying (25 % with no record) it takes the first whose
+  <code>ai_near</code> (or <code>ai_far</code>) is <code>preferred</code>; failing that, with a second chance <code>W</code>, one of the <code>normal</code> ones;
+  otherwise it keeps the gun it has. Use it with <code>flight.link_modes: original</code>, where the selected type stays
+  selected (the original, <strong>verified</strong>).</li>
 <li><code>flight.pilot_grades</code> — the pilot's <strong>grade</strong> (its record's, else its class's <code>pilot_grade</code>):</li>
 </ul>
 <div class="highlight"><pre><span></span><code><span class="nt">flight</span><span class="p">:</span>
@@ -9456,7 +9467,7 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 <td><code>link_modes</code></td>
 <td><code>engine</code>, <code>original</code></td>
 <td><code>engine</code></td>
-<td>App 0.22.50: <code>original</code> — linked fires every mount of the selected mount's beam type, and every mode lets each mount fire on its own timer as far as the energy pays shot by shot (the original, <strong>verified</strong>); <code>engine</code> — linked fires the next two mounts and a group waits for all its mounts and its whole energy. <code>interceptor</code>: <code>original</code>.</td>
+<td>App 0.22.50: <code>original</code> — linked fires every mount of the selected mount's beam type, and every mode lets each mount fire on its own timer as far as the energy pays shot by shot (the original, <strong>verified</strong>); since app 0.22.82 the player's guns start unlinked, unlinked guns of the selected type take turns half a firing period apart, and only the beam key (<code>W</code>) or the pilot changes the type; <code>engine</code> — linked fires the next two mounts and a group waits for all its mounts and its whole energy. <code>interceptor</code>: <code>original</code>.</td>
 </tr>
 <tr>
 <td><code>start_throttle</code></td>
@@ -9641,6 +9652,18 @@ optional and none may be below zero.</p>
 <td>time</td>
 <td>10s</td>
 <td>How long the evasive order lasts.</td>
+</tr>
+<tr>
+<td><code>gun_split</code></td>
+<td>distance</td>
+<td>1500m</td>
+<td>App 0.22.82, <code>skill.choose_guns</code>: a beam's <code>ai_near</code> counts up to here, <code>ai_far</code> beyond.</td>
+</tr>
+<tr>
+<td><code>gun_every</code></td>
+<td>time</td>
+<td>3s</td>
+<td>App 0.22.82: how often such a pilot thinks about its guns.</td>
 </tr>
 <tr>
 <td><code>avoid_ahead</code></td>

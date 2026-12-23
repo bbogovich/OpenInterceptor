@@ -6963,7 +6963,7 @@ so that damage done this tick can knock a system out before repair and recharge 
 <li><strong>Throttle is thrust</strong>: <code>acceleration × throttle</code> along the nose. At zero throttle the ship
   coasts at its current velocity — it does not slow down.</li>
 <li><strong>Reverse</strong> (<code>Z</code>) points the thrust backwards along the nose.</li>
-<li><strong>Brake</strong> (hold <code>B</code>, gamepad B) retro-thrusts <em>against the velocity</em> at full
+<li><strong>Brake</strong> (hold <code>/</code>, gamepad B) retro-thrusts <em>against the velocity</em> at full
   <code>acceleration</code> and stops exactly at zero (<code>approach_vec</code>).</li>
 <li><strong>Speed limit</strong>: <code>max_speed</code>, or <code>max_speed + boost</code> while the afterburner burns (double
   thrust, <code>cost</code> energy per second). Thrust may not push past the cap; excess speed (after the
@@ -6971,7 +6971,7 @@ so that damage done this tick can knock a system out before repair and recharge 
 <li><strong>Turning</strong> changes the nose, not the velocity: a hard turn at speed makes the ship slide.
   VCT hulls add sideways/vertical thrust at <code>0.5 × acceleration</code> (<code>VCT_THRUST_FRACTION</code>).</li>
 <li><strong>Flight computer (speed hold)</strong>: <code>Controls::hold_speed</code> (set every tick by AI pilots) or
-  <code>Ship::speed_hold</code> (set by match speed, <code>M</code>) drives the velocity towards
+  <code>Ship::speed_hold</code> (set by match speed, <code>D</code>) drives the velocity towards
   <code>nose × hold</code> within the hull's acceleration — holding a forward speed <em>and</em> cancelling
   drift. Any manual throttle, reverse or brake input clears <code>speed_hold</code>. AI pilots therefore
   obey exactly the same thrust limits as the player.</li>
