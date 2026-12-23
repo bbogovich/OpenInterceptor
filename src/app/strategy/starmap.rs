@@ -169,7 +169,14 @@ impl StrategyScreen {
 
     /// The lines about the chosen object, on the half of the map away from it, a brighter
     /// letter running along each (the original's, 0x43ef74).
-    pub(super) fn draw_details(&mut self, on: &AppContext, def: &StrategyDef, d: &Details, layout: &Layout, r: [f32; 4]) {
+    pub(super) fn draw_details(
+        &mut self,
+        on: &AppContext,
+        def: &StrategyDef,
+        d: &Details,
+        layout: &Layout,
+        r: [f32; 4],
+    ) {
         let Some(sel) = self.sel else { return };
         let Some(sheet) = d.font.as_deref().and_then(|f| on.ui.sheet(f)) else { return };
         let Some(what) = self.describe(def, sel) else { return };

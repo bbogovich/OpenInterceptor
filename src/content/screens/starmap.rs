@@ -43,7 +43,11 @@ impl Backdrop {
     pub(super) fn schema() -> Vec<Field> {
         vec![
             f("image", Ty::Asset, "the picture"),
-            f("travel", Ty::List(Box::new(Ty::Num)), "how far it slides across the galaxy, its own px, for each zoom level"),
+            f(
+                "travel",
+                Ty::List(Box::new(Ty::Num)),
+                "how far it slides across the galaxy, its own px, for each zoom level",
+            ),
             f("scale", Ty::Num, "its px for one px of the design space (1)"),
         ]
     }

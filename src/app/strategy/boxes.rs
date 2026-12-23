@@ -60,7 +60,8 @@ impl StrategyScreen {
             }),
             "hangar_room" => {
                 let here = c.craft.iter().filter(|k| k.base == self.base).count() as u32;
-                let coming = |d: &&crate::campaign::Delivery| d.base == self.base && matches!(d.product, Product::Hull(_));
+                let coming =
+                    |d: &&crate::campaign::Delivery| d.base == self.base && matches!(d.product, Product::Hull(_));
                 let coming: u32 = c.deliveries.iter().filter(coming).map(|d| d.count).sum();
                 Some(c.hangar(def, self.base).saturating_sub(here + coming).to_string())
             }
@@ -92,7 +93,8 @@ impl StrategyScreen {
     pub(super) fn draw_facts(&mut self, ctx: &AppContext, def: &StrategyDef, wd: &WidgetDef, layout: &Layout) {
         let Some(b) = &wd.facts else { return };
         let Some(sheet) = wd.font.as_deref().and_then(|f| ctx.ui.sheet(f)) else { return };
-        let title_sheet = b.title.as_ref().and(wd.list.title_font.as_deref()).and_then(|f| ctx.ui.sheet(f)).unwrap_or(sheet);
+        let title_sheet =
+            b.title.as_ref().and(wd.list.title_font.as_deref()).and_then(|f| ctx.ui.sheet(f)).unwrap_or(sheet);
         let say = |t: &str| ctx.content.text.resolve(t).unwrap_or_else(|k| k);
         let [x, y, w, h] = wd.rect;
         let centred = matches!(wd.align.as_str(), "centre" | "center");
@@ -125,7 +127,8 @@ impl StrategyScreen {
             ctx.ui.draw_glyphs(sheet, &glyphs, layout, ink);
             let tw = text::width(&sheet.face(), &title, false) as f32;
             // Close under the letters, whose middle is `line`.
-            let under = layout.rect([if centred { at - tw / 2.0 } else { at }, line + sheet.font.size as f32 / 2.0, tw, 1.0]);
+            let under =
+                layout.rect([if centred { at - tw / 2.0 } else { at }, line + sheet.font.size as f32 / 2.0, tw, 1.0]);
             draw_rectangle(under[0], under[1], under[2], under[3].max(1.0), ink);
             let value = l.value.as_deref().map(|v| self.value(def, v));
             let shown = match (&l.text, value) {
@@ -140,7 +143,8 @@ impl StrategyScreen {
             };
             glyphs.clear();
             let vx = if centred { at } else { at + b.indent };
-            let shown = caption::ellipsize(&sheet.face(), &shown.to_uppercase(), (x + w - if centred { x } else { vx }) as i32);
+            let shown =
+                caption::ellipsize(&sheet.face(), &shown.to_uppercase(), (x + w - if centred { x } else { vx }) as i32);
             text::draw_text(&sheet.face(), &shown, vx as i32, (line + b.step) as i32, align, false, &mut glyphs);
             ctx.ui.draw_glyphs(sheet, &glyphs, layout, WHITE);
             line += b.step * 2.0;
@@ -149,7 +153,14 @@ impl StrategyScreen {
     }
 
     /// The chosen pilot's stats, each a heading, a row of ticks and the number.
-    pub(super) fn draw_stats(&mut self, ctx: &AppContext, def: &StrategyDef, wd: &WidgetDef, pack: usize, layout: &Layout) {
+    pub(super) fn draw_stats(
+        &mut self,
+        ctx: &AppContext,
+        def: &StrategyDef,
+        wd: &WidgetDef,
+        pack: usize,
+        layout: &Layout,
+    ) {
         let Some(b) = &wd.stats else { return };
         let (Some(rules), Some(p)) = (def.pilots.as_ref(), self.chosen_pilot()) else { return };
         let Some(sheet) = wd.font.as_deref().and_then(|f| ctx.ui.sheet(f)) else { return };
@@ -189,7 +200,15 @@ impl StrategyScreen {
             glyphs.clear();
             let mid = (top + h / 2.0) as i32;
             text::draw_text(&sheet.face(), &title, x as i32 - 5, mid, text::Align::Right, false, &mut glyphs);
-            text::draw_text(&sheet.face(), &format!("{value:.0}"), (x + w) as i32 - 3, mid, text::Align::Right, false, &mut glyphs);
+            text::draw_text(
+                &sheet.face(),
+                &format!("{value:.0}"),
+                (x + w) as i32 - 3,
+                mid,
+                text::Align::Right,
+                false,
+                &mut glyphs,
+            );
             ctx.ui.draw_glyphs(sheet, &glyphs, layout, WHITE);
             self.glyphs = glyphs;
         }

@@ -560,7 +560,7 @@ impl StrategyScreen {
         }
     }
 
-    /// The whole map, small: a click on it centres the map there.
+    /// The whole map, small: a click on it centres the map there, and a drag moves it along.
     fn minimap_widget(&mut self, on: &Shown, wd: &WidgetDef, r: [f32; 4]) {
         let Shown { ctx, def, layout, input, .. } = *on;
         // Where on the map a click on the minimap points, in map units.
@@ -577,6 +577,10 @@ impl StrategyScreen {
         // A click centres the map there (R-UI-010); fixed levels leave a
         // system's picture for the closest map.
         if input.clicked_in(r) {
+            self.minimap_held = true;
+        }
+        self.minimap_held &= input.down || input.clicked;
+        if self.minimap_held {
             let at = (input.mouse - origin) / s;
             centre_on = Some([at.x, at.y]);
         }
@@ -585,7 +589,7 @@ impl StrategyScreen {
         self.campaign.freighters_in_flight_into(def, &mut self.flights);
         self.draw_map(&ctx.ui, def, r, s, origin, layout.scale * 0.6, &icons);
         self.minimap = false;
-        self.mark_view(&ctx.ui, r, s, origin);
+        self.mark_view(wd.colour.map_or(ctx.ui.colour("accent"), |c| Color::new(c[0], c[1], c[2], c[3])), r, s, origin);
         self.levels.0 = levels;
         (self.zoom, self.pan) = (zoom, pan);
         if let Some(at) = centre_on.take() {
@@ -594,17 +598,24 @@ impl StrategyScreen {
     }
 
     /// Marks on the minimap (window `r`, scale `s`) what the main map shows (R-UI-010).
-    fn mark_view(&self, ui: &Ui, r: [f32; 4], s: f32, origin: Vec2) {
+    fn mark_view(&self, colour: Color, r: [f32; 4], s: f32, origin: Vec2) {
         let Some((at, half, round)) = self.main_view else { return };
         let c = origin + vec2(at[0], at[1]) * s;
         let (w, h) = (half[0] * s, half[1] * s);
-        let colour = ui.colour("accent");
         // As a chain of short lines, each kept inside the minimap's own window.
         let corners: Vec<Vec2> = if round {
             (0..=48).map(|k| c + Vec2::from_angle(k as f32 * std::f32::consts::TAU / 48.0) * w.min(h)).collect()
         } else {
             [(-w, -h), (w, -h), (w, h), (-w, h), (-w, -h)].iter().map(|(x, y)| c + vec2(*x, *y)).collect()
         };
+        // Cross-hairs from the mark out to the window's edge.
+        let far = r[2].max(r[3]);
+        let (w, h) = if round { (w.min(h), w.min(h)) } else { (w, h) };
+        for (near, d) in [(w, vec2(1.0, 0.0)), (w, vec2(-1.0, 0.0)), (h, vec2(0.0, 1.0)), (h, vec2(0.0, -1.0))] {
+            if let Some((p, q)) = clip_segment(c + d * near, c + d * far, r, self.map_round) {
+                draw_line(p.x, p.y, q.x, q.y, 1.5, colour);
+            }
+        }
         for pair in corners.windows(2) {
             if let Some((p, q)) = clip_segment(pair[0], pair[1], r, self.map_round) {
                 draw_line(p.x, p.y, q.x, q.y, 1.5, colour);

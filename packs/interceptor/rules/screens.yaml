@@ -45,7 +45,7 @@ screens:
             # Level-0 icons (VERIFIED, unknowns-2026-11.md §1.2): X-COM base 902, alien base 903,
             # alien outpost 917 (blinking), fleets: X-COM plans (the freighters) 606, alien 608.
             markers: {base: "original:sprite#902", alien_base: "original:sprite#903", alien_outpost: "original:sprite#917",
-                      freighter: "original:sprite#606", contact: "original:sprite#608"}}
+                      freighter: "original:sprite#606", contact: "original:sprite#608", contact_2: "original:sprite#609"}}
       # The view knob, control 101 (VERIFIED, §14.5): 13 turning frames (rows 978-990) at (13, 25);
       # clicked within 14 px of (9, 99), (29, 45) or (90, 22) it picks level 0, 1 or 2, with the
       # RotarySwitch sound. Lamps 992/994/996 off, 993/995/997 on, 991 where level 2 is
@@ -58,7 +58,7 @@ screens:
       # The ball that pans the map: 17 pictures (SpritesDLL 1800-1816, VERIFIED): at rest, then 16 ways.
       # Its place is measured in a screenshot of the original, its speed DERIVED.
       pan_ball: {kind: pan, centre: [32, 442], pan: {frames: "original:SpritesDLL.dll#1800", count: 17, speed: 240, reach: 34}, tip: "@orig.S_CSD_PANCONTROL"}
-      minimap: {kind: map, source: minimap, shape: round, rect: [502, 43, 94, 94], tip: "@orig.S_CSD_MINIMAP"}
+      minimap: {kind: map, source: minimap, shape: round, rect: [502, 43, 94, 94], colour: [0.16, 0.45, 0.16], tip: "@orig.S_CSD_MINIMAP"}
       # The four green readouts (VERIFIED, Interceptor.exe 0x43fb0f): font 23010, centred
       # on x 561 at y 370/390/410/430 (glyph tops 363/383/403/423); the time monospaced.
       # Order: time, weekday, date, funds. `rect` is the bar (DERIVED, the art).

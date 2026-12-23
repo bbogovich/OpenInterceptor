@@ -327,7 +327,8 @@ impl DialogStyle {
         // The last run of digits: from the end, skip to a digit, then to what is none.
         let digit = |c: char| c.is_ascii_digit();
         let Some(end) = base.rfind(digit).map(|p| p + 1) else { return format!("{base}+{i}") };
-        let start = base[..end].rfind(|c| !digit(c)).map_or(0, |p| p + base[p..].chars().next().map_or(1, char::len_utf8));
+        let start =
+            base[..end].rfind(|c| !digit(c)).map_or(0, |p| p + base[p..].chars().next().map_or(1, char::len_utf8));
         let Ok(n) = base[start..end].parse::<usize>() else { return format!("{base}+{i}") };
         format!("{}{:0width$}{}", &base[..start], n + i, &base[end..], width = end - start)
     }

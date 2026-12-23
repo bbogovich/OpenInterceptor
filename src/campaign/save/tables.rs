@@ -320,7 +320,8 @@ mod tests {
         }
         // Since then a ship came first in the list.
         let mut now = def.clone();
-        let text = SAMPLE.replace("base_types:\n", "base_types:\n  cruiser: {name: C, capital: {class: x, speed: 9}}\n");
+        let text =
+            SAMPLE.replace("base_types:\n", "base_types:\n  cruiser: {name: C, capital: {class: x, speed: 9}}\n");
         let ship = build(&text).0.unwrap().base_types.into_iter().find(|t| t.id == "cruiser").unwrap();
         now.base_types.insert(0, ship);
         let back = read(&doc.to_yaml(), &now, &packs()).unwrap();

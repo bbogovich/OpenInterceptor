@@ -226,7 +226,11 @@ fn outpost_and_model_fields() -> Vec<Field> {
             "outposts",
             Ty::Struct(vec![
                 f("exchange_rate", Ty::Num, "credits per yield point"),
-                f("owners", Ty::List(Box::new(Ty::Text)), "who owns the outposts: each system has one of these names (or original:<file>/<section>)"),
+                f(
+                    "owners",
+                    Ty::List(Box::new(Ty::Text)),
+                    "who owns the outposts: each system has one of these names (or original:<file>/<section>)",
+                ),
                 f(
                     "exchange_rate_from",
                     Ty::Text,
@@ -717,7 +721,11 @@ fn clock_and_economy_fields() -> Vec<Field> {
                 ),
                 f("delivery_loss", Ty::Qty(Unit::Fraction), "chance a purchase is lost on the way (0 %)"),
                 f("salvage_per_kill", Ty::Num, "money per enemy destroyed when an outcome says salvage"),
-                f("sell_scale", Ty::Num, "multiplies sale prices instead of cost_scale (the original's are in whole dollars: 1)"),
+                f(
+                    "sell_scale",
+                    Ty::Num,
+                    "multiplies sale prices instead of cost_scale (the original's are in whole dollars: 1)",
+                ),
                 f(
                     "cost_scale",
                     Ty::Num,

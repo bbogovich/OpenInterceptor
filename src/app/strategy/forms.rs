@@ -119,9 +119,8 @@ pub(super) fn grouped(def: &StrategyDef, rows: Vec<Row>, groups: &[(String, Vec<
     let named = |k: &str| groups.iter().any(|(_, kinds)| kinds.iter().any(|x| x == k));
     let mut out = Vec::with_capacity(rows.len() + groups.len());
     for (name, kinds) in groups {
-        let mine = |r: &&Row| {
-            kind(r).is_some_and(|k| if kinds.is_empty() { !named(k) } else { kinds.iter().any(|x| x == k) })
-        };
+        let mine =
+            |r: &&Row| kind(r).is_some_and(|k| if kinds.is_empty() { !named(k) } else { kinds.iter().any(|x| x == k) });
         let start = out.len();
         out.push(Row { text: name.clone(), heading: true, ..Default::default() });
         out.extend(rows.iter().filter(mine).cloned().map(|mut r| {
@@ -317,7 +316,9 @@ impl StrategyScreen {
         let mut shown = None;
         let mut hit = None;
         // The cells themselves, whether anything is in them or not.
-        if let Some(t) = style.grid_cell.clone().and_then(|i| self.image_keyed(ctx, &i, pack, i.starts_with("original:"))) {
+        if let Some(t) =
+            style.grid_cell.clone().and_then(|i| self.image_keyed(ctx, &i, pack, i.starts_with("original:")))
+        {
             for at in &style.grid {
                 let [w, h] = [t.width().min(style.grid_size[0]), t.height().min(style.grid_size[1].max(t.height()))];
                 let r = layout.rect([at[0] - w / 2.0, at[1] - h / 2.0, w, h]);
@@ -429,7 +430,8 @@ impl StrategyScreen {
     ) -> [String; 2] {
         let say = |t: &str| ctx.content.text.resolve(t).unwrap_or_else(|k| k);
         let Some((craft, kind, n)) = self.chosen_point(def) else { return Default::default() };
-        let name = p.names.iter().find(|(k, _)| *k == kind).map_or_else(|| crate::content::label(&kind), |(_, v)| say(v));
+        let name =
+            p.names.iter().find(|(k, _)| *k == kind).map_or_else(|| crate::content::label(&kind), |(_, v)| say(v));
         let title = format!("{name}{}", say(&p.suffix));
         if let Some(item) = under.and_then(|r| r.icon) {
             let install = say(&p.install).replace("%s", &def.items[item].name);
@@ -513,7 +515,8 @@ impl StrategyScreen {
             match image.and_then(|i| self.image_keyed(ctx, &i, pack, i.starts_with("original:"))) {
                 Some(t) => {
                     let (w, h) = (t.width(), t.height());
-                    let at = [x as f32 + (side as f32 - w) / 2.0, cell[1] as f32 + (cell[3] as f32 - h) / 2.0 + 2.0, w, h];
+                    let at =
+                        [x as f32 + (side as f32 - w) / 2.0, cell[1] as f32 + (cell[3] as f32 - h) / 2.0 + 2.0, w, h];
                     let r = layout.rect(at);
                     let size = DrawTextureParams { dest_size: Some(vec2(r[2], r[3])), ..Default::default() };
                     draw_texture_ex(&t, r[0], r[1], WHITE, size);
@@ -912,7 +915,11 @@ mod tests {
         let at = |v: &[Option<(String, usize)>]| -> Vec<String> {
             v.iter().map(|p| p.as_ref().map_or("-".into(), |(k, n)| format!("{k}{n}"))).collect()
         };
-        assert_eq!(at(&ring_points(&hull(&[]), Some("other"), &[])), ["beam0", "beam1", "missile0"], "no layout: in order");
+        assert_eq!(
+            at(&ring_points(&hull(&[]), Some("other"), &[])),
+            ["beam0", "beam1", "missile0"],
+            "no layout: in order"
+        );
         let on = |kind: &str, n: usize| Some((kind.to_string(), n));
         let h = hull(&[None, on("beam", 1), None, on("beam", 0), on("missile", 3)]);
         assert_eq!(at(&ring_points(&h, Some("w"), &[])), ["-", "beam1", "-", "beam0", "-", "missile0"]);

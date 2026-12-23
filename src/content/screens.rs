@@ -1366,7 +1366,7 @@ pub fn schema() -> Ty {
                     f("panel", Ty::Text, "the panel the widget belongs to (hide(panel) / show(panel) / toggle(panel)); !panel: shown while that one is hidden"),
                     f("hot", Ty::Numbers(4), "where a button is pressed, if not on its whole picture (x, y, w, h)"),
                     f("outpost_marker", Ty::Asset, "a map's marker under a star with an outpost"),
-                    f("markers", Ty::Dict(Box::new(Ty::Asset)), "a map's icons: base, ship, alien_base, alien_outpost, freighter, contact; with source: battle, a picture per ship class"),
+                    f("markers", Ty::Dict(Box::new(Ty::Asset)), "a map's icons: base, ship, alien_base, alien_outpost, freighter, contact (contact_2: in turn with it); with source: battle, a picture per ship class"),
                     f("y_range", Ty::Numbers(2), "a graph's fixed y range (default: fitted to the values)"),
                     f("y_steps", Ty::Num, "a graph's y grid steps (fixed: default 18; fitted: about 6)"),
                     f(

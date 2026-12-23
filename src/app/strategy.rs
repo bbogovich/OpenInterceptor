@@ -114,7 +114,7 @@ pub enum Tab {
 }
 
 /// The map's icon kinds (`markers:`), in `StrategyScreen::marker_tex` order.
-const MARKER_KINDS: [&str; 6] = ["base", "alien_base", "alien_outpost", "freighter", "contact", "ship"];
+const MARKER_KINDS: [&str; 7] = ["base", "alien_base", "alien_outpost", "freighter", "contact", "ship", "contact_2"];
 
 /// The six status reports' list sources, in the original's order (screens 32-37).
 pub const REPORTS: [&str; 6] =
@@ -599,7 +599,9 @@ pub struct StrategyScreen {
     outpost_tex: Option<Texture2D>,
     /// The map's icons this frame (`markers:`), by kind: base, alien base, alien outpost,
     /// freighter, contact.
-    marker_tex: [Option<Texture2D>; 6],
+    marker_tex: [Option<Texture2D>; 7],
+    /// The minimap is being dragged: the press began on it.
+    minimap_held: bool,
     /// New bases' prices by base type (`Campaign::base_price`), cached for the info panel:
     /// recomputed only when the selected system or the research known changes, so the
     /// per-frame draw neither allocates nor needs the campaign mutably.
@@ -972,7 +974,8 @@ impl StrategyScreen {
             base_pics: (Vec::new(), 1),
             knob_frame: 0.0,
             outpost_tex: None,
-            marker_tex: [const { None }; 6],
+            marker_tex: [const { None }; 7],
+            minimap_held: false,
             base_prices: Vec::new(),
             base_prices_key: None,
             minimap: false,
@@ -2112,7 +2115,7 @@ impl StrategyScreen {
         self.art = false;
         self.map_round = false;
         self.levels.0.clear();
-        self.marker_tex = [const { None }; 6];
+        self.marker_tex = [const { None }; 7];
         let layout_def = ctx
             .content
             .rules
@@ -2889,7 +2892,7 @@ impl StrategyScreen {
             } else {
                 def.raids[kk.raid].name.to_uppercase()
             };
-            let colour = if c.fighting(kk.id) { rgb(200, 200, 200) } else { rgb(200, 100, 50) };
+            let colour = if c.fighting(kk.id) { rgb(200, 200, 200) } else { rgb(220, 0, 0) };
             other(text, kk.pos, colour);
         }
         if queued.is_empty() {
@@ -3443,6 +3446,12 @@ impl StrategyScreen {
             }
             let class = def.star_classes.iter().position(|x| x.id == sys.class);
             let col = class.map(|c| def.star_classes[c].color).unwrap_or([1.0, 1.0, 0.8]);
+            if self.minimap {
+                // A point: the minimap shows where, the map what.
+                let q = k.max(1.0);
+                draw_rectangle(p.x - q * 0.5, p.y - q * 0.5, q, q, Color::new(col[0], col[1], col[2], 1.0));
+                continue;
+            }
             match class.and_then(|c| icons.get(c)).and_then(Option::as_ref) {
                 // The class's icon at its own size (design pixels), centred on the star.
                 Some(tex) => {
@@ -3590,9 +3599,16 @@ impl StrategyScreen {
             if !inside(p) {
                 continue;
             }
-            match &self.marker_tex[4] {
-                // The alien plan icon (608).
-                Some(t) => icon(t, p, 0.0),
+            // Its icon, or its two in turn (the original's alien plans, 608 / 609).
+            let second = self.marker_tex[6].as_ref().filter(|_| step % 2 == 1);
+            match second.or(self.marker_tex[4].as_ref()) {
+                Some(t) => {
+                    // In a red ring, as the original's.
+                    if !self.minimap {
+                        draw_circle_lines(p.x, p.y, 6.0 * k, 1.5 * k, Color::from_rgba(196, 23, 43, 255));
+                    }
+                    icon(t, p, 0.0)
+                }
                 None => {
                     draw_triangle(vec2(p.x, p.y - 7.0), vec2(p.x - 6.0, p.y + 5.0), vec2(p.x + 6.0, p.y + 5.0), RED)
                 }

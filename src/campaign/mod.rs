@@ -2273,8 +2273,7 @@ impl Campaign {
                 for _ in 0..count {
                     self.add_craft(def, h, base);
                 }
-                let t =
-                    format!("{}: {} x {} ready", self.bases[base].name, count, def.hulls[h].name.clone());
+                let t = format!("{}: {} x {} ready", self.bases[base].name, count, def.hulls[h].name.clone());
                 self.log(t);
             }
         }

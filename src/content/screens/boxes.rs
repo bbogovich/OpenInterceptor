@@ -148,7 +148,8 @@ mod tests {
 
     #[test]
     fn facts_parse_with_their_spacing() {
-        let doc = yaml::parse("{title: Order, step: 11, lines: [{title: Size, value: item_size, when: item}]}").unwrap();
+        let doc =
+            yaml::parse("{title: Order, step: 11, lines: [{title: Size, value: item_size, when: item}]}").unwrap();
         let b = Facts::parse(Get(&doc)).unwrap();
         assert_eq!((b.top, b.first, b.step), (11.0, 22.0, 11.0));
         assert_eq!(b.lines[0].value.as_deref(), Some("item_size"));
