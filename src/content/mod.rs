@@ -24,6 +24,7 @@
 
 pub mod aliens;
 pub mod autoresolve;
+pub mod beam_look;
 pub mod behaviour;
 pub mod cutscene;
 pub mod environment;
@@ -571,6 +572,30 @@ impl Content {
         Ok(Image { width: t.width, height: t.height, rgba: t.to_rgba() })
     }
 
+    /// Loads the frames of a beam's texture, all of one size, with the seconds each shows
+    /// if the texture itself says so (an original animated one does). A pack's picture
+    /// holds `frames` of them stacked downwards.
+    pub fn load_beam_texture(&self, name: &str, pack: usize, frames: u32) -> Result<(Vec<Image>, Option<f32>), String> {
+        let bare = name.strip_prefix("original:").unwrap_or(name);
+        // `original:NAME` with no replacement in any pack is the only animated source.
+        let replaced = self.find_override(AssetKind::Texture, None, Some(bare)).is_some();
+        if !bare.contains(['#', '.']) && !replaced {
+            let data = self.original()?.resource("XTXR", None, bare).ok_or(format!("texture {bare} not found"))?;
+            let t = xtxr::parse(data).map_err(|e| format!("texture {bare}: {e}"))?;
+            let time = (t.frame_time > 0.0).then_some(t.frame_time);
+            let images = t.frames_rgba().into_iter().map(|rgba| Image { width: t.width, height: t.height, rgba });
+            return Ok((images.collect(), time));
+        }
+        // A mod that changes only a beam's damage becomes the pack that defines the beam,
+        // but the picture is still where it was: in one of the packs under it.
+        let home = match vfs::pack_path(name) {
+            Ok(_) => (0..=pack).rev().find(|&p| self.packs.get(p).is_some_and(|k| k.dir.join(name).is_file())),
+            Err(_) => None, // `load_texture` reports the bad path
+        };
+        let strip = self.load_texture(name, home.unwrap_or(pack))?;
+        split_strip(strip, frames).map(|f| (f, None)).map_err(|e| format!("texture {name}: {e}"))
+    }
+
     /// Loads an image (cockpit art, HUD pieces). Original images are TGA resources; pack
     /// images are `.png` or `.tga` files. `colour_key` makes the original cockpit cyan
     /// transparent.
@@ -654,6 +679,18 @@ impl Content {
     pub fn scenario(&self, id: &str) -> Option<&Scenario> {
         self.scenarios.iter().find(|s| s.id.eq_ignore_ascii_case(id))
     }
+}
+
+/// Cuts a picture into `frames` equal frames, the first at the top.
+fn split_strip(strip: Image, frames: u32) -> Result<Vec<Image>, String> {
+    let n = frames.max(1);
+    if strip.height == 0 || strip.width == 0 || strip.height % n != 0 {
+        return Err(format!("{} rows do not divide into {n} frames", strip.height));
+    }
+    let height = strip.height / n;
+    let bytes = (strip.width * height * 4) as usize;
+    // `chunks_exact` walks the pixels one whole frame at a time.
+    Ok(strip.rgba.chunks_exact(bytes).map(|c| Image { width: strip.width, height, rgba: c.to_vec() }).collect())
 }
 
 /// Decodes a PNG or TGA file by extension.
@@ -1039,6 +1076,37 @@ mod tests {
         assert!(c.errors.iter().all(|e| !e.contains("eval")), "{:?}", c.errors);
         let s = c.rules.strategy.as_ref().expect("the strategy loaded");
         assert_eq!(s.evaluations[0].actions[0].args[0], "A bad month");
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn beam_textures_are_cut_into_frames_and_found_under_a_mod() {
+        let root = std::env::temp_dir().join(format!("oi-beamtex-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let packs = root.join("packs");
+        for id in ["base", "tweak"] {
+            std::fs::create_dir_all(packs.join(id).join("textures")).unwrap();
+            std::fs::create_dir_all(packs.join(id).join("rules")).unwrap();
+            let kind = if id == "base" { "campaign" } else { "addon" };
+            std::fs::write(packs.join(id).join("pack.yaml"), format!("id: {id}\nkind: {kind}\nformat: 2\n")).unwrap();
+        }
+        // Two frames of 2 x 1 pixels: a white one over a red one.
+        let mut rgba = vec![255u8; 8];
+        rgba.extend_from_slice(&[255, 0, 0, 255, 255, 0, 0, 255]);
+        std::fs::write(packs.join("base/textures/b.png"), crate::formats::png::encode_rgba(2, 2, &rgba)).unwrap();
+        let ray = "beams:\n  ray:\n    damage: 5\n    look: {texture: textures/b.png, frames: 2}\n";
+        std::fs::write(packs.join("base/rules/w.yaml"), ray).unwrap();
+        std::fs::write(packs.join("tweak/rules/w.yaml"), "beams:\n  ray: {damage: 9}\n").unwrap();
+
+        let c = Content::load(&ContentConfig { pack_dirs: vec![packs.clone()], ..Default::default() }).unwrap();
+        let ray = c.rules.beams.iter().find(|b| b.id == "ray").unwrap();
+        assert_eq!(ray.damage, 9.0);
+        let t = ray.look.texture.as_ref().expect("the mod keeps the base's look");
+        let (frames, time) = c.load_beam_texture(&t.reference, ray.pack, t.frames).unwrap();
+        assert_eq!((frames.len(), time), (2, None));
+        assert_eq!((frames[1].width, frames[1].height, &frames[1].rgba[..4]), (2, 1, &[255, 0, 0, 255][..]));
+        assert!(c.load_beam_texture(&t.reference, ray.pack, 3).unwrap_err().contains("3 frames"));
+        assert!(c.load_beam_texture("textures/none.png", ray.pack, 1).is_err());
         std::fs::remove_dir_all(&root).unwrap();
     }
 

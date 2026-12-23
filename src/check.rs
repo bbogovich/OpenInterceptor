@@ -279,6 +279,15 @@ pub fn run(content: &Content) -> Report {
             }
         }
     }
+    // Beams' bolt textures must load and divide into their frames.
+    for b in &rules.beams {
+        if let Some(t) = &b.look.texture {
+            match content.load_beam_texture(&t.reference, b.pack, t.frames) {
+                Ok(_) => r.images += 1,
+                Err(e) => r.errors.push(format!("beams.{}.look: {e}", b.id)),
+            }
+        }
+    }
     let mut sounds: Vec<(String, usize)> = rules.sounds.values().cloned().collect();
     sounds.extend(rules.beams.iter().filter_map(|b| b.sound.clone().map(|s| (s, b.pack))));
     sounds.extend(rules.missiles.iter().filter_map(|m| m.sound.clone().map(|s| (s, m.pack))));

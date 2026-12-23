@@ -28,7 +28,39 @@
               "control_above": {"description": "100 - bravery above this turns on its own side (80)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
               "lasts": {"description": "[shortest, longest] effect ([30s, 120s])", "type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}}
             }},
-          "color": {"description": "bolt colour", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+          "color": {"description": "bolt colour (a far-off bolt is a thin line of it; look: takes its defaults from it)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+          "look": {"description": "how its bolts are drawn; changes nothing in the fight", "type": "object", "additionalProperties": false, "properties": {
+              "texture": {"description": "picture of the bolt: rows run across it (rim, core, rim), columns repeat along it; black adds no light", "type": "string"},
+              "frames": {"description": "animation frames stacked downwards in texture (1); original:NAME knows its own", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "frame_time": {"description": "how long each frame shows (0.067s, or as the original texture says)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "core": {"description": "without texture: colour of the bolt's centre (color, near white)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+              "edge": {"description": "without texture: colour towards its rims (color)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+              "width": {"description": "metres across at the [tail, head] ([0.6, 1.4])", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+              "length": {"description": "full length (75 ms of flight, at most 200m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "start_length": {"description": "length as it leaves the gun (40 % of length)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "grow": {"description": "time from start_length to length (0.15s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "brightness": {"description": "how much light it adds (90%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "tip": {"description": "round glow on the head", "type": "object", "additionalProperties": false, "properties": {
+                  "size": {"description": "diameter; 0 = none (2.5 x the head's width)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "color": {"description": "its colour (core)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
+                }},
+              "sparks": {"description": "thrown out where a bolt strikes", "type": "object", "additionalProperties": false, "properties": {
+                  "count": {"description": "how many a hit throws, 0-64 (12)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "speed": {"description": "how fast they fly apart, m/s (15)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "life": {"description": "how long each lasts (sparks 0.8s, trail 0.1s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "size": {"description": "diameter of each (sparks 0.4m, trail 0.3m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "from": {"description": "colour at first (the beam's color, paler)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                  "to": {"description": "colour at the end (the beam's color, darker)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
+                }},
+              "trail": {"description": "specks shed from the tail (none unless given)", "type": "object", "additionalProperties": false, "properties": {
+                  "rate": {"description": "specks per second (200)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "spread": {"description": "how far off its path they appear (0.5m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "life": {"description": "how long each lasts (sparks 0.8s, trail 0.1s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "size": {"description": "diameter of each (sparks 0.4m, trail 0.3m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "from": {"description": "colour at first (the beam's color, paler)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                  "to": {"description": "colour at the end (the beam's color, darker)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
+                }}
+            }},
           "sound": {"description": "firing sound", "type": "string"},
           "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
           "delete": {"type": "boolean"},
@@ -833,7 +865,7 @@
           "clock": {"description": "whether the campaign clock runs while this screen is on top (default run)", "enum": ["run", "pause"]},
           "history": {"description": "on the first screen: how many screens Back remembers (the original: 29)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "widgets": {"description": "widget → [x, y, w, h] (the testbed layout) or {kind, rect, …} (a screen of the set)", "type": "object", "additionalProperties": {"anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}, {"type": "object", "additionalProperties": false, "properties": {
-                  "kind": {"description": "what it is", "enum": ["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "model", "dropdown", "gauge"]},
+                  "kind": {"description": "what it is", "enum": ["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "pan", "model", "dropdown", "gauge"]},
                   "rect": {"description": "x, y, w, h in the design space", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                   "image": {"description": "its picture", "type": "string"},
                   "images": {"description": "a button's states", "type": "object", "additionalProperties": false, "properties": {
@@ -936,6 +968,45 @@
                     }},
                   "base_portraits": {"description": "a map's level-2 picture of a system with a base: x-com, enemy", "type": "array", "items": {"type": "string"}},
                   "base_portrait_frames": {"description": "the base pictures' animation frames", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "backdrop": {"description": "a map's picture behind the stars, sliding less than they do", "type": "object", "additionalProperties": false, "properties": {
+                      "image": {"description": "the picture", "type": "string"},
+                      "travel": {"description": "how far it slides across the galaxy, its own px, for each zoom level", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                      "scale": {"description": "its px for one px of the design space (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                    }},
+                  "details": {"description": "a map's lines about the chosen object, over the map", "type": "object", "additionalProperties": false, "properties": {
+                      "font": {"description": "a sheet font of the skin", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                      "colour": {"description": "the text (0, 0.78, 0)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                      "bright": {"description": "the letter that lights up along each line (0, 1, 0)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                      "lines": {"description": "three lines, text or @key, with {object}, {class}, {owner}; a line without one gets its own at the end", "type": "array", "items": {"type": "string"}},
+                      "names": {"description": "the words for the kinds of object and their owners, text or @key", "type": "object", "additionalProperties": false, "properties": {
+                          "star": {"description": "Star", "type": "string"},
+                          "installation": {"description": "Installation", "type": "string"},
+                          "base": {"description": "Base", "type": "string"},
+                          "own": {"description": "Ours", "type": "string"},
+                          "rival_installation": {"description": "Enemy installation", "type": "string"},
+                          "rival_base": {"description": "Base", "type": "string"},
+                          "rival_outpost": {"description": "Outpost", "type": "string"},
+                          "rival": {"description": "The enemy", "type": "string"},
+                          "squadron": {"description": "Squadron", "type": "string"},
+                          "rival_squadron": {"description": "Enemy squadron", "type": "string"},
+                          "freighter": {"description": "Freighter", "type": "string"},
+                          "survey": {"description": "Survey ship", "type": "string"},
+                          "probe": {"description": "Probe", "type": "string"},
+                          "ship": {"description": "Capital ship", "type": "string"},
+                          "colony": {"description": "Colony ship", "type": "string"},
+                          "settlers": {"description": "Settlers", "type": "string"},
+                          "nobody": {"description": "Nobody", "type": "string"}
+                        }},
+                      "size": {"description": "the box the lines stand in (180 x 44)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "gap": {"description": "px between the map's middle and the box (30)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "line_height": {"description": "px from line to line (13)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                    }},
+                  "pan": {"description": "a ball that moves the map's view", "type": "object", "additionalProperties": false, "properties": {
+                      "frames": {"description": "the first picture (at rest); the rolled ones follow, clockwise from up", "type": "string"},
+                      "count": {"description": "how many pictures (17)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "speed": {"description": "design px a second the view moves, pressed at the rim (240)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "reach": {"description": "px around the centre where it can be pressed (32)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                    }},
                   "knob": {"description": "a view knob setting the map's zoom level", "type": "object", "additionalProperties": false, "properties": {
                       "frames": {"description": "the first of the knob's turning frames", "type": "string"},
                       "count": {"description": "how many frames", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -963,7 +1034,7 @@
         "clock": {"description": "whether the campaign clock runs while this screen is on top (default run)", "enum": ["run", "pause"]},
         "history": {"description": "on the first screen: how many screens Back remembers (the original: 29)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "widgets": {"description": "widget → [x, y, w, h] (the testbed layout) or {kind, rect, …} (a screen of the set)", "type": "object", "additionalProperties": {"anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}, {"type": "object", "additionalProperties": false, "properties": {
-                "kind": {"description": "what it is", "enum": ["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "model", "dropdown", "gauge"]},
+                "kind": {"description": "what it is", "enum": ["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "pan", "model", "dropdown", "gauge"]},
                 "rect": {"description": "x, y, w, h in the design space", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                 "image": {"description": "its picture", "type": "string"},
                 "images": {"description": "a button's states", "type": "object", "additionalProperties": false, "properties": {
@@ -1066,6 +1137,45 @@
                   }},
                 "base_portraits": {"description": "a map's level-2 picture of a system with a base: x-com, enemy", "type": "array", "items": {"type": "string"}},
                 "base_portrait_frames": {"description": "the base pictures' animation frames", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                "backdrop": {"description": "a map's picture behind the stars, sliding less than they do", "type": "object", "additionalProperties": false, "properties": {
+                    "image": {"description": "the picture", "type": "string"},
+                    "travel": {"description": "how far it slides across the galaxy, its own px, for each zoom level", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                    "scale": {"description": "its px for one px of the design space (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                  }},
+                "details": {"description": "a map's lines about the chosen object, over the map", "type": "object", "additionalProperties": false, "properties": {
+                    "font": {"description": "a sheet font of the skin", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                    "colour": {"description": "the text (0, 0.78, 0)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                    "bright": {"description": "the letter that lights up along each line (0, 1, 0)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                    "lines": {"description": "three lines, text or @key, with {object}, {class}, {owner}; a line without one gets its own at the end", "type": "array", "items": {"type": "string"}},
+                    "names": {"description": "the words for the kinds of object and their owners, text or @key", "type": "object", "additionalProperties": false, "properties": {
+                        "star": {"description": "Star", "type": "string"},
+                        "installation": {"description": "Installation", "type": "string"},
+                        "base": {"description": "Base", "type": "string"},
+                        "own": {"description": "Ours", "type": "string"},
+                        "rival_installation": {"description": "Enemy installation", "type": "string"},
+                        "rival_base": {"description": "Base", "type": "string"},
+                        "rival_outpost": {"description": "Outpost", "type": "string"},
+                        "rival": {"description": "The enemy", "type": "string"},
+                        "squadron": {"description": "Squadron", "type": "string"},
+                        "rival_squadron": {"description": "Enemy squadron", "type": "string"},
+                        "freighter": {"description": "Freighter", "type": "string"},
+                        "survey": {"description": "Survey ship", "type": "string"},
+                        "probe": {"description": "Probe", "type": "string"},
+                        "ship": {"description": "Capital ship", "type": "string"},
+                        "colony": {"description": "Colony ship", "type": "string"},
+                        "settlers": {"description": "Settlers", "type": "string"},
+                        "nobody": {"description": "Nobody", "type": "string"}
+                      }},
+                    "size": {"description": "the box the lines stand in (180 x 44)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                    "gap": {"description": "px between the map's middle and the box (30)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "line_height": {"description": "px from line to line (13)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                  }},
+                "pan": {"description": "a ball that moves the map's view", "type": "object", "additionalProperties": false, "properties": {
+                    "frames": {"description": "the first picture (at rest); the rolled ones follow, clockwise from up", "type": "string"},
+                    "count": {"description": "how many pictures (17)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "speed": {"description": "design px a second the view moves, pressed at the rim (240)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "reach": {"description": "px around the centre where it can be pressed (32)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                  }},
                 "knob": {"description": "a view knob setting the map's zoom level", "type": "object", "additionalProperties": false, "properties": {
                     "frames": {"description": "the first of the knob's turning frames", "type": "string"},
                     "count": {"description": "how many frames", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1533,6 +1643,7 @@
           }}}},
     "outposts": {"description": "corporate outposts as campaign objects", "type": "object", "additionalProperties": false, "properties": {
         "exchange_rate": {"description": "credits per yield point", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "owners": {"description": "who owns the outposts: each system has one of these names (or original:<file>/<section>)", "type": "array", "items": {"type": "string"}},
         "exchange_rate_from": {"description": "original:<file>/<key>: the exchange rate from the difficulty level's section", "type": "string"},
         "yield_table": {"description": "OPP yield by body class (rows) and richness (columns)", "type": "array", "items": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}}},
         "start_funding": {"description": "a new outpost's funding (0.75)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1581,6 +1692,7 @@
         }}},
     "hulls": {"description": "the strategy side of ship classes", "type": "object", "additionalProperties": {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
           "cost": {"description": "purchase price", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+          "name": {"description": "what the screens call it, text or @key (its id as words)", "type": "string"},
           "prod_time": {"description": "work units to manufacture", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "upkeep": {"description": "per month", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "speed": {"description": "map units per hour", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},

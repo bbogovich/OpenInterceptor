@@ -288,7 +288,7 @@ fn fire_beams(w: &mut World, i: usize, id: ShipId, dt: f32) {
             repair_slowdown: beam.repair_slowdown,
             knock: beam.knock,
             psi: beam.psi,
-            color: beam.color,
+            beam: class.beams[k],
             carry,
             // `conjugate` undoes a rotation (for a unit quaternion it is the inverse):
             // world vectors become the ship's body axes.
@@ -480,6 +480,8 @@ fn move_bolts(w: &mut World, dt: f32) {
                 .min_by(|a, b| a.1.total_cmp(&b.1));
             if let Some((k, _)) = missile {
                 let dmg = if w.harmless.contains(&b.owner) { 0.0 } else { b.damage };
+                let m = &w.missiles[k];
+                w.events.push(SimEvent::BoltStruck { beam: b.beam, position: m.position, velocity: m.velocity });
                 missile_hits.push((k, dmg));
                 continue;
             }
@@ -510,6 +512,8 @@ fn move_bolts(w: &mut World, dt: f32) {
     // Each hit rolls its damage (`damage.spread`) and takes the difficulty factors.
     for (j, pos, dmg, b) in hits {
         let id = w.id_of(j);
+        let velocity = w.ships[j].velocity;
+        w.events.push(SimEvent::BoltStruck { beam: b.beam, position: pos, velocity });
         if let Some(rule) = b.psi {
             // Nothing touches the hull; the flash is drawn as a shield's.
             w.events.push(SimEvent::Hit { ship: id, position: pos, shield: true });

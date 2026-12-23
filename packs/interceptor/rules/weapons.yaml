@@ -2,47 +2,102 @@
 # Beam weapons and missiles. Damage, energy, rate of fire, speed and range come from the
 # original GameSettings.ini; colours and sounds are added here.
 #
+# `look:` is how the original draws each bolt (flight README §18, VERIFIED): its texture,
+# its width in metres at the tail and the head, how it grows in its first 150 ms, and the
+# colours of the sparks its hits throw. `color` is the thin line a far-off bolt becomes.
+#
 
 beams:
   laser_cannon:
     inherit: original:GameSettings.ini/LaserCannon
     name: Laser Cannon
-    color: [1.0, 0.25, 0.2]
+    color: [0.93, 0.38, 0.18]
+    look:
+      texture: original:FBEAML
+      width: [0.4, 1.0]
+      length: 150m
+      start_length: 60m
+      tip: {size: 0}   # the texture's own round cap is the bright tip
+      sparks: {count: 12, speed: 15, life: 0.8s, size: 0.1m, from: [1.0, 0.61, 0.32], to: [0.68, 0.0, 0.0]}
     sound: cue:Beam1
   heavy_laser:
     inherit: original:GameSettings.ini/HeavyLaser
     name: Heavy Laser
     knock: 2   # m/s for a 10-tonne ship (0x45127b; README §16, VERIFIED)
-    color: [1.0, 0.5, 0.1]
+    color: [0.95, 0.45, 0.07]
+    look:
+      texture: original:FBEAMH
+      width: [0.6, 1.2]
+      length: 128m
+      start_length: 60m
+      tip: {size: 0}   # the texture's own round cap is the bright tip
+      sparks: {count: 12, speed: 15, life: 0.8s, size: 0.1m, from: [1.0, 0.71, 0.13], to: [0.68, 0.0, 0.0]}
     sound: cue:Beam2
   gatling_laser:
     inherit: original:GameSettings.ini/GatlingLaser
     name: Gatling Laser
-    color: [1.0, 0.9, 0.2]
+    color: [0.91, 0.32, 0.31]
+    look:
+      texture: original:FBEAMG
+      width: [0.4, 1.0]
+      length: 163m
+      start_length: 50m
+      tip: {size: 0}   # the texture's own round cap is the bright tip
+      sparks: {count: 12, speed: 15, life: 0.8s, size: 0.1m, from: [1.0, 0.22, 0.22], to: [0.65, 0.0, 0.0]}
     sound: cue:Beam3
   tracer_cannon:
     inherit: original:GameSettings.ini/TracerCannon
     name: Tracer Cannon
-    color: [0.4, 1.0, 1.0]
+    color: [0.18, 0.15, 0.57]
+    look:
+      texture: original:BBEAM
+      width: [0.4, 1.0]
+      length: 2km
+      start_length: 2km
+      tip: {size: 0}   # the texture's own round cap is the bright tip
+      sparks: {count: 12, speed: 15, life: 0.8s, size: 0.1m, from: [0.32, 0.32, 0.87], to: [0.03, 0.0, 0.42]}
     sound: cue:Beam5
   phase_cannon:
     inherit: original:GameSettings.ini/PhaseCannon
     name: Phase Cannon
     shield_factor: 1.5   # x 1.5 against shields (Interceptor.exe, verified)
-    color: [0.6, 0.4, 1.0]
+    color: [0.6, 0.55, 0.71]
+    look:
+      texture: original:PHAS
+      width: [0.4, 1.0]
+      length: 150m
+      start_length: 60m
+      tip: {size: 0}   # the texture's own round cap is the bright tip
+      sparks: {count: 12, speed: 15, life: 0.8s, size: 0.1m, from: [0.81, 0.58, 1.0], to: [0.29, 0.0, 0.58]}
+      trail: {rate: 500, life: 0.1s, spread: 0.5m, size: 0.1m, from: [1.0, 0.81, 0.01], to: [1.0, 0.69, 0.08]}
     sound: cue:Beam4
   plasma_cannon:
     inherit: original:GameSettings.ini/PlasmaCannon
     name: Plasma Cannon
     knock: 2   # as the Heavy Laser's
-    color: [0.3, 1.0, 0.3]
+    color: [0.66, 0.6, 0.74]
+    look:
+      texture: original:PLPS
+      width: [0.4, 1.0]
+      length: 150m
+      start_length: 60m
+      tip: {size: 0}   # the texture's own round cap is the bright tip
+      sparks: {count: 12, speed: 15, life: 0.8s, size: 0.1m, from: [0.81, 0.94, 0.26], to: [0.03, 0.16, 0.0]}
     sound: cue:Beam6
   psi_blaster:
     inherit: original:GameSettings.ini/PsiBlaster
     name: Psi Blaster
     # No damage: it strikes the pilot (0x452bd0; README §4.4 and §16, VERIFIED).
     psi: {bonus: 10, panic_above: 40, control_above: 80, lasts: [30s, 120s]}
-    color: [1.0, 0.4, 0.7]
+    color: [0.2, 0.24, 0.64]
+    look:
+      texture: original:BIGBEAM
+      width: [0.4, 1.0]
+      length: 75m
+      start_length: 30m
+      tip: {size: 0}   # the texture's own round cap is the bright tip
+      sparks: {count: 12, speed: 15, life: 0.8s, size: 0.1m, from: [0.55, 0.68, 1.0], to: [0.03, 0.16, 0.55]}
+      trail: {rate: 500, life: 0.2s, spread: 0.15m, size: 0.1m, from: [0.44, 0.99, 1.0], to: [0.03, 0.33, 0.55]}
     sound: cue:Beam8   # DERIVED
   tachyon_pulser:
     inherit: original:GameSettings.ini/TachyonPulser
@@ -52,7 +107,14 @@ beams:
     # (README §4.4, VERIFIED).
     effect: systems
     repair_slowdown: 10
-    color: [0.9, 0.3, 1.0]
+    color: [0.81, 0.64, 0.83]
+    look:
+      texture: original:TACH
+      width: [0.4, 1.0]
+      length: 188m
+      start_length: 75m
+      tip: {size: 0}   # the texture's own round cap is the bright tip
+      sparks: {count: 12, speed: 15, life: 0.8s, size: 0.1m, from: [0.97, 0.22, 0.74], to: [0.48, 0.0, 0.32]}
     sound: cue:Beam8
 
 missiles:

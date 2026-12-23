@@ -565,7 +565,8 @@ pub struct Bolt {
     pub knock: f32,
     /// It strikes the pilot, not the ship (the beam's `psi`).
     pub psi: Option<crate::content::rules::PsiRule>,
-    pub color: [f32; 3],
+    /// The weapon that fired it: the renderer looks up how it is drawn.
+    pub beam: crate::content::rules::BeamId,
     /// Seconds the bolt still moves in its owner's frame (`flight: {bolt_frame: ship}`);
     /// 0 for an ordinary bolt that flies in a straight line.
     pub carry: f32,
@@ -573,16 +574,6 @@ pub struct Bolt {
     /// both in the owner's body axes, so they turn when the owner turns.
     pub local_offset: Vec3,
     pub local_velocity: Vec3,
-}
-
-impl Bolt {
-    /// Length of the bolt's visible streak, in metres. A bolt is drawn as a short
-    /// streak trailing behind it; the streak may never be longer than the distance the
-    /// bolt has flown from the gun, or a freshly fired bolt would trail back past the
-    /// muzzle and appear to come from behind the ship.
-    pub fn streak_length(&self) -> f32 {
-        (self.muzzle_speed * 0.025).min(80.0).min(self.muzzle_speed * self.age)
-    }
 }
 
 /// A missile in flight.
@@ -664,6 +655,14 @@ pub enum SimEvent {
         ship: ShipId,
         position: Vec3,
         shield: bool,
+    },
+    /// A bolt struck something (a ship, or a missile it met): the effects throw the
+    /// weapon's sparks there. Comes with, not instead of, a ship's `Hit`.
+    BoltStruck {
+        beam: crate::content::rules::BeamId,
+        position: Vec3,
+        /// Velocity of what it struck, which the sparks share.
+        velocity: Vec3,
     },
     Destroyed {
         ship: ShipId,
