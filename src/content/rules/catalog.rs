@@ -2,6 +2,7 @@
 //! systems, behaviours and looks.
 
 use super::*;
+use crate::content::beam_look::BeamLook;
 
 /// The `factions:` section.
 pub(super) fn factions(resolved: &Resolved) -> Vec<Faction> {
@@ -25,12 +26,14 @@ pub(super) fn beams(resolved: &Resolved, cues: &mut SoundCues) -> Vec<BeamClass>
         .of("beams")
         .map(|(_, id, e)| {
             let g = Get(&e.node);
+            let color = rgb(g, "color", [1.0, 0.2, 0.2]);
+            let speed = g.num("speed").unwrap_or(2000.0).max(1.0);
             BeamClass {
                 name: g.str("name").unwrap_or(id).to_string(),
                 damage: g.num("damage").unwrap_or(25.0),
                 energy_cost: g.num("energy_cost").unwrap_or(10.0),
                 rate_of_fire: g.num("rate_of_fire").unwrap_or(2.0).max(0.1),
-                speed: g.num("speed").unwrap_or(2000.0).max(1.0),
+                speed,
                 range: g.qty("range", Unit::Distance).unwrap_or(3000.0),
                 shield_factor: g.num("shield_factor").unwrap_or(1.0).max(0.01),
                 hit_points: g.num("hit_points").unwrap_or(0.0).max(0.0),
@@ -41,7 +44,8 @@ pub(super) fn beams(resolved: &Resolved, cues: &mut SoundCues) -> Vec<BeamClass>
                 repair_slowdown: g.num("repair_slowdown").unwrap_or(1.0).max(1.0),
                 knock: g.num("knock").unwrap_or(0.0).max(0.0),
                 psi: g.node("psi").map(|n| PsiRule::parse(Get(n))),
-                color: rgb(g, "color", [1.0, 0.2, 0.2]),
+                color,
+                look: BeamLook::parse(g.node("look").map(Get), color, speed),
                 sound: g.str("sound").map(|x| cues.sound_ref(x, &format!("beams.{id}.sound"))),
                 pack: e.pack,
                 id: id.clone(),

@@ -1256,3 +1256,61 @@ mates attacks it at once (`0x582b6f(nearest, ship, 1)`). Why is *derived*: a wre
 
 There is no leash: nothing calls an attacker back because the fight has drifted, and no pilot has a character
 of its own beyond its record (§9). Both are this engine's additions.
+
+## 18. How a beam weapon's bolt is drawn (2026-12-23, CD build; verified unless marked)
+
+Read from the program (`Interceptor.exe`) and its renderer (`xcgen.dll`, marked *x*). A pack describes all of
+this with a beam's `look:` keys (`src/content/beam_look.rs`; drawn by `src/render/beams.rs`).
+
+### 18.1 The object
+
+The fire routine (`0x4fd32d`; turrets `0x50040e`) makes one beam object per bolt (constructor *x* `0x10004920`)
+from a 0x58-byte record: +0x00 head, +0x0c tail, +0x18 and +0x24 their velocities, +0x48 and +0x4c the widths at
+head and tail in metres, +0x54 the RGB colour of the far-off line. The beam type picks the rest (switch
+`0x4fdf75`).
+
+- **Growth.** The head starts at the muzzle + h x velocity, the tail at the muzzle. For 150 ms the tail flies at
+  0.7 x the head's speed, then a callback (`0x4fceb0`) gives it the head's: the bolt grows from h x v to
+  (h + 0.045) x v. h is 0.03 s, Heavy Laser 0.04, Gatling Laser 0.02.
+- **Tracers** (speed 20,000) are placed at full length (2 km) at once; the head stands still, and the tail runs
+  after it at 2,000 m/s for 150 ms.
+- **Width** 0.4 m at the tail, 1.0 m at the head; Heavy Laser 0.6 and 1.2. **Opacity** 0.9.
+
+| Beam | Texture (`XTXR`) | Frames | Length, m | Far-off line (RGB) | Sparks, first to last colour |
+|---|---|---|---|---|---|
+| 0 Laser | FBEAML | 1 | 60-150 | 236,96,47 | 255,156,82 - 173,0,0 |
+| 1 Heavy | FBEAMH | 1 | 60-127.5 | 243,114,19 | 255,181,33 - 173,0,0 |
+| 2 Gatling | FBEAMG | 1 | 50-162.5 | 233,81,80 | 255,57,57 - 165,0,0 |
+| 3, 4 Tracers | BBEAM | 7 x 67 ms | 2,000 | 45,39,145 | 82,82,222 - 8,0,107 |
+| 5 Phase | PHAS | 5 x 67 ms | 60-150 | 152,140,181 | 206,148,255 - 74,0,148 |
+| 6 Plasma | PLPS | 4 x 67 ms | 60-150 | 168,153,188 | 206,239,66 - 8,41,0 |
+| 7 Psi | BIGBEAM | 20 x 40 ms | 30-75 | 51,61,162 | 140,173,255 - 8,41,140 |
+| 8 Tachyon | TACH | 2 x 33 ms | 75-187.5 | 206,162,212 | 247,57,189 - 123,0,82 |
+
+### 18.2 The ribbon (*x* `0x1000bc20`, `0x1000b240`)
+
+- A trapezoid turned to face the camera, in two halves that share the centre line. Texture v runs across it, u
+  along it; one copy of the texture covers (width at the thick end) x (texture width / height) metres.
+- The centre shows v = 0.5 at the thick end but only 0.5 x thin / thick at the thin end, so the pale core fades in
+  towards the head.
+- Each end has a camera-facing hexagon of the same radius (`0x1000b1c0`), rim v = 0, centre as the ribbon's. These
+  caps, added over the ribbon, are the bright round tips: there is no separate glow sprite.
+- Blending adds light (source alpha, one), with the depth test on and depth writing off (`0x1000f460`).
+- When both ends are thinner than 2 pixels, a one-pixel line in the +0x54 colour is drawn instead (`0x10009b90`).
+
+### 18.3 Around the bolt
+
+- **Light**: every bolt carries a point light of its colour, range 150 m (tracers 1,200, turrets 800); fields
+  +0x78 and +0x7c, used at *x* `0x10010521`. This engine does not have it.
+- **Trail** (table `0x6f2b28`, attached at `0x4fe0bf`): only Phase (500 specks a second, 0.1 s, yellow) and Psi
+  (two of 500 a second, 0.2 and 0.3 s, blue), dropped at the tail and left standing in space.
+- **Impact** (`0x4fd085`): 12 particles at 15 m/s for 0.8 s on top of the target's velocity, in the beam's 16-step
+  colour ramp (`0x6f2a08`), also when a missile is hit. Particles are 0.1 m dots, at most 4 pixels.
+- **Muzzle flash**: none found in the beam path; the moving light is all that brightens the gun (*derived*: not
+  every caller was traced).
+
+### 18.4 Animated `XTXR` textures
+
+Bit 0 of the u16 at 0x26 marks an animated texture: u32 frame count at 0x2028, u32 milliseconds per frame at
+0x202C, then the frames of width x height bytes from 0x2038, with no smaller copies. The renderer picks frame
+(time / ms + an offset per object) mod count (*x* `0x1000a4bd`).

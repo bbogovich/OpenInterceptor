@@ -29,6 +29,21 @@ pub struct Spark {
     pub shield: bool,
 }
 
+/// A spark flying off where a bolt struck (`beams: {…: {look: {sparks: …}}}`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Particle {
+    pub position: Vec3,
+    pub velocity: Vec3,
+    pub age: f32,
+    pub life: f32,
+    /// Diameter, metres.
+    pub size: f32,
+    pub color: crate::content::beam_look::Fade,
+}
+
+/// The most sparks alive at once; a hit beyond this throws none.
+const MAX_PARTICLES: usize = 1500;
+
 /// A tumbling wreckage chunk.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Debris {
@@ -63,6 +78,7 @@ pub const TRACER_LIFE: f32 = 0.12;
 pub struct Effects {
     pub explosions: Vec<Explosion>,
     pub sparks: Vec<Spark>,
+    pub particles: Vec<Particle>,
     pub debris: Vec<Debris>,
     pub tracers: Vec<Tracer>,
     seed: u32,
@@ -85,6 +101,11 @@ impl Effects {
             match e {
                 SimEvent::Hit { position, shield, .. } => {
                     self.sparks.push(Spark { position: *position, age: 0.0, shield: *shield })
+                }
+                SimEvent::BoltStruck { beam, position, velocity } => {
+                    if let Some(s) = world.rules.beam(*beam).look.sparks {
+                        self.throw_sparks(&s, *position, *velocity);
+                    }
                 }
                 SimEvent::MissileExploded { position, effect } => {
                     // A missile's effect size is in metres (a ship's is × its radius).
@@ -144,6 +165,22 @@ impl Effects {
                 }
                 _ => {}
             }
+        }
+    }
+
+    /// Throws a hit's sparks in every direction, on top of the velocity of what was hit.
+    fn throw_sparks(&mut self, s: &crate::content::beam_look::Sparks, position: Vec3, velocity: Vec3) {
+        let room = MAX_PARTICLES.saturating_sub(self.particles.len());
+        for _ in 0..(s.count as usize).min(room) {
+            let dir = self.jitter3().normalize_or(Vec3::Y);
+            self.particles.push(Particle {
+                position,
+                velocity: velocity + dir * s.speed,
+                age: 0.0,
+                life: s.life,
+                size: s.size,
+                color: s.color,
+            });
         }
     }
 
@@ -214,6 +251,11 @@ impl Effects {
             s.age += dt;
         }
         self.sparks.retain(|s| s.age < SPARK_LIFE);
+        for p in &mut self.particles {
+            p.age += dt;
+            p.position += p.velocity * dt;
+        }
+        self.particles.retain(|p| p.age < p.life);
         for t in &mut self.tracers {
             t.age += dt;
         }
@@ -269,6 +311,32 @@ mod tests {
         assert_ne!(fx.debris[0].velocity, fx.debris[1].velocity, "each on its own course");
         fx.update(12.0);
         assert!(fx.debris.is_empty() && fx.explosions.is_empty());
+    }
+
+    #[test]
+    fn a_struck_ship_throws_the_weapons_sparks() {
+        let mut w = world();
+        let drift = Vec3::new(0.0, 0.0, -100.0);
+        w.events.push(SimEvent::BoltStruck {
+            beam: crate::content::rules::BeamId(0),
+            position: Vec3::X,
+            velocity: drift,
+        });
+        let look = w.rules.beams[0].look.sparks.expect("sparks by default");
+        let mut fx = Effects::default();
+        fx.on_events(&w);
+        assert_eq!(fx.particles.len(), look.count as usize);
+        for p in &fx.particles {
+            assert!(((p.velocity - drift).length() - look.speed).abs() < 1e-3, "carried along with the target");
+        }
+        fx.update(look.life * 0.5);
+        assert!(fx.particles.iter().all(|p| p.position != Vec3::X));
+        fx.update(look.life);
+        assert!(fx.particles.is_empty());
+        for _ in 0..1000 {
+            fx.on_events(&w);
+        }
+        assert!(fx.particles.len() <= MAX_PARTICLES);
     }
 
     #[test]

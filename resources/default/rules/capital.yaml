@@ -16,6 +16,11 @@ beams:
     speed: 3000
     range: 4.5km
     color: [1.0, 0.45, 0.15]
+    look:   # no picture: the engine paints the bolt from two colours
+      core: [1.0, 0.95, 0.8]
+      edge: [1.0, 0.35, 0.05]
+      width: [1.0, 2.6]
+      sparks: {count: 20, speed: 30, life: 1s, size: 0.6m}
     sound: sounds/heat_ray.wav
 
 behaviours:

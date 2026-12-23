@@ -569,10 +569,13 @@ pub struct BeamClass {
     /// A mount's hit points (`hit_points`; the original's beam `HitPoints`). 0: the
     /// mount cannot be damaged.
     pub hit_points: f32,
+    /// The bolt's colour: a far-off bolt is a line of it, and `look`'s defaults follow it.
     pub color: [f32; 3],
+    /// How its bolts are drawn (`look:`); never read by the simulation.
+    pub look: super::beam_look::BeamLook,
     /// Sound asset reference, if any.
     pub sound: Option<String>,
-    /// Pack that defined this beam (pack-relative sound paths resolve there).
+    /// Pack that defined this beam (pack-relative sound and texture paths resolve there).
     pub pack: usize,
     /// How its hits land (`effect: normal | systems`).
     pub damage_mode: DamageMode,

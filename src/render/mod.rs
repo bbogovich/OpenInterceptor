@@ -47,6 +47,7 @@
 //! and cleared with `clear()` — which keeps their capacity — so after the first frame
 //! no memory is allocated for them.
 
+pub mod beams;
 pub mod camera;
 pub mod effects;
 pub mod gpu;
@@ -130,7 +131,7 @@ const PLAIN_VERTEX: &str = r#"#version 100
 attribute vec3 position;
 attribute vec2 texcoord;
 attribute vec4 color0;
-varying lowp vec2 uv;
+varying highp vec2 uv;
 varying lowp vec4 color;
 uniform mat4 Model;
 uniform mat4 Projection;
@@ -141,7 +142,13 @@ void main() {
 }"#;
 
 const PLAIN_FRAGMENT: &str = r#"#version 100
-varying lowp vec2 uv;
+// A bolt's texture repeats hundreds of times along it, more than `lowp` (which holds only
+// -2..2) or `mediump` can address finely; use the best this GPU's fragment shaders have.
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+varying highp vec2 uv;
+#else
+varying mediump vec2 uv;
+#endif
 varying lowp vec4 color;
 uniform sampler2D Texture;
 void main() {
@@ -301,6 +308,7 @@ pub struct Renderer {
     stars: Vec<starfield::Star>,
     star_seed: u64,
     // Reused per-frame buffers (see the module docs).
+    beams: beams::BeamBatches,
     glow_vertices: Vec<Vertex>,
     glow_indices: Vec<u16>,
     sky_vertices: Vec<Vertex>,
@@ -378,6 +386,31 @@ pub fn push_streak(verts: &mut Vec<Vertex>, idx: &mut Vec<u16>, a: Vec3, b: Vec3
         verts.push(Vertex { position: p, uv: Vec2::new(0.5, uv.y), color, normal: Vec4::ZERO });
     }
     idx.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+}
+
+/// Beyond this many metres a bolt's trail is not drawn: its specks would be dust.
+const TRAIL_BEYOND: f32 = 600.0;
+
+/// Specks are left out once the glow batch holds this many indices, so that explosions,
+/// pushed after them, always fit into the draw call ([`gpu::MAX_CHUNK_INDICES`]).
+const SPECK_INDEX_LIMIT: usize = 20_000;
+
+/// Pushes a spark or trail speck: a soft dot `size` metres across, held between 2 and 8
+/// of the original's pixels (`px` = metres per pixel at 1 m) so that it neither vanishes
+/// far off nor blots out the view close by. `axes` are the camera's right and up.
+fn push_speck(
+    verts: &mut Vec<Vertex>,
+    idx: &mut Vec<u16>,
+    p: Vec3,
+    size: f32,
+    px: f32,
+    axes: [Vec3; 2],
+    color: [u8; 4],
+) {
+    if idx.len() < SPECK_INDEX_LIMIT {
+        let pixel = p.length() * px;
+        push_billboard(verts, idx, p, size.clamp(2.0 * pixel, 8.0 * pixel) * 0.5, axes[0], axes[1], color);
+    }
 }
 
 /// Converts an RGB colour (0..1) and brightness to vertex bytes.
@@ -460,6 +493,7 @@ impl Renderer {
             scatter: None,
             stars: Vec::new(),
             star_seed: u64::MAX,
+            beams: beams::BeamBatches::default(),
             glow_vertices: Vec::new(),
             glow_indices: Vec::new(),
             sky_vertices: Vec::new(),
@@ -779,6 +813,9 @@ impl Renderer {
         let right = cam.rotation * Vec3::X;
         let up = cam.rotation * Vec3::Y;
         let rel = |p: Vec3| p - cam.position;
+        // Metres covered by one pixel of the original's 480-row screen, at 1 m distance.
+        // Sizes in these pixels look the same on any display.
+        let px = 2.0 * (cam.fov_y * 0.5).tan() / 480.0;
         for i in 0..world.ships.len() {
             let s = &world.ships[i];
             if !s.alive || Some(world.id_of(i)) == hide {
@@ -825,26 +862,41 @@ impl Renderer {
             }
         }
         for b in &world.bolts {
-            let tail = b.position - (b.velocity - cam.velocity).normalize_or_zero() * b.streak_length();
-            let dist = rel(b.position).length();
-            let width = (dist * 0.0025).max(0.6);
-            push_streak(
-                &mut self.glow_vertices,
-                &mut self.glow_indices,
-                rel(tail),
-                rel(b.position),
-                width,
-                rgb8(b.color, 1.0),
-            );
-            push_billboard(
-                &mut self.glow_vertices,
-                &mut self.glow_indices,
-                rel(b.position),
-                width * 3.0,
-                right,
-                up,
-                rgb8(b.color, 0.6),
-            );
+            let class = world.rules.beam(b.beam);
+            let look = &class.look;
+            // Drawn back along its path as the (moving) viewer sees it.
+            let back = -(b.velocity - cam.velocity).normalize_or_zero();
+            let (head, tail) = (rel(b.position), rel(b.position) + back * look.length_at(b.age, b.muzzle_speed));
+            let (far, near) = (head.length() * px, tail.length() * px);
+            if look.head_width < beams::LINE_BELOW_PX * far && look.tail_width < beams::LINE_BELOW_PX * near {
+                // Too thin to show a texture: a plain line, one of the original's pixels wide.
+                let half = 0.25 * (far + near);
+                push_streak(&mut self.glow_vertices, &mut self.glow_indices, tail, head, half, rgb8(class.color, 1.0));
+            } else {
+                self.beams.push(content, &mut self.models.errors, b.beam, class, tail, head, b.age);
+                if let Some(t) = look.tip {
+                    let size = t.size * 0.5;
+                    push_billboard(
+                        &mut self.glow_vertices,
+                        &mut self.glow_indices,
+                        head,
+                        size,
+                        right,
+                        up,
+                        rgb8(t.color, 1.0),
+                    );
+                }
+            }
+            if let Some(t) = look.trail.filter(|_| near < TRAIL_BEYOND * px) {
+                let (verts, idx) = (&mut self.glow_vertices, &mut self.glow_indices);
+                beams::trail_specks(&t, look, b, back, |p, k| {
+                    push_speck(verts, idx, rel(p), t.size, px, [right, up], rgb8(t.color.at(k), 1.0));
+                });
+            }
+        }
+        for s in &effects.particles {
+            let c = rgb8(s.color.at(s.age / s.life), 1.0);
+            push_speck(&mut self.glow_vertices, &mut self.glow_indices, rel(s.position), s.size, px, [right, up], c);
         }
         for m in &world.missiles {
             let c = world.rules.missile(m.class).color;
@@ -933,8 +985,9 @@ impl Renderer {
                 rgb8([1.0, 0.95, 0.8], bright),
             );
         }
+        gl_use_material(&self.glow);
+        self.beams.draw();
         if !self.glow_indices.is_empty() {
-            gl_use_material(&self.glow);
             let mesh = Mesh {
                 vertices: std::mem::take(&mut self.glow_vertices),
                 indices: std::mem::take(&mut self.glow_indices),
@@ -944,8 +997,8 @@ impl Renderer {
             // Hand the buffers back so their capacity is reused next frame.
             self.glow_vertices = mesh.vertices;
             self.glow_indices = mesh.indices;
-            gl_use_default_material();
         }
+        gl_use_default_material();
     }
 
     /// Draws a 3D cockpit around the pilot's eye (the camera), always in front of the
@@ -1113,6 +1166,20 @@ mod tests {
         assert!(v[4..].iter().all(|x| x.position.is_finite()));
         let side = v[5].position - v[4].position;
         assert!(side.z.abs() < 1e-6, "width is perpendicular to the beam");
+    }
+
+    #[test]
+    fn specks_keep_a_visible_size_and_leave_room_for_explosions() {
+        let (mut v, mut i) = (Vec::new(), Vec::new());
+        let axes = [Vec3::X, Vec3::Y];
+        let width = |v: &[Vertex]| v[v.len() - 3].position.x - v[v.len() - 4].position.x;
+        for (dist, want) in [(1000.0, 4.0), (100.0, 0.5), (1.0, 0.016)] {
+            push_speck(&mut v, &mut i, Vec3::new(0.0, 0.0, -dist), 0.5, 0.002, axes, [255; 4]);
+            assert!((width(&v) - want).abs() < 1e-3, "{} at {dist} m", width(&v));
+        }
+        i.resize(SPECK_INDEX_LIMIT, 0);
+        push_speck(&mut v, &mut i, Vec3::NEG_Z, 0.5, 0.002, axes, [255; 4]);
+        assert_eq!(i.len(), SPECK_INDEX_LIMIT);
     }
 
     #[test]
