@@ -145,6 +145,70 @@ visible either side; a 1920×1080 design fills it exactly. So:
   just [override the image](overrides.md#walkthrough-repaint-the-cockpit-in-hd).
 - **A widescreen redesign** sets `design: [1920, 1080]` and new `instruments` rectangles.
 
+## Pictures for the instruments (app 0.22.81)
+
+More instruments can be placed in `instruments`: `speed` (a speedometer), `enemy_lock` (the left
+header slot), `missile` (the chosen missile), `beam` (the chosen beam), `link` (how the guns are
+linked) and `beam_charge` (the beams' charge bar).
+
+`art:` replaces drawn instruments with pictures. An instrument without a picture is still drawn by
+the engine. A picture that cannot be loaded is reported and left out.
+
+```yaml
+# resources/default/rules/cockpits.yaml (shortened)
+cockpits:
+  guard:
+    gauges: [speed, beam_power, shield_power, engine_power]
+    ship_status: {show: layers}
+    art:
+      screen: {picture: true}
+      missile_warning: {frames: [textures/hud_warning.png], rate: 1}
+      ecm: {frames: [textures/hud_ecm_0.png, textures/hud_ecm_1.png, textures/hud_ecm_2.png], rate: 7.5}
+      link: {frames: [textures/hud_link_1.png, textures/hud_link_2.png, textures/hud_link_3.png]}
+```
+
+Each entry is `{frames, size, rate}`. `frames` is a list of pictures, or `{first: <file>#<number>,
+count: n}` for a run of numbered original resources. `size` is in design pixels (default: the
+picture's own). `rate` is frames a second (10).
+
+| Key of `art` | Frames |
+|---|---|
+| `radar_front`, `radar_rear` | The sweep, animated. |
+| `gauges` | One dial from empty to full, used by `gauge1`–`gauge4`. |
+| `speed` | Needle from full reverse, through zero, to full forward. `number_at: [x, y]` (fractions) places the printed speed. |
+| `shields` | `shields_fore`, `shields_aft`, `armor_fore`, `armor_aft`, `hull`: each from gone to whole, centred on `ship_status`. |
+| `screen` | `image` (behind every MFD page; with `size`) and `picture: true` (a turning 3D picture of the target). |
+| `missile_warning` | Blinks in both header slots while a missile homes on you. |
+| `ecm` | In the left slot while the ECM is on. |
+| `link` | One picture per number of guns firing together. |
+| `beam_charge` | From empty to full. |
+
+| Cockpit key | Default | Meaning |
+|---|---|---|
+| `gauges` | `[speed, energy, shields, hull]` | What each dial shows: `speed`, `energy`, `shields`, `hull`, `beam_power`, `shield_power`, `system_power`, `engine_power`. |
+| `hide` | none | Panels not to draw at all, for example `[power, systems, status]`. Without it a cockpit that places no `power` or `systems` gets one in the corner. |
+| `ship_status.show` | `shields` | `layers`: the outer ring is the shields, the middle one the armour, the inner one the hull. |
+
+### The sight, the radar and the target's crew
+
+```yaml
+# resources/default/rules/flight.yaml
+flight:
+  radar_colors: {neutral: [0.35, 0.55, 1.0], missile: [1.0, 0.9, 0.2]}
+  sight: {dashes: 0, ticks: 8, radius: 45, color: [0.35, 0.75, 0.45]}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `sight.dashes` | 24 | Dashes of the missile-lock ring (4 to 96); 0 is a solid ring. |
+| `sight.ticks` | 0 | Small triangles round the ring (up to 32). |
+| `sight.radius` | 45 | The ring's smallest radius, design pixels. |
+| `sight.aim`, `color`, `locked` | green, pale green, red | The sight, the ring while locking, the ring once locked. |
+| `radar_colors.missile` | `[1.0, 0.9, 0.2]` | Missiles on the scopes. |
+
+`ships.<id>.crew_label` is the word under the target screen's picture, for who flies it
+(`default`: `Raider`, `Automaton`).
+
 ## A 3D cockpit instead of the overlay
 
 With `model`, the cockpit is a 3D model drawn around the pilot's eye in the cockpit view

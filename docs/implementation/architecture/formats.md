@@ -91,6 +91,13 @@ references written `original:<pack>.mps#<member>` (the `#` part, which for DLLs 
 resource, names the member). Test: `a_pack_lists_and_returns_its_members` (a two-member pack built in the
 test: the table, a case-insensitive lookup, a missing member, a foreign file).
 
+### News files (`formats::newsfile`)
+
+App 0.22.81. Reads the original's news and topic-description text files from the player's copy:
+`@NAME`, then `@headline=` and `@text=`. It returns `(NAME.headline, …)` pairs, which
+`TextTable::add_langfile` stores under the import's prefix. The file's form tells the two readers
+apart: a news file has lines starting with `@`.
+
 ## Key Symbols
 
 | Symbol | What it is |

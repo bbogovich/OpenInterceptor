@@ -2745,3 +2745,93 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.80 or later; in both campaigns, with workers (a workshop, or outposts). |
 | Steps | 1. Order three things to be made and open the production list. 2. Press *Priority* on one several times. 3. Let time run. |
 | Expected | 1. Each job shows its level and share. 2. The level goes round, and the shares change. 3. Several jobs get on at once, as their shares say. |
+
+### MT-6-78 — Map and its boxes
+
+| | |
+|---|---|
+| Scenario | `--strategy` (both campaigns); `--map-box alert`, `orders`, `arrival`, `object`, `new_base` |
+| Preconditions | App 0.22.81 or later. Original data for `interceptor`. |
+| Steps | 1. Open each box. 2. Use every button. 3. Drag the minimap; press the view ball on each side. 4. Choose a new base's site inside and outside the disc. |
+| Expected | The box stands beside the map and does what its button says; the view moves; the sky slides less than the stars; no base outside the disc. |
+
+### MT-6-79 — System view
+
+| | |
+|---|---|
+| Scenario | `--strategy --map-level 2`; default: turn the wheel in over a star |
+| Preconditions | App 0.22.81 or later. A base and an outpost. |
+| Steps | 1. Open several systems. 2. Run the clock. 3. Turn the wheel out. 4. Reopen a system. |
+| Expected | Planets and belts circle, outer ones slower; platforms and names show; the base has range rings; the same system has the same bodies. |
+
+### MT-6-80 — Purchase, sell, pilots, equip
+
+| | |
+|---|---|
+| Scenario | Market, sell, recruits, roster and hangar screens, both campaigns |
+| Preconditions | App 0.22.81 or later. Money and items in store. |
+| Steps | 1. Buy and sell with arrows and ticks. 2. Hire a pilot. 3. Fit and empty hard points. |
+| Expected | Rows stand under headings; facts and stat bars follow the chosen row; the hard point's line is right; sale money matches the price shown. |
+
+### MT-6-81 — Bases screen
+
+| | |
+|---|---|
+| Scenario | Bases screen, both campaigns |
+| Preconditions | App 0.22.81 or later. A base. |
+| Steps | 1. Choose modules to build. 2. Switch views. 3. Rest the pointer on controls. |
+| Expected | Price and days show for the chosen module; the chosen view's caption is lit; tooltips appear. |
+
+### MT-6-82 — Research
+
+| | |
+|---|---|
+| Scenario | Research screen, both campaigns |
+| Preconditions | App 0.22.81 or later. Two bases, each with a laboratory. |
+| Steps | 1. Watch the screen open. 2. PREV, NEXT, RESEARCH. 3. Click the other base's row and assign it. 4. Stop one. 5. Scroll the laboratories. 6. Wreck a laboratory. |
+| Expected | Rows open in turn and the iris plays once; each base keeps its own topic; lamps blink at bases; stop works; the picture turns red with a wrecked laboratory. |
+
+### MT-6-83 — Reports
+
+| | |
+|---|---|
+| Scenario | `--screen report:weekly`, `news`, `monthly`, `modules`, `research`; then play a month |
+| Preconditions | App 0.22.81 or later. A campaign. |
+| Steps | 1. Read and scroll each box. 2. Press each button. |
+| Expected | Words fit; boxes follow one another; one button keeps the speed, the other slows it. |
+
+### MT-6-84 — Briefing, plunger and debriefing
+
+| | |
+|---|---|
+| Scenario | A battle from the map, both campaigns |
+| Preconditions | App 0.22.81 or later. A squadron. |
+| Steps | 1. Watch the briefing write itself. 2. Click ships. 3. Press and release the launch plunger. 4. Win, then lose. 5. Scroll the table. |
+| Expected | No captions overlap; the pilot's box follows the chosen ship; the plunger's cover and press frames show; counts, points, score and rating match the battle and the campaign score. |
+
+### MT-6-85 — Cockpit header and beams
+
+| | |
+|---|---|
+| Scenario | A battle with a cockpit, both campaigns |
+| Preconditions | App 0.22.81 or later. Missiles fired at you; ECM; two or more guns. |
+| Steps | 1. Watch the top bar while locked on, with ECM, and while linking guns. 2. Fire every beam. 3. Lock a missile. |
+| Expected | Warning blinks in both slots; ECM waves, gun link and charge bar are right; bolts and sparks look as their weapon; the ring fills and turns red. |
+
+### MT-6-86 — Mouse pointer
+
+| | |
+|---|---|
+| Scenario | Any campaign screen |
+| Preconditions | App 0.22.81 or later. A skin with `pointer`. |
+| Steps | 1. Move over buttons. 2. Resize the window. |
+| Expected | The skin's pointer replaces the system's, grows with the window, and clicks land at its hot point. |
+
+### MT-6-87 — An old save with shifted items
+
+| | |
+|---|---|
+| Scenario | Load a save made before app 0.22.78 in `interceptor` |
+| Preconditions | App 0.22.81 or later. Such a save, with numbered pilots. |
+| Steps | 1. Load it. 2. Check bases, stores, research and pilots. 3. Save and load again. |
+| Expected | The first base is a station, not a ship; items and topics are right; pilots have names. |

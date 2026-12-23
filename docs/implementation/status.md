@@ -931,3 +931,10 @@ player's ship: at the easiest level the nearest enemy is now typically 340 – 5
 1,000 – 1,130 m. Four intelligence missions and [`intelligence:`](../modding/story.md#intelligence) tables were
 added, with raids that are tracked beyond radar range. New key **V**: nearest attacker. Checked by unit tests and
 simulated battles; not flown by a person (MT-6-57 – 59).
+
+**The strategy screens as in the original** (app 0.22.81; branch `strategy/flight-rules`). The star map has a sky,
+a view ball, object lines and a system view; its questions stand in boxes beside it. The trade, crew, fitting, bases
+and research screens follow the original's layout. Weekly and monthly reports, the briefing display and the
+debriefing table are built, with rating. In battle, beam bolts, the cockpit's instrument pictures and the skin's mouse
+pointer are new. Saves record what their numbers mean. All of it is pack data. See DEV-119 on. Not played by a person
+yet (MT-6-78 on).

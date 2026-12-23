@@ -125,6 +125,13 @@ diamond.
 | `layout::Grip`, `grip`, `drag_rect` | The editor's 2D placement: `Move` inside a rectangle, `Resize` at its bottom-right corner. |
 | `layout::scale_anchor`, `layout_yaml` | Resize an anchor; the YAML the editor saves. |
 
+App 0.22.81 adds two modules. `hud/instruments.rs` is the pure half of the dials, speedometer, shield
+display, top bar, lock ring and target screen: it turns the world into numbers and picture indices, so
+it is unit-tested. `hud/art.rs` loads a cockpit's `art:` textures once per battle; a picture that fails
+to load is reported and that instrument is drawn by the engine. The pack types are `CockpitArt`,
+`ArtPiece`, `ShieldArt`, `ScreenArt` and `GaugeValue` (`content/rules/art.rs`) and `SightLook`
+(`content/rules/flight.rs`).
+
 ## API Reference
 
 - `layout::anchor_corners(&Anchor, offset) -> [Vec3; 4]`, `layout::cursor_ray(cursor, screen,

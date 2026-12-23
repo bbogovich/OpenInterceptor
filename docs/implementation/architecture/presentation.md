@@ -305,6 +305,30 @@ convoys with the way ahead and the hours left. `StrategyScreen::draw_traffic` dr
 view is on. `map_widget` leaves what it showed in `main_view`, and `minimap_widget` outlines it.
 `clip_segment` cuts every line on the map at the edge of its window, round or not.
 
+### The screens of app 0.22.81
+
+The pack types live in `content`, the drawing in `app`. Each `app` file is a child module of the
+strategy screen (a child module may use its parent's private fields).
+
+| Pack data | Drawing | What |
+|---|---|---|
+| `content::screens::starmap` (`Backdrop`, `Details`, `PanDef`) | `app::strategy::starmap` | The sky, the object lines, the view ball. |
+| `content::screens::system` (`SystemView`, `Bodies`) | `app::strategy::system` | One star system. `Bodies::of` uses its own small generator seeded by the star's place. |
+| `content::side_box` (`BoxStyle`) | `app::side_box`, `app::strategy::orders` | Boxes beside the map. A method answers `None` when the skin places no box, and an ordinary prompt asks. |
+| `content::screens::boxes` (`Facts`, `StatBars`) | `app::strategy::boxes` | Fact boxes and stat bars. |
+| `content::screens::lab` (`Stations`) | `app::strategy::lab` | The research screen; a `Lab` is worked out once a frame. |
+| `content::skin::boxes` (`ReportBox`) | `app::reportbox`, `app::strategy::report` | Report boxes and their queue. |
+| `content::screens::battle` (`Muster`, `Ledger`) | `app::strategy::{muster, ledger}` | Briefing chart and debriefing table. `muster::place` and `muster::Script` are plain arithmetic, tested without a window. |
+| `content::screens` (`once`, `frames`) | `app::strategy::moving` | Scroll arrows, films that play once, covers that open. |
+
+```mermaid
+flowchart LR
+  yaml["screens.yaml, skin.yaml"] --> content["content: typed widgets"]
+  camp["campaign state"] --> draw["app::strategy drawing"]
+  content --> draw
+  draw -->|"UiAction"| camp
+```
+
 ### The single-screen layout
 
 `testbed_layout` is merged as the definition `screens.starmap` (`rules::merge`), so both spellings

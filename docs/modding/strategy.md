@@ -152,11 +152,16 @@ How a new campaign begins. **Without `start:` the campaign has no strategy layer
 | `black_holes` | number or `[min, max]` | 1 | Generated: how many systems are hidden black holes. |
 | `black_hole_spacing` | number | 0 | Generated: with a spacing (app 0.22.22), the black holes are `black_holes` (rolled in its range) existing systems picked at random, each at least this far from the others; without, the last systems become them. `interceptor`: `[4, 5]` and 7,500 (1.25 ly), the original's (**verified**, §14.6). |
 | `unit_ly` | number | 0.001 | Light years per map unit (display only). |
+| `base_reach` | number | 0 (anywhere) | App 0.22.81: how far from one of the player's bases a new one may be built, map units. `default`: 3,000, one lane away. |
+| `reach_colour` | `[r, g, b]` or `[r, g, b, a]` | `[0.07, 0.12, 0]` | App 0.22.81: the disc that shows that reach while a site is chosen. `default`: `[0.1, 0.16, 0.3, 0.8]`. |
 
 Fixed-map systems and star classes take `habitable: yes` (app 0.22.77): a
 [colony ship](capital-ships.md#colony_ships) may settle there.
 
-Fixed-map systems also take `bodies` (a list of planets, moons and belts; descriptive) and, for
+Fixed-map systems also take `bodies`: what is on each orbit, from the star out. Since app 0.22.81 the
+map's [system view](screens.md#one-star-system-system) shows it: `planet`, `planet 2` (the second
+planet picture), `belt` or `none`, for example `ajax: {pos: [3300, 1500], class: red_dwarf, bodies: [planet 2, none, belt, planet 5]}`.
+Without it the bodies come from the star's place on the map. For
 a campaign with [logistics](#logistics), `deposits` and `features` (app 0.9.0).
 
 `star_classes: {<id>: {color: [r, g, b], weight, icon}}` — how a star of that class is drawn, and
@@ -185,6 +190,11 @@ yet.
 ### `research` and `research_model`
 
 `research: {<id>: …}` — the research tree.
+
+App 0.22.81: `research_model.links` names the module group research comes through. The
+[research screen](screens.md#the-research-screen-app-02281) lists a base's modules of that group and
+raises the alarm when one is wrecked. `default`: `links: research`. A topic's `description` may be a
+[text key](text.md).
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -276,6 +286,23 @@ weapon it carries at any level: *derived*).
 | `slots` | mapping kind: count | none | Equipment slots: `{beam: 2, missile: 2, shield: 1, armor: 1}` (also read from the original's mount counts through inheritance). `beam`, `missile`, `shield` and `armor` slots change the craft in battle; other kinds are filled but have no effect yet. The `interceptor` hulls have one `shield` and one `armor` slot (app 0.15.0, *derived*). |
 | `requires` | condition | none | Available only while this holds. |
 | `components` | mapping component: amount | none | With [logistics](#logistics): what a main base builds one from. A hull with components is not paid for in money when its manufacture starts; it waits until the components are in the base's store (app 0.9.0). |
+
+App 0.22.81 adds keys to `hulls` for the screens. The default pack uses none of them, so these
+examples are made up:
+
+```yaml
+hulls:
+  comet:
+    name: Comet mk II
+    sockets: {weapons: [none, beam 1, missile 1, none, beam 2]}
+    standard: {beam: [blaster, blaster]}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `name` | the id as words | What the screens call the hull (text or `@key`). |
+| `sockets` | none | Layouts for a list's sockets ([`socket_layout`](screens.md#trade-crew-and-fitting-screens-app-02281)): per socket `none` or `<slot kind> <number>`, numbered from 1. |
+| `standard` | none | Per slot kind, the items shown while nothing of that kind is fitted. They are only shown, not stored. |
 
 ### `base_modules` and `base_types`
 
@@ -481,6 +508,10 @@ launch: {max_craft: 5, endurance: 24h, empty_speed: 75%, sensors: 1000, orders_n
 
 ### `outposts`
 
+App 0.22.81: `outposts.owners` lists names; each system's outpost belongs to one. The map shows it as
+`{owner}` and the monthly report sums payments by it. `original:<file>/<section>` entries are
+expanded as in `names`. The default pack does not set it: an outpost's system name is used.
+
 `outposts:` (app 0.22.26, RQ-S-04/05) — corporate outposts as campaign objects: they pay the
 player, and how well funded they are follows how the player does against the aliens where they
 are. Without the section there are none, and `incomes` pay as written. `interceptor` has them in
@@ -664,6 +695,7 @@ modules' hit points (**verified**); its station pool (the chart's SD) and the cr
 | `salary` | number or table | 0 | Per month, per living pilot. App 0.22.50: or the original's table `{base, rank, brackets, kills, max_health}` — a month's pay is `base` + (the rank's entry of `rank` + every bracket bonus) / 12, where `brackets: {<stat>: [[from, bonus], …]}`, `kills` and `max_health` give the bonus of the last entry whose `from` the value reaches (the first when none does). `interceptor`: 4,000 + the exe's rank and bracket tables (**verified**, `0x410297`). |
 | `recruit_fee` | number | 0 | Cost to hire one. |
 | `pool` | number | 6 | Recruits offered at a time (refreshed every month). |
+| `face_sets` | list of `{names, faces}` | none | App 0.22.81: pictures by first name: the first set whose `names` hold the pilot's gives the picture; others use `faces`. The default pack does not use it. |
 | `names` | list of text | none | Names to draw from; one in use is not given twice while others are free (app 0.22.58). Without names pilots are numbered. |
 | `faces` | list of assets | none | Pilots' pictures (app 0.22.67), for screens with portraits: the k-th of `names` has the k-th face, counted round when there are fewer; a name from `name_parts` takes one by its letters. A pilot keeps the face when renamed. |
 | `name` | text | none | A name put together from parts, `'{first} "{callsign}" {last}'` (app 0.22.58). When a part's list is empty, `names` is used. |
@@ -710,6 +742,105 @@ reports a missing one (before, they stayed as the raw `@key`).
 Before app 0.16.9 the section was dropped when the rules were built (it was missing from the list
 of strategy globals), so a pack's ratings never reached the campaign.
 
+### `debrief`
+
+App 0.22.81. What a battle is worth. The sum of the points is added to the campaign's score, so the
+[debriefing table](screens.md#briefing-and-debriefing-displays-app-02281) and the score agree.
+Without the section every battle is worth its outcomes' `score(…)`.
+
+```yaml
+# resources/default/strategy/pilots.yaml (shortened)
+debrief:
+  groups: {mission: "THE MISSION", craft: "CRAFT", goods: "BROUGHT HOME"}
+  outcomes: mission
+  rows:
+    scouts: {name: Scout saucers destroyed, group: craft, points: 4, on: [destroyed(scout_saucer)]}
+    rockets_lost: {name: Our craft lost, group: craft, points: -10, on: [lost(comet), lost(meteor)]}
+  items: {group: goods, each: 3, points: {dominion_power_cell: 8}}
+  rating:
+    result: [1, -1]
+    score: [1, -1]
+    counts:
+      - {of: [rockets_lost], steps: [[0, 0], [1, -0.5], [3, -1]]}
+    grades: [{above: 3, name: "Splendid!"}, {above: 1, name: Well flown}, {name: Fair}]
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `groups` | one, no heading | Id → heading, in order. |
+| `rows` | none | `{name, group, points, on}`. `on` counts `destroyed(<class>)`, `captured(<class>)`, `lost(<class>)`, `saved(<class>)` (protected and still there after a win) and `score(<key>)`. `points` is each one's worth, a number or a key of this section (useful with `inherit:`); without it, what [`scores`](#pilots-and-scores) gives the outcome. |
+| `outcomes` | the first group | Where a `score(<key>)` without a row of its own is listed. |
+| `items` | | `group`, `each` (points for any item brought home), `points` (by item). |
+| `rating` | none | `result: [won, not won]`, `score: [above 0, else]`, `counts` (`{of: [row ids], steps: [[count, change]]}`: the last step reached counts), `grades` (best first; `{above, name}`, the last without `above`). The changes are added up and the first grade they pass is the rating. |
+| `killed`, `injured`, `promoted` | `%s was killed in action` … | Said about pilots; `%s` is the pilot, a second one the new rank. |
+
+### `reports`
+
+App 0.22.81. The weekly and monthly reports, the box of modules that came on line, the box of a
+finished research topic, the advice and the news. Without the section these are plain notices as
+before. A report is a `title` and a list of `sections`, shown in the skin's
+[report boxes](skins.md#report-boxes-app-02281). The default campaign's is
+`strategy/reports.yaml`:
+
+```yaml
+# resources/default/strategy/reports.yaml (shortened)
+reports:
+  date: "{d} {month} {year}"
+  money: "$%s"
+  weekly:
+    title: "Dispatch of %s"
+    sections:
+      - {show: score, heading: Standing of the Guard, total: "%d points in all", month: "%d this month"}
+      - {show: bulletin}
+      - {show: text, when: bases_researching == 0, strong: yes, text: The laboratories stand idle!}
+  research: {title: "Eureka!", text: "The professors have finished their work: %s."}
+  advice:
+    heading: The Admiral advises
+    tips:
+      sky_eyes: {when: day < 28 and probes_out == 0, text: "Send a Sky-Eye beyond our radar."}
+  news:
+    heading: Interplanetary Newsreel
+    every: 3
+    stories:
+      expedition:
+        articles:
+          - {headline: Quill Expedition Silent, text: "Four weeks without a word."}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `date` | `{month} {d}, {year}` | How a date is written; also `{dd}`. |
+| `months` | Jan … Dec | Twelve names. |
+| `money` | `%s` | How an amount is written. |
+| `weekly`, `monthly`, `modules`, `research` | none | `title` (`%s` is the date), `subtitle` (`%s` month, `%d` year), `text` (research: `%s` the topic), `sections`. A report left out is not given. |
+
+Each section has `show`, and may have `heading`, `when` (a condition), `strong`, and `gap` (empty
+rows after it, 1). Its words may be one text or a list of texts put together.
+
+| `show` | Words | Writes |
+|---|---|---|
+| `score` | `total` (`%d`), `month` | The score in all and this month's. |
+| `bulletin` | | A piece of advice; every `news.every`th weekly report, a news article. |
+| `missions` | `text` (three `%d`) | Flown, won, lost. |
+| `text` | `text` | Plain words. |
+| `outposts` | `sum`, `more`, `less`, `same` (`%s`), `dashes`, `separator` | What each outpost's owner paid, the sum and the change. |
+| `costs` | `total` (`%s`) | The month's costs. |
+| `founded`, `withdrawn` | `text` (`%s` owner, `%s` system), `none` | Outposts founded or given up. |
+| `rating` | `bands` | `[least score, text]` rows, best first, `[text]` for the rest; without bands, the month's [evaluation](#evaluations). |
+
+A line break in `total` or `month` divides two columns.
+
+**Advice** (`advice.tips.<id>`): the first tip that applies is given. Keys: `text`, `when`, `times`
+(1; 0 = any number), `chance` (100 %), `apart` (not twice running), `about` (`rival_outpost` or
+`best_outpost` fill the `%s`), `mislead` (how often a star near the true one is named),
+`mislead_within` (5,000). The condition `told(<tip>)` is how often a tip was given.
+
+**News** (`news`): `heading`, `every` (3), `stories.<id>` with `when`, `after` (only once that story
+has begun) and `articles` in order: `{headline, text}`, or `"@key"`, which means `@key.headline` and
+`@key.text` of an [imported news file](text.md#the-originals-text-by-reference). A story, once
+begun, is told to its end. Report rolls use a generator of their own, so writing a report never
+changes what happens in the campaign.
+
 ### `flags` and `economy`
 
 `flags: [<id>, …]` — campaign flags that conditions may test with `flag(x)` before any mission
@@ -725,7 +856,8 @@ sets them (`set_flag(x)` names in mission outcomes are added automatically).
 | `defence_point` | fraction | 15 % | App 0.22.74: the share of unopposed raids each point of a base's `defence` turns away. |
 | `repair` | fraction | 50 % | The share of a wrecked module's `cost` paid, and of its `build_time` taken, to repair it (app 0.19.0). |
 | `salvage_per_kill` | number | 0 | Money per enemy destroyed when an outcome says `salvage`. |
-| `cost_scale` | number | 1 | Multiplies every item and hull `cost`, `sell_price`, hull `upkeep` and module `cost` and `maintenance` (app 0.8.0). The `interceptor` campaign sets 1000: the original's money is in thousands. |
+| `sell_scale` | number | `cost_scale` | App 0.22.81: multiplies `sell_price` instead of `cost_scale`. `interceptor` sets 1: the original's sale prices are whole dollars. The default pack does not set it. |
+| `cost_scale` | number | 1 | Multiplies every item and hull `cost`, `sell_price` (see `sell_scale`), hull `upkeep` and module `cost` and `maintenance` (app 0.8.0). The `interceptor` campaign sets 1000: the original's money is in thousands. |
 | `module_time` | `days` | — | Modules without `build_time` take their `prod_time` in days (app 0.8.0; the original's module times are days). |
 
 ### `clock`
@@ -784,6 +916,34 @@ braces is filled in.
 | `base_destroyed`, `outpost_destroyed` | The enemy base (outpost) at {system} is destroyed | Messages. |
 | `freighter_attacked` | A freighter bound for {base} is under attack | Notice. |
 | `freighter_caught` | A freighter bound for {base} was caught: its cargo is lost | Notice. |
+
+App 0.22.81 adds the words of the map's [boxes](skins.md#boxes-beside-the-map-app-02281) and of the
+[research screen](screens.md#the-research-screen-app-02281). `~` starts a new line.
+
+| Key | Default |
+|---|---|
+| `alert_title`, `alert_text` | Alert; Enemy craft detected! Orders? |
+| `launch_mission`, `centre_on_site`, `alert_slow`, `ignore` | Launch mission; Centre on it; OK (slowest); Ignore |
+| `orders_title`, `squadron` (`%d`), `in_range` (`%s`) | Squadron orders; Squadron %d; %s is within range of the enemy. What are your orders? |
+| `ship_status`, `sound` | Ship status; Fully functional |
+| `attack`, `auto_resolve`, `break_off` | Attack; Let them fight it out; Break off |
+| `new_destination`, `patrol_here`, `return_to_base`, `return_slow`, `close` | Select new destination; Patrol here; Return to base; Return to base (slowest); Close |
+| `object_title`, `object_headings` | Object information; `Object\|Name\|Class\|Owner\|Description` |
+| `new_base_title`, `new_base_text`, `new_base_cost` (`%s`), `new_base_funds` (`%s`), `cancel` | Build new base; Choose location for base; Cost: $%s; Current funds: $%s; Cancel |
+| `lab_none`, `lab_available`, `lab_downloading`, `lab_idle` | Nothing to research; Available; In progress; Nothing in hand |
+| `lab_amount`, `lab_days`, `lab_hours`, `lab_minutes` (`%d`), `lab_never` | %d units; %d days; %d hours; %d minutes; Never |
+| `lab_no_links` (`%s`), `lab_link`, `lab_link_number` (`%d`), `lab_link_rate` (`%d`) | %s has no laboratory; Laboratory; ` %d: `; %d units a minute |
+| `lab_link_idle`, `lab_link_down`, `lab_link_empty` | Idle; Out of order; Empty |
+
+```yaml
+# resources/default/campaign/campaign.yaml
+words:
+  alert_title: Red alert
+  launch_mission: Scramble the rockets
+```
+
+A raid can have its own alert text: `raids.<id>.sighted` (text or `@key`; default
+`words.alert_text`). The default pack does not set it.
 
 ```yaml
 # resources/default/campaign/campaign.yaml

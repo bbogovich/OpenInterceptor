@@ -165,6 +165,13 @@ The streak points along the bolt's velocity **relative to the viewer**,
 relative to the pilot it streaks straight out of the guns, while a stationary observer would
 see it slanted.
 
+### Beam bolts (app 0.22.81)
+
+`render/beams.rs` draws each bolt as a ribbon turned to the eye, with a cap at each end, added to the
+picture. Its description is plain data, `BeamLook` (`content/beam_look.rs`), which the simulation
+never reads. Each weapon keeps one mesh per animation frame in `BeamBatches`; the meshes are cleared
+and refilled each frame, so nothing is allocated once the first bolts have flown.
+
 ### Battle environments (app 0.6.0)
 
 The flight screen sets `Renderer::env_sky` and `Renderer::planet` from the battle's environment

@@ -137,3 +137,34 @@ original's final missions count a fired Nova as a win when an X-COM Patton is st
 the win and loss only cue the victory and death music stingers (the original's `0x550fd5(5, 3)` and
 `(5, 1)`, which the engine plays for any won or lost mission) — nothing is recorded on the strategy
 layer.
+
+## How beam bolts look (app 0.22.81)
+
+`beams.<id>.look` draws a beam's bolts as a glowing ribbon with a round cap at each end. It changes
+nothing in the fight. A beam without it gets a bolt in its `color` with a pale core.
+
+```yaml
+# resources/default/rules/weapons.yaml
+beams:
+  heat_ray:
+    color: [1.0, 0.65, 0.1]
+    look:
+      texture: textures/beam_heat.png
+      frames: 4
+      width: [0.7, 1.6]
+      sparks: {count: 14, speed: 20, life: 0.9s, from: [1.0, 0.9, 0.4], to: [0.6, 0.1, 0.0]}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `texture` | painted from `core` and `edge` | The picture's rows run across the bolt, its columns repeat along it. |
+| `frames`, `frame_time` | 1, the original texture's own or 67 ms | Animation frames, stacked downwards in a pack's picture. |
+| `core`, `edge` | a paler `color`, `color` | The painted ribbon's middle and rim. |
+| `width` | `[0.6, 1.4]` | Metres at the tail and at the head (or one number). |
+| `length`, `start_length`, `grow` | 75 ms of flight (at most 200 m), 40 % of `length`, 0.15 s | The bolt grows as it leaves the gun. |
+| `brightness` | 90 % | How much of its light is added to what is behind. |
+| `tip` | `{size: 2.5 × head width, color: core}` | The glow at the head; `size: 0` turns it off. |
+| `sparks` | `{count: 8, speed: 15, life: 0.6s, size: 0.4m}` | Thrown where a bolt strikes; written out, the defaults are 12 and 0.8 s. `count` 0 to 64; `from`, `to` colours over their life. |
+| `trail` | none | Specks shed from the tail: `rate` (200 a second, at most 1,000), `life` (0.1 s, at most 1 s), `spread` (0.5 m), `size` (0.3 m), `from`, `to`. |
+
+A bolt thinner than about two pixels is drawn as a plain line.

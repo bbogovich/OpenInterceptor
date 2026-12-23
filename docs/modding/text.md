@@ -56,6 +56,20 @@ Every string of `LangFile1.txt` (3 645 on the reference CD) becomes available as
 line: a key, whitespace, then the text between the first and last double quote; `~` is a line
 break and lines starting with `/` are comments ([original formats](../specification/original-formats/ini.md#language-files-langfile1txt)).
 
+App 0.22.81: the importer also reads the original's news and research-description files
+(`news1.txt`, `short1.txt`). A file with lines that start with `@` is read this way: `@NAME` alone
+starts an article, followed by `@headline=` and `@text=`. They become `NAME.headline` and
+`NAME.text` under the prefix:
+
+```yaml
+imports:
+  - {file: "original:short1.txt", prefix: short}
+  - {file: "original:news1.txt", prefix: news}   # "@news.<NAME>.headline" and ".text"
+```
+
+When a file has a key twice, the last text wins and the first stays as `<key>#1`. The default
+pack imports nothing.
+
 ## A translation addon
 
 ```yaml

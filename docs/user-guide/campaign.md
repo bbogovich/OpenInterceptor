@@ -251,6 +251,78 @@ battery* gives a base a 15 % chance of driving off a raid that reaches it unoppo
 A raid you do not stop strikes its target: a base loses its newest finished module, and the
 score drops.
 
+## The star map and its boxes
+
+Since app 0.22.81, on the campaign's own screens:
+
+- A picture of the sky lies behind the stars and slides less than they do.
+- Lines on the map say what the chosen object is, its class and its owner.
+- Drag on the minimap to move the view. It shows stars as points and marks the view with
+  cross-hairs. The enemy's squadrons are red.
+- The ball at the map's corner moves the view. Press it off its middle: it rolls that way, faster
+  the farther out.
+- Turn the wheel in over a star (in X-COM: pick the closest level) to see its **system**: planets and
+  asteroid belts going round it, the outpost and its platforms, and whoever is there. A system with
+  your base shows the base and rings for distance. Turn the wheel out to return.
+
+The questions about the map stand in boxes **beside** it, so the map stays in sight:
+
+| Box | When | Buttons (engine's words; a campaign has its own) |
+|---|---|---|
+| **Alert** | A craft is sighted | Launch mission, Centre on it, OK (slowest), Ignore |
+| **Squadron orders** | You click a squadron twice | Its orders, and Close |
+| **Squadron orders** | A squadron reaches its target | Attack, Let them fight it out, Select new destination, Return to base; or Attack, Let them fight it out, Break off when it can take no orders. Esc does nothing here. |
+| **Object information** | You open the menu of an object | What can be done with it, and Close |
+| **Build new base** | While you choose a site | Cancel; the box shows the price and your funds |
+
+While you choose a site, a disc round each base shows where a new one may be built. Bases still stand
+in star systems only.
+
+## Trading, crew and fitting
+
+Since app 0.22.81 the lists group their products under headings. In X-COM rows have arrows for the
+number and boxes to tick, and fact boxes, photographs and bars for a pilot's stats stand beside
+them. Equip Ships shows each hard point at its own place on the ship, with a line saying what is in
+it and what a click would fit. Sale prices in X-COM are now in dollars, as in the original.
+
+On the Bases screen a chosen module shows its price and build time, and X-COM shows your funds in a
+box.
+
+## Research
+
+Since app 0.22.81 the research screen shows **one topic** at a time: its model or picture, its
+status, size, what is done and the time left.
+
+- **PREV** and **NEXT** step through the topics open to you.
+- **RESEARCH** gives the topic to the current base.
+- The list shows your bases and what each works on. Click a row to make that base current. A lamp
+  blinks beside each base. The small button stops its work.
+- Below are the base's laboratories (X-COM: downlinks), with what each does. The arrows scroll them.
+  The turning picture at the side turns red while one is wrecked.
+
+## Reports, news and advice
+
+Since app 0.22.81 the campaign reports in boxes, one after another:
+
+- **Weekly**: your score, a piece of advice or, every third week, a news article, and in the default
+  campaign the missions flown.
+- **Monthly**: the score, what each outpost's owner paid, costs, outposts founded or given up, and a
+  rating.
+- **Modules on-line** and **research complete**.
+
+Each box has two buttons: one keeps the clock going as it was, the other slows it. Long reports
+scroll.
+
+## Briefing and debriefing
+
+Since app 0.22.81 the briefing draws every ship in its place and types a caption for each. Click a
+ship to read about its pilot. **Launch** flies; the other button calls it off.
+
+The debriefing is a table: what was destroyed, captured, lost and brought home, with the number and
+points of each. Under it are the pilots' fates, the result and score, the time and a rating. The
+story of the battle is written below. The arrows and the wheel scroll. The points are added to your
+score.
+
 ## Probes
 
 Since app 0.22.79. A probe watches a part of the map where you have no base. Press the probe button on the map screen
@@ -494,6 +566,9 @@ says so (not in the default campaign) — paid for all the same.
   and writes `saves/<campaign>-<n>.yaml`. The main menu's **Load game** page lists the
   automatic save and the three slots with how long ago each was written (*just now*,
   *5 minutes ago*, *2 hours ago*, *3 days ago*) or *empty*; Enter loads one, Esc goes back.
+- Since app 0.22.81 a save also records what its numbers stand for, so a new version of a pack that adds
+  an item or a base type in the middle of a list does not shift them. Older saves are mended on
+  loading where the mistake is certain: a base mistaken for a ship, and pilots named *Pilot 3*.
 - A save records the packs it was played with. Loading refuses a save that needs a pack that
   is not active, or one whose rules no longer fit it (a mod was changed), with a message. A save
   made with another **version** of a pack that is active loads, with a report naming the two

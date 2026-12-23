@@ -167,7 +167,7 @@ and kept; one that cannot be loaded is reported on standard error once
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `kind` | `image`, `button`, `value`, `text`, `list`, `map`, `info`, `check`, `anim`, `graph`, `knob`, `model`, `dropdown`, `gauge` | `image` | What the widget is (below). |
+| `kind` | `image`, `button`, `value`, `text`, `list`, `map`, `info`, `check`, `anim`, `graph`, `knob`, `model`, `dropdown`, `gauge`; since app 0.22.81 `pan`, `facts`, `stats`, `stations` | `image` | What the widget is (below). |
 | `rect` | `[x, y, w, h]` | *required* | Where it goes, in the design space. |
 | `image` | asset | none | An `image` widget's picture; a button's `up` image. |
 | `images` | `{up, down, hover, disabled}` | none | A button's state images; a missing state draws `up`. |
@@ -215,7 +215,7 @@ and kept; one that cannot be loaded is reported on standard error once
 | `button` | Its state image, else its `label` as a skin button, else nothing — an invisible **hot spot** over art that already shows the button, outlined while the mouse is over it. A click runs its `action`. |
 | `value` | A live value as one line of text. |
 | `text` | Fixed text, wrapped to the rectangle; a value starting with `@` is a [text key](text.md). |
-| `list` | One of the strategy screen's lists with its rows and buttons, as in the testbed layout: `bases`, `research`, `build`, `market`, `factory`, `hangar`, `contacts`, `supply`, `archive`, `reports`, `messages`; since app 0.22.17 also `databank` (the topics researched, each with its description, then the encyclopaedia's unlocked entries) and the six status reports `report_income`, `report_finance`, `report_alien`, `report_xcom`, `report_outpost`, `report_player`. |
+| `list` | One of the strategy screen's lists with its rows and buttons, as in the testbed layout: `bases`, `research`, `build`, `market`, `factory`, `hangar`, `contacts`, `supply`, `archive`, `reports`, `messages`; since app 0.22.17 also `databank` (the topics researched, each with its description, then the encyclopaedia's unlocked entries) and the six status reports `report_income`, `report_finance`, `report_alien`, `report_xcom`, `report_outpost`, `report_player`; since app 0.22.81 `debriefing` ([the table](#briefing-and-debriefing-displays-app-02281)). |
 | `map` | The star map: pick, hover, zoom and pan as in the testbed layout. With `source: minimap` it is a small overview of the whole map instead — no names, no legend, not zoomed or panned. |
 | `info` | The selected object's details and its action buttons. |
 | `check` | A check row (app 0.22.10): a lamp at its left that a click toggles — `images: {sprite, states: 2}` (off, on) or `{up, down}` — and its `label` 20 px to the right in the skin's text-button font. |
@@ -224,6 +224,9 @@ and kept; one that cannot be loaded is reported on standard error once
 | `model` | A turning 3D model in its rectangle (app 0.22.51, [3D views](#3d-views)). |
 | `dropdown` | The current base in a box; a click drops down the list of bases (app 0.22.52). |
 | `gauge` | How full something is, on a [menu page](#the-options-and-the-simulator) (app 0.22.56). |
+| `pan` | App 0.22.81: a [ball that moves the map's view](#the-star-map-app-02281). |
+| `facts`, `stats` | App 0.22.81: [headings with live values, and a pilot's stat bars](#trade-crew-and-fitting-screens-app-02281). |
+| `stations` | App 0.22.81: [the bases and what each researches](#the-research-screen-app-02281). |
 
 #### 3D views
 
@@ -289,6 +292,8 @@ quantity of each row is set there, and nothing happens until a button runs `orde
 | `new_base` | Since app 0.22.52: opens the set's first screen to choose a site for a new base. |
 | `battle(launch)`, `battle(abort)` | Since app 0.22.53: on the [briefing](#briefing-and-debriefing), flies the battle, or goes back to the prompt it was started from. |
 | `mission(launch)`, `mission(cancel)` | Since app 0.22.57: in the [launch dialog](#the-launch-dialog), sends the chosen craft, or nobody. |
+| `topic(prev)`, `topic(next)`, `topic(assign)` | Since app 0.22.81: the topic a [research screen](#the-research-screen-app-02281) shows, and the current base set to work on it. |
+| `links(up)`, `links(down)` | Since app 0.22.81: scrolls that screen's list of downlinks. |
 | `mission(choose)` | Since app 0.22.79: opens the launch dialog without a target; after `mission(launch)` the target is clicked on the map. |
 | `title(<item>)` | Since app 0.22.54: an item of the [main menu](#the-main-menu-as-a-screen): `continue`, `new`, `load`, `battles`, `simulator`, `options`, `intro`, `credits` or `quit`. |
 | `option(<row>)`, `option_back(<row>)` | Since app 0.22.56: steps a row of the [options or of the simulator](#the-options-and-the-simulator) on, or back. |
@@ -457,6 +462,13 @@ To look at them without playing: `--screen load`, `--credits`, and
 | `mission`, `briefing` | The name of the battle about to be flown, and its briefing (app 0.22.53). |
 | `target`, `chosen` | In the launch dialog: what the mission is against, and how many craft are chosen, `2 of 5` (app 0.22.57). |
 | `result`, `debriefing` | How the last battle ended, and its report (app 0.22.53). |
+| `debriefing_story` | App 0.22.81: the report's story alone, without the counting (the [table](#briefing-and-debriefing-displays-app-02281) has that). |
+| `module`, `module_cost`, `module_days` | App 0.22.81: the module chosen on the Bases screen, its price and the days it takes. Empty when none is chosen. |
+| `item`, `item_price`, `item_size`, `item_work` | App 0.22.81: the product chosen in the screen's list. |
+| `pilot`, `callsign`, `pilot_rank`, `pilot_kills`, `pilot_salary` | App 0.22.81: the chosen pilot. |
+| `room`, `hangar_room`, `quarters_room` | App 0.22.81: free store space (`no limit` without one), free hangar places and free quarters at the current base. |
+| `order_craft`, `order_pilots` | App 0.22.81: how many craft and pilots the order form holds. |
+| `topic`, `topic_status`, `topic_size`, `topic_done`, `topic_days`, `topic_hours`, `topic_minutes`, `topic_text`, `link_1` … | App 0.22.81: the [research screen's](#the-research-screen-app-02281). |
 
 A long value goes in a `text` widget with `value:` instead of `text:` (app 0.22.53): it wraps to the
 rectangle, and the wheel, `list(text_up)` and `list(text_down)` scroll it.
@@ -912,6 +924,240 @@ is `label`; the first screen is `campaign.strategy_screen`, not the `campaign.in
 and there are no toggles, labels, frames, lamps, clocks or model views yet
 ([DEV-062](../implementation/deviations/index.md)).
 
+
+## The star map (app 0.22.81)
+
+A `map` widget can have a picture behind it, lines about the chosen object, and a closest level
+that shows one star system. A separate widget moves the view. All four are in the default set's
+`rules/screens.yaml`.
+
+```yaml
+# resources/default/rules/screens.yaml (shortened)
+map: {kind: map, shape: round, rect: [32, 46, 268, 268],
+      backdrop: {image: textures/ui_starfield.png, travel: [200], scale: 2},
+      details: {font: body, size: [170, 40], gap: 26, line_height: 12, names: {own: The Guard, rival: The Dominion}}}
+pan_ball: {kind: pan, centre: [30, 308], rect: [0, 0, 44, 44],
+           pan: {frames: textures/ui_ball_0.png, count: 17, speed: 200, reach: 20}, tip: Steer the map}
+```
+
+**`backdrop`** is a picture behind the stars. It slides less than they do, so the stars seem to float
+in front of it (parallax).
+
+| Key | Default | Meaning |
+|---|---|---|
+| `image` | *required* | The picture. |
+| `travel` | none (0) | How far it slides, in picture pixels, while the view crosses the galaxy: one number for each zoom level; the last serves the rest. |
+| `scale` | 1 | Picture pixels for one pixel of the design space. |
+
+**`details`** writes three lines about the chosen object over the map, on the side away from it.
+One bright letter runs along each line.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `font` | none | A sheet font of the skin. |
+| `colour`, `bright` | `[0, 0.78, 0]`, `[0, 1, 0]` | The text, and the running letter. |
+| `lines` | `Object: {object}`, `Class: {class}`, `Owner: {owner}` | Text or `@key`, with `{object}`, `{class}`, `{owner}`. |
+| `names` | plain English | The words for kinds of object and owners: `star`, `installation`, `base`, `own`, `rival_installation`, `rival_base`, `rival_outpost`, `rival`, `squadron`, `rival_squadron`, `freighter`, `survey`, `probe`, `ship`, `colony`, `settlers`, `nobody`. |
+| `size`, `gap`, `line_height` | `[180, 44]`, 30, 13 | The box, its distance from the map's middle, and the line pitch. |
+
+**`pan`** is the ball's widget. Pressed off its middle, it rolls that way and the view moves, faster
+the farther out. `frames` is the picture at rest; the next `count − 1` pictures (the last number in
+the name counted up: `ui_ball_0`, `ui_ball_1`, …) are the rolled ones, clockwise from up.
+Defaults: `count` 17, `speed` 240 design pixels a second at the rim, `reach` 32.
+
+A minimap can now be dragged, not only clicked, and the view follows. It draws stars as points and
+marks the view with cross-hairs. A map's `markers` take `contact_2`: the rival's squadrons show
+`contact` and `contact_2` in turn.
+
+### One star system (`system`)
+
+With `system`, the closest level shows one star with its orbits, planets, asteroid belts and
+installations. On a map with `zoom_levels` it is the last level. On a map that zooms freely,
+turning the wheel in over a star opens it once the zoom reaches `open_at`; turning it out returns.
+
+```yaml
+# resources/default/rules/screens.yaml (shortened)
+system: {open_at: 3, star: 56, star_ticks: 12,
+         orbits: [[34, 26], [54, 43], [74, 60], [94, 77], [114, 94]], number_font: small, speed: [2, 6],
+         planets: {images: [textures/ui_planet_0_0.png, textures/ui_planet_1_0.png], frames: 8, ticks: 30,
+                   sizes: [12, 15, 18], weights: [3, 4, 2]},
+         belts: {image: textures/ui_rock_0.png, frames: 6, ticks: 9, sizes: [6, 3, 4], count: 48, turn: 240},
+         installations: {outpost: textures/ui_beacon_outpost.png, rival: textures/ui_beacon_rival.png,
+                         platform: textures/ui_beacon_platform.png, sizes: [10, 6], distance: 13,
+                         label: "Platform {n}", fleet: 14},
+         name: {font: body, y: 20}, owner: {font: body, y: -24}, nobody: {font: body, y: -24, text: Unsettled}}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `orbits` | *required* | `[half width, half height]` of each orbit, from the star out. |
+| `star`, `star_drop`, `star_ticks` | picture's width, 0, 7 | The star's width, how far below the middle it stands, ticks per frame. |
+| `orbit_colour` | `[0.78, 0.78, 0]` | An orbit is bright at its planet and fades away from there. |
+| `number_font`, `number_gap` | none, 3 | Numbers over the orbits. |
+| `speed` | `[2, 9]` | Slowest and fastest planet, in 1/65535 turns per game minute, divided by the orbit's number. |
+| `planets` | none | `images` (first frame of each kind), `frames` (1), `ticks` (28), `sizes`, `weights`. |
+| `belts` | none | `image`, `frames` (1), `ticks` (7), `sizes`, `count` (54), `turn` (seconds a round; 0 = still), `chances` (per orbit, 0 to 1, of a belt instead of a planet). |
+| `installations` | none | `outpost`, `rival`, `platform` pictures; `sizes`; `distance` (10); `per_belt` (4); `label` (`{n}` or `%d` is the number); `fleet` (11: how far below its body a squadron stands). |
+| `base` | none | `rings` (`[half width, half height, distance]` each) and `label`, drawn round a base's picture (`base_portraits`). |
+| `name`, `owner`, `nobody` | y 20, −35, −20 | Lines `{font, colour, y, text}`; a negative `y` counts from the lower edge. `text` is used by `nobody`. |
+| `open_at` | 4 | The zoom at which a freely zooming map opens a star. |
+
+Which bodies a system has is worked out from the star's place on the map, so it is the same every
+time, uses none of the campaign's dice and is not saved. A hand-made map can name them instead with
+[`bodies`](strategy.md#maps-and-star_classes).
+
+## Trade, crew and fitting screens (app 0.22.81)
+
+A `list` widget has more keys:
+
+| Key of the `list` | Meaning |
+|---|---|
+| `groups` | Products under headings, in this order: `{name, kinds}`; `craft` stands for hulls; empty `kinds` takes every other product. |
+| `spinner` | `[up, down]` arrows after the number, instead of `steppers`. |
+| `ticks` | A box before each row puts it on the order. |
+| `pictures` | A picture by item or hull id, shown by an `image` with `source: selected`. |
+| `socket_layout` | Which of the hull's [`sockets`](strategy.md#items-and-hulls) layouts places its hard points on `slots`. |
+| `grid_cell` | A picture drawn in every cell of `grid`, under the item. |
+| `point` | What `detail` says about the chosen hard point: `names` (slot kind → word), `suffix` (` hard point`), `empty` (`Empty`), `stock` (`%d in store`), `install` (`Click to fit %s`), `none` (`Nothing in store fits`). |
+
+```yaml
+# resources/default/rules/screens.yaml: the market's list (shortened)
+list: {kind: list, source: market, groups: [{name: "ROCKETS", kinds: [craft]}, {name: "GUNS", kinds: [beam]},
+       {name: "MISSILES", kinds: [launcher, missile]}, {name: "SUPPLIES", kinds: []}]}
+```
+
+The default set uses only `groups` of these. `interceptor` uses the rest.
+
+**`facts`** writes a column of headings, each with a live value:
+
+```yaml
+# resources/default/rules/screens.yaml: the laboratory's card
+card: {kind: facts, rect: [22, 258, 220, 66], font: body,
+       facts: {first: 9, step: 12, across: 74, lines: [
+         {title: "STATUS", value: topic_status}, {title: "SIZE", value: topic_size},
+         {title: "DONE", value: topic_done}, {title: "TIME LEFT", value: topic_days}, {value: topic_hours}]}}
+```
+
+| Key of `facts` | Default | Meaning |
+|---|---|---|
+| `lines` | *required* | `{title, value, text, zero, when, step}`: heading; a [value](#values)'s name; words round it (`%s` or `%d`) or fixed text; said instead of 0; `craft` or `item` (shown only while one is chosen); pitch to the next line. |
+| `title` | none | A first line: text, `@key` or `{value name}`. |
+| `top`, `first` | `step`, 2 × `step` | From the box's top to the title, and to the first heading. |
+| `step`, `indent` | 13, 0 | Line pitch; values indented under their headings. |
+| `across` | 0 | Above 0: values stand this far right of their headings, on the same line. |
+| `value_font` | the headings' | The values' sheet font. |
+
+**`stats`** draws the chosen pilot's stats as rows of ticks. The default set does not use it:
+
+```yaml
+stats: {kind: stats, rect: [20, 200, 220, 18], font: body,
+        stats: {rows: {flying: Flying, gunnery: Gunnery, health: Health}, step: 20, ticks: 30, pitch: 6}}
+```
+
+`rows` (required) maps a stat, or `health`, to its heading. Defaults: `step` 20, `ticks` 30, `pitch` 6.
+`image` is the picture of a tick and `health_image` that of the health row; without them ticks are
+drawn plain.
+
+## The Bases screen's text (app 0.22.81)
+
+| Key | Meaning |
+|---|---|
+| `font_lit` | A button's caption font while it is the chosen one. |
+| `fill`, `line` | `[r, g, b]` or `[r, g, b, a]`: a box behind a `value`'s text, filled and framed. |
+| `format` | The words round a `value`, `%s` standing for it: text or `@key`. |
+
+The default set does not use them. An example:
+
+```yaml
+treasury: {kind: value, value: funds, rect: [90, 75, 180, 20], format: "In the vault: %s",
+           fill: [0, 0, 0.39, 0.75], line: [0.35, 0.35, 0.55]}
+```
+
+## The research screen (app 0.22.81)
+
+One topic is on show. `topic(prev|next)` steps through the topics open to research, and
+`topic(assign)` gives it to the current base. An `image` or a `model` with `source: topic` shows it:
+the image is the picture of the topic's encyclopaedia entry, the model is the topic's
+[`shows`](strategy.md#research-and-research_model). `link_1`, `link_2`, … are the current base's
+downlinks (the modules named by [`research_model.links`](strategy.md#research-and-research_model)).
+
+```yaml
+# resources/default/rules/screens.yaml (shortened)
+view: {kind: model, source: topic, rect: [18, 38, 290, 198], spin: 20}
+assign: {kind: button, rect: [506, 290, 112, 22], label: RESEARCH, action: topic(assign)}
+bases: {kind: stations, rect: [336, 41, 284, 26], font: body,
+        stations: {step: 28, count: 5, name_at: [6, 7], topic_at: [14, 19], bar: [0.36, 0.12, 0.08, 1],
+                   picture_scale: 0.5, lamp: [textures/ui_lamp_0.png, textures/ui_lamp_1.png], lamp_at: [252, 13],
+                   stop: [textures/ui_stop_0.png, textures/ui_stop_1.png], stop_at: [271, 13], stop_tip: "Stop the work at this base"}}
+```
+
+A `stations` widget's `rect` is the first row. A click on a row makes that base the current one.
+
+| Key of `stations` | Default | Meaning |
+|---|---|---|
+| `step`, `count` | 24, 8 | Row pitch and number of rows. |
+| `name_at`, `topic_at` | `[6, 7]`, `[12, 17]` | The base's name and topic, from the row's corner. |
+| `chosen`, `plate_at`, `bar` | none, `[0, 0]`, dark green | A picture on the current base's row, or a plain bar. |
+| `cover` | none | Covers rows without a base (the first picture); on the others the pictures play once, row after row. |
+| `lamp`, `lamp_at` | none | `[dark, lit]`; it blinks where a base stands. |
+| `stop`, `stop_at`, `stop_tip` | none | `[up, pressed]`: stops that base's research. |
+| `picture_scale` | 1 | 0.5 for art painted twice as fine. |
+
+An `anim` can take `alarm`: frames shown instead while any base's downlink is wrecked. The words of
+this screen are the `lab_*` [words](strategy.md#words).
+
+## Briefing and debriefing displays (app 0.22.81)
+
+A `map` with `source: battle` shows every ship with a caption, typed letter by letter, and a box
+about the chosen ship's pilot. Click a ship to choose it. `muster` lays it out. A `list` with
+`source: debriefing` is the table of what counted; `ledger` lays it out, and
+[`debrief`](strategy.md#debrief) says what counts.
+
+```yaml
+# resources/default/rules/screens.yaml (shortened)
+forces: {kind: map, source: battle, rect: [52, 78, 536, 154], font: body,
+         muster: {delay: 0.2, ship: 0.1, ward: [300, 138],
+                  ours: {from: [92, 108], limit: 214, step: 54, gap: 18, shift: 32},
+                  theirs: {from: [396, 106], limit: 570, step: 54},
+                  words: {dominion: SAUCER}, badges: {raiders: textures/ui_badge_raider.png},
+                  box: {rect: [382, 189, 204, 42], lines: ["{rank} {pilot}", "{ship}", "Missions: %d   Kills: %d"]}}}
+table: {kind: list, source: debriefing, rect: [54, 84, 516, 142], font: body,
+        ledger: {top: 92, step: 12, left: 60, rows: 70, count: 390, points: 476, won: Victory, lost: No victory}}
+```
+
+| Key of `muster` | Default | Meaning |
+|---|---|---|
+| `ours`, `theirs`, `wards` | a share of `rect` | Rows of ships: `from`, `limit`, `back` (`from`'s x), `shift` (0), `step` (64), `gap` (8). |
+| `ward`, `title` | the middle, none | Where a single defended thing stands; where the mission's name is written. |
+| `cell` | `[44, 40]` | The size of a ship drawn as its model. |
+| `delay`, `letter`, `pause`, `ship`, `draw`, `rest` | 0, 0.033, 0.067, 0.133, 0.033, 5 | Seconds: before anything, a letter, between captions, a ship, a step of the line and box, before it is written again. |
+| `fresh` | none | The colour of the letter just written. |
+| `words`, `badges` | none | By class or faction id: what a ship is called; a small picture on it. |
+| `badge_at`, `badge_size` | `[8, 6]`, own size | The badge's place from the ship's middle, and its size. |
+| `box` | none | `rect`, `first`, `step` (11), `lines` with `{rank}`, `{pilot}`, `{ship}`, `{class}`, `{number}`; two `%d` are missions flown and kills. |
+
+| Key of `ledger` | Default | Meaning |
+|---|---|---|
+| `title`, `title_at` | none | A heading; give both or neither. |
+| `top`, `step`, `gap` | from `rect`, 12, ¾ `step` | First line, line pitch, space after a group. |
+| `left`, `rows`, `count`, `points` | from `rect` | Where the columns start. |
+| `won`, `lost` | `Mission accomplished`, `Mission failed` | The result. |
+| `time`, `time_short` | `Time: %d:%d` | Minutes and seconds; `time_short` is used below ten seconds. |
+| `score`, `rating` | `Score:`, `Rating:` | Their captions. |
+
+Related widget keys:
+
+| Key | Widget | Meaning |
+|---|---|---|
+| `once`, `delay`, `then` | `anim` | Play once from the opening of the screen, after `delay` ticks (0), then stay on the last frame, or go on from frame `then[0]`, one every `then[1]` ticks. |
+| `frames` | `button` | A cover that opens when the mouse first comes near (`images.down`: pressed). |
+| `leading` | `text` | Design pixels from line to line. |
+| `up`, `down` | `text` with `value:` | Scroll arrows, shown only while there is more that way. |
+
+**Testing tools.** `--strategy --map-box <alert|orders|arrival|object|new_base>` opens a box of the map
+on a staged contact. `--strategy --screen report:<weekly|news|monthly|modules|research>` shows a
+[report](strategy.md#reports) as it would be written now. `--map-demo` and `--map-level <n>` stage
+the map's objects and open it at a zoom level.
 
 ## Capital ships on the screens
 

@@ -105,6 +105,7 @@ Times take `s`, `min`, `h` and, since app 0.6.7, `d` (days): `10d`.
 | `knock` | number | 0 | App 0.22.69: a hit shoves the ship straight away from where it struck, by this many m/s for a 10-tonne ship and less for a heavier one. Stations stay put. `interceptor`: 2 for the Heavy Laser and the Plasma Cannon (**verified**). |
 | `psi` | `{bonus, panic_above, control_above, lasts}` | none | App 0.22.69: hits do no damage and strike the pilot's mind: see [Psi beams](#psi-beams). |
 | `hit_points` | number | 0 | A mount's hit points (app 0.22.6), struck by [`damage.system_table`](#damage); damaged, it fires at half rate or not at all (`damage.mounts`). 0: it cannot be damaged. `interceptor`: the beam section's `HitPoints` (inherited; Laser Cannon 20, **verified**). |
+| `look` | map | a bolt in `color` | App 0.22.81: how its bolts are drawn ([Missiles and mines › How beam bolts look](weapons.md#how-beam-bolts-look-app-02281)). |
 | `sound` | asset | none | Firing sound. |
 
 #### Psi beams
@@ -245,6 +246,7 @@ The same keys; `objects` defaults to `kind: station`.
 | `point_defence` | `{range, rate, chance, energy}` | none | Guns that shoot down hostile missiles (and decoys; the original has none — `interceptor` uses [`flight.beams_hit_missiles`](#flight) since app 0.22.19): `range` (distance, default 800 m), `rate` (shots per second, default 3), `chance` (fraction a shot destroys the missile, default 35 %), `energy` (per shot, default 4). |
 | `probe` | `{sensors, jamming}` | none | Probes: `sensors` (distance) — its side's radar sees every contact this close to the probe; `jamming` (distance) — hostile ships this close have half radar range and lock missiles at half speed. |
 | `engine_color` | RGB | 0.5, 0.7, 1.0 | Engine glow colour. |
+| `crew_label` | text | none | App 0.22.81: who flies it, named under the target screen's picture. |
 
 ### Fits
 
@@ -328,6 +330,9 @@ An anchor:
 | `at` | 3 numbers | Centre of the instrument on the cockpit model, metres. |
 | `normal` | 3 numbers | The surface's outward normal. |
 | `size` | 2 numbers | Width and height on the surface, metres. |
+
+App 0.22.81 adds `art`, `gauges`, `hide`, `ship_status.show` and the instruments `speed`, `enemy_lock`,
+`missile`, `beam`, `link`, `beam_charge` ([Cockpits › Pictures for the instruments](cockpits.md#pictures-for-the-instruments-app-02281)).
 
 A cockpit needs an `image`, a `model`, or both. Guide: [Cockpits](cockpits.md).
 
@@ -547,7 +552,8 @@ Texture names match a model's textures by file name without folder or extension,
 | `finish_own` | percentage | 0 | App 0.22.72: the chance that an AI craft shot helpless is destroyed by its nearest mate, so that nobody captures or salvages it (`per_level` allowed). `interceptor`: 8.75 % on the first level to 48.75 % on the last (the original's two rolls, **verified**). |
 | `debrief_delay` | time | 30 s | After a mission's result the verdict shows and the computer voice speaks at once; the battle runs on this long before the debrief, with a countdown (Enter shows it now; a retreat shows it at once). `0s` = at once (app 0.7.4). |
 | `formation_gap` | number | 3 | A wingman's formation slot is at least this many × the two ships' combined radii from its leader; tighter slots in scenarios and missions are pushed out ([R-CMB-022](../specification/requirements/combat.md#r-cmb-022-wingmen-keep-their-distance)). |
-| `radar_colors` | map | see below | Radar blip and target-marker colours by relation to the player: `friendly` (own faction, default green), `hostile` (either side hostile, red), `neutral` (yellow), `objective` (objects with `protect: true`, cyan). Each is `[r, g, b]`, 0..1. |
+| `radar_colors` | map | see below | Radar blip and target-marker colours by relation to the player: `friendly` (own faction, default green), `hostile` (either side hostile, red), `neutral` (yellow), `objective` (objects with `protect: true`, cyan), `missile` (app 0.22.81, yellow). Each is `[r, g, b]`, 0..1. |
+| `sight` | map | see [Cockpits](cockpits.md#the-sight-the-radar-and-the-targets-crew) | App 0.22.81: the sight and missile-lock ring: `dashes`, `ticks`, `radius`, `aim`, `color`, `locked`. |
 | `drive` | map | none | The original's motion model (app 0.21.0): thrust, mass and drag for the player, a drive factor for AI ships. Replaces `model` for every ship that is not on simple physics ([below](#flightdrive)). |
 | `turning` | map | none | The original's turn model (app 0.21.0): hull turn rates in its own units with its damping, AI pilots at fixed rates ([below](#flightturning)). |
 | `link_modes` | `engine`, `original` | `engine` | App 0.22.50: `original` — linked fires every mount of the selected mount's beam type, and every mode lets each mount fire on its own timer as far as the energy pays shot by shot (the original, **verified**); `engine` — linked fires the next two mounts and a group waits for all its mounts and its whole energy. `interceptor`: `original`. |
@@ -842,6 +848,7 @@ section: `skins: {<skin id>: {…}}`; `campaign.skin` chooses one.
 | `dialog` | `{design, width, title_font, body_font, title_y, body_top, button_step, fill, capsule, frame, kits, styles, fill_large}` | none (plain prompts) | Prompts as the original's message boxes (app 0.22.7). Defaults 640 × 480, 320, —, —, 20, 32, 22. Since app 0.22.12: `fill` (an image tiled over the body), `capsule` (message-box capsule buttons from a base sprite), `frame` (pieces `{image, at, offset, tile}`); `kits`, `styles` (app 0.22.17; replacing 0.22.15's `kit` and `frame_style`), `fill_large`: the original's message box, its style per kind of prompt, sized and framed as the exe does ([Skins › The original's message box](skins.md#the-originals-message-box-dialogkits)). |
 | `sounds` | `{button, text_button, capsule, box_open, arrow}` | silent | Interface sounds by control: names in the rules' `sounds:` (app 0.22.15; [Skins › Interface sounds](skins.md#interface-sounds-and-hover-help)). |
 | `tooltip` | `{font, fill, frame, right}` | none | Hover help boxes (app 0.22.15). |
+| `pointer` | `{image, frames, rate, size, hot}` | the system's | App 0.22.81: [the mouse pointer](skins.md#the-mouse-pointer-app-02281). `dialog` also takes [`boxes`](skins.md#boxes-beside-the-map-app-02281), [`report_boxes`](skins.md#report-boxes-app-02281), `heading` and `arrows`. |
 
 ### `screens`
 

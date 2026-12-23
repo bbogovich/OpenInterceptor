@@ -44,6 +44,10 @@ Round needles: **speed**, **energy**, **shields** (both facings added up) and **
 turns red below a quarter. The default cockpit and the glass HUD show the ship status display in
 place of the shield needle.
 
+*App 0.22.81:* a cockpit may show these as its own pictures, with a speedometer in place of the
+speed needle. In the default campaign's cockpit the two dials show beam power and engine power (the
+speed is on the first instrument), and the round ship display shows shields outside, armour in the middle and hull inside.
+
 ## The MFD
 
 The multi-function display has five pages — **Target** (name, side, range, speed, its shields,
@@ -51,6 +55,15 @@ armour and hull, lock state), **Weapons** (beams, link mode, missile racks with 
 marked), **Status** (your shields with their balance, armour, hull, energy and the power line),
 **Systems** (each fitted system: OK, on, damaged, out, destroyed) and **Nav**. The MFD key cycles
 them ([controls reference](../reference/original-game/controls.md)).
+
+*App 0.22.81:* the **Target** page can show a turning picture of the target, with a word for who
+flies it.
+
+## The top bar
+
+*App 0.22.81.* Where a cockpit has a top bar it shows, from the left: a blinking **incoming
+missile** sign (or waves while your ECM is on), the chosen missile, the chosen beam with its charge
+bar, and how many guns are linked. The sign also covers the gun link while a missile homes on you.
 
 ## Power and systems
 
@@ -73,6 +86,7 @@ A cockpit that has no place for them shows them as small panels at the top right
 
 In the forward views: a reticle; brackets around the target; its name and range; a **lead
 circle** where to aim beams; a ring that fills while a missile locks, then a red diamond and
-`LOCK`; an arrow at the edge when the target is off screen; a blue diamond on a nav point. A small
+`LOCK` (since app 0.22.81 the default and X-COM cockpits draw a solid ring with eight small triangles
+that light up as the lock builds); an arrow at the edge when the target is off screen; a blue diamond on a nav point. A small
 circle with three ticks is the **flight-path marker**: where you are actually moving. Over a
 planet an artificial horizon with a pitch ladder is drawn ahead.

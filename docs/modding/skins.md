@@ -401,6 +401,83 @@ MsgBoxOpen for a box opening, MsgBoxBtn for capsules, RotarySwitch for the time 
 scroll arrows, and sndBeep22, sndBeep29b and sndBeep3025 for the CSD and Bases buttons, text
 buttons and Equip Ships' tabs. The sound plays when the control is pressed.
 
+## Boxes beside the map (app 0.22.81)
+
+A prompt stands in the middle over a darkened screen. A skin can instead place the star map's own
+boxes beside the map, which stays in sight: `dialog.boxes.<name>`, with the names `alert` (a
+sighting), `orders` (a squadron), `object` (the chosen object) and `new_base` (price and funds while
+a site is chosen). A box the skin does not place is asked as an ordinary prompt.
+
+```yaml
+# resources/default/rules/skin.yaml (shortened)
+dialog:
+  boxes:
+    alert: {rect: [392, 60, 236, 168], title_y: 24, inset: [14, 34, 14, 10], highlight: [1, 0.82, 0.35, 1]}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `rect` | *required* | x, y, width and least height (at least 60 × 40); a box with more to say grows upwards. |
+| `frame` | 3 | The frame kit, 1 to 3. |
+| `inset` | the kit's | From the frame to the text: left, top, right, bottom. |
+| `line_height` | a third more than the font | Line pitch. |
+| `title_font`, `title_y` | the prompts', 54 | The title. |
+| `title_bar`, `title_bar_height` | none, 32 | A bar behind the title. |
+| `bar`, `line`, `highlight` | dark green, green, yellow | The bar behind a heading, the lines round texts, headings and names. |
+| `capsules`, `arrow`, `capitals` | no, none, no | A capsule for the closing button; arrowheads at the ends of stacked buttons (a colour); captions in capitals. |
+
+## Report boxes (app 0.22.81)
+
+`dialog.report_boxes` lays out the boxes of the [reports](strategy.md#reports): `weekly`, `monthly`,
+`module_built`, `research_complete`. A notice kind such as `transmission` can have one too. A report
+without a box of its own uses a plain layout; a notice without one stays an ordinary prompt.
+
+```yaml
+# resources/default/rules/skin.yaml (shortened)
+dialog:
+  heading: {font: body, colour: [1, 0.82, 0.36]}       # headings and sums in the rows
+  arrows: {size: 14, up: [textures/ui_arrow_up.png], down: [textures/ui_arrow_down.png]}
+  report_boxes:
+    monthly:
+      design: [640, 360]
+      rect: [90, 14, 460, 332]
+      title: {rect: [112, 28, 416, 26], fill: [0.85, 0.2, 0.15, 0.3]}
+      subtitle: {rect: [112, 58, 416, 14]}
+      list: {rect: [112, 76, 416, 224], step: 13}
+      columns: [60, 270]
+      buttons: [[112, 308, 200, 20], [328, 308, 200, 20]]
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `rect` | *required* | The frame. |
+| `design` | `dialog.design` | The screen size the box is laid out on. |
+| `frame`, `dim` | 1, 0.55 | Frame kit (0 to 3) and how much the screen behind is darkened. |
+| `title`, `subtitle`, `text`, `list` | none | Panes: `rect` (required), `fill`, `line`, `shadow` (0), `font`, `colour`, `step`, `pad`, `raise` (0). |
+| `columns` | a sixth and two thirds of the list | Where a row's two columns start. |
+| `rule`, `scroll` | grey, dark | Lines between sections; the arrow column's fill. |
+| `buttons`, `answers` | none, `[keep, slow]` | Button rectangles, and what each does to the clock. |
+| `links` | none | Places for [`clock.notice_links`](strategy.md#clock). |
+| `over` | none | A screen the box opens over, turned to what it is about. |
+
+`heading` is `{font, colour}`; `arrows` is `{up, down, size}` with images normal, hovered, pressed.
+
+## The mouse pointer (app 0.22.81)
+
+`pointer` replaces the system's mouse pointer. Without it the system's is used.
+
+```yaml
+# resources/default/rules/skin.yaml
+pointer: {image: textures/ui_pointer.png, size: [15, 19.5]}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `image` | *required* | The picture (the first, with `frames`). |
+| `size` | *required* | Its size in a window 480 pixels tall (4 to 128); it grows with the window. |
+| `frames`, `rate` | 1, 10 | Pictures taking turns (the last number in the name counted up), and how many a second. |
+| `hot` | `[0, 0]` | The point that points. |
+
 ## Not built yet
 
 - Custom panels bound to queries, buttons with hover images, skin sounds. Sheet fonts are used

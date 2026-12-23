@@ -776,6 +776,10 @@ menu's *Load game* page ([Presentation](presentation.md#the-main-menu-and-credit
 | `ProbesDef`, `ProbeKind`; `Probes`, `Probe`, `Campaign::launch_probe`, `probe_sees`, `sees`; `StrategyScreen::probe_rows`, `answer_on_map` | `content/strategy/probes.rs`, `campaign/probes.rs`, `app/strategy/probes.rs` | The player's probes: rules, flight and what they see, and the dialog and map click that send them (app 0.22.79). |
 | `FlightRules`; `Campaign::patrol`, `patrol_from_here`, `can_order`, `endurance`, `craft_range`; `Craft::fuel`, `patrol` | `content/strategy.rs`, `campaign/flights.rs` | App 0.22.80: craft under way. A patrol's craft share a fresh contact number that no contact bears, so everything that asks who flies together works for it. |
 | `Priorities`; `Campaign::run_production`, `job_shares`, `next_priority` | `content/strategy.rs`, `campaign/production.rs` | App 0.22.80: the production queues and how their jobs share the workers. |
+| `ReportsDef`; `Report`, `Row`, `Campaign::sample_report` | `content/strategy/reports.rs`, `campaign/reports.rs` | App 0.22.81: the weekly, monthly, module and research reports. A report is only words; it reaches the screen as `Event::Report`. Its dice are its own, so writing one changes nothing. |
+| `DebriefDef`; `debrief::tally`, `Tally`, `Roll` | `content/strategy/debrief.rs`, `campaign/debrief.rs` | App 0.22.81: what a battle counted, its score and rating. The table and the campaign score come from the same `Tally`. |
+| `save::tables` (`translate`, `repair_old`) | `campaign/save/tables.rs` | App 0.22.81: a save carries the id lists its numbers point into (`tables:`); loading moves each number to where its id is now. Saves without them are mended where the mistake is certain. |
+| `MissionDef::settled` | `content/mission.rs` | App 0.22.81: throws a mission's dice once, so the briefing shows the ships the battle will have. |
 | `crash::install` | `crash.rs` | A panic hook that writes `crash.log` into the user data folder (app 0.22.79). |
 | `Campaign::deliver_ship`, `fleet_of`, `can_be_raided`, `workplace`, `next_workplace`; `StoryState::assignments`, `assignment_flown` | `campaign/capital.rs`, `campaign/story.rs` | App 0.22.78: ships the story brings, ships nobody raids or works at, and missions that wait. |
 | `MateResult`, `Campaign::squadron_result` | `campaign/mod.rs` | App 0.22.78: what became of each craft that flew with the player. |
@@ -860,6 +864,16 @@ menu's *Load game* page ([Presentation](presentation.md#the-main-menu-and-credit
 - `campaign.battle_result(def, contact, result, &actions, kills)`.
 - `save::write(&campaign, campaign_id, &[PackRef]) -> String`; `save::read(text, &def,
   &[PackRef]) -> Result<Campaign, String>`.
+
+### The hand-off of reports (app 0.22.81)
+
+```mermaid
+flowchart LR
+  step["campaign::step (week, month, modules, research)"] --> rep["campaign::reports writes a Report"]
+  rep --> ev["Event::Report"]
+  ev --> queue["app::strategy::report (queue)"]
+  queue --> box["app::reportbox draws the skin's report_boxes entry"]
+```
 
 ## Debugging
 
