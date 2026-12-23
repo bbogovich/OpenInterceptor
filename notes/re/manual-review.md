@@ -7,8 +7,9 @@ printed ones). Facts only, in our own words. "Program" says whether the rule was
 ## The GOG release and the CD copy
 
 1,002 files are the same. Three differ: `Interceptor.exe` (GOG 2 Jul 1998, 3,008,000 bytes; CD
-28 May 1998, 3,008,512 bytes), `EReg/eregreg2.ini` and the sound `at_5-4.wav`. What the newer program changes has not been
-analysed: every address in these notes is the CD copy's. The pack loads from either copy without
+28 May 1998, 3,008,512 bytes), `EReg/eregreg2.ini` and the sound `at_5-4.wav`. The GOG program has the size, date and
+build string of the official patch 1.2: a rebuild whose text changes are mostly about multiplayer and logging. Its code has
+not been compared further; every address in these notes is the CD copy's. The pack loads from either copy without
 a warning.
 
 ## Same in the pack, or made so in 0.22.79
