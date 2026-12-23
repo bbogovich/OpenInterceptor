@@ -994,6 +994,7 @@ A `scatter` entry:
 | `briefing_screen`, `debriefing_screen` | id | none | The screens [before and after a battle](screens.md#briefing-and-debriefing) (app 0.22.53); none: the battle starts at once, and its result is a notice. |
 | `loading` | `{screens, time}` | none | The [screens shown while a battle is set up](screens.md#loading-screens) (app 0.22.60). |
 | `launch_screen` | id | none | The [dialog that chooses the craft of a mission](screens.md#the-launch-dialog) (app 0.22.57); none: all that are ready. |
+| `save_screen` | id | none | The [screen of the save prompt](screens.md#the-load-page-the-credits-and-the-endings) (app 0.22.83); none: a plain list. |
 | `menu.screen` | id | none | The [screen the main menu is drawn with](screens.md#the-main-menu-as-a-screen) (app 0.22.54); none: the built-in menu. |
 | `menu.options_screen`, `menu.simulator_screen` | id | none | The [screens of the options and of the simulator's setup](screens.md#the-options-and-the-simulator) (app 0.22.56). |
 | `menu.load_screen` | id | none | The [screen of the load page](screens.md#the-load-page-the-credits-and-the-endings) (app 0.22.75). |

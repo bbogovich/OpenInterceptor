@@ -149,7 +149,8 @@ the screen with buttons; nothing else can be clicked until you answer.
 | **Convoy ambushed** | **Fly the escort**, **Let it fight** (Enter / Esc) |
 | **Construction under attack** — a facility being built is struck (app 0.16.4) | **Fly the defence**, **Let it be** (Enter / Esc) |
 | **Survey ship attacked** — a survey ship is under attack at its survey site (app 0.20.0) | **Fly the escort**, **Let it be** (Enter / Esc) |
-| **Save game** — the top bar's *Save* (app 0.16.14) | **Slot 1**, **Slot 2**, **Slot 3**, **Cancel** |
+| **Game** — Esc on the first campaign screen (app 0.22.83) | **Save game**, **Load game**, **Main menu**, **Continue** (Esc) |
+| **Save game** — the game menu's or the testbed layout's *Save* | **Slot 1** – **Slot 9**, **Cancel**; a slot in use asks before it is written over |
 | **A decision** — a story choice | One button per option (or the keys 1 – 5) |
 | **Mission offered** | **Fly it**, **Decline** (Enter / Esc) |
 | **Title card** — a chapter opens | **Continue** (or a click anywhere) |
@@ -168,7 +169,7 @@ typed the standard keys apply. The sticks are fixed.
 | Arrows | D-pad, left stick | Move the focus. The first press only shows it. In a list it selects the row it comes to, and at the edge of a long list the list scrolls. On the map it goes from star to star |
 | Tab / Shift+Tab | RB / LB | The next / previous control; a list or the map counts as one |
 | Enter | A | Press the control, held as long as the key is. On a list's row: do its first action, as a double click does |
-| Esc | B, Back | Close the prompt, dialog or screen. On the first screen Esc and Back save and leave; B does nothing |
+| Esc | B, Back | Close the prompt, dialog or screen. On the first screen Esc and Back open the game menu (app 0.22.83); B does nothing |
 | Shift + arrows | Right stick | Move the map, or turn a 3D view that has the focus |
 | Page Up / Page Down | RT / LT | Map closer / away (the cursor or the focus is on the map) |
 | V | Y | Supply traffic: show or hide the supply ships' routes, with the time to each arrival. The default campaign's bridge has a button for it. |
@@ -559,13 +560,15 @@ says so (not in the default campaign) — paid for all the same.
 
 ## Saves
 
-- **F5**, leaving with **Menu** or **Esc**, and the end of a campaign write the **automatic
-  save**, `<user data folder>/saves/<campaign>.yaml` (for example `saves/default.yaml`);
-  *Continue* loads it. The user data folder is described on [Settings](settings.md).
-- **Save** in the top bar asks for a **slot** — *Slot 1*, *Slot 2* or *Slot 3* (app 0.16.14) —
-  and writes `saves/<campaign>-<n>.yaml`. The main menu's **Load game** page lists the
-  automatic save and the three slots with how long ago each was written (*just now*,
-  *5 minutes ago*, *2 hours ago*, *3 days ago*) or *empty*; Enter loads one, Esc goes back.
+- **Esc** on the first campaign screen (also Back on a gamepad, or the red lamp on the default campaign's
+  bridge) opens the **game menu** (app 0.22.83): save, load, or go to the main menu.
+- Nine **slots** of your own and one **automatic save**. Each row shows the date in the campaign, the level and
+  the money. Saving over a game asks first, and so does loading: what you did since your last save is lost.
+- The automatic save is written by **F5**, when you go to the main menu, at the end of a campaign and, since
+  app 0.22.83, just before each **battle**: if you leave a battle by closing the game, *Continue* brings you back to
+  the squadron at its target. *Continue* loads it; it is the last row of the load page.
+- The files are `<user data folder>/saves/<campaign>.yaml` (automatic) and `<campaign>-1.yaml` to `-9.yaml`. The user
+  data folder is described on [Settings](settings.md).
 - Since app 0.22.81 a save also records what its numbers stand for, so a new version of a pack that adds
   an item or a base type in the middle of a list does not shift them. Older saves are mended on
   loading where the mistake is certain: a base mistaken for a ship, and pilots named *Pilot 3*.

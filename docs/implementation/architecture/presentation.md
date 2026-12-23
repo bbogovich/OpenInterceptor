@@ -609,11 +609,13 @@ and from the credits — goes there too, or to the launcher for a campaign witho
   it; `EndingFacts` answers for its values. Every way to an ending goes through
   `StrategyScreen::reach_ending` or the campaign's step, and both play the ending's film first.
   `campaign::story::ending_text` fills in the system's name.
-- **Save slots** (app 0.16.14): `strategy::slot_path(campaign, slot)` — slot 0 is the automatic
-  save `<user data>/saves/<campaign>.yaml` (F5, leaving the map, the ending), slot *n* is
-  `<campaign>-<n>.yaml` beside it. The strategy screen's *Save* button sets
-  `StrategyScreen::saving`, a modal with *Slot 1* – *Slot 3* and *Cancel*; `save_slot` /
-  `load_slot` read and write through `campaign::save` as before, so a slot is an ordinary save.
+- **Save slots** (`app::saves`, app 0.22.83): `slot_path(campaign, slot)` — slot 0 is the automatic
+  save `<user data>/saves/<campaign>.yaml` (F5, leaving the map, before a battle, the ending), slots
+  1 – 9 are `<campaign>-<n>.yaml` beside it. `Slots::read` lists them with `campaign::save::summary`,
+  which looks only at a save's outermost lines. The menu's load page and the strategy screens share
+  that list. `StrategyScreen::game_menu` (Esc on the first screen) opens `StrategyScreen::saving`
+  (`app::strategy::saving`), which draws the campaign's `save_screen` or `load_screen` through
+  `pages::Page`, or a plain panel; `save_slot` / `load_slot` go through `campaign::save`.
 - **The ending screen** (app 0.16.14): while `StrategyScreen::ending` is set the screen draws,
   over the darkened map, a panel 70 % of the window with *VICTORY* (the skin's `border` colour) or
   *DEFEAT* (`accent`), the ending's text wrapped, and the record — `Campaign::date`, the score,
@@ -665,7 +667,7 @@ play without it.
 | `menu::fit_size(width, size, room)` | `app::menu` | The text size that fits a menu option value beside its label, never below half (app 0.14.2). |
 | `MainMenu`, `menu::Item`, `menu::Setting`, `menu::items`, `menu::settings`, `menu::step_volume`, `menu::age_text` | `app::menu` | The main menu (app 0.14.0) and its pure row logic; the load page's ages (app 0.16.14). |
 | `app::skip_pressed` | `app` | Whether a film or cutscene is skipped this frame: Esc, Enter, a click, a pad's Start, A or B (app 0.16.2). |
-| `strategy::slot_path`, `SLOTS`, `StrategyScreen::save_slot`, `load_slot`, `Next::LoadSlot`, `app::remember_fullscreen` | `app::strategy`, `app` | Save slots and the full-screen choice (app 0.16.14). |
+| `saves::slot_path`, `saves::SLOTS`, `StrategyScreen::save_slot`, `load_slot`, `Next::LoadSlot`, `app::remember_fullscreen` | `app::strategy`, `app` | Save slots and the full-screen choice (app 0.16.14). |
 | `Credits`, `credits::line_y`, `credits::finished` | `app::credits` | The credits roll and its pure scrolling maths. |
 | `MenuDef`, `CreditsDef`, `CreditsDef::roll`, `ENGINE_CREDITS` | `content::front` | `campaign.menu` and `campaign.credits`. |
 | `Comms`, `showing_for`, `signal_bars` | `app::comms` | The comms panel's state (faces per voice set, who is speaking until when); its timing and signal graphic (pure). |

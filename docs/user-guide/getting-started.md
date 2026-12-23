@@ -183,7 +183,7 @@ mouse works too, and both campaigns draw the menu with a title screen of their o
 |---|---|
 | **Continue** | Loads the campaign's automatic save (shown only when there is one). |
 | **New campaign** | Starts a new campaign at the chosen difficulty, after its introduction ([Campaign](campaign.md#starting)). |
-| **Load game** | Shown when one of the three save slots holds a game (app 0.16.14): a page listing the automatic save and *Slot 1* – *Slot 3*, each with how long ago it was written or *empty*, then *Back*. Enter loads the chosen one; Esc goes back ([Campaign › Saves](campaign.md#saves)). |
+| **Load game** | Shown when one of the nine save slots holds a game: a page listing *Slot 1* – *Slot 9* and the automatic save, each with its date in the campaign, its level and its money, or *empty* (app 0.22.83), then *Back*. Enter loads the chosen one; Esc goes back ([Campaign › Saves](campaign.md#saves)). |
 | **Battles & tools** | The testbed launcher (below): scenarios, missions, the simulator, the viewers. Esc there returns to the menu. |
 | **Options** | Campaign, difficulty, physics (on the levels that allow Simple), music and effects volume, **Full screen** and **Controls...** (app 0.16.14); Left/Right changes the row (Enter too for Full screen; Enter opens Controls), Esc or *Back* returns. Changing the campaign or the difficulty reloads and comes back to the options. Everything is saved in `settings.yaml` ([Settings](settings.md)). |
 | **Credits** | The campaign's credits roll, then the engine's (Esc or Enter ends it); `interceptor` plays the CD's credits film instead. |

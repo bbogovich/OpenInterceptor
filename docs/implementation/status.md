@@ -939,6 +939,11 @@ debriefing table are built, with rating. In battle, beam bolts, the cockpit's in
 pointer are new. Saves record what their numbers mean. All of it is pack data. See DEV-119 on. Not played by a person
 yet (MT-6-78 on).
 
+**Save slots and base pages** (app 0.22.83; branch `strategy/saves-base-pages`). Nine slots and the automatic save,
+listed with date, level and money; a game menu on Esc; the game is saved before each battle. A base's ships and
+store have pages of their own, and X-COM's general page has its three buttons. The buttons of X-COM's message
+boxes can be reached with the keys and the gamepad (MT-6-90, MT-6-91 not run yet).
+
 **The original's keys and guns** (app 0.22.82; branch `cockpit/keys-beams`). The default keys follow the manual's key
 chart, and older `bindings.yaml` files are brought up to date. The player chooses the type of beam; unlinked guns take
 turns, and X-COM's computer pilots choose guns by range, all as in the original program. New: *cover me*, radio

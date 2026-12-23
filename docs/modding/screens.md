@@ -412,6 +412,7 @@ Since app 0.22.75 the last three pages of the engine's own can be screens of a s
 | Page | Named by | What it needs |
 |---|---|---|
 | The load page | `campaign.menu.load_screen` | An `info` widget: the save slots' rows go there, drawn as the options' rows are. A button with `action: back` closes it. |
+| The save prompt (app 0.22.83) | `campaign.save_screen` | An `info` widget, as the load page: nine slots and *Cancel*. `inherit: load` with another title is enough. The strategy screens' own load list uses `load_screen`. |
 | The credits roll | `campaign.credits.screen` | An `info` widget: the lines roll through its rectangle, `row_height` apart (16 when not given), fading at its edges. Any press leaves. |
 | An ending | `endings.<id>.screen` | Texts and buttons, below. Several endings may share one screen. |
 
@@ -555,6 +556,8 @@ lists that fill columns, in this order:
 | `modules` | the current base's modules, state |
 | `construct` | what can be built: name, cost, days |
 | `base_info`, `base_costs` | what, how much |
+| `base_ships` | the craft that live at the current base: name, pilot, state; class and fit in the detail (app 0.22.83) |
+| `base_stock` | the current base's store: item, count, space; the last row has the space used (app 0.22.83) |
 
 `ships` (the craft), `production` (jobs under way) and `topics` (research, one row a topic) have a
 line of text each. A `source` the engine does not know is a load error since app 0.22.52.

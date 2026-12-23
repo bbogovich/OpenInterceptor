@@ -2323,6 +2323,8 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 
 ### MT-6-25 — Save slots and the Load game page
 
+Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.83.
+
 | Field | |
 |---|---|
 | Preconditions | App 0.16.14 or later. No `saves/default-*.yaml` in the user data folder. |
@@ -2853,3 +2855,21 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.82 or later. |
 | Steps | 1. Let an enemy chase you and press Shift+C. 2. Press Shift+U and give an order; press it again. 3. Near a station press I, then T several times; press I again. |
 | Expected | 1: wingmen attack the ship that is after you, and form up when there is none. 2: no voices until it is switched off; messages still show. 3: only the station itself is offered, then its modules too. |
+
+### MT-6-90 — Ten save slots and the game menu
+
+| | |
+|---|---|
+| Scenario | A campaign in progress, in either campaign |
+| Preconditions | App 0.22.83 or later. |
+| Steps | 1. On the first screen press Esc. 2. *Save game*, an empty slot. 3. Save into the same slot again; Cancel, then again and save over it. 4. Play on a day, Esc, *Load game*, that slot. 5. Intercept a contact, start the battle and close the game's window. Start the game and choose *Continue*. 6. Do 1 – 4 again with a gamepad only. |
+| Expected | 1: a box with four buttons; Esc closes it. 2: a line says the slot. 3: it asks first. 4: it asks first, then the campaign is as it was saved. 5: the squadron is at its target, and the orders box comes up when time runs. 6: every row and button can be reached, in X-COM's boxes too. |
+
+### MT-6-91 — A base's ships and store
+
+| | |
+|---|---|
+| Scenario | A campaign with a damaged ship and something in store, in either campaign |
+| Preconditions | App 0.22.83 or later. |
+| Steps | 1. X-COM: a base's information screen; press the three buttons under the view, then the three pictures of the dial. 2. Default: *Bases*, *Status*, then *General*, *Rockets*, *Stores*. 3. Compare the numbers with the hangar and the market. |
+| Expected | 1: general, ships, modules; general, inventory, monthly costs. 2: the base's facts, its rockets, its store. 3: they agree; a damaged ship shows its hull. |

@@ -746,9 +746,9 @@ version loads, with a notice per pack (*Pack x is now version a (this save was m
 `training`; older saves read them as 0 and not training. Since 0.19.0 a wrecked module is saved
 as `[module, ready_at, 1]` (a third number only for a wreck) and a delivery has `held`; older
 saves read both as false. The screen saves to
-`<user data>/saves/<campaign id>.yaml` (`strategy::save_path`, slot 0) on F5, when leaving with
-Esc and at the ending; *Campaign: continue* loads it. Since app 0.16.14 the top bar's *Save*
-writes slot 1 – 3, `<campaign id>-<n>.yaml` (`strategy::slot_path`), loaded from the main
+`<user data>/saves/<campaign id>.yaml` (`saves::slot_path`, slot 0) on F5, when leaving for
+the main menu, before a battle and at the ending; *Campaign: continue* loads it. Since app 0.16.14 the top bar's *Save*
+writes slot 1 – 9 (three before app 0.22.83), `<campaign id>-<n>.yaml` (`saves::slot_path`), loaded from the main
 menu's *Load game* page ([Presentation](presentation.md#the-main-menu-and-credits-appmenu-appcredits)).
 
 ## Key Symbols
