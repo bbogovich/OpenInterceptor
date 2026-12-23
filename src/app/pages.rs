@@ -231,13 +231,20 @@ pub fn text_from(
     let colour = wd.colour.map(|c| Color::new(c[0], c[1], c[2], c[3]));
     if let Some(sheet) = wd.font.as_deref().and_then(|f| ui.sheet(f)) {
         glyphs.clear();
-        let size = text::draw_text_from(&sheet.face(), s, wd.rect.map(|v| v as i32), first, glyphs);
+        let size = text::draw_text_from(
+            &sheet.face(),
+            s,
+            wd.rect.map(|v| v as i32),
+            first,
+            wd.leading.map(|v| v as i32),
+            glyphs,
+        );
         ui.draw_glyphs(sheet, glyphs, layout, colour.unwrap_or(WHITE));
         return size;
     }
     let r = layout.rect(wd.rect);
     let size = wd.size * layout.scale;
-    let step = size * 1.3;
+    let step = wd.leading.map_or(size * 1.3, |v| v * layout.scale);
     let fit = (r[3] / step) as usize;
     let lines = super::widgets::wrap(s, r[2], &|t| ui.measure(t, size));
     for (i, l) in lines.iter().skip(first).take(fit).enumerate() {

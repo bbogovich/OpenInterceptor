@@ -8,14 +8,6 @@
 //! SOME_KEY        "First line~second line"
 //! ```
 //!
-//! or, in the short descriptions (`Text/short1.txt`), sections of `@key=text` lines, whose
-//! strings get the key `R_LASERS.text`:
-//!
-//! ```text
-//! @R_LASERS
-//! @text=What the topic is about.
-//! ```
-//!
 //! A key, whitespace (tabs or spaces), then the text between the first and last double
 //! quote on the line; `~` is a line break. Anything else — comments, blank lines,
 //! decoration — is skipped. The engine reads these files from the player's CD at run
@@ -27,19 +19,8 @@ pub fn parse(bytes: &[u8]) -> Vec<(String, String)> {
     // (`from_utf8_lossy` borrows when the bytes are valid, and copies only otherwise).
     let text = String::from_utf8_lossy(bytes);
     let mut out = Vec::new();
-    let mut section = String::new();
     for line in text.lines() {
         let line = line.trim_end_matches('\r');
-        if let Some(entry) = line.strip_prefix('@') {
-            match entry.split_once('=') {
-                Some((key, value)) => {
-                    out.push((format!("{section}.{}", key.trim()), value.trim().replace('~', "\n")))
-                }
-                // (One of the file's section names ends in a stray comma.)
-                None => section = entry.trim().trim_end_matches(',').to_string(),
-            }
-            continue;
-        }
         let Some(first) = line.find('"') else { continue };
         let key = line[..first].trim();
         // A key is one word of letters, digits and underscores starting the line.
@@ -60,14 +41,6 @@ pub fn parse(bytes: &[u8]) -> Vec<(String, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn sections_of_short_texts() {
-        let src = b"; a comment\r\n@R_ONE,\r\n@name=One\r\n@text=A \"thing\".\r\n\r\n@R_TWO\r\n@text=B\r\n";
-        let got: Vec<(String, String)> = parse(src);
-        let want = [("R_ONE.name", "One"), ("R_ONE.text", "A \"thing\"."), ("R_TWO.text", "B")];
-        assert_eq!(got, want.map(|(k, v)| (k.to_string(), v.to_string())));
-    }
 
     #[test]
     fn keys_text_and_line_breaks() {

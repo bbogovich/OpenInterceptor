@@ -150,6 +150,7 @@ impl FlightSession {
             // And each enemy destroyed, by class (salvage and research triggers).
             actions.extend(d.destroyed.iter().map(|id| format!("destroyed({id})")));
             actions.extend(d.lost.iter().map(|id| format!("lost({id})")));
+            actions.extend(d.saved.iter().map(|id| format!("saved({id})")));
             // The pilot's health, read from the slot (a lost craft's too).
             let pilot_health = self.world.ships.get(self.player.index as usize).and_then(|s| s.pilot_health);
             ctx.battle_report = Some(crate::app::strategy::BattleReport {

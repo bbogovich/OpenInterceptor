@@ -695,6 +695,19 @@ def socket(kind):
     return p
 
 
+def raider_badge():
+    """The Black Comet raiders' mark on the briefing: a dark comet on a red roundel."""
+    p = Plate(16, 16, 3)
+    p.clear = (255, 0, 255)
+    p.rect(0, 0, 16, 16, p.clear)
+    p.disc(8, 8, 7.6, CREAM)
+    p.disc(8, 8, 6.5, RED)
+    p.poly([(4.2, 9.2), (12.6, 2.8), (13.4, 3.8), (6.8, 11.8)], NIGHT)
+    p.disc(5.8, 10.2, 2.7, NIGHT)
+    p.disc(5.2, 9.6, 0.9, CREAM)
+    return p
+
+
 # The rocketeers, in the order of `pilots.names` (strategy/pilots.yaml): skin, hair and its
 # cut, what they wear on the head, a moustache or lipstick, and the backdrop.
 TONES = {"fair": (236, 196, 164), "tan": (206, 154, 112), "brown": (150, 100, 66), "dark": (104, 68, 46)}
@@ -849,6 +862,8 @@ def paint(name):
         p = {"empty": empty_frame, "chosen": chosen_frame}[rest]() if not rest.isdigit() else portrait(int(rest))
     elif kind == "socket":
         p = socket(rest)
+    elif kind == "badge":
+        p = raider_badge()
     elif kind == "arrow":
         shape, _, on = rest.partition("_")
         p = arrow(shape, ENAMEL if on else NAVY_FACE, CREAM if on else BRASS)
@@ -862,7 +877,7 @@ def paint(name):
 def build_all():
     """Paints every screen, button and socket, four at a time (each is independent, and a
     full screen takes seconds). Returns the list of written files."""
-    names = [*PICTURES, "options", "simulator", *GLASSES, "slider", "pointer"]
+    names = [*PICTURES, "options", "simulator", *GLASSES, "slider", "pointer", "badge_raider"]
     names += [f"{k}_{look}" for k in ("plate", "bar", "lever") for look in LOOKS]
     names += [f"arrow_{k}{on}" for k in ("up", "down", "left", "right") for on in ("", "_on")]
     names += [f"socket_{k}" for k in ("beam", "missile", "armor", "shield", "empty", "none")]

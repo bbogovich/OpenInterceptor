@@ -156,8 +156,11 @@ impl StrategyScreen {
             };
             glyphs.clear();
             let vx = if centred { at } else { at + b.across.max(b.indent) };
-            let shown =
-                caption::ellipsize(&value_sheet.face(), &shown.to_uppercase(), (x + w - if centred { x } else { vx }) as i32);
+            let shown = caption::ellipsize(
+                &value_sheet.face(),
+                &shown.to_uppercase(),
+                (x + w - if centred { x } else { vx }) as i32,
+            );
             text::draw_text(&value_sheet.face(), &shown, vx as i32, (line + below) as i32, align, false, &mut glyphs);
             ctx.ui.draw_glyphs(value_sheet, &glyphs, layout, WHITE);
             line += l.step.unwrap_or(b.step) + below;

@@ -17,6 +17,36 @@ fn with(text: &str, value: &str) -> String {
     text.replacen("%s", value, 1).replacen("%d", value, 1)
 }
 
+/// The hostile ships a mission can bring, a line for each class: `RAIDER`, `RAIDER x3`,
+/// `RAIDER x2-4`. `stances` are the campaign's relations, over the factions' own.
+fn expected(
+    rules: &crate::content::rules::Ruleset,
+    m: &crate::content::mission::MissionDef,
+    stances: &[(String, bool)],
+) -> Vec<String> {
+    let mut out: Vec<(String, u32, u32)> = Vec::new();
+    for role in &m.roles {
+        let Some(id) = role.classes.iter().find_map(|c| rules.ship_id(c)) else { continue };
+        let faction = role.faction.as_deref().and_then(|f| rules.faction_id(f)).unwrap_or(rules.ship(id).faction);
+        let hostile = stances.iter().find(|(f, _)| rules.faction_id(f) == Some(faction)).is_none_or(|(_, h)| *h);
+        if !hostile {
+            continue;
+        }
+        let name = rules.ship(id).name.to_uppercase();
+        match out.iter_mut().find(|(n, ..)| *n == name) {
+            Some(o) => (o.1, o.2) = (o.1 + role.count.0, o.2 + role.count.1),
+            None => out.push((name, role.count.0, role.count.1)),
+        }
+    }
+    out.into_iter()
+        .map(|(name, few, many)| match (few, many) {
+            (a, b) if a != b => format!("{name} x{a}-{b}"),
+            (1, _) => name,
+            (n, _) => format!("{name} x{n}"),
+        })
+        .collect()
+}
+
 impl StrategyScreen {
     /// `--map-box` (testbed, for screenshots): opens a box of the map on a contact staged
     /// near the first base, with that base's craft sent after it.
@@ -255,9 +285,7 @@ impl StrategyScreen {
             let mission = self.campaign.battle_mission(def, id);
             let rules = &ctx.content.rules;
             if let Some(m) = mission.and_then(|m| rules.missions.iter().find(|x| x.id == m)) {
-                let theirs = battle::forces(rules, m, None, &self.stances(def));
-                let hostile = |f: &&battle::Force| f.hostile;
-                said.extend(theirs.iter().filter(hostile).map(battle::Force::caption));
+                said.extend(expected(rules, m, &self.stances(def)));
             }
         }
         said.extend(text.split(". ").map(|s| s.trim().trim_end_matches('.').to_string()).filter(|s| !s.is_empty()));

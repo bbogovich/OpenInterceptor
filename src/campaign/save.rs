@@ -762,6 +762,7 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
     let logistics = read_logistics(g.node("logistics"), def, bases.len(), systems.len())?;
     let (system_count, base_count) = (systems.len(), bases.len());
     let mut campaign = Campaign {
+        tally: None,
         notices: changed,
         removed_craft: Vec::new(),
         logistics,

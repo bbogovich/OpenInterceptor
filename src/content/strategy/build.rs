@@ -65,6 +65,7 @@ impl StrategyDef {
         let pilots = global("pilots").map(|n| pilots::pilot_rules(&n));
         let evaluations = economy::evaluations(&src, scripts, errors);
         let scores = economy::scores(&src);
+        let debrief = debrief::DebriefDef::parse(global("debrief").as_ref().map(Get), &items, errors);
         let delivery = economy.as_ref().and_then(|n| hours(Get(n), "delivery")).unwrap_or(48.0);
         let salvage = economy.as_ref().and_then(|n| Get(n).num("salvage_per_kill")).unwrap_or(0.0);
         // 7. The start.
@@ -105,6 +106,7 @@ impl StrategyDef {
             alien_bases: crate::content::aliens::AlienBasesDef::parse(global("alien_bases").as_ref().map(Get)),
             auto_resolve: crate::content::autoresolve::AutoResolveDef::parse(global("auto_resolve").as_ref().map(Get)),
             craft_damage: crate::content::autoresolve::CraftDamage::parse(global("craft_damage").as_ref().map(Get)),
+            debrief,
             scores,
             evaluations,
             delivery_loss: economy::share(economy.as_ref(), "delivery_loss", 0.0),

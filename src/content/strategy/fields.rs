@@ -634,6 +634,7 @@ fn rule_fields() -> Vec<Field> {
             "battle damage stays on craft and is repaired a day at a time",
         ),
         f("scores", nums(), "mission score names (score(x) in outcomes): points"),
+        f("debrief", Ty::Struct(super::debrief::schema()), "what a battle is worth: the debriefing's table and rating"),
         f(
             "evaluations",
             Ty::List(Box::new(Ty::Struct(vec![

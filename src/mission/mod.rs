@@ -94,6 +94,9 @@ pub struct Debrief {
     pub destroyed: Vec<String>,
     /// The class ids of the player's side's craft lost (the campaign reads `lost(<class>)`).
     pub lost: Vec<String>,
+    /// The classes of what the mission protects that is still there, one per object, when the
+    /// battle is won (`saved(<class>)`).
+    pub saved: Vec<String>,
 }
 
 /// A mission in progress.
@@ -341,6 +344,21 @@ impl MissionRun {
         })
     }
 
+    /// The classes of what the mission protects that is still in the battle or got away.
+    fn saved(&self, w: &World) -> Vec<String> {
+        let kept = |m: &&ShipId| {
+            let s = &w.ships[m.index as usize];
+            w.get(**m).is_some() || (w.same_slot(**m) && s.departed)
+        };
+        self.roles
+            .iter()
+            .zip(&self.def.roles)
+            .filter(|(_, d)| d.protect)
+            .flat_map(|(r, _)| r.members.iter().filter(kept))
+            .map(|m| w.rules.ship(w.ships[m.index as usize].class).id.clone())
+            .collect()
+    }
+
     /// Enemy craft destroyed so far (also while the battle is still running).
     pub fn kills(&self) -> u32 {
         self.kills
@@ -485,9 +503,12 @@ impl MissionRun {
         }
         for k in 0..n {
             let offset = (k as f32 - (n as f32 - 1.0) * 0.5) * at.spread;
-            let class = role.classes
-                [((next(&mut self.rng) * role.classes.len() as f32) as usize).min(role.classes.len() - 1)]
-            .clone();
+            // (The die is thrown for a settled role too, so that all that follows stays the same.)
+            let any = ((next(&mut self.rng) * role.classes.len() as f32) as usize).min(role.classes.len() - 1);
+            let class = match role.classes.get(k as usize).filter(|_| role.settled && count.is_none()) {
+                Some(own) => own.clone(),
+                None => role.classes[any].clone(),
+            };
             let p = Placement {
                 name: role
                     .named
@@ -786,6 +807,7 @@ impl MissionRun {
             let cargo = self.def.cargo.and_then(|r| self.roles.get(r)).map(|r| cargo_share(w, r));
             let prisoners =
                 self.def.cargo.filter(|_| self.def.prisoners).and_then(|r| self.roles.get(r)).map_or(0, |r| r.taken);
+            let result_won = result == "win";
             self.debrief = Some(Debrief {
                 player_lost: player_killed && !player_gone,
                 cargo,
@@ -800,6 +822,7 @@ impl MissionRun {
                 seconds: time,
                 destroyed: self.destroyed.clone(),
                 lost: self.lost.clone(),
+                saved: if result_won { self.saved(w) } else { Vec::new() },
             });
         }
         lines

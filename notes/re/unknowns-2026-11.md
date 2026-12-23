@@ -1087,3 +1087,64 @@ number of each orbit, belts too: built-in 6 px font, RGB(200, 200, 0), 3 px abov
 
 **OpenInterceptor differs:** the bodies come from the star's place on the map, not from the save; an outpost keeps the number of platforms the campaign's economy gave it, which
 are put on the bodies in the order above, any left over at the outpost's planet.
+
+## 23. Mission briefing and debriefing (verified 2026-12-23 in `Interceptor.exe`, unless marked)
+
+### Briefing
+
+**Places.** Display [70,30,568,282] (`0x522484`); text [102,327,498,430], font 23010, 7 lines; grid 6852 at (62,18); gauges at (51,18)
+and (565,18); door 6901-6910 at (575,340); plunger 6801-6817 at (584,410); arrows 6923 (522,400) and 6924 (522,415), each only while
+there is more that way, a click moves one line (`0x52986c`, `0x5298dc`); exit centred at (32,463) (`0x417c28`), which asks first.
+Ships' pictures 6853-6891 are drawn centred on their point (`0x5225f4`).
+
+**Opening.** Gauges (`0x522f51`): a frame every 33 ms to 13, then 13-16 round at 67 ms; past 16 for the first time the grid appears, 250 ms
+later the display starts. Door (`0x52319c`): 1,500 ms after opening, ten frames of 33 ms, input blocked until it is done. Plunger
+(`0x5232a8`): the mouse over it opens the cover (frames 0-12, 33 ms); nothing found that closes it; pressed is frame 14, released over it
+plays 14-11 and starts the battle (`0x5255cb`), released elsewhere does nothing.
+
+**The display's script** (`0x523638`, state at +0x72f0, table `0x52523b`; 6 px font, newest letter (63,255,25), the rest (63,192,25)):
+
+| State | What | Time |
+|---|---|---|
+| 0 | mission name, centred at (319,38) | 33 ms a letter |
+| 1 | ships, one after another | 133 ms each |
+| 2 | captions | 33 ms a letter, 67 ms between two |
+| 3, 4 | line from the chosen ship down to y 261, across to x 354 | 4 and 8 steps of 33 ms |
+| 5, 6 | box from (354,243) right by 210 and down by 35, then its other two sides | 8 steps each |
+| 8 | its three lines together, x 359, y 248, 258, 269 | 33 ms a letter |
+| 9 | rest (`0x525536`), then the letters of name, captions and box run through again | 5,000 ms |
+
+Captions are upper case, centred on the ship, h/2 + 8 above or below its middle, above and below in turn, each row beginning above.
+The box: rank (`0x41099e`) and pilot with callsign (`0x41115f`), ship (`0x40b8ca`), `S_MISSIONSKILLS`.
+
+**Who is chosen.** First the player's own craft (`0x462320`). A click on one of ours (`0x525623`) chooses it, makes it the craft the player
+flies (`0x4d579e`) and draws line and box again (`0x529957`); command 211 (`0x529c0f`) goes to the next. It neither takes turns by itself
+nor follows the mouse.
+
+**Layout** (`0x528479`). Ours from (106,152), next x = width + 8 further, limit 216, then y + 64 from x 96. The others from (380,84), limit 547,
+then y + 64 from x 380. Odd rows start 12 further right. What is defended stands at (320,142); defended freighters (`0x529243`) from (250,122),
+limit 380, y + 32. The simulator has its own (`0x5262aa`). Pirates carry 6884 (20 x 20) at (+22,+15) from the picture's corner.
+
+### Debriefing
+
+**Score** (`0x53f0b3`, `0x4e5f85`). Counters `0x71c240`[k] times points `0x71be38`[k], k < 110, the points being `S0`... of `[MissionScores]` in
+GameSettings.ini. The sum is added to X-COM's score (`0x4270e9`, `0x406a1a`); a mission has no points of its own. Names: table `0x692058`.
+Craft are 0-35 and 91-99, items 36-90; then people: 105-109 promoted, 110-117 killed, 118-125 rescued, 126-133 missing.
+
+| k | Counts | k | Counts |
+|---|---|---|---|
+| 1, 9-13 | alien freighter, fighters 1-5 captured | 21, 22 | freighter lost, captured |
+| 2, 3-7 | alien freighter, fighters 1-5 destroyed | 23-25, 26-28 | our types 1-3 lost, captured |
+| 16, 17, 19 | alien OPP, outpost, base destroyed | 29, 30 | OPP (`0x4de7e5`), outpost (`0x4de97c`) defended |
+| 20 | probe destroyed | 31, 32, 33, 34 | OPP lost, outpost lost, base damaged, base lost |
+| 92-94, 95 | pirates 1-3, their freighter destroyed | 96-98, 99 | the same captured |
+
+Counting by hull: `0x4dcc6a`. *Derived*: 33 is a damaged base (from its name key and its place in the rating).
+
+**Rating.** Sum of: won +1, else -1; score above 0 +1, else -1; any of 23-25 -0.5; any 26 -1; destroyed 2-8 together: over 5 +1, over 2
++0.5, none -0.5; any captured (1, 9-14) +1; any 34 -1, 33 -0.25, 31 -0.5, 32 -0.75; any 19 +1, 16 +0.5, 17 +0.5. Over 3 excellent, over 1 good,
+over -1 OK, over -2 poor, else terrible.
+
+**Places** (`0x540d39`), font 23011, 12 px a row, 10 after a group: title centred at y 28, headings x 76 from y 40, rows x 84, counts x 380, points
+x 460, last row y 264. Then the result with the score, 14 lower the time (ms at `0x6deaf8`) with the rating. Narrative [102,328,540,436], 23010.
+Arrows (548,42) and (548,67) scroll a row (`0x543adb`, `0x543b5e`). The door plays backwards on opening; the lever takes no click.

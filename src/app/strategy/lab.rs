@@ -157,25 +157,19 @@ impl StrategyScreen {
         def.story.encyclopaedia.iter().find(|e| e.topic.as_deref() == Some(id))?.picture.clone()
     }
 
-    /// Steps of the screen's animations since screen `si` came on top.
-    pub(super) fn steps_open(&self, si: usize, ticks: u64, step: u64) -> usize {
-        let since = self.opened.filter(|(s, _)| *s == si).map_or(ticks, |(_, t)| t);
-        (ticks.saturating_sub(since) / step.max(1)) as usize
-    }
-
     /// Draws the bases and their topics; returns the hover help under the cursor, if any.
     pub(super) fn stations_widget(
         &mut self,
         ctx: &AppContext,
         def: &StrategyDef,
         wd: &WidgetDef,
-        at: (usize, usize, u64),
+        at: (usize, u64),
         layout: &Layout,
         input: &Input,
     ) -> Option<[f32; 4]> {
         let s = wd.stations.as_ref()?;
-        let (si, pack, ticks) = at;
-        let steps = self.steps_open(si, ticks, STEP);
+        let (pack, ticks) = at;
+        let steps = (ticks.saturating_sub(self.entered.1) / STEP) as usize;
         // (Ships hold bases' places in the list but do no research.)
         let bases: Vec<usize> =
             (0..self.campaign.bases.len()).filter(|b| self.campaign.bases[*b].ship.is_none()).collect();
@@ -221,7 +215,14 @@ impl StrategyScreen {
             // The lamp: three steps lit, three dark.
             let lit = base.is_some() && steps % 6 < 3;
             if let Some(i) = s.lamp.get(lit as usize) {
-                self.picture_at(ctx, i, Place::Centre([x + s.lamp_at[0], top + s.lamp_at[1]]), s.picture_scale, pack, layout);
+                self.picture_at(
+                    ctx,
+                    i,
+                    Place::Centre([x + s.lamp_at[0], top + s.lamp_at[1]]),
+                    s.picture_scale,
+                    pack,
+                    layout,
+                );
             }
             let Some(up) = s.stop.first() else { continue };
             let middle = [x + s.stop_at[0], top + s.stop_at[1]];

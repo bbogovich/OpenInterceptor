@@ -540,10 +540,70 @@ pilots:
   heal_days: 14
   survive: 60%
 
+# What a battle is worth (unknowns-2026-11.md 22, VERIFIED): the points are the S0 ... S99 of the
+# player's GameSettings.ini, the lines and their names the program's own table. The sum is the
+# battle's score; X-COM's bases have no points for being defended, only for being lost.
+debrief:
+  inherit: original:GameSettings.ini/MissionScores
+  groups: {craft: "@orig.S_GREP_117", items: "@orig.S_GREP_116"}
+  rows:
+    freighter_captured: {name: "@orig.S_GREP_69", points: s1, on: [captured(spirit), captured(alien_container)]}
+    freighter_destroyed: {name: "@orig.S_GREP_70", points: s2, on: [destroyed(spirit), destroyed(alien_container)]}
+    wraith_destroyed: {name: "@orig.S_GREP_71", points: s3, on: [destroyed(wraith)]}
+    spectre_destroyed: {name: "@orig.S_GREP_71", points: s4, on: [destroyed(spectre)]}
+    phantasm_destroyed: {name: "@orig.S_GREP_71", points: s5, on: [destroyed(phantasm)]}
+    shade_destroyed: {name: "@orig.S_GREP_71", points: s6, on: [destroyed(shade)]}
+    harbinger_destroyed: {name: "@orig.S_GREP_71", points: s7, on: [destroyed(harbinger)]}
+    wraith_captured: {name: "@orig.S_GREP_72", points: s9, on: [captured(wraith)]}
+    spectre_captured: {name: "@orig.S_GREP_72", points: s10, on: [captured(spectre)]}
+    phantasm_captured: {name: "@orig.S_GREP_72", points: s11, on: [captured(phantasm)]}
+    shade_captured: {name: "@orig.S_GREP_72", points: s12, on: [captured(shade)]}
+    harbinger_captured: {name: "@orig.S_GREP_72", points: s13, on: [captured(harbinger)]}
+    opp_destroyed: {name: "@orig.S_GREP_74", points: s16, on: [destroyed(alien_opp)]}
+    outpost_destroyed: {name: "@orig.S_GREP_75", points: s17, on: [destroyed(alien_outpost)]}
+    base_destroyed: {name: "@orig.S_GREP_77", points: s19, on: [destroyed(alien_base)]}
+    probe_destroyed: {name: "@orig.S_GREP_78", points: s20, on: [destroyed(drone)]}
+    freighter_lost: {name: "@orig.S_GREP_79", points: s21, on: [lost(xcom_freighter)]}
+    lightning_lost: {name: "@orig.S_GREP_81", points: s23, on: [lost(lightning)]}
+    firestar_lost: {name: "@orig.S_GREP_82", points: s24, on: [lost(firestar)]}
+    avenger_lost: {name: "@orig.S_GREP_83", points: s25, on: [lost(avenger)]}
+    opp_defended: {name: "@orig.S_GREP_87", points: s29, on: [saved(xcom_opp)]}
+    outpost_defended: {name: "@orig.S_GREP_88", points: s30, on: [saved(xcom_outpost)]}
+    opp_lost: {name: "@orig.S_GREP_89", points: s31, on: [lost(xcom_opp)]}
+    outpost_lost: {name: "@orig.S_GREP_90", points: s32, on: [lost(xcom_outpost)]}
+    base_lost: {name: "@orig.S_GREP_92", points: s34, on: [lost(xcom_base)]}
+    pirate_lightning_destroyed: {name: "@orig.S_PIRATE_DESTROY", points: s92, on: [destroyed(pirate_lightning)]}
+    pirate_firestar_destroyed: {name: "@orig.S_PIRATE_DESTROY", points: s93, on: [destroyed(pirate_firestar)]}
+    pirate_avenger_destroyed: {name: "@orig.S_PIRATE_DESTROY", points: s94, on: [destroyed(pirate_avenger)]}
+    rogue_destroyed: {name: "@orig.S_PIRATEF_DESTROY", points: s95, on: [destroyed(rogue_freighter)]}
+    pirate_lightning_captured: {name: "@orig.S_PIRATE_CAPTURED", points: s96, on: [captured(pirate_lightning)]}
+    pirate_firestar_captured: {name: "@orig.S_PIRATE_CAPTURED", points: s97, on: [captured(pirate_firestar)]}
+    pirate_avenger_captured: {name: "@orig.S_PIRATE_CAPTURED", points: s98, on: [captured(pirate_avenger)]}
+    rogue_captured: {name: "@orig.S_PIRATEF_CAPTURED", points: s99, on: [captured(rogue_freighter)]}
+  items:
+    group: items
+    points: {laser_cannon: s36, heavy_laser: s37, phase_cannon: s38, gatling_laser: s39, plasma_cannon: s40, tachyon_pulser: s41,
+             tracer_cannon: s42, tracking_tracer_cannon: s43, psi_blaster: s44, xwinder: s45, elerium_torpedo: s47, fusion: s49,
+             parallax_torpedo: s51, enveloping_torpedo: s53, cloaking_torpedo: s55, permeator: s57, doppelganger: s59, sidestep: s61,
+             nova_bomb: s63, aereon_corpse: s82, ethereal_corpse: s83, muton_corpse: s84, psilord_corpse: s85, sectoid_corpse: s86}
+  # Changes added up; the class of what was destroyed does not matter, only how many. (Captured
+  # X-COM craft and a damaged base, which the program counts too, do not happen here.)
+  rating:
+    result: [1, -1]
+    score: [1, -1]
+    counts:
+      - {of: [lightning_lost, firestar_lost, avenger_lost], steps: [[0, 0], [1, -0.5]]}
+      - {of: [freighter_destroyed, wraith_destroyed, spectre_destroyed, phantasm_destroyed, shade_destroyed, harbinger_destroyed], steps: [[0, -0.5], [1, 0], [3, 0.5], [6, 1]]}
+      - {of: [freighter_captured, wraith_captured, spectre_captured, phantasm_captured, shade_captured, harbinger_captured], steps: [[0, 0], [1, 1]]}
+      - {of: [opp_destroyed], steps: [[0, 0], [1, 0.5]]}
+      - {of: [outpost_destroyed], steps: [[0, 0], [1, 0.5]]}
+      - {of: [base_destroyed], steps: [[0, 0], [1, 1]]}
+      - {of: [opp_lost], steps: [[0, 0], [1, -0.5]]}
+      - {of: [outpost_lost], steps: [[0, 0], [1, -0.75]]}
+      - {of: [base_lost], steps: [[0, 0], [1, -1]]}
+    grades: [{above: 3, name: "@orig.S_EXCELLENT"}, {above: 1, name: "@orig.S_GOOD"}, {above: -1, name: "@orig.S_OK"}, {above: -2, name: "@orig.S_POOR"}, {name: "@orig.S_TERRIBLE"}]
+  killed: "@orig.S_GREP_103"
+  promoted: "@orig.S_GREP_102"
+
 scores:
-  base_defended: 100
-  convoy_defended: 60
-  probe_destroyed: 40
-  aliens_destroyed: 50
-  alien_outpost_destroyed: 200
   undefended: -100

@@ -55,7 +55,14 @@ impl Facts {
                 return Err(format!("facts: when: '{w}' is not craft or item"));
             }
             let title = word(&l, "title").unwrap_or_default();
-            lines.push(Fact { title, value: word(&l, "value"), text: word(&l, "text"), zero: word(&l, "zero"), when, step: l.num("step") });
+            lines.push(Fact {
+                title,
+                value: word(&l, "value"),
+                text: word(&l, "text"),
+                zero: word(&l, "zero"),
+                when,
+                step: l.num("step"),
+            });
         }
         if lines.is_empty() {
             return Err("facts: needs lines".into());

@@ -110,6 +110,9 @@ pub struct RoleDef {
     /// Behaviours its pilots are drawn from (`personalities: {bold: 3, cautious: 1}`);
     /// empty = the class's.
     pub personalities: Vec<(String, f32)>,
+    /// `classes` lists the members one by one, instead of what each may be
+    /// ([`MissionDef::settled`]).
+    pub settled: bool,
     /// When it arrives: `None` = at the start.
     pub arrive: Option<Expr>,
 }
@@ -139,6 +142,7 @@ impl RoleDef {
             inspect: None,
             flight: false,
             personalities: Vec::new(),
+            settled: false,
             arrive: None,
         }
     }
@@ -423,6 +427,7 @@ impl MissionDef {
                 }),
                 flight: r.bool("flight").unwrap_or(false),
                 personalities: personalities(r),
+                settled: false,
                 arrive: match r.str("arrive") {
                     Some(t) => Some(cond(t, &at("arrive".into()))?),
                     None => None,
@@ -671,6 +676,33 @@ impl MissionDef {
         m
     }
 
+    /// The mission with its dice already thrown: every role's number and its members' classes,
+    /// from `seed`. The briefing then shows exactly the ships the battle will have. (A wave
+    /// that calls a role again still throws its own.)
+    pub fn settled(&self, seed: u64) -> MissionDef {
+        let mut m = self.clone();
+        // A small generator of its own (xorshift64), so that the campaign's dice stay as they
+        // are; 0 is the one state it cannot leave.
+        let mut state = (seed ^ 0x9E37_79B9_7F4A_7C15).max(1);
+        let mut below = |n: u32| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            ((state >> 32) % n.max(1) as u64) as u32
+        };
+        for r in m.roles.iter_mut().filter(|r| !r.settled && !r.classes.is_empty()) {
+            let (lo, hi) = r.count;
+            let n = lo + below(hi.saturating_sub(lo) + 1);
+            r.count = (n, n);
+            // (An empty role keeps its classes: what it *could* be is still asked of it.)
+            if n > 0 {
+                r.classes = (0..n).map(|_| r.classes[below(r.classes.len() as u32) as usize].clone()).collect();
+                r.settled = true;
+            }
+        }
+        m
+    }
+
     /// The mission sized for a planned raid (`alien_bases.raids.sizes`): its first enemy
     /// role flies `ships`, and an `escort` of that class joins as a role of its own.
     pub fn with_size(&self, ships: u32, escort: Option<&str>) -> MissionDef {
@@ -767,6 +799,25 @@ mod tests {
         assert!(e("roles: {a: {class: comet}}\nobjectives: {win: alive(a)}\nwaves: [{role: b, when: time > 1}]\n")
             .contains("unknown role"));
         assert!(e("roles: {player: {class: comet}}\nobjectives: {win: player_alive}\n").contains("reserved"));
+    }
+
+    #[test]
+    fn a_settled_mission_has_one_number_and_a_class_for_each() {
+        let m = parse(
+            "roles:\n  raiders: {class: [saucer, comet], count: [2, 5]}\n  none: {class: comet, count: 0}\nobjectives: {win: destroyed_all(raiders)}\n",
+        )
+        .unwrap();
+        let mut numbers = Vec::new();
+        for seed in 0..40 {
+            let s = m.settled(seed);
+            let r = &s.roles[0];
+            assert!(r.count.0 == r.count.1 && (2..=5).contains(&r.count.0) && r.classes.len() == r.count.0 as usize);
+            assert_eq!(s, m.settled(seed), "the same seed settles the same");
+            assert_eq!(s.settled(seed + 1), s, "and settling twice changes nothing");
+            assert_eq!((s.roles[1].count, s.roles[1].classes.len()), ((0, 0), 1));
+            numbers.push(r.count.0);
+        }
+        assert!((2..=5).all(|n| numbers.contains(&n)), "every number comes up: {numbers:?}");
     }
 
     #[test]

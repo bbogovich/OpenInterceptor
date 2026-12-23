@@ -10,6 +10,7 @@
 //! ```
 //!
 //! An article begins with `@NAME` alone on its line, then has its `@headline=` and `@text=`.
+//! The research topics' one-line descriptions (`Text/short1.txt`) are written the same way.
 //! The engine reads the file from the player's own copy at run time (`imports:` in a pack's
 //! `text/` files), as it does the language file ([`super::langfile`]); its words are never
 //! copied into a pack.
@@ -31,7 +32,8 @@ pub fn parse(bytes: &[u8]) -> Vec<(String, String)> {
                     }
                 }
                 None => {
-                    name = rest.trim().to_string();
+                    // (One name in the original's short1.txt ends in a stray comma.)
+                    name = rest.trim().trim_end_matches(',').to_string();
                     open = false;
                 }
             }
@@ -54,7 +56,7 @@ mod tests {
 
     #[test]
     fn articles_have_a_headline_and_a_text() {
-        let src = b";comment @NOT\r\n@A_1\r\n@headline=Ship leaves\r\n@text=It left.\r\nIt is gone.\r\n\r\n@B-2\r\n@other=x\r\nlost\r\n@text=\r\nLater\r\n";
+        let src = b";comment @NOT\r\n@A_1\r\n@headline=Ship leaves\r\n@text=It left.\r\nIt is gone.\r\n\r\n@B-2,\r\n@other=x\r\nlost\r\n@text=\r\nLater\r\n";
         let got = parse(src);
         let want = [("A_1.headline", "Ship leaves"), ("A_1.text", "It left. It is gone."), ("B-2.text", "Later")];
         assert_eq!(got, want.map(|(k, v)| (k.to_string(), v.to_string())));
