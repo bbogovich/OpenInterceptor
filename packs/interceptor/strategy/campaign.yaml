@@ -179,9 +179,18 @@ hulls:
   # One shield and one armour slot beside the original's mount counts (DERIVED).
   # Strategic speed by mass (RQ-S-22, unknowns §2.3, VERIFIED): the hulls' base masses; with
   # speed_by_mass below, `speed` is only a fallback.
-  lightning: {inherit: original:GameSettings.ini/Ship_IntType1, name: "@orig.S_S3_INT1", speed: 3000, mass: 6700, slots: {shield: 1, armor: 1}}
-  firestar: {inherit: original:GameSettings.ini/Ship_IntType2, name: "@orig.S_S3_INT2", speed: 3600, mass: 12700, slots: {shield: 1, armor: 1}}
-  avenger: {inherit: original:GameSettings.ini/Ship_IntType3, name: "@orig.S_S3_INT3", speed: 4200, mass: 22700, slots: {shield: 1, armor: 1}}
+  # Which socket of Equip Ships' ring each hard point has, bottom left clockwise (VERIFIED,
+  # 0x690a98). The ring has fewer special sockets than the INI's SpecialSystemMounts, which also
+  # counts engine, targeting system and the like (DERIVED).
+  lightning: {inherit: original:GameSettings.ini/Ship_IntType1, name: "@orig.S_S3_INT1", speed: 3000, mass: 6700, slots: {shield: 1, armor: 1, engine: 1, sensor: 1, special: 2},
+    sockets: {weapons: [none, missile 1, beam 1, none, none, none, beam 2, missile 2, none], systems: [none, none, special 1, armor 1, engine 1, sensor 1, shield 1, special 2, none]}, 
+    standard: {beam: [laser_cannon, laser_cannon], missile: [xwinder_missile_launcher, sidestep_missile_launcher], shield: [shield_type1], armor: [armor_type1], engine: [engine_type1], sensor: [sensor_targeting_system1]}}
+  firestar: {inherit: original:GameSettings.ini/Ship_IntType2, name: "@orig.S_S3_INT2", speed: 3600, mass: 12700, slots: {shield: 1, armor: 1, engine: 1, sensor: 1, special: 2},
+    sockets: {weapons: [none, missile 1, beam 3, beam 1, missile 3, beam 2, beam 4, missile 2, none], systems: [none, none, special 1, armor 1, engine 1, sensor 1, shield 1, special 2, none]}, 
+    standard: {beam: [gatling_laser, gatling_laser, laser_cannon, laser_cannon], missile: [xwinder_missile_launcher, permeator_missile_launcher, sidestep_missile_launcher], shield: [shield_type1], armor: [armor_type2], engine: [engine_type2], sensor: [sensor_targeting_system1]}}
+  avenger: {inherit: original:GameSettings.ini/Ship_IntType3, name: "@orig.S_S3_INT3", speed: 4200, mass: 22700, slots: {shield: 1, armor: 1, engine: 1, sensor: 1, special: 3},
+    sockets: {weapons: [missile 2, beam 2, missile 1, beam 1, missile 3, beam 4, missile 4, beam 3, missile 5], systems: [none, special 1, special 2, armor 1, engine 1, sensor 1, shield 1, special 3, none]}, 
+    standard: {beam: [heavy_laser, heavy_laser, laser_cannon, laser_cannon], missile: [xwinder_missile_launcher, permeator_missile_launcher, sidestep_missile_launcher, fusion_missile_launcher, parallax_torpedo_launcher], shield: [shield_type3], armor: [armor_type2], engine: [engine_type3], sensor: [sensor_targeting_system1]}}
 
 # Missile racks: rounds per missile slot, the launchers' Rounds (VERIFIED,
 # GameSettings.ini *Launcher; flight README §5.2: Rounds fills the mount).

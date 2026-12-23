@@ -215,7 +215,7 @@ screens:
       # one). Probes by INI section (§14.3): HunterProbe 1429, SensorProbe 1438 (the
       # communications probes' 1418 / 1417 belong to probes this pack does not define); ECM,
       # Intel and IntelJammer probes and accumulator shields have none.
-      fit: {kind: list, source: fit, rect: [432, 90, 206, 257], font: body, kinds: [beam, launcher, missile],
+      fit: {kind: list, source: fit, rect: [432, 90, 206, 257], font: body, kinds: [beam, launcher, missile], socket_layout: weapons,
               grid: [[472, 224], [536, 224], [600, 224], [472, 280], [536, 280], [600, 280], [472, 336], [536, 336], [600, 336]],
               slots: [[117, 336], [65, 265], [64, 178], [115, 107], [198, 79], [282, 106], [334, 177], [334, 265], [283, 336]],
               slot_unusable: "original:sprite#1237", slot_selected: "original:sprite#1235", slot_feather: 5,   # its halo is painted for a lighter plate
@@ -232,7 +232,12 @@ screens:
                 nova_bomb: "original:sprite#1431", nova_bomb_launcher: "original:sprite#1431", elerium_torpedo: "original:sprite#1421", elerium_torpedo_launcher: "original:sprite#1421",
                 enveloping_torpedo: "original:sprite#1425", enveloping_fusion_torpedo_launcher: "original:sprite#1425", sidestep: "original:sprite#1445", sidestep_missile_launcher: "original:sprite#1445",
                 cloaking_torpedo: "original:sprite#1433", passive_cloaking_torpedo_launcher: "original:sprite#1433", parallax_torpedo: "original:sprite#1432", parallax_torpedo_launcher: "original:sprite#1432", sensor_probe: "original:sprite#1438", hunter_probe: "original:sprite#1429"},
-              detail: [440, 98, 190, 84]}
+              # The cells' green frames (row 1236, VERIFIED 0x536db1; drawn in all nine as in the manual).
+              grid_cell: "original:sprite#1236",
+              detail: [440, 98, 190, 96],
+              point: {names: {beam: "@orig.S_ES_BEAMWEAPONS", missile: "@orig.S_ES_MISSILEWEAPONS", launcher: "@orig.S_ES_MISSILEWEAPONS", engine: "@orig.S_ES_ENGINES", armor: "@orig.S_ES_ARMOR",
+                              shield: "@orig.S_ES_SHIELDS", sensor: "@orig.S_ES_TARGET", special: "@orig.S_ES_SPECIALSYSTEMS"},
+                      suffix: "@orig.S_ES_HARDPOINT", empty: "@orig.S_ES_EMPTY", stock: "@orig.S_ES_AVAILINSTORES", install: "@orig.S_ES_CLICKTOINSTALL", none: "@orig.S_ES_NOITEMSAVAIL"}}
       # The three tabs 302/304/306 (VERIFIED SpriteButtonC, two states, a radio group).
       # Each is a screen of its own here, sharing the chosen ship.
       tab_weapons: {kind: button, centre: [479, 57], images: {sprite: "original:sprite#1153", states: 2}, group: tabs, selected: true, action: replace(equip_ships), sound: ui_beep3025, tip: "@orig.S_ES_BEAMANDMISSILE"}
@@ -256,7 +261,7 @@ screens:
   equip_equipment:
     inherit: equip_ships
     widgets:
-      fit: {kinds: [engine, armor, shield, sensor, special, probe, mine]}
+      fit: {kinds: [engine, armor, shield, sensor, special, probe, mine], socket_layout: systems}
       tab_weapons: {selected: false}
       tab_equipment: {selected: true}
 

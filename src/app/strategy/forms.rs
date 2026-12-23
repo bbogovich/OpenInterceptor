@@ -26,6 +26,7 @@ pub(super) struct ListState {
     /// The chosen hard point, counted among the list's `kinds`.
     socket: usize,
     kinds: Vec<String>,
+    ring: Option<String>,
     /// The chosen craft when a `ships` list was last drawn.
     followed: Option<usize>,
 }
@@ -67,9 +68,43 @@ pub(super) fn hard_points(slots: &[(String, u32)], kinds: &[String]) -> Vec<(Str
         .collect()
 }
 
+/// The hard points by socket: the hull's `layout` where it has one (what it does not name
+/// takes the free sockets after it), else simply in order. `None`: a closed socket.
+pub(super) fn ring_points(
+    hull: &crate::content::strategy::Hull,
+    layout: Option<&str>,
+    kinds: &[String],
+) -> crate::content::strategy::Ring {
+    let mut left = hard_points(&hull.slots, kinds);
+    let Some((_, sockets)) = layout.and_then(|l| hull.sockets.iter().find(|(name, _)| name == l)) else {
+        return left.into_iter().map(Some).collect();
+    };
+    let mut ring: Vec<_> = sockets
+        .iter()
+        .map(|s| {
+            let k = left.iter().position(|p| Some(p) == s.as_ref())?;
+            Some(left.remove(k))
+        })
+        .collect();
+    // (A pack may give a hull more hard points than its layout knows: none is lost.)
+    ring.extend(left.into_iter().map(Some));
+    ring
+}
+
 /// The item fitted in hard point `n` of slot `kind`.
 pub(super) fn fitted(cr: &crate::campaign::Craft, kind: &str, n: usize) -> Option<usize> {
     cr.fit.iter().filter(|(k, _)| k == kind).map(|(_, i)| *i).nth(n)
+}
+
+/// What hard point `n` of slot `kind` carries: the item fitted, or the class's standard one
+/// while the craft has nothing of that kind.
+fn carried(def: &StrategyDef, cr: &crate::campaign::Craft, kind: &str, n: usize) -> Option<usize> {
+    if cr.fit.iter().any(|(k, _)| k == kind) {
+        return fitted(cr, kind, n);
+    }
+    let (_, items) = def.hulls[cr.hull].standard.iter().find(|(k, _)| k == kind)?;
+    let id = items.get(n)?;
+    def.items.iter().position(|i| i.id == *id)
 }
 
 /// A pilot's picture (`pilots.faces`; none without them).
@@ -98,13 +133,14 @@ impl StrategyScreen {
         std::mem::swap(&mut s.arrows, &mut self.arrows);
         std::mem::swap(&mut s.socket, &mut self.socket);
         std::mem::swap(&mut s.kinds, &mut self.kinds);
+        std::mem::swap(&mut s.ring, &mut self.ring);
         std::mem::swap(&mut s.followed, &mut self.followed);
         self.lists.insert(key, s);
     }
 
     /// Makes `key` the list in use, starting it on `tab` when it is new or changed. The
     /// last list drawn stays in use after the frame: the keyboard and `list(…)` act on it.
-    pub(super) fn enter_list(&mut self, key: (usize, usize), tab: Tab, kinds: &[String]) {
+    pub(super) fn enter_list(&mut self, key: (usize, usize), tab: Tab, kinds: &[String], ring: Option<&str>) {
         if self.active != Some(key) {
             if let Some(old) = self.active {
                 self.swap_list(old);
@@ -117,6 +153,9 @@ impl StrategyScreen {
         }
         if self.kinds != kinds {
             self.kinds = kinds.to_vec();
+        }
+        if self.ring.as_deref() != ring {
+            self.ring = ring.map(str::to_string);
         }
     }
 
@@ -147,12 +186,18 @@ impl StrategyScreen {
         self.followed = self.chosen_craft();
     }
 
-    /// The chosen craft's hard points among the list's kinds, each with its fitted item.
-    pub(super) fn sockets(&self, def: &StrategyDef) -> Vec<Option<usize>> {
+    /// The chosen craft's hard points among the list's kinds, by socket, each with what it
+    /// carries (`None`: a closed socket).
+    pub(super) fn sockets(&self, def: &StrategyDef) -> Vec<Option<Option<usize>>> {
         let Some(k) = self.chosen_craft() else { return Vec::new() };
         let cr = &self.campaign.craft[k];
-        let points = hard_points(&def.hulls[cr.hull].slots, &self.kinds);
-        points.iter().map(|(kind, n)| fitted(cr, kind, *n)).collect()
+        let points = ring_points(&def.hulls[cr.hull], self.ring.as_deref(), &self.kinds);
+        points.iter().map(|p| p.as_ref().map(|(kind, n)| carried(def, cr, kind, *n))).collect()
+    }
+
+    /// The chosen socket: the one clicked, or the first that is open.
+    fn chosen_socket(&self, open: impl Fn(usize) -> bool, count: usize) -> Option<usize> {
+        Some(self.socket).filter(|s| *s < count && open(*s)).or_else(|| (0..count).find(|s| open(*s)))
     }
 
     /// The sockets of a list with `slots`: the chosen craft's hard points of its `kinds`.
@@ -170,22 +215,24 @@ impl StrategyScreen {
         // hull's hard points, the selection overlay at (+1, +1). A click selects a socket.
         if !style.slots.is_empty() {
             let points = self.sockets(def);
+            let open = |j: usize| points.get(j).is_some_and(|p| p.is_some());
+            let chosen = self.chosen_socket(open, points.len());
             for (j, slot) in style.slots.iter().enumerate() {
                 let [sw, sh] = style.slot_size;
                 let sr = layout.rect([slot[0] - sw / 2.0, slot[1] - sh / 2.0, sw, sh]);
-                if j < points.len() {
+                if open(j) {
                     ctx.ui.focus.spot(sr);
                 }
-                if input.clicked_in(sr) && j < points.len() {
+                if input.clicked_in(sr) && open(j) {
                     self.socket = j;
                 }
                 let image = match points.get(j) {
-                    None => style.slot_unusable.clone(),
-                    Some(Some(item)) => icon_of(style, &def.items[*item]),
-                    Some(None) => style.slot_empty.clone(),
+                    None | Some(None) => style.slot_unusable.clone(),
+                    Some(Some(Some(item))) => icon_of(style, &def.items[*item]),
+                    Some(Some(None)) => style.slot_empty.clone(),
                 };
                 let mut images = vec![(image, 0.0)];
-                if j == self.socket && j < points.len() {
+                if Some(j) == chosen {
                     images.push((style.slot_selected.clone(), 1.0));
                 }
                 for (img, d) in images {
@@ -233,6 +280,20 @@ impl StrategyScreen {
         let mut glyphs = std::mem::take(&mut self.glyphs);
         let mut shown = None;
         let mut hit = None;
+        // The cells themselves, whether anything is in them or not.
+        if let Some(t) = style.grid_cell.clone().and_then(|i| self.image_keyed(ctx, &i, pack, i.starts_with("original:"))) {
+            for at in &style.grid {
+                let [w, h] = [t.width().min(style.grid_size[0]), t.height().min(style.grid_size[1].max(t.height()))];
+                let r = layout.rect([at[0] - w / 2.0, at[1] - h / 2.0, w, h]);
+                let size = DrawTextureParams { dest_size: Some(vec2(r[2], r[3])), ..Default::default() };
+                draw_texture_ex(&t, r[0], r[1], WHITE, size);
+            }
+        }
+        // With words for the hard point, rows without an item (nothing fits; take it out)
+        // are told there or are a button's work, and have no cell.
+        let items = |r: &&Row| style.point.is_none() || matches!(r.acts.first(), Some((_, Act::Fit(_))));
+        let rows: Vec<Row> = rows.iter().filter(items).cloned().collect();
+        let rows = rows.as_slice();
         for ((i, row), at) in rows.iter().enumerate().skip(self.list.first).zip(&style.grid) {
             let [w, h] = style.grid_size;
             let cell = [at[0] - w / 2.0, at[1] - h / 2.0, w, h];
@@ -255,7 +316,7 @@ impl StrategyScreen {
             let mut images = vec![(icon, 0.0)];
             if style.pick && i == self.list.selected {
                 images.push((style.slot_selected.clone(), 0.0));
-            } else if inside && !style.pick {
+            } else if inside && !style.pick && style.grid_cell.is_none() {
                 images.push((style.slot_selected.clone(), 1.0));
             }
             let mut drawn = false;
@@ -298,7 +359,18 @@ impl StrategyScreen {
         if style.pick {
             self.picture = selected.and_then(|r| r.picture.clone());
         }
-        if let (Some(row), Some(d)) = (selected, style.detail) {
+        if let (Some(p), Some(d)) = (&style.point, style.detail) {
+            let df = style.detail_font.as_deref().and_then(|f| ctx.ui.sheet(f)).unwrap_or(sheet);
+            let words = self.point_words(ctx, def, p, rows.is_empty(), shown.and_then(|i| rows.get(i)));
+            // Two parts, one above the other: what it is, and what is in it.
+            for (k, part) in words.iter().enumerate() {
+                glyphs.clear();
+                let half = d[3] / 2.0;
+                let r = [d[0], d[1] + half * k as f32, d[2], half].map(|v| v as i32);
+                text::draw_text_rect(&df.face(), part, r, text::Align::Centre, false, &mut glyphs);
+                ctx.ui.draw_glyphs(df, &glyphs, layout, WHITE);
+            }
+        } else if let (Some(row), Some(d)) = (selected, style.detail) {
             let df = style.detail_font.as_deref().and_then(|f| ctx.ui.sheet(f)).unwrap_or(sheet);
             glyphs.clear();
             let words = row.detail.as_deref().unwrap_or(&row.text);
@@ -307,6 +379,32 @@ impl StrategyScreen {
         }
         self.glyphs = glyphs;
         hit
+    }
+
+    /// The two texts about the chosen hard point: its name; and what it carries, or what a
+    /// click on the item under the cursor would fit.
+    fn point_words(
+        &self,
+        ctx: &AppContext,
+        def: &StrategyDef,
+        p: &crate::content::screens::PointText,
+        nothing: bool,
+        under: Option<&Row>,
+    ) -> [String; 2] {
+        let say = |t: &str| ctx.content.text.resolve(t).unwrap_or_else(|k| k);
+        let Some((craft, kind, n)) = self.chosen_point(def) else { return Default::default() };
+        let name = p.names.iter().find(|(k, _)| *k == kind).map_or_else(|| crate::content::label(&kind), |(_, v)| say(v));
+        let title = format!("{name}{}", say(&p.suffix));
+        if let Some(item) = under.and_then(|r| r.icon) {
+            let install = say(&p.install).replace("%s", &def.items[item].name);
+            return [title, format!("{install}{}", say(&p.stock).replace("%d", &self.here(item).to_string()))];
+        }
+        let now = carried(def, &self.campaign.craft[craft], &kind, n);
+        let mut text = now.map_or_else(|| say(&p.empty), |i| def.items[i].name.clone());
+        if nothing {
+            text += &format!("~({})", say(&p.none));
+        }
+        [title, text]
     }
 
     /// An editable cell: the ordered quantity between a - and a +. Returns the change asked
@@ -375,8 +473,9 @@ impl StrategyScreen {
     /// The chosen hard point of the chosen craft, for the list in use.
     pub(super) fn chosen_point(&self, def: &StrategyDef) -> Option<(usize, String, usize)> {
         let k = self.chosen_craft()?;
-        let points = hard_points(&def.hulls[self.campaign.craft[k].hull].slots, &self.kinds);
-        let (kind, n) = points.get(self.socket.min(points.len().checked_sub(1)?))?.clone();
+        let points = ring_points(&def.hulls[self.campaign.craft[k].hull], self.ring.as_deref(), &self.kinds);
+        let socket = self.chosen_socket(|j| points[j].is_some(), points.len())?;
+        let (kind, n) = points[socket].clone()?;
         Some((k, kind, n))
     }
 
@@ -676,6 +775,26 @@ mod tests {
         assert_eq!((o.count(a), o.count(b)), (3, 1), "no more than there are");
         o.change(a, -10, 3);
         assert_eq!((o.count(a), o.lines.len()), (0, 1), "a line at 0 leaves the form");
+    }
+
+    #[test]
+    fn a_layout_puts_the_hard_points_on_their_sockets() {
+        let hull = |sockets: &[Option<(String, usize)>]| {
+            use crate::content::strategy::tests::{build, SAMPLE};
+            let (def, errors) = build(SAMPLE);
+            let mut hull = def.unwrap_or_else(|| panic!("{errors:?}")).hulls[0].clone();
+            hull.slots = vec![("beam".into(), 2), ("missile".into(), 1)];
+            hull.sockets = vec![("w".to_string(), sockets.to_vec())];
+            hull
+        };
+        let at = |v: &[Option<(String, usize)>]| -> Vec<String> {
+            v.iter().map(|p| p.as_ref().map_or("-".into(), |(k, n)| format!("{k}{n}"))).collect()
+        };
+        assert_eq!(at(&ring_points(&hull(&[]), Some("other"), &[])), ["beam0", "beam1", "missile0"], "no layout: in order");
+        let on = |kind: &str, n: usize| Some((kind.to_string(), n));
+        let h = hull(&[None, on("beam", 1), None, on("beam", 0), on("missile", 3)]);
+        assert_eq!(at(&ring_points(&h, Some("w"), &[])), ["-", "beam1", "-", "beam0", "-", "missile0"]);
+        assert_eq!(at(&ring_points(&h, Some("w"), &["beam".into()])), ["-", "beam1", "-", "beam0", "-"]);
     }
 
     #[test]

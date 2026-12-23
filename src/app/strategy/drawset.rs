@@ -657,7 +657,7 @@ impl StrategyScreen {
     fn list_widget(&mut self, on: &Shown, wi: usize, wd: &WidgetDef, r: [f32; 4]) {
         let Shown { ctx, def, screen, layout, input, si, .. } = *on;
         if let Some(tab) = wd.source.as_deref().and_then(tab_of) {
-            self.enter_list((si, wi), tab, &wd.list.kinds);
+            self.enter_list((si, wi), tab, &wd.list.kinds, wd.list.socket_layout.as_deref());
             let art = wd.font.as_deref().and_then(|f| ctx.ui.sheet(f)).is_some();
             let hit = if art {
                 self.draw_list_art(ctx, def, wd, screen.pack, &layout, &input)

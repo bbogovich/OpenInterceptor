@@ -614,6 +614,8 @@ pub struct StrategyScreen {
     /// use shows (`kinds:`; empty: all).
     socket: usize,
     kinds: Vec<String>,
+    /// The ring layout of the list in use (`socket_layout:`).
+    ring: Option<String>,
     followed: Option<usize>,
     /// The open drop-down (screen, widget), the map object's menu, and whether the next
     /// system clicked is the site of a new base.
@@ -911,6 +913,7 @@ impl StrategyScreen {
             turning: None,
             focus: None,
             kinds: Vec::new(),
+            ring: None,
             followed: None,
             page: 1,
             dropdown: None,

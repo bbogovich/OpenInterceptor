@@ -25,6 +25,27 @@ pub(super) fn items(src: &Source, scale: f32, errors: &mut Vec<String>) -> Vec<I
         .collect()
 }
 
+/// A hull's `sockets:`: each layout's list of `<slot kind> <number from 1>` or `none`.
+fn sockets(g: Get, id: &str, errors: &mut Vec<String>) -> Vec<(String, Ring)> {
+    let mut out = Vec::new();
+    for (layout, n) in g.map("sockets") {
+        let mut points = Vec::new();
+        for name in n.as_seq().unwrap_or(&[]).iter().filter_map(|x| x.as_str()) {
+            let point = name.rsplit_once(' ').and_then(|(kind, n)| Some((kind.trim(), n.parse::<usize>().ok()?)));
+            points.push(match point {
+                Some((kind, n)) if n > 0 => Some((kind.to_string(), n - 1)),
+                _ if name == "none" => None,
+                _ => {
+                    errors.push(format!("hulls.{id}.sockets.{layout}: '{name}' is not none or '<slot kind> <number>'"));
+                    None
+                }
+            });
+        }
+        out.push((layout.clone(), points));
+    }
+    out
+}
+
 /// Every `hulls:` definition.
 pub(super) fn hulls(src: &Source, scale: f32, errors: &mut Vec<String>) -> Vec<Hull> {
     of(src.defs, "hulls")
@@ -46,6 +67,11 @@ pub(super) fn hulls(src: &Source, scale: f32, errors: &mut Vec<String>) -> Vec<H
                 upkeep: g.num("upkeep").or_else(|| g.num("maint_cost")).unwrap_or(0.0) * scale,
                 speed: g.num("speed").unwrap_or(1000.0).max(1.0),
                 slots,
+                sockets: sockets(g, id, errors),
+                standard: g
+                    .node("standard")
+                    .map(|n| g.map("standard").iter().map(|(k, _)| (k.clone(), Get(n).list(k))).collect())
+                    .unwrap_or_default(),
                 requires: src.cond(src.req_text(g, &TECH).as_deref(), &format!("hulls.{id}.requires"), errors),
                 mass: g.num("mass").unwrap_or(0.0),
                 transport: g.bool("transport").unwrap_or(false),

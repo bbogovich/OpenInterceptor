@@ -602,8 +602,31 @@ pub struct ListStyle {
     pub pick: bool,
     /// A cell's clickable size (`grid_size`).
     pub grid_size: [f32; 2],
+    /// Which of a hull's `sockets:` layouts places its hard points on `slots`
+    /// (`socket_layout: weapons`; none: in order).
+    pub socket_layout: Option<String>,
+    /// Drawn in every cell of `grid`, under its item (`grid_cell`).
+    pub grid_cell: Option<String>,
+    /// The words `detail` tells the chosen hard point in (`point:`; none: the item's text).
+    pub point: Option<PointText>,
     /// The editable column's - and + (`steppers: [up, pressed]`); none: drawn as text.
     pub steppers: Vec<String>,
+}
+
+/// What a `fit` list's detail box says about the chosen hard point: what it is, what is in
+/// it, and, under the cursor, what a click would put there. `%s` is the item, `%d` how many
+/// are in store.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct PointText {
+    /// Each slot kind's name (text or `@key`).
+    pub names: Vec<(String, String)>,
+    /// After the kind: `BEAM WEAPON` + ` HARDPOINT`.
+    pub suffix: String,
+    pub empty: String,
+    pub stock: String,
+    pub install: String,
+    /// When nothing in store fits.
+    pub none: String,
 }
 
 /// A list's scroll arrow: where it is and its images (normal, pressed, disabled; any may
@@ -925,6 +948,23 @@ impl WidgetDef {
                 slot_feather: g.num("slot_feather").unwrap_or(0.0).clamp(0.0, 32.0) as u8,
                 kinds: g.list("kinds"),
                 steppers: g.list("steppers"),
+                socket_layout: g.str("socket_layout").map(str::to_string),
+                grid_cell: g.str("grid_cell").map(str::to_string),
+                point: g.node("point").map(Get).map(|p| {
+                    let say = |key: &str, default: &str| p.str(key).unwrap_or(default).to_string();
+                    PointText {
+                        names: p
+                            .map("names")
+                            .iter()
+                            .filter_map(|(k, n)| n.as_str().map(|v| (k.clone(), v.to_string())))
+                            .collect(),
+                        suffix: say("suffix", " hard point"),
+                        empty: say("empty", "Empty"),
+                        stock: say("stock", "%d in store"),
+                        install: say("install", "Click to fit %s"),
+                        none: say("none", "Nothing in store fits"),
+                    }
+                }),
             },
             label: g.str("label").map(str::to_string),
             round: g.str("shape") == Some("round"),
@@ -1234,6 +1274,20 @@ pub fn schema() -> Ty {
                     f("slot_selected", Ty::Asset, "the selected socket's overlay, at (+1, +1)"),
                     f("slot_feather", Ty::Num, "px over which slot_selected's edge fades out (0)"),
                     f("kinds", Ty::List(Box::new(Ty::Name)), "the slot kinds the sockets and a fit list are about (default: all)"),
+                    f("socket_layout", Ty::Name, "which of the hull's sockets: layouts places its hard points on slots"),
+                    f("grid_cell", Ty::Asset, "drawn in every cell of grid, under its item"),
+                    f(
+                        "point",
+                        Ty::Struct(vec![
+                            f("names", Ty::Dict(Box::new(Ty::Text)), "each slot kind's name, text or @key"),
+                            f("suffix", Ty::Text, "after the kind's name ( hard point)"),
+                            f("empty", Ty::Text, "nothing is fitted (Empty)"),
+                            f("stock", Ty::Text, "how many of the item under the cursor: %d (%d in store)"),
+                            f("install", Ty::Text, "what a click does: %s is the item (Click to fit %s)"),
+                            f("none", Ty::Text, "nothing in store fits"),
+                        ]),
+                        "a fit list's detail tells the chosen hard point and what is in it",
+                    ),
                     f("steppers", Ty::List(Box::new(Ty::Asset)), "the editable column's - and + image: [normal, pressed] (default: text)"),
                     f(
                         "up",

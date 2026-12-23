@@ -328,6 +328,8 @@ fn hardware_fields() -> Vec<Field> {
                 f("speed", Ty::Num, "map units per hour"),
                 f("mass", Ty::Num, "mass, for speed_by_mass (0: speed)"),
                 f("slots", nums(), "slot kind: count"),
+                f("sockets", dict(Ty::List(Box::new(Ty::Text))), "ring layouts for a list's sockets: per socket none or '<slot kind> <number>'"),
+                f("standard", dict(Ty::List(Box::new(Ty::Name))), "slot kind: the items its hard points carry while nothing of that kind is fitted (shown, not stored)"),
                 f("transport", Ty::Bool, "carries people: own crew, goes along on rescues, never the player's craft (no)"),
                 f("components", nums(), "logistics: components a main base builds one from"),
                 f("requires", expr(), "available when this holds"),

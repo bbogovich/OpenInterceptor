@@ -674,6 +674,10 @@ pub struct Evaluation {
     pub actions: Vec<crate::script::action::Action>,
 }
 
+/// The sockets of a screen's ring, in order: the hard point each has, as its slot kind and
+/// number within that kind (from 0), or `None` for a closed one.
+pub type Ring = Vec<Option<(String, usize)>>;
+
 /// `hulls.<id>`: the strategy side of a ship class (same id).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Hull {
@@ -688,6 +692,14 @@ pub struct Hull {
     pub speed: f32,
     /// Slot kind → count.
     pub slots: Vec<(String, u32)>,
+    /// Which socket of a screen's ring each hard point has, by layout name (`sockets:
+    /// {weapons: [none, missile 1, beam 1, ...]}`): slot kind and number within its kind,
+    /// from 0; `None`: a closed socket.
+    pub sockets: Vec<(String, Ring)>,
+    /// What the class carries where nothing of a slot kind is fitted, as item ids in the order
+    /// of its hard points (`standard: {beam: [laser_cannon, laser_cannon]}`), for the screens
+    /// to show.
+    pub standard: Vec<(String, Vec<String>)>,
     pub requires: Option<Expr>,
     /// Mass, for `speed_by_mass` (RQ-S-22); 0 = use `speed`.
     pub mass: f32,
@@ -1250,6 +1262,18 @@ pub(crate) mod tests {
         assert_eq!(protection_of("beam", Get(&g("special: 99"))), None, "only shields and armour protect");
     }
     use crate::formats::yaml;
+
+    #[test]
+    fn a_hulls_sockets_and_standard_equipment_parse() {
+        let rocket = SAMPLE.lines().find(|l| l.trim_start().starts_with("rocket: {")).unwrap();
+        let more = "sockets: {w: [none, beam 2, wrong]}, standard: {beam: [laser, laser]}, ";
+        let text = SAMPLE.replace(rocket, &rocket.replacen("rocket: {", &format!("rocket: {{{more}"), 1));
+        let (d, errors) = build(&text);
+        let hull = &d.unwrap().hulls[0];
+        assert_eq!(hull.sockets, [("w".to_string(), vec![None, Some(("beam".to_string(), 1)), None])]);
+        assert_eq!(hull.standard, [("beam".to_string(), vec!["laser".to_string(), "laser".to_string()])]);
+        assert!(errors.iter().any(|e| e.contains("'wrong' is not none")), "{errors:?}");
+    }
 
     #[test]
     fn dates_count_days_across_months_and_leap_years() {
