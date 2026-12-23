@@ -26,6 +26,7 @@ use starmap::{Backdrop, Details, PanDef};
 
 pub mod boxes;
 pub mod starmap;
+pub mod system;
 
 /// What a widget is (Stage 6.9: the original-style screens).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -459,6 +460,13 @@ pub struct WidgetDef {
     /// by the original's anchor rules (`app::text`); without one, `size` and the skin's
     /// TrueType font are used as before.
     pub font: Option<String>,
+    /// A button's caption while it is the chosen one (`font_lit`), another font of the skin.
+    pub font_lit: Option<String>,
+    /// A `value`'s box behind its text, filled and framed (`fill`, `line`).
+    pub fill: Option<[f32; 4]>,
+    pub line: Option<[f32; 4]>,
+    /// The words round a `value`, `%s` standing for it (`format`: text or `@key`).
+    pub format: Option<String>,
     /// The DrawText anchor `[x, y]` (design space): the line's left, centre or right
     /// (by `align`) at x, glyph tops at y − the font's `top`. Without it the text is
     /// placed in `rect` (one line centred vertically, longer text wrapped).
@@ -509,6 +517,8 @@ pub struct WidgetDef {
     /// A `map`'s picture behind the stars, and its lines about the chosen object.
     pub backdrop: Option<Backdrop>,
     pub details: Option<Details>,
+    /// How a `map`'s closest level shows one star system ([`system::SystemView`]).
+    pub system: Option<system::SystemView>,
     /// A `pan` ball's pictures and speed.
     pub pan: Option<PanDef>,
     pub facts: Option<boxes::Facts>,
@@ -788,11 +798,14 @@ impl WidgetDef {
             },
         };
         let img = |k: &str| g.node("images").map(Get).and_then(|i| i.str(k)).map(str::to_string);
-        let colour = g.node("colour").and_then(numbers).map(|v| match v.as_slice() {
-            [r, gg, b] => [*r, *gg, *b, 1.0],
-            [r, gg, b, a] => [*r, *gg, *b, *a],
-            _ => [1.0, 1.0, 1.0, 1.0],
-        });
+        let rgba = |key: &str| {
+            g.node(key).and_then(numbers).map(|v| match v.as_slice() {
+                [r, gg, b] => [*r, *gg, *b, 1.0],
+                [r, gg, b, a] => [*r, *gg, *b, *a],
+                _ => [1.0, 1.0, 1.0, 1.0],
+            })
+        };
+        let colour = rgba("colour");
         Ok(WidgetDef {
             name: name.to_string(),
             kind,
@@ -810,6 +823,10 @@ impl WidgetDef {
             colour,
             align: g.str("align").unwrap_or("left").to_string(),
             font: g.str("font").map(str::to_string),
+            font_lit: g.str("font_lit").map(str::to_string),
+            fill: rgba("fill"),
+            line: rgba("line"),
+            format: g.str("format").map(str::to_string),
             at: match g.node("at") {
                 Some(n) => match numbers(n).as_deref() {
                     Some([x, y]) => Some([*x, *y]),
@@ -877,6 +894,7 @@ impl WidgetDef {
             base_portrait_frames: g.num("base_portrait_frames").map_or(1, |v| v.max(1.0) as u32),
             backdrop: g.node("backdrop").map(|n| Backdrop::parse(Get(n))).transpose()?,
             details: g.node("details").map(|n| Details::parse(Get(n))),
+            system: g.node("system").map(|n| system::SystemView::parse(Get(n))).transpose()?,
             pan: g.node("pan").map(|n| PanDef::parse(Get(n))).transpose()?,
             facts: g.node("facts").map(|n| boxes::Facts::parse(Get(n))).transpose()?,
             stats: g.node("stats").map(|n| boxes::StatBars::parse(Get(n))).transpose()?,
@@ -1245,6 +1263,10 @@ pub fn schema() -> Ty {
                     f("size", Ty::Num, "text size, design pixels"),
                     f("colour", Ty::List(Box::new(Ty::Num)), "text colour, RGB or RGBA"),
                     f("align", Ty::Enum(&["left", "centre", "right"]), "text alignment"),
+                    f("font_lit", Ty::Name, "a button's caption font while it is the chosen one"),
+                    f("fill", Ty::List(Box::new(Ty::Num)), "a value's box behind its text, [r, g, b] or [r, g, b, a]"),
+                    f("line", Ty::List(Box::new(Ty::Num)), "the frame of a value's box, [r, g, b] or [r, g, b, a]"),
+                    f("format", Ty::Text, "the words round a value, %s standing for it: text or @key"),
                     f("font", Ty::Name, "a sheet font of the skin (skins.<id>.fonts): placed by the original's anchor rules"),
                     f("at", Ty::Numbers(2), "with font: the DrawText anchor [x, y] (glyph tops at y - the font's top)"),
                     f("monospace", Ty::Bool, "with font: every character in a cell of the widest glyph"),
@@ -1384,6 +1406,7 @@ pub fn schema() -> Ty {
                     f("base_portrait_frames", Ty::Num, "the base pictures' animation frames"),
                     f("backdrop", Ty::Struct(Backdrop::schema()), "a map's picture behind the stars, sliding less than they do"),
                     f("details", Ty::Struct(Details::schema()), "a map's lines about the chosen object, over the map"),
+                    f("system", Ty::Struct(system::SystemView::schema()), "a map's closest level: one star with its planets, belts and installations"),
                     f("pan", Ty::Struct(PanDef::schema()), "a ball that moves the map's view"),
                     f(
                         "knob",

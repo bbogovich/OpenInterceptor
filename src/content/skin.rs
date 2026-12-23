@@ -34,7 +34,7 @@
 
 mod boxes;
 
-pub use boxes::{Answer, ReportBox, Pane, RowLook};
+pub use boxes::{Answer, Pane, ReportBox, RowLook};
 
 use super::schema::{f, Get, Ty};
 
@@ -65,7 +65,49 @@ pub struct Skin {
     pub sounds: UiSounds,
     /// How hover help looks (`tooltip`). `None`: no hover help.
     pub tooltip: Option<TooltipStyle>,
+    /// The mouse pointer (`pointer`). `None`: the system's.
+    pub pointer: Option<PointerStyle>,
     pub pack: usize,
+}
+
+/// `pointer`: a picture instead of the system's mouse pointer.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PointerStyle {
+    /// The first picture; with `frames`, the ones after it take turns (as a sprite's states).
+    pub image: String,
+    pub frames: usize,
+    /// Frames a second.
+    pub rate: f32,
+    /// Its size in a window 480 pixels tall (it grows with the window).
+    pub size: [f32; 2],
+    /// The point that points, from the picture's top-left corner in the units of `size`.
+    pub hot: [f32; 2],
+}
+
+impl PointerStyle {
+    fn parse(g: Get) -> Result<PointerStyle, String> {
+        let pair = |key: &str| match g.nums(key).as_deref() {
+            None => Ok(None),
+            Some([x, y]) => Ok(Some([*x, *y])),
+            Some(_) => Err(format!("pointer.{key}: expected [x, y]")),
+        };
+        let size = pair("size")?.ok_or("pointer: needs a size")?;
+        if size.iter().any(|v| !(4.0..=128.0).contains(v)) {
+            return Err("pointer.size: expected 4 to 128".into());
+        }
+        Ok(PointerStyle {
+            image: g.str("image").ok_or("pointer: needs an image")?.to_string(),
+            frames: g.num("frames").unwrap_or(1.0).clamp(1.0, 64.0) as usize,
+            rate: g.num("rate").unwrap_or(10.0).clamp(0.1, 60.0),
+            size,
+            hot: pair("hot")?.unwrap_or([0.0, 0.0]),
+        })
+    }
+
+    /// Every picture of it, in order.
+    pub fn images(&self) -> Vec<String> {
+        (0..self.frames).map(|i| DialogStyle::row(&self.image, i)).collect()
+    }
 }
 
 /// The interface sounds a skin plays by default, each a name in the rules' `sounds:`
@@ -177,6 +219,8 @@ pub struct DialogStyle {
     pub report_boxes: Vec<(String, ReportBox)>,
     /// How the headings and scroll arrows in them look (`heading`, `arrows`).
     pub rows: RowLook,
+    /// The boxes that stand beside the star map, by name (`boxes:`, `content::side_box`).
+    pub boxes: Vec<(String, super::side_box::BoxStyle)>,
 }
 
 /// Where a frame piece sits on its dialog's rectangle.
@@ -255,6 +299,7 @@ impl Default for DialogStyle {
             fill_large: None,
             report_boxes: Vec::new(),
             rows: RowLook::default(),
+            boxes: Vec::new(),
         }
     }
 }
@@ -290,6 +335,11 @@ impl TextButtonStyle {
 }
 
 impl DialogStyle {
+    /// Where box `name` stands, if the skin places it.
+    pub fn box_style(&self, name: &str) -> Option<&super::side_box::BoxStyle> {
+        self.boxes.iter().find(|(k, _)| k == name).map(|(_, b)| b)
+    }
+
     /// Every image the style draws (for loading them once): the fill, the capsule's six
     /// sprites and the frame pieces.
     pub fn images(&self) -> Vec<String> {
@@ -397,6 +447,17 @@ impl DialogStyle {
                 v
             },
             fill_large: g.str("fill_large").map(str::to_string),
+            boxes: {
+                let mut v = Vec::new();
+                for (k, n) in g.map("boxes") {
+                    if !super::side_box::BOXES.contains(&k.as_str()) {
+                        return Err(format!("boxes.{k}: not one of {}", super::side_box::BOXES.join(", ")));
+                    }
+                    let b = super::side_box::BoxStyle::parse(Get(n)).map_err(|e| format!("boxes.{k}.{e}"))?;
+                    v.push((k.clone(), b));
+                }
+                v
+            },
             frame: match g.node("frame").and_then(|n| n.as_seq()) {
                 None => Vec::new(),
                 Some(items) => items
@@ -470,6 +531,7 @@ impl Skin {
             dialog: None,
             sounds: UiSounds::default(),
             tooltip: None,
+            pointer: None,
             pack: 0,
         }
     }
@@ -531,6 +593,9 @@ impl Skin {
             }
             s.tooltip = Some(t);
         }
+        if let Some(n) = g.node("pointer") {
+            s.pointer = Some(PointerStyle::parse(Get(n))?);
+        }
         // A style naming a font the skin does not define is a mistake worth stopping on.
         let named = |f: &Option<String>| f.as_ref().filter(|f| !s.fonts.iter().any(|d| &d.name == *f)).cloned();
         let missing = [
@@ -539,7 +604,8 @@ impl Skin {
             s.dialog.as_ref().and_then(|d| named(&d.body_font)).map(|f| ("dialog.body_font", f)),
             s.tooltip.as_ref().and_then(|t| named(&t.font)).map(|f| ("tooltip.font", f)),
         ];
-        let row_fonts = s.dialog.iter().flat_map(|d| d.report_boxes.iter().flat_map(|(_, b)| b.fonts()).chain(&d.rows.font));
+        let row_fonts =
+            s.dialog.iter().flat_map(|d| d.report_boxes.iter().flat_map(|(_, b)| b.fonts()).chain(&d.rows.font));
         if let Some(f) = row_fonts.into_iter().find(|f| !s.fonts.iter().any(|d| d.name == **f)) {
             return Err(format!("dialog.report_boxes: '{f}' is not one of this skin's fonts"));
         }
@@ -648,6 +714,17 @@ pub fn schema() -> Ty {
             "the interface sounds by control (names in the rules' sounds:)",
         ),
         f(
+            "pointer",
+            Ty::Struct(vec![
+                f("image", Ty::Asset, "the picture (its first, with frames)"),
+                f("frames", Ty::Num, "how many pictures take turns, the next ones after image (default 1)"),
+                f("rate", Ty::Num, "frames a second (default 10)"),
+                f("size", Ty::Numbers(2), "its size in a window 480 pixels tall; it grows with the window"),
+                f("hot", Ty::Numbers(2), "the point that points, in the units of size (default [0, 0])"),
+            ]),
+            "a picture instead of the system's mouse pointer",
+        ),
+        f(
             "tooltip",
             Ty::Struct(vec![
                 f("font", Ty::Name, "a sheet font of this skin"),
@@ -712,6 +789,11 @@ pub fn schema() -> Ty {
                     "the boxes' scroll arrows",
                 ),
                 f("fill_large", Ty::Asset, "the fill for boxes bigger than fill (original: sprite#429)"),
+                f(
+                    "boxes",
+                    Ty::Struct(super::side_box::BoxStyle::schema()),
+                    "boxes placed beside the star map, by name",
+                ),
                 f(
                     "frame",
                     Ty::List(Box::new(Ty::Struct(vec![

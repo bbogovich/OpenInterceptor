@@ -105,7 +105,7 @@ impl StrategyScreen {
         let press = p.press(m[0] - centre[0], m[1] - centre[1]).filter(|_| top && input.down);
         if let Some((_, v)) = press {
             // A system's picture has nowhere to move to: back to the map around it.
-            if !self.levels.0.is_empty() && self.level == self.levels.0.len() {
+            if self.inside_one() {
                 self.level -= 1;
             }
             // Design pixels to map units: what one is worth on the map now.
@@ -127,7 +127,7 @@ impl StrategyScreen {
 
     /// What `{object}`, `{class}` and `{owner}` are for the thing chosen on the map. Each is
     /// a kind of `details.names` (`Ok`) or a text as it is (`Err`).
-    fn describe(&self, def: &StrategyDef, sel: Sel) -> Option<[Result<&'static str, String>; 3]> {
+    pub(super) fn describe(&self, def: &StrategyDef, sel: Sel) -> Option<[Result<&'static str, String>; 3]> {
         let c = &self.campaign;
         let kind = |k: &'static str| Ok(k);
         Some(match sel {

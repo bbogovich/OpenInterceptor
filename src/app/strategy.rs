@@ -41,11 +41,13 @@ mod fleet;
 mod forms;
 mod launch;
 mod naming;
+mod orders;
 mod period;
 mod probes;
 mod prompts;
 mod report;
 mod starmap;
+mod system;
 mod tabs;
 
 mod battle;
@@ -596,6 +598,10 @@ pub struct StrategyScreen {
     view_at: Option<[f32; 2]>,
     /// The map's base pictures and their frame count (`base_portraits`), this frame.
     base_pics: (Vec<String>, u32),
+    /// The zoom at which a freely zooming map opens a star's picture (`system: {open_at}`), and
+    /// the bodies of the system opened last, by the number that stands for it.
+    open_at: Option<f32>,
+    bodies: Option<(u64, crate::content::screens::system::Bodies)>,
     /// The map's outpost marker this frame (`outpost_marker`), if it has one.
     outpost_tex: Option<Texture2D>,
     /// The map's icons this frame (`markers:`), by kind: base, alien base, alien outpost,
@@ -632,6 +638,10 @@ pub struct StrategyScreen {
     dropdown: Option<(usize, usize)>,
     menu_open: bool,
     placing: bool,
+    /// The contact the notice on show is about.
+    sighted: Option<u32>,
+    /// The box beside the map now up (its name and title), and its list's scroll position.
+    side: (String, String, usize),
     /// The kind of probe, or the craft, the next click on the map sends (see `probes`).
     probing: Option<usize>,
     targeting: Option<Vec<usize>>,
@@ -940,6 +950,8 @@ impl StrategyScreen {
             dropdown: None,
             menu_open: false,
             placing: false,
+            sighted: None,
+            side: Default::default(),
             probing: None,
             targeting: None,
             seen_screens: Vec::new(),
@@ -982,6 +994,8 @@ impl StrategyScreen {
             level: 0,
             view_at: None,
             base_pics: (Vec::new(), 1),
+            open_at: None,
+            bodies: None,
             knob_frame: 0.0,
             outpost_tex: None,
             marker_tex: [const { None }; 7],
@@ -1443,7 +1457,12 @@ impl StrategyScreen {
 
     fn pick(&self, def: &StrategyDef, p: Vec2, s: f32, origin: Vec2, reach: f32) -> Option<Sel> {
         let mut best: Option<(f32, Sel)> = None;
+        // Inside one system only what is there can be hit: the map around it is not shown.
+        let only = self.system.filter(|_| self.inside_one()).and_then(|i| self.campaign.systems.get(i)).map(|s| s.pos);
         self.each_object(def, |q, sel, bias| {
+            if only.is_some_and(|o| (q[0] - o[0]).abs() >= 1.0 || (q[1] - o[1]).abs() >= 1.0) {
+                return;
+            }
             let d = (origin + vec2(q[0], q[1]) * s).distance(p) - bias;
             if d < reach && best.is_none_or(|(b, _)| d < b) {
                 best = Some((d, sel));
@@ -1460,6 +1479,7 @@ impl StrategyScreen {
             (self.view_at, self.pan) = (Some(at), Vec2::ZERO);
             return;
         }
+        self.level = 0;
         let pos: Vec<[f32; 2]> = self.campaign.systems.iter().map(|s| s.pos).collect();
         // The free view is a pan from the middle of the galaxy (`map_view`): with a window
         // of no particular size, that middle is what the transform puts in its centre.
@@ -1559,13 +1579,15 @@ impl StrategyScreen {
                             acts.push((format!("Make {} current", bb.name), Act::SelectBase(b)));
                         }
                     }
-                    None => {
+                    None if c.base_in_reach(def, s) => {
                         let fixed = def.base_types.iter().enumerate().filter(|(_, t)| t.capital.is_none());
                         for (t, bt) in fixed {
                             let price = self.base_prices.get(t).copied().unwrap_or(bt.cost as f64);
                             acts.push((format!("Build {} ({})", bt.name, money(price)), Act::NewBase(t, s)));
                         }
                     }
+                    None if self.placing => text += " Too far from our bases for a new one.",
+                    None => {}
                 }
                 // Missions that wait are flown from the current base: its star's menu has them.
                 if c.bases.get(base).is_some_and(|b| b.system == s) {
@@ -1734,7 +1756,8 @@ impl StrategyScreen {
             || self.banner.is_some()
             || self.reports.waiting();
         // While a prompt is up, the screen underneath takes no input.
-        let live = if prompting { Input::default() } else { input };
+        let over_box = self.over_site_box(&ctx.ui, input.mouse);
+        let live = if prompting || over_box { Input::default() } else { input };
         clear_background(ctx.ui.colour("background"));
         // The campaign's original-style screens (Stage 6.9), or the testbed's single
         // screen (also the fallback, and Ctrl+T's switch).
@@ -1775,7 +1798,10 @@ impl StrategyScreen {
 
         // --- Map input: select, zoom, pan ------------------------------------------
         let (s, origin) = self.map_view(map);
-        if !prompting {
+        if self.placing && !prompting {
+            self.site_box(ctx, def, &input);
+        }
+        if !prompting && !over_box {
             if widgets::contains(map, input.mouse) {
                 if input.wheel != 0.0 && !self.levels.0.is_empty() {
                     // Fixed levels: the wheel steps between them (in place of the CSD's
@@ -1791,17 +1817,12 @@ impl StrategyScreen {
                         self.level.saturating_sub(1)
                     };
                 } else if input.wheel != 0.0 {
-                    // Zoom about the cursor: the map point under it stays under it.
-                    let before = (input.mouse - origin) / s;
-                    self.zoom = (self.zoom * if input.wheel > 0.0 { 1.2 } else { 1.0 / 1.2 }).clamp(0.5, 12.0);
-                    let (s2, o2) = self.map_view(map);
-                    let after = (input.mouse - o2) / s2;
-                    self.pan += before - after;
+                    self.zoom_freely(def, map, input.mouse, input.wheel);
                 }
                 if input.clicked {
                     let found = self.pick(def, input.mouse, s, origin, 22.0);
                     // Inside one system (the last fixed level) empty space means that system.
-                    let inside_one = !self.levels.0.is_empty() && self.level == self.levels.0.len();
+                    let inside_one = self.inside_one();
                     let found = found.or(self.system.filter(|_| inside_one).map(Sel::System));
                     let point = (input.mouse - origin) / s;
                     if self.answer_on_map(def, point.into(), found) {
@@ -1887,7 +1908,8 @@ impl StrategyScreen {
         let dt = rate * get_frame_time().min(0.1) as f64;
         // A screen of the set that holds the clock (the original: every screen but the
         // CSD) stops it while it is on top; the testbed layout never does.
-        let held = self.screen_holds_clock && set_mode;
+        // So does an order waiting for its place on the map.
+        let held = self.screen_holds_clock && set_mode || self.redirecting.is_some();
         if dt > 0.0 && !prompting && !held {
             // The clock-driven animations (the dial's globe) move with it.
             self.clock_seconds += get_frame_time().min(0.1) as f64;
@@ -1901,6 +1923,7 @@ impl StrategyScreen {
                 // A report's own buttons say what becomes of the clock.
                 let asks = match &e {
                     Event::Report(_) => true,
+                    Event::Sighted { .. } => true,
                     Event::Notice(_, kind) => report::boxed(ctx, *kind) || def.clock.notices != NoticeClock::Drop,
                     _ => false,
                 };
@@ -1922,6 +1945,7 @@ impl StrategyScreen {
                         self.banner = Some(t);
                         self.banner_kind = kind;
                     }
+                    Event::Sighted { contact } => self.sighted = Some(contact),
                     Event::Battle { contact } => {
                         self.banner = None;
                         self.battle = Some(contact);
@@ -3269,50 +3293,6 @@ impl StrategyScreen {
         }
     }
 
-    /// The CSD's level 2 (§13.4): the selected system's star-class picture, animated one
-    /// frame every 4 ticks, centred in the map (the placement and the frame rate are
-    /// DERIVED), the system's name above it in the map labels' style if set.
-    fn draw_portrait(&mut self, ctx: &AppContext, def: &StrategyDef, r: [f32; 4], layout: &crate::hud::Layout) {
-        let Some(sys) = self.system.filter(|s| *s < self.campaign.systems.len()) else {
-            self.level = 0;
-            return;
-        };
-        // The map's black background behind the picture, as at the other levels (the
-        // round map: the circle inside the rectangle) — the art's scope is only a frame.
-        if self.map_round {
-            let (c, rad) = (vec2(r[0] + r[2] * 0.5, r[1] + r[3] * 0.5), r[2].min(r[3]) * 0.5);
-            draw_poly(c.x, c.y, 96, rad, 0.0, Color::new(0.01, 0.02, 0.04, 1.0));
-        } else {
-            draw_rectangle(r[0], r[1], r[2], r[3], Color::new(0.01, 0.02, 0.04, 1.0));
-        }
-        let class = self.campaign.systems[sys].class.clone();
-        // A system with the player's base shows the base picture (§14.4: rows 566 - 585
-        // for X-COM's; the enemy's, 586 - 605, belong to bases this map does not have yet).
-        let has_base = self.campaign.bases.iter().any(|b| b.system == sys);
-        let (base, frames) = match (has_base, self.base_pics.0.first()) {
-            (true, Some(p)) => (p.clone(), self.base_pics.1),
-            _ => {
-                let Some(sc) = def.star_classes.iter().find(|c| c.id == class) else { return };
-                let Some(p) = sc.portrait.clone() else { return };
-                (p, sc.portrait_frames)
-            }
-        };
-        let frame = ((get_time() * 60.0) as u64 / 4 % frames.max(1) as u64) as usize;
-        let pack = ctx.content.campaign_pack().unwrap_or(0);
-        let img = crate::content::skin::DialogStyle::row(&base, frame);
-        if let Some(tex) = self.image_keyed(ctx, &img, pack, img.starts_with("original:")) {
-            let (w, h) = (tex.width() * layout.scale, tex.height() * layout.scale);
-            let (cx, cy) = (r[0] + r[2] / 2.0, r[1] + r[3] / 2.0);
-            draw_texture_ex(
-                &tex,
-                cx - w / 2.0,
-                cy - h / 2.0,
-                WHITE,
-                DrawTextureParams { dest_size: Some(vec2(w, h)), ..Default::default() },
-            );
-        }
-    }
-
     /// `--map-level <n>` (testbed, for screenshots): the CSD opens at zoom level `n`; at the
     /// picture level, of the star nearest the first base that has a picture.
     pub fn map_level(&mut self, ctx: &AppContext, level: usize) {
@@ -3444,6 +3424,7 @@ impl StrategyScreen {
                 draw_line(p.x, p.y, q.x, q.y, w, col);
             }
         };
+        self.draw_reach(def, &at, s, r);
         for (a, b) in &def.map.lanes {
             let (Some(i), Some(j)) =
                 (c.systems.iter().position(|s| &s.id == a), c.systems.iter().position(|s| &s.id == b))

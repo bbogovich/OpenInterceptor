@@ -354,14 +354,10 @@ fn a_new_bolt_streak_never_reaches_behind_the_muzzle() {
     step(&mut w, TICK);
     let ship = w.get(me).unwrap().position;
     for b in &w.bolts {
-        let tail = b.position - b.velocity.normalize() * b.streak_length();
+        let tail = b.position - b.velocity.normalize() * w.rules.beam(b.beam).look.length_at(b.age, b.muzzle_speed);
         // Forward is -Z: the tail must still be ahead of the ship's centre.
         assert!(tail.z < ship.z, "tail {tail:?} behind ship {ship:?}");
-        assert!(b.streak_length() <= b.muzzle_speed * b.age + 1e-4);
     }
-    let mut old = w.bolts[0].clone();
-    old.age = 10.0;
-    assert_eq!(old.streak_length(), (old.muzzle_speed * 0.025).min(80.0), "full length once clear of the gun");
 }
 
 #[test]

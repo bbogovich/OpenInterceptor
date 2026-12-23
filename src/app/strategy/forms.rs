@@ -156,6 +156,11 @@ pub(super) fn icon_of(
     by(&item.id).or_else(|| by(&item.kind))
 }
 
+/// The picture a list's `pictures` table has for an id.
+fn named_picture(style: &crate::content::screens::ListStyle, id: &str) -> Option<String> {
+    style.pictures.iter().find(|(k, _)| k == id).map(|(_, v)| v.clone())
+}
+
 impl StrategyScreen {
     /// Exchanges the state of the list `key` with the one in use. Calling it twice puts
     /// everything back.
@@ -349,7 +354,10 @@ impl StrategyScreen {
                 self.last_click = (i, now);
                 self.list.selected = i;
             }
-            let icon = row.icon.and_then(|k| icon_of(style, &def.items[k])).or_else(|| row.picture.clone());
+            let icon = row.icon.and_then(|k| icon_of(style, &def.items[k])).or_else(|| match row.acts.first() {
+                Some((_, Act::Build(m))) => named_picture(style, &def.modules[*m].id),
+                _ => row.picture.clone(),
+            });
             let mut images = vec![(icon, 0.0)];
             if style.pick && i == self.list.selected {
                 images.push((style.slot_selected.clone(), 0.0));
@@ -395,6 +403,7 @@ impl StrategyScreen {
         let selected = rows.get(shown.filter(|_| !style.pick).unwrap_or(self.list.selected));
         if style.pick {
             self.picture = selected.and_then(|r| r.picture.clone());
+            self.focus = selected.and_then(|r| r.about.or(r.acts.first().map(|(_, a)| *a)));
         }
         if let (Some(p), Some(d)) = (&style.point, style.detail) {
             let df = style.detail_font.as_deref().and_then(|f| ctx.ui.sheet(f)).unwrap_or(sheet);

@@ -93,6 +93,9 @@ impl StrategyScreen {
     /// A contact in range: fly the battle, auto-resolve it or break off.
     fn interception_prompt(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) -> Option<Next> {
         let id = self.battle?;
+        if let Some(next) = self.arrival_box(ctx, def, input, id) {
+            return Some(next);
+        }
         let name = self
             .campaign
             .contacts
@@ -116,9 +119,7 @@ impl StrategyScreen {
                 self.say("No craft can reach it.");
             }
             Some(_) => {
-                self.battle = None;
-                self.campaign.battle_result(def, id, "retreat", &[], 0);
-                self.say("Broke off the interception.");
+                self.break_off(def, id);
             }
             None => {}
         }
@@ -127,7 +128,7 @@ impl StrategyScreen {
 
     /// Settles the interception of contact `id` without the player flying it; `party` are
     /// the craft that can engage.
-    fn auto_resolve(&mut self, ctx: &AppContext, def: &StrategyDef, id: u32, party: &[usize]) {
+    pub(super) fn auto_resolve(&mut self, ctx: &AppContext, def: &StrategyDef, id: u32, party: &[usize]) {
         // Fought without the player: the odds from both sides' strength, the
         // mission's own outcome actions for the result.
         self.battle = None;
@@ -467,6 +468,9 @@ impl StrategyScreen {
             self.banner = None;
             self.banner_kind = NoticeKind::Other;
             return self.report_prompt(ctx, def, input);
+        }
+        if let Some(next) = self.alert_box(ctx, def, input) {
+            return Some(next);
         }
         // `clock.notices: ask`: the original's two buttons — keep the speed, or drop
         // to the slowest (its "OK (5 secs)"). Captions may be text keys.

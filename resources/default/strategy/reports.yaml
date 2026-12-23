@@ -17,7 +17,7 @@ reports:
       - {show: text, when: bases_researching == 0, strong: yes, text: The laboratories stand idle!}
 
   monthly:
-    title: The Month's Accounts
+    title: "The Month's Accounts"
     subtitle: "%s %d"
     sections:
       - {show: score, heading: Standing of the Guard, total: "In all\n%d points", month: "Won this month\n%d points"}
@@ -26,10 +26,10 @@ reports:
       - {show: costs, heading: Upkeep of the Guard, total: "%s"}
       - {show: founded, heading: New settlements, text: "Settlers have raised their dome at %s.", none: No new settlement this month}
       - {show: withdrawn, heading: Settlements given up, text: "The settlers have left %s.", none: Every settlement stands}
-      - {show: rating, heading: The Senate's verdict}
+      - {show: rating, heading: "The Senate's verdict"}
 
   modules: {title: Ready for Service, text: The construction gangs report their work done. These halls are open.}
-  research: {title: From the Laboratory, text: "Eureka! The professors have finished their work: %s."}
+  research: {title: "Eureka!", text: "The professors have finished their work: %s."}
 
   # The first tip that applies is given, so the pressing ones stand first.
   advice:

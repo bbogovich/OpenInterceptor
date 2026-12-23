@@ -9,7 +9,7 @@ use crate::content::schema::{f, Field, Get, Ty};
 /// One heading of a `facts` box and what stands under it.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Fact {
-    /// The heading, text or `@key`, underlined.
+    /// The heading, text or `@key`, underlined. Empty: the value alone, on one line.
     pub title: String,
     /// The live value under it (a `value` widget's name); none: `text` as it is.
     pub value: Option<String>,
@@ -47,7 +47,7 @@ impl Facts {
             if let Some(w) = when.as_deref().filter(|w| !["craft", "item"].contains(w)) {
                 return Err(format!("facts: when: '{w}' is not craft or item"));
             }
-            let title = word(&l, "title").ok_or("facts: every line needs a title")?;
+            let title = word(&l, "title").unwrap_or_default();
             lines.push(Fact { title, value: word(&l, "value"), text: word(&l, "text"), zero: word(&l, "zero"), when });
         }
         if lines.is_empty() {
@@ -153,7 +153,10 @@ mod tests {
         let b = Facts::parse(Get(&doc)).unwrap();
         assert_eq!((b.top, b.first, b.step), (11.0, 22.0, 11.0));
         assert_eq!(b.lines[0].value.as_deref(), Some("item_size"));
-        for bad in ["{lines: []}", "{lines: [{value: x}]}", "{lines: [{title: x, when: never}]}"] {
+        // A value may stand alone on its line.
+        let alone = yaml::parse("{lines: [{value: x}]}").unwrap();
+        assert!(Facts::parse(Get(&alone)).is_ok());
+        for bad in ["{lines: []}", "{lines: [{title: x, when: never}]}"] {
             assert!(Facts::parse(Get(&yaml::parse(bad).unwrap())).is_err(), "{bad}");
         }
     }

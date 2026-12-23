@@ -319,6 +319,8 @@ pub enum Event {
     Notice(String, NoticeKind),
     /// A report to read (`reports:`): the week's, the month's, modules or a topic.
     Report(reports::Report),
+    /// The player's sensors have found a contact (its notice comes with it).
+    Sighted { contact: u32 },
     /// An interception has reached its contact: fly the battle.
     Battle { contact: u32 },
     /// A supply convoy (index into `logistics.convoys`) has been ambushed: fly its escort
@@ -1671,6 +1673,15 @@ impl Campaign {
         Ok(())
     }
 
+    /// Whether system `system` is near enough to a base of the player's for a new one
+    /// (`maps.<id>.base_reach`).
+    pub fn base_in_reach(&self, def: &StrategyDef, system: usize) -> bool {
+        let to = self.systems[system].pos;
+        let near = |b: &Base| b.ship.is_none() && distance(self.systems[b.system].pos, to) <= def.map.base_reach;
+        // (Without a base left the next one may stand anywhere.)
+        def.map.base_reach <= 0.0 || !self.bases.iter().any(|b| b.ship.is_none()) || self.bases.iter().any(near)
+    }
+
     /// Orders a new base built in a system.
     pub fn build_base(&mut self, def: &StrategyDef, base_type: usize, system: usize, name: &str) -> Result<(), String> {
         let bt = &def.base_types[base_type];
@@ -1685,6 +1696,9 @@ impl Campaign {
         }
         if !self.placement_ok(def, bt.placement.as_ref(), system) {
             return Err(format!("{} cannot be built at {}", bt.name, self.systems[system].name));
+        }
+        if !self.base_in_reach(def, system) {
+            return Err(format!("{} is too far from your bases", self.systems[system].name));
         }
         let price = self.base_price(def, base_type);
         if self.money < price {

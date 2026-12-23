@@ -98,7 +98,13 @@ impl StrategyScreen {
     /// now, to try a pack's texts and a skin's boxes.
     pub(super) fn preview_report(&mut self, def: &StrategyDef, name: &str) {
         match self.campaign.sample_report(def, name) {
-            Some(r) => self.reports.add(r),
+            Some(r) => {
+                // (Known, so that the databank has its entry; only this preview's campaign.)
+                if let Some(known) = r.topic.and_then(|t| self.campaign.known.get_mut(t)) {
+                    *known = true;
+                }
+                self.reports.add(r);
+            }
             None => {
                 eprintln!("--screen: the campaign has no report '{name}' (weekly, news, monthly, modules, research)")
             }

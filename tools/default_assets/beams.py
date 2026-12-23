@@ -1,0 +1,103 @@
+"""Bolt textures of the `default` campaign's ray guns, painted procedurally.
+
+A bolt texture is a tile the engine wraps along a glowing ribbon (`beams: {...: {look:
+{texture: ...}}}`): rows run *across* the bolt - row 0 is one rim, the middle the core, the
+last row the other rim - and columns repeat *along* it. The picture is added to the scene,
+so black is invisible and the rims fade out by going dark. Each file here holds `FRAMES`
+frames of SIZE x SIZE pixels stacked downwards.
+
+Every pattern is built from whole periods over the tile's width, so it repeats without a
+seam, and over the frames, so the animation loops.
+"""
+import math
+import os
+
+from common import Canvas, PACK
+
+OUT = os.path.join(PACK, "textures")
+SIZE = 32
+FRAMES = 4
+
+
+def bump(d, width):
+    """1 at d = 0, falling smoothly to 0 at `width`."""
+    t = max(0.0, 1.0 - abs(d) / width)
+    return t * t * (3 - 2 * t)
+
+
+def paint(pixel):
+    """A strip of frames; `pixel(u, d, f)` gives the colour at `u` along the tile (0..1),
+    `d` from the core (-1..1 at the rims) and `f` through the loop (0..1)."""
+    c = Canvas(SIZE, SIZE * FRAMES)
+
+    def shade(x, y, _):
+        frame, row = divmod(int(y), SIZE)
+        d = (row + 0.5) / SIZE * 2 - 1
+        # Whatever a pattern does, its light is gone at the rim.
+        fade = min(1.0, (1 - abs(d)) / 0.25)
+        return [min(1.0, max(0.0, v)) * fade for v in pixel((x + 0.5) / SIZE, d, frame / FRAMES)]
+
+    c.shade(shade)
+    return c
+
+
+def layers(*parts):
+    """Adds up (colour, strength) pairs."""
+    return [sum(col[i] * k for col, k in parts) for i in range(3)]
+
+
+def ringed(edge, ring, core):
+    """The classic ray gun: a bright core threaded through rings that race along it."""
+    def pixel(u, d, f):
+        wave = 0.5 + 0.5 * math.cos((u * 2 - f) * math.tau)
+        return layers((edge, bump(d, 1.1) * 0.7), (ring, wave ** 4 * bump(abs(d) - 0.6, 0.35)),
+                      (core, bump(d, 0.42)))
+    return paint(pixel)
+
+
+def flame(edge, mid, core):
+    """A heat ray: tongues of fire licking along a glowing bar."""
+    def pixel(u, d, f):
+        lick = 0.2 * math.sin((u + f) * math.tau) + 0.12 * math.sin((u * 3 - f) * math.tau + 1.3)
+        reach = 0.75 + lick * (1 if d > 0 else -1)
+        return layers((edge, bump(d, reach + 0.2)), (mid, bump(d, reach * 0.75) * 0.8), (core, bump(d, 0.35)))
+    return paint(pixel)
+
+
+def helix(edge, strand, core):
+    """Two bright strands winding round a thin core."""
+    def pixel(u, d, f):
+        s = 0.55 * math.sin((u + f) * math.tau)
+        near = max(bump(d - s, 0.2), bump(d + s, 0.2) * 0.6)
+        return layers((edge, bump(d, 1.0) * 0.55), (strand, near), (core, bump(d, 0.25)))
+    return paint(pixel)
+
+
+def arc(edge, bolt, core):
+    """A death ray: a jagged spark jumping about inside a soft tube."""
+    def pixel(u, d, f):
+        k = round(f * FRAMES)
+        s = sum(math.sin((u * n + k * n * 0.37) * math.tau) * a for n, a in ((1, 0.28), (3, 0.18), (5, 0.1)))
+        return layers((edge, bump(d, 1.0) * 0.6), (core, bump(d, 0.5) * 0.45), (bolt, bump(d - s, 0.17)))
+    return paint(pixel)
+
+
+TEXTURES = (
+    ("beam_ray", lambda: ringed((0.85, 0.05, 0.02), (1.0, 0.55, 0.15), (1.0, 0.95, 0.85))),
+    ("beam_heat", lambda: flame((0.75, 0.12, 0.0), (1.0, 0.45, 0.05), (1.0, 0.95, 0.6))),
+    ("beam_ion", lambda: helix((0.05, 0.2, 0.8), (0.45, 0.85, 1.0), (0.9, 1.0, 1.0))),
+    ("beam_atom", lambda: ringed((0.15, 0.35, 0.8), (0.75, 0.95, 1.0), (1.0, 1.0, 1.0))),
+    ("beam_mind", lambda: helix((0.4, 0.05, 0.7), (1.0, 0.5, 0.95), (1.0, 0.85, 1.0))),
+    ("beam_death", lambda: arc((0.05, 0.5, 0.05), (0.85, 1.0, 0.7), (0.4, 1.0, 0.3))),
+)
+
+
+def build_all():
+    """Paints and writes every bolt texture. Returns (file name, width, height) rows."""
+    os.makedirs(OUT, exist_ok=True)
+    written = []
+    for name, painter in TEXTURES:
+        c = painter()
+        c.save(os.path.join(OUT, f"{name}.png"))
+        written.append((f"{name}.png", c.w, c.h))
+    return written

@@ -127,7 +127,7 @@ impl Page {
         let layout = self.layout();
         let pack = self.screen.pack;
         if let Some(f) = self.screen.frame {
-            super::caption::dialog_frame(&ctx.ui, f.map(|v| v as i32), self.screen.frame_style, &layout);
+            super::caption::dialog_frame(&ctx.ui, f.map(|v| v as i32), self.screen.frame_style, &layout, None);
         }
         if let Some(t) = self.screen.background.as_ref().and_then(|b| self.images.get(ctx, b, pack, false)) {
             let r = layout.full();

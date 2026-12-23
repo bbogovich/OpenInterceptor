@@ -44,7 +44,18 @@ screens:
       map: {kind: map, shape: round, rect: [32, 46, 268, 268], labels: {font: body, rise: 12, base_rise: 9, box: 30},
             backdrop: {image: textures/ui_starfield.png, travel: [200], scale: 2},
             details: {font: body, colour: [0.87, 0.71, 0.35], bright: [1, 0.96, 0.8], size: [170, 40], gap: 26, line_height: 12,
-                      names: {own: The Guard, rival: The Dominion, rival_installation: Dominion installation, rival_squadron: Dominion raiders}}}
+                      names: {own: The Guard, rival: The Dominion, rival_installation: Dominion installation, rival_squadron: Dominion raiders}},
+            # A star from close by: turn the wheel in over it. Which bodies it has: strategy/map.yaml.
+            system: {open_at: 3, star: 56, star_ticks: 12,
+                     orbits: [[34, 26], [54, 43], [74, 60], [94, 77], [114, 94]], orbit_colour: [0.87, 0.71, 0.35],
+                     number_font: small, speed: [2, 6],
+                     planets: {images: [textures/ui_planet_0_0.png, textures/ui_planet_1_0.png, textures/ui_planet_2_0.png, textures/ui_planet_3_0.png, textures/ui_planet_4_0.png],
+                               frames: 8, ticks: 30, sizes: [12, 15, 18], weights: [3, 4, 2]},
+                     belts: {image: textures/ui_rock_0.png, frames: 6, ticks: 9, sizes: [6, 3, 4], count: 48, turn: 240},
+                     installations: {outpost: textures/ui_beacon_outpost.png, rival: textures/ui_beacon_rival.png, platform: textures/ui_beacon_platform.png,
+                                     sizes: [10, 6], distance: 13, label: "Platform {n}", fleet: 14},
+                     name: {font: body, colour: [0.94, 0.90, 0.78], y: 20}, owner: {font: body, colour: [0.87, 0.71, 0.35], y: -24},
+                     nobody: {font: body, colour: [0.6, 0.62, 0.7], y: -24, text: Unsettled}}}
       pan_ball: {kind: pan, centre: [30, 308], rect: [0, 0, 44, 44], pan: {frames: textures/ui_ball_0.png, count: 17, speed: 200, reach: 20}, tip: Steer the map}
       contacts: {kind: list, source: contacts, rect: [354, 54, 252, 60], font: body, style: compact, bar: [0.62, 0.20, 0.12], detail: [354, 118, 266, 24], buttons: [354, 143, 268, 14],
                  up: {rect: [610, 54, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [610, 98, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}

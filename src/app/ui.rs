@@ -51,8 +51,42 @@ pub struct Ui {
     sheets: Vec<SheetFace>,
     /// The skin's other images by reference (its dialog's fill, capsules and frame).
     images: Vec<(String, Texture2D)>,
+    /// The mouse pointer's pictures, in turn (empty: the system's pointer).
+    pointer: Vec<Texture2D>,
     /// The keyboard's and gamepad's focus over the controls drawn with this skin.
     pub focus: super::focus::Focus,
+}
+
+/// The pictures of a skin's mouse pointer. One that cannot be read leaves the system's
+/// pointer, which always works.
+fn load_pointer(content: &Content, skin: &Skin) -> Vec<Texture2D> {
+    let Some(style) = &skin.pointer else { return Vec::new() };
+    let load = |r: &String| {
+        let mut i = content.load_image(r, skin.pack, false)?;
+        // An original picture is keyed by its corner's colour: the last one, for the first is
+        // the pointer's tip.
+        if r.starts_with("original:") && i.rgba.len() >= 4 {
+            let key: [u8; 4] = i.rgba[i.rgba.len() - 4..].try_into().unwrap_or_default();
+            i.rgba.chunks_exact_mut(4).filter(|p| **p == key).for_each(|p| p[3] = 0);
+        }
+        Ok(i)
+    };
+    match style.images().iter().map(load).collect::<Result<Vec<_>, String>>() {
+        Ok(images) => images
+            .iter()
+            .map(|i| {
+                let t = Texture2D::from_rgba8(i.width as u16, i.height as u16, &i.rgba);
+                // (Smoothing would blend a key colour into a fringe.)
+                let sprite = style.image.starts_with("original:");
+                t.set_filter(if sprite { FilterMode::Nearest } else { FilterMode::Linear });
+                t
+            })
+            .collect(),
+        Err(e) => {
+            eprintln!("skin {}: pointer: {e}", skin.id);
+            Vec::new()
+        }
+    }
 }
 
 /// One piece of a nine-slice draw: source rectangle in the image, destination on screen.
@@ -163,7 +197,23 @@ impl Ui {
                 }
             })
             .collect();
-        Ui { skin, font, panel, sheets, images, focus: Default::default() }
+        let pointer = load_pointer(content, &skin);
+        Ui { skin, font, panel, sheets, images, pointer, focus: Default::default() }
+    }
+
+    /// Whether the skin draws the mouse pointer itself.
+    pub fn has_pointer(&self) -> bool {
+        !self.pointer.is_empty()
+    }
+
+    /// Draws the skin's mouse pointer at `at` (last of all in a frame, so it is on top).
+    pub fn draw_pointer(&self, at: Vec2) {
+        let (Some(style), false) = (&self.skin.pointer, self.pointer.is_empty()) else { return };
+        let frame = (get_time() * f64::from(style.rate)) as usize % self.pointer.len();
+        let k = (screen_height() / 480.0).max(1.0);
+        let size = DrawTextureParams { dest_size: Some(vec2(style.size[0], style.size[1]) * k), ..Default::default() };
+        let corner = at - vec2(style.hot[0], style.hot[1]) * k;
+        draw_texture_ex(&self.pointer[frame], corner.x, corner.y, WHITE, size);
     }
 
     /// An image of the skin (loaded at start) by its reference.

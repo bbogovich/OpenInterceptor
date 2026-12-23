@@ -602,6 +602,20 @@ def arrow(kind, face, rim):
     return p
 
 
+def pointer():
+    """The mouse pointer: a chrome nose cone with red fins, pointing up and to the left. Its
+    dark outline blends with the see-through colour round it, so no bright fringe is left."""
+    p = Plate(20, 26, k=3)
+    p.clear = (4, 6, 14)
+    p.rect(0, 0, 20, 26, p.clear)
+    p.poly([(0, 0), (0, 21), (5, 16.5), (9, 25), (13.5, 23), (10, 14.8), (17, 14)], (4, 6, 14))
+    p.poly([(5.6, 14), (9.4, 23.4), (12, 22.2), (8.4, 13.6)], ENAMEL)
+    p.poly([(1, 2.4), (1, 18.6), (6.6, 13.4)], ramp((0, (246, 248, 252)), (1, (150, 158, 180))))
+    p.poly([(1, 2.4), (6.6, 13.4), (14.6, 13)], ramp((0, (214, 220, 232)), (1, (84, 90, 116))))
+    p.poly([(5.2, 7.6), (8.2, 13.3), (14.6, 13)], ENAMEL)
+    return p
+
+
 def socket(kind):
     """A hard point's round socket with what is fitted in it."""
     p = Plate(34, 34)
@@ -770,6 +784,8 @@ def paint(name):
         p = menu_page(name)
     elif kind == "slider":
         p = slider()
+    elif kind == "pointer":
+        p = pointer()
     elif kind == "face":
         p = {"empty": empty_frame, "chosen": chosen_frame}[rest]() if not rest.isdigit() else portrait(int(rest))
     elif kind == "socket":
@@ -787,7 +803,7 @@ def paint(name):
 def build_all():
     """Paints every screen, button and socket, four at a time (each is independent, and a
     full screen takes seconds). Returns the list of written files."""
-    names = [*PICTURES, "options", "simulator", *GLASSES, "slider"]
+    names = [*PICTURES, "options", "simulator", *GLASSES, "slider", "pointer"]
     names += [f"{k}_{look}" for k in ("plate", "bar", "lever") for look in LOOKS]
     names += [f"arrow_{k}{on}" for k in ("up", "down", "left", "right") for on in ("", "_on")]
     names += [f"socket_{k}" for k in ("beam", "missile", "armor", "shield", "empty", "none")]

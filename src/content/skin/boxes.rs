@@ -59,6 +59,8 @@ pub enum Answer {
 /// One box.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReportBox {
+    /// The size of the screen it is laid out on (default: the dialog's `design`).
+    pub design: Option<[f32; 2]>,
     /// The frame, and its kit (0-3, as in `styles:`).
     pub rect: Rect,
     pub frame: u8,
@@ -196,6 +198,11 @@ impl ReportBox {
         let list = pane("list")?;
         let width = list.as_ref().map_or(0, |l| l.rect[2]);
         Ok(ReportBox {
+            design: match g.nums("design").as_deref() {
+                None => None,
+                Some([w, h]) if *w > 0.0 && *h > 0.0 => Some([*w, *h]),
+                Some(_) => return Err("design: expected [width, height]".into()),
+            },
             rect: g.nums("rect").and_then(|v| rect(&v)).ok_or("rect: expected [x, y, width, height]")?,
             frame: g.num("frame").map_or(1, |v| v.clamp(0.0, 3.0) as u8),
             dim: g.num("dim").unwrap_or(0.55).clamp(0.0, 1.0),
@@ -224,6 +231,7 @@ impl ReportBox {
         let pane = |y: i32, h: i32| Pane { rect: [l + 20, y, bw - 40, h], ..Default::default() };
         let half = (bw - 50) / 2;
         ReportBox {
+            design: None,
             rect: [l, t, bw, bh],
             frame: 1,
             dim: 0.55,
@@ -251,6 +259,7 @@ impl ReportBox {
         let rgba = || Ty::List(Box::new(Ty::Num));
         let rects = || Ty::List(Box::new(Ty::Numbers(4)));
         Ty::Struct(vec![
+            f("design", Ty::Numbers(2), "the size of the screen it is laid out on (the dialog's design)"),
             f("rect", Ty::Numbers(4), "the frame, [x, y, width, height] in design pixels"),
             f("frame", Ty::Num, "its frame kit, 0-3 as in styles (1)"),
             f("dim", Ty::Num, "how much the screen behind is darkened, 0-1 (0.55)"),

@@ -11,7 +11,7 @@ use super::{
 use crate::audio::SoundBank;
 use crate::cli::Options;
 use crate::content::Content;
-use macroquad::prelude::{set_cursor_grab, show_mouse};
+use macroquad::prelude::set_cursor_grab;
 
 /// Replaces `screen` with the one `next` asks for. `Stay` and `Quit` are the loop's own
 /// business and do nothing here.
@@ -25,12 +25,10 @@ pub(super) async fn switch(
     match next {
         Next::Stay | Next::Quit => {}
         Next::Launcher => {
-            show_mouse(true);
             set_cursor_grab(false);
             *screen = Screen::Launcher(launcher::Launcher::new(ctx));
         }
         Next::Menu => {
-            show_mouse(true);
             set_cursor_grab(false);
             *screen = if ctx.content.rules.strategy.is_some() {
                 Screen::Menu(Box::new(menu::MainMenu::new(ctx)))
@@ -215,7 +213,6 @@ async fn show_campaign(
 
 /// `Next::Strategy`: back to the campaign, handing it the battle's report.
 fn back_to_campaign(ctx: &mut AppContext, screen: &mut Screen) {
-    show_mouse(true);
     set_cursor_grab(false);
     match ctx.campaign.take() {
         Some(mut s) => {

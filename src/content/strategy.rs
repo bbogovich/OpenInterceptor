@@ -184,6 +184,9 @@ pub struct SystemDef {
     pub hidden: bool,
     /// People can live here (`None`: the star class says).
     pub habitable: Option<bool>,
+    /// What is on its orbits, from the star out (`belt`, `none`, `planet 2`; empty: drawn from
+    /// the star's place). Only the map's closest level shows them.
+    pub bodies: Vec<String>,
 }
 
 /// How craft travel between systems.
@@ -228,6 +231,10 @@ pub struct MapDef {
     pub travel: Travel,
     /// Light years per map unit (display only).
     pub unit_ly: f32,
+    /// How far from a base of the player's a new one may be built, map units (0: anywhere),
+    /// and the colour of the disc that shows it.
+    pub base_reach: f32,
+    pub reach_colour: [f32; 4],
 }
 
 /// `star_classes.<id>`: how a generated system's star looks and how often it appears.
@@ -902,6 +909,8 @@ pub struct Raid {
     pub name: String,
     pub mission: String,
     pub faction: String,
+    /// What the alert says when it is found (default: `words.alert_text`).
+    pub sighted: Option<String>,
     /// Hours between rolls.
     pub every: f32,
     pub chance: f32,

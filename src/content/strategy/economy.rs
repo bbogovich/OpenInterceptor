@@ -114,6 +114,7 @@ pub(super) fn raids(src: &Source, errors: &mut Vec<String>) -> Vec<Raid> {
                 _ => RaidTarget::Base,
             },
             speed: g.num("speed").unwrap_or(600.0).max(1.0),
+            sighted: g.str("sighted").map(str::to_string),
             react_on_detect: g.qty("react_on_detect", Unit::Fraction).unwrap_or(0.0).clamp(0.0, 1.0),
             strikes: g.bool("strikes").unwrap_or(true),
             stays: hours(g, "stays").filter(|h| *h > 0.0),

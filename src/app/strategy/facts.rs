@@ -267,6 +267,9 @@ impl StrategyScreen {
     /// details, and all it can be asked to do as buttons.
     pub(super) fn object_menu(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) {
         self.price_bases(def);
+        if self.object_box(ctx, def, input).is_some() {
+            return;
+        }
         let (title, text, mut acts) = self.info(def);
         // The message box holds a few buttons; the testbed's panels have the rest.
         acts.truncate(5);

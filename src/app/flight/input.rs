@@ -275,7 +275,6 @@ impl FlightSession {
                 }
                 Command::MouseFlight => {
                     self.mouse_flight = !self.mouse_flight;
-                    show_mouse(!self.mouse_flight);
                     set_cursor_grab(self.mouse_flight);
                 }
                 other => self.give_order(ctx, *other),

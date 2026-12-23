@@ -273,7 +273,7 @@ pub fn modal_kind(ui: &Ui, input: &Input, kind: &str, title: &str, body: &str, b
 }
 
 /// A prompt's keys: Enter chooses the first button, Esc the last.
-fn keys(input: &Input, buttons: &[&str]) -> Option<usize> {
+pub(super) fn keys(input: &Input, buttons: &[&str]) -> Option<usize> {
     if input.enter && !buttons.is_empty() {
         return Some(0);
     }

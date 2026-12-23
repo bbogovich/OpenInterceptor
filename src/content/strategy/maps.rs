@@ -18,7 +18,25 @@ fn map_def(id: &str, g: Get, errors: &mut Vec<String>) -> MapDef {
         "lanes" => Travel::Lanes,
         _ => Travel::Free,
     };
-    MapDef { id: id.to_string(), kind, systems, lanes, travel, unit_ly: g.num("unit_ly").unwrap_or(0.001) }
+    let reach_colour = match g.nums("reach_colour").as_deref() {
+        None => [0.07, 0.12, 0.0, 1.0],
+        Some([r, gr, b]) => [*r, *gr, *b, 1.0],
+        Some([r, gr, b, a]) => [*r, *gr, *b, *a],
+        Some(_) => {
+            errors.push(format!("{at}.reach_colour: expected [r, g, b] or [r, g, b, a]"));
+            [0.0; 4]
+        }
+    };
+    MapDef {
+        id: id.to_string(),
+        kind,
+        systems,
+        lanes,
+        travel,
+        unit_ly: g.num("unit_ly").unwrap_or(0.001),
+        base_reach: g.num("base_reach").unwrap_or(0.0).max(0.0),
+        reach_colour,
+    }
 }
 
 /// The `systems:` of a fixed map.
@@ -38,6 +56,7 @@ fn map_systems(g: Get, at: &str, errors: &mut Vec<String>) -> Vec<SystemDef> {
                 class: s.str("class").unwrap_or("yellow").to_string(),
                 hidden: s.bool("hidden").unwrap_or(false),
                 habitable: s.bool("habitable"),
+                bodies: s.list("bodies"),
             }
         })
         .collect()

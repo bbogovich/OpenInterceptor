@@ -58,6 +58,32 @@ words! {
     base_destroyed: "The enemy base at {system} is destroyed", "message; {system}";
     outpost_destroyed: "The enemy outpost at {system} is destroyed", "message; {system}";
     freighter_attacked: "A freighter bound for {base} is under attack", "notice; {base}";
+    alert_title: "Alert", "the title of the box that reports a sighting";
+    alert_text: "Enemy craft detected! Orders?", "what it says; `~` starts a new line";
+    launch_mission: "Launch mission", "its button that chooses craft against the contact";
+    centre_on_site: "Centre on it", "its button that shows the contact in the middle of the map";
+    alert_slow: "OK (slowest)", "its button that drops the clock to the slowest";
+    ignore: "Ignore", "its button that lets the contact be";
+    orders_title: "Squadron orders", "the title of the box with a squadron's orders";
+    squadron: "Squadron %d", "a squadron's name; %d is its number";
+    in_range: "%s is within range of the enemy. What are your orders?", "%s is the squadron's name";
+    ship_status: "Ship status", "the heading over its craft";
+    sound: "Fully functional", "the state of a craft without damage";
+    attack: "Attack", "the order to fly the battle it has reached";
+    auto_resolve: "Let them fight it out", "the order to settle the battle without the player";
+    break_off: "Break off", "the order to let the contact go";
+    new_destination: "Select new destination", "the order to choose another target";
+    patrol_here: "Patrol here", "the order to stay where it is";
+    return_to_base: "Return to base", "the order to fly home";
+    return_slow: "Return to base (slowest)", "the same, with the clock dropped to the slowest";
+    close: "Close", "closes a box";
+    object_title: "Object information", "the title of the box about an object of the map";
+    object_headings: "Object|Name|Class|Owner|Description", "its five headings, divided by |";
+    new_base_title: "Build new base", "the title of the box while a new base's site is chosen";
+    new_base_text: "Choose location for base", "what it says";
+    new_base_cost: "Cost: $%s", "the price; %s";
+    new_base_funds: "Current funds: $%s", "the money; %s";
+    cancel: "Cancel", "closes it";
     freighter_caught: "A freighter bound for {base} was caught: its cargo is lost", "notice; {base}";
 }
 

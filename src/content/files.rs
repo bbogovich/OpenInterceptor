@@ -81,8 +81,62 @@ fn beam() -> Ty {
             ]),
             "hits do no damage and strike the pilot's mind (never the player's own)",
         ),
-        f("color", rgb(), "bolt colour"),
+        f("color", rgb(), "bolt colour (a far-off bolt is a thin line of it; look: takes its defaults from it)"),
+        f("look", beam_look(), "how its bolts are drawn; changes nothing in the fight"),
         f("sound", Ty::Asset, "firing sound"),
+    ])
+}
+
+/// A beam's `look:` ([`super::beam_look`]).
+fn beam_look() -> Ty {
+    // Sparks and trail specks both fade from one colour to another.
+    let particles = |own: Vec<Field>| {
+        let mut all = own;
+        all.push(f("life", time(), "how long each lasts (sparks 0.8s, trail 0.1s)"));
+        all.push(f("size", dist(), "diameter of each (sparks 0.4m, trail 0.3m)"));
+        all.push(f("from", rgb(), "colour at first (the beam's color, paler)"));
+        all.push(f("to", rgb(), "colour at the end (the beam's color, darker)"));
+        Ty::Struct(all)
+    };
+    Ty::Struct(vec![
+        f(
+            "texture",
+            Ty::Asset,
+            "picture of the bolt: rows run across it (rim, core, rim), columns repeat along it; black adds no light",
+        ),
+        f("frames", Ty::Num, "animation frames stacked downwards in texture (1); original:NAME knows its own"),
+        f("frame_time", time(), "how long each frame shows (0.067s, or as the original texture says)"),
+        f("core", rgb(), "without texture: colour of the bolt's centre (color, near white)"),
+        f("edge", rgb(), "without texture: colour towards its rims (color)"),
+        f("width", Ty::List(Box::new(Ty::Num)), "metres across at the [tail, head] ([0.6, 1.4])"),
+        f("length", dist(), "full length (75 ms of flight, at most 200m)"),
+        f("start_length", dist(), "length as it leaves the gun (40 % of length)"),
+        f("grow", time(), "time from start_length to length (0.15s)"),
+        f("brightness", Ty::Qty(Unit::Fraction), "how much light it adds (90%)"),
+        f(
+            "tip",
+            Ty::Struct(vec![
+                f("size", dist(), "diameter; 0 = none (2.5 x the head's width)"),
+                f("color", rgb(), "its colour (core)"),
+            ]),
+            "round glow on the head",
+        ),
+        f(
+            "sparks",
+            particles(vec![
+                f("count", Ty::Num, "how many a hit throws, 0-64 (12)"),
+                f("speed", Ty::Num, "how fast they fly apart, m/s (15)"),
+            ]),
+            "thrown out where a bolt strikes",
+        ),
+        f(
+            "trail",
+            particles(vec![
+                f("rate", Ty::Num, "specks per second (200)"),
+                f("spread", dist(), "how far off its path they appear (0.5m)"),
+            ]),
+            "specks shed from the tail (none unless given)",
+        ),
     ])
 }
 

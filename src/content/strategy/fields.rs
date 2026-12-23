@@ -85,7 +85,7 @@ fn map_fields() -> Vec<Field> {
                             f("class", Ty::Name, "star class"),
                             f("hidden", Ty::Bool, "not drawn until found"),
                             f("habitable", Ty::Bool, "people can live here: a colony ship may come (the star class's)"),
-                            f("bodies", Ty::List(Box::new(Ty::Text)), "planets, moons and belts (descriptive)"),
+                            f("bodies", Ty::List(Box::new(Ty::Text)), "what is on its orbits, from the star out: planet, planet 2 (a picture of its own), belt, none; shown at the map's closest level"),
                             f(
                                 "deposits",
                                 Ty::Dict(Box::new(Ty::Struct(vec![
@@ -107,6 +107,8 @@ fn map_fields() -> Vec<Field> {
                     "lanes",
                 ),
                 f("travel", Ty::Enum(&["free", "lanes"]), "straight lines anywhere, or only along lanes"),
+                f("base_reach", Ty::Num, "how far from a base of the player's a new one may be built (0: anywhere)"),
+                f("reach_colour", Ty::List(Box::new(Ty::Num)), "the disc that shows it, RGBA"),
                 f("size", Ty::Numbers(2), "generated: width and height, map units"),
                 f("names", Ty::List(Box::new(Ty::Text)), "generated: system names to draw from"),
                 f("seed", Ty::Num, "generated: a fixed seed (default: new every campaign)"),
@@ -429,6 +431,7 @@ fn flow_fields() -> Vec<Field> {
                 f("chance", Ty::Qty(Unit::Fraction), "chance per roll"),
                 f("requires", expr(), "only while this holds"),
                 f("target", Ty::Enum(&["base", "system"]), "what it heads for"),
+                f("sighted", Ty::Text, "what the alert says when it is found (default: words.alert_text)"),
                 f(
                     "react_on_detect",
                     Ty::Qty(Unit::Fraction),

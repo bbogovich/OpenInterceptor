@@ -110,8 +110,14 @@ skins:
           text: {rect: [74, 145, 349, 180], raise: 2, step: 14, fill: [0.08, 0.392, 0.08, 0.5], line: [0.392, 0.392, 0.392]}
           links: [[136, 330, 225, 20]]
           buttons: [[93, 375, 154, 14], [249, 375, 154, 14]]
+      # The map's boxes: places and sizes measured in screenshots of the original.
+      boxes: {alert: {rect: [362, 104, 270, 308], line_height: 13, capitals: yes, arrow: [0.55, 0.93, 0.6]}, orders: {rect: [330, 12, 302, 408], line_height: 13, capitals: yes, arrow: [0.55, 0.93, 0.6]}, new_base: {rect: [370, 187, 262, 250], line_height: 13, capitals: yes, arrow: [0.55, 0.93, 0.6]},
+                     object: {rect: [30, 14, 510, 450], frame: 1, line_height: 13, capitals: yes, arrow: [0.55, 0.93, 0.6], title_font: title, title_bar: [0.2, 0.06, 0.13, 1], bar: [0.2, 0.06, 0.13, 1], line: [0.4, 0.4, 0.05, 1], capsules: yes}}
     # Interface sounds by control (names of the sounds: in screens.yaml) and the hover
     # help box: font 23011, fill RGB(0,0,100) at level 75 (read as 75 %: DERIVED), frame,
     # kept left of x = 630 (Floaters.cpp, VERIFIED).
     sounds: {button: ui_click, text_button: ui_beep29b, capsule: ui_box_button, box_open: ui_box_open, arrow: ui_beep8}
     tooltip: {font: body}
+    # The mouse pointer: SpritesDLL 23100 - 23107, 16 x 29, a glint going round it (found by
+    # comparing the pictures with the manual's; its rate and the tip as hot spot DERIVED).
+    pointer: {image: "original:SpritesDLL.dll#23100", frames: 8, rate: 8, size: [16, 29]}

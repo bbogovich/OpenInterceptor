@@ -47,6 +47,8 @@ OPTIONS:
                         escape, pageup, pagedown
     --map-level <N>     With --strategy (testbed): open the CSD at zoom level N (2: the
                         picture of the nearest star that has one; for screenshots)
+    --map-box <BOX>     With --strategy (testbed): open a box of the map: alert, orders,
+                        arrival, object or new_base
     --map-demo          With --strategy (testbed): put the rival's first base and
                         outpost next to yours, reveal them, send a freighter with a
                         purchase and start an off-screen battle nearby (screenshots)
@@ -129,6 +131,8 @@ pub struct Options {
     pub clicks: Vec<[f32; 2]>,
     /// `--keys <name,name>`: keys played by themselves on the strategy screens (testbed).
     pub keys: Vec<String>,
+    /// `--map-box <box>`: a box of the strategy map, opened on a staged contact (testbed).
+    pub map_box: Option<String>,
     /// `--map-demo`: the strategy map's objects staged near the base (testbed).
     pub map_demo: bool,
     /// `--battle-result <r>`: campaign battles end by themselves with this result (testbed).
@@ -192,6 +196,7 @@ pub fn parse(args: &[String], env_data: Option<String>) -> Result<Options, Strin
             "--credits" => o.credits = true,
             "--screen" => o.screen = Some(value("--screen")?),
             "--notice" => o.notice = Some(value("--notice")?),
+            "--map-box" => o.map_box = Some(value("--map-box")?),
             "--map-demo" => o.map_demo = true,
             "--battle-result" => {
                 let v = value("--battle-result")?;
@@ -418,6 +423,7 @@ mod tests {
         assert!(parse(&args("--click 1,2;x"), None).is_err());
         assert_eq!(parse(&args("--strategy --keys down,Enter"), None).unwrap().keys, ["down", "enter"]);
         assert!(parse(&args("--keys jump"), None).is_err());
+        assert_eq!(parse(&args("--strategy --map-box alert"), None).unwrap().map_box.as_deref(), Some("alert"));
         assert!(parse(&args("--strategy --map-demo"), None).unwrap().map_demo);
         assert_eq!(parse(&args("--strategy --seed 7"), None).unwrap().seed, Some(7));
         assert!(parse(&args("--strategy --seed x"), None).is_err());

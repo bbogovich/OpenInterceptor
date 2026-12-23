@@ -150,7 +150,7 @@ pub fn grouped(v: f64) -> String {
     let digits = format!("{:.0}", shown(v).abs());
     let mut out = String::new();
     for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+        if i > 0 && (digits.len() - i) % 3 == 0 {
             out.push(',');
         }
         out.push(c);
@@ -318,7 +318,10 @@ impl Campaign {
                 c.modules_report(def, &built)
             }
             "research" if !def.research.is_empty() => {
-                c.research_report(def, c.known.iter().position(|k| *k).unwrap_or(0))
+                // One with a page of its own in the databank, when none is known yet.
+                let topics = def.story.encyclopaedia.iter().filter_map(|e| e.topic.as_ref());
+                let page = topics.filter_map(|t| def.research.iter().position(|r| &r.id == t)).next();
+                c.research_report(def, c.known.iter().position(|k| *k).or(page).unwrap_or(0))
             }
             _ => None,
         }

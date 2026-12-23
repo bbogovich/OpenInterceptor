@@ -15,7 +15,7 @@ use super::text::{self, Align, Face, Placed};
 use super::ui::{SheetFace, Ui};
 use super::widgets::{contains, Input};
 use crate::campaign::reports::Row;
-use crate::content::skin::{ReportBox, DialogStyle, Pane};
+use crate::content::skin::{DialogStyle, Pane, ReportBox};
 use crate::hud::Layout;
 use macroquad::prelude::*;
 
@@ -110,10 +110,14 @@ pub fn draw(ui: &Ui, b: &ReportBox, words: &Words, input: &Input, scroll: &mut S
     let title_sheet = style.title_font.as_deref().and_then(|f| ui.sheet(f))?;
     let body_sheet = style.body_font.as_deref().and_then(|f| ui.sheet(f))?;
     let (sw, sh) = (screen_width(), screen_height());
-    let layout = Layout::new(vec2(sw, sh), vec2(style.design[0], style.design[1]));
+    let layout = Layout::new(vec2(sw, sh), Vec2::from(b.design.unwrap_or(style.design)));
     draw_rectangle(0.0, 0.0, sw, sh, Color::new(0.0, 0.0, 0.0, b.dim));
-    caption::dialog_frame(ui, b.rect, b.frame, &layout);
-    caption::live_pieces(ui, style, b.rect, b.frame, &layout);
+    // What the fill covers: the kit's opening and the inner side of its edges.
+    let window = super::msgbox::insets(b.frame).map(|[l, t, r, u]| {
+        let [x, y, w, h] = b.rect;
+        [x + l - 6, y + t - 6, w - l - r + 12, h - t - u + 12]
+    });
+    caption::dialog_frame(ui, b.rect, b.frame, &layout, window);
     let mut buf = Vec::new();
     // The panes with one text each.
     let single = [
@@ -139,13 +143,8 @@ pub fn draw(ui: &Ui, b: &ReportBox, words: &Words, input: &Input, scroll: &mut S
         }
     }
     for (i, (label, r)) in words.buttons.iter().zip(&b.buttons).enumerate() {
-        let hit = match caption::capsule(ui, style, title_sheet, &layout, *r, label, input.mouse, input.down, &mut buf)
-        {
-            Some(inside) => inside && input.clicked,
-            None => {
-                caption::draw_text_button(ui, &tb, &layout, *r, label, input.mouse, input.clicked, input.down, &mut buf)
-            }
-        };
+        // (Without the capsule's pictures it draws a text button.)
+        let hit = caption::capsule_button(ui, style, &layout, *r, label, input.mouse, input.down, input.clicked);
         if hit {
             pressed = Some(Pressed::Button(i));
         }
