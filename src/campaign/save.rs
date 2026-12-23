@@ -24,6 +24,7 @@ use crate::formats::yaml::{self, Node, Value as Y};
 use records::{bad, field, list, numbers};
 
 mod records;
+mod tables;
 
 /// The save format version.
 pub const FORMAT: u32 = 1;
@@ -432,7 +433,7 @@ fn read_logistics(
 }
 
 /// Writes a campaign as a save document.
-pub fn write(c: &Campaign, campaign_id: &str, packs: &[PackRef]) -> String {
+pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRef]) -> String {
     let product = |p: &Product| match p {
         Product::Item(i) => format!("item:{i}"),
         Product::Hull(h) => format!("hull:{h}"),
@@ -465,6 +466,8 @@ pub fn write(c: &Campaign, campaign_id: &str, packs: &[PackRef]) -> String {
         ("sections", map(SECTIONS.iter().map(|(k, v)| (*k, n(*v as f64))).collect())),
         ("campaign", s(campaign_id)),
         ("packs", seq(packs.iter().map(|p| map(vec![("id", s(&p.id)), ("version", s(&p.version))])).collect())),
+        // What the numbers below mean (see [`tables`]).
+        ("tables", tables::node(def)),
         ("hours", n(c.hours)),
         ("money", n(c.money)),
         ("difficulty", n(c.difficulty as f64)),
@@ -715,7 +718,8 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
             })
         })
         .collect();
-    let doc = yaml::parse(text).map_err(|e| format!("save: {e}"))?;
+    let mut doc = yaml::parse(text).map_err(|e| format!("save: {e}"))?;
+    tables::translate(&mut doc, def)?;
     let g = Get(&doc);
     records::check_sections(g)?;
     let systems: Vec<StarSystem> = list(g, "systems").iter().map(records::system).collect();
@@ -756,7 +760,7 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
     }
     let logistics = read_logistics(g.node("logistics"), def, bases.len(), systems.len())?;
     let (system_count, base_count) = (systems.len(), bases.len());
-    Ok(Campaign {
+    let mut campaign = Campaign {
         notices: changed,
         removed_craft: Vec::new(),
         logistics,
@@ -801,7 +805,9 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         pool_scores: g.node("pool_scores").map_or([0.0, 0.0], records::pair),
         // The activity grid (app NEXT; 0.22.21's per-system `activity` is not read).
         activity: list(g, "activity_grid").iter().filter_map(records::activity).collect(),
-    })
+    };
+    campaign.name_the_nameless(def);
+    Ok(campaign)
 }
 
 /// Modules as `[module, ready_at]`, with a third number 1 for a wreck.
@@ -1234,7 +1240,7 @@ mod tests {
         let _ = c.manufacture(&d, 0, Product::Hull(0), 2);
         c.count_activity(&d, [100.0, 100.0], 1);
         let packs = [PackRef { id: "default".into(), version: "1".into() }];
-        let text = write(&c, "default", &packs);
+        let text = write(&c, &d, "default", &packs);
         let bytes = text.as_bytes();
         let mut at = 0;
         let mut tried = 0;
@@ -1303,7 +1309,7 @@ mod tests {
             PackRef { id: "default".into(), version: "0.6.7".into() },
             PackRef { id: "mymod".into(), version: "1".into() },
         ];
-        let text = write(&c, "default", &packs);
+        let text = write(&c, &d, "default", &packs);
         assert_eq!(header(&text).unwrap().0, "default");
         let back = read(&text, &d, &packs).unwrap();
         assert_eq!(back, c, "everything round-trips");

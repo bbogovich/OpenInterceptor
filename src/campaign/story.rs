@@ -843,7 +843,7 @@ encyclopaedia: {e1: {title: Act one, text: It began, unlock: arc(main) >= 1}}
         assert_eq!(c.story.aggression, 1.0, "a win calms it");
         // Saved and loaded with the story.
         let packs = [crate::campaign::save::PackRef { id: "p".into(), version: "1".into() }];
-        let text = crate::campaign::save::write(&c, "x", &packs);
+        let text = crate::campaign::save::write(&c, &d, "x", &packs);
         assert_eq!(crate::campaign::save::read(&text, &d, &packs).unwrap(), c);
     }
 

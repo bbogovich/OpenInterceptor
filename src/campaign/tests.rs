@@ -671,7 +671,7 @@ fn battle_damage_stays_on_craft_mends_by_the_day_and_saves() {
         outcomes: vec![("win".into(), vec!["salvage".into()])],
     });
     let packs = [save::PackRef { id: "t".into(), version: "1".into() }];
-    let back = save::read(&save::write(&c, "t", &packs), &d, &packs).unwrap();
+    let back = save::read(&save::write(&c, &d, "t", &packs), &d, &packs).unwrap();
     assert_eq!((back.craft[0].condition, back.offscreen.clone()), (c.craft[0].condition, c.offscreen.clone()));
     c.offscreen.clear();
     // A day at home: +10 % of each bank.
@@ -714,7 +714,7 @@ fn a_save_names_its_difficulty_before_it_is_read() {
     let d = d.unwrap();
     let c = Campaign::new(&d, 1, 5);
     let packs = [save::PackRef { id: "t".into(), version: "1".into() }];
-    let text = save::write(&c, "t", &packs);
+    let text = save::write(&c, &d, "t", &packs);
     assert_eq!(save::difficulty_of(&text), Some(1));
     assert_eq!(save::difficulty_of("not: [a save"), None);
 }
@@ -973,7 +973,7 @@ fn the_default_campaign_runs_six_months() {
     // And it saves and loads. (What a screen has still to hear of is not saved.)
     c.removed_craft.clear();
     let packs = [save::PackRef { id: "default".into(), version: "test".into() }];
-    let text = save::write(&c, "default", &packs);
+    let text = save::write(&c, def, "default", &packs);
     assert_eq!(save::read(&text, def, &packs).unwrap(), c);
 }
 

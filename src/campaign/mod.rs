@@ -926,6 +926,32 @@ impl Campaign {
         }
     }
 
+    /// Gives the pilots called "Pilot 4" real names, when the rules have names now: a
+    /// campaign begun without the player's game files, or before the pack had names, was
+    /// left with numbers.
+    pub(crate) fn name_the_nameless(&mut self, def: &StrategyDef) {
+        let has_names = def.pilots.as_ref().is_some_and(|r| {
+            !r.names.is_empty()
+                || (r.name.is_some()
+                    && !r.name_parts.is_empty()
+                    && r.name_parts.iter().all(|(_, list)| !list.is_empty()))
+        });
+        if !has_names {
+            return;
+        }
+        let numbered = |p: &Pilot| p.name.strip_prefix("Pilot ").is_some_and(|n| n.parse::<u32>().is_ok());
+        for k in 0..self.pilots.len() {
+            if numbered(&self.pilots[k]) {
+                self.pilots[k].name = self.pilot_name(def);
+            }
+        }
+        for k in 0..self.recruits.len() {
+            if numbered(&self.recruits[k]) {
+                self.recruits[k].name = self.pilot_name(def);
+            }
+        }
+    }
+
     fn make_pilot(&mut self, def: &StrategyDef) -> Pilot {
         let rules = def.pilots.as_ref();
         let name = self.pilot_name(def);

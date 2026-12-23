@@ -324,7 +324,7 @@ mod tests {
         });
         c.advance(&d, 1.0);
         assert!(c.probes.list[0].caught && c.probes.list.len() == 3, "{:?}", c.probes.list);
-        let back = crate::campaign::save::read(&crate::campaign::save::write(&c, "t", &[]), &d, &[]).unwrap();
+        let back = crate::campaign::save::read(&crate::campaign::save::write(&c, &d, "t", &[]), &d, &[]).unwrap();
         assert_eq!(back.probes, c.probes);
         let events = c.advance(&d, 20.0);
         assert!(events.iter().any(|e| matches!(e, Event::Notice(t, _) if t == "A was pulled into a yellow")));

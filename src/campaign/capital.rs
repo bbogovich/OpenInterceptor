@@ -849,7 +849,7 @@ mod tests {
         c.build_part(&def, 0, def.module("gun").unwrap()).unwrap();
         let to = (0..c.systems.len()).find(|&s| s != c.bases[b].system && !c.systems[s].hidden).unwrap();
         c.sail(&def, b, to).unwrap();
-        let back = save::read(&save::write(&c, "x", &[]), &def, &[]).unwrap();
+        let back = save::read(&save::write(&c, &def, "x", &[]), &def, &[]).unwrap();
         assert_eq!(back.bases, c.bases);
         assert_eq!(back.offers, c.offers);
     }

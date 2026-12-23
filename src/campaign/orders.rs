@@ -337,7 +337,7 @@ mod tests {
         c.save_config(0, "Gunner").unwrap();
         assert_eq!((c.configs.len(), c.configs[0].name.as_str()), (1, "Gunner"), "the same name replaces it");
         // It survives a save and a load.
-        let back = crate::campaign::save::read(&crate::campaign::save::write(&c, "x", &[]), &d, &[]).unwrap();
+        let back = crate::campaign::save::read(&crate::campaign::save::write(&c, &d, "x", &[]), &d, &[]).unwrap();
         assert_eq!(back.configs, c.configs);
         assert!(c.apply_config(&d, 1, 0).unwrap().is_empty());
         assert_eq!(c.craft[1].fit, c.craft[0].fit);

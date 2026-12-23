@@ -198,7 +198,7 @@ mod tests {
         assert_eq!(c.contacts.len(), 1);
         assert!(c.notices.iter().any(|t| t.contains("on its way")), "{:?}", c.notices);
         // And it survives a save.
-        let text = crate::campaign::save::write(&c, "t", &[]);
+        let text = crate::campaign::save::write(&c, &d, "t", &[]);
         assert!(text.contains("leaves_at"));
     }
 

@@ -446,7 +446,7 @@ mod tests {
         run(&mut c, &d, 1, |_| false);
         assert_eq!(c.colonies.ships[0].pos, at, "it waits for the answer");
         // The save keeps all of it.
-        let text = super::super::save::write(&c, "test", &[]);
+        let text = super::super::save::write(&c, &d, "test", &[]);
         let back = super::super::save::read(&text, &d, &[]).unwrap();
         assert_eq!(back.colonies, c.colonies);
         let money = c.money;

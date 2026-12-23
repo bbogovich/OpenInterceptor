@@ -198,7 +198,7 @@ mod tests {
         let home = c.base_pos(c.craft[0].base);
         c.patrol(&d, &[0], [home[0] + 5000.0, home[1]]).unwrap();
         c.step(&d, 3.0, &mut Vec::new());
-        let text = crate::campaign::save::write(&c, "test", &[]);
+        let text = crate::campaign::save::write(&c, &d, "test", &[]);
         let back = crate::campaign::save::read(&text, &d, &[]).unwrap();
         assert_eq!(back.craft[0].fuel, Some(7.0));
         assert_eq!(back.craft, c.craft);

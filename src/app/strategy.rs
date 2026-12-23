@@ -990,12 +990,13 @@ impl StrategyScreen {
 
     /// Saves to slot `slot` (0: the automatic save).
     pub fn save_slot(&self, ctx: &AppContext, slot: usize) -> Result<std::path::PathBuf, String> {
+        let def = ctx.content.rules.strategy.as_ref().ok_or("no campaign is loaded")?;
         let id = ctx.content.campaign.clone().unwrap_or_default();
         let path = slot_path(&id, slot).ok_or("no user data folder")?;
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         }
-        crate::settings::write_whole(&path, save::write(&self.campaign, &id, &pack_refs(ctx)).as_bytes())
+        crate::settings::write_whole(&path, save::write(&self.campaign, def, &id, &pack_refs(ctx)).as_bytes())
             .map_err(|e| e.to_string())?;
         Ok(path)
     }

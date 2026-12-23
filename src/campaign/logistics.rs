@@ -1410,7 +1410,7 @@ logistics: {vessels: 4, ambush_chance: 0%, survey_attack_chance: 0%, survey_spee
         assert_eq!((si.class.as_deref(), si.count), (Some("scout"), Some(1)));
         // Saved while it waits: the held ship and the totals round-trip.
         let packs = [crate::campaign::save::PackRef { id: "t".into(), version: "1".into() }];
-        let back = crate::campaign::save::read(&crate::campaign::save::write(&c, "t", &packs), &d, &packs).unwrap();
+        let back = crate::campaign::save::read(&crate::campaign::save::write(&c, &d, "t", &packs), &d, &packs).unwrap();
         assert_eq!(back.logistics, c.logistics);
         assert_eq!((c.logistics.stats.surveys, c.logistics.stats.surveys_attacked), (1, 1));
         // Flown and won: it reports, with the facility types the system suits.
