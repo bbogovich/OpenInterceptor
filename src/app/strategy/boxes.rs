@@ -124,10 +124,14 @@ impl StrategyScreen {
             text::draw_text(&sheet.face(), &title, at as i32, line as i32, align, false, &mut glyphs);
             ctx.ui.draw_glyphs(sheet, &glyphs, layout, ink);
             let tw = text::width(&sheet.face(), &title, false) as f32;
-            let under = layout.rect([if centred { at - tw / 2.0 } else { at }, line + 5.0, tw, 1.0]);
+            // Close under the letters, whose middle is `line`.
+            let under = layout.rect([if centred { at - tw / 2.0 } else { at }, line + sheet.font.size as f32 / 2.0, tw, 1.0]);
             draw_rectangle(under[0], under[1], under[2], under[3].max(1.0), ink);
             let value = l.value.as_deref().map(|v| self.value(def, v));
             let shown = match (&l.text, value) {
+                (_, Some(v)) if v == "0" && l.zero.is_some() => say(l.zero.as_deref().unwrap_or_default()),
+                // Words for a value ("no limit") need no unit.
+                (Some(t), Some(v)) if say(t).contains("%d") && v.starts_with(char::is_alphabetic) => v,
                 // Nothing chosen: no "$" or "MAN HOURS" without a number.
                 (_, Some(v)) if v.is_empty() => String::new(),
                 (Some(t), Some(v)) => say(t).replace("%s", &v).replace("%d", &v),

@@ -26,6 +26,13 @@ pub(super) fn pilot_rules(n: &Node) -> PilotRules {
         pool: g.num("pool").unwrap_or(6.0) as u32,
         names: g.list("names"),
         faces: g.list("faces"),
+        face_sets: g
+            .node("face_sets")
+            .and_then(|n| n.as_seq())
+            .unwrap_or(&[])
+            .iter()
+            .map(|n| (Get(n).list("names"), Get(n).list("faces")))
+            .collect(),
         name: g.str("name").map(str::to_string),
         name_parts: {
             let parts = g.map("name_parts");

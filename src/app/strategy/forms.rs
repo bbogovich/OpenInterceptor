@@ -141,7 +141,10 @@ pub(super) fn grouped(def: &StrategyDef, rows: Vec<Row>, groups: &[(String, Vec<
 
 /// A pilot's picture (`pilots.faces`; none without them).
 fn face_picture(def: &StrategyDef, p: &crate::campaign::Pilot) -> Option<String> {
-    let faces = &def.pilots.as_ref()?.faces;
+    let rules = def.pilots.as_ref()?;
+    let first = p.name.split_whitespace().next().unwrap_or_default();
+    let set = rules.face_sets.iter().find(|(names, _)| names.iter().any(|n| n.trim() == first));
+    let faces = set.map_or(&rules.faces, |(_, faces)| faces);
     faces.get(p.face.checked_rem(faces.len())?).cloned()
 }
 
@@ -470,7 +473,7 @@ impl StrategyScreen {
             for (k, tex) in images.into_iter().enumerate() {
                 let (w, h) = tex.as_ref().map_or((10.0, 12.0), |t| (t.width(), t.height()));
                 let x = (cell[0] + 24) as f32 + k as f32 * (w + 2.0);
-                let r = layout.rect([x, cell[1] as f32 + (cell[3] as f32 - h) / 2.0, w, h]);
+                let r = layout.rect([x, cell[1] as f32 + (cell[3] as f32 - h) / 2.0 + 2.0, w, h]);
                 ctx.ui.focus.spot(r);
                 if self.step_held(product, k, r, input) {
                     let shift = is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift);
@@ -510,7 +513,7 @@ impl StrategyScreen {
             match image.and_then(|i| self.image_keyed(ctx, &i, pack, i.starts_with("original:"))) {
                 Some(t) => {
                     let (w, h) = (t.width(), t.height());
-                    let at = [x as f32 + (side as f32 - w) / 2.0, cell[1] as f32 + (cell[3] as f32 - h) / 2.0, w, h];
+                    let at = [x as f32 + (side as f32 - w) / 2.0, cell[1] as f32 + (cell[3] as f32 - h) / 2.0 + 2.0, w, h];
                     let r = layout.rect(at);
                     let size = DrawTextureParams { dest_size: Some(vec2(r[2], r[3])), ..Default::default() };
                     draw_texture_ex(&t, r[0], r[1], WHITE, size);

@@ -309,28 +309,31 @@ screens:
     widgets:
       base: {kind: dropdown, rect: [475, 13, 150, 16], font: body, align: centre, tip: "@orig.S_BASE_SELECTBASE"}   # the base drop-down [475,13] w 150 (VERIFIED); font and centring DERIVED (D-40)
       funds: {kind: value, value: money, rect: [299, 229, 145, 22], font: value, align: centre}   # the readout slot (rect VERIFIED, wrappers/screens.yaml); font: E&P values (23013, DERIVED)
-      # The ListBox [18,272,556,460] (VERIFIED) with its green header strip (DERIVED, the
-      # art); the selected item in info box 3 [301,42,441,165] and its actions in info box 2
-      # [135,42,275,165] (boxes VERIFIED, their use here DERIVED).
-      # The original's list box (RQ-UI-13, VERIFIED, ListBox.cpp): rows in 23011 a line
-      # + 2 apart, round((h - 7)/16) of them, a pulsing green bar; the header template
-      # S_S6B_PURCHASE_HDR (its columns are its tokens' widths in 23010, VERIFIED 0x51c46b)
-      # in the green strip (strip height DERIVED). Cells, in order: item, size, cost,
-      # stores, the ordered quantity. Scroll arrows 700/701:
-      # top-left (562,290)/(562,314), 24x24, images 6911/6912, 6914/6915, disabled 6913
-      # (VERIFIED; the resources are in WrappersDLL).
+      # The list box [18,272,556,460] (RQ-UI-13, VERIFIED, ListBox.cpp): rows in 23011 a line
+      # + 2 apart, a pulsing green bar; the header template S_S6B_PURCHASE_HDR (its columns are
+      # its tokens' widths in 23010, VERIFIED 0x51c46b) in the green strip (its height DERIVED).
+      # Cells, in order: item, size, cost, stores, the ordered quantity with its two arrows
+      # (WrappersDLL 6923 / 6924, 10 x 12, VERIFIED). Rows are parted under S_GREP_132 - 135
+      # (VERIFIED). Scroll arrows 700/701: (562,290)/(562,314), 24x24, images 6911 - 6916 (VERIFIED).
       items: {kind: list, source: market, rect: [18, 272, 538, 188], font: body, style: compact, header: 18, title_font: readout,
-              columns: "@orig.S_S6B_PURCHASE_HDR", detail: [305, 46, 132, 115], steppers: ["original:sprite#1035", "original:sprite#1036"],
+              columns: "@orig.S_S6B_PURCHASE_HDR", spinner: ["original:WrappersDLL.dll#6923", "original:WrappersDLL.dll#6924"],
+              groups: [{name: "@orig.S_GREP_132", kinds: [craft]}, {name: "@orig.S_GREP_134", kinds: [beam]}, {name: "@orig.S_GREP_135", kinds: [launcher, missile]}, {name: "@orig.S_GREP_133", kinds: []}],
+              # The goods' pictures (table 0x69a770 by catalogue index; ships 28870 on, VERIFIED).
+              pictures: {armor_type1: "original:SpritesDLL.dll#28800", armor_type2: "original:SpritesDLL.dll#28801", armor_type3: "original:SpritesDLL.dll#28802", shield_type1: "original:SpritesDLL.dll#28810", shield_type2: "original:SpritesDLL.dll#28811", shield_type3: "original:SpritesDLL.dll#28812", ship_damage_control_computer: "original:SpritesDLL.dll#28813", engine_type1: "original:SpritesDLL.dll#28804", engine_type2: "original:SpritesDLL.dll#28805", engine_type3: "original:SpritesDLL.dll#28806", vector_control_thrusters: "original:SpritesDLL.dll#28815", sensor_targeting_system1: "original:SpritesDLL.dll#28807", sensor_targeting_system2: "original:SpritesDLL.dll#28808", sensor_targeting_system3: "original:SpritesDLL.dll#28809", cloaking_device: "original:SpritesDLL.dll#28803", ecmpod_type1: "original:SpritesDLL.dll#28852", ecmpod_type2: "original:SpritesDLL.dll#28853", tractor_beam: "original:SpritesDLL.dll#28814", laser_cannon: "original:SpritesDLL.dll#28820", heavy_laser: "original:SpritesDLL.dll#28819", gatling_laser: "original:SpritesDLL.dll#28818", tracer_cannon: "original:SpritesDLL.dll#28824", tracking_tracer_cannon: "original:SpritesDLL.dll#28825", phase_cannon: "original:SpritesDLL.dll#28821", plasma_cannon: "original:SpritesDLL.dll#28851", psi_blaster: "original:SpritesDLL.dll#28822", tachyon_pulser: "original:SpritesDLL.dll#28823", xwinder: "original:SpritesDLL.dll#28845", xwinder_missile_launcher: "original:SpritesDLL.dll#28835", fusion: "original:SpritesDLL.dll#28839", fusion_missile_launcher: "original:SpritesDLL.dll#28829", permeator: "original:SpritesDLL.dll#28843", permeator_missile_launcher: "original:SpritesDLL.dll#28833", doppelganger: "original:SpritesDLL.dll#28836", doppelganger_missile_launcher: "original:SpritesDLL.dll#28826", nova_bomb: "original:SpritesDLL.dll#28840", nova_bomb_launcher: "original:SpritesDLL.dll#28830", elerium_torpedo: "original:SpritesDLL.dll#28837", elerium_torpedo_launcher: "original:SpritesDLL.dll#28827", enveloping_torpedo: "original:SpritesDLL.dll#28838", enveloping_fusion_torpedo_launcher: "original:SpritesDLL.dll#28828", sidestep: "original:SpritesDLL.dll#28844", sidestep_missile_launcher: "original:SpritesDLL.dll#28834", cloaking_torpedo: "original:SpritesDLL.dll#28842", passive_cloaking_torpedo_launcher: "original:SpritesDLL.dll#28832", parallax_torpedo: "original:SpritesDLL.dll#28841", parallax_torpedo_launcher: "original:SpritesDLL.dll#28831", sensor_probe: "original:SpritesDLL.dll#28816", hunter_probe: "original:SpritesDLL.dll#28817", lightning: "original:SpritesDLL.dll#28870", firestar: "original:SpritesDLL.dll#28871", avenger: "original:SpritesDLL.dll#28872"},
               up: {rect: [562, 290, 24, 24], images: ["original:WrappersDLL.dll#6911", "original:WrappersDLL.dll#6912", "original:WrappersDLL.dll#6913"]},
               down: {rect: [562, 314, 24, 24], images: ["original:WrappersDLL.dll#6914", "original:WrappersDLL.dll#6915", "original:WrappersDLL.dll#6916"]}}
-      # Info box 1 [9,42,113,168] and 2 (boxes VERIFIED, their use DERIVED): the store, and
-      # what the order comes to. The quantity spinners are rows 1035 / 1036 (VERIFIED).
-      store_title: {kind: text, text: "STORES", rect: [14, 48, 96, 14], font: readout}
-      store: {kind: value, value: store, rect: [14, 66, 96, 14], font: value}
-      order_title: {kind: text, text: "ORDER", rect: [139, 48, 132, 14], font: readout}
-      order_total: {kind: value, value: order_total, rect: [139, 66, 132, 14], font: value}
-      size_title: {kind: text, text: "SIZE", rect: [139, 90, 132, 14], font: readout}
-      order_size: {kind: value, value: order_size, rect: [139, 108, 132, 14], font: value}
+      # The three boxes [9,42,113,168], [135,42,275,165], [301,42,441,165] (VERIFIED): the
+      # picture, what the chosen product is, and what the order comes to.
+      picture: {kind: image, source: selected, rect: [9, 42, 105, 126]}
+      about: {kind: facts, rect: [135, 42, 140, 123], font: value, align: centre, title_font: value,
+              facts: {title: "{item}", top: 12, first: 37, step: 13, lines: [
+                {title: "@orig.S_EQP_ITEMINFO_PRICE", value: item_price}, {title: "@orig.S_EQP_ITEMINFO_SIZE", value: item_size, text: "@orig.S_EP_ONORDER2", when: item},
+                {title: "@orig.S_EQP_ITEMINFO_SIZE", value: item_size, text: "@orig.S_EQP_ITEMINFO_SSIZE", when: craft}, {title: "@orig.S_EQP_ITEMINFO_PROD", value: item_work, text: "@orig.S_EQP_ITEMINFO_PROD2", zero: "@orig.S_EQP_ITEMINFO_PROD3"}]}}
+      order: {kind: facts, rect: [301, 42, 140, 123], font: value, align: centre, title_font: value,
+              facts: {title: "@orig.S_ORDERINFO", top: 10, first: 21, step: 11, lines: [
+                {title: "@orig.S_EP_CURRENTORDER", value: order_total}, {title: "@orig.S_EP_ROOMAVAIL", value: room, text: "@orig.S_EP_ROOMAVAIL2", when: item},
+                {title: "@orig.S_EP_ONORDER", value: order_size, text: "@orig.S_EP_ONORDER2", when: item}, {title: "@orig.S_EP_HANGARAVAIL", value: hangar_room, text: "@orig.S_EP_HANGARAVAIL2", when: craft},
+                {title: "@orig.S_EP_SHIPSONORDER", value: order_craft, text: "@orig.S_EP_SHIPSONORDER2", when: craft}]}}
       # The category radios 300 - 303 and the mode radios 400 / 401 (VERIFIED SpriteButtonTL,
       # two states, rows 1053 - 1059 and 1049 / 1051): each is a screen of its own here.
       cat_purchase: {kind: button, pos: [81, 226], images: {sprite: "original:sprite#1053", states: 2}, group: category, selected: true, action: replace(purchase), sound: ui_beep22, tip: "Purchase"}
@@ -366,9 +369,8 @@ screens:
       mode_personnel: {action: replace(roster)}
       mode_equipment: {action: replace(transfer)}
       # The base it goes to; a click on it takes the next one.
-      order_title: {text: "SEND TO"}
-      order_total: {value: destination}
-      to: {kind: button, rect: [139, 62, 132, 22], action: destination, tip: "Send to another base"}
+      order: {facts: {title: "@orig.S_ORDERINFO", top: 10, first: 27, step: 13, lines: [{title: "SEND TO", value: destination}, {title: "@orig.S_EP_ONORDER", value: order_size, text: "@orig.S_EP_ONORDER2"}]}}
+      to: {kind: button, rect: [305, 60, 132, 26], action: destination, tip: "Send to another base"}
   manufacture:
     inherit: purchase
     widgets:
@@ -381,24 +383,34 @@ screens:
   recruit:
     inherit: purchase
     widgets:
-      items: {source: recruits, columns: "RECRUITS                                          ~FEE", buttons: [139, 138, 132, 22], detail: [305, 46, 132, 115]}
+      # The list [18,272,195,456] and the eight gauges [350,296 + 20k,574,314 + 20k] with their
+      # names right of x 235 (VERIFIED, 0x69a890; ticks are rows 1035 / 1036).
+      items: {source: recruits, rect: [18, 272, 172, 184], columns: "@orig.S_EP_AVAILFORHIRE", groups: [], ticks: true,
+              up: {rect: [196, 290, 24, 24], images: ["original:WrappersDLL.dll#6911", "original:WrappersDLL.dll#6912", "original:WrappersDLL.dll#6913"]},
+              down: {rect: [196, 314, 24, 24], images: ["original:WrappersDLL.dll#6914", "original:WrappersDLL.dll#6915", "original:WrappersDLL.dll#6916"]}}
+      gauges: {kind: stats, rect: [350, 296, 224, 18], font: body, stats: {step: 20, ticks: 31, pitch: 6, image: "original:sprite#1036", health_image: "original:sprite#1035",
+              rows: {intelligence: "@orig.S_6B_ATTR1_FLT", stamina: "@orig.S_6B_ATTR2_FLT", accuracy: "@orig.S_6B_ATTR3_FLT", flying: "@orig.S_6B_ATTR4_FLT",
+                     aggression: "@orig.S_6B_ATTR5_FLT", bravery: "@orig.S_6B_ATTR6_FLT", psionics: "@orig.S_6B_ATTR7_FLT", health: "@orig.S_6B_ATTR8_FLT"}}}
+      about: {facts: {title: "", first: 9, step: 12, lines: [
+                {title: "@orig.S_GREP_127", value: pilot}, {title: "@orig.S_GREP_128", value: callsign}, {title: "@orig.S_GREP_129", value: pilot_rank},
+                {title: "@orig.S_GREP_130", value: pilot_kills}, {title: "@orig.S_GREP_131", value: pilot_salary}]}}
+      picture: {rect: [9, 42, 104, 126]}
+      order: {facts: {title: "@orig.S_ORDERINFO", top: 10, first: 27, step: 13, lines: [
+                {title: "@orig.S_EP_CURRENTORDER", value: order_total}, {title: "@orig.S_EP_BUNKSPACEAVAIL", value: quarters_room, text: "@orig.S_EP_BUNKSPACEAVAIL2"},
+                {title: "@orig.S_EP_PILOTSONORDER", value: order_pilots, text: "@orig.S_EP_PILOTSONORDER2"}]}}
       mode_equipment: {selected: false}
       mode_personnel: {selected: true}
       cat_sell: {action: replace(roster)}
-      order_title:
-      order_total:
-      size_title:
-      order_size:
-      submit: {action: list(act), tip: "Hire"}
-      cancel:
+      submit: {tip: "Hire the pilots ticked"}
   roster:
     inherit: recruit
     widgets:
-      items: {source: pilots, columns: "@orig.S_ES_PILOTLISTHEADER", buttons: [139, 46, 132, 115]}
+      items: {source: pilots, columns: "PILOTS"}
+      order: {facts: {title: "@orig.S_ORDERINFO", top: 10, first: 27, step: 13, lines: [{title: "@orig.S_EP_PERSSELL", value: order_pilots, text: "@orig.S_EP_PILOTSONORDER2"}]}}
       cat_purchase: {selected: false, action: replace(recruit)}
       cat_sell: {selected: true}
       mode_equipment: {action: replace(sell)}
-      submit:
+      submit: {tip: "Dismiss the pilots ticked"}
 
   # The Production dialog (0x516180) as a screen on the same art: what is being made.
   production:

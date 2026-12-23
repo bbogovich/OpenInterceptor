@@ -3,15 +3,16 @@
 use super::source::*;
 use super::*;
 
-/// Every `items:` definition. `scale` is `economy.cost_scale`.
-pub(super) fn items(src: &Source, scale: f32, errors: &mut Vec<String>) -> Vec<Item> {
+/// Every `items:` definition. `scale` is `economy.cost_scale`, `sell_scale`
+/// `economy.sell_scale`.
+pub(super) fn items(src: &Source, scale: f32, sell_scale: f32, errors: &mut Vec<String>) -> Vec<Item> {
     of(src.defs, "items")
         .map(|(id, g)| Item {
             id: id.to_string(),
             name: name_of(g, id),
             kind: g.str("kind").unwrap_or("goods").to_string(),
             cost: g.num("cost").unwrap_or(0.0) * scale,
-            sell_price: g.num("sell_price").unwrap_or(0.0) * scale,
+            sell_price: g.num("sell_price").unwrap_or(0.0) * sell_scale,
             prod_time: g.num("prod_time").unwrap_or(0.0),
             size: g.num("size").unwrap_or(1.0),
             requires: src.cond(src.req_text(g, &TECH).as_deref(), &format!("items.{id}.requires"), errors),

@@ -44,9 +44,11 @@ impl StrategyDef {
         // its module build times are days (`economy.module_time: days`).
         let economy = global("economy");
         let scale = economy.as_ref().and_then(|n| Get(n).num("cost_scale")).unwrap_or(1.0);
+        // (What a sale brings may be written in whole money, as the original's is.)
+        let sell_scale = economy.as_ref().and_then(|n| Get(n).num("sell_scale")).unwrap_or(scale);
         let module_days = economy.as_ref().and_then(|n| Get(n).str("module_time")) == Some("days");
         // 4. Items, hulls, modules, base types.
-        let items = hardware::items(&src, scale, errors);
+        let items = hardware::items(&src, scale, sell_scale, errors);
         let hulls = hardware::hulls(&src, scale, errors);
         let modules = hardware::modules(&src, scale, module_days, errors);
         let base_types = hardware::base_types(&src, errors);

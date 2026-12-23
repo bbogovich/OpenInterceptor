@@ -949,6 +949,9 @@ pub struct PilotRules {
     /// Their pictures (`faces:`), the first name's first; other names take one by their
     /// letters.
     pub faces: Vec<String>,
+    /// Pictures by first name instead (`face_sets: [{names, faces}]`): the first set whose
+    /// names hold a pilot's gives the picture (men's and women's, say).
+    pub face_sets: Vec<(Vec<String>, Vec<String>)>,
     /// Names put together from lists instead (`name: '{first} {last}'`, `name_parts:
     /// {first: [..], last: [..]}`): the pattern, and each part's list.
     pub name: Option<String>,

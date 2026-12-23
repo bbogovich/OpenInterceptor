@@ -440,6 +440,9 @@ impl Content {
         }
         if let Some(p) = st.pilots.as_mut() {
             expand_lists(&mut p.names, "pilots: names", original, warnings);
+            for (names, _) in &mut p.face_sets {
+                expand_lists(names, "pilots: face_sets: names", original, warnings);
+            }
             for (part, list) in &mut p.name_parts {
                 expand_lists(list, &format!("pilots: name_parts: {part}"), original, warnings);
             }

@@ -15,6 +15,8 @@ pub struct Fact {
     pub value: Option<String>,
     /// The words round the value, `%s` or `%d` standing for it (none: the value alone).
     pub text: Option<String>,
+    /// Said instead of a value of 0.
+    pub zero: Option<String>,
     /// Shown only while a `craft` or an `item` is chosen in the list.
     pub when: Option<String>,
 }
@@ -46,7 +48,7 @@ impl Facts {
                 return Err(format!("facts: when: '{w}' is not craft or item"));
             }
             let title = word(&l, "title").ok_or("facts: every line needs a title")?;
-            lines.push(Fact { title, value: word(&l, "value"), text: word(&l, "text"), when });
+            lines.push(Fact { title, value: word(&l, "value"), text: word(&l, "text"), zero: word(&l, "zero"), when });
         }
         if lines.is_empty() {
             return Err("facts: needs lines".into());
@@ -119,6 +121,7 @@ pub fn facts_schema() -> Vec<Field> {
                 f("title", Ty::Text, "the heading, text or @key"),
                 f("value", Ty::Name, "the live value under it, as a value widget's"),
                 f("text", Ty::Text, "the words round it (%s or %d), or a fixed text"),
+                f("zero", Ty::Text, "said instead of a value of 0"),
                 f("when", Ty::Enum(&["craft", "item"]), "only while one is chosen in the list"),
             ]))),
             "headings with what stands under them",

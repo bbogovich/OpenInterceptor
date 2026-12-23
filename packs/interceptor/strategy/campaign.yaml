@@ -6,6 +6,7 @@
 
 economy:
   cost_scale: 1000          # the original's costs, prices and upkeep are in thousands
+  sell_scale: 1             # but SellPrice is in dollars (notes/re/strategy §3)
   module_time: days         # module ProdTime is days
   delivery: 72h             # DERIVED
   salvage_per_kill: 20000   # DERIVED (the original's salvage tables, *Goodies, come later)
@@ -493,6 +494,10 @@ pilots:
     first: ["original:Names1.txt/MaleFirst", "original:Names1.txt/FemaleFirst"]
     callsign: ["original:Names1.txt/CallSign"]
     last: ["original:Names1.txt/Last"]
+  # The photographs of the two lists of names (tables 0x65f2d0 and 0x65f310, VERIFIED).
+  face_sets:
+    - {names: ["original:Names1.txt/MaleFirst"], faces: ["original:SpritesDLL.dll#27000", "original:SpritesDLL.dll#27001", "original:SpritesDLL.dll#27002", "original:SpritesDLL.dll#27003", "original:SpritesDLL.dll#27004", "original:SpritesDLL.dll#27005", "original:SpritesDLL.dll#27006", "original:SpritesDLL.dll#27007", "original:SpritesDLL.dll#27008", "original:SpritesDLL.dll#27009", "original:SpritesDLL.dll#27010", "original:SpritesDLL.dll#27011", "original:SpritesDLL.dll#27012", "original:SpritesDLL.dll#27013", "original:SpritesDLL.dll#27014", "original:SpritesDLL.dll#27015"]}
+    - {names: ["original:Names1.txt/FemaleFirst"], faces: ["original:SpritesDLL.dll#27020", "original:SpritesDLL.dll#27021", "original:SpritesDLL.dll#27022", "original:SpritesDLL.dll#27023", "original:SpritesDLL.dll#27024", "original:SpritesDLL.dll#27025", "original:SpritesDLL.dll#27026", "original:SpritesDLL.dll#27027", "original:SpritesDLL.dll#27028"]}
   stat_max: 100                      # training and bonuses stop at 100
   ranks: {rookie: 0, ensign: 2, lieutenant: 10, lt_commander: 24, commander: 38}   # experience: DERIVED
   generate:

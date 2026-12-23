@@ -200,7 +200,8 @@ screens:
       send: {kind: button, rect: [152, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: SEND, font: body, group: tabs, action: replace(send)}
       recruits: {kind: button, rect: [221, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: RECRUITS, font: body, group: tabs, action: replace(recruits)}
       roster: {kind: button, rect: [290, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: ROSTER, font: body, group: tabs, action: replace(roster)}
-      list: {kind: list, source: market, rect: [20, 56, 584, 178], font: body, style: compact, bar: [0.62, 0.20, 0.12], header: 14, title_font: body, columns: "EQUIPMENT                              ~SIZE     ~PRICE          ~IN STORE   ~#ORDER    ", detail: [20, 256, 388, 50], buttons: [20, 306, 388, 16],
+      list: {kind: list, source: market, rect: [20, 56, 584, 178], font: body, style: compact, bar: [0.62, 0.20, 0.12], header: 14, title_font: body, columns: "EQUIPMENT                              ~SIZE     ~PRICE          ~IN STORE   ~#ORDER    ",
+             groups: [{name: "ROCKETS", kinds: [craft]}, {name: "GUNS", kinds: [beam]}, {name: "MISSILES", kinds: [launcher, missile]}, {name: "SUPPLIES", kinds: []}], detail: [20, 256, 388, 50], buttons: [20, 306, 388, 16],
              up: {rect: [608, 74, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [608, 218, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
       store_title: {kind: text, text: "IN STORE", rect: [438, 256, 60, 10], font: body}
       store: {kind: value, value: store, rect: [504, 256, 116, 10], font: body, align: right}

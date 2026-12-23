@@ -499,6 +499,14 @@ fn pilot_fields() -> Vec<Field> {
             f("pool", Ty::Num, "candidates offered"),
             f("names", Ty::List(Box::new(Ty::Text)), "names to draw from"),
             f("faces", Ty::List(Box::new(Ty::Asset)), "pilots' pictures: the k-th name has the k-th face"),
+            f(
+                "face_sets",
+                Ty::List(Box::new(Ty::Struct(vec![
+                    f("names", Ty::List(Box::new(Ty::Text)), "first names"),
+                    f("faces", Ty::List(Box::new(Ty::Asset)), "the pictures of pilots with these names"),
+                ]))),
+                "pictures by first name; a name in no set takes one of faces",
+            ),
             f("name", Ty::Text, "a name put together from parts: '{first} {last}'"),
             f(
                 "name_parts",
@@ -709,6 +717,7 @@ fn clock_and_economy_fields() -> Vec<Field> {
                 ),
                 f("delivery_loss", Ty::Qty(Unit::Fraction), "chance a purchase is lost on the way (0 %)"),
                 f("salvage_per_kill", Ty::Num, "money per enemy destroyed when an outcome says salvage"),
+                f("sell_scale", Ty::Num, "multiplies sale prices instead of cost_scale (the original's are in whole dollars: 1)"),
                 f(
                     "cost_scale",
                     Ty::Num,
