@@ -312,6 +312,8 @@ fn hardware_fields() -> Vec<Field> {
                 f("protection", Ty::Num, "shield: points per facing; armor: armour points"),
                 f("mass", Ty::Num, "mass it adds when fitted (speed_by_mass)"),
                 f("strategic_factor", Ty::Num, "an engine's strategic speed factor"),
+                f("endurance", Ty::Qty(Unit::Time), "an engine: how long a craft flies with it (launch.endurance)"),
+                f("sensors", Ty::Num, "how far a craft under way sees with it, map units (launch.sensors)"),
             ])),
             "equipment and goods",
         ),
@@ -562,12 +564,35 @@ fn rule_fields() -> Vec<Field> {
     vec![
         f(
             "launch",
-            Ty::Struct(vec![f(
-                "max_craft",
-                Ty::Num,
-                "the most craft one mission takes (default: no limit; the original: 5)",
-            )]),
-            "launching missions",
+            Ty::Struct(vec![
+                f("max_craft", Ty::Num, "the most craft one mission takes (default: no limit; the original: 5)"),
+                f("endurance", Ty::Qty(Unit::Time), "how long craft fly before they turn back (default: no limit)"),
+                f("empty_speed", Ty::Qty(Unit::Fraction), "the share of their speed they then keep (75 %)"),
+                f("sensors", Ty::Num, "how far craft under way see, map units (0: nothing)"),
+                f("orders_need", Ty::Text, "the module group their base needs working to give them orders in flight"),
+            ]),
+            "launching missions, and craft under way",
+        ),
+        f(
+            "production_priorities",
+            Ty::Struct(vec![
+                f(
+                    "levels",
+                    Ty::List(Box::new(Ty::Struct(vec![
+                        f("name", Ty::Text, "the level's name"),
+                        f("share", Ty::Qty(Unit::Fraction), "the share of the workers a job at this level asks for"),
+                    ]))),
+                    "the levels, least first",
+                ),
+                f("start", Ty::Text, "the level a new job starts at (default: the first)"),
+                f(
+                    "even_below",
+                    Ty::Num,
+                    "with fewer jobs than this, those at the starting level split the workers evenly",
+                ),
+                f("idle_rest", Ty::Bool, "that split as the original does it: two jobs get 50 % and 25 % (no)"),
+            ]),
+            "how the jobs of a production queue share the workers (default: the first takes all)",
         ),
         f("probes", super::ProbesDef::schema(), "sensors the player sends to a point on the map"),
         f("colony_ships", super::ColonyShipsDef::schema(), "settlers' ships from Earth, and who attacks them"),

@@ -27,5 +27,12 @@ raids:
 goodies:
   dominion_wreck: {chances: [40, 30, 25, 20, 15]}
 
-# The most rockets one mission takes.
-launch: {max_craft: 4}
+# The most rockets one mission takes, how long they fly before they must turn back, and how far
+# their pilots see on the way or on patrol.
+launch: {max_craft: 4, endurance: 48h, empty_speed: 75%, sensors: 800}
+
+# How the workshops share their hands between the jobs in the queue.
+production_priorities:
+  levels: [{name: When there is time, share: 10%}, {name: Normal, share: 25%}, {name: High, share: 50%}, {name: Urgent, share: 100%}]
+  start: Normal
+  even_below: 4

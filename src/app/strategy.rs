@@ -271,6 +271,11 @@ enum Act {
     /// target with the next click on the map.
     Recall(usize, bool),
     Retarget(usize),
+    /// Send the chosen craft to patrol a point; hold a squadron where it is.
+    Patrol([f32; 2]),
+    PatrolHere(usize),
+    /// Give job `j` of the current base's queue the next priority.
+    NextPriority(usize),
     /// Put a saved fit on the chosen craft, or forget it.
     ApplyConfig(usize),
     DeleteConfig(usize),
@@ -337,6 +342,8 @@ impl Row {
             Act::Pick(_) => "Choose",
             Act::Recall(..) => "Return to base",
             Act::Retarget(_) => "Select new target",
+            Act::Patrol(_) | Act::PatrolHere(_) => "Patrol here",
+            Act::NextPriority(_) => "Priority",
             Act::ApplyConfig(_) => "Fit",
             Act::DeleteConfig(_) => "Delete",
             Act::RenamePilot(_) => "Rename",
@@ -1223,6 +1230,7 @@ impl StrategyScreen {
             // (An order form filled in for a base that is gone, or renumbered, starts again.)
             Act::DismantleBase => c.dismantle_base(def, base).map(|()| self.order = Default::default()),
             Act::RaiseJob(j) => c.raise_job(base, j),
+            Act::NextPriority(j) => c.next_priority(def, base, j),
             Act::CancelJob(j) => c.cancel_job(base, j),
             Act::FireEvent(e) => {
                 for ev in c.fire_event(def, e) {
@@ -1254,10 +1262,11 @@ impl StrategyScreen {
             Act::Survey(s) => c.survey(def, base, s),
             Act::BuildFacility(t, s) => c.build_facility(def, t, s),
             Act::StationResearch(f, t) => c.start_station_research(def, f, t),
-            Act::JoinBattle(_) => Ok(()),                                // handled above
-            Act::Pick(_) | Act::Recall(..) | Act::Retarget(_) => Ok(()), // handled by `launch_act`
+            Act::JoinBattle(_) => Ok(()), // handled above
+            // Handled by `launch_act`.
+            Act::Pick(_) | Act::Recall(..) | Act::Retarget(_) | Act::Patrol(_) | Act::PatrolHere(_) => Ok(()),
             Act::ApplyConfig(_) | Act::DeleteConfig(_) | Act::RenamePilot(_) => Ok(()), // by `form_act`
-            Act::Ship(_) => Ok(()),                                      // by `ship_act`
+            Act::Ship(_) => Ok(()),                                                     // by `ship_act`
             // Handled by `form_act`.
             Act::Fit(_) | Act::Unfit | Act::ClearFit(_) | Act::PutInCraft(_) | Act::TakeOut(_) => Ok(()),
             // An assault: the ready craft of the current base, as an interception chooses
@@ -1751,6 +1760,10 @@ impl StrategyScreen {
                     if self.answer_on_map(def, point.into(), found) {
                         return Next::Stay;
                     }
+                    if self.redirecting.is_some() {
+                        self.redirect_to(def, point.into(), found);
+                        return Next::Stay;
+                    }
                     if let Some(sel) = found {
                         // A second click on the selected contact or rival place acts on it —
                         // intercept, join its battle, or attack (screens without an info
@@ -1760,9 +1773,7 @@ impl StrategyScreen {
                         let site = self.placing && matches!(sel, Sel::System(_));
                         let again = self.sel == Some(sel);
                         self.sel = Some(sel);
-                        if self.redirecting.is_some() {
-                            self.redirect_to(def, sel);
-                        } else if self.sailing.is_some() {
+                        if self.sailing.is_some() {
                             self.sail_to(def, sel);
                         } else if set_mode && (again || site) {
                             if let Sel::System(s) = sel {

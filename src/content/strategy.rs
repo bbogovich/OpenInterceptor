@@ -394,6 +394,11 @@ pub struct Item {
     pub mass: f32,
     /// A fitted engine's speed factor on the strategic map (the original: × 1.15, × 1.4).
     pub strategic_factor: f32,
+    /// Hours a craft with it fitted can fly before it must turn back (an engine; 0: the
+    /// campaign's `launch.endurance`).
+    pub endurance: f32,
+    /// How far a craft with it fitted sees on the strategic map (0: `launch.sensors`).
+    pub sensors: f32,
 }
 
 /// The protection an item of `kind` gives when fitted: shield points per facing for a
@@ -827,6 +832,35 @@ pub struct ShipmentRules {
     pub refuel: f32,
 }
 
+/// `launch:` — the rules of craft under way (all optional: a campaign without them has
+/// craft that fly for ever, see nothing, and always take orders).
+#[derive(Debug, Clone, PartialEq)]
+pub struct FlightRules {
+    /// Hours a squadron flies before it is sent home (`None`: no limit).
+    pub endurance: Option<f32>,
+    /// The share of its speed a craft keeps once that time is up.
+    pub empty_speed: f32,
+    /// How far a craft under way sees, unless something it carries sees farther.
+    pub sensors: f32,
+    /// The module group its home base needs working to give it orders in flight.
+    pub orders_need: Option<String>,
+}
+
+/// `production_priorities:` — how a queue's jobs share the workers. Without it the first job
+/// takes them all.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Priorities {
+    /// Each level's name and the share of the workers it asks for, least first.
+    pub levels: Vec<(String, f32)>,
+    /// The level a new job starts at.
+    pub start: usize,
+    /// With fewer jobs than this, jobs at the starting level split what is left evenly.
+    pub even_below: usize,
+    /// The original's sum for that split: what is left over *all* the jobs, not over those
+    /// still to come, so two jobs get 50 % and 25 % and the rest stand idle.
+    pub idle_rest: bool,
+}
+
 /// `manufacture:` — production by outpost technicians (RQ-S-09, README §2.5): capacity is
 /// `per_outpost` + `per_opp` × its OPPs technicians for each outpost; a job gains one work
 /// unit per technician-hour, queue order across bases taking the capacity first.
@@ -1027,6 +1061,8 @@ pub struct StrategyDef {
     pub pilots: Option<PilotRules>,
     /// The most craft one mission takes (`launch: {max_craft: 5}`); 0: no limit.
     pub max_launch: usize,
+    pub flights: FlightRules,
+    pub priorities: Option<Priorities>,
     /// The rival's bases and outposts (`alien_bases:`); `None`: raids by their schedules.
     pub alien_bases: Option<super::aliens::AlienBasesDef>,
     /// The original's hourly auto-resolve (`auto_resolve:`); `None`: one roll of odds.

@@ -43,10 +43,11 @@ impl Campaign {
         (0..self.probes.list.len()).any(|p| distance(self.probes.list[p].pos, at) <= self.probe_range(def, p))
     }
 
-    /// Whether the point `at` is in the range of a base or of a probe.
+    /// Whether the point `at` is in the range of a base, a probe or a craft under way.
     pub fn sees(&self, def: &StrategyDef, at: [f32; 2]) -> bool {
         (0..self.bases.len()).any(|b| distance(self.base_pos(b), at) <= self.sensor_range(def, b))
             || self.probe_sees(def, at)
+            || self.craft_see(def, at)
     }
 
     /// Whether base `b` can launch a probe of `kind` now; the error says why not.

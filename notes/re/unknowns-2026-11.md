@@ -1032,3 +1032,20 @@ not caught. Unknown: whether aliens attack probes.
 (30, 380), (30, 424). Mode switch rows 1356-1358; the lit slot is row 1383, at (130, 380), (130, 404), (130, 428).
 
 **Launch keys of the CSD.** Probe: centre (460, 385), row 385. Mission: centre (460, 429), row 383.
+
+## 21. Flight time, orders in flight, ships' sensors and production shares (verified 2026-12-23 in `Interceptor.exe`, unless marked)
+
+**Fuel.** Seconds of flight = (b + 1) x 43,200 (`0x55b250`), b = the lowest class in the squadron (`0x5597ae`): engine type 1-3
+(ship +0x12f = 7-9) gives 1-3, a ship without one 1, a ship with special system 11 gives 4 and ends the search. So 24, 36, 48, 60 hours.
+Unknown: which item special system 11 is. `0x561342` drains it for X-COM's flights only; at 0 the flight gets speed factor 0.75
+(`0x561375`), a notice (`0x5626d1`) and the order home (`0x55e8cd`), and takes no other (`0x55e1b9`). *Derived*: none is used on the way home.
+
+**Orders.** Buttons of the orders dialog: 500 home, 501 new target, 600 patrol (flight state +0x40 = 2). All are refused when the home
+base has no module 0x20, Communications (`0x5e14a3`).
+
+**Ships' sensors.** `0x408055`: targeting system 1, 2, 3 (ship +0x132 = 12, 13, 14) sees 1,000, 2,000, 3,000 map units. The test
+`0x563400` runs for flights on the way and on patrol.
+
+**Production** (`0x413443`). A job's share (+0x10) is 25 when ordered; the Production dialog steps it 100, 50, 25, 10 (`0x517539`). In
+queue order: more than what is left takes what is left; a 25 with fewer than 4 jobs takes left / jobs (whole numbers, all jobs
+counted, so two jobs get 50 and 25); a lone job takes all; else its share.

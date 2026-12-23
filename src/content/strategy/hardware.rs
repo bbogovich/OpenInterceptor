@@ -19,6 +19,8 @@ pub(super) fn items(src: &Source, scale: f32, errors: &mut Vec<String>) -> Vec<I
             protection: protection_of(g.str("kind").unwrap_or("goods"), g).unwrap_or(0.0),
             mass: g.num("mass").unwrap_or(0.0),
             strategic_factor: g.num("strategic_factor").unwrap_or(1.0),
+            endurance: hours(g, "endurance").unwrap_or(0.0),
+            sensors: g.num("sensors").unwrap_or(0.0),
         })
         .collect()
 }

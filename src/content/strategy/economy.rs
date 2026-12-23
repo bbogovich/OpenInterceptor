@@ -52,6 +52,52 @@ pub(super) fn manufacture(src: &Source) -> Option<ManufactureRules> {
     })
 }
 
+/// The rules of craft under way, from `launch:`.
+pub(super) fn flight_rules(src: &Source) -> FlightRules {
+    let n = src.global("launch");
+    let g = n.as_ref().map(Get);
+    FlightRules {
+        endurance: g.and_then(|g| hours(g, "endurance")).filter(|h| *h > 0.0),
+        empty_speed: g.and_then(|g| g.qty("empty_speed", Unit::Fraction)).unwrap_or(0.75).clamp(0.05, 1.0),
+        sensors: g.and_then(|g| g.num("sensors")).unwrap_or(0.0),
+        orders_need: g.and_then(|g| g.str("orders_need").map(str::to_string)),
+    }
+}
+
+/// `production_priorities:`, if the campaign has them.
+pub(super) fn priorities(src: &Source, errors: &mut Vec<String>) -> Option<Priorities> {
+    let n = src.global("production_priorities")?;
+    let g = Get(&n);
+    let levels: Vec<(String, f32)> = g
+        .node("levels")
+        .and_then(|l| l.as_seq())
+        .unwrap_or(&[])
+        .iter()
+        .map(|l| {
+            let l = Get(l);
+            let share = l.qty("share", Unit::Fraction).unwrap_or(1.0).clamp(0.0, 1.0);
+            (l.str("name").unwrap_or("").to_string(), share)
+        })
+        .collect();
+    if levels.is_empty() {
+        errors.push("production_priorities: 'levels' names at least one level".into());
+        return None;
+    }
+    let start = match g.str("start") {
+        None => 0,
+        Some(name) => levels.iter().position(|(l, _)| l == name).unwrap_or_else(|| {
+            errors.push(format!("production_priorities.start: no level '{name}'"));
+            0
+        }),
+    };
+    Some(Priorities {
+        levels,
+        start,
+        even_below: g.num("even_below").unwrap_or(0.0).max(0.0) as usize,
+        idle_rest: g.bool("idle_rest").unwrap_or(false),
+    })
+}
+
 /// Every `raids:` definition.
 pub(super) fn raids(src: &Source, errors: &mut Vec<String>) -> Vec<Raid> {
     of(src.defs, "raids")

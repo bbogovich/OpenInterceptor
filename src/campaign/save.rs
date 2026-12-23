@@ -513,6 +513,7 @@ pub fn write(c: &Campaign, campaign_id: &str, packs: &[PackRef]) -> String {
                                         ("left", n(j.left as f64)),
                                         ("count", n(j.count as f64)),
                                         ("started", s(j.started)),
+                                        ("priority", n(j.priority as f64)),
                                     ])
                                 })
                                 .collect()),
@@ -537,6 +538,8 @@ pub fn write(c: &Campaign, campaign_id: &str, packs: &[PackRef]) -> String {
                         ("fit", fit_node(&k.fit)),
                         ("away", k.away.map_or(Node::null(0), |(id, p)| nums(&[id as f64, p[0] as f64, p[1] as f64]))),
                         ("route", route(&k.route)),
+                        ("fuel", k.fuel.map_or(Node::null(0), |h| n(h as f64))),
+                        ("patrol", k.patrol.map_or(Node::null(0), |p| nums(&[p[0] as f64, p[1] as f64]))),
                         (
                             "condition",
                             k.condition

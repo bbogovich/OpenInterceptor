@@ -78,7 +78,7 @@ impl StrategyScreen {
     pub(super) fn choose_target(&mut self, def: &StrategyDef, craft: Vec<usize>) {
         self.show_map(def);
         self.targeting = Some(craft);
-        self.say("Click the target on the map (Esc: cancel)");
+        self.say("Click the target, or a region to patrol (Esc: cancel)");
     }
 
     /// Forgets a question put to the map. Returns whether there was one.
@@ -114,14 +114,24 @@ impl StrategyScreen {
         let sent = match sel {
             Some(Sel::Contact(id)) => self.campaign.intercept(def, id, &craft),
             Some(Sel::Alien(place)) => self.campaign.assault(def, place, &craft).map(|_| ()),
+            // Anywhere else the squadron can patrol (a click on a star means its place).
             _ => {
-                self.say("That is no target: click a contact or an enemy base (Esc: cancel)");
+                let (to, place) = self.place_at(at, sel);
+                self.confirm = Some((format!("Patrol {place}?"), Act::Patrol(to)));
                 return true;
             }
         };
         self.targeting = None;
         self.say(sent.map_or_else(|e| e, |_| format!("{} craft launched", craft.len())));
         true
+    }
+
+    /// The point a click on the map means, and what to call it.
+    pub(super) fn place_at(&self, at: [f32; 2], sel: Option<Sel>) -> ([f32; 2], String) {
+        match sel {
+            Some(Sel::System(s)) => (self.campaign.systems[s].pos, format!("around {}", self.campaign.systems[s].name)),
+            _ => (at, "this region".into()),
+        }
     }
 
     /// The probes the current base could send to the star at `pos`, for the star's menu.

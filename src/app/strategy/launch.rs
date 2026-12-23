@@ -66,8 +66,13 @@ impl StrategyScreen {
             }),
             Act::Retarget(k) => {
                 self.redirecting = Some(k);
-                Ok(Some("Click the new target on the map"))
+                Ok(Some("Click the new target, or a region to patrol"))
             }
+            Act::Patrol(to) => {
+                let craft = self.targeting.take().unwrap_or_default();
+                self.campaign.patrol(def, &craft, to).map(|_| Some("On patrol"))
+            }
+            Act::PatrolHere(k) => self.campaign.patrol_from_here(def, k, None).map(|_| Some("On patrol")),
             _ => return false,
         };
         match done {
@@ -233,6 +238,7 @@ impl StrategyScreen {
         let target = c.craft.get(k).and_then(|cr| cr.away).map_or(u32::MAX, |(id, _)| id);
         let to = match c.contacts.iter().find(|x| x.id == target) {
             _ if c.fighting(target) => "In battle.".to_string(),
+            None if c.craft.get(k).is_some_and(|cr| cr.patrol.is_some()) => "On patrol.".into(),
             Some(x) => format!("On the way to: {}.", def.raids[x.raid].name),
             None => "Returning to base.".into(),
         };
@@ -242,8 +248,19 @@ impl StrategyScreen {
             let hull = c.craft[j].condition.map_or(100.0, |d| d[0] * 100.0);
             text += &format!("\n{} - {pilot} - hull {hull:.0} %", c.craft[j].name);
         }
+        match c.craft.get(k).and_then(|cr| cr.fuel) {
+            Some(h) if h <= 0.0 => text += "\nOut of fuel",
+            // (Homeward it burns none, so the hours say nothing there.)
+            Some(h) if target != u32::MAX => text += &format!("\nFuel for {:.0} hours", h.ceil()),
+            _ => {}
+        }
         let mut acts = Vec::new();
-        if !squad.is_empty() && !c.fighting(target) {
+        // Orders it cannot take are not offered; the text says why.
+        let orders = c.can_order(def, k);
+        if let (Err(why), false) = (&orders, c.fighting(target)) {
+            text += &format!("\nNo orders: {why}");
+        }
+        if !squad.is_empty() && !c.fighting(target) && orders.is_ok() {
             if target != u32::MAX {
                 acts.push(("Return to base".into(), Act::Recall(k, false)));
                 // The original's second button also drops the clock to its slowest.
@@ -252,21 +269,23 @@ impl StrategyScreen {
                 }
             }
             acts.push(("Select new target".into(), Act::Retarget(k)));
+            acts.push(("Patrol here".into(), Act::PatrolHere(k)));
         }
         ("Orders".into(), text, acts)
     }
 
-    /// The click after "Select new target": a contact takes the squadron, anything else
-    /// leaves its orders as they were.
-    pub(super) fn redirect_to(&mut self, def: &StrategyDef, sel: Sel) {
+    /// The click after "Select new target", at `at` on the map: a contact takes the squadron,
+    /// anywhere else it goes on patrol.
+    pub(super) fn redirect_to(&mut self, def: &StrategyDef, at: [f32; 2], sel: Option<Sel>) {
         let Some(k) = self.redirecting.take() else { return };
-        match sel {
-            Sel::Contact(id) => match self.campaign.redirect(def, k, id) {
-                Ok(()) => self.say("New target set"),
-                Err(e) => self.say(e),
-            },
-            _ => self.say("That is no target: orders unchanged"),
-        }
+        let done = match sel {
+            Some(Sel::Contact(id)) => self.campaign.redirect(def, k, id).map(|_| "New target set".to_string()),
+            _ => {
+                let (to, place) = self.place_at(at, sel);
+                self.campaign.patrol_from_here(def, k, Some(to)).map(|_| format!("Going to patrol {place}"))
+            }
+        };
+        self.say(done.unwrap_or_else(|e| e));
     }
 }
 

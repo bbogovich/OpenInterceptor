@@ -24,6 +24,8 @@ a warning.
 | One research topic a base; up to three downlinks add up | Yes |
 | Eight bases | Yes |
 | Six status reports | Yes |
+| Interceptors turn back after 24 hours; a mission can patrol a region; redirecting needs a Communications Module (p. 45, 58) | Since 0.22.80 (`unknowns-2026-11.md` §21) |
+| Production priority: Normal, High, Urgent (p. 69) | Since 0.22.80 (§21) |
 | Ships repair their systems in flight | Yes |
 | Beam link key; hyperdrive countdown that can be aborted | Yes |
 
@@ -31,12 +33,8 @@ a warning.
 
 | Manual | Pack today | Program |
 |---|---|---|
-| Interceptors turn back after 24 hours of flight | No limit | An out-of-fuel notice exists (`0x5626d1`); the rule is not traced |
-| A mission can be sent to patrol a region | Only to a contact or an enemy place | not traced |
-| Redirecting ships in flight needs a Communications Module at the base | Always possible | not traced |
 | An alien jammer probe interrupts research | No effect | not traced |
 | A freighter's escort of corporate pilots can be hired when an order is sent (p. 68) | No; the player may fly the escort when it is ambushed | not traced |
-| Production priority: Normal, High, Urgent (p. 69) | The queue's order only | not traced |
 | Cancelling an order keeps the finished units (p. 69) | Not compared | not traced |
 | A saved ship configuration can be ordered like a stock ship | Saved fits are put on ships that are there | not traced |
 | A right click on an item opens its UFOpaedia page | No | not traced |

@@ -225,6 +225,11 @@ pub(super) fn base(b: &Node, def: &StrategyDef, systems: usize) -> Result<Base, 
             left: field(j, "left") as f32,
             count: field(j, "count") as u32,
             started: j.bool("started").unwrap_or(false),
+            // (Older saves have none: the level new jobs start at.)
+            priority: def
+                .priorities
+                .as_ref()
+                .map_or(0, |p| j.num("priority").map_or(p.start, |v| v.max(0.0) as usize).min(p.levels.len() - 1)),
         });
         jobs.retain(|j| j.count > 0);
     }
@@ -291,6 +296,13 @@ pub(super) fn craft(k: &Node, def: &StrategyDef, bases: usize) -> Result<Craft, 
         fit,
         away,
         route: k.node("route").map(waypoints).unwrap_or_default(),
+        fuel: k.num("fuel"),
+        patrol: k
+            .node("patrol")
+            .filter(|n| !n.is_null())
+            .map(numbers)
+            .filter(|v| v.len() == 2)
+            .map(|v| [v[0] as f32, v[1] as f32]),
         condition: k
             .node("condition")
             .filter(|n| !n.is_null())

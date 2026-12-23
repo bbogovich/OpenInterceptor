@@ -963,6 +963,7 @@ fn the_default_campaign_runs_six_months() {
     let def = content.rules.strategy.as_ref().expect("the default campaign has a strategy layer");
     // Loaded through the rules builder: its evaluations reach the strategy layer.
     assert!(!def.evaluations.is_empty(), "evaluations must pass through the rules");
+    assert!(def.priorities.is_some() && def.flights.endurance.is_some(), "and so must these");
     let mut c = super::autoplay(def, 3, 180.0);
     assert!(c.hours >= 180.0 * 24.0);
     assert!(c.known.iter().filter(|k| **k).count() >= 4, "research progressed: {:?}", c.known);

@@ -26,11 +26,13 @@ pub mod aliens;
 pub mod autoresolve;
 pub mod capital;
 pub mod colony;
+mod flights;
 pub mod intel;
 pub mod logistics;
 pub mod orders;
 pub mod outposts;
 pub mod probes;
+mod production;
 pub mod save;
 mod step;
 pub mod story;
@@ -91,6 +93,8 @@ pub struct Job {
     pub count: u32,
     /// The current unit is paid for (its cost, or with logistics its components used).
     pub started: bool,
+    /// Its level in `production_priorities.levels`.
+    pub priority: usize,
 }
 
 /// A player base.
@@ -214,6 +218,11 @@ pub struct Craft {
     pub away: Option<(u32, [f32; 2])>,
     /// On a lane map: the systems still to pass through (to the contact, or home).
     pub route: Vec<[f32; 2]>,
+    /// Hours it can still fly (`None`: no limit). At 0 it is on its way home, slowly.
+    pub fuel: Option<f32>,
+    /// Out on patrol: the point it watches (its `away` id then names no contact, only the
+    /// squadron).
+    pub patrol: Option<[f32; 2]>,
     /// Battle damage it carries (`craft_damage`): `[hull, shield fore, aft, armour fore,
     /// aft]` as fractions of the maxima; `None`: whole.
     pub condition: Option<[f32; 5]>,
@@ -875,6 +884,8 @@ impl Campaign {
             base,
             fit: Vec::new(),
             away: None,
+            fuel: None,
+            patrol: None,
             condition: None,
         });
     }
@@ -1725,7 +1736,8 @@ impl Campaign {
         if !self.available(def, &what) {
             return Err("not available yet".into());
         }
-        self.bases[base].jobs.push(Job { product, left: work, count, started: false });
+        let priority = def.priorities.as_ref().map_or(0, |p| p.start);
+        self.bases[base].jobs.push(Job { product, left: work, count, started: false, priority });
         Ok(())
     }
 
@@ -1793,6 +1805,7 @@ impl Campaign {
                 let home = self.base_pos(self.craft[k].base);
                 let home_sys = self.nearest_system(home);
                 self.craft[k].away = Some((contact, home));
+                self.craft[k].patrol = None;
                 // X-COM activity: one mission launched, at its launch point (§14.7).
                 if sent == 0 {
                     self.count_activity(def, home, 1);
@@ -1808,6 +1821,7 @@ impl Campaign {
         if sent == 0 {
             return Err("no ready craft with a pilot".into());
         }
+        self.fuel_up(def, contact);
         Ok(())
     }
 
@@ -1821,6 +1835,7 @@ impl Campaign {
     /// Orders craft `k`'s squadron home.
     pub fn recall(&mut self, def: &StrategyDef, k: usize) -> Result<(), String> {
         let (squad, id) = self.at_large(k)?;
+        self.can_order(def, k)?;
         if id == u32::MAX {
             return Err("already on the way home".into());
         }
@@ -1835,6 +1850,7 @@ impl Campaign {
     /// Orders craft `k`'s squadron after another contact, from where it is.
     pub fn redirect(&mut self, def: &StrategyDef, k: usize, contact: u32) -> Result<(), String> {
         let (squad, id) = self.at_large(k)?;
+        self.can_order(def, k)?;
         let Some(c) = self.contacts.iter().find(|c| c.id == contact) else { return Err("no such contact".into()) };
         if !c.detected {
             return Err("not detected".into());
@@ -1875,6 +1891,7 @@ impl Campaign {
         }
         self.craft[j].route = route;
         self.craft[j].away = Some((target, pos));
+        self.craft[j].patrol = None;
     }
 
     /// An attack on one of the rival's places that nobody flies any more is called off.

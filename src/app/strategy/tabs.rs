@@ -143,9 +143,15 @@ pub(super) fn market(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<Ro
 /// What the base can make, and its production queue.
 pub(super) fn factory(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<Row> {
     let mut rows = Vec::new();
-    let rate = c.effect(def, base.min(c.bases.len().saturating_sub(1)), "production_rate");
-    let rate = crate::campaign::shown(rate as f64);
-    rows.push(Row::new(format!("Production: {rate:.0} units an hour"), Act::None));
+    // The outposts' technicians do the work, or the base's own workshops.
+    let head = match &def.manufacture {
+        Some(m) => format!("Production: {:.0} technicians at the outposts", c.technicians(m)),
+        None => {
+            let rate = c.effect(def, base.min(c.bases.len().saturating_sub(1)), "production_rate");
+            format!("Production: {:.0} units an hour", crate::campaign::shown(rate as f64))
+        }
+    };
+    rows.push(Row::new(head, Act::None));
     for (i, it) in def.items.iter().enumerate() {
         if it.prod_time > 0.0 && c.available(def, &format!("items.{}", it.id)) {
             rows.push(
@@ -188,7 +194,11 @@ pub(super) fn factory(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<R
                 format!("   queued: {} x {what} ({:.0} units left on this one)", j.count, j.left),
                 if ji > 0 { Act::RaiseJob(ji) } else { Act::None },
             );
-            rows.push(row.with("Cancel", Act::CancelJob(ji)));
+            let row = row.with("Cancel", Act::CancelJob(ji));
+            rows.push(match &def.priorities {
+                Some(_) => row.with("Priority", Act::NextPriority(ji)),
+                None => row,
+            });
         }
     }
     rows

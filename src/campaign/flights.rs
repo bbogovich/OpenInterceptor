@@ -1,0 +1,223 @@
+//! # Craft under way: endurance, patrols, and what they see
+//!
+//! The rules are `content::strategy`'s `launch:`. A squadron leaves with fuel for so many
+//! hours, watches the space around it as it flies, and can be told to patrol a point instead
+//! of flying against a contact. When its time is up it turns for home, slower.
+//!
+//! A patrol has no contact to fly to, so its craft share a number of their own: a fresh one
+//! from the contacts' counter, which no contact will ever bear. Everything that asks "who
+//! flies together?" by that number works for patrols too.
+
+use super::{distance, Campaign, Event, NoticeKind, PilotState};
+use crate::content::strategy::{StrategyDef, Travel};
+
+impl Campaign {
+    /// How long craft `k` can fly, in hours: the best of what it carries, else the
+    /// campaign's `launch.endurance` (`None`: for ever).
+    pub fn endurance(&self, def: &StrategyDef, k: usize) -> Option<f32> {
+        let least = def.flights.endurance?;
+        let fitted = self.craft[k].fit.iter().map(|(_, i)| def.items[*i].endurance);
+        Some(fitted.fold(least, f32::max))
+    }
+
+    /// How far craft `k` sees while it is out.
+    pub fn craft_range(&self, def: &StrategyDef, k: usize) -> f32 {
+        self.craft[k].fit.iter().map(|(_, i)| def.items[*i].sensors).fold(def.flights.sensors, f32::max)
+    }
+
+    /// Whether a craft that is out sees the point `at`.
+    pub(super) fn craft_see(&self, def: &StrategyDef, at: [f32; 2]) -> bool {
+        (0..self.craft.len())
+            .any(|k| self.craft[k].away.is_some_and(|(_, pos)| distance(pos, at) <= self.craft_range(def, k)))
+    }
+
+    /// Fills the squadron flying as `id`: it stays together, so all have the time of the craft
+    /// that has least.
+    pub(super) fn fuel_up(&mut self, def: &StrategyDef, id: u32) {
+        let squad = self.sent_to(id);
+        // (`reduce` keeps `None`, no limit, only when the campaign has none at all.)
+        let fuel = squad.iter().filter_map(|&k| self.endurance(def, k)).reduce(f32::min);
+        for k in squad {
+            self.craft[k].fuel = fuel;
+        }
+    }
+
+    /// The share of its speed craft `k` has: less with empty tanks.
+    pub(super) fn fuel_factor(&self, def: &StrategyDef, k: usize) -> f32 {
+        match self.craft[k].fuel {
+            Some(h) if h <= 0.0 => def.flights.empty_speed,
+            _ => 1.0,
+        }
+    }
+
+    /// Takes `dt` hours of fuel from the squadrons on their way out or on patrol, and sends
+    /// home those that have none left. One that is in battle, or about to be, burns nothing.
+    pub(super) fn burn_fuel(&mut self, def: &StrategyDef, dt: f64, events: &mut Vec<Event>) {
+        let mut empty: Vec<usize> = Vec::new();
+        for k in 0..self.craft.len() {
+            let Some((id, _)) = self.craft[k].away else { continue };
+            if id == u32::MAX || self.fighting(id) || events.contains(&Event::Battle { contact: id }) {
+                continue;
+            }
+            let Some(left) = self.craft[k].fuel.as_mut() else { continue };
+            *left = (*left - dt as f32).max(0.0);
+            if *left <= 0.0 {
+                empty.push(k);
+            }
+        }
+        for k in empty {
+            // (An earlier one of its squadron may have turned it already.)
+            let Some((id, _)) = self.craft[k].away.filter(|(id, _)| *id != u32::MAX) else { continue };
+            let name = self.craft[k].name.clone();
+            let squad = self.squadron(k);
+            let others = squad.len() - 1;
+            for j in squad {
+                let home = self.bases[self.craft[j].base].system;
+                self.craft[j].fuel = Some(0.0);
+                self.turn(def, j, u32::MAX, home);
+            }
+            self.drop_empty_assault(id);
+            let who = if others == 0 { name } else { format!("{name} and {others} more") };
+            self.notice(format!("{who}: out of fuel, returning to base"), NoticeKind::Report, events);
+        }
+    }
+
+    /// Whether craft `k` can be given orders in flight: it has fuel, and its base can reach it.
+    pub fn can_order(&self, def: &StrategyDef, k: usize) -> Result<(), String> {
+        let c = self.craft.get(k).ok_or("no such craft")?;
+        if c.fuel.is_some_and(|h| h <= 0.0) {
+            return Err("it is out of fuel and must return to base".into());
+        }
+        let Some(group) = &def.flights.orders_need else { return Ok(()) };
+        let base = &self.bases[c.base];
+        if base.modules.iter().any(|m| &def.modules[m.module].group == group && m.working(self.hours)) {
+            return Ok(());
+        }
+        let name = def.modules.iter().find(|m| &m.group == group).map_or(group.as_str(), |m| m.name.as_str());
+        Err(format!("{} needs a working {name} module to reach it", base.name))
+    }
+
+    /// Sends craft from their bases to patrol the point `to`.
+    pub fn patrol(&mut self, def: &StrategyDef, craft: &[usize], to: [f32; 2]) -> Result<(), String> {
+        let ready = |k: &usize| {
+            self.craft.get(*k).is_some_and(|c| c.away.is_none())
+                && self.pilots.iter().any(|p| p.craft == Some(*k) && p.state == PilotState::Ready)
+        };
+        let squad: Vec<usize> = craft.iter().copied().filter(ready).collect();
+        let first = *squad.first().ok_or("no ready craft with a pilot")?;
+        self.count_activity(def, self.base_pos(self.craft[first].base), 1);
+        let id = self.new_flight();
+        for &k in &squad {
+            let home = self.base_pos(self.craft[k].base);
+            self.craft[k].away = Some((id, home));
+            self.craft[k].patrol = Some(to);
+            // On a lane map, along the lanes to the star nearest the point, and on from there.
+            self.craft[k].route = match def.map.travel {
+                Travel::Lanes => self.lane_route(def, self.nearest_system(home), self.nearest_system(to)),
+                Travel::Free => Vec::new(),
+            };
+        }
+        self.fuel_up(def, id);
+        Ok(())
+    }
+
+    /// Orders craft `k`'s squadron to patrol the point `to` (`None`: where it is now).
+    pub fn patrol_from_here(&mut self, def: &StrategyDef, k: usize, to: Option<[f32; 2]>) -> Result<(), String> {
+        let (squad, old) = self.at_large(k)?;
+        self.can_order(def, k)?;
+        let id = self.new_flight();
+        for j in squad {
+            let Some((_, pos)) = self.craft[j].away else { continue };
+            let post = to.unwrap_or(pos);
+            self.turn(def, j, id, self.nearest_system(post));
+            if to.is_none() {
+                self.craft[j].route.clear();
+            }
+            self.craft[j].patrol = Some(post);
+        }
+        self.drop_empty_assault(old);
+        Ok(())
+    }
+
+    /// A number for a squadron that flies against no contact.
+    fn new_flight(&mut self) -> u32 {
+        let id = self.next_contact;
+        self.next_contact += 1;
+        id
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::content::strategy::tests::{build, SAMPLE};
+
+    /// The sample campaign with ten hours of fuel and craft that see 300 units.
+    fn flying(extra: &str) -> (StrategyDef, Campaign) {
+        let (d, errors) =
+            build(&format!("{SAMPLE}\nlaunch: {{endurance: 10h, empty_speed: 50%, sensors: 300{extra}}}\n"));
+        assert!(errors.is_empty(), "{errors:?}");
+        let d = d.unwrap();
+        let mut c = Campaign::new(&d, 0, 1);
+        c.contacts.clear();
+        let free = c.pilots.iter().position(|p| p.state == PilotState::Ready).expect("a pilot");
+        c.assign(free, Some(0));
+        (d, c)
+    }
+
+    #[test]
+    fn a_patrol_goes_out_watches_and_turns_back_when_its_fuel_is_gone() {
+        let (d, mut c) = flying("");
+        let home = c.base_pos(c.craft[0].base);
+        let post = [home[0] + 100.0, home[1]];
+        c.patrol(&d, &[0], post).unwrap();
+        assert!(c.patrol(&d, &[0], post).is_err(), "it is out already");
+        assert_eq!(c.craft[0].fuel, Some(10.0));
+        let mut said = Vec::new();
+        for _ in 0..9 {
+            c.step(&d, 1.0, &mut said);
+        }
+        assert_eq!(c.craft[0].away.map(|(_, p)| p), Some(post), "on station");
+        assert!(c.craft_see(&d, [post[0] + 299.0, post[1]]) && !c.craft_see(&d, [post[0] + 301.0, post[1]]));
+        c.step(&d, 1.0, &mut said);
+        assert_eq!(c.craft[0].away.map(|(id, _)| id), Some(u32::MAX), "homeward");
+        assert!(said.iter().any(|e| matches!(e, Event::Notice(t, _) if t.contains("out of fuel"))));
+        assert!(c.can_order(&d, 0).unwrap_err().contains("fuel"));
+        assert_eq!(c.fuel_factor(&d, 0), 0.5);
+        for _ in 0..24 {
+            c.step(&d, 1.0, &mut said);
+        }
+        assert_eq!((c.craft[0].away, c.craft[0].patrol), (None, None), "home");
+        c.patrol(&d, &[0], post).unwrap();
+        assert_eq!(c.craft[0].fuel, Some(10.0), "refuelled");
+    }
+
+    #[test]
+    fn a_save_keeps_the_patrol_and_its_fuel() {
+        let (d, mut c) = flying("");
+        let home = c.base_pos(c.craft[0].base);
+        c.patrol(&d, &[0], [home[0] + 5000.0, home[1]]).unwrap();
+        c.step(&d, 3.0, &mut Vec::new());
+        let text = crate::campaign::save::write(&c, "test", &[]);
+        let back = crate::campaign::save::read(&text, &d, &[]).unwrap();
+        assert_eq!(back.craft[0].fuel, Some(7.0));
+        assert_eq!(back.craft, c.craft);
+    }
+
+    #[test]
+    fn a_patrol_can_be_moved_and_recalled_but_not_without_the_module() {
+        let (d, mut c) = flying("");
+        let home = c.base_pos(c.craft[0].base);
+        c.patrol(&d, &[0], [home[0] + 5000.0, home[1]]).unwrap();
+        c.step(&d, 1.0, &mut Vec::new());
+        let at = c.craft[0].away.unwrap().1;
+        c.patrol_from_here(&d, 0, None).unwrap();
+        c.step(&d, 1.0, &mut Vec::new());
+        assert_eq!(c.craft[0].away.unwrap().1, at, "it stays where the order found it");
+        c.recall(&d, 0).unwrap();
+        assert_eq!(c.craft[0].patrol, None);
+        let (d, mut c) = flying(", orders_need: nothing_like_it");
+        c.patrol(&d, &[0], [home[0] + 5000.0, home[1]]).unwrap();
+        assert!(c.recall(&d, 0).unwrap_err().contains("needs a working"));
+    }
+}

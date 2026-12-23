@@ -1573,6 +1573,8 @@
           "protection": {"description": "shield: points per facing; armor: armour points", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "mass": {"description": "mass it adds when fitted (speed_by_mass)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "strategic_factor": {"description": "an engine's strategic speed factor", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+          "endurance": {"description": "an engine: how long a craft flies with it (launch.endurance)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+          "sensors": {"description": "how far a craft under way sees with it, map units (launch.sensors)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
           "delete": {"type": "boolean"},
           "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
@@ -1750,8 +1752,21 @@
             "fly_from": {"description": "grounded below this share of the maximum (100 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
           }}
       }},
-    "launch": {"description": "launching missions", "type": "object", "additionalProperties": false, "properties": {
-        "max_craft": {"description": "the most craft one mission takes (default: no limit; the original: 5)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+    "launch": {"description": "launching missions, and craft under way", "type": "object", "additionalProperties": false, "properties": {
+        "max_craft": {"description": "the most craft one mission takes (default: no limit; the original: 5)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "endurance": {"description": "how long craft fly before they turn back (default: no limit)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "empty_speed": {"description": "the share of their speed they then keep (75 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "sensors": {"description": "how far craft under way see, map units (0: nothing)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "orders_need": {"description": "the module group their base needs working to give them orders in flight", "type": "string"}
+      }},
+    "production_priorities": {"description": "how the jobs of a production queue share the workers (default: the first takes all)", "type": "object", "additionalProperties": false, "properties": {
+        "levels": {"description": "the levels, least first", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+              "name": {"description": "the level's name", "type": "string"},
+              "share": {"description": "the share of the workers a job at this level asks for", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+            }}},
+        "start": {"description": "the level a new job starts at (default: the first)", "type": "string"},
+        "even_below": {"description": "with fewer jobs than this, those at the starting level split the workers evenly", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "idle_rest": {"description": "that split as the original does it: two jobs get 50 % and 25 % (no)", "type": "boolean"}
       }},
     "probes": {"description": "sensors the player sends to a point on the map", "type": "object", "additionalProperties": false, "properties": {
         "module": {"description": "group of the module a base needs to launch one (none: any base can)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},

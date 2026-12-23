@@ -40,6 +40,7 @@ impl Campaign {
         self.reveal(def);
         self.leave_stays(def, events);
         self.fly_interceptions(def, dt, &fought, events);
+        self.burn_fuel(def, dt, events);
         for id in arrived {
             if events.contains(&Event::Battle { contact: id }) {
                 continue;
@@ -53,7 +54,7 @@ impl Campaign {
     }
 
     /// Logs `text` and hands it to the player as a notice of this `kind`.
-    fn notice(&mut self, text: String, kind: NoticeKind, events: &mut Vec<Event>) {
+    pub(super) fn notice(&mut self, text: String, kind: NoticeKind, events: &mut Vec<Event>) {
         self.log(text.clone());
         events.push(Event::Notice(text, kind));
     }
@@ -120,84 +121,6 @@ impl Campaign {
                 .product();
             let gain = (dt as f32 * 60.0 * bt.repair_per_minute).max(bt.repair_min_step) * boost;
             self.bases[b].hull = (self.bases[b].hull + gain).min(bt.hull);
-        }
-    }
-
-    /// Works the production queues: pays for units as they start and sends the
-    /// finished ones on their way.
-    fn run_production(&mut self, def: &StrategyDef, dt: f64) {
-        // Manufacturing: each base's production rate, first job first. With `manufacture:`
-        // the outposts' technicians are one pool, taken in queue order across the bases
-        // (RQ-S-09; the original shares it by each job's percentage: DERIVED, the first
-        // job takes it all).
-        let mut pool = def.manufacture.as_ref().map(|m| self.technicians(m) * dt as f32);
-        for b in 0..self.bases.len() {
-            let mut work = match pool {
-                Some(p) => p,
-                None => self.effect(def, b, "production_rate") * dt as f32,
-            };
-            while work > 0.0 && !self.bases[b].jobs.is_empty() {
-                // Each unit is paid for as it starts (the docs' promise); with logistics a
-                // hull instead waits for its components (see `logistics::step`).
-                if !self.bases[b].jobs[0].started {
-                    let product = self.bases[b].jobs[0].product;
-                    if needs_parts(def, product) {
-                        break;
-                    }
-                    // An item needs room in the store for when it is done (R-STR-014:
-                    // storage stops production when full).
-                    if let (Product::Item(i), Some(room)) = (product, self.room(def, b)) {
-                        if def.items[i].size > room + 1e-3 {
-                            break;
-                        }
-                    }
-                    let cost = match product {
-                        Product::Item(i) => def.items[i].cost,
-                        Product::Hull(h) => def.hulls[h].cost,
-                        Product::Pilot(_) => 0.0, // never a job
-                    } as f64;
-                    if self.money < cost {
-                        break; // waits until it can be paid
-                    }
-                    self.money -= cost;
-                    self.bases[b].jobs[0].started = true;
-                }
-                let job = &mut self.bases[b].jobs[0];
-                let used = work.min(job.left);
-                job.left -= used;
-                work -= used;
-                if job.left <= 0.0 {
-                    let product = job.product;
-                    let from_parts = needs_parts(def, product);
-                    job.count -= 1;
-                    job.started = false;
-                    job.left = match product {
-                        Product::Item(i) => def.items[i].prod_time,
-                        Product::Hull(h) => def.hulls[h].prod_time,
-                        Product::Pilot(_) => 0.0, // never a job
-                    };
-                    if job.count == 0 {
-                        self.bases[b].jobs.remove(0);
-                    }
-                    // With shipments the output is carried from an outpost (RQ-S-21).
-                    if def.shipments.is_some() {
-                        self.deliveries.push(Delivery {
-                            product,
-                            base: b,
-                            count: 1,
-                            arrive_at: QUEUED,
-                            held: false,
-                            from_parts,
-                        });
-                    } else {
-                        self.receive(def, b, product, 1);
-                    }
-                }
-            }
-            // What the base left over goes on to the next (the technician pool).
-            if let Some(p) = pool.as_mut() {
-                *p = work;
-            }
         }
     }
 
@@ -551,7 +474,7 @@ impl Campaign {
             }
             let pos = self.contacts[k].pos;
             let seer = (0..self.bases.len()).find(|&b| distance(self.base_pos(b), pos) <= self.sensor_range(def, b));
-            if seer.is_some() || self.probe_sees(def, pos) {
+            if seer.is_some() || self.probe_sees(def, pos) || self.craft_see(def, pos) {
                 self.contacts[k].detected = true;
                 // Alien activity: a sighting the player is alerted to, at the fleet (§14.7).
                 self.count_activity(def, pos, 0);
@@ -590,7 +513,7 @@ impl Campaign {
         // Interceptions fly to their contacts; meeting one is a battle.
         for k in 0..self.craft.len() {
             let Some((id, mut pos)) = self.craft[k].away else { continue };
-            let speed = self.craft_speed(def, k) * dt as f32;
+            let speed = self.craft_speed(def, k) * self.fuel_factor(def, k) * dt as f32;
             // Lane stops first (to the contact's system, or home).
             if let Some(next) = self.craft[k].route.first().copied() {
                 if travel(&mut pos, next, speed) {
@@ -610,6 +533,12 @@ impl Campaign {
                     {
                         events.push(Event::Battle { contact: id });
                     }
+                    self.craft[k].away = Some((id, pos));
+                }
+                None if self.craft[k].patrol.is_some_and(|_| id != u32::MAX) => {
+                    // On patrol: to its point, and there it stays.
+                    let post = self.craft[k].patrol.unwrap_or(pos);
+                    travel(&mut pos, post, speed);
                     self.craft[k].away = Some((id, pos));
                 }
                 None => {

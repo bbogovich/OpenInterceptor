@@ -11,7 +11,18 @@ economy:
   salvage_per_kill: 20000   # DERIVED (the original's salvage tables, *Goodies, come later)
 
 # Craft in one mission: "Select a maximum of 5 to launch" (S_CSD_CHOOSESHIP, VERIFIED).
-launch: {max_craft: 5}
+# Craft under way (notes/re/unknowns-2026-11.md §21, VERIFIED): 24 hours in the air with the
+# first engine, then home at three quarters of the speed; they see 1,000 units around them with
+# the first targeting system; and their base gives them orders only with a working
+# communications module.
+launch: {max_craft: 5, endurance: 24h, empty_speed: 75%, sensors: 1000, orders_need: comms}
+
+# The production manager's levels (§21, VERIFIED; the names are the manual's, but for Low).
+production_priorities:
+  levels: [{name: Low, share: 10%}, {name: Normal, share: 25%}, {name: High, share: 50%}, {name: Urgent, share: 100%}]
+  start: Normal
+  even_below: 4
+  idle_rest: yes
 
 # The time dial (Interceptor.exe, verified): six speeds of game time per real second and
 # no pause. Events and prompts drop the clock to the slowest; the original's "(5 secs)"
@@ -194,8 +205,10 @@ items:
   armor_type1: {mass: 150}
   armor_type2: {mass: 300}
   armor_type3: {mass: 450}
-  engine_type2: {strategic_factor: 1.15}
-  engine_type3: {strategic_factor: 1.4}
+  engine_type2: {strategic_factor: 1.15, endurance: 36h}
+  engine_type3: {strategic_factor: 1.4, endurance: 48h}
+  sensor_targeting_system2: {sensors: 2000}
+  sensor_targeting_system3: {sensors: 3000}
   # Artefacts: recovered by salvage only (no price, so never in the market).
   aereon_corpse: {name: Aereon corpse, kind: artefact}
   ethereal_corpse: {name: Ethereal corpse, kind: artefact}

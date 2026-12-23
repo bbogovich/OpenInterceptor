@@ -590,6 +590,7 @@ impl StrategyScreen {
             // The base's production queue: the first job is worked on.
             Tab::Production => {
                 let jobs = c.bases.get(self.base).map(|b| b.jobs.as_slice()).unwrap_or_default();
+                let shares = c.job_shares(def).into_iter().nth(self.base).unwrap_or_default();
                 for (ji, j) in jobs.iter().enumerate() {
                     let what = match j.product {
                         Product::Item(i) => def.items[i].name.clone(),
@@ -597,8 +598,17 @@ impl StrategyScreen {
                         Product::Pilot(_) => "pilot".into(),
                     };
                     let sooner = if ji > 0 { Act::RaiseJob(ji) } else { Act::None };
-                    let row = Row::new(format!("{} x {what}", j.count), sooner).with("Cancel", Act::CancelJob(ji));
-                    let left = format!("{} x {what}\n{:.0} units of work left on this one", j.count, j.left);
+                    let mut text = format!("{} x {what}", j.count);
+                    let mut left = format!("{text}\n{:.0} units of work left on this one", j.left);
+                    let mut row = Row::new(String::new(), sooner).with("Cancel", Act::CancelJob(ji));
+                    if let Some(p) = &def.priorities {
+                        let share = shares.get(ji).copied().unwrap_or(0.0) * 100.0;
+                        let level = p.levels.get(j.priority).map_or("", |(name, _)| name.as_str());
+                        text += &format!(" - {level}, {share:.0}%");
+                        left += &format!("\nPriority: {level}; {share:.0}% of the workers are on it");
+                        row = row.with("Priority", Act::NextPriority(ji));
+                    }
+                    row.text = text;
                     rows.push(row.detail(left));
                 }
                 if rows.is_empty() {
