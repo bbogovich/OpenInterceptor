@@ -864,6 +864,14 @@ craft no longer move to a ship without a hangar. *Measured*: with the computer f
 Super Avengers, the X-COM mission's first part is lost within about a minute on Beginner, Veteran and Superhuman (the levels tried), mostly to the Phantasms; the enemies' numbers are the original's. How hard it is for a person is
 not known. Not played by a person yet (MT-6-70 to MT-6-72).
 
+**Playtest fixes, probes and the manual review** (app 0.22.79; user playtest; branch `fix/strategy-playtest`). X-COM's Bases
+screen has its dial, rotate pad, mode switch and exit key, and its modes point modules out; the UFOpaedia has its arrows; the
+chosen socket of Equip Ships has no grey fringe. [Probes](../modding/strategy.md#probes) are new in both campaigns, with buttons
+for them and for a mission whose target is picked on the map. A star's menu opens its base. *Found on the way*: a black hole
+could be placed on the player's first system. The game *exiting when a mission starts*, as reported, was **not reproduced** in
+20 battles started from the briefing; a crash now leaves a `crash.log`. The pack was compared with the printed manual
+(DEV-117). Not played by a person yet (MT-6-73 to MT-6-75).
+
 **Capital ships, colony ships and prisoners** (app 0.22.77; user request; branch `strategy/capital-ships`).
 The default campaign sells carriers, destroyers and frigates: bases that move, fitted out at a base, attacked
 module by module. Settlers come from Earth and may be robbed or carried off; prisoners are found by

@@ -2705,3 +2705,27 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.78 or later; the default campaign, `--strategy --map-demo`, or the mission *Duel at the Eclipse Engine*. |
 | Steps | 1. Answer *Later* when it is offered; fly it from the star's menu. 2. Leave before the pickets are gone; fly it again. 3. Clear the pickets, jump, destroy the Engine. |
 | Expected | 1. The mission waits. 2. It still does. 3. The line about the gate comes with the last picket; the jump ends in the nebula with everyone repaired and rearmed; destroying the Engine wins the campaign. |
+
+### MT-6-73 — The Bases screen's controls
+
+| | |
+|---|---|
+| Preconditions | App 0.22.79 or later; X-COM, `--strategy --screen bases`. |
+| Steps | 1. Press the dial's five keys, + and −. 2. Hold each arrow of the rotate pad; drag the view. 3. Choose *Defenses* and *Damage*, with the slots and with the switch beside them. 4. Press *Add module*, close the panel, press the exit key. |
+| Expected | 1. Five views; the zoom changes. 2. The station turns the way the arrow points and stays. 3. The station darkens; dots mark defences in red, sound modules in green and damaged ones in red. 4. The panel comes and goes; exit returns to the map. |
+
+### MT-6-74 — Sending probes
+
+| | |
+|---|---|
+| Preconditions | App 0.22.79 or later; once in X-COM and once in the default campaign. |
+| Steps | 1. Press the probe button, choose a probe, click a point on the map, answer *Yes*. 2. Send another from a star's menu. 3. Let time run until they arrive, then until their life ends. 4. Save and load in between. 5. Press the mission button, choose craft and click a contact. |
+| Expected | 1–2. The probe leaves the store and flies off with a line to its goal. 3. Contacts in its ring show on the map; a message tells of its end. A probe sent near a black hole drifts into it. 4. Probes are kept. 5. The craft fly to the contact. |
+
+### MT-6-75 — From a detected contact into the battle
+
+| | |
+|---|---|
+| Preconditions | App 0.22.79 or later; X-COM, a new campaign, no testbed options. |
+| Steps | 1. Let time run until an alien probe is detected. 2. Launch fighters, wait for the briefing, press the red button. |
+| Expected | The battle starts. If the game exits, keep `crash.log` from the user data folder and any message in the terminal. |

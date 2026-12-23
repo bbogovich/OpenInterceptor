@@ -950,6 +950,39 @@ facility_types:
 A base type without `placement:` may be built anywhere (but one per system). The default
 campaign's manufacturing center writes its role's rule out in full, as an example.
 
+## Probes
+
+Since app 0.22.79. A probe is an unmanned watcher: an item in a base's stores until it is sent to a point
+on the map, then a small moving sensor. What comes within its `sensors` is seen as if a base were there.
+
+```yaml
+probes:
+  module: probe            # group of the module a base needs (leave out: any base can)
+  max: 12                  # the most out at once
+  hazards: [black_hole]    # star classes that draw in a probe sent near them
+  hazard_radius: 250
+  hazard_pull: 20
+  kinds:
+    sky_eye: {sensors: 700, life: [20d, 30d], speed: 400}
+    watch_hound: {sensors: 500, life: [30d, 45d], speed: 400, max: 4, patrol: {radius: 500, points: 8, speed: 60}}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `module` | none | The group of the working module a base needs to launch one. |
+| `max` | 0 | The most out at once (0: no limit). |
+| `within`, `reach` | none | How far from the map's middle, and from its base, one can be sent. |
+| `hazards`, `hazard_radius`, `hazard_pull` | none, 0, 50 | Star classes that catch a probe whose journey **ends** within the radius; it drifts there at `hazard_pull` units an hour and is lost. One that only flies past is not caught. |
+| `kinds.<item>` | | The kinds, by their item (give the item `kind: probe`). |
+| … `sensors`, `speed` | 1000, 1000 | How far it sees; map units an hour. |
+| … `life` | `[21d, 35d]` | The least and the most time it lasts. |
+| … `max` | 0 | The most of this kind out at once. |
+| … `patrol` | none | `{radius, points, speed}`: it circles its point; without it, it stays there. |
+
+A screen offers them with a list of the source `probes` and `list(act)`; the packs' `probe` screens are
+examples. A star's menu offers the kinds the current base can send. Black holes of a generated map are never placed on the
+systems of `start.bases`.
+
 ## Travel
 
 On a `travel: free` map everything flies straight. On a `travel: lanes` map (app 0.7.3):

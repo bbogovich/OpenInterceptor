@@ -200,11 +200,14 @@ and kept; one that cannot be loaded is reported on standard error once
 | `base_portraits`, `base_portrait_frames` | list of assets, number | none, 1 | A `map`'s system picture for a system with the player's base (first) and, for when the map has them, enemy bases (second), animated over that many rows (app 0.22.22). |
 | `knob` | `{frames, count, stops, reach, lamps_off, lamps_on, unavailable}` | none | A `knob`'s turning frames (rows N … N + count − 1, at `pos`), its click points (one per level), the px around a point that picks it (14), and a lamp per point (app 0.22.22). |
 | `panel` | name | none | The panel the widget belongs to: `hide(<panel>)` and `show(<panel>)` hide and show it (app 0.22.23). |
+| `panel: "!<name>"` | text | none | Since app 0.22.79: the widget shows while that panel is hidden. The screen's own key `hidden: [<panel>, …]` lists the panels hidden when it is first opened. |
+| `hot` | `[x, y, w, h]` | the picture | Since app 0.22.79: where a button is pressed, when that is not its whole picture (keys whose pictures' corners overlap). |
 | `zoom_levels` | list of numbers | none | A `map`'s fixed zoom levels in map units per design pixel, in place of free zoom (app 0.22.21, [Zoom levels](#zoom-levels)). |
 | `months`, `legend` | list of text | Jan … Dec, none | A `graph`'s month names (January first), and the labels of a finance graph's low / high lines or of an activity map's four classes; text keys allowed (app 0.22.21). |
 | `labels` | `{font, colour, base_colour, rise, base_rise, box, cycle, margin}` | none | A `map`'s labels the original's way ([Map labels](#map-labels), app 0.22.17). Without it every star's name is drawn beside it. |
 | `slots`, `slot_size` | list of `[x, y]`, `[w, h]` | none, `[76, 75]` | A hangar `list`'s sockets on the art (centres): the selected craft's hard points as icons only — the hull's slots in order, each with its fitted item's icon; a click selects a socket (app 0.22.17; icons only since app 0.22.21). |
 | `slot_icons`, `slot_unusable`, `slot_empty`, `slot_selected` | map of item id or kind → asset, then assets | none | The sockets' images: a fitted item's icon by item id, else by item kind, the image on sockets past the hull's hard points, the image on a hard point with nothing fitted (`slot_empty`, app 0.22.55), and the selected socket's overlay drawn at (+1, +1) (app 0.22.21; replaces 0.22.17's `slot_font`). An image larger than `slot_size` is scaled down to it, so art can be painted at twice the design size (app 0.22.55). |
+| `slot_feather` | number | 0 | Since app 0.22.79: fades the outer pixels of `slot_selected`, for a halo painted on another background. |
 
 | `kind` | Draws / does |
 |---|---|
@@ -234,7 +237,8 @@ A `model` widget (app 0.22.51) draws a class's own model, lit, in its rectangle:
 | `zoom` | 1 | At 1 it always fits its rectangle as it turns; more is larger. |
 
 Something without a class draws nothing. `overlay(defences)` tints the base's defence modules and
-`overlay(damage)` those that are damaged or still being built; `overlay(normal)` shows it plain.
+`overlay(damage)` marks sound modules green and those damaged or still being built red (app 0.22.79);
+`overlay(normal)` shows it plain. The first two darken the hub and put a dot on each module they point out.
 
 An `image` widget with `source: selected` (app 0.22.52) shows the selected row's picture: a databank
 entry's [`picture`](story.md#encyclopaedia), or on a research list that of the entry about the topic.
@@ -267,6 +271,7 @@ quantity of each row is set there, and nothing happens until a button runs `orde
 | `testbed` | Switches to the testbed layout. |
 | `traffic` | Shows or hides the supply ships' routes on the map (app 0.22.76); the button is lit while they show. The *Supply traffic* key (V) does the same on every screen with a map. |
 | `hide(<panel>)`, `show(<panel>)` | Since app 0.22.23: hides or shows the widgets with that `panel:` (hidden ones are neither drawn nor clicked), e.g. Bases' side panel. |
+| `toggle(<panel>)` | Since app 0.22.79: hides the panel if it shows, else shows it. |
 | `list(prev)`, `list(next)`, `list(act)` | Since app 0.22.22: moves the screen's list selection up or down a row, or runs the selected row's first action (the original's one-at-a-time panels: Bases' previous, next and close-panel buttons). |
 
 | `list(page_up)`, `list(page_down)`, `list(<n>)` | Since app 0.22.51: a page up or down, or the selected row's n-th action (1 = the first). |
@@ -277,11 +282,14 @@ quantity of each row is set there, and nothing happens until a button runs `orde
 | `base(rename)`, `base(dismantle)` | Since app 0.22.61: asks for a name for the current base; takes it down, after a question. |
 | `base(prev)`, `base(next)`, `destination` | Since app 0.22.51: the current base; the next base that transfers go to. |
 | `overlay(normal)`, `overlay(defences)`, `overlay(damage)` | Since app 0.22.52: what the base's [3D view](#3d-views) points out. |
+| `overlay(next)` | Since app 0.22.79: the next of the three. An `anim` with `source: overlay` shows the frame of the current one. |
+| `view(<yaw>, <pitch>)`, `turn(left)`, `turn(right)`, `turn(up)`, `turn(down)`, `zoom(in)`, `zoom(out)` | Since app 0.22.79: point the screen's 3D view, in degrees; turn it a step (give the button a `repeat`); bring it nearer or farther. A view that was turned stops spinning. |
 | `period(prev)`, `period(next)` | Since app 0.22.67: the month the status reports are about, earlier or later; after the running month comes the whole campaign to date, where they start. The value `period` names it (*TO DATE*, *MAR 2084*). The graph marks the month and scrolls to it; the rows and the activity map are about it. |
 | `category(prev)`, `category(next)` | Since app 0.22.52: the databank's heading. |
 | `new_base` | Since app 0.22.52: opens the set's first screen to choose a site for a new base. |
 | `battle(launch)`, `battle(abort)` | Since app 0.22.53: on the [briefing](#briefing-and-debriefing), flies the battle, or goes back to the prompt it was started from. |
 | `mission(launch)`, `mission(cancel)` | Since app 0.22.57: in the [launch dialog](#the-launch-dialog), sends the chosen craft, or nobody. |
+| `mission(choose)` | Since app 0.22.79: opens the launch dialog without a target; after `mission(launch)` the target is clicked on the map. |
 | `title(<item>)` | Since app 0.22.54: an item of the [main menu](#the-main-menu-as-a-screen): `continue`, `new`, `load`, `battles`, `simulator`, `options`, `intro`, `credits` or `quit`. |
 | `option(<row>)`, `option_back(<row>)` | Since app 0.22.56: steps a row of the [options or of the simulator](#the-options-and-the-simulator) on, or back. |
 

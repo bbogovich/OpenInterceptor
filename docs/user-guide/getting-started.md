@@ -25,6 +25,7 @@ cargo build --release
 | `resources/default/` | The default campaign, *Perils of the Void*: everything the game ships, in editable formats (YAML, OBJ, PNG, WAV) | yes |
 | `resources/xcom/` | Your installed copy of *X-COM: Interceptor* (optional; tried first) | no, git-ignored |
 | `resources/xcom-cd/` | A copy of your *X-COM: Interceptor* CD (optional) | no, git-ignored |
+| `resources/xcom-gog/` | A folder for the unpacked GOG release; name its `app` folder with `--data resources/xcom-gog/app` (optional) | no, git-ignored |
 | `packs/` | Bundled mods, such as `interceptor` (which needs your original data). Mods override resources | yes |
 | `<user data folder>/mods/` | Your own mods (`--mods` or `settings.yaml` `paths.mods` moves it) | no |
 

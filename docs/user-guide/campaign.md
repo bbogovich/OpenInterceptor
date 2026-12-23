@@ -251,6 +251,17 @@ battery* gives a base a 15 % chance of driving off a raid that reaches it unoppo
 A raid you do not stop strikes its target: a base loses its newest finished module, and the
 score drops.
 
+## Probes
+
+Since app 0.22.79. A probe watches a part of the map where you have no base. Press the probe button on the map screen
+(*Send probe* on the default campaign's bridge), choose a kind, and click where it should go; or click a star twice
+and send one from its menu. It lasts some weeks. Do not send one close to a black hole: it is pulled in.
+In X-COM the base needs a working Probe Launch module; the first base has one, and three sensor probes.
+
+The button beside it starts a mission the other way round: choose the craft first, then click the target.
+
+A second click on a star opens its menu. Your own base's star has *Open …* there, which goes to the Bases screen.
+
 ## Supply
 
 *Default campaign, app 0.9.0.* The Guard builds its craft from **components** — hull plating,
@@ -490,6 +501,11 @@ The testbed keeps the original game's own cheat list as debug keys on the strate
 plays a new default campaign forward by itself — researching, intercepting, flying the offered
 missions automatically — until the serial reaches chapter 6, then opens the map there. It takes
 a moment; it stops after at most 1500 days or at an ending.
+
+## If the game closes by itself
+
+Since app 0.22.79 a crash writes `crash.log` into the [user data folder](getting-started.md). Please send it with
+what you did last.
 
 ## Limits in app 0.16.14
 
