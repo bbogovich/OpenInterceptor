@@ -206,6 +206,10 @@ pub fn run(content: &Content) -> Report {
             &sh.armor_fore,
             &sh.armor_aft,
             &sh.hull,
+            &a.missile_warning,
+            &a.ecm,
+            &a.link,
+            &a.beam_charge,
         ];
         let screen = a.screen.as_ref().and_then(|s| s.image.as_ref());
         for reference in pieces.into_iter().filter_map(Option::as_ref).chain(screen).flat_map(|p| &p.frames) {

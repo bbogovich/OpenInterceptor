@@ -44,6 +44,10 @@ pub struct ArtTextures {
     pub hull: Option<Pictures>,
     /// Behind every MFD page.
     pub screen: Option<Pictures>,
+    pub missile_warning: Option<Pictures>,
+    pub ecm: Option<Pictures>,
+    pub link: Option<Pictures>,
+    pub beam_charge: Option<Pictures>,
 }
 
 /// Loads one picture. The original's instrument pictures are cut out by their corner
@@ -84,6 +88,10 @@ impl ArtTextures {
             armor_aft: load(&art.shields.armor_aft),
             hull: load(&art.shields.hull),
             screen: art.screen.as_ref().and_then(|s| load(&s.image)),
+            missile_warning: load(&art.missile_warning),
+            ecm: load(&art.ecm),
+            link: load(&art.link),
+            beam_charge: load(&art.beam_charge),
         }
     }
 

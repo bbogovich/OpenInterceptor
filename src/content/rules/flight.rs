@@ -419,8 +419,12 @@ impl ConsoleTheme {
 /// The missile-lock ring round the sight (`flight: {sight: {…}}`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SightLook {
-    /// Dashes round the ring; they light up one by one as the lock builds.
+    /// Dashes round the ring, lighting up one by one as the lock builds; 0 draws a solid
+    /// ring.
     pub dashes: u32,
+    /// Small triangles round the outside of the ring, pointing at its centre; they light up
+    /// like the dashes. 0: none.
+    pub ticks: u32,
     /// The ring's smallest radius in design pixels. The ring is the lock cone as it appears
     /// on screen, but never smaller than this, so that a narrow cone stays readable.
     pub radius: f32,
@@ -434,7 +438,14 @@ pub struct SightLook {
 
 impl Default for SightLook {
     fn default() -> Self {
-        SightLook { dashes: 24, radius: 45.0, aim: [0.35, 1.0, 0.45], color: [0.7, 1.0, 0.75], locked: [1.0, 0.3, 0.2] }
+        SightLook {
+            dashes: 24,
+            ticks: 0,
+            radius: 45.0,
+            aim: [0.35, 1.0, 0.45],
+            color: [0.7, 1.0, 0.75],
+            locked: [1.0, 0.3, 0.2],
+        }
     }
 }
 
@@ -442,7 +453,9 @@ impl Default for SightLook {
 fn sight(g: Get) -> SightLook {
     let d = SightLook::default();
     SightLook {
-        dashes: g.num("dashes").map_or(d.dashes, |v| v.clamp(4.0, 96.0) as u32),
+        // Fewer than four dashes would not read as a ring, except none at all.
+        dashes: g.num("dashes").map_or(d.dashes, |v| if v < 1.0 { 0 } else { v.clamp(4.0, 96.0) as u32 }),
+        ticks: g.num("ticks").map_or(d.ticks, |v| v.clamp(0.0, 32.0) as u32),
         radius: g.num("radius").unwrap_or(d.radius).max(0.0),
         aim: rgb(g, "aim", d.aim),
         color: rgb(g, "color", d.color),

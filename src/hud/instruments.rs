@@ -190,6 +190,24 @@ pub fn enemy_lock(world: &World, player: ShipId) -> Option<Lamp> {
     locking.then_some(Lamp::Damaged)
 }
 
+/// Whether a missile is homing on the player: the original's "Incoming Missile Warning".
+/// A missile that a decoy has drawn off no longer counts.
+pub fn incoming_missile(world: &World, player: ShipId) -> bool {
+    world.missiles.iter().any(|m| m.target == Some(player) && !m.decoy && m.lured_by.is_none())
+}
+
+/// Whether the ship's ECM is switched on and still works.
+pub fn ecm_on(s: &Ship) -> bool {
+    s.is_on(SystemKind::Ecm) && s.efficiency(SystemKind::Ecm) > 0.0
+}
+
+/// Whether a sign that blinks `rate` times a second is in its lit half at time `now`.
+/// A rate of zero is a steady sign.
+pub fn blink_on(now: f64, rate: f32) -> bool {
+    // Two half-periods per blink: dark first, then lit.
+    rate <= 0.0 || (now * f64::from(rate) * 2.0) as i64 % 2 != 0
+}
+
 /// Whether a ship's sensors work at all (radar pictures of missiles need them).
 pub fn sensors_work(s: &Ship) -> bool {
     s.efficiency(SystemKind::Sensors) > 0.0
@@ -271,6 +289,15 @@ mod tests {
         (s.armor, s.armor_aft) = (0.0, 0.0);
         s.hull = rules.ship(s.class).hull;
         assert_eq!(target_strength(&rules, s), ("VITALS: 100%".to_string(), false));
+    }
+
+    #[test]
+    fn a_sign_blinks_half_dark_half_lit() {
+        // One blink a second: dark for the first half, lit for the second.
+        assert!(!blink_on(0.2, 1.0));
+        assert!(blink_on(0.7, 1.0));
+        assert!(!blink_on(1.2, 1.0));
+        assert!(blink_on(1.2, 0.0), "no rate: steady");
     }
 
     #[test]

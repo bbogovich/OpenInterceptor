@@ -3,7 +3,7 @@
 # Instrument.<name> = x, y, width, height in the 640x480 design space of the image.
 # Instruments the engine knows: message, radar_front (left, forward sensors), radar_rear
 # (right), mfd, speed, ship_status, gauge1..gauge4 (`gauges:` says what each shows),
-# enemy_lock, missile, beam, link (the top bar), status, power, systems.
+# enemy_lock, missile, beam, beam_charge, link (the top bar), status, power, systems.
 # `art:` names the original's own pictures; each is centred on its instrument at its own
 # pixel size. The rectangles of mfd, speed, message and the top bar are those the original
 # uses (VERIFIED in Interceptor.exe); radars, dials and ship_status are measured from the
@@ -17,10 +17,11 @@ cockpits:
     wide: {blackout: true, from: 305}
     instruments:
       message: [115, 9, 415, 12]
-      enemy_lock: [76, 9, 34, 28]
-      missile: [115, 26, 147, 11]
-      beam: [268, 26, 261, 11]
-      link: [534, 9, 34, 28]
+      enemy_lock: [76, 9, 35, 30]
+      missile: [117, 27, 147, 11]
+      beam: [269, 27, 137, 11]
+      beam_charge: [408, 27, 122, 10]
+      link: [534, 9, 35, 30]
       radar_front: [111, 332, 60, 60]
       radar_rear: [473, 332, 60, 60]
       mfd: [240, 339, 164, 82]
@@ -54,6 +55,14 @@ cockpits:
         armor_aft: {frames: {first: 'original:CockpitA.dll#12031', count: 4}}
         hull: {frames: {first: 'original:CockpitA.dll#12035', count: 4}}
       screen: {image: 'original:CockpitA.dll#12106', picture: true}
+      # The header. The left slot: the incoming-missile sign, else the ECM waves; the
+      # right slot: how the guns are linked, replaced by the sign while it shows (VERIFIED
+      # in Interceptor.exe, as are the rates: half a second lit and dark, 133 ms a wave).
+      missile_warning: {frames: [original:CockpitMisc.dll#13066], rate: 1}
+      ecm: {frames: [original:CockpitMisc.dll#13386, original:CockpitMisc.dll#13387, original:CockpitMisc.dll#13388,
+            original:CockpitMisc.dll#13389, original:CockpitMisc.dll#13388, original:CockpitMisc.dll#13387], rate: 7.5}
+      link: {frames: {first: original:CockpitMisc.dll#13390, count: 3}}
+      beam_charge: {frames: {first: original:CockpitMisc.dll#13089, count: 20}}
 
   b:
     image: original:CockpitB.dll#12200
@@ -62,10 +71,11 @@ cockpits:
     wide: {blackout: true, from: 382}
     instruments:
       message: [101, 8, 435, 12]
-      enemy_lock: [76, 9, 34, 28]
-      missile: [115, 26, 147, 11]
-      beam: [268, 26, 261, 11]
-      link: [534, 9, 34, 28]
+      enemy_lock: [76, 9, 35, 30]
+      missile: [117, 27, 147, 11]
+      beam: [269, 27, 137, 11]
+      beam_charge: [408, 27, 122, 10]
+      link: [534, 9, 35, 30]
       radar_front: [126, 366, 56, 56]
       radar_rear: [462, 366, 56, 56]
       mfd: [244, 325, 155, 79]
@@ -99,6 +109,14 @@ cockpits:
         armor_aft: {frames: {first: 'original:CockpitB.dll#12233', count: 4}}
         hull: {frames: {first: 'original:CockpitB.dll#12237', count: 4}}
       screen: {image: 'original:CockpitB.dll#12309', picture: true}
+      # The header. The left slot: the incoming-missile sign, else the ECM waves; the
+      # right slot: how the guns are linked, replaced by the sign while it shows (VERIFIED
+      # in Interceptor.exe, as are the rates: half a second lit and dark, 133 ms a wave).
+      missile_warning: {frames: [original:CockpitMisc.dll#13066], rate: 1}
+      ecm: {frames: [original:CockpitMisc.dll#13386, original:CockpitMisc.dll#13387, original:CockpitMisc.dll#13388,
+            original:CockpitMisc.dll#13389, original:CockpitMisc.dll#13388, original:CockpitMisc.dll#13387], rate: 7.5}
+      link: {frames: {first: original:CockpitMisc.dll#13390, count: 3}}
+      beam_charge: {frames: {first: original:CockpitMisc.dll#13089, count: 20}}
 
   c:
     image: original:CockpitC.dll#12400
@@ -107,10 +125,11 @@ cockpits:
     wide: {blackout: true, from: 352}
     instruments:
       message: [115, 9, 415, 12]
-      enemy_lock: [76, 9, 34, 28]
-      missile: [115, 26, 147, 11]
-      beam: [268, 26, 261, 11]
-      link: [534, 9, 34, 28]
+      enemy_lock: [76, 9, 35, 30]
+      missile: [117, 27, 147, 11]
+      beam: [269, 27, 137, 11]
+      beam_charge: [408, 27, 122, 10]
+      link: [534, 9, 35, 30]
       radar_front: [26, 361, 53, 53]
       radar_rear: [560, 361, 53, 53]
       mfd: [245, 370, 154, 82]
@@ -143,3 +162,11 @@ cockpits:
         armor_aft: {frames: {first: 'original:CockpitC.dll#12436', count: 4}}
         hull: {frames: {first: 'original:CockpitC.dll#12440', count: 4}}
       screen: {image: 'original:CockpitC.dll#12529', picture: true}
+      # The header. The left slot: the incoming-missile sign, else the ECM waves; the
+      # right slot: how the guns are linked, replaced by the sign while it shows (VERIFIED
+      # in Interceptor.exe, as are the rates: half a second lit and dark, 133 ms a wave).
+      missile_warning: {frames: [original:CockpitMisc.dll#13066], rate: 1}
+      ecm: {frames: [original:CockpitMisc.dll#13386, original:CockpitMisc.dll#13387, original:CockpitMisc.dll#13388,
+            original:CockpitMisc.dll#13389, original:CockpitMisc.dll#13388, original:CockpitMisc.dll#13387], rate: 7.5}
+      link: {frames: {first: original:CockpitMisc.dll#13390, count: 3}}
+      beam_charge: {frames: {first: original:CockpitMisc.dll#13089, count: 20}}

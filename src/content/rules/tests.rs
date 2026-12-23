@@ -465,7 +465,7 @@ fn the_single_screen_layout_has_its_own_key_and_the_old_one_still_works() {
 
 #[test]
 fn cockpit_art_and_dial_meanings_parse() {
-    let src = "cockpits:\n  a:\n    image: images/a.png\n    hide: [power]\n    gauges: [beam_power, engine_power]\n    ship_status: {show: layers}\n    art:\n      gauges: {frames: {first: 'original:CockpitA.dll#12008', count: 3}}\n      speed: {frames: [images/l.png, images/r.png], number_at: [0.5, 0.7], size: [40, 40]}\n      screen: {image: images/grid.png, picture: true}\n";
+    let src = "cockpits:\n  a:\n    image: images/a.png\n    hide: [power]\n    gauges: [beam_power, engine_power]\n    ship_status: {show: layers}\n    art:\n      gauges: {frames: {first: 'original:CockpitA.dll#12008', count: 3}}\n      speed: {frames: [images/l.png, images/r.png], number_at: [0.5, 0.7], size: [40, 40]}\n      screen: {image: images/grid.png, picture: true}\n      missile_warning: {frames: [images/w.png], rate: 1}\n      link: {frames: [images/1.png, images/2.png]}\n";
     let (rules, errors) = build(&[source(0, src)], &original_lookup());
     assert!(errors.is_empty(), "{errors:?}");
     let a = rules.cockpit("a").unwrap();
@@ -478,6 +478,9 @@ fn cockpit_art_and_dial_meanings_parse() {
     assert_eq!((speed.frames.len(), speed.size, a.art.speed_number_at), (2, Some([40.0, 40.0]), Some([0.5, 0.7])));
     assert!(a.art.screen.as_ref().unwrap().picture && a.ship_status.layers);
     assert_eq!(a.hide, ["power"]);
+    assert_eq!(a.art.missile_warning.as_ref().map(|p| p.rate), Some(1.0));
+    assert_eq!(a.art.link.as_ref().map(|p| p.frames.len()), Some(2));
+    assert!(a.art.ecm.is_none() && a.art.beam_charge.is_none());
     use GaugeValue::*;
     assert_eq!(a.gauges, [BeamPower, EnginePower, Shields, Hull], "unnamed dials keep the default meaning");
 }

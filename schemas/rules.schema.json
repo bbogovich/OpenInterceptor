@@ -553,6 +553,38 @@
                       "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                     }}
                 }},
+              "missile_warning": {"description": "a missile is homing on the player: blinks `rate` times a second in enemy_lock and link", "type": "object", "additionalProperties": false, "properties": {
+                  "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
+                        "first": {"description": "the first picture, e.g. original:CockpitA.dll#12008", "type": "string"},
+                        "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      }}]},
+                  "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                }},
+              "ecm": {"description": "plays in enemy_lock while the ECM is on", "type": "object", "additionalProperties": false, "properties": {
+                  "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
+                        "first": {"description": "the first picture, e.g. original:CockpitA.dll#12008", "type": "string"},
+                        "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      }}]},
+                  "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                }},
+              "link": {"description": "in link: one picture per number of guns firing together, one gun first", "type": "object", "additionalProperties": false, "properties": {
+                  "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
+                        "first": {"description": "the first picture, e.g. original:CockpitA.dll#12008", "type": "string"},
+                        "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      }}]},
+                  "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                }},
+              "beam_charge": {"description": "the beams' charge bar in beam_charge, from empty to full", "type": "object", "additionalProperties": false, "properties": {
+                  "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
+                        "first": {"description": "the first picture, e.g. original:CockpitA.dll#12008", "type": "string"},
+                        "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      }}]},
+                  "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                }},
               "screen": {"description": "the centre screen (mfd)", "type": "object", "additionalProperties": false, "properties": {
                   "image": {"description": "drawn behind every MFD page", "type": "string"},
                   "size": {"description": "its size in design px", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
@@ -1647,10 +1679,11 @@
             "missile": {"description": "missiles in flight", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
           }},
         "sight": {"description": "the sight and missile-lock ring of the head-up display", "type": "object", "additionalProperties": false, "properties": {
-            "dashes": {"description": "dashes in the missile-lock ring (24)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "dashes": {"description": "dashes in the missile-lock ring; 0 is a solid ring (24)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "ticks": {"description": "triangles round the ring, pointing in; they light as the lock builds (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
             "radius": {"description": "the ring's smallest radius, design px; it is otherwise the lock cone (45)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
             "aim": {"description": "the sight's triangles and the lead reticle", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
-            "color": {"description": "a lit dash while the lock builds", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "color": {"description": "the ring, and what lights while the lock builds", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
             "locked": {"description": "the ring once locked", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
           }},
         "bolt_frame": {"description": "world: shots fly straight once fired (physics); ship: they turn with the nose for bolt_carry", "enum": ["world", "ship"]},

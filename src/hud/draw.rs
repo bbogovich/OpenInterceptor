@@ -129,7 +129,7 @@ pub fn draw_instruments(f: &HudFrame) {
         }
         if let Some(r) = get(name) {
             // The top bar of a cockpit without painted art needs a backing of its own.
-            if f.glass && !f.backdrops && matches!(name, "enemy_lock" | "missile" | "beam" | "link") {
+            if f.glass && !f.backdrops && matches!(name, "enemy_lock" | "missile" | "beam" | "beam_charge" | "link") {
                 draw_rectangle(r[0], r[1], r[2], r[3], Color::new(0.0, 0.05, 0.0, 0.55));
             }
             draw_instrument(f, me, name, r);
@@ -167,7 +167,7 @@ pub fn draw_instruments(f: &HudFrame) {
 }
 
 /// Every instrument the HUD knows how to draw.
-pub const INSTRUMENTS: [&str; 17] = [
+pub const INSTRUMENTS: [&str; 18] = [
     "radar_front",
     "radar_rear",
     "gauge1",
@@ -185,6 +185,7 @@ pub const INSTRUMENTS: [&str; 17] = [
     "missile",
     "beam",
     "link",
+    "beam_charge",
 ];
 
 /// A strip (much wider than tall) gets the one-line form of an instrument.
@@ -357,14 +358,15 @@ pub fn draw_instrument(f: &HudFrame, me: &crate::sim::Ship, name: &str, r: [f32;
             text(label, c.x - w * 0.5, c.y + radius * 0.35, size, HUD_LABEL);
         }
         "speed" => draw_speed(f, me, r, px),
-        "enemy_lock" => draw_enemy_lock(f, r),
+        "enemy_lock" => draw_left_slot(f, me, r, px),
         "missile" => {
             if let Some(label) = instruments::missile_label(rules, me) {
                 strip_text(f, r, &label, HUD_GREEN);
             }
         }
         "beam" => draw_beam(f, me, r, px),
-        "link" => draw_link(f, me, r),
+        "link" => draw_link(f, me, r, px),
+        "beam_charge" => draw_beam_charge(f, me, r, px),
         "mfd" => draw_mfd(f, me, r, px),
         "message" => {
             if let Some(m) = f.messages.visible(f.now, 1).last() {
@@ -406,8 +408,41 @@ fn draw_speed(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4], px: f32) {
     text(&number, r[0] + r[2] * fx - w * 0.5, r[1] + r[3] * fy - size * 0.5, size, color);
 }
 
-/// The enemy missile-lock light: flashing while an enemy locks on, steady once locked.
-fn draw_enemy_lock(f: &HudFrame, r: [f32; 4]) {
+/// The incoming-missile sign in a header slot, if the cockpit has one and a missile is
+/// homing on the player. Returns whether the slot is taken by it (lit or in its dark half).
+fn draw_warning(f: &HudFrame, r: [f32; 4], px: f32) -> bool {
+    let Some(sign) = f.art.and_then(|a| a.missile_warning.as_ref()) else { return false };
+    if !instruments::incoming_missile(f.world, f.player) {
+        return false;
+    }
+    if instruments::blink_on(f.now, sign.rate) {
+        sign.draw(0, centre_of(r), px);
+    }
+    true
+}
+
+/// The middle of a rectangle.
+fn centre_of(r: [f32; 4]) -> Vec2 {
+    Vec2::new(r[0] + r[2] * 0.5, r[1] + r[3] * 0.5)
+}
+
+/// The left header slot (`enemy_lock`). With pictures: the blinking incoming-missile sign,
+/// else the ECM animation while it is on, else nothing. Without them: a drawn light,
+/// flashing while an enemy locks on and steady once locked.
+fn draw_left_slot(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4], px: f32) {
+    if draw_warning(f, r, px) {
+        return;
+    }
+    if instruments::ecm_on(me) {
+        if let Some(waves) = f.art.and_then(|a| a.ecm.as_ref()) {
+            let frame = instruments::sweep_frame(f.now, waves.rate, waves.frames.len());
+            waves.draw(frame, centre_of(r), px);
+            return;
+        }
+    }
+    if f.art.is_some_and(|a| a.missile_warning.is_some()) {
+        return;
+    }
     let on = match instruments::enemy_lock(f.world, f.player) {
         Some(Lamp::Out) => true,
         Some(_) => (f.now * 6.0) as i64 % 2 == 0,
@@ -426,6 +461,12 @@ fn draw_enemy_lock(f: &HudFrame, r: [f32; 4]) {
 /// with the dots that remain last being red.
 fn draw_beam(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4], px: f32) {
     let Some(name) = instruments::beam_label(&f.world.rules, me) else { return };
+    // A cockpit with a charge-bar picture shows the charge there: the name stands alone,
+    // sized like the missile's.
+    if f.art.is_some_and(|a| a.beam_charge.is_some()) && f.instruments.contains_key("beam_charge") {
+        strip_text(f, r, &name, HUD_GREEN);
+        return;
+    }
     let size = legible(r[3], f).min(r[3] * 1.3);
     let pad = size * 0.3;
     let name = clip(&name, size, r[2] * 0.6);
@@ -447,13 +488,32 @@ fn draw_beam(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4], px: f32) {
     }
 }
 
-/// The link indicator: one mark per gun, those that fire together lit.
-fn draw_link(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4]) {
+/// The charge bar (`beam_charge`): the picture for how full the beams' capacitor is.
+fn draw_beam_charge(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4], px: f32) {
+    let Some(bar) = f.art.and_then(|a| a.beam_charge.as_ref()) else { return };
+    let rules = &f.world.rules;
+    if instruments::beam_label(rules, me).is_none() {
+        return;
+    }
+    let level = me.energy / rules.ship(me.class).energy.max(1.0);
+    bar.draw(instruments::level_frame(level, bar.frames.len()), centre_of(r), px);
+}
+
+/// The right header slot (`link`): how many guns fire together, as a picture or else one
+/// mark per gun with those lit. The incoming-missile sign takes its place while it shows.
+fn draw_link(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4], px: f32) {
+    if draw_warning(f, r, px) {
+        return;
+    }
     let mounts = f.world.rules.ship(me.class).beams.len().min(8);
     if mounts == 0 {
         return;
     }
     let lit = instruments::linked_guns(me.link_mode, mounts);
+    if let Some(pictures) = f.art.and_then(|a| a.link.as_ref()) {
+        pictures.draw(lit.saturating_sub(1), centre_of(r), px);
+        return;
+    }
     let row = r[3] * 0.9 / mounts.max(4) as f32;
     let top = r[1] + (r[3] - row * mounts as f32) * 0.5;
     for i in 0..mounts {
@@ -916,7 +976,8 @@ pub fn draw_targeting(f: &HudFrame) {
     }
 }
 
-/// The sight: four small triangles round the aiming point, pointing at it.
+/// The sight: four small triangles round the aiming point, pointing at it, with a dot
+/// between each pair.
 fn draw_sight(centre: Vec2, s: f32, color: Color) {
     for (x, y) in [(-1.0f32, -1.0f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
         let dir = Vec2::new(x, y).normalize();
@@ -924,6 +985,20 @@ fn draw_sight(centre: Vec2, s: f32, color: Color) {
         let base = centre + dir * s;
         draw_triangle(centre + dir * (s * 0.4), base + side, base - side, color);
     }
+    for (x, y) in [(0.0f32, -1.0f32), (1.0, 0.0), (0.0, 1.0), (-1.0, 0.0)] {
+        draw_circle(centre.x + x * s * 0.7, centre.y + y * s * 0.7, s * 0.09, color);
+    }
+}
+
+/// Triangle `i` of `n` round the lock ring, clockwise from the top: its tip touches the
+/// ring and points at the centre, its base lies just outside. Returns tip, then the base.
+fn tick_points(centre: Vec2, radius: f32, i: u32, n: u32, scale: f32) -> [Vec2; 3] {
+    let angle = std::f32::consts::TAU * i as f32 / n.max(1) as f32;
+    // Screen y grows downwards, so "up" is -y and a positive angle turns clockwise.
+    let out = Vec2::new(angle.sin(), -angle.cos());
+    let side = Vec2::new(-out.y, out.x) * (5.5 * scale);
+    let base = centre + out * (radius + 5.0 * scale);
+    [centre + out * (radius - 1.0 * scale), base - side, base + side]
 }
 
 /// The missile-lock ring (the lock-on zone of the chosen missile) with a thin circle just
@@ -939,17 +1014,33 @@ fn draw_lock_ring(f: &HudFrame, me: &crate::sim::Ship, centre: Vec2, screen: Vec
         // The cone as it appears on screen, never smaller than the pack's minimum.
         let cone = zone.cone.clamp(0.0, 60.0).to_radians().tan();
         radius = radius.max(cone / (f.camera.fov_y * 0.5).tan() * screen.y * 0.5);
-        let lit = instruments::lit_dashes(me.lock.progress, zone.time, me.lock.locked, look.dashes);
         let [cr, cg, cb] = if me.lock.locked { look.locked } else { look.color };
-        let step = 360.0 / look.dashes as f32;
-        let thick = (2.5 * scale).max(2.0);
-        for i in 0..look.dashes {
-            // Clockwise from the top (macroquad's degrees run clockwise from +x).
-            let from = -90.0 + step * i as f32 + step * 0.2;
-            let color = if i < lit { Color::new(cr, cg, cb, 1.0) } else { Color::new(cr, cg, cb, 0.25) };
-            draw_arc(centre.x, centre.y, 4, radius, from, thick, step * 0.6, color);
+        let shade = |alpha: f32| Color::new(cr, cg, cb, alpha);
+        let thick = (1.5 * scale).max(1.5);
+        let lit = |parts: u32| instruments::lit_dashes(me.lock.progress, zone.time, me.lock.locked, parts);
+        if look.dashes == 0 {
+            let color = shade(if me.lock.locked { 1.0 } else { 0.8 });
+            draw_arc(centre.x, centre.y, 72, radius - thick * 0.5, 0.0, thick, 360.0, color);
+        } else {
+            let step = 360.0 / look.dashes as f32;
+            for i in 0..look.dashes {
+                // Clockwise from the top (macroquad's degrees run clockwise from +x).
+                let from = -90.0 + step * i as f32 + step * 0.2;
+                let color = shade(if i < lit(look.dashes) { 1.0 } else { 0.25 });
+                draw_arc(centre.x, centre.y, 4, radius, from, thick, step * 0.6, color);
+            }
+            draw_circle_lines(centre.x, centre.y, radius - 3.0 * scale, 1.0, HUD_DIM);
         }
-        draw_circle_lines(centre.x, centre.y, radius - 3.0 * scale, 1.0, HUD_DIM);
+        for i in 0..look.ticks {
+            // A waiting tick is as dim as the ring; a lit one is full and brighter.
+            let color = if i < lit(look.ticks) {
+                Color::new((cr * 1.6).min(1.0), (cg * 1.6).min(1.0), (cb * 1.6).min(1.0), 1.0)
+            } else {
+                shade(0.85)
+            };
+            let [tip, left, right] = tick_points(centre, radius, i, look.ticks, scale);
+            draw_triangle(tip, left, right, color);
+        }
     }
     if let Some(t) = me.target.and_then(|t| f.world.get(t)) {
         let distance = instruments::kilometres(t.position.distance(me.position));
@@ -1022,6 +1113,15 @@ mod tests {
         assert!((from - 193.5).abs() < 1e-4);
         let (from, _) = band_arc(180.0, 180.0, 10.0);
         assert!((from - 350.0).abs() < 1e-4, "wraps below zero: {from}");
+    }
+
+    #[test]
+    fn lock_ring_ticks_point_inwards_clockwise_from_the_top() {
+        let [tip, a, b] = tick_points(Vec2::ZERO, 50.0, 0, 8, 1.0);
+        assert!((tip - Vec2::new(0.0, -49.0)).length() < 1e-3, "tip at the top of the ring: {tip}");
+        assert!(a.y < tip.y && b.y < tip.y, "the base lies outside the ring");
+        let [tip, ..] = tick_points(Vec2::ZERO, 50.0, 2, 8, 1.0);
+        assert!((tip - Vec2::new(49.0, 0.0)).length() < 1e-3, "a quarter turn is to the right: {tip}");
     }
 
     #[test]

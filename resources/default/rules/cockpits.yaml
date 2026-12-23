@@ -24,7 +24,8 @@ cockpits:
       # missile, active beam with its charge, and the gun link.
       enemy_lock: [368, 8, 30, 30]
       missile: [404, 8, 230, 18]
-      beam: [642, 8, 236, 18]
+      beam: [642, 8, 130, 18]
+      beam_charge: [776, 12, 100, 10]
       link: [884, 8, 30, 30]
     anchors:
       message: {at: [0, -0.1729, -0.8497], normal: [0, 0.342, 0.9397], size: [0.6449, 0.0351]}
@@ -45,3 +46,12 @@ cockpits:
     # The centre screen shows the target as a turning picture.
     art:
       screen: {picture: true}
+      # The header's own pictures (tools/default_assets/instruments.py): a warning that
+      # blinks in both slots while a missile homes on you, rings while the ECM is on, one
+      # to three barrels for the gun link, and the beams' charge from empty to full.
+      missile_warning: {frames: [textures/hud_warning.png], rate: 1}
+      ecm: {frames: [textures/hud_ecm_0.png, textures/hud_ecm_1.png, textures/hud_ecm_2.png], rate: 7.5}
+      link: {frames: [textures/hud_link_1.png, textures/hud_link_2.png, textures/hud_link_3.png]}
+      beam_charge: {frames: [textures/hud_charge_0.png, textures/hud_charge_1.png, textures/hud_charge_2.png, textures/hud_charge_3.png,
+        textures/hud_charge_4.png, textures/hud_charge_5.png, textures/hud_charge_6.png, textures/hud_charge_7.png,
+        textures/hud_charge_8.png, textures/hud_charge_9.png, textures/hud_charge_10.png]}
