@@ -586,6 +586,7 @@ pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRe
         ),
         ("colonies", colonies_node(&c.colonies)),
         ("probes", probes_node(&c.probes)),
+        ("reports", reports_node(&c.reports)),
         (
             "offers",
             seq(c
@@ -785,6 +786,7 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         deliveries,
         offers: read_offers(g, def),
         probes: g.node("probes").map(|n| records::probes(n, def)).unwrap_or_default(),
+        reports: g.node("reports").map(|n| records::reports(n, systems_len)).unwrap_or_default(),
         colonies: g.node("colonies").map(|n| records::colonies(n, systems_len)).unwrap_or_default(),
         next_flow,
         next_raid,
@@ -823,6 +825,25 @@ fn module_list(modules: &[super::ModuleInst]) -> Node {
 fn ship_node(x: &super::capital::ShipState) -> Node {
     let duty = if x.duty == super::capital::Duty::Escort { "escort" } else { "station" };
     map(vec![("pos", nums(&[x.pos[0] as f64, x.pos[1] as f64])), ("route", route(&x.route)), ("duty", s(duty))])
+}
+
+/// What the reports remember. The counts go by the ids of tips and stories, so a pack may
+/// change its lists between saving and loading.
+fn reports_node(r: &super::reports::ReportLog) -> Node {
+    let counts =
+        |l: &[(String, u32)]| seq(l.iter().map(|(id, k)| map(vec![("id", s(id)), ("count", n(*k as f64))])).collect());
+    let name = |x: &Option<String>| x.as_ref().map_or(Node::null(0), s);
+    map(vec![
+        ("week", n(r.week as f64)),
+        ("since_news", n(r.since_news as f64)),
+        ("told", counts(&r.told)),
+        ("last_tip", name(&r.last_tip)),
+        ("story", name(&r.story)),
+        ("printed", counts(&r.printed)),
+        ("missions", nums(&r.missions.map(f64::from))),
+        ("paid", r.paid.map_or(Node::null(0), n)),
+        ("outposts", nums(&r.outposts.iter().map(|x| *x as f64).collect::<Vec<_>>())),
+    ])
 }
 
 /// The probes on the map.

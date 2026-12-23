@@ -49,6 +49,7 @@ pub mod maplabel;
 pub mod menu;
 pub mod msgbox;
 mod pages;
+pub mod reportbox;
 pub mod side_box;
 pub mod simulator;
 mod startup;

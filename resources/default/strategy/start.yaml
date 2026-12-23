@@ -26,6 +26,8 @@ flags: [regent_revealed, engine_site_found, engine_destroyed, cartel_ally]
 
 # Prompts that lead somewhere: news of the laboratory to the laboratory and the archive.
 clock:
+  # Under a report: go on at the speed the clock had, or stop it.
+  notice_buttons: [CARRY ON, STOP THE CLOCK]
   notice_titles: {transmission: Secret signal, research_complete: From the laboratory}
   notice_links:
     research_complete: [{label: New research, open: laboratory}, {label: Read about it, open: archive}]

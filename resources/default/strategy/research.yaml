@@ -12,19 +12,19 @@ research_model:
 
 research:
   rocketry: {name: Rocketry, shows: comet, size: 100, description: "The Guard's own rocket engineering."}
-  heat_rays: {name: Heat rays, shows: thunderbolt, size: 1800, requires: research(rocketry), unlocks: [items.heat_ray], description: "A ray that burns through plating a finger thick."}
-  ion_rays: {name: Ion rays, shows: dominion_outpost, size: 3600, requires: research(heat_rays), unlocks: [items.ion_ray], description: "Charged beams that make short work of force fields."}
-  saucer_hulls: {name: Saucer hull analysis, shows: scout_saucer, size: 2400, requires: salvaged(saucer_raid) or salvaged(scout_probe), unlocks: [items.atomic_torpedo], description: "What keeps a saucer whole at such speeds."}
-  saucer_propulsion: {name: Saucer propulsion, shows: meteor, size: 5000, requires: research(saucer_hulls), unlocks: [hulls.meteor], description: "How the Dominion's saucers turn on a coin."}
+  heat_rays: {name: Heat rays, shows: thunderbolt, size: 1800, requires: research(rocketry), unlocks: [items.heat_ray], description: "A beam of focused heat. It goes through saucer plate like a poker through butter."}
+  ion_rays: {name: Ion rays, shows: dominion_outpost, size: 3600, requires: research(heat_rays), unlocks: [items.ion_ray], description: "Charged atoms in a tight blue bolt: longer in reach than the heat ray, and harder in the hit."}
+  saucer_hulls: {name: Saucer hull analysis, shows: scout_saucer, size: 2400, requires: salvaged(saucer_raid) or salvaged(scout_probe), unlocks: [items.atomic_torpedo], description: "The wrecks give up their first secret: where a saucer's seams are, and how an atomic torpedo may find them."}
+  saucer_propulsion: {name: Saucer propulsion, shows: meteor, size: 5000, requires: research(saucer_hulls), unlocks: [hulls.meteor], description: "No flame, no propellant, only a hum. Our engineers cannot copy it whole, but the Meteor flies on what they understood."}
   # An artefact-gated topic: offered once a Dominion power cell is recovered from a won
   # battle (raids.yaml's salvage_items), and only while one stays in a base's stores.
   power_cell_analysis: {name: Power cell analysis, shows: dominion_shield_pod, size: 3000, level: 1, requires_item: dominion_power_cell, description: "A recovered Dominion power cell, taken apart."}
-  disintegrators: {name: Disintegrators, shows: dominion_turret_pod, size: 6000, requires: research(ion_rays) and research(saucer_hulls), unlocks: [items.disintegrator], description: "The Dominion's most feared ray, taken apart and put together again."}
-  force_fields: {name: Force fields, shows: guard_shield_generator, size: 3000, requires: research(heat_rays), unlocks: [items.force_field], description: "An unseen wall round a rocket."}
-  saucer_alloys: {name: Saucer alloys, shows: raider_saucer, size: 3500, requires: research(saucer_hulls), unlocks: [items.saucer_alloy], description: "Metal light as tin and hard as cosmium."}
-  deep_radar: {name: Deep radar, shows: sky_eye_probe, size: 2500, requires: research(rocketry), unlocks: [modules.deep_radar], description: "A dish that hears a saucer half a sector away."}
-  shipyards: {name: Orbital shipyards, shows: guard_station, size: 3000, requires: research(rocketry), unlocks: [modules.shipyard], description: "Slips in orbit, to build rockets where they fly."}
-  thunderbolt_design: {name: Thunderbolt design, size: 7000, requires: research(saucer_propulsion) and research(shipyards), unlocks: [hulls.thunderbolt], description: "A heavier rocket, with teeth to match."}
-  robot_brains: {name: Robot brains, shows: robot_sentinel, size: 4500, requires: salvaged(robot_raid), unlocks: [items.cluster_rocket], description: "The valves and relays behind the Regent's sentinels."}
-  victory_design: {name: Project Victory, size: 12000, requires: research(thunderbolt_design) and research(disintegrators), unlocks: [hulls.victory], description: "The rocket to end the war."}
+  disintegrators: {name: Disintegrators, shows: dominion_turret_pod, size: 6000, requires: research(ion_rays) and research(saucer_hulls), unlocks: [items.disintegrator], description: "The Dominion's own terror weapon, built with Guard hands. What it strikes is simply no longer there."}
+  force_fields: {name: Force fields, shows: guard_shield_generator, size: 3000, requires: research(heat_rays), unlocks: [items.force_field], description: "A wall of standing force round the hull. The lamps in the laboratory dim whenever it is switched on."}
+  saucer_alloys: {name: Saucer alloys, shows: raider_saucer, size: 3500, requires: research(saucer_hulls), unlocks: [items.saucer_alloy], description: "Lighter than tin and tougher than battleship steel. The workshops can now roll it into plate."}
+  deep_radar: {name: Deep radar, shows: sky_eye_probe, size: 2500, requires: research(rocketry), unlocks: [modules.deep_radar], description: "A dish the size of a football field that hears a saucer turn over in its sleep."}
+  shipyards: {name: Orbital shipyards, shows: guard_station, size: 3000, requires: research(rocketry), unlocks: [modules.shipyard], description: "Slipways hung in orbit, where hulls too heavy to lift from the ground can be built."}
+  thunderbolt_design: {name: Thunderbolt design, size: 7000, requires: research(saucer_propulsion) and research(shipyards), unlocks: [hulls.thunderbolt], description: "Twin boosters, room for the heavy rays, and fins to please the newsreels: the Thunderbolt leaves the drawing board."}
+  robot_brains: {name: Robot brains, shows: robot_sentinel, size: 4500, requires: salvaged(robot_raid), unlocks: [items.cluster_rocket], description: "Forty valves and a clockwork will of iron. The same brain steers our cluster rockets now."}
+  victory_design: {name: Project Victory, size: 12000, requires: research(thunderbolt_design) and research(disintegrators), unlocks: [hulls.victory], description: "Everything the Guard has learned, in one hull. The Senate has already ordered the parade."}
   regents_engine: {name: "The Regent's Engine", shows: dreadnought, size: 9000, requires: research(robot_brains) and research(deep_radar), description: "Where the cosmium goes."}

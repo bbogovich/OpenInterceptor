@@ -615,6 +615,7 @@ fn rule_fields() -> Vec<Field> {
             "how the jobs of a production queue share the workers (default: the first takes all)",
         ),
         f("probes", super::ProbesDef::schema(), "sensors the player sends to a point on the map"),
+        f("reports", super::ReportsDef::schema(), "the weekly and monthly reports, the advice and the news"),
         f("colony_ships", super::ColonyShipsDef::schema(), "settlers' ships from Earth, and who attacks them"),
         f("prisoners", super::PrisonersDef::schema(), "people the enemy carries off, and their rescue"),
         f(

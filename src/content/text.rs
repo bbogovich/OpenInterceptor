@@ -82,11 +82,20 @@ impl TextTable {
             .collect()
     }
 
-    /// Adds an original language file's strings under `prefix.` (`orig.S_XCOM`).
+    /// Adds an original language file's strings under `prefix.` (`orig.S_XCOM`), or its news
+    /// file's articles (`news.CULT_1.headline`, `news.CULT_1.text`).
     pub fn add_langfile(&mut self, bytes: &[u8], prefix: &str) -> usize {
-        let pairs = crate::formats::langfile::parse(bytes);
+        // The news file is a format of its own: `@NAME` starts an article there, and no line
+        // of a language file begins with an `@`.
+        let news = String::from_utf8_lossy(bytes).lines().any(|l| l.starts_with('@'));
+        let pairs = if news { crate::formats::newsfile::parse(bytes) } else { crate::formats::langfile::parse(bytes) };
         for (k, v) in &pairs {
-            self.insert(&format!("{prefix}.{k}"), v);
+            let key = format!("{prefix}.{k}");
+            // A key the file has twice means its last text; the first stays as `KEY#1`.
+            if let Some(first) = self.strings.get(&key).cloned() {
+                self.strings.entry(format!("{key}#1")).or_insert(first);
+            }
+            self.insert(&key, v);
         }
         pairs.len()
     }
@@ -109,6 +118,11 @@ mod tests {
         assert_eq!(t.resolve("@missing.key"), Err("missing.key".into()));
         assert_eq!(t.add_langfile(b"S_X \"X-COM\"\n", "orig"), 1);
         assert_eq!(t.resolve("@orig.S_X"), Ok("X-COM".into()));
+        // A key written twice, and the news file.
+        t.add_langfile(b"S_Y \"one\"\nS_Y \"two\"\n", "orig");
+        assert_eq!((t.get("orig.S_Y"), t.get("orig.S_Y#1")), (Some("two"), Some("one")));
+        t.add_langfile(b"; news\n@A_1\n@headline=Head\n@text=Body\n", "news");
+        assert_eq!((t.get("news.A_1.headline"), t.get("news.A_1.text")), (Some("Head"), Some("Body")));
         // A later file replaces a key.
         t.add_file(&yaml::parse("text: {ship.a.name: Alfa}\n").unwrap());
         assert_eq!(t.resolve("@ship.a.name"), Ok("Alfa".into()));

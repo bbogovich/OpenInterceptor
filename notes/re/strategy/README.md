@@ -310,3 +310,64 @@ is a sequence of tagged chunks (`../unknowns-2026-11.md` §7).
 * Recruiting, rank promotion, pilot death outside combat; the `*Goodies` salvage use.
 * Module limits per base, dismantling, the Communications and ProbeLaunch effects, outpost rebuild delays.
 * The other two save files.
+
+## Reports and message boxes over the star map
+
+Everything here is VERIFIED from the program's code unless marked; addresses are the
+executable's, texts are named by their keys only.
+
+**When.** The main loop (0x553600ff) looks at the clock after each step. A new month index runs the
+monthly work (0x40befb, 0x42978e, 0x42c1ef) and opens the monthly report (0x4bc8cd) for the month
+just ended. Then `week = time / 86400 / 7`; when it is above the stored 0x66f6b8 it is stored and
+the weekly report opens (0x4c36b9): first on day 7. The date is written by 0x412642. The second
+button of these boxes calls SetSpeed(0) (0x411f74), the first leaves the clock.
+
+**Weekly** (builder 0x4c388c, rows 0x4c3ca2). Client 450 x 350 centred on (320, 240), frame style 2.
+Sections: the score in all (0x406990, the faction's +0xd0); the news or the advisor (0x4c414b);
+the missions flown, won, lost (faction +0x628, three counters); a warning when no base researches.
+- *News or advice*: counter 0x682cb8. At 2 or more an article is looked for (0x4e94d3) and the
+  counter returns to 0; otherwise, or with no article left, the advisor speaks and it goes up. So
+  every third report has news. The news section also plays one of three announcer sounds.
+- *Articles* (0x4e94d3): six serials of the 72 names in the news file: 44-47, 49-54, 55-62, 63-66,
+  67-70, 71. One is picked at random and kept (0x66f6b0) until all its parts were shown (flags in
+  the table at 0x685fb0, 8 bytes each). The third waits for article 67; the sixth for topic 15.
+  Names 0-43 (about the player) and 48 are not picked here, and no caller was found for them.
+- *Advice* (0x4c426f): the first rule that holds gives WEEKLY<n>_TEXT; times shown are counted at
+  +0x560, the last tip is 0x682cbc. In order: 1 (before day 28, at most 5 flights of the player's:
+  0x4b7f5b; that these are probes is DERIVED); 30 (rival bases, none known: 0x422107); 31 (no rival
+  outpost known: 0x427784, 0x42a873); 32; 33; 3 (from day 42, up to 3 times, never twice running:
+  names the system of a rival outpost, the true one in 1 case of 25, else the first other visible
+  system within 5,000); 40 (one topic known); 6 (from day 49, 1 in 4: the outpost older than 0.95
+  month with the highest income); 18 (only if already shown, so never); then by the week's rating:
+  2 or better 29 and 30 in turn, 0 points and better 37, below that nothing.
+- *The week's rating*: half of (the month's score of the player in all systems and the pool, less
+  the aliens'), against 75000, 50000, 35000, 15000, 0, -5000, -25000, -35000, -45000.
+- The language file has WEEKLY30_TEXT twice. That rule 30 of the first list means the first of the
+  two is DERIVED from what the texts say.
+
+**Monthly** (builder 0x4bcabc, rows 0x4bcd3b, drawing 0x4bdd83). Client 450 x 290, style 2, sound
+Comp_IncomingMessage. Its figures come from a log of transactions by type, month and year (0x4141dc,
+0x41427a: 0 outpost payment, 1 score, 3 maintenance, 7 outpost founded, 8 outpost gone). Order: score in all
+and of the month; payments by owner, their sum, the change from the month before (left out in the
+first month); maintenance; new outposts; outposts gone; the rating, by the score in ALL against
+75000, 50000, 35000, 15000, 0, -5000, -15000, -25000.
+
+**Modules on-line** (0x4c4e52, queued event 0xb). Client 300 x 300 centred on (228, 220), style 1, a
+sentence and the modules under each base's name, one button (slow), Comp_IncomingMessage.
+
+**Alien transmission** (0x4be021, 0x4be1f1). Client 350 x 250 centred on (248, 230), style 2,
+Comp_PriorityMessage. The text button (225 x 20, 25 above the client's foot) opens the research screen
+(9) and calls SetSpeed(0). The body is always the same text; what the aliens said comes with research.
+
+**Message deciphered** (0x4bc03d). Client 500 x 300, style 0, four buttons. Not built.
+
+**Research complete** (0x4bc4ad, 0x4bc5fb). Opens the UFOpaedia on the topic and lies over it: client
+260 x 192 at (348, 50), style 3, one text button (research), no capsules.
+
+**Drawing.** Title band 0x4bec32: from the client's corner (5, 5), 15 narrower, 32 high, level 25;
+RGB (100, 0, 0) for the weekly and module boxes, (100, 100, 0) for the monthly and transmission ones.
+Pane 0x4beb6c (rect, colour, level): outline RGB (100, 100, 100), an 8-pixel shadow at level 75. The rows
+stand 13 apart; the scroll column is the right 23 pixels; its arrows are sprites 0x3c-0x3e and
+0x3f-0x41. The frame is built from the pieces' trimmed sizes (0x4c9a20; 0x56f462 and 0x56f51b give
+the trimmed width and height, 0x56f2f2 and 0x56f3ab the full ones). The frames' final outlines were
+measured in pictures of the running game (DERIVED).

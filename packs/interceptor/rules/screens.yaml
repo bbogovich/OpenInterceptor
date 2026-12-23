@@ -475,7 +475,7 @@ screens:
                {title: "@orig.S_RES_STATUS", value: topic_status}, {title: "@orig.S_RES_FILESIZE", value: topic_size},
                {title: "@orig.S_RES_AMOUNT", value: topic_done}, {title: "@orig.S_RES_COMPLETION", value: topic_days, step: 12},
                {value: topic_hours, step: 12}, {value: topic_minutes}]}}
-      about: {kind: text, value: topic_text, rect: [26, 228, 252, 80], align: centre, font: value}
+      about: {kind: value, value: topic_text, rect: [26, 228, 252, 80], align: centre, font: value}
       # The bases: 250x25 from [330,49], one every 34 px (VERIFIED, 0x4684a8), on the art's eight
       # slots. Row 1081 marks the current one, rows 1082-1091 uncover the others in turn and stay
       # on empty slots, rows 1079 / 1080 are the lamp, 1073 / 1074 stop a download (VERIFIED).

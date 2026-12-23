@@ -1,0 +1,92 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# What the Guard's command post hears each week and month: the Admiral's advice, the newsreel
+# from the inner worlds, the accounts. Sections, tips and stories are lists: a mod may reorder
+# them, leave some out or add its own (docs: Modding > Reports, advice and news).
+
+reports:
+  date: "{d} {month} {year}"
+  months: [January, February, March, April, May, June, July, August, September, October, November, December]
+  money: "$%s"
+
+  weekly:
+    title: "Dispatch of %s"
+    sections:
+      - {show: score, heading: Standing of the Guard, total: "%d points in all", month: "%d this month"}
+      - {show: bulletin}
+      - {show: missions, heading: The flight log, text: "%d flown      %d won      %d lost"}
+      - {show: text, when: bases_researching == 0, strong: yes, text: The laboratories stand idle!}
+
+  monthly:
+    title: "The Month's Accounts"
+    subtitle: "%s %d"
+    sections:
+      - {show: score, heading: Standing of the Guard, total: "In all\n%d points", month: "Won this month\n%d points"}
+      - {show: outposts, heading: Tribute of the settlements, sum: Tribute in all, dashes: "------------",
+         more: "%s more than the month before", less: "%s less than the month before", same: The same as the month before}
+      - {show: costs, heading: Upkeep of the Guard, total: "%s"}
+      - {show: founded, heading: New settlements, text: "Settlers have raised their dome at %s.", none: No new settlement this month}
+      - {show: withdrawn, heading: Settlements given up, text: "The settlers have left %s.", none: Every settlement stands}
+      - {show: rating, heading: "The Senate's verdict"}
+
+  modules: {title: Ready for Service, text: The construction gangs report their work done. These halls are open.}
+  research: {title: "Eureka!", text: "The professors have finished their work: %s."}
+
+  # The first tip that applies is given, so the pressing ones stand first.
+  advice:
+    heading: The Admiral advises
+    tips:
+      treasury: {when: money < 300000, times: 3, apart: yes, text: "The treasury is all but empty, Commander. Sell what the stores can spare and let no workshop hammer for nothing."}
+      no_pilots: {when: pilots < craft, times: 3, apart: yes, text: "There are rockets in our hangars with nobody to fly them! Hire pilots before the Dominion counts our empty seats."}
+      sky_eyes: {when: day < 28 and probes_out == 0, text: "A Sky-Eye sent out beyond our radar sees the saucers long before they see us. Launch one towards the dark between the stars."}
+      idle_labs: {when: bases_researching == 0, times: 3, apart: yes, text: "Our professors are playing chess, Commander! Put them to a new problem before the Regent does."}
+      heat_rays: {when: not research(heat_rays), text: "Blasters only scorch a saucer's paint. Let the laboratory look into heat rays."}
+      second_base: {when: day >= 28 and bases == 1 and money > 1500000, text: "One base is one target. With the treasury as it stands, a second would keep watch over twice the sky."}
+      deep_radar: {when: research(deep_radar) and module_count(deep_radar) == 0, text: "The deep radar is more than a drawing now. Build one, and no scout will cross the Reach unseen."}
+      batteries: {when: day >= 10 and module_count(ray_battery) == 0, text: "The saucers have begun to call on our bases uninvited. A ray battery would give them a warmer welcome."}
+      salvage: {when: not research(saucer_hulls), text: "Somewhere among the wrecks lies the secret of the saucers' hulls. Every raid you beat off may bring a piece of it home."}
+      convoys: {when: day >= 21, text: "Cosmium is the blood of the frontier, and the Regent is thirsty. Watch the freighters: where they fly, raiders follow."}
+      engine: {when: plan(eclipse_engine) >= 0.2, text: "Slow saucers with a strong escort carry parts for the Eclipse Engine. Each one stopped buys the inner worlds a little more daylight."}
+      thunderbolt: {when: research(shipyards) and not research(thunderbolt_design), text: "The shipyards ask for something worthy of them. The Thunderbolt is waiting on the drawing board."}
+      cartel: {when: relation(cartel) < 0 and day >= 40, text: "The Nebula Cartel sells to whoever pays. Better its captains smuggle for us than for the Regent."}
+      triumph: {when: month_score >= 400, times: 0, apart: yes, text: "A splendid month! They are naming ice-cream parlours after our pilots on Earth. Do not let it go to their heads."}
+      steady: {when: month_score >= 0, times: 0, text: "The line holds, Commander. Keep the rockets fuelled and the watch awake."}
+      dark_days: {times: 0, text: "These are dark days, but the Guard has seen darker. Rest the tired crews, mend the hulls, and strike where they do not expect it."}
+
+  # Every third dispatch carries the newsreel; a story once begun is told to its end.
+  news:
+    heading: Interplanetary Newsreel
+    every: 3
+    stories:
+      expedition:
+        articles:
+          - {headline: Professor Quill Sets Out for the Sunless Moon, text: "Cheering crowds lined the launching field as Professor Ada Quill and her crew of six took off in search of the legendary Sunless Moon. She took a sextant, a gramophone, and jam for eleven months."}
+          - {headline: Quill Expedition Silent, text: "Four weeks have passed without a word from Professor Quill. The Explorers' Club has hung a lantern in its window. Her aunt declares that the girl never did write."}
+          - {headline: She Lives!, text: "A faint signal has reached the listening posts of the Reach: the Quill expedition is alive, aground on an uncharted moon, and out of jam. Three freighter captains have already turned about."}
+          - {headline: Professor Quill Home in Triumph, text: "Professor Quill stepped off a prospector's tug yesterday to the sound of nine brass bands. The Sunless Moon, she reports, is quite real, very dull, and full of saucer tracks."}
+      ticker:
+        articles:
+          - {headline: Wonder Metal Sends Cosmium Shares Soaring, text: "Cosmium closed at a record on the Luna Exchange after a poor lamplighter lit all of Copernicus with a crystal no larger than a thimble. Brokers were seen throwing their hats."}
+          - {headline: Cosmium Falls, text: "What goes up on Luna comes down slowly, but down it comes. Shares lost half their price on word of raiders in the belt. The hats are being collected."}
+          - {headline: Prospectors Form a Union, text: "Belt prospectors, tired of raiders and brokers alike, have formed the Brotherhood of the Pick. Its first demand is an escort by the Guard; its second, better coffee."}
+      senate:
+        articles:
+          - {headline: Senator Calls the Guard a Costly Parade, text: "Senator Horatio Pym told a half-empty chamber that the saucers are a tale to frighten taxpayers. He then left early for his summer house on Ganymede."}
+          - {headline: Saucers Over Ganymede, text: "Holidaymakers fled the glass beaches of Ganymede when three saucers passed low over the domes. No one was hurt. One summer house has lost its roof."}
+          - {headline: Senator Pym Demands More Rockets, text: "In the longest speech of the session, Senator Horatio Pym called upon the Senate to double the Guard at once. He declined to say what had changed his mind."}
+      picture_palace:
+        articles:
+          - {headline: Film Studio Seeks Real Rocket Pilots, text: "Colossal Pictures will film the exploits of the Guard, with real rockets. The studio asks pilots to apply in person, and to land outside the car park."}
+          - {headline: Leading Man Faints at Two Gravities, text: "Work on Rockets of Glory came to a halt when its star, Rex Sterling, fainted during take-off. His part will be flown by the canteen cook, a former ace."}
+          - {headline: Rockets of Glory a Sensation, text: "Audiences on four worlds stood on their seats at the first night of Rockets of Glory. The canteen cook has been offered six more pictures, and has gone back to the canteen."}
+      regent:
+        when: flag(regent_revealed)
+        articles:
+          - {headline: "Who Is Regent Vexor?", text: "The masked tyrant who speaks from every loudspeaker was once, some say, a lighthouse keeper on Triton. This newsreel found the lighthouse. The lamp was out, and painted black."}
+          - {headline: Black Lamps Appear in the Capital, text: "Lamps of black glass have been found burning in shop windows. They give no light and a slight chill. Citizens are asked to hand them in at the nearest Guard post, and not to stare."}
+          - {headline: The Lamp Smugglers Unmasked, text: "The Guard has broken the Black Lamp ring in a midnight raid on a hat shop. Seven agents of the Dominion are in irons. The hats, police say, were quite good."}
+      eclipse:
+        when: plan(eclipse_engine) >= 0.33
+        after: regent
+        articles:
+          - {headline: Astronomers See a Star Go Out, text: "The Tycho Observatory reports that a small star in the Reach has dimmed and gone dark. The astronomers have checked the lens for thumbprints. There were none."}
+          - {headline: Keep Your Lamps Trimmed, text: "Schoolchildren on the inner worlds practised for a sunless noon this week. The Senate asks for calm, and for candles. The Guard asks for cosmium freighters to fly in company."}

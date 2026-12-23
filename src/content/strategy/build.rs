@@ -3,7 +3,7 @@
 
 use super::source::*;
 use super::*;
-use super::{economy, hardware, maps, outposts, pilots, research, start};
+use super::{economy, hardware, maps, outposts, pilots, reports, research, start};
 
 impl StrategyDef {
     /// Builds the strategy layer from the resolved definitions (`(section, id, node)`) and
@@ -119,6 +119,7 @@ impl StrategyDef {
             logistics: logistics(&src, &start_map_id, errors),
             colony_ships: ColonyShipsDef::parse(global("colony_ships"), errors),
             probes: ProbesDef::parse(global("probes")),
+            reports: reports::parse(&src, errors),
             prisoners: PrisonersDef::parse(global("prisoners"), errors),
         };
         def.check(errors);
@@ -148,6 +149,8 @@ fn name_table(defs: &[Def], global: &dyn Fn(&str) -> Option<Node>, extra_names: 
             names.extend(Get(n).list("features"));
         }
     }
+    // Advice (`reports.advice.tips`), for told(x).
+    names.extend(reports::tip_ids(global("reports")));
     // Campaign flags (`flags: [..]`) are names too, for flag(x).
     if let Some(fl) = global("flags") {
         names.extend(fl.as_seq().unwrap_or(&[]).iter().filter_map(|x| x.as_str().map(str::to_string)));

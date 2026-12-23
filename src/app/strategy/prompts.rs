@@ -77,6 +77,7 @@ impl StrategyScreen {
             .or_else(|| self.colony_prompt(ctx, def, input))
             .or_else(|| self.strike_prompt(ctx, def, input))
             .or_else(|| self.save_prompt(ctx, input))
+            .or_else(|| self.report_prompt(ctx, def, input))
             .or_else(|| self.notice_prompt(ctx, def, input))
     }
 
@@ -461,6 +462,13 @@ impl StrategyScreen {
     /// The notice of something that happened, with its buttons.
     fn notice_prompt(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) -> Option<Next> {
         let b = self.banner.clone()?;
+        // A kind the skin has a box for waits its turn among the reports.
+        if report::boxed(ctx, self.banner_kind) {
+            self.box_notice(ctx, def, self.banner_kind, b);
+            self.banner = None;
+            self.banner_kind = NoticeKind::Other;
+            return self.report_prompt(ctx, def, input);
+        }
         if let Some(next) = self.alert_box(ctx, def, input) {
             return Some(next);
         }

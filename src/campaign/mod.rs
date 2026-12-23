@@ -33,6 +33,7 @@ pub mod orders;
 pub mod outposts;
 pub mod probes;
 mod production;
+pub mod reports;
 pub mod save;
 mod step;
 pub mod story;
@@ -316,6 +317,8 @@ pub enum Event {
     /// (a campaign may treat kinds differently: the original offers "OK (5 secs)" on
     /// some of its message boxes only).
     Notice(String, NoticeKind),
+    /// A report to read (`reports:`): the week's, the month's, modules or a topic.
+    Report(reports::Report),
     /// The player's sensors have found a contact (its notice comes with it).
     Sighted { contact: u32 },
     /// An interception has reached its contact: fly the battle.
@@ -391,6 +394,8 @@ pub struct Campaign {
     pub deliveries: Vec<Delivery>,
     /// Per base type: how many capital ships of it can be bought.
     pub offers: Vec<capital::Offer>,
+    /// What the weekly and monthly reports remember.
+    pub reports: reports::ReportLog,
     /// Colony ships, colonies and prisoners.
     pub colonies: colony::Colonies,
     /// The player's probes on the map.
@@ -603,6 +608,15 @@ impl Context for Cx<'_> {
             q::FIRED => Value::Num(self.def.story.event(name()).map_or(0.0, |e| c.story.fired[e] as f32)),
             q::BATTLES_WON => Value::Num(c.story.battles_won as f32),
             q::ALIEN_TECH => Value::Num(c.story.alien.tech.max(1) as f32),
+            q::TOLD => Value::Num(c.told(name()) as f32),
+            q::PROBES_OUT => Value::Num(c.probes.list.len() as f32),
+            q::ALIEN_BASES_KNOWN => {
+                Value::Num(c.aliens.bases.iter().filter(|b| aliens::known(c, self.def, b.system)).count() as f32)
+            }
+            q::ALIEN_OUTPOSTS_KNOWN => {
+                Value::Num(c.aliens.outposts.iter().filter(|o| aliens::known(c, self.def, o.system)).count() as f32)
+            }
+            q::BASES_RESEARCHING => Value::Num(c.bases.iter().filter(|b| b.research.is_some()).count() as f32),
             q::ALIEN_BASES => Value::Num(c.aliens.bases.len() as f32),
             q::ALIEN_OUTPOSTS => Value::Num(c.aliens.outposts.len() as f32),
             // Logistics: the first argument is a system (by map id, or `system` /
@@ -726,6 +740,7 @@ impl Campaign {
             offers: Self::first_offers(def),
             colonies: Default::default(),
             probes: Default::default(),
+            reports: Default::default(),
             autoplay_capture: false,
             battle_rules: BattleRules::default(),
         };
@@ -2520,6 +2535,7 @@ impl Campaign {
             self.craft[k].away = Some((u32::MAX, pos));
         }
         self.story.battle_pending = true;
+        self.count_mission(result == "win");
         if result == "win" {
             self.battle_won();
         }

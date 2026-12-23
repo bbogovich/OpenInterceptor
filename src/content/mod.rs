@@ -788,6 +788,7 @@ fn resolve_text(t: &text::TextTable, rules: &mut rules::Ruleset, scenarios: &mut
     if let Some(s) = &mut rules.strategy {
         for x in &mut s.research {
             fix(&mut x.name, &format!("research.{}.name", x.id));
+            fix(&mut x.description, &format!("research.{}.description", x.id));
         }
         for x in &mut s.items {
             fix(&mut x.name, &format!("items.{}.name", x.id));
@@ -809,6 +810,9 @@ fn resolve_text(t: &text::TextTable, rules: &mut rules::Ruleset, scenarios: &mut
             if let Some(t) = &mut x.sighted {
                 fix(t, &format!("raids.{}.sighted", x.id));
             }
+        }
+        for (at, text) in s.reports.iter_mut().flat_map(|r| r.texts_mut()) {
+            fix(text, &format!("reports.{at}"));
         }
         for (key, text) in s.words.texts_mut() {
             fix(text, &format!("words.{key}"));

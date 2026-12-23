@@ -46,6 +46,7 @@ mod orders;
 mod period;
 mod probes;
 mod prompts;
+mod report;
 mod starmap;
 mod system;
 mod tabs;
@@ -707,6 +708,10 @@ pub struct StrategyScreen {
     banner: Option<String>,
     /// What the banner's notice is about (which ones offer "OK (5 secs)").
     banner_kind: NoticeKind,
+    /// The reports and boxed notices to be read.
+    reports: report::Reports,
+    /// The topic the databank is to turn to when it is drawn next.
+    entry_about: Option<usize>,
     /// An interception waiting for the player's choice.
     battle: Option<u32>,
     /// An ambushed convoy waiting for the player's choice.
@@ -847,6 +852,11 @@ impl StrategyScreen {
                 Some(e) => self.ending = Some(e),
                 None => eprintln!("--screen: the campaign has no ending '{name}' (endings.<id>)"),
             }
+            return;
+        }
+        // `report:<name>` shows that report as the campaign would write it now.
+        if let (Some(def), "report", Some(name)) = (&rules.strategy, id, mission) {
+            self.preview_report(def, name);
             return;
         }
         if !rules.screens.iter().any(|s| s.id == id) {
@@ -1003,6 +1013,8 @@ impl StrategyScreen {
             system: None,
             banner: None,
             banner_kind: NoticeKind::Other,
+            reports: Default::default(),
+            entry_about: None,
             battle: None,
             convoy: None,
             strike: None,
@@ -1747,7 +1759,8 @@ impl StrategyScreen {
             || self.departing.is_some()
             || self.naming.is_some()
             || self.confirm.is_some()
-            || self.banner.is_some();
+            || self.banner.is_some()
+            || self.reports.waiting();
         // While a prompt is up, the screen underneath takes no input.
         let over_box = self.over_site_box(&ctx.ui, input.mouse);
         let live = if prompting || over_box { Input::default() } else { input };
@@ -1913,10 +1926,24 @@ impl StrategyScreen {
             for e in events {
                 // A notice drops the clock unless the campaign keeps it or asks (RQ-S-18);
                 // every other event (a battle, a choice …) drops it.
-                if !matches!(e, Event::Notice(..) | Event::Sighted { .. }) || def.clock.notices == NoticeClock::Drop {
+                // A report's own buttons say what becomes of the clock.
+                let asks = match &e {
+                    Event::Report(_) => true,
+                    Event::Sighted { .. } => true,
+                    Event::Notice(_, kind) => report::boxed(ctx, *kind) || def.clock.notices != NoticeClock::Drop,
+                    _ => false,
+                };
+                if !asks {
                     self.speed = def.clock.on_event;
                 }
                 match e {
+                    Event::Report(r) => {
+                        if r.topic.is_some() {
+                            ctx.music.stinger(&ctx.sounds, &ctx.content.rules, "good");
+                        }
+                        self.reports.add(r);
+                    }
+                    Event::Notice(t, kind) if report::boxed(ctx, kind) => self.box_notice(ctx, def, kind, t),
                     Event::Notice(t, kind) => {
                         if kind == NoticeKind::ResearchComplete {
                             ctx.music.stinger(&ctx.sounds, &ctx.content.rules, "good");

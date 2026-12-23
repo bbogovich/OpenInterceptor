@@ -968,6 +968,72 @@
                   "rows3": {"description": "the kit for three or four rows (original:sprite#250)", "type": "string"}
                 }},
               "styles": {"description": "the style (0-3) per prompt kind (a notice kind, a prompt name, or default)", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+              "report_boxes": {"description": "the boxes of the reports (weekly, monthly, module_built, research_complete) and of notice kinds", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
+                    "design": {"description": "the size of the screen it is laid out on (the dialog's design)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                    "rect": {"description": "the frame, [x, y, width, height] in design pixels", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
+                    "frame": {"description": "its frame kit, 0-3 as in styles (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "dim": {"description": "how much the screen behind is darkened, 0-1 (0.55)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "title": {"description": "the band of the title", "type": "object", "additionalProperties": false, "properties": {
+                        "rect": {"description": "[x, y, width, height], design pixels", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
+                        "fill": {"description": "painted over the box's fill, RGBA", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                        "line": {"description": "its outline", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                        "shadow": {"description": "a shadow to the right and below, pixels (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "font": {"description": "a sheet font of this skin (default: the dialog's)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                        "colour": {"description": "a tint for the font", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                        "step": {"description": "list: from row to row, pixels (the font's line and a third)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "raise": {"description": "the words stand this many pixels above the middle of their row (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "pad": {"description": "list: the first row's middle below the top (half a row and 2)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      }},
+                    "subtitle": {"description": "the line under the title", "type": "object", "additionalProperties": false, "properties": {
+                        "rect": {"description": "[x, y, width, height], design pixels", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
+                        "fill": {"description": "painted over the box's fill, RGBA", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                        "line": {"description": "its outline", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                        "shadow": {"description": "a shadow to the right and below, pixels (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "font": {"description": "a sheet font of this skin (default: the dialog's)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                        "colour": {"description": "a tint for the font", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                        "step": {"description": "list: from row to row, pixels (the font's line and a third)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "raise": {"description": "the words stand this many pixels above the middle of their row (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "pad": {"description": "list: the first row's middle below the top (half a row and 2)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      }},
+                    "text": {"description": "the pane of the sentence", "type": "object", "additionalProperties": false, "properties": {
+                        "rect": {"description": "[x, y, width, height], design pixels", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
+                        "fill": {"description": "painted over the box's fill, RGBA", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                        "line": {"description": "its outline", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                        "shadow": {"description": "a shadow to the right and below, pixels (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "font": {"description": "a sheet font of this skin (default: the dialog's)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                        "colour": {"description": "a tint for the font", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                        "step": {"description": "list: from row to row, pixels (the font's line and a third)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "raise": {"description": "the words stand this many pixels above the middle of their row (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "pad": {"description": "list: the first row's middle below the top (half a row and 2)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      }},
+                    "list": {"description": "the pane of the rows, which scroll", "type": "object", "additionalProperties": false, "properties": {
+                        "rect": {"description": "[x, y, width, height], design pixels", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
+                        "fill": {"description": "painted over the box's fill, RGBA", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                        "line": {"description": "its outline", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                        "shadow": {"description": "a shadow to the right and below, pixels (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "font": {"description": "a sheet font of this skin (default: the dialog's)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                        "colour": {"description": "a tint for the font", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                        "step": {"description": "list: from row to row, pixels (the font's line and a third)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "raise": {"description": "the words stand this many pixels above the middle of their row (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "pad": {"description": "list: the first row's middle below the top (half a row and 2)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      }},
+                    "columns": {"description": "where a row's two columns start, from the list's left", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                    "rule": {"description": "the lines between sections", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                    "scroll": {"description": "the fill of the column with the arrows", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                    "buttons": {"description": "the buttons' places", "type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}},
+                    "answers": {"description": "what each button does to the clock: keep, slow", "type": "array", "items": {"enum": ["keep", "slow"]}},
+                    "links": {"description": "places for the notice's links (clock.notice_links), as text buttons", "type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}},
+                    "over": {"description": "the screen it opens over, turned to the entry it is about", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+                  }}},
+              "heading": {"description": "headings and sums in the boxes' rows", "type": "object", "additionalProperties": false, "properties": {
+                  "font": {"description": "a sheet font of this skin", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                  "colour": {"description": "a tint for it", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}}
+                }},
+              "arrows": {"description": "the boxes' scroll arrows", "type": "object", "additionalProperties": false, "properties": {
+                  "up": {"description": "images: normal, under the pointer, pressed", "type": "array", "items": {"type": "string"}},
+                  "down": {"description": "the same, down", "type": "array", "items": {"type": "string"}},
+                  "size": {"description": "how big they are drawn, design pixels (the images' own size)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                }},
               "fill_large": {"description": "the fill for boxes bigger than fill (original: sprite#429)", "type": "string"},
               "boxes": {"description": "boxes placed beside the star map, by name", "type": "object", "additionalProperties": false, "properties": {
                   "alert": {"description": "a box of the star map, placed beside it", "type": "object", "additionalProperties": false, "properties": {
@@ -2355,6 +2421,128 @@
                   "speed": {"description": "map units an hour while circling (50)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                 }}
             }}}
+      }},
+    "reports": {"description": "the weekly and monthly reports, the advice and the news", "type": "object", "additionalProperties": false, "properties": {
+        "date": {"description": "how a date is written: {month}, {d}, {dd}, {year} (\"{month} {d}, {year}\")", "type": "string"},
+        "months": {"description": "the twelve months' names (Jan ... Dec)", "type": "array", "items": {"type": "string"}},
+        "money": {"description": "how an amount of money is written, %s its digits (%s)", "type": "string"},
+        "weekly": {"description": "the report at the end of each week", "type": "object", "additionalProperties": false, "properties": {
+            "title": {"description": "the title (%s the date)", "type": "string"},
+            "subtitle": {"description": "a line under the title (%s the month, %d its year)", "type": "string"},
+            "text": {"description": "a sentence in its own pane (research: %s the topic)", "type": "string"},
+            "sections": {"description": "what it says, in order", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                  "show": {"description": "what it shows (bulletin: the advice, or the news)", "enum": ["score", "bulletin", "missions", "text", "outposts", "costs", "founded", "withdrawn", "rating"]},
+                  "heading": {"description": "its heading, between two lines", "type": "string"},
+                  "when": {"description": "a condition: shown only while it holds", "type": "string"},
+                  "gap": {"description": "empty rows after it (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "strong": {"description": "its words in the heading's colour (no)", "type": "boolean"},
+                  "text": {"description": "text, missions (%d flown, won, lost), founded and withdrawn (%s owner, system)", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "total": {"description": "score, costs: the line of the total (%d or %s); a line break starts a column", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "month": {"description": "score: the line of this month's score (%d)", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "sum": {"description": "outposts: the caption of the sum", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "more": {"description": "outposts: a rise since last month (%s the amount)", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "less": {"description": "outposts: a fall since last month (%s the amount)", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "same": {"description": "outposts: no change since last month", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "none": {"description": "founded, withdrawn: there were none", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "dashes": {"description": "outposts: drawn under the amounts, before the sum", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "separator": {"description": "outposts: drawn above and below the change", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "bands": {"description": "rating: [least score, text] rows, best first; [text] is the rest", "type": "array", "items": {"type": "array", "items": {"type": "string"}}}
+                }}}
+          }},
+        "monthly": {"description": "the report at the end of each month", "type": "object", "additionalProperties": false, "properties": {
+            "title": {"description": "the title (%s the date)", "type": "string"},
+            "subtitle": {"description": "a line under the title (%s the month, %d its year)", "type": "string"},
+            "text": {"description": "a sentence in its own pane (research: %s the topic)", "type": "string"},
+            "sections": {"description": "what it says, in order", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                  "show": {"description": "what it shows (bulletin: the advice, or the news)", "enum": ["score", "bulletin", "missions", "text", "outposts", "costs", "founded", "withdrawn", "rating"]},
+                  "heading": {"description": "its heading, between two lines", "type": "string"},
+                  "when": {"description": "a condition: shown only while it holds", "type": "string"},
+                  "gap": {"description": "empty rows after it (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "strong": {"description": "its words in the heading's colour (no)", "type": "boolean"},
+                  "text": {"description": "text, missions (%d flown, won, lost), founded and withdrawn (%s owner, system)", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "total": {"description": "score, costs: the line of the total (%d or %s); a line break starts a column", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "month": {"description": "score: the line of this month's score (%d)", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "sum": {"description": "outposts: the caption of the sum", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "more": {"description": "outposts: a rise since last month (%s the amount)", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "less": {"description": "outposts: a fall since last month (%s the amount)", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "same": {"description": "outposts: no change since last month", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "none": {"description": "founded, withdrawn: there were none", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "dashes": {"description": "outposts: drawn under the amounts, before the sum", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "separator": {"description": "outposts: drawn above and below the change", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "bands": {"description": "rating: [least score, text] rows, best first; [text] is the rest", "type": "array", "items": {"type": "array", "items": {"type": "string"}}}
+                }}}
+          }},
+        "modules": {"description": "base modules that came on line (its rows are the bases and modules)", "type": "object", "additionalProperties": false, "properties": {
+            "title": {"description": "the title", "type": "string"},
+            "subtitle": {"description": "a line under the title (%s the month, %d its year)", "type": "string"},
+            "text": {"description": "a sentence in its own pane (research: %s the topic)", "type": "string"},
+            "sections": {"description": "what it says, in order", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                  "show": {"description": "what it shows (bulletin: the advice, or the news)", "enum": ["score", "bulletin", "missions", "text", "outposts", "costs", "founded", "withdrawn", "rating"]},
+                  "heading": {"description": "its heading, between two lines", "type": "string"},
+                  "when": {"description": "a condition: shown only while it holds", "type": "string"},
+                  "gap": {"description": "empty rows after it (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "strong": {"description": "its words in the heading's colour (no)", "type": "boolean"},
+                  "text": {"description": "text, missions (%d flown, won, lost), founded and withdrawn (%s owner, system)", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "total": {"description": "score, costs: the line of the total (%d or %s); a line break starts a column", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "month": {"description": "score: the line of this month's score (%d)", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "sum": {"description": "outposts: the caption of the sum", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "more": {"description": "outposts: a rise since last month (%s the amount)", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "less": {"description": "outposts: a fall since last month (%s the amount)", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "same": {"description": "outposts: no change since last month", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "none": {"description": "founded, withdrawn: there were none", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "dashes": {"description": "outposts: drawn under the amounts, before the sum", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "separator": {"description": "outposts: drawn above and below the change", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "bands": {"description": "rating: [least score, text] rows, best first; [text] is the rest", "type": "array", "items": {"type": "array", "items": {"type": "string"}}}
+                }}}
+          }},
+        "research": {"description": "a research topic is finished", "type": "object", "additionalProperties": false, "properties": {
+            "title": {"description": "the title", "type": "string"},
+            "subtitle": {"description": "a line under the title (%s the month, %d its year)", "type": "string"},
+            "text": {"description": "a sentence in its own pane (research: %s the topic)", "type": "string"},
+            "sections": {"description": "what it says, in order", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                  "show": {"description": "what it shows (bulletin: the advice, or the news)", "enum": ["score", "bulletin", "missions", "text", "outposts", "costs", "founded", "withdrawn", "rating"]},
+                  "heading": {"description": "its heading, between two lines", "type": "string"},
+                  "when": {"description": "a condition: shown only while it holds", "type": "string"},
+                  "gap": {"description": "empty rows after it (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "strong": {"description": "its words in the heading's colour (no)", "type": "boolean"},
+                  "text": {"description": "text, missions (%d flown, won, lost), founded and withdrawn (%s owner, system)", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "total": {"description": "score, costs: the line of the total (%d or %s); a line break starts a column", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "month": {"description": "score: the line of this month's score (%d)", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "sum": {"description": "outposts: the caption of the sum", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "more": {"description": "outposts: a rise since last month (%s the amount)", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "less": {"description": "outposts: a fall since last month (%s the amount)", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "same": {"description": "outposts: no change since last month", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "none": {"description": "founded, withdrawn: there were none", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "dashes": {"description": "outposts: drawn under the amounts, before the sum", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "separator": {"description": "outposts: drawn above and below the change", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                  "bands": {"description": "rating: [least score, text] rows, best first; [text] is the rest", "type": "array", "items": {"type": "array", "items": {"type": "string"}}}
+                }}}
+          }},
+        "advice": {"description": "the advisor of the weekly report", "type": "object", "additionalProperties": false, "properties": {
+            "heading": {"description": "the heading over a tip", "type": "string"},
+            "tips": {"description": "the tips in order: the first that applies is given", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
+                  "text": {"description": "the advice (with about: %s are names)", "type": "string"},
+                  "when": {"description": "a condition; told(<tip>) is how often a tip was given", "type": "string"},
+                  "times": {"description": "how often it may be given in all (1; 0: always)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "chance": {"description": "its probability (100 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "apart": {"description": "never twice running (no)", "type": "boolean"},
+                  "about": {"description": "what its %s name: the system of an unknown rival outpost, or the owner and system of the outpost that pays best (the tip waits until there is one)", "enum": ["rival_outpost", "best_outpost"]},
+                  "mislead": {"description": "rival_outpost: how often a star near the true one is named (0)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "mislead_within": {"description": "rival_outpost: how near, map units (5000)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                }}}
+          }},
+        "news": {"description": "the news of the weekly report", "type": "object", "additionalProperties": false, "properties": {
+            "heading": {"description": "the heading over an article", "type": "string"},
+            "every": {"description": "every how many weekly reports news replaces the advice (3)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "stories": {"description": "news stories: one is picked at random and told to its end", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
+                  "when": {"description": "a condition for the story to begin", "type": "string"},
+                  "after": {"description": "only once this story has begun", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                  "articles": {"description": "its articles in order: {headline, text}, or \"@key\" of an imported news file", "type": "array", "items": {"anyOf": [{"type": "object", "additionalProperties": false, "properties": {
+                          "headline": {"description": "its headline", "type": "string"},
+                          "text": {"description": "the article", "type": "string"}
+                        }}, {"type": "string"}]}}
+                }}}
+          }}
       }},
     "colony_ships": {"description": "settlers' ships from Earth, and who attacks them", "type": "object", "additionalProperties": false, "properties": {
         "every": {"description": "[least, most] time between two ([90d, 180d])", "type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}},
