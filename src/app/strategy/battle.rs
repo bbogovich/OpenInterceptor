@@ -13,27 +13,27 @@ use crate::app::CampaignCarry;
 use crate::content::mission::{MissionDef, StandIn};
 use crate::content::rules::Ruleset;
 
-/// Some of the craft in a battle: one role of its mission.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Force {
-    /// The class it is shown as (the first a role can send).
-    pub class: String,
-    pub name: String,
-    /// The fewest and the most that come.
-    pub count: (u32, u32),
-    pub hostile: bool,
+/// Where a ship stands on the briefing's display.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Side {
+    Ours,
+    /// What the battle is about: a station, or what the mission protects.
+    Ward,
+    Theirs,
 }
 
-impl Force {
-    /// `RAIDER`, `RAIDER x3`, `RAIDER x2-4`.
-    pub(super) fn caption(&self) -> String {
-        let name = self.name.to_uppercase();
-        match self.count {
-            (a, b) if a != b => format!("{name} x{a}-{b}"),
-            (1, _) => name,
-            (n, _) => format!("{name} x{n}"),
-        }
-    }
+/// One ship of a battle.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Ship {
+    pub class: String,
+    pub faction: String,
+    pub side: Side,
+    /// What is written by it: its class's name, or its own.
+    pub caption: String,
+    /// It has a name of its own (a pilot's, a capital ship's), which no `words:` replace.
+    pub own_name: bool,
+    /// The campaign's craft it is, for the player's squadron.
+    pub craft: Option<usize>,
 }
 
 /// A battle waiting on the briefing screen.
@@ -43,14 +43,39 @@ pub struct Briefing {
     pub mission: String,
     pub title: String,
     pub text: String,
-    pub forces: Vec<Force>,
+    pub ships: Vec<Ship>,
+    /// The craft whose pilot the box tells about: the one the player flies.
+    pub chosen: Option<usize>,
+    /// When it was chosen, seconds after the display opened.
+    pub chosen_at: f32,
+    /// The ships' places, found when the display is first drawn, and when that was.
+    pub spots: Vec<super::muster::Spot>,
+    pub opened: f64,
+}
+
+impl Briefing {
+    fn new(next: Option<Next>, m: &MissionDef, text: String, ships: Vec<Ship>) -> Briefing {
+        let chosen = ships.iter().find_map(|s| s.craft);
+        let (mission, title) = (m.id.clone(), m.name.clone());
+        Briefing { next, mission, title, text, ships, chosen, chosen_at: 0.0, spots: Vec::new(), opened: 0.0 }
+    }
 }
 
 /// What the debriefing screen says.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Debriefing {
     pub result: String,
+    /// Everything in one text, for a screen without a table.
     pub text: String,
+    /// The mission's own words about its end.
+    pub story: String,
+    pub tally: crate::campaign::debrief::Tally,
+    pub seconds: f32,
+    /// What became of the pilots, and what else the campaign noted.
+    pub people: Vec<String>,
+    pub notes: Vec<String>,
+    /// The table's first line shown.
+    pub first: usize,
 }
 
 /// The mission a campaign battle flies: the pack's, with the campaign object standing in
@@ -72,125 +97,62 @@ pub fn mission_of(
     };
     let m = m.with_ships(carry.attacked.as_ref(), &carry.escorts, None)?;
     let mates: Vec<(String, String)> = carry.squadron.iter().map(|m| (m.class.clone(), m.name.clone())).collect();
-    Ok(m.with_squadron(&mates))
+    let m = m.with_squadron(&mates);
+    Ok(match carry.roll {
+        Some(seed) => m.settled(seed),
+        None => m,
+    })
 }
 
-/// Who will be there: the player's craft, then the mission's roles, those of one class
-/// and side together. `stances` are the campaign's relations, which override the factions'
-/// own hostility.
-pub fn forces(rules: &Ruleset, m: &MissionDef, ship: Option<&str>, stances: &[(String, bool)]) -> Vec<Force> {
-    let mut out: Vec<Force> = Vec::new();
+/// Every ship that will be there: the player's craft (`ship`), then the mission's roles.
+/// `stances` are the campaign's relations, which override the factions' own hostility. (A
+/// role whose number is still open shows the most it can send.)
+pub fn ships(rules: &Ruleset, m: &MissionDef, ship: Option<&str>, stances: &[(String, bool)]) -> Vec<Ship> {
+    use crate::content::rules::ShipKind;
+    let mut out: Vec<Ship> = Vec::new();
     let me = ship.and_then(|s| rules.ship_id(s));
+    let entry = |class: &crate::content::rules::ShipClass, faction, side, own: Option<&String>| Ship {
+        class: class.id.clone(),
+        faction: rules.faction(faction).id.clone(),
+        side,
+        caption: own.unwrap_or(&class.name).clone(),
+        own_name: own.is_some(),
+        craft: None,
+    };
     if let Some(id) = me {
-        let s = rules.ship(id);
-        out.push(Force { class: s.id.clone(), name: s.name.clone(), count: (1, 1), hostile: false });
+        out.push(entry(rules.ship(id), rules.ship(id).faction, Side::Ours, None));
     }
     for role in &m.roles {
-        let Some(id) = role.classes.iter().find_map(|c| rules.ship_id(c)) else { continue };
-        let ship = rules.ship(id);
-        let faction = role.faction.as_deref().and_then(|f| rules.faction_id(f)).unwrap_or(ship.faction);
-        let hostile = stances
-            .iter()
-            .find(|(f, _)| rules.faction_id(f) == Some(faction))
-            .map(|(_, h)| *h)
-            .unwrap_or_else(|| me.is_none_or(|me| rules.hostile(rules.ship(me).faction, faction)));
-        match out.iter_mut().find(|f| f.class == ship.id && f.hostile == hostile) {
-            Some(f) => f.count = (f.count.0 + role.count.0, f.count.1 + role.count.1),
-            None => out.push(Force { class: ship.id.clone(), name: ship.name.clone(), count: role.count, hostile }),
+        for k in 0..role.count.1 as usize {
+            // A settled role lists its members one by one; else the first class it can send.
+            let own = role.classes.get(k).filter(|_| role.settled);
+            let Some(id) = own.into_iter().chain(&role.classes).find_map(|c| rules.ship_id(c)) else { break };
+            let class = rules.ship(id);
+            let faction = role.faction.as_deref().and_then(|f| rules.faction_id(f)).unwrap_or(class.faction);
+            let hostile = stances
+                .iter()
+                .find(|(f, _)| rules.faction_id(f) == Some(faction))
+                .map(|(_, h)| *h)
+                .unwrap_or_else(|| me.is_none_or(|me| rules.hostile(rules.ship(me).faction, faction)));
+            let side = match (class.kind, hostile) {
+                (ShipKind::Station | ShipKind::Ground, _) => Side::Ward,
+                (_, false) if role.protect => Side::Ward,
+                (_, true) => Side::Theirs,
+                (_, false) => Side::Ours,
+            };
+            out.push(entry(class, faction, side, role.named.as_ref()));
         }
     }
+    // They appear one after another: ours, what is at stake, then the enemy.
+    out.sort_by_key(|s| s.side as u8);
     out
 }
 
-/// Space around a picture and its caption in a cell, design units.
-const GAP: f32 = 4.0;
-
-/// The cells of `n` pictures in the rectangle `r` (x, y, w, h), in `cols` columns; a short
-/// last row is centred.
-fn grid(r: [f32; 4], n: usize, cols: usize) -> Vec<[f32; 4]> {
-    let rows = n.div_ceil(cols).max(1);
-    let (w, h) = (r[2] / cols as f32, r[3] / rows as f32);
-    (0..n)
-        .map(|k| {
-            let (col, row) = (k % cols, k / cols);
-            let in_row = if row + 1 == rows { n - row * cols } else { cols };
-            let left = r[0] + (r[2] - in_row as f32 * w) * 0.5;
-            [left + col as f32 * w, r[1] + row as f32 * h, w, h]
-        })
-        .collect()
-}
-
-/// A picture's place on the battle display and its caption's lines under it.
-#[derive(Debug, PartialEq)]
-struct Slot {
-    room: [f32; 4],
-    /// Each line with the middle of its place.
-    lines: Vec<(String, [f32; 2])>,
-}
-
-/// Places a side's pictures in `r` with their captions wrapped to their own cells, so that
-/// neighbours never run into each other. Of the possible numbers of columns it takes the one
-/// that leaves the largest pictures; one whose cells are too narrow for a word is taken only
-/// when all are. The captions get room for `least` lines or more. `width` measures a text, `line` is a line's height.
-///
-/// (Rust: `&dyn Fn` is a borrowed closure of any kind, so that a test can measure without a
-/// font.)
-fn arrange(r: [f32; 4], captions: &[String], line: f32, least: usize, width: &dyn Fn(&str) -> f32) -> Vec<Slot> {
-    let n = captions.len();
-    let wrapped = |cols: usize| -> Vec<Vec<String>> {
-        captions.iter().map(|c| wrap_words(c, r[2] / cols as f32 - 2.0 * GAP, width)).collect()
-    };
-    // The side of the picture's square, and whether every word fits its cell.
-    let score = |cols: usize| {
-        let (w, h) = (r[2] / cols as f32, r[3] / n.div_ceil(cols) as f32);
-        let lines = wrapped(cols);
-        let most = lines.iter().map(Vec::len).max().unwrap_or(1).max(least);
-        let fits = lines.iter().flatten().all(|l| width(l) <= w - 2.0 * GAP);
-        (fits, (w - 2.0 * GAP).min(h - most as f32 * line - 2.0 * GAP))
-    };
-    let better = |a: &usize, b: &usize| {
-        let (x, y) = (score(*a), score(*b));
-        x.0.cmp(&y.0).then(x.1.total_cmp(&y.1)).then(b.cmp(a))
-    };
-    let Some(cols) = (1..=n).max_by(better) else { return Vec::new() };
-    let texts = wrapped(cols);
-    // The captions of all start on one height, whatever their number of lines.
-    let most = texts.iter().map(Vec::len).max().unwrap_or(1).max(least) as f32;
-    grid(r, n, cols)
-        .into_iter()
-        .zip(texts)
-        .map(|(c, text)| {
-            let top = c[1] + c[3] - GAP - most * line;
-            let middle = |k: usize| [c[0] + c[2] * 0.5, top + (k as f32 + 0.5) * line];
-            Slot {
-                room: [c[0] + GAP, c[1] + GAP, c[2] - 2.0 * GAP, (top - c[1] - 2.0 * GAP).max(1.0)],
-                lines: text.into_iter().enumerate().map(|(k, l)| (l, middle(k))).collect(),
-            }
-        })
-        .collect()
-}
-
-/// `s` in lines no wider than `max`, broken at spaces. (A word wider than that stays whole.)
-fn wrap_words(s: &str, max: f32, width: &dyn Fn(&str) -> f32) -> Vec<String> {
-    let mut lines: Vec<String> = Vec::new();
-    for word in s.split_whitespace() {
-        match lines.last_mut() {
-            Some(l) if width(&format!("{l} {word}")) <= max => {
-                l.push(' ');
-                l.push_str(word);
-            }
-            _ => lines.push(word.to_string()),
-        }
-    }
-    lines
-}
-
-/// Our side's share of the display's width: a third, more when we bring more kinds of craft.
-fn our_share(ours: usize, theirs: usize) -> f32 {
-    match (ours, theirs) {
-        (_, 0) => 1.0,
-        (0 | 1, _) => 0.34,
-        (o, t) => (o as f32 / (o + t) as f32).clamp(0.34, 0.6),
+/// What a pilot is called on the display: their callsign, else their last name.
+fn called(name: &str) -> String {
+    match super::boxes::name_parts(name) {
+        (_, call) if !call.is_empty() => call,
+        (whole, _) => whole.split_whitespace().last().unwrap_or_default().to_string(),
     }
 }
 
@@ -205,10 +167,15 @@ fn debrief_text(report: &BattleReport, notes: &[String]) -> String {
     let s = report.seconds.max(0.0) as u32;
     lines.push(format!("Destroyed: {}   Lost: {}   Time: {}:{:02}", report.kills, report.losses, s / 60, s % 60));
     for (what, met) in &report.optional {
-        lines.push(format!("{}: {}", what.replace('_', " "), if *met { "done" } else { "not done" }));
+        lines.push(objective(what, *met));
     }
     lines.extend(notes.iter().cloned());
     lines.join("\n")
+}
+
+/// An optional objective and whether it was met.
+fn objective(what: &str, met: bool) -> String {
+    format!("{}: {}", what.replace('_', " "), if met { "done" } else { "not done" })
 }
 
 /// A result in words.
@@ -232,15 +199,25 @@ impl StrategyScreen {
     /// A battle about to start waits on the briefing screen, if the campaign has one;
     /// anything else (and any battle without one) goes ahead.
     pub(super) fn brief(&mut self, rules: &Ruleset, def: &StrategyDef, next: Next) -> Next {
+        let mut next = next;
+        // The dice are thrown now, so that the ships shown are the ships that come. From the
+        // hour and the mission: called off and briefed again, it is the same battle.
+        if let Next::CampaignBattle { mission, carry, .. } = &mut next {
+            let sum = mission.bytes().fold(0u64, |h, b| h.wrapping_mul(31).wrapping_add(b as u64));
+            carry.roll.get_or_insert(self.campaign.hours.to_bits() ^ sum);
+        }
         let Next::CampaignBattle { mission, ship, stances, stand_in, carry, .. } = &next else { return next };
         let Some(screen) = rules.briefing_screen.clone().filter(|s| self.has_screen(rules, Some(s))) else {
             return next;
         };
         // A mission that cannot be made is refused where battles start, with its message.
         let Ok(m) = mission_of(rules, mission, stand_in.as_ref(), carry) else { return next };
-        let forces = forces(rules, &m, ship.as_deref(), stances);
-        let (mission, title, text) = (mission.clone(), m.name.clone(), self.brief_text(def, &m, &forces));
-        self.briefing = Some(Briefing { next: Some(next), mission, title, text, forces });
+        let mut ships = ships(rules, &m, ship.as_deref(), stances);
+        let squadron: Vec<usize> =
+            self.flying_craft.into_iter().chain(carry.squadron.iter().map(|m| m.craft)).collect();
+        self.name_ships(&mut ships, &squadron);
+        let text = self.brief_text(def, &m, &ships);
+        self.briefing = Some(Briefing::new(Some(next), &m, text, ships));
         self.text_of.clear();
         if let Some(h) = self.history.as_mut() {
             h.push(&screen);
@@ -256,13 +233,29 @@ impl StrategyScreen {
             eprintln!("--screen: the campaign has no mission '{id}'");
             return;
         };
+        let ship = self.campaign.craft.first().map(|c| def.hulls[c.hull].id.as_str());
+        // Everybody who is ready, as many as fly together. (A campaign that has just begun has
+        // nobody in a craft yet: for the picture's sake somebody takes one.)
+        if super::launch::ready(&self.campaign, def, self.base).is_empty() {
+            let base = self.base;
+            let craft = (0..self.campaign.craft.len()).filter(|k| self.campaign.craft[*k].base == base);
+            let craft: Vec<usize> = craft.collect();
+            let free = self.campaign.pilots.iter_mut().filter(|p| p.craft.is_none());
+            free.zip(craft).for_each(|(p, k)| p.craft = Some(k));
+        }
+        let mut squadron = super::launch::ready(&self.campaign, def, self.base);
+        squadron.truncate(if def.max_launch == 0 { usize::MAX } else { def.max_launch });
         // A raid's mission is a real battle: its contact beside the base, met by the base's
         // ready craft. Launching it flies the same battle as an interception does.
         let next = def.raids.iter().position(|r| r.mission == m.id).and_then(|raid| self.stage_raid(def, raid, id));
-        let ship = self.campaign.craft.first().map(|c| def.hulls[c.hull].id.as_str());
-        let forces = forces(rules, m, ship, &[]);
-        let text = self.brief_text(def, m, &forces);
-        self.briefing = Some(Briefing { next, mission: m.id.clone(), title: m.name.clone(), text, forces });
+        let craft = |k: &usize| &self.campaign.craft[*k];
+        let mates: Vec<(String, String)> =
+            squadron.iter().skip(1).map(|k| (def.hulls[craft(k).hull].id.clone(), craft(k).name.clone())).collect();
+        let m = m.with_squadron(&mates).settled(5);
+        let mut ships = ships(rules, &m, ship, &[]);
+        self.name_ships(&mut ships, &squadron);
+        let text = self.brief_text(def, &m, &ships);
+        self.briefing = Some(Briefing::new(next, &m, text, ships));
     }
 
     /// Puts a contact of raid type `raid` beside the current base, already met by the base's
@@ -290,8 +283,12 @@ impl StrategyScreen {
         Some(self.fly(def, lead, mission.to_string(), PendingBattle::Contact(id)))
     }
 
-    /// `--screen <the debriefing screen>`: a made-up result to show on it.
-    pub(super) fn preview_debriefing(&mut self) {
+    /// `--screen <the debriefing screen>`: a made-up battle to show on it, with some of
+    /// everything the campaign counts.
+    pub(super) fn preview_debriefing(&mut self, def: &StrategyDef) {
+        let on = |k: usize| def.debrief.rows.get(k).and_then(|r| r.on.first()).cloned().unwrap_or_default();
+        let actions = [on(0), on(0), on(0), on(1), on(2)];
+        let goods: Vec<usize> = (0..def.items.len()).rev().step_by(3).take(3).collect();
         let report = BattleReport {
             result: "win".into(),
             text: "The mission's own words about how it ended stand here.".into(),
@@ -301,14 +298,42 @@ impl StrategyScreen {
             optional: vec![("an_optional_objective".into(), true)],
             ..Default::default()
         };
-        let notes: Vec<String> = (1..=8).map(|n| format!("What the campaign noted, line {n}")).collect();
-        self.debriefing =
-            Debriefing { result: result_title(&report.result).into(), text: debrief_text(&report, &notes) };
+        self.campaign.tally = Some(crate::campaign::debrief::tally(def, true, &actions, &goods));
+        let notes = (1..=8).map(|n| format!("What the campaign noted, line {n}")).collect();
+        let people = self.campaign.pilots.first().map(|p| def.debrief.injured.replacen("%s", &p.name, 1));
+        self.debriefing = self.account(def, &report, people.into_iter().collect(), notes);
+    }
+
+    /// What the debriefing says of a battle.
+    fn account(
+        &mut self,
+        def: &StrategyDef,
+        report: &BattleReport,
+        people: Vec<String>,
+        notes: Vec<String>,
+    ) -> Debriefing {
+        // (A battle left early was not settled by the campaign: nothing was scored in it.)
+        let tally = self.campaign.tally.take();
+        let tally = tally.unwrap_or_else(|| crate::campaign::debrief::tally(def, report.result == "win", &[], &[]));
+        // What the campaign logs about goods stands in the table already.
+        let listed = |n: &String| tally.lines.iter().any(|l| n.strip_prefix("Recovered: ") == Some(l.name.as_str()));
+        let mut extra: Vec<String> = report.optional.iter().map(|(what, met)| objective(what, *met)).collect();
+        extra.extend(notes.iter().filter(|n| !listed(n)).cloned());
+        Debriefing {
+            result: result_title(&report.result).into(),
+            text: debrief_text(report, &notes),
+            story: report.text.clone(),
+            seconds: report.seconds,
+            people,
+            notes: extra,
+            first: 0,
+            tally,
+        }
     }
 
     /// The mission's briefing with the names of this battle: where it is, which base is
     /// attacked, what is in the way.
-    fn brief_text(&self, def: &StrategyDef, m: &MissionDef, forces: &[Force]) -> String {
+    fn brief_text(&self, def: &StrategyDef, m: &MissionDef, ships: &[Ship]) -> String {
         let c = &self.campaign;
         let nearest = |p: [f32; 2]| {
             let d = |q: [f32; 2]| (q[0] - p[0]).hypot(q[1] - p[1]);
@@ -330,10 +355,42 @@ impl StrategyScreen {
         m.brief(&|key| match key {
             "system" => system.map(|s| c.systems[s].name.clone()),
             "base" => base.map(|b| b.name.clone()),
-            "enemy" => forces.iter().find(|f| f.hostile).map(|f| f.name.clone()),
+            "enemy" => ships.iter().find(|s| s.side == Side::Theirs).map(|s| s.caption.clone()),
             "raid" => contact.map(|x| def.raids[x.raid].name.clone()),
             _ => None,
         })
+    }
+
+    /// Writes the pilots of the player's `squadron` (craft, the player's first) by their ships:
+    /// the player's is the first ship, the others are those the mission names after a craft.
+    fn name_ships(&self, ships: &mut [Ship], squadron: &[usize]) {
+        let c = &self.campaign;
+        let mut left = squadron.to_vec();
+        for (n, ship) in ships.iter_mut().filter(|s| s.side == Side::Ours).enumerate() {
+            let it = match n {
+                0 => (!left.is_empty()).then_some(0),
+                _ => left.iter().position(|k| ship.own_name && c.craft.get(*k).is_some_and(|x| x.name == ship.caption)),
+            };
+            let Some(k) = it.map(|i| left.remove(i)) else { continue };
+            ship.craft = Some(k);
+            if let Some(p) = c.pilots.iter().find(|p| p.craft == Some(k)) {
+                (ship.caption, ship.own_name) = (called(&p.name), true);
+            }
+        }
+    }
+
+    /// The player takes craft `k` of the squadron into the battle being briefed; whoever had
+    /// been the player's flies along instead.
+    pub(super) fn take_over(&mut self, def: &StrategyDef, b: &mut Briefing, k: usize) {
+        b.chosen = Some(k);
+        let Some(pending) = self.flying else { return };
+        let Some(Next::CampaignBattle { mission, carry, .. }) = &b.next else { return };
+        let (mission, roll) = (mission.clone(), carry.roll);
+        let mut next = self.fly(def, k, mission, pending);
+        if let Next::CampaignBattle { carry, .. } = &mut next {
+            carry.roll = roll;
+        }
+        b.next = Some(next);
     }
 
     /// `battle(launch)`: flies the battle the briefing is about.
@@ -369,80 +426,24 @@ impl StrategyScreen {
 
     /// Opens the debriefing screen after a battle, in place of the result's notice.
     /// `noted` is how many messages the campaign had before the result was applied.
-    pub(super) fn debrief(&mut self, rules: &Ruleset, report: &BattleReport, noted: usize) {
+    /// `people`: what became of the pilots.
+    pub(super) fn debrief(
+        &mut self,
+        rules: &Ruleset,
+        def: &StrategyDef,
+        report: &BattleReport,
+        noted: usize,
+        people: Vec<String>,
+    ) {
         let Some(screen) = rules.debriefing_screen.clone().filter(|s| self.has_screen(rules, Some(s))) else {
             return;
         };
         let notes: Vec<String> = self.campaign.messages.iter().skip(noted).map(|m| m.text.clone()).collect();
-        self.debriefing =
-            Debriefing { result: result_title(&report.result).into(), text: debrief_text(report, &notes) };
+        self.debriefing = self.account(def, report, people, notes);
         self.banner = None;
         self.text_of.clear();
         if let Some(h) = self.history.as_mut() {
             h.push(&screen);
-        }
-    }
-
-    /// The briefing's battle display (`kind: map, source: battle`): our side's craft on the
-    /// left, the other side's on the rest, each class as its picture (`markers:
-    /// {<class>: image}`) or, without one, its turning model.
-    pub(super) fn draw_forces(
-        &mut self,
-        ctx: &AppContext,
-        wd: &crate::content::screens::WidgetDef,
-        layout: &crate::hud::Layout,
-        pack: usize,
-        top: bool,
-    ) {
-        let Some(b) = self.briefing.as_ref() else { return };
-        let r = wd.rect;
-        // (Cloned so that `self` is free for the image cache below.)
-        let (theirs, ours): (Vec<Force>, Vec<Force>) = b.forces.iter().cloned().partition(|f| f.hostile);
-        let split = our_share(ours.len(), theirs.len());
-        let left = [r[0], r[1], r[2] * split, r[3]];
-        let right = [r[0] + r[2] * split, r[1], r[2] * (1.0 - split), r[3]];
-        let sheet = wd.font.as_deref().and_then(|f| ctx.ui.sheet(f));
-        // Measured in the design space, with the font `caption` draws in.
-        let width = |s: &str| match sheet {
-            Some(sheet) => text::width(&sheet.face(), s, false) as f32,
-            None => ctx.ui.measure(s, wd.size * layout.scale) / layout.scale,
-        };
-        let line = sheet.map_or(wd.size * 1.2, |s| s.font.line_height as f32 + 1.0);
-        let sides = [(ours, left), (theirs, right)].map(|(side, area)| {
-            let captions: Vec<String> = side.iter().map(Force::caption).collect();
-            (side, area, captions)
-        });
-        // Both sides give their captions the same number of lines, so that they line up.
-        let most = |(_, area, captions): &(Vec<Force>, [f32; 4], Vec<String>)| {
-            arrange(*area, captions, line, 0, &width).iter().map(|s| s.lines.len()).max().unwrap_or(0)
-        };
-        let least = sides.iter().map(most).max().unwrap_or(0);
-        for (side, area, captions) in sides {
-            for (f, slot) in side.iter().zip(arrange(area, &captions, line, least, &width)) {
-                let room = slot.room;
-                let picture = wd.markers.iter().find(|(c, _)| *c == f.class).map(|(_, i)| i.clone());
-                let tex = picture.and_then(|i| self.image_keyed(ctx, &i, pack, i.starts_with("original:")));
-                if let Some(tex) = tex {
-                    // Its own size in the design space, smaller if the cell is.
-                    let k = (room[2] / tex.width()).min(room[3] / tex.height()).min(1.0);
-                    let (w, h) = (tex.width() * k, tex.height() * k);
-                    let d = layout.rect([room[0] + (room[2] - w) * 0.5, room[1] + (room[3] - h) * 0.5, w, h]);
-                    let size = DrawTextureParams { dest_size: Some(vec2(d[2], d[3])), ..Default::default() };
-                    draw_texture_ex(&tex, d[0], d[1], WHITE, size);
-                } else if let (true, Some(id)) = (top, ctx.content.rules.ship_id(&f.class)) {
-                    let spin = (get_time() * wd.spin.to_radians() as f64) % std::f64::consts::TAU;
-                    self.views.push(view3d::View {
-                        subject: view3d::Subject::Class(id),
-                        zoom: wd.zoom,
-                        rect: layout.rect(room),
-                        yaw: spin as f32,
-                        pitch: wd.pitch.to_radians(),
-                    });
-                }
-                for (text, at) in &slot.lines {
-                    self.caption(&ctx.ui, wd, text, *at, layout);
-                }
-            }
         }
     }
 
@@ -475,14 +476,17 @@ impl StrategyScreen {
 
     /// A `text` widget with a `value:`: the live text wrapped in its rectangle, scrolled by
     /// the wheel over it or by `list(text_up)` / `list(text_down)`.
+    /// Its own arrows (`up:`, `down:`) are drawn while there is more that way.
     pub(super) fn draw_live_text(
         &mut self,
-        ui: &Ui,
+        ctx: &AppContext,
+        pack: usize,
         wd: &crate::content::screens::WidgetDef,
         s: &str,
         layout: &crate::hud::Layout,
         input: &Input,
     ) {
+        let ui = &ctx.ui;
         if self.text_of != s {
             self.text_of = s.to_string();
             self.text_line = 0;
@@ -493,6 +497,13 @@ impl StrategyScreen {
         }
         let (lines, fit) = crate::app::pages::text_from(ui, wd, s, layout, self.text_line, &mut self.glyphs);
         self.text_line = self.text_line.min(lines.saturating_sub(fit));
+        let more = [self.text_line > 0, self.text_line + fit < lines];
+        for (k, arrow) in [&wd.list.up, &wd.list.down].into_iter().enumerate() {
+            let Some(arrow) = arrow.as_ref().filter(|_| more[k]) else { continue };
+            if self.scroll_arrow(ctx, arrow, k, true, pack, layout, input) {
+                self.text_line = if k == 0 { self.text_line - 1 } else { self.text_line + 1 };
+            }
+        }
     }
 }
 
@@ -501,49 +512,35 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_force_says_how_many_come() {
-        let f = |count| Force { class: "r".into(), name: "Raider".into(), count, hostile: true }.caption();
-        assert_eq!((f((1, 1)), f((3, 3)), f((2, 4))), ("RAIDER".into(), "RAIDER x3".into(), "RAIDER x2-4".into()));
-    }
-
-    /// Every letter six units wide.
-    fn six(s: &str) -> f32 {
-        s.len() as f32 * 6.0
-    }
-
-    #[test]
-    fn a_grid_centres_its_short_last_row() {
-        assert!(grid([0.0, 0.0, 10.0, 10.0], 0, 1).is_empty());
-        assert_eq!(grid([0.0, 0.0, 20.0, 20.0], 3, 2)[2], [5.0, 10.0, 10.0, 10.0]);
-    }
-
-    #[test]
-    fn captions_stay_in_their_own_cells() {
-        let names: Vec<String> =
-            ["DOMINION RAIDER SAUCER x2-4", "SCOUT SAUCER x3", "PROSPECTOR HAULER x3", "TUG"].map(String::from).into();
-        for area in [[0.0, 0.0, 350.0, 170.0], [50.0, 58.0, 182.0, 170.0]] {
-            for n in 1..=names.len() {
-                let slots = arrange(area, &names[..n], 11.0, 0, &six);
-                assert_eq!(slots.len(), n);
-                for (slot, name) in slots.iter().zip(&names) {
-                    let (l, r) = (slot.room[0], slot.room[0] + slot.room[2]);
-                    assert!(l >= area[0] && r <= area[0] + area[2] && slot.room[3] > 20.0, "{slot:?}");
-                    for (text, at) in &slot.lines {
-                        assert!(at[0] - six(text) / 2.0 >= l && at[0] + six(text) / 2.0 <= r, "{text} leaves {slot:?}");
-                        assert!(at[1] > slot.room[1] + slot.room[3] && at[1] < area[1] + area[3]);
-                    }
-                    let whole: Vec<&str> = slot.lines.iter().map(|(t, _)| t.as_str()).collect();
-                    assert_eq!(whole.join(" "), *name, "nothing is cut");
-                }
-            }
-        }
-        assert!(arrange([0.0, 0.0, 10.0, 10.0], &[], 11.0, 0, &six).is_empty());
+    fn every_ship_of_a_battle_has_its_side() {
+        let rules = crate::content::Content::load(&crate::content::ContentConfig {
+            pack_dirs: crate::content::checkout_dirs(),
+            no_original: true,
+            ..Default::default()
+        })
+        .unwrap()
+        .rules;
+        let m = rules.missions.iter().find(|m| m.id == "convoy_ambush").unwrap();
+        let mates = [("comet".to_string(), "Comet-2".to_string())];
+        let list = ships(&rules, &m.with_squadron(&mates).settled(5), Some("comet"), &[]);
+        let of = |side| list.iter().filter(|s| s.side == side).count();
+        assert_eq!((of(Side::Ours), of(Side::Ward)), (2, 2));
+        assert!(of(Side::Theirs) >= 2);
+        // Ours come first, then what is at stake; the wingman is written by its own name.
+        assert!(list.windows(2).all(|w| w[0].side as u8 <= w[1].side as u8));
+        assert_eq!((list[1].caption.as_str(), list[1].own_name, list[0].own_name), ("Comet-2", true, false));
+        // The campaign's relations override the factions' own.
+        let peace: Vec<(String, bool)> = rules.factions.iter().map(|f| (f.id.clone(), false)).collect();
+        let calm = ships(&rules, &m.settled(5), Some("comet"), &peace);
+        assert!(calm.iter().all(|s| s.side != Side::Theirs));
     }
 
     #[test]
-    fn our_side_gets_more_room_when_it_brings_more() {
-        assert_eq!((our_share(1, 0), our_share(1, 3), our_share(2, 2)), (1.0, 0.34, 0.5));
-        assert_eq!(our_share(9, 1), 0.6);
+    fn a_pilot_is_called_by_callsign_or_last_name() {
+        assert_eq!(
+            (called("Ann \"Ace\" Lee"), called("Bo Van Dyke"), called("")),
+            ("Ace".into(), "Dyke".into(), "".into())
+        );
     }
 
     #[test]

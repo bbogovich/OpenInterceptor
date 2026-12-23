@@ -128,6 +128,9 @@ pub struct CampaignCarry {
     pub escorts: Vec<crate::content::mission::ShipInBattle>,
     /// The other craft of the squadron, which fly as the player's wingmen.
     pub squadron: Vec<flight::Mate>,
+    /// The seed the briefing settled the mission's numbers with ([`crate::content::mission::MissionDef::settled`]);
+    /// `None`: the battle throws its own dice.
+    pub roll: Option<u64>,
 }
 
 /// What the app should do after a screen's frame.

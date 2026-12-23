@@ -98,6 +98,12 @@ impl StrategyScreen {
         let mut k = 1.0;
         let mut action: Option<UiAction> = None;
         let ticks = (get_time() * 60.0) as u64;
+        // Films that play once, and covers, begin again with each screen (not with a dialog
+        // over it).
+        if open.first() != Some(&self.entered.0) {
+            self.entered = (open.first().cloned().unwrap_or_default(), ticks);
+            self.covers.clear();
+        }
         for (depth, id) in open.iter().enumerate() {
             let Some(si) = rules.screens.iter().position(|s| &s.id == id) else { continue };
             let screen = &rules.screens[si];
@@ -185,14 +191,14 @@ impl StrategyScreen {
             }
             WidgetKind::Text if wd.live => {
                 let v = self.value(def, wd.source.as_deref().unwrap_or(""));
-                self.draw_live_text(&ctx.ui, wd, &v, &layout, &input);
+                self.draw_live_text(ctx, screen.pack, wd, &v, &layout, &input);
             }
             WidgetKind::Text => self.text_widget(on, wd, r),
             WidgetKind::Map if wd.source.as_deref().is_some_and(|s| s.starts_with("activity_")) => {
                 self.draw_activity_map(ctx, def, wd, r, &layout);
             }
             WidgetKind::Map if wd.source.as_deref() == Some("battle") => {
-                self.draw_forces(ctx, wd, &layout, screen.pack, top);
+                self.draw_muster(ctx, def, wd, &layout, screen.pack, top.then_some(&input));
             }
             WidgetKind::Map if wd.source.as_deref() == Some("minimap") => self.minimap_widget(on, wd, r),
             WidgetKind::Map => {
@@ -203,6 +209,9 @@ impl StrategyScreen {
                 if let Some(a) = self.draw_info(&ctx.ui, def, r, &input, layout.scale) {
                     self.act(def, a);
                 }
+            }
+            WidgetKind::List if wd.source.as_deref() == Some("debriefing") => {
+                self.draw_ledger(ctx, def, wd, &layout, screen.pack, &input);
             }
             WidgetKind::List => self.list_widget(on, wi, wd, r),
         }
@@ -346,7 +355,10 @@ impl StrategyScreen {
                 self.radios.insert((si, g.clone()), wd.name.clone());
             }
         }
-        let chosen_image = button_picture(wd, inside, pressed_inside, latched || (fire && wd.group.is_some()));
+        let chosen_image = match wd.frames.is_empty() {
+            true => button_picture(wd, inside, pressed_inside, latched || (fire && wd.group.is_some())),
+            false => self.covered((si, wi), wd, inside, pressed_inside, on.ticks),
+        };
         self.button_face(on, wd, chosen_image, r, press);
         fire
     }
@@ -362,7 +374,7 @@ impl StrategyScreen {
     ) -> ([f32; 4], ButtonPress) {
         let Shown { ctx, screen, layout, input, si, top, ticks, .. } = *on;
         // The rect: placed sprites take their size from their up image.
-        let base = wd.sprite.clone().or_else(|| wd.images[0].clone());
+        let base = wd.sprite.clone().or_else(|| wd.images[0].clone()).or_else(|| wd.frames.first().cloned());
         let base_tex = base.and_then(|i| self.image(ctx, &i, screen.pack));
         let dr = widget_rect(wd, base_tex.as_ref());
         let r = layout.rect(wd.hot.unwrap_or(dr));
@@ -401,8 +413,10 @@ impl StrategyScreen {
     fn button_face(&mut self, on: &Shown, wd: &WidgetDef, image: Option<String>, r: [f32; 4], press: ButtonPress) {
         let Shown { ctx, screen, layout, input, .. } = *on;
         let ButtonPress { inside, pressed_inside, .. } = press;
-        let has_images = wd.sprite.is_some() || wd.images.iter().any(Option::is_some);
-        match image.and_then(|i| self.image(ctx, &i, screen.pack)) {
+        let has_images = wd.sprite.is_some() || wd.images.iter().any(Option::is_some) || !wd.frames.is_empty();
+        // (A cover's frames are sprites: their corner colour is see-through.)
+        let key = |i: &str| !wd.frames.is_empty() && i.starts_with("original:");
+        match image.and_then(|i| self.image_keyed(ctx, &i, screen.pack, key(&i))) {
             Some(tex) => {
                 draw_widget_image(&tex, wd, &layout);
                 // A caption over its picture: centred in the widget's font.
@@ -462,6 +476,10 @@ impl StrategyScreen {
         // One with `source: overlay` shows the base view's mode instead: a switch.
         let k = match wd.source.as_deref() {
             Some("overlay") => (self.overlay as usize).min(wd.frames.len().saturating_sub(1)),
+            _ if wd.once => {
+                let since = ticks.saturating_sub(self.entered.1);
+                moving::film_frame(since, wd.delay, wd.interval, wd.frames.len(), wd.then)
+            }
             _ => floater::anim_frame(t, wd.interval, wd.frames.len()),
         };
         if let Some(f) = wd.frames.get(k).cloned() {

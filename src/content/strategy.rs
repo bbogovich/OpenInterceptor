@@ -48,6 +48,7 @@ mod build;
 mod capital;
 mod check;
 mod colony;
+pub mod debrief;
 mod economy;
 mod fields;
 mod hardware;
@@ -1089,6 +1090,8 @@ pub struct StrategyDef {
     /// Battle damage stays on craft (`craft_damage:`); `None`: craft return whole.
     pub craft_damage: Option<super::autoresolve::CraftDamage>,
     pub scores: Vec<(String, f32)>,
+    /// What counts in a battle, and how it is rated (`debrief:`).
+    pub debrief: debrief::DebriefDef,
     /// The monthly evaluation (R-STR-009): the first whose condition holds rates the
     /// month and runs its actions (a funding cut, a warning, a bonus).
     pub evaluations: Vec<Evaluation>,

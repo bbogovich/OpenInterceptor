@@ -24,6 +24,7 @@
 use super::schema::{f, Get, Ty};
 use starmap::{Backdrop, Details, PanDef};
 
+pub mod battle;
 pub mod boxes;
 pub mod starmap;
 
@@ -513,6 +514,16 @@ pub struct WidgetDef {
     pub pan: Option<PanDef>,
     pub facts: Option<boxes::Facts>,
     pub stats: Option<boxes::StatBars>,
+    /// A briefing's display and a debriefing's table (`muster:`, `ledger:`).
+    pub muster: Option<battle::Muster>,
+    pub ledger: Option<battle::Ledger>,
+    /// An `anim` that starts when the screen opens (`once: true`), after `delay` ticks: it
+    /// stays on its last frame, or goes on from frame `then[0]`, one every `then[1]` ticks.
+    pub once: bool,
+    /// From line to line of a wrapped text; none: as the font has it.
+    pub leading: Option<f32>,
+    pub delay: u32,
+    pub then: Option<[u32; 2]>,
     /// A `knob`'s frames, stops and lamps.
     pub knob: Option<KnobDef>,
     /// A `map`'s picture for an opened system with a base: `[x-com, enemy]` portraits
@@ -578,7 +589,8 @@ pub struct ListStyle {
     pub columns: Option<String>,
     /// The selection bar's colour at full level (compact; default green, the original's).
     pub bar: Option<[f32; 3]>,
-    /// The scroll arrows (one row per step, repeating while held).
+    /// The scroll arrows (one row per step, repeating while held); also those of a `text`
+    /// with a `value:`, which are shown only while there is more that way.
     pub up: Option<Arrow>,
     pub down: Option<Arrow>,
     /// Sockets on the art (centres) showing the selected craft's hard points as icons
@@ -699,7 +711,8 @@ pub const WIDGET_KINDS: [(&str, WidgetKind); 17] = [
 
 /// What a `list` can show (`source:`). The strategy screen draws each of them; its tests
 /// check that it knows them all.
-pub const LIST_SOURCES: [&str; 37] = [
+pub const LIST_SOURCES: [&str; 38] = [
+    "debriefing",
     "probes",
     "fleet",
     "refit",
@@ -880,6 +893,25 @@ impl WidgetDef {
             pan: g.node("pan").map(|n| PanDef::parse(Get(n))).transpose()?,
             facts: g.node("facts").map(|n| boxes::Facts::parse(Get(n))).transpose()?,
             stats: g.node("stats").map(|n| boxes::StatBars::parse(Get(n))).transpose()?,
+            muster: g.node("muster").map(|n| battle::Muster::parse(Get(n), [r[0], r[1], r[2], r[3]])).transpose()?,
+            // (The debriefing's table has one even when the pack says nothing about it.)
+            ledger: match g.node("ledger") {
+                Some(n) => Some(battle::Ledger::parse(Get(n), [r[0], r[1], r[2], r[3]])?),
+                None if g.str("source") == Some("debriefing") => {
+                    let nothing =
+                        crate::formats::yaml::Node { value: crate::formats::yaml::Value::Map(Vec::new()), line: 0 };
+                    Some(battle::Ledger::parse(Get(&nothing), [r[0], r[1], r[2], r[3]])?)
+                }
+                None => None,
+            },
+            leading: g.num("leading").map(|v| v.max(1.0)),
+            once: g.bool("once").unwrap_or(false),
+            delay: g.num("delay").map_or(0, |v| v.max(0.0) as u32),
+            then: match g.nums("then").as_deref() {
+                None if g.node("then").is_none() => None,
+                Some([from, every]) if *from >= 0.0 && *every >= 1.0 => Some([*from as u32, *every as u32]),
+                _ => return Err("then: expected [frame, ticks]".into()),
+            },
             knob: match g.node("knob").map(Get) {
                 None => None,
                 Some(k) => Some(KnobDef {
@@ -1238,8 +1270,8 @@ pub fn schema() -> Ty {
                         Ty::Text,
                         "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next), battle(launch|abort), mission(launch|cancel|choose), period(prev|next), new_base, destination, toggle(<panel>), hide(<panel>), show(<panel>)",
                     ),
-                    f("value", Ty::Name, "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, mission, briefing, result, debriefing, destination, craft, craft_pilot; of what the list has chosen: item, item_price, item_size, item_work, pilot, callsign, pilot_rank, pilot_kills, pilot_salary; and room, hangar_room, quarters_room, order_craft, order_pilots"),
-                    f("source", Ty::Name, "a list: bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production, topics, modules, construct, base_info, base_costs"),
+                    f("value", Ty::Name, "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, mission, briefing, result, debriefing, debriefing_story, destination, craft, craft_pilot; of what the list has chosen: item, item_price, item_size, item_work, pilot, callsign, pilot_rank, pilot_kills, pilot_salary; and room, hangar_room, quarters_room, order_craft, order_pilots"),
+                    f("source", Ty::Name, "a list: debriefing, bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production, topics, modules, construct, base_info, base_costs"),
                     f("text", Ty::Text, "fixed text (a text key)"),
                     f("label", Ty::Text, "a button's caption when it has no images"),
                     f("size", Ty::Num, "text size, design pixels"),
@@ -1257,7 +1289,7 @@ pub fn schema() -> Ty {
                     f("selected", Ty::Bool, "latched at the start"),
                     f("sound", Ty::Text, "the interface sound when pressed: a sounds: name, or none"),
                     f("tip", Ty::Text, "hover help (text or @key): a floating box after the cursor rests"),
-                    f("frames", Ty::List(Box::new(Ty::Asset)), "an anim's frames, in turn; a gauge's, from empty to full"),
+                    f("frames", Ty::List(Box::new(Ty::Asset)), "an anim's frames, in turn; a gauge's, from empty to full; a button's: a cover that opens when the mouse comes near (images.down: pressed)"),
                     f("travel", Ty::Numbers(2), "how far a gauge's picture moves from empty to full (a slider)"),
                     f("spin", Ty::Num, "a model's turning speed, degrees a second (default 20; 0 = still)"),
                     f("pitch", Ty::Num, "the angle a model is seen from, degrees above its horizon (default 20)"),
@@ -1311,6 +1343,12 @@ pub fn schema() -> Ty {
                     f("kinds", Ty::List(Box::new(Ty::Name)), "the slot kinds the sockets and a fit list are about (default: all)"),
                     f("facts", Ty::Struct(boxes::facts_schema()), "a facts widget's headings and values"),
                     f("stats", Ty::Struct(boxes::stats_schema()), "a stats widget's rows"),
+                    f("muster", Ty::Struct(battle::muster_schema()), "a map with source: battle: where the ships, their captions and the pilot's box go"),
+                    f("ledger", Ty::Struct(battle::ledger_schema()), "a list with source: debriefing: the table's columns and words"),
+                    f("leading", Ty::Num, "design pixels from line to line of a wrapped text (the font's own)"),
+                    f("once", Ty::Bool, "an anim plays once from the opening of the screen and stays on its last frame"),
+                    f("delay", Ty::Num, "an anim with once: ticks before it starts (0)"),
+                    f("then", Ty::Numbers(2), "an anim with once goes on from this frame, one every so many ticks: [frame, ticks]"),
                     f(
                         "groups",
                         Ty::List(Box::new(Ty::Struct(vec![
@@ -1347,7 +1385,7 @@ pub fn schema() -> Ty {
                                 f("images", Ty::List(Box::new(Ty::Asset)), "normal, pressed, disabled"),
                             ])),
                         ),
-                        "a list's scroll-up arrow",
+                        "a list's scroll-up arrow, or that of a text with a value (shown while there is more)",
                     ),
                     f(
                         "down",
@@ -1359,7 +1397,7 @@ pub fn schema() -> Ty {
                                 f("images", Ty::List(Box::new(Ty::Asset)), "normal, pressed, disabled"),
                             ])),
                         ),
-                        "a list's scroll-down arrow",
+                        "a list's scroll-down arrow, or that of a text with a value",
                     ),
                     f("shape", Ty::Enum(&["rect", "round"]), "a map's viewport"),
                     f("months", Ty::List(Box::new(Ty::Text)), "a graph's month names, January first"),

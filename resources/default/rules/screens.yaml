@@ -417,10 +417,35 @@ screens:
       mission: {kind: value, value: mission, rect: [52, 60, 536, 16], font: title, at: [320, 70], align: centre}
       funds: {kind: value, value: money, rect: [314, 5, 116, 14], font: body, at: [372, 12], align: centre}
       back: {kind: button, rect: [612, 2, 20, 20], action: battle(abort), tip: "Call it off"}
-      forces: {kind: map, source: battle, rect: [52, 80, 536, 150], font: body, spin: 24, pitch: 18}
-      text: {kind: text, value: briefing, rect: [52, 256, 396, 64], font: body}
-      text_up: {kind: button, rect: [454, 256, 14, 14], images: {up: textures/ui_arrow_up.png, down: textures/ui_arrow_up_on.png}, action: list(text_up), repeat: [20, 5]}
-      text_down: {kind: button, rect: [454, 304, 14, 14], images: {up: textures/ui_arrow_down.png, down: textures/ui_arrow_down_on.png}, action: list(text_down), repeat: [20, 5]}
+      # Every ship, the squadron at the left, the enemy at the right, and what is at stake between
+      # them; captions and the pilot's card are written like a ticker.
+      forces:
+        kind: map
+        source: battle
+        rect: [52, 78, 536, 154]
+        font: body
+        colour: [0.98, 0.86, 0.6]
+        spin: 24
+        pitch: 18
+        muster:
+          delay: 0.2
+          letter: 0.025
+          ship: 0.1
+          draw: 0.02
+          rest: 6
+          fresh: [0.5, 1.0, 0.95]
+          cell: [48, 30]
+          ours: {from: [92, 108], limit: 214, step: 54, gap: 18, shift: 32}
+          theirs: {from: [396, 106], limit: 570, step: 54, gap: 14, shift: 14}
+          ward: [300, 138]
+          wards: {from: [262, 106], limit: 340, step: 54, gap: 18}
+          words: {dominion: SAUCER, dreadnought: DREADNOUGHT, robot_sentinel: ROBOT, grappler: GRAPPLER, cargo_orb: CARGO ORB, dominion_courier: COURIER, dominion_hauler: HAULER, dominion_outpost: OUTPOST, raiders: RAIDER,
+                  prospector_hauler: HAULER, cartel_freighter: FREIGHTER, guard_station: STATION, supply_ship: CLIPPER}
+          badges: {raiders: textures/ui_badge_raider.png}
+          badge_at: [20, 0]
+          badge_size: [16, 16]
+          box: {rect: [382, 189, 204, 42], first: [7, 9], step: 12, lines: ["{rank} {pilot}", "{ship}", "Missions: %d   Kills: %d"]}
+      text: {kind: text, value: briefing, rect: [52, 256, 396, 64], font: body, up: {rect: [454, 256, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [454, 304, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
       launch: {kind: button, rect: [507, 265, 100, 44], images: {up: textures/ui_lever_up.png, hover: textures/ui_lever_hover.png, down: textures/ui_lever_on.png}, label: LAUNCH, font: title, action: battle(launch)}
 
   debriefing:
@@ -431,9 +456,15 @@ screens:
       back: {action: back, tip: "Back to the bridge"}
       forces:
       launch: {label: DISMISS, action: back}
-      text: {value: debriefing, rect: [54, 90, 520, 132]}
-      text_up: {rect: [576, 88, 14, 14]}
-      text_down: {rect: [576, 212, 14, 14]}
+      table:
+        kind: list
+        source: debriefing
+        rect: [54, 84, 516, 142]
+        font: body
+        up: {rect: [574, 88, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}
+        down: {rect: [574, 212, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}
+        ledger: {top: 92, step: 12, gap: 6, left: 60, rows: 70, count: 390, points: 476, won: Victory, lost: No victory, time: "Time flown: %d:%d", time_short: "Time flown: %d:0%d", score: "Score:", rating: "Rating:"}
+      text: {value: debriefing_story}
 
   title:
     design: [640, 360]

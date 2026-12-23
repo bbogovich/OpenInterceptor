@@ -121,6 +121,7 @@ pub(super) fn strategy_globals(globals: &Globals, errors: &mut Vec<String>) -> V
         "prisoners",
         "alien_bases",
         "scores",
+        "debrief",
         "evaluations",
         "economy",
         "clock",

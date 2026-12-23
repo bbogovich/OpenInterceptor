@@ -26,6 +26,7 @@ pub mod aliens;
 pub mod autoresolve;
 pub mod capital;
 pub mod colony;
+pub mod debrief;
 mod flights;
 pub mod intel;
 pub mod logistics;
@@ -368,6 +369,8 @@ pub struct Campaign {
     /// Where in `craft` a craft was when it was removed, in order. Whoever remembers a craft by
     /// its place follows them ([`follow_craft`]) and empties the list. Not saved.
     pub removed_craft: Vec<usize>,
+    /// The account of the last battle, for the debriefing, which takes it. Not saved.
+    pub tally: Option<debrief::Tally>,
     /// Hours since the campaign began.
     pub hours: f64,
     pub money: f64,
@@ -725,6 +728,7 @@ impl Campaign {
             colonies: Default::default(),
             probes: Default::default(),
             autoplay_capture: false,
+            tally: None,
             battle_rules: BattleRules::default(),
         };
         for t in &def.start.research {
@@ -2349,6 +2353,7 @@ impl Campaign {
         // captured (or disabled), and a won raid with its win count.
         let mut tokens: Vec<String> =
             actions.iter().filter(|a| a.starts_with("destroyed(") || a.starts_with("captured(")).cloned().collect();
+        let mut recovered = Vec::new();
         if result == "win" {
             let home = party.first().map(|&k| self.craft[k].base).unwrap_or(0);
             // Salvage by what was destroyed: each destroyed class's fitted items (§15.2,
@@ -2368,6 +2373,7 @@ impl Campaign {
                 if let Some(i) = def.items.iter().position(|x| x.id == item) {
                     if next_random(&mut self.rng) < chance {
                         self.recover_artefact(def, home, i);
+                        recovered.push(i);
                     }
                 }
             }
@@ -2388,13 +2394,17 @@ impl Campaign {
             }
         }
         self.battle_events(def, &tokens);
+        // The battle's worth: the debriefing's table, whose sum is the score (`debrief:`).
+        let tally = debrief::tally(def, result == "win", actions, &recovered);
+        self.credit_score(tally.score as f64, battle_system);
+        self.tally = Some(tally);
         for a in actions {
             let (name, arg) = match a.split_once('(') {
                 Some((n, rest)) => (n.trim(), rest.trim_end_matches(')').trim()),
                 None => (a.trim(), ""),
             };
             match name {
-                "score" => self.add_score(def, arg, battle_system),
+                "score" => {} // counted by the tally above
                 "money" => self.money += arg.trim_start_matches('+').parse::<f64>().unwrap_or(0.0),
                 "set_flag" => {
                     if !self.flags.iter().any(|f| f == arg) {

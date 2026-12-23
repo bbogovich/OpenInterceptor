@@ -280,8 +280,9 @@ pub fn run(content: &Content) -> Report {
             if let Some(snd) = w.sound.as_deref().filter(|s| *s != "none" && !rules.sounds.contains_key(*s)) {
                 r.errors.push(format!("screens.{}.widgets.{}: sound '{snd}' is not in sounds:", screen.id, w.name));
             }
-            // An animation's frames must load.
-            for img in &w.frames {
+            // An animation's frames, and the briefing's badges, must load.
+            let badges = w.muster.iter().flat_map(|m| m.badges.iter().map(|(_, img)| img));
+            for img in w.frames.iter().chain(badges) {
                 if let Err(e) = content.load_image(img, screen.pack, false) {
                     r.errors.push(format!("screens.{}.widgets.{}: frame {img}: {e}", screen.id, w.name));
                 }

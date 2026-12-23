@@ -34,7 +34,7 @@ missions:
       lose: destroyed(base) or not player_alive
       win: destroyed_all(attackers)
     outcomes:
-      win: [score(base_defended), salvage]
+      win: [salvage]
       lose: [lose(xcom_base)]
     debrief: {win: "@orig.DEBRIEF_XBASE_WIN", lose: "@orig.DEBRIEF_XBASE_LOSE", draw: "@orig.DEBRIEF_XBASE_DRAW"}
 
@@ -56,7 +56,6 @@ missions:
       win: destroyed_all(attackers)
     timer: {after: 4min, then: win}
     outcomes:
-      win: [score(convoy_defended)]
       lose: [cargo_lost]
     debrief: {win: "@orig.DEBRIEF_XFREIGHT_WIN", lose: "@orig.DEBRIEF_XFREIGHT_LOSE"}
 
@@ -75,7 +74,7 @@ missions:
       lose: not player_alive
       win: destroyed_all(aliens)
     outcomes:
-      win: [score(aliens_destroyed), salvage]
+      win: [salvage]
     debrief: {win: "@orig.DEBRIEF_ALIENS_WIN", lose: "@orig.DEBRIEF_ALIENS_LOSE"}
 
   attack_alien_outpost:
@@ -94,7 +93,7 @@ missions:
       lose: not player_alive
       win: destroyed(outpost)
     outcomes:
-      win: [score(alien_outpost_destroyed), salvage]
+      win: [salvage]
     debrief: {win: "@orig.DEBRIEF_AOUTPOST_WIN", lose: "@orig.DEBRIEF_AOUTPOST_LOSE"}
 
   destroy_alien_probe:
@@ -112,8 +111,6 @@ missions:
       win: destroyed(probe)
       draw: retreated_all(probe)
     timer: {after: 3min, then: draw}
-    outcomes:
-      win: [score(probe_destroyed)]
     debrief: {win: "@orig.DEBRIEF_APROBE_WIN", draw: "@orig.DEBRIEF_APROBE_DRAW", lose: "@orig.DEBRIEF_APROBE_LOSE"}
 
   # Stage 3.11: the remaining original mission types. Names, briefings and debriefs are

@@ -40,6 +40,9 @@ mod facts;
 mod fleet;
 mod forms;
 mod launch;
+mod ledger;
+mod moving;
+mod muster;
 mod naming;
 mod period;
 mod probes;
@@ -642,6 +645,10 @@ pub struct StrategyScreen {
     category: usize,
     category_name: String,
     text_line: usize,
+    /// The covers of the buttons that have one (`moving::Cover`), by (screen, widget), and the
+    /// screen shown with the tick it opened at.
+    covers: std::collections::HashMap<(usize, usize), moving::Cover>,
+    entered: (String, u64),
     text_of: String,
     picture: Option<String>,
     shows: Option<String>,
@@ -852,7 +859,9 @@ impl StrategyScreen {
             self.preview_briefing(rules, def, mission);
         }
         if rules.debriefing_screen.as_deref() == Some(id) {
-            self.preview_debriefing();
+            if let Some(def) = &rules.strategy {
+                self.preview_debriefing(def);
+            }
         }
         if let (Some(def), true) = (&rules.strategy, rules.launch_screen.as_deref() == Some(id)) {
             self.preview_launch(def);
@@ -935,6 +944,8 @@ impl StrategyScreen {
             seen_screens: Vec::new(),
             pose: None,
             briefing: None,
+            covers: Default::default(),
+            entered: Default::default(),
             debriefing: Default::default(),
             category: 0,
             category_name: String::new(),
@@ -1028,6 +1039,9 @@ impl StrategyScreen {
         // The music's good-news or bad-news stinger for the result (R-CPN-012).
         let mood = if report.result == "win" { "good" } else { "bad" };
         ctx.music.stinger(&ctx.sounds, &ctx.content.rules, mood);
+        // The pilots as they are now, to tell afterwards what became of them.
+        let roll = crate::campaign::debrief::Roll::call(&self.campaign, def);
+        self.campaign.tally = None;
         let lead = self.flying_craft.take();
         if let Some(k) = lead {
             if let Some(v) = report.condition {
@@ -1122,7 +1136,8 @@ impl StrategyScreen {
             None => {}
         }
         self.campaign.ships_result(def, &report.ships);
-        self.debrief(&ctx.content.rules, &report, noted);
+        let people = roll.changes(&self.campaign, def);
+        self.debrief(&ctx.content.rules, def, &report, noted, people);
         // A battle can end the campaign.
         let mut events = Vec::new();
         crate::campaign::story::check_end(&mut self.campaign, def, &mut events);
@@ -1369,7 +1384,17 @@ impl StrategyScreen {
         };
         let (attacked, escorts) = self.ships_there(def, pending);
         let squadron = self.squadron_of(def, k, pending);
-        let carry = Box::new(super::CampaignCarry { pilot, month, condition, fits, size, attacked, escorts, squadron });
+        let carry = Box::new(super::CampaignCarry {
+            pilot,
+            month,
+            condition,
+            fits,
+            size,
+            attacked,
+            escorts,
+            squadron,
+            roll: None,
+        });
         Next::CampaignBattle { mission, ship: Some(ship), loadout, stances: self.stances(def), stand_in, carry }
     }
 
@@ -2290,6 +2315,7 @@ impl StrategyScreen {
             "briefing" => self.briefing.as_ref().map(|b| b.text.clone()).unwrap_or_default(),
             "result" => self.debriefing.result.clone(),
             "debriefing" => self.debriefing.text.clone(),
+            "debriefing_story" => self.debriefing.story.clone(),
             "craft" => self.chosen_craft().map(|k| c.craft[k].name.clone()).unwrap_or_default(),
             "craft_pilot" => self
                 .chosen_craft()
@@ -2636,47 +2662,11 @@ impl StrategyScreen {
             self.config = self.list.selected;
         }
         self.draw_sockets(ctx, def, style, pack, layout, input);
-        // The scroll arrows: one row per step, firing on press and repeating while held
-        // (20 ticks, then every 5); disabled at the ends.
         for (k, arrow) in [&style.up, &style.down].into_iter().enumerate() {
             let Some(arrow) = arrow else { continue };
             let enabled = if k == 0 { self.list.first > 0 } else { self.list.first + visible < rows.len() };
-            // A `pos` arrow takes its size from its first image.
-            let mut ar = arrow.rect;
-            if ar[2] == 0.0 {
-                if let Some(t) = arrow.images.first().and_then(|i| self.image_keyed(ctx, i, pack, true)) {
-                    (ar[2], ar[3]) = (t.width(), t.height());
-                }
-            }
-            let sr = layout.rect(ar);
-            let inside = widgets::contains(sr, input.mouse);
-            let fire = self.arrows[k].update(ticks, enabled && input.clicked && inside, held && inside, 20, 5);
-            if enabled && input.clicked && inside {
-                play_ui(ctx, None, ui.skin.sounds.arrow.as_deref());
-            }
-            if fire && enabled {
+            if self.scroll_arrow(ctx, arrow, k, enabled, pack, layout, input) {
                 self.list.scroll(if k == 0 { -1 } else { 1 }, rows.len(), visible);
-            }
-            let state = if !enabled {
-                2
-            } else if held && inside {
-                1
-            } else {
-                0
-            };
-            let img = arrow.images.get(state).or(if state == 2 { None } else { arrow.images.first() }).cloned();
-            match img.and_then(|i| self.image_keyed(ctx, &i, pack, true)) {
-                Some(tex) => draw_texture_ex(
-                    &tex,
-                    sr[0],
-                    sr[1],
-                    WHITE,
-                    DrawTextureParams { dest_size: Some(vec2(sr[2], sr[3])), ..Default::default() },
-                ),
-                None if inside && enabled => {
-                    draw_rectangle_lines(sr[0], sr[1], sr[2], sr[3], 1.0, Color::new(1.0, 1.0, 0.6, 0.6))
-                }
-                None => {}
             }
         }
         let selected = rows.get(self.list.selected);
@@ -2709,7 +2699,7 @@ impl StrategyScreen {
                 let up = input.wheel > 0.0;
                 self.text_line = if up { self.text_line.saturating_sub(1) } else { self.text_line + 1 };
             }
-            let (lines, fit) = text::draw_text_from(&df.face(), words, d, self.text_line, &mut glyphs);
+            let (lines, fit) = text::draw_text_from(&df.face(), words, d, self.text_line, None, &mut glyphs);
             self.text_line = self.text_line.min(lines.saturating_sub(fit));
             ui.draw_glyphs(df, &glyphs, layout, WHITE);
         }
@@ -4001,7 +3991,8 @@ mod tests {
 
     #[test]
     fn every_list_source_has_its_list() {
-        for s in crate::content::screens::LIST_SOURCES {
+        // (The debriefing's table is no list of rows to choose from: `ledger.rs` draws it.)
+        for s in crate::content::screens::LIST_SOURCES.iter().filter(|s| **s != "debriefing") {
             assert!(tab_of(s).is_some(), "{s}");
         }
     }

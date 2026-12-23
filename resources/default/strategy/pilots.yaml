@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=../../../schemas/rules.schema.json
-# Guard pilots (Stage 4.13) and mission scores.
+# Guard pilots (Stage 4.13), mission scores and what a battle is worth.
 
 pilots:
   stats: {flying: [30, 90], gunnery: [30, 90], nerve: [40, 100]}
@@ -43,3 +43,30 @@ scores:
   courier_escaped: -30
   supplies_destroyed: 120
   engine_destroyed: 5000
+
+# What a battle is worth: every line of the debriefing's table, whose sum is the battle's
+# score. A mission's own outcome (score(...) with the points above) stands under the first
+# heading by itself; the lines here add what was shot down, taken and lost.
+debrief:
+  groups: {mission: "THE MISSION", craft: "CRAFT", goods: "BROUGHT HOME"}
+  outcomes: mission
+  rows:
+    scouts: {name: Scout saucers destroyed, group: craft, points: 4, on: [destroyed(scout_saucer), destroyed(robot_sentinel)]}
+    fighters: {name: Raiders and grapplers destroyed, group: craft, points: 6, on: [destroyed(raider_saucer), destroyed(grappler)]}
+    dreadnoughts: {name: Dreadnoughts destroyed, group: craft, points: 25, on: [destroyed(dreadnought)]}
+    haulers: {name: Dominion cargo craft destroyed, group: craft, points: 8, on: [destroyed(cargo_orb), destroyed(dominion_hauler), destroyed(dominion_courier)]}
+    outposts: {name: Dominion outposts destroyed, group: craft, points: 30, on: [destroyed(dominion_outpost)]}
+    hotrods: {name: Black Comet hot-rods destroyed, group: craft, points: 4, on: [destroyed(hotrod)]}
+    prizes: {name: Craft taken in tow, group: craft, points: 12, on: [captured(scout_saucer), captured(raider_saucer), captured(grappler), captured(robot_sentinel), captured(cargo_orb), captured(hotrod)]}
+    rockets_lost: {name: Our craft lost, group: craft, points: -10, on: [lost(comet), lost(meteor), lost(thunderbolt)]}
+    stations_lost: {name: Our stations lost, group: craft, points: -40, on: [lost(guard_station), lost(victory)]}
+  items: {group: goods, each: 3, points: {dominion_power_cell: 8}}
+  rating:
+    result: [1, -1]
+    score: [1, -1]
+    counts:
+      - {of: [rockets_lost], steps: [[0, 0], [1, -0.5], [3, -1]]}
+      - {of: [stations_lost], steps: [[0, 0], [1, -1]]}
+      - {of: [scouts, fighters, dreadnoughts, haulers, hotrods], steps: [[0, -0.5], [1, 0], [3, 0.5], [6, 1]]}
+      - {of: [prizes, outposts], steps: [[0, 0], [1, 1]]}
+    grades: [{above: 3, name: "Splendid!"}, {above: 1, name: Well flown}, {above: -1, name: Fair}, {above: -2, name: Poor}, {name: Disgraceful}]

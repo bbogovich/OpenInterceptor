@@ -920,7 +920,7 @@
           "clock": {"description": "whether the campaign clock runs while this screen is on top (default run)", "enum": ["run", "pause"]},
           "history": {"description": "on the first screen: how many screens Back remembers (the original: 29)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "widgets": {"description": "widget → [x, y, w, h] (the testbed layout) or {kind, rect, …} (a screen of the set)", "type": "object", "additionalProperties": {"anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}, {"type": "object", "additionalProperties": false, "properties": {
-                  "kind": {"description": "what it is", "enum": ["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "model", "dropdown", "gauge"]},
+                  "kind": {"description": "what it is", "enum": ["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "pan", "model", "dropdown", "gauge", "facts", "stats"]},
                   "rect": {"description": "x, y, w, h in the design space", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                   "image": {"description": "its picture", "type": "string"},
                   "images": {"description": "a button's states", "type": "object", "additionalProperties": false, "properties": {
@@ -932,8 +932,8 @@
                       "states": {"description": "how many states the sprite has (1: nothing drawn when up)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                     }},
                   "action": {"description": "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next), battle(launch|abort), mission(launch|cancel|choose), period(prev|next), new_base, destination, toggle(<panel>), hide(<panel>), show(<panel>)", "type": "string"},
-                  "value": {"description": "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, mission, briefing, result, debriefing, destination, craft, craft_pilot", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
-                  "source": {"description": "a list: bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production, topics, modules, construct, base_info, base_costs", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                  "value": {"description": "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, mission, briefing, result, debriefing, debriefing_story, destination, craft, craft_pilot; of what the list has chosen: item, item_price, item_size, item_work, pilot, callsign, pilot_rank, pilot_kills, pilot_salary; and room, hangar_room, quarters_room, order_craft, order_pilots", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                  "source": {"description": "a list: debriefing, bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production, topics, modules, construct, base_info, base_costs", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                   "text": {"description": "fixed text (a text key)", "type": "string"},
                   "label": {"description": "a button's caption when it has no images", "type": "string"},
                   "size": {"description": "text size, design pixels", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -951,7 +951,7 @@
                   "selected": {"description": "latched at the start", "type": "boolean"},
                   "sound": {"description": "the interface sound when pressed: a sounds: name, or none", "type": "string"},
                   "tip": {"description": "hover help (text or @key): a floating box after the cursor rests", "type": "string"},
-                  "frames": {"description": "an anim's frames, in turn; a gauge's, from empty to full", "type": "array", "items": {"type": "string"}},
+                  "frames": {"description": "an anim's frames, in turn; a gauge's, from empty to full; a button's: a cover that opens when the mouse comes near (images.down: pressed)", "type": "array", "items": {"type": "string"}},
                   "travel": {"description": "how far a gauge's picture moves from empty to full (a slider)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                   "spin": {"description": "a model's turning speed, degrees a second (default 20; 0 = still)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                   "pitch": {"description": "the angle a model is seen from, degrees above its horizon (default 20)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -995,13 +995,119 @@
                   "slot_selected": {"description": "the selected socket's overlay, at (+1, +1)", "type": "string"},
                   "slot_feather": {"description": "px over which slot_selected's edge fades out (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                   "kinds": {"description": "the slot kinds the sockets and a fit list are about (default: all)", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+                  "facts": {"description": "a facts widget's headings and values", "type": "object", "additionalProperties": false, "properties": {
+                      "title": {"description": "over the headings: text, @key or {value name}", "type": "string"},
+                      "top": {"description": "from the box's top to the middle of the title (step)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "first": {"description": "from the box's top to the middle of the first heading (2 x step)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "step": {"description": "from one line to the next (13)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "indent": {"description": "values this far in from their headings (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "lines": {"description": "headings with what stands under them", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                            "title": {"description": "the heading, text or @key", "type": "string"},
+                            "value": {"description": "the live value under it, as a value widget's", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                            "text": {"description": "the words round it (%s or %d), or a fixed text", "type": "string"},
+                            "zero": {"description": "said instead of a value of 0", "type": "string"},
+                            "when": {"description": "only while one is chosen in the list", "enum": ["craft", "item"]}
+                          }}}
+                    }},
+                  "stats": {"description": "a stats widget's rows", "type": "object", "additionalProperties": false, "properties": {
+                      "rows": {"description": "stat (or health): its heading, text or @key", "type": "object", "additionalProperties": {"type": "string"}},
+                      "step": {"description": "from one row to the next (20)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "ticks": {"description": "ticks in a full bar (30)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "pitch": {"description": "from one tick to the next (6)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "image": {"description": "a tick (default: drawn plain)", "type": "string"},
+                      "health_image": {"description": "a tick of the health row (default: image)", "type": "string"}
+                    }},
+                  "muster": {"description": "a map with source: battle: where the ships, their captions and the pilot's box go", "type": "object", "additionalProperties": false, "properties": {
+                      "ours": {"description": "the player's side", "type": "object", "additionalProperties": false, "properties": {
+                          "from": {"description": "the first ship's middle", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                          "limit": {"description": "a ship farther right than this starts a new row", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                          "back": {"description": "where the next rows start (from's x)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                          "shift": {"description": "every second row starts this much farther right (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                          "step": {"description": "from one row to the next (64)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                          "gap": {"description": "between two ships (8)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                        }},
+                      "theirs": {"description": "the other side", "type": "object", "additionalProperties": false, "properties": {
+                          "from": {"description": "the first ship's middle", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                          "limit": {"description": "a ship farther right than this starts a new row", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                          "back": {"description": "where the next rows start (from's x)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                          "shift": {"description": "every second row starts this much farther right (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                          "step": {"description": "from one row to the next (64)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                          "gap": {"description": "between two ships (8)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                        }},
+                      "wards": {"description": "what is defended or attacked, when it is several", "type": "object", "additionalProperties": false, "properties": {
+                          "from": {"description": "the first ship's middle", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                          "limit": {"description": "a ship farther right than this starts a new row", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                          "back": {"description": "where the next rows start (from's x)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                          "shift": {"description": "every second row starts this much farther right (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                          "step": {"description": "from one row to the next (64)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                          "gap": {"description": "between two ships (8)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                        }},
+                      "ward": {"description": "the middle of what is defended or attacked, when it is one", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "title": {"description": "the middle of the mission's name (none: not written)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "cell": {"description": "the size of a ship shown as its model ([44, 40])", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "delay": {"description": "seconds before anything shows (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "letter": {"description": "seconds a letter takes (0.033)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "pause": {"description": "seconds between two captions (0.067)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "ship": {"description": "seconds between two ships (0.133)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "draw": {"description": "seconds a step of the line and the box takes (0.033)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "rest": {"description": "seconds before everything is written over again (5)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "fresh": {"description": "the colour of the letter just written", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                      "words": {"description": "what a ship is called, by class or faction (the class's name)", "type": "object", "additionalProperties": {"type": "string"}},
+                      "badges": {"description": "a small picture on ships of a class or faction", "type": "object", "additionalProperties": {"type": "string"}},
+                      "badge_at": {"description": "the badge's top left corner from the ship's middle ([8, 6])", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "badge_size": {"description": "the size a badge is drawn at (its own)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "box": {"description": "the box about the chosen ship's pilot, joined to it by a line", "type": "object", "additionalProperties": false, "properties": {
+                          "rect": {"description": "x, y, w, h", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
+                          "first": {"description": "the first line's place in it", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                          "step": {"description": "from one line to the next (11)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                          "lines": {"description": "text or @key: {rank}, {pilot}, {ship} (the craft's name), {class}, {number}; two %d are missions and kills", "type": "array", "items": {"type": "string"}}
+                        }}
+                    }},
+                  "ledger": {"description": "a list with source: debriefing: the table's columns and words", "type": "object", "additionalProperties": false, "properties": {
+                      "title": {"description": "the heading over the table, text or @key", "type": "string"},
+                      "title_at": {"description": "its middle", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "top": {"description": "the first line's height", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "step": {"description": "from one line to the next (12)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "gap": {"description": "extra space after a group (3/4 step)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "left": {"description": "where the groups' headings start", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "rows": {"description": "where the rows start", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "count": {"description": "where the counts, and the words for score and rating, start", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "points": {"description": "where the points start", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "won": {"description": "the result of a battle won", "type": "string"},
+                      "lost": {"description": "and of any other", "type": "string"},
+                      "time": {"description": "how long it took: %d minutes, %d seconds", "type": "string"},
+                      "time_short": {"description": "the same with fewer than ten seconds, for a leading 0 (time)", "type": "string"},
+                      "score": {"description": "before the score", "type": "string"},
+                      "rating": {"description": "before the rating", "type": "string"}
+                    }},
+                  "leading": {"description": "design pixels from line to line of a wrapped text (the font's own)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "once": {"description": "an anim plays once from the opening of the screen and stays on its last frame", "type": "boolean"},
+                  "delay": {"description": "an anim with once: ticks before it starts (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "then": {"description": "an anim with once goes on from this frame, one every so many ticks: [frame, ticks]", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                  "groups": {"description": "a list of products parted under headings, in this order", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                        "name": {"description": "the heading, text or @key", "type": "string"},
+                        "kinds": {"description": "item kinds, or craft; empty: every other", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}
+                      }}},
+                  "spinner": {"description": "the editable column's up and down arrows after the number: [up, down] (instead of steppers)", "type": "array", "items": {"type": "string"}},
+                  "ticks": {"description": "a box before each row to tick it for the order (no)", "type": "boolean"},
+                  "pictures": {"description": "a product's picture for image widgets with source: selected, by item or hull id", "type": "object", "additionalProperties": {"type": "string"}},
+                  "socket_layout": {"description": "which of the hull's sockets: layouts places its hard points on slots", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                  "grid_cell": {"description": "drawn in every cell of grid, under its item", "type": "string"},
+                  "point": {"description": "a fit list's detail tells the chosen hard point and what is in it", "type": "object", "additionalProperties": false, "properties": {
+                      "names": {"description": "each slot kind's name, text or @key", "type": "object", "additionalProperties": {"type": "string"}},
+                      "suffix": {"description": "after the kind's name ( hard point)", "type": "string"},
+                      "empty": {"description": "nothing is fitted (Empty)", "type": "string"},
+                      "stock": {"description": "how many of the item under the cursor: %d (%d in store)", "type": "string"},
+                      "install": {"description": "what a click does: %s is the item (Click to fit %s)", "type": "string"},
+                      "none": {"description": "nothing in store fits", "type": "string"}
+                    }},
                   "steppers": {"description": "the editable column's - and + image: [normal, pressed] (default: text)", "type": "array", "items": {"type": "string"}},
-                  "up": {"description": "a list's scroll-up arrow", "anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}, {"type": "object", "additionalProperties": false, "properties": {
+                  "up": {"description": "a list's scroll-up arrow, or that of a text with a value (shown while there is more)", "anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}, {"type": "object", "additionalProperties": false, "properties": {
                         "rect": {"description": "x, y, w, h", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                         "pos": {"description": "top-left; sized by the first image", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                         "images": {"description": "normal, pressed, disabled", "type": "array", "items": {"type": "string"}}
                       }}]},
-                  "down": {"description": "a list's scroll-down arrow", "anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}, {"type": "object", "additionalProperties": false, "properties": {
+                  "down": {"description": "a list's scroll-down arrow, or that of a text with a value", "anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}, {"type": "object", "additionalProperties": false, "properties": {
                         "rect": {"description": "x, y, w, h", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                         "pos": {"description": "top-left; sized by the first image", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                         "images": {"description": "normal, pressed, disabled", "type": "array", "items": {"type": "string"}}
@@ -1011,7 +1117,7 @@
                   "panel": {"description": "the panel the widget belongs to (hide(panel) / show(panel) / toggle(panel)); !panel: shown while that one is hidden", "type": "string"},
                   "hot": {"description": "where a button is pressed, if not on its whole picture (x, y, w, h)", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                   "outpost_marker": {"description": "a map's marker under a star with an outpost", "type": "string"},
-                  "markers": {"description": "a map's icons: base, ship, alien_base, alien_outpost, freighter, contact; with source: battle, a picture per ship class", "type": "object", "additionalProperties": {"type": "string"}},
+                  "markers": {"description": "a map's icons: base, ship, alien_base, alien_outpost, freighter, contact (contact_2: in turn with it); with source: battle, a picture per ship class", "type": "object", "additionalProperties": {"type": "string"}},
                   "y_range": {"description": "a graph's fixed y range (default: fitted to the values)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                   "y_steps": {"description": "a graph's y grid steps (fixed: default 18; fitted: about 6)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                   "chart": {"description": "the colours of a graph or an activity map, RGB (default: the original's greens)", "type": "object", "additionalProperties": false, "properties": {
@@ -1023,6 +1129,45 @@
                     }},
                   "base_portraits": {"description": "a map's level-2 picture of a system with a base: x-com, enemy", "type": "array", "items": {"type": "string"}},
                   "base_portrait_frames": {"description": "the base pictures' animation frames", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "backdrop": {"description": "a map's picture behind the stars, sliding less than they do", "type": "object", "additionalProperties": false, "properties": {
+                      "image": {"description": "the picture", "type": "string"},
+                      "travel": {"description": "how far it slides across the galaxy, its own px, for each zoom level", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                      "scale": {"description": "its px for one px of the design space (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                    }},
+                  "details": {"description": "a map's lines about the chosen object, over the map", "type": "object", "additionalProperties": false, "properties": {
+                      "font": {"description": "a sheet font of the skin", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                      "colour": {"description": "the text (0, 0.78, 0)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                      "bright": {"description": "the letter that lights up along each line (0, 1, 0)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                      "lines": {"description": "three lines, text or @key, with {object}, {class}, {owner}; a line without one gets its own at the end", "type": "array", "items": {"type": "string"}},
+                      "names": {"description": "the words for the kinds of object and their owners, text or @key", "type": "object", "additionalProperties": false, "properties": {
+                          "star": {"description": "Star", "type": "string"},
+                          "installation": {"description": "Installation", "type": "string"},
+                          "base": {"description": "Base", "type": "string"},
+                          "own": {"description": "Ours", "type": "string"},
+                          "rival_installation": {"description": "Enemy installation", "type": "string"},
+                          "rival_base": {"description": "Base", "type": "string"},
+                          "rival_outpost": {"description": "Outpost", "type": "string"},
+                          "rival": {"description": "The enemy", "type": "string"},
+                          "squadron": {"description": "Squadron", "type": "string"},
+                          "rival_squadron": {"description": "Enemy squadron", "type": "string"},
+                          "freighter": {"description": "Freighter", "type": "string"},
+                          "survey": {"description": "Survey ship", "type": "string"},
+                          "probe": {"description": "Probe", "type": "string"},
+                          "ship": {"description": "Capital ship", "type": "string"},
+                          "colony": {"description": "Colony ship", "type": "string"},
+                          "settlers": {"description": "Settlers", "type": "string"},
+                          "nobody": {"description": "Nobody", "type": "string"}
+                        }},
+                      "size": {"description": "the box the lines stand in (180 x 44)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "gap": {"description": "px between the map's middle and the box (30)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "line_height": {"description": "px from line to line (13)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                    }},
+                  "pan": {"description": "a ball that moves the map's view", "type": "object", "additionalProperties": false, "properties": {
+                      "frames": {"description": "the first picture (at rest); the rolled ones follow, clockwise from up", "type": "string"},
+                      "count": {"description": "how many pictures (17)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "speed": {"description": "design px a second the view moves, pressed at the rim (240)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "reach": {"description": "px around the centre where it can be pressed (32)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                    }},
                   "knob": {"description": "a view knob setting the map's zoom level", "type": "object", "additionalProperties": false, "properties": {
                       "frames": {"description": "the first of the knob's turning frames", "type": "string"},
                       "count": {"description": "how many frames", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1050,7 +1195,7 @@
         "clock": {"description": "whether the campaign clock runs while this screen is on top (default run)", "enum": ["run", "pause"]},
         "history": {"description": "on the first screen: how many screens Back remembers (the original: 29)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "widgets": {"description": "widget → [x, y, w, h] (the testbed layout) or {kind, rect, …} (a screen of the set)", "type": "object", "additionalProperties": {"anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}, {"type": "object", "additionalProperties": false, "properties": {
-                "kind": {"description": "what it is", "enum": ["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "model", "dropdown", "gauge"]},
+                "kind": {"description": "what it is", "enum": ["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "pan", "model", "dropdown", "gauge", "facts", "stats"]},
                 "rect": {"description": "x, y, w, h in the design space", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                 "image": {"description": "its picture", "type": "string"},
                 "images": {"description": "a button's states", "type": "object", "additionalProperties": false, "properties": {
@@ -1062,8 +1207,8 @@
                     "states": {"description": "how many states the sprite has (1: nothing drawn when up)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                   }},
                 "action": {"description": "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next), battle(launch|abort), mission(launch|cancel|choose), period(prev|next), new_base, destination, toggle(<panel>), hide(<panel>), show(<panel>)", "type": "string"},
-                "value": {"description": "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, mission, briefing, result, debriefing, destination, craft, craft_pilot", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
-                "source": {"description": "a list: bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production, topics, modules, construct, base_info, base_costs", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                "value": {"description": "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, mission, briefing, result, debriefing, debriefing_story, destination, craft, craft_pilot; of what the list has chosen: item, item_price, item_size, item_work, pilot, callsign, pilot_rank, pilot_kills, pilot_salary; and room, hangar_room, quarters_room, order_craft, order_pilots", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                "source": {"description": "a list: debriefing, bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production, topics, modules, construct, base_info, base_costs", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                 "text": {"description": "fixed text (a text key)", "type": "string"},
                 "label": {"description": "a button's caption when it has no images", "type": "string"},
                 "size": {"description": "text size, design pixels", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1081,7 +1226,7 @@
                 "selected": {"description": "latched at the start", "type": "boolean"},
                 "sound": {"description": "the interface sound when pressed: a sounds: name, or none", "type": "string"},
                 "tip": {"description": "hover help (text or @key): a floating box after the cursor rests", "type": "string"},
-                "frames": {"description": "an anim's frames, in turn; a gauge's, from empty to full", "type": "array", "items": {"type": "string"}},
+                "frames": {"description": "an anim's frames, in turn; a gauge's, from empty to full; a button's: a cover that opens when the mouse comes near (images.down: pressed)", "type": "array", "items": {"type": "string"}},
                 "travel": {"description": "how far a gauge's picture moves from empty to full (a slider)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                 "spin": {"description": "a model's turning speed, degrees a second (default 20; 0 = still)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "pitch": {"description": "the angle a model is seen from, degrees above its horizon (default 20)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1125,13 +1270,119 @@
                 "slot_selected": {"description": "the selected socket's overlay, at (+1, +1)", "type": "string"},
                 "slot_feather": {"description": "px over which slot_selected's edge fades out (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "kinds": {"description": "the slot kinds the sockets and a fit list are about (default: all)", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+                "facts": {"description": "a facts widget's headings and values", "type": "object", "additionalProperties": false, "properties": {
+                    "title": {"description": "over the headings: text, @key or {value name}", "type": "string"},
+                    "top": {"description": "from the box's top to the middle of the title (step)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "first": {"description": "from the box's top to the middle of the first heading (2 x step)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "step": {"description": "from one line to the next (13)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "indent": {"description": "values this far in from their headings (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "lines": {"description": "headings with what stands under them", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                          "title": {"description": "the heading, text or @key", "type": "string"},
+                          "value": {"description": "the live value under it, as a value widget's", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                          "text": {"description": "the words round it (%s or %d), or a fixed text", "type": "string"},
+                          "zero": {"description": "said instead of a value of 0", "type": "string"},
+                          "when": {"description": "only while one is chosen in the list", "enum": ["craft", "item"]}
+                        }}}
+                  }},
+                "stats": {"description": "a stats widget's rows", "type": "object", "additionalProperties": false, "properties": {
+                    "rows": {"description": "stat (or health): its heading, text or @key", "type": "object", "additionalProperties": {"type": "string"}},
+                    "step": {"description": "from one row to the next (20)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "ticks": {"description": "ticks in a full bar (30)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "pitch": {"description": "from one tick to the next (6)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "image": {"description": "a tick (default: drawn plain)", "type": "string"},
+                    "health_image": {"description": "a tick of the health row (default: image)", "type": "string"}
+                  }},
+                "muster": {"description": "a map with source: battle: where the ships, their captions and the pilot's box go", "type": "object", "additionalProperties": false, "properties": {
+                    "ours": {"description": "the player's side", "type": "object", "additionalProperties": false, "properties": {
+                        "from": {"description": "the first ship's middle", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                        "limit": {"description": "a ship farther right than this starts a new row", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "back": {"description": "where the next rows start (from's x)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "shift": {"description": "every second row starts this much farther right (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "step": {"description": "from one row to the next (64)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "gap": {"description": "between two ships (8)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      }},
+                    "theirs": {"description": "the other side", "type": "object", "additionalProperties": false, "properties": {
+                        "from": {"description": "the first ship's middle", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                        "limit": {"description": "a ship farther right than this starts a new row", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "back": {"description": "where the next rows start (from's x)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "shift": {"description": "every second row starts this much farther right (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "step": {"description": "from one row to the next (64)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "gap": {"description": "between two ships (8)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      }},
+                    "wards": {"description": "what is defended or attacked, when it is several", "type": "object", "additionalProperties": false, "properties": {
+                        "from": {"description": "the first ship's middle", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                        "limit": {"description": "a ship farther right than this starts a new row", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "back": {"description": "where the next rows start (from's x)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "shift": {"description": "every second row starts this much farther right (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "step": {"description": "from one row to the next (64)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "gap": {"description": "between two ships (8)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      }},
+                    "ward": {"description": "the middle of what is defended or attacked, when it is one", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                    "title": {"description": "the middle of the mission's name (none: not written)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                    "cell": {"description": "the size of a ship shown as its model ([44, 40])", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                    "delay": {"description": "seconds before anything shows (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "letter": {"description": "seconds a letter takes (0.033)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "pause": {"description": "seconds between two captions (0.067)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "ship": {"description": "seconds between two ships (0.133)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "draw": {"description": "seconds a step of the line and the box takes (0.033)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "rest": {"description": "seconds before everything is written over again (5)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "fresh": {"description": "the colour of the letter just written", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                    "words": {"description": "what a ship is called, by class or faction (the class's name)", "type": "object", "additionalProperties": {"type": "string"}},
+                    "badges": {"description": "a small picture on ships of a class or faction", "type": "object", "additionalProperties": {"type": "string"}},
+                    "badge_at": {"description": "the badge's top left corner from the ship's middle ([8, 6])", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                    "badge_size": {"description": "the size a badge is drawn at (its own)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                    "box": {"description": "the box about the chosen ship's pilot, joined to it by a line", "type": "object", "additionalProperties": false, "properties": {
+                        "rect": {"description": "x, y, w, h", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
+                        "first": {"description": "the first line's place in it", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                        "step": {"description": "from one line to the next (11)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "lines": {"description": "text or @key: {rank}, {pilot}, {ship} (the craft's name), {class}, {number}; two %d are missions and kills", "type": "array", "items": {"type": "string"}}
+                      }}
+                  }},
+                "ledger": {"description": "a list with source: debriefing: the table's columns and words", "type": "object", "additionalProperties": false, "properties": {
+                    "title": {"description": "the heading over the table, text or @key", "type": "string"},
+                    "title_at": {"description": "its middle", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                    "top": {"description": "the first line's height", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "step": {"description": "from one line to the next (12)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "gap": {"description": "extra space after a group (3/4 step)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "left": {"description": "where the groups' headings start", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "rows": {"description": "where the rows start", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "count": {"description": "where the counts, and the words for score and rating, start", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "points": {"description": "where the points start", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "won": {"description": "the result of a battle won", "type": "string"},
+                    "lost": {"description": "and of any other", "type": "string"},
+                    "time": {"description": "how long it took: %d minutes, %d seconds", "type": "string"},
+                    "time_short": {"description": "the same with fewer than ten seconds, for a leading 0 (time)", "type": "string"},
+                    "score": {"description": "before the score", "type": "string"},
+                    "rating": {"description": "before the rating", "type": "string"}
+                  }},
+                "leading": {"description": "design pixels from line to line of a wrapped text (the font's own)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                "once": {"description": "an anim plays once from the opening of the screen and stays on its last frame", "type": "boolean"},
+                "delay": {"description": "an anim with once: ticks before it starts (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                "then": {"description": "an anim with once goes on from this frame, one every so many ticks: [frame, ticks]", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                "groups": {"description": "a list of products parted under headings, in this order", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                      "name": {"description": "the heading, text or @key", "type": "string"},
+                      "kinds": {"description": "item kinds, or craft; empty: every other", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}
+                    }}},
+                "spinner": {"description": "the editable column's up and down arrows after the number: [up, down] (instead of steppers)", "type": "array", "items": {"type": "string"}},
+                "ticks": {"description": "a box before each row to tick it for the order (no)", "type": "boolean"},
+                "pictures": {"description": "a product's picture for image widgets with source: selected, by item or hull id", "type": "object", "additionalProperties": {"type": "string"}},
+                "socket_layout": {"description": "which of the hull's sockets: layouts places its hard points on slots", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                "grid_cell": {"description": "drawn in every cell of grid, under its item", "type": "string"},
+                "point": {"description": "a fit list's detail tells the chosen hard point and what is in it", "type": "object", "additionalProperties": false, "properties": {
+                    "names": {"description": "each slot kind's name, text or @key", "type": "object", "additionalProperties": {"type": "string"}},
+                    "suffix": {"description": "after the kind's name ( hard point)", "type": "string"},
+                    "empty": {"description": "nothing is fitted (Empty)", "type": "string"},
+                    "stock": {"description": "how many of the item under the cursor: %d (%d in store)", "type": "string"},
+                    "install": {"description": "what a click does: %s is the item (Click to fit %s)", "type": "string"},
+                    "none": {"description": "nothing in store fits", "type": "string"}
+                  }},
                 "steppers": {"description": "the editable column's - and + image: [normal, pressed] (default: text)", "type": "array", "items": {"type": "string"}},
-                "up": {"description": "a list's scroll-up arrow", "anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}, {"type": "object", "additionalProperties": false, "properties": {
+                "up": {"description": "a list's scroll-up arrow, or that of a text with a value (shown while there is more)", "anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}, {"type": "object", "additionalProperties": false, "properties": {
                       "rect": {"description": "x, y, w, h", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                       "pos": {"description": "top-left; sized by the first image", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                       "images": {"description": "normal, pressed, disabled", "type": "array", "items": {"type": "string"}}
                     }}]},
-                "down": {"description": "a list's scroll-down arrow", "anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}, {"type": "object", "additionalProperties": false, "properties": {
+                "down": {"description": "a list's scroll-down arrow, or that of a text with a value", "anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}, {"type": "object", "additionalProperties": false, "properties": {
                       "rect": {"description": "x, y, w, h", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                       "pos": {"description": "top-left; sized by the first image", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                       "images": {"description": "normal, pressed, disabled", "type": "array", "items": {"type": "string"}}
@@ -1141,7 +1392,7 @@
                 "panel": {"description": "the panel the widget belongs to (hide(panel) / show(panel) / toggle(panel)); !panel: shown while that one is hidden", "type": "string"},
                 "hot": {"description": "where a button is pressed, if not on its whole picture (x, y, w, h)", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                 "outpost_marker": {"description": "a map's marker under a star with an outpost", "type": "string"},
-                "markers": {"description": "a map's icons: base, ship, alien_base, alien_outpost, freighter, contact; with source: battle, a picture per ship class", "type": "object", "additionalProperties": {"type": "string"}},
+                "markers": {"description": "a map's icons: base, ship, alien_base, alien_outpost, freighter, contact (contact_2: in turn with it); with source: battle, a picture per ship class", "type": "object", "additionalProperties": {"type": "string"}},
                 "y_range": {"description": "a graph's fixed y range (default: fitted to the values)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                 "y_steps": {"description": "a graph's y grid steps (fixed: default 18; fitted: about 6)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "chart": {"description": "the colours of a graph or an activity map, RGB (default: the original's greens)", "type": "object", "additionalProperties": false, "properties": {
@@ -1153,6 +1404,45 @@
                   }},
                 "base_portraits": {"description": "a map's level-2 picture of a system with a base: x-com, enemy", "type": "array", "items": {"type": "string"}},
                 "base_portrait_frames": {"description": "the base pictures' animation frames", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                "backdrop": {"description": "a map's picture behind the stars, sliding less than they do", "type": "object", "additionalProperties": false, "properties": {
+                    "image": {"description": "the picture", "type": "string"},
+                    "travel": {"description": "how far it slides across the galaxy, its own px, for each zoom level", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                    "scale": {"description": "its px for one px of the design space (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                  }},
+                "details": {"description": "a map's lines about the chosen object, over the map", "type": "object", "additionalProperties": false, "properties": {
+                    "font": {"description": "a sheet font of the skin", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                    "colour": {"description": "the text (0, 0.78, 0)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                    "bright": {"description": "the letter that lights up along each line (0, 1, 0)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                    "lines": {"description": "three lines, text or @key, with {object}, {class}, {owner}; a line without one gets its own at the end", "type": "array", "items": {"type": "string"}},
+                    "names": {"description": "the words for the kinds of object and their owners, text or @key", "type": "object", "additionalProperties": false, "properties": {
+                        "star": {"description": "Star", "type": "string"},
+                        "installation": {"description": "Installation", "type": "string"},
+                        "base": {"description": "Base", "type": "string"},
+                        "own": {"description": "Ours", "type": "string"},
+                        "rival_installation": {"description": "Enemy installation", "type": "string"},
+                        "rival_base": {"description": "Base", "type": "string"},
+                        "rival_outpost": {"description": "Outpost", "type": "string"},
+                        "rival": {"description": "The enemy", "type": "string"},
+                        "squadron": {"description": "Squadron", "type": "string"},
+                        "rival_squadron": {"description": "Enemy squadron", "type": "string"},
+                        "freighter": {"description": "Freighter", "type": "string"},
+                        "survey": {"description": "Survey ship", "type": "string"},
+                        "probe": {"description": "Probe", "type": "string"},
+                        "ship": {"description": "Capital ship", "type": "string"},
+                        "colony": {"description": "Colony ship", "type": "string"},
+                        "settlers": {"description": "Settlers", "type": "string"},
+                        "nobody": {"description": "Nobody", "type": "string"}
+                      }},
+                    "size": {"description": "the box the lines stand in (180 x 44)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                    "gap": {"description": "px between the map's middle and the box (30)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "line_height": {"description": "px from line to line (13)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                  }},
+                "pan": {"description": "a ball that moves the map's view", "type": "object", "additionalProperties": false, "properties": {
+                    "frames": {"description": "the first picture (at rest); the rolled ones follow, clockwise from up", "type": "string"},
+                    "count": {"description": "how many pictures (17)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "speed": {"description": "design px a second the view moves, pressed at the rim (240)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "reach": {"description": "px around the centre where it can be pressed (32)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                  }},
                 "knob": {"description": "a view knob setting the map's zoom level", "type": "object", "additionalProperties": false, "properties": {
                     "frames": {"description": "the first of the knob's turning frames", "type": "string"},
                     "count": {"description": "how many frames", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1628,6 +1918,7 @@
           }}}},
     "outposts": {"description": "corporate outposts as campaign objects", "type": "object", "additionalProperties": false, "properties": {
         "exchange_rate": {"description": "credits per yield point", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "owners": {"description": "who owns the outposts: each system has one of these names (or original:<file>/<section>)", "type": "array", "items": {"type": "string"}},
         "exchange_rate_from": {"description": "original:<file>/<key>: the exchange rate from the difficulty level's section", "type": "string"},
         "yield_table": {"description": "OPP yield by body class (rows) and richness (columns)", "type": "array", "items": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}}},
         "start_funding": {"description": "a new outpost's funding (0.75)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1676,11 +1967,14 @@
         }}},
     "hulls": {"description": "the strategy side of ship classes", "type": "object", "additionalProperties": {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
           "cost": {"description": "purchase price", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+          "name": {"description": "what the screens call it, text or @key (its id as words)", "type": "string"},
           "prod_time": {"description": "work units to manufacture", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "upkeep": {"description": "per month", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "speed": {"description": "map units per hour", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "mass": {"description": "mass, for speed_by_mass (0: speed)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "slots": {"description": "slot kind: count", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+          "sockets": {"description": "ring layouts for a list's sockets: per socket none or '<slot kind> <number>'", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
+          "standard": {"description": "slot kind: the items its hard points carry while nothing of that kind is fitted (shown, not stored)", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
           "transport": {"description": "carries people: own crew, goes along on rescues, never the player's craft (no)", "type": "boolean"},
           "components": {"description": "logistics: components a main base builds one from", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
           "requires": {"description": "available when this holds", "type": "string"},
@@ -1814,6 +2108,10 @@
         "pool": {"description": "candidates offered", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "names": {"description": "names to draw from", "type": "array", "items": {"type": "string"}},
         "faces": {"description": "pilots' pictures: the k-th name has the k-th face", "type": "array", "items": {"type": "string"}},
+        "face_sets": {"description": "pictures by first name; a name in no set takes one of faces", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+              "names": {"description": "first names", "type": "array", "items": {"type": "string"}},
+              "faces": {"description": "the pictures of pilots with these names", "type": "array", "items": {"type": "string"}}
+            }}},
         "name": {"description": "a name put together from parts: '{first} {last}'", "type": "string"},
         "name_parts": {"description": "part of a name: its list (original:<file>/<section> for a list of the player's data)", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
         "heal_days": {"description": "days to heal an injury", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -2016,6 +2314,37 @@
         "repair_per_day": {"description": "share of each bank's maximum repaired a day (10 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
       }},
     "scores": {"description": "mission score names (score(x) in outcomes): points", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+    "debrief": {"description": "what a battle is worth: the debriefing's table and rating", "type": "object", "additionalProperties": false, "properties": {
+        "inherit": {"description": "original:<file>/<section>: rows may name that section's keys as their points", "type": "string"},
+        "groups": {"description": "the table's headings in order, id: text or @key", "type": "object", "additionalProperties": {"type": "string"}},
+        "rows": {"description": "what counts in a battle", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
+              "name": {"description": "text or @key", "type": "string"},
+              "group": {"description": "the heading it is under (the first)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "points": {"description": "what each is worth: a number or a key of the inherited section (default: what scores: gives the outcome)", "type": "string"},
+              "on": {"description": "what it counts: destroyed(<class>), captured(<class>), lost(<class>), saved(<class>) (protected and still there after a win), score(<key>)", "type": "array", "items": {"type": "string"}}
+            }}},
+        "outcomes": {"description": "the group of score(<key>) outcomes without a row (the first)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+        "items": {"description": "goods brought home", "type": "object", "additionalProperties": false, "properties": {
+            "group": {"description": "their heading", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+            "each": {"description": "points of an item not listed (0)", "type": "string"},
+            "points": {"description": "item: a number or a key of the inherited section", "type": "object", "additionalProperties": {"type": "string"}}
+          }},
+        "rating": {"description": "how a battle is rated", "type": "object", "additionalProperties": false, "properties": {
+            "result": {"description": "the change for a win and for anything else", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+            "score": {"description": "the change for a score above 0 and for any other", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+            "counts": {"description": "changes by how many there were of something", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                  "of": {"description": "rows, added up", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+                  "steps": {"description": "[count, change], rising: the last one reached", "type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}}
+                }}},
+            "grades": {"description": "best first", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                  "above": {"description": "the sum must be more than this (the last grade: left out)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "name": {"description": "the word, text or @key", "type": "string"}
+                }}}
+          }},
+        "killed": {"description": "a pilot died: %s", "type": "string"},
+        "injured": {"description": "a pilot was wounded: %s", "type": "string"},
+        "promoted": {"description": "a pilot has a new rank: %s, %s", "type": "string"}
+      }},
     "evaluations": {"description": "the monthly evaluation, first match wins", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
           "rating": {"description": "the month's rating", "type": "string"},
           "when": {"description": "when it applies (first match; none: always)", "type": "string"},
@@ -2057,6 +2386,7 @@
         "defence_point": {"description": "share of unopposed raids each point of defence turns away (15 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
         "delivery_loss": {"description": "chance a purchase is lost on the way (0 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
         "salvage_per_kill": {"description": "money per enemy destroyed when an outcome says salvage", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "sell_scale": {"description": "multiplies sale prices instead of cost_scale (the original's are in whole dollars: 1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "cost_scale": {"description": "multiplies every cost, price, upkeep and maintenance (the original's are thousands)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "module_time": {"description": "modules without build_time take their prod_time in days", "enum": ["days"]}
       }},

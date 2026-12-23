@@ -178,14 +178,22 @@ pub fn draw_text_rect(face: &Face, s: &str, rect: [i32; 4], align: Align, mono: 
 /// glyph tops of the first line at the rect's top, then one line every `lh + lh/3`;
 /// lines that would end below the rect are left out.
 pub fn draw_text_top(face: &Face, s: &str, rect: [i32; 4], out: &mut Vec<Placed>) {
-    draw_text_from(face, s, rect, 0, out);
+    draw_text_from(face, s, rect, 0, None, out);
 }
 
 /// The same, starting at line `first` (a text scrolled in its box). Returns how many lines
-/// the whole text has and how many of them the box holds.
-pub fn draw_text_from(face: &Face, s: &str, rect: [i32; 4], first: usize, out: &mut Vec<Placed>) -> (usize, usize) {
+/// the whole text has and how many of them the box holds. `step`: from line to line, if not
+/// the font's own.
+pub fn draw_text_from(
+    face: &Face,
+    s: &str,
+    rect: [i32; 4],
+    first: usize,
+    step: Option<i32>,
+    out: &mut Vec<Placed>,
+) -> (usize, usize) {
     let lh = face.font.line_height as i32;
-    let step = lh + lh / 3;
+    let step = step.unwrap_or(lh + lh / 3);
     let fit = ((rect[3] - lh).div_euclid(step.max(1)) + 1).max(0) as usize;
     // Each line of the text wraps on its own, so a line break always starts a new line.
     let mut lines = Vec::new();
@@ -232,11 +240,14 @@ mod tests {
         let f = font();
         let mut out = Vec::new();
         // Room for two 14 px lines, 18 apart, in 32 px; not for a third.
-        let size = draw_text_from(&face(&f), "A\nB\nC\nD", [0, 0, 200, 32], 1, &mut out);
+        let size = draw_text_from(&face(&f), "A\nB\nC\nD", [0, 0, 200, 32], 1, None, &mut out);
         assert_eq!(size, (4, 2));
         assert_eq!(out.len(), 2, "lines B and C");
         out.clear();
-        assert_eq!(draw_text_from(&face(&f), "A", [0, 0, 200, 10], 0, &mut out), (1, 0), "no room at all");
+        assert_eq!(draw_text_from(&face(&f), "A", [0, 0, 200, 10], 0, None, &mut out), (1, 0), "no room at all");
+        // Lines set closer than the font's own spacing (18): three of 14 px fit where two did.
+        let set = draw_text_from(&face(&f), "A\nB\nC\nD", [0, 0, 200, 42], 0, Some(14), &mut out);
+        assert_eq!(set, (4, 3));
     }
 
     #[test]

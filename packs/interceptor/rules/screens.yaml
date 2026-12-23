@@ -706,23 +706,47 @@ screens:
       launch: {kind: button, rect: [190, 324, 120, 20], label: "@orig.S_LAUNCH", action: mission(launch)}
       cancel: {kind: button, rect: [330, 324, 120, 20], label: "@orig.S_CANCEL", action: mission(cancel)}
 
-  briefing:   # Mission briefing (25)
+  # Mission briefing (25). Places, times and order VERIFIED (notes/re/unknowns-2026-11.md 22).
+  briefing:
     design: [640, 480]
     clock: pause
     background: original:WrappersDLL.dll#6800
     widgets:
-      # The two gauges at (51, 18) and (565, 18), their last frames (VERIFIED), and the grid
-      # over the display (6852; its place on the display DERIVED).
-      gauge_left: {kind: image, pos: [51, 18], image: "original:WrappersDLL.dll#6834"}
-      gauge_right: {kind: image, pos: [565, 18], image: "original:WrappersDLL.dll#6851"}
-      grid: {kind: image, pos: [62, 23], image: "original:WrappersDLL.dll#6852"}
-      # The display [70,30,568,282] (VERIFIED) with the original's icons 6853-6891; which is
-      # which class DERIVED from the pictures, and so is the layout: ours left, theirs right.
+      # The grid, and the two gauges: they fill (a frame every 33 ms), then their last four
+      # frames go round (67 ms).
+      grid: {kind: image, pos: [62, 18], image: "original:WrappersDLL.dll#6852"}
+      gauge_left: {kind: anim, pos: [51, 18], once: true, interval: 2, then: [13, 4], sound: ui_power_up, frames: ["original:WrappersDLL.dll#6818", "original:WrappersDLL.dll#6819", "original:WrappersDLL.dll#6820", "original:WrappersDLL.dll#6821", "original:WrappersDLL.dll#6822", "original:WrappersDLL.dll#6823", "original:WrappersDLL.dll#6824", "original:WrappersDLL.dll#6825", "original:WrappersDLL.dll#6826", "original:WrappersDLL.dll#6827", "original:WrappersDLL.dll#6828", "original:WrappersDLL.dll#6829", "original:WrappersDLL.dll#6830", "original:WrappersDLL.dll#6831", "original:WrappersDLL.dll#6832", "original:WrappersDLL.dll#6833", "original:WrappersDLL.dll#6834"]}
+      gauge_right: {kind: anim, pos: [565, 18], once: true, interval: 2, then: [13, 4], frames: ["original:WrappersDLL.dll#6835", "original:WrappersDLL.dll#6836", "original:WrappersDLL.dll#6837", "original:WrappersDLL.dll#6838", "original:WrappersDLL.dll#6839", "original:WrappersDLL.dll#6840", "original:WrappersDLL.dll#6841", "original:WrappersDLL.dll#6842", "original:WrappersDLL.dll#6843", "original:WrappersDLL.dll#6844", "original:WrappersDLL.dll#6845", "original:WrappersDLL.dll#6846", "original:WrappersDLL.dll#6847", "original:WrappersDLL.dll#6848", "original:WrappersDLL.dll#6849", "original:WrappersDLL.dll#6850", "original:WrappersDLL.dll#6851"]}
+      # The door over the plunger opens a second and a half after the screen.
+      door: {kind: anim, pos: [575, 340], once: true, delay: 90, interval: 2, sound: ui_door_up, frames: ["original:WrappersDLL.dll#6901", "original:WrappersDLL.dll#6902", "original:WrappersDLL.dll#6903", "original:WrappersDLL.dll#6904", "original:WrappersDLL.dll#6905", "original:WrappersDLL.dll#6906", "original:WrappersDLL.dll#6907", "original:WrappersDLL.dll#6908", "original:WrappersDLL.dll#6909", "original:WrappersDLL.dll#6910"]}
+      # The display [70,30,568,282]: the ships' pictures are 6853-6891.
       forces:
         kind: map
         source: battle
-        rect: [80, 52, 480, 228]
-        font: body
+        rect: [70, 30, 498, 252]
+        font: caption
+        colour: [0.247, 0.753, 0.098]
+        muster:
+          title: [319, 38]
+          delay: 0.82
+          letter: 0.033
+          pause: 0.067
+          ship: 0.133
+          draw: 0.033
+          rest: 5
+          fresh: [0.247, 1.0, 0.098]
+          ours: {from: [106, 152], limit: 216, back: 96, shift: 12, step: 64, gap: 8}
+          theirs: {from: [380, 84], limit: 547, back: 380, shift: 12, step: 64, gap: 8}
+          ward: [320, 142]
+          wards: {from: [250, 122], limit: 380, step: 32, gap: 8}
+          # What a ship is called: its side's word, whatever its type.
+          words: {alien: "@orig.S_GREP_20", pirate: "@orig.S_GREP_25", xcom_freighter: "@orig.S_GREP_24", rogue_freighter: "@orig.S_GREP_24", alien_container: "@orig.S_GREP_24", spirit: "@orig.S_GREP_24",
+                  drone: "@orig.S_GREP_22", xcom_base: "@orig.S_GREP_13", xcom_outpost: "@orig.S_GREP_12", xcom_opp: "@orig.S_GREP_11", alien_base: "@orig.S_GREP_18", alien_outpost: "@orig.S_GREP_17", alien_opp: "@orig.S_GREP_16",
+                  science_station: "@orig.DATABANK_ITEM107", pirate_base: "@orig.DATABANK_ITEM108"}
+          # The skull and crossbones on a pirate's silhouette.
+          badges: {pirate_lightning: "original:WrappersDLL.dll#6884", pirate_firestar: "original:WrappersDLL.dll#6884", pirate_avenger: "original:WrappersDLL.dll#6884", rogue_freighter: "original:WrappersDLL.dll#6884"}
+          badge_at: [12, 5]
+          box: {rect: [354, 243, 210, 35], first: [5, 8], step: 10, lines: ["{rank} {pilot}", "'{class}' {number}", "@orig.S_MISSIONSKILLS"]}
         markers:
           xcom_base: "original:WrappersDLL.dll#6864"
           alien_base: "original:WrappersDLL.dll#6866"
@@ -736,44 +760,50 @@ screens:
           corporate_lightning: "original:WrappersDLL.dll#6853"
           corporate_firestar: "original:WrappersDLL.dll#6854"
           corporate_avenger: "original:WrappersDLL.dll#6855"
-          pirate_lightning: "original:WrappersDLL.dll#6853"
-          pirate_firestar: "original:WrappersDLL.dll#6854"
-          pirate_avenger: "original:WrappersDLL.dll#6855"
-          rogue_freighter: "original:WrappersDLL.dll#6856"
-          xcom_freighter: "original:WrappersDLL.dll#6885"
+          pirate_lightning: "original:WrappersDLL.dll#6886"
+          pirate_firestar: "original:WrappersDLL.dll#6887"
+          pirate_avenger: "original:WrappersDLL.dll#6888"
+          rogue_freighter: "original:WrappersDLL.dll#6885"
+          xcom_freighter: "original:WrappersDLL.dll#6856"
           wraith: "original:WrappersDLL.dll#6857"
           spectre: "original:WrappersDLL.dll#6858"
           phantasm: "original:WrappersDLL.dll#6859"
-          drone: "original:WrappersDLL.dll#6860"
+          drone: "original:WrappersDLL.dll#6863"
+          shade: "original:WrappersDLL.dll#6860"
           spirit: "original:WrappersDLL.dll#6861"
+          alien_container: "original:WrappersDLL.dll#6861"
+          arms_dealer: "original:WrappersDLL.dll#6881"
           harbinger: "original:WrappersDLL.dll#6890"
-          lightning: "original:WrappersDLL.dll#6886"
-          firestar: "original:WrappersDLL.dll#6887"
-          avenger: "original:WrappersDLL.dll#6888"
-      mission: {kind: value, value: mission, rect: [80, 34, 480, 14], font: readout, at: [319, 41], align: centre}
-      # The green text box [102,327,498,430] (VERIFIED) and its two arrows at (522, 400 / 415).
-      text: {kind: text, value: briefing, rect: [102, 345, 396, 95], font: body}
-      up: {kind: image, pos: [522, 400], image: "original:WrappersDLL.dll#6923"}
-      down: {kind: image, pos: [522, 415], image: "original:WrappersDLL.dll#6924"}
-      text_up: {kind: button, rect: [518, 396, 28, 16], action: list(text_up), repeat: [20, 5]}
-      text_down: {kind: button, rect: [518, 413, 28, 16], action: list(text_down), repeat: [20, 5]}
-      # The red button launches (208 / 209); its last frame while pressed (6817, DERIVED). The
-      # small red lever at the left aborts (210's place is unknown).
-      launch: {kind: button, rect: [584, 410, 50, 60], action: battle(launch), tip: "@orig.S_CSD_LAUNCHMISSION"}
-      abort: {kind: button, rect: [4, 350, 24, 38], action: battle(abort), tip: "@orig.S_CANCEL"}
+          lightning: "original:WrappersDLL.dll#6853"
+          firestar: "original:WrappersDLL.dll#6854"
+          avenger: "original:WrappersDLL.dll#6855"
+      # The green text box [102,327,498,430] with its two arrows, shown when there is more.
+      text: {kind: text, value: briefing, rect: [102, 336, 396, 98], font: readout, leading: 14, up: {pos: [522, 400], images: ["original:WrappersDLL.dll#6923"]}, down: {pos: [522, 415], images: ["original:WrappersDLL.dll#6924"]}}
+      # The covered plunger: its cover opens under the mouse, a click launches.
+      launch: {kind: button, rect: [584, 410, 50, 50], interval: 2, frames: ["original:WrappersDLL.dll#6801", "original:WrappersDLL.dll#6802", "original:WrappersDLL.dll#6803", "original:WrappersDLL.dll#6804", "original:WrappersDLL.dll#6805", "original:WrappersDLL.dll#6806", "original:WrappersDLL.dll#6807", "original:WrappersDLL.dll#6808", "original:WrappersDLL.dll#6809", "original:WrappersDLL.dll#6810", "original:WrappersDLL.dll#6811", "original:WrappersDLL.dll#6812", "original:WrappersDLL.dll#6813"], images: {down: "original:WrappersDLL.dll#6815"}, action: battle(launch), sound: ui_plunger, tip: "@orig.S_GREP_9"}
+      exit: {kind: button, centre: [32, 463], images: {sprite: "original:sprite#4", states: 2}, action: battle(abort), tip: "@orig.S_EXIT"}
 
-  debriefing:   # Mission debriefing (26)
+  # Mission debriefing (26). Places and words VERIFIED (notes/re/unknowns-2026-11.md 22).
+  debriefing:
     design: [640, 480]
     clock: pause
     background: original:WrappersDLL.dll#6900
     widgets:
-      result: {kind: value, value: result, rect: [102, 334, 438, 14], font: readout, at: [319, 341], align: centre}
-      # The original's list is on the display [70,22,570,290] with its arrows at (548, 42) and
-      # (548, 67) (VERIFIED).
-      text: {kind: text, value: debriefing, rect: [84, 48, 450, 230], font: body}
-      text_up: {kind: button, pos: [548, 42], images: {up: "original:WrappersDLL.dll#6917", down: "original:WrappersDLL.dll#6918"}, action: list(text_up), repeat: [20, 5]}
-      text_down: {kind: button, pos: [548, 67], images: {up: "original:WrappersDLL.dll#6920", down: "original:WrappersDLL.dll#6921"}, action: list(text_down), repeat: [20, 5]}
-      close: {kind: button, rect: [584, 410, 50, 60], action: back, tip: "@orig.S_CONTINUE"}
+      table:
+        kind: list
+        source: debriefing
+        rect: [70, 22, 474, 246]
+        font: body
+        up: {pos: [548, 42], images: ["original:WrappersDLL.dll#6917", "original:WrappersDLL.dll#6918", "original:WrappersDLL.dll#6919"]}
+        down: {pos: [548, 67], images: ["original:WrappersDLL.dll#6920", "original:WrappersDLL.dll#6921", "original:WrappersDLL.dll#6922"]}
+        ledger: {title: "@orig.S_GREP_115", title_at: [319, 28], top: 40, step: 12, gap: 10, left: 76, rows: 84, count: 380, points: 460,
+                 won: "@orig.S_GREP_105", lost: "@orig.S_GREP_106", score: "@orig.S_GREP_107", rating: "@orig.S_GREP_114", time: "@orig.S_GREP_113", time_short: "@orig.S_GREP_112"}
+      # What the mission says of its end [102,328,540,436].
+      story: {kind: text, value: debriefing_story, rect: [102, 341, 438, 98], font: readout, leading: 14}
+      # The door closes over the plunger.
+      door: {kind: anim, pos: [575, 340], once: true, interval: 2, sound: ui_door_down, frames: ["original:WrappersDLL.dll#6910", "original:WrappersDLL.dll#6909", "original:WrappersDLL.dll#6908", "original:WrappersDLL.dll#6907", "original:WrappersDLL.dll#6906", "original:WrappersDLL.dll#6905", "original:WrappersDLL.dll#6904", "original:WrappersDLL.dll#6903", "original:WrappersDLL.dll#6902", "original:WrappersDLL.dll#6901"]}
+      close: {kind: button, rect: [575, 340, 65, 125], action: back, tip: "@orig.S_EXIT"}
+      exit: {kind: button, centre: [32, 463], images: {sprite: "original:sprite#4", states: 2}, action: back, tip: "@orig.S_EXIT"}
 
   reports:   # Income (32)
     design: [640, 480]
@@ -879,4 +909,8 @@ sounds:
   ui_beep22: cue:sndBeep22        # 17: CSD screen buttons, Bases' side buttons, E&P categories
   ui_beep29b: cue:sndBeep29b      # 18: text buttons
   ui_beep3025: cue:sndBeep3025    # 19: Equip Ships' tabs
+  ui_power_up: cue:T4PowerUp      # the briefing: its gauges fill
+  ui_door_up: cue:T4DoorUp        # its door opens
+  ui_plunger: cue:T4Button        # its plunger is pressed
+  ui_door_down: cue:T5DoorDown    # the debriefing: the door closes
   ui_slide: cue:sndSlideSide      # Bases' side panel closing (§14.2) and opening

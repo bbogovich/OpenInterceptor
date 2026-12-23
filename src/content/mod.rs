@@ -772,6 +772,9 @@ fn resolve_text(t: &text::TextTable, rules: &mut rules::Ruleset, scenarios: &mut
         for (key, text) in s.words.texts_mut() {
             fix(text, &format!("words.{key}"));
         }
+        for text in s.debrief.texts_mut() {
+            fix(text, "debrief");
+        }
         let story = &mut s.story;
         let texty = |a: &crate::script::action::Action| matches!(a.name, "message" | "transmission" | "news" | "card");
         for e in &mut story.events {
