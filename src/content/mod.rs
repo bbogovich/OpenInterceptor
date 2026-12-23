@@ -769,6 +769,9 @@ fn resolve_text(t: &text::TextTable, rules: &mut rules::Ruleset, scenarios: &mut
         for x in &mut s.raids {
             fix(&mut x.name, &format!("raids.{}.name", x.id));
         }
+        for (at, text) in s.reports.iter_mut().flat_map(|r| r.texts_mut()) {
+            fix(text, &format!("reports.{at}"));
+        }
         for (key, text) in s.words.texts_mut() {
             fix(text, &format!("words.{key}"));
         }

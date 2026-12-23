@@ -24,7 +24,55 @@ skins:
     # Text buttons and prompts drawn like the original's, in the deco colours.
     text_button: {font: body, colour: [0.96, 0.91, 0.78], line: [0.86, 0.70, 0.34], fill: [0.85, 0.20, 0.15, 0.45],
                   images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, cap: 24}
-    dialog: {width: 320, title_font: title, body_font: body, title_y: 22, body_top: 34}
+    dialog:
+      width: 320
+      title_font: title
+      body_font: body
+      title_y: 22
+      body_top: 34
+      # The report boxes: gold lines round each pane, the rows on dark blue.
+      heading: {font: body, colour: [1, 0.82, 0.36]}
+      arrows: {size: 14, up: [textures/ui_arrow_up.png, textures/ui_arrow_up.png, textures/ui_arrow_up_on.png], down: [textures/ui_arrow_down.png, textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}
+      report_boxes:
+        weekly:
+          rect: [90, 14, 460, 332]
+          title: {rect: [112, 28, 416, 26], colour: [1, 0.82, 0.36], fill: [0.85, 0.20, 0.15, 0.30], line: [0.86, 0.70, 0.34, 0.7]}
+          list: {rect: [112, 64, 416, 236], fill: [0.02, 0.03, 0.09, 0.8], line: [0.86, 0.70, 0.34, 0.7], step: 13}
+          rule: [0.86, 0.70, 0.34, 0.45]
+          scroll: [0.05, 0.06, 0.14, 1]
+          buttons: [[112, 308, 200, 20], [328, 308, 200, 20]]
+        monthly:
+          rect: [90, 14, 460, 332]
+          title: {rect: [112, 28, 416, 26], colour: [1, 0.82, 0.36], fill: [0.85, 0.20, 0.15, 0.30], line: [0.86, 0.70, 0.34, 0.7]}
+          subtitle: {rect: [112, 58, 416, 14]}
+          list: {rect: [112, 76, 416, 224], fill: [0.02, 0.03, 0.09, 0.8], line: [0.86, 0.70, 0.34, 0.7], step: 13}
+          columns: [60, 270]
+          rule: [0.86, 0.70, 0.34, 0.45]
+          scroll: [0.05, 0.06, 0.14, 1]
+          buttons: [[112, 308, 200, 20], [328, 308, 200, 20]]
+        module_built:
+          rect: [160, 44, 320, 272]
+          title: {rect: [182, 58, 276, 26], colour: [1, 0.82, 0.36], fill: [0.85, 0.20, 0.15, 0.30], line: [0.86, 0.70, 0.34, 0.7]}
+          text: {rect: [182, 90, 276, 44], step: 13}
+          list: {rect: [182, 138, 276, 134], fill: [0.02, 0.03, 0.09, 0.8], line: [0.86, 0.70, 0.34, 0.7], step: 13}
+          rule: [0.86, 0.70, 0.34, 0.45]
+          scroll: [0.05, 0.06, 0.14, 1]
+          buttons: [[182, 280, 132, 20], [326, 280, 132, 20]]
+        # Over the archive's page of the discovery.
+        research_complete:
+          rect: [326, 20, 296, 204]
+          dim: 0
+          title: {rect: [344, 34, 260, 26], colour: [1, 0.82, 0.36], fill: [0.85, 0.20, 0.15, 0.30], line: [0.86, 0.70, 0.34, 0.7]}
+          text: {rect: [344, 68, 260, 84], step: 13, fill: [0.02, 0.03, 0.09, 0.8], line: [0.86, 0.70, 0.34, 0.7]}
+          links: [[374, 162, 200, 18]]
+          buttons: [[374, 188, 200, 18]]
+          over: archive
+        transmission:
+          rect: [140, 70, 360, 220]
+          title: {rect: [162, 84, 316, 26], colour: [1, 0.82, 0.36], fill: [0.10, 0.45, 0.42, 0.35], line: [0.86, 0.70, 0.34, 0.7]}
+          text: {rect: [162, 118, 316, 102], step: 13, fill: [0.04, 0.22, 0.20, 0.7], line: [0.86, 0.70, 0.34, 0.7]}
+          links: [[220, 228, 200, 18]]
+          buttons: [[162, 254, 150, 20], [328, 254, 150, 20]]
     # Interface sounds (names of the sounds: below): a click for buttons and list arrows,
     # the radio blip when a prompt opens.
     sounds: {button: ui_click, text_button: ui_click, arrow: ui_click, box_open: ui_open}

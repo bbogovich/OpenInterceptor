@@ -46,11 +46,70 @@ skins:
     # (rows 258-263) on the exe's rows. The style per dialog (§4.6): the common box and
     # every queued-event notice use style 1; research complete 0; reports and deliveries 2;
     # sightings, side-mission offers (and the research prompt) 3.
-    dialog: {title_font: readout, body_font: body,
-             kits: {style1: "original:sprite#163", style2: "original:sprite#179", style3: "original:sprite#190",
-                    rows2: "original:sprite#242", rows3: "original:sprite#250"},
-             styles: {default: 1, research_complete: 0, report: 2, delivery: 2, contact: 3, interception: 3, offer: 3},
-             fill: "original:sprite#430", fill_large: "original:sprite#429", capsule: "original:sprite#258"}
+    dialog:
+      title_font: readout
+      body_font: body
+      kits: {style1: "original:sprite#163", style2: "original:sprite#179", style3: "original:sprite#190",
+             rows2: "original:sprite#242", rows3: "original:sprite#250"}
+      styles: {default: 1, research_complete: 0, report: 2, delivery: 2, contact: 3, interception: 3, offer: 3}
+      fill: "original:sprite#430"
+      fill_large: "original:sprite#429"
+      capsule: "original:sprite#258"
+      # The reports and message boxes over the star map (rects, colours and buttons VERIFIED:
+      # notes/re/strategy/README.md "Reports and message boxes"; the last pixel from pictures
+      # of the running game). Headings in the yellow font; arrow sprites 60 up, 63 down.
+      heading: {font: value}
+      arrows: {up: ["original:sprite#60", "original:sprite#61", "original:sprite#62"], down: ["original:sprite#63", "original:sprite#64", "original:sprite#65"]}
+      report_boxes:
+        weekly:
+          rect: [25, 13, 590, 455]
+          frame: 2
+          dim: 0
+          title: {rect: [81, 60, 474, 33], font: title, raise: 8, fill: [0.392, 0, 0, 0.25], line: [0.392, 0.392, 0.392]}
+          list: {rect: [91, 105, 459, 300], fill: [0.04, 0.04, 0.04, 0.5], line: [0.392, 0.392, 0.392], shadow: 8, raise: 2, step: 13, pad: 10}
+          rule: [0.392, 0.392, 0, 0.8]
+          scroll: [0, 0, 0, 1]
+          buttons: [[115, 435, 204, 14], [321, 435, 204, 14]]
+        monthly:
+          rect: [25, 33, 590, 415]
+          frame: 2
+          dim: 0
+          title: {rect: [81, 80, 474, 33], font: title, raise: 8, fill: [0.392, 0.392, 0, 0.25], line: [0.392, 0.392, 0.392]}
+          subtitle: {rect: [81, 122, 474, 14], font: value, raise: 2}
+          list: {rect: [97, 145, 448, 240], fill: [0.04, 0.04, 0.04, 0.5], line: [0.392, 0.392, 0.392], shadow: 8, raise: 2, step: 13, pad: 10}
+          columns: [74, 308]
+          rule: [0.392, 0.392, 0, 0.8]
+          scroll: [0, 0, 0, 1]
+          buttons: [[115, 415, 204, 14], [321, 415, 204, 14]]
+        module_built:
+          rect: [37, 14, 392, 413]
+          frame: 1
+          dim: 0
+          title: {rect: [78, 69, 298, 33], font: title, raise: 8, fill: [0.392, 0, 0, 0.25], line: [0.392, 0.392, 0.392]}
+          text: {rect: [93, 114, 273, 114], raise: 2, step: 14, fill: [0.08, 0.08, 0.08, 0.5], line: [0.392, 0.392, 0.392], shadow: 8}
+          list: {rect: [87, 237, 293, 126], fill: [0.04, 0.04, 0.04, 0.5], line: [0.392, 0.392, 0.392], shadow: 8, raise: 2, step: 13, pad: 8}
+          rule: [0.392, 0.392, 0, 0.8]
+          scroll: [0, 0, 0, 1]
+          buttons: [[185, 395, 96, 14]]
+          answers: [slow]
+        # Over the UFOpaedia's entry of the topic; its only way on is the research screen
+        # (Esc stays with the entry: the engine's own).
+        research_complete:
+          rect: [320, 9, 320, 292]
+          frame: 3
+          dim: 0
+          title: {rect: [348, 78, 232, 16], font: value, raise: 2}
+          text: {rect: [358, 96, 212, 94], raise: 2, step: 14}
+          links: [[368, 212, 192, 20]]
+          over: ufopedia
+        transmission:
+          rect: [3, 53, 490, 355]
+          frame: 2
+          dim: 0
+          title: {rect: [59, 100, 374, 33], font: title, raise: 8, fill: [0.392, 0.392, 0, 0.25], line: [0.392, 0.392, 0.392]}
+          text: {rect: [74, 145, 349, 180], raise: 2, step: 14, fill: [0.08, 0.392, 0.08, 0.5], line: [0.392, 0.392, 0.392]}
+          links: [[136, 330, 225, 20]]
+          buttons: [[93, 375, 154, 14], [249, 375, 154, 14]]
     # Interface sounds by control (names of the sounds: in screens.yaml) and the hover
     # help box: font 23011, fill RGB(0,0,100) at level 75 (read as 75 %: DERIVED), frame,
     # kept left of x = 630 (Floaters.cpp, VERIFIED).

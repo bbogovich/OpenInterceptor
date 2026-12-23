@@ -27,6 +27,7 @@ impl Campaign {
         self.fight_offscreen(def, now, events);
         self.mend_craft(def, dt);
         self.end_month(def, now, events);
+        self.end_week(def, events);
         self.end_sick_leave(def, now);
         self.restock_ships(def, events);
         self.move_ships(def, dt, events);
@@ -62,6 +63,8 @@ impl Campaign {
     /// Announces the modules and bases whose building ended in this slice.
     fn finish_construction(&mut self, def: &StrategyDef, now: f64, dt: f64, events: &mut Vec<Event>) {
         // Construction finished.
+        let boxed = def.reports.as_ref().is_some_and(|r| r.modules.is_some());
+        let mut built = Vec::new();
         for b in 0..self.bases.len() {
             let done: Vec<String> = self.bases[b]
                 .modules
@@ -70,15 +73,25 @@ impl Campaign {
                 .filter(|m| m.ready_at > now - dt && m.ready_at <= now)
                 .map(|m| def.modules[m.module].name.clone())
                 .collect();
-            for d in done {
+            for d in &done {
                 let t = format!("{}: {d} is complete", self.bases[b].name);
-                self.notice(t, NoticeKind::ModuleBuilt, events);
+                match boxed {
+                    true => self.log(t),
+                    false => self.notice(t, NoticeKind::ModuleBuilt, events),
+                }
+            }
+            if !done.is_empty() {
+                built.push((self.bases[b].name.clone(), done));
             }
             if self.bases[b].ready_at > now - dt && self.bases[b].ready_at <= now {
                 let done = if self.bases[b].ship.is_some() { "has arrived" } else { "is complete" };
                 let t = format!("{} {done}", self.bases[b].name);
                 self.notice(t, NoticeKind::BaseBuilt, events);
             }
+        }
+        // One report for them all, where the campaign has one.
+        if !built.is_empty() {
+            events.extend(self.modules_report(def, &built).map(Event::Report));
         }
     }
 
@@ -95,11 +108,14 @@ impl Campaign {
             if self.progress[t] >= def.research[t].size && !self.known[t] {
                 self.learn(t);
                 self.research_score(def, t);
-                self.notice(
-                    format!("Research complete: {}", def.research[t].name),
-                    NoticeKind::ResearchComplete,
-                    events,
-                );
+                let text = format!("Research complete: {}", def.research[t].name);
+                match self.research_report(def, t) {
+                    Some(r) => {
+                        self.log(text);
+                        events.push(Event::Report(r));
+                    }
+                    None => self.notice(text, NoticeKind::ResearchComplete, events),
+                }
             }
         }
     }
@@ -372,6 +388,8 @@ impl Campaign {
                 self.pilots.iter().filter(|p| p.state != PilotState::Dead).map(|p| Self::salary(def, p)).sum();
             let total = (maintenance + upkeep + salaries) as f64;
             self.money -= total;
+            // (What the month's report says of the outposts, before the month changes them.)
+            let (payments, before) = (self.outpost_payments(def), self.outposts.iter().map(|o| o.system).collect());
             // The outposts: their income, the funding drift, withdrawals and growth.
             let (_, outposts) = self.outpost_month(def);
             // The month's record for the reports.
@@ -381,9 +399,10 @@ impl Campaign {
             self.this_month.score = self.month_score;
             self.history.push(std::mem::take(&mut self.this_month));
             // The evaluation: the first rating whose condition holds (it may cut funding).
-            let mut rating = String::new();
+            let (mut rating, mut rated) = (String::new(), String::new());
             if let Some(k) = (0..def.evaluations.len()).find(|&k| self.holds(def, def.evaluations[k].when.as_ref())) {
-                rating = format!("; rated {}", def.evaluations[k].rating);
+                rated = def.evaluations[k].rating.clone();
+                rating = format!("; rated {rated}");
                 let actions = def.evaluations[k].actions.clone();
                 self.apply_actions(def, &actions, events);
             }
@@ -396,10 +415,15 @@ impl Campaign {
                 shown(total),
                 shown(self.money)
             );
+            let month = reports::Month { month_score: self.month_score, costs: total, payments, before, rating: rated };
+            let report = self.month_report(def, &month);
             self.month_score = 0.0;
             self.refresh_recruits(def);
             self.log_as(MessageKind::Monthly, t.clone());
-            events.push(Event::Notice(t, NoticeKind::Report));
+            events.push(match report {
+                Some(r) => Event::Report(r),
+                None => Event::Notice(t, NoticeKind::Report),
+            });
         }
     }
 

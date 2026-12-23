@@ -1579,7 +1579,7 @@ pub fn text() -> Ty {
         f(
             "imports",
             Ty::List(Box::new(Ty::Struct(vec![
-                f("file", Ty::Asset, "an original language file: original:LangFile1.txt"),
+                f("file", Ty::Asset, "an original language or news file: original:LangFile1.txt"),
                 f("prefix", name(), "keys are imported as <prefix>.<KEY> (default orig)"),
             ]))),
             "the original's language files, read from the player's CD",

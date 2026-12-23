@@ -48,6 +48,18 @@ impl StrategyScreen {
     /// picture beside it.
     fn databank_rows(&mut self, def: &StrategyDef) -> Vec<Row> {
         let headings = self.categories(def);
+        // Called for one topic (`entry_about`): its heading, and below its row.
+        let about = self.entry_about.take();
+        let entry = about.and_then(|t| {
+            let id = &def.research[t].id;
+            let open = self.campaign.open_entries(def);
+            open.into_iter().find(|&k| def.story.encyclopaedia[k].topic.as_ref() == Some(id))
+        });
+        if about.is_some() {
+            let e = entry.map(|k| &def.story.encyclopaedia[k]);
+            let heading = e.and_then(|e| e.category.as_deref()).unwrap_or(GENERAL);
+            self.category = headings.iter().position(|h| h == heading).unwrap_or(self.category);
+        }
         self.category = self.category.min(headings.len().saturating_sub(1));
         self.category_name = headings.get(self.category).cloned().unwrap_or_default();
         let mut rows = Vec::new();
@@ -66,6 +78,12 @@ impl StrategyScreen {
                 let mut row = Row::new(r.name.clone(), Act::None).detail(r.description.clone());
                 row.about = Some(Act::Research(t));
                 rows.push(row);
+            }
+        }
+        if let Some(t) = about {
+            let title = entry.map_or(&def.research[t].name, |k| &def.story.encyclopaedia[k].title);
+            if let Some(k) = rows.iter().position(|r| &r.text == title) {
+                self.list.selected = k;
             }
         }
         if rows.is_empty() {

@@ -62,6 +62,11 @@ pub mod id {
     pub const PRISONERS_LOST: u16 = 38;
     pub const PRISONERS_RESCUED: u16 = 39;
     pub const FLEET: u16 = 40;
+    pub const TOLD: u16 = 41;
+    pub const PROBES_OUT: u16 = 42;
+    pub const ALIEN_BASES_KNOWN: u16 = 43;
+    pub const ALIEN_OUTPOSTS_KNOWN: u16 = 44;
+    pub const BASES_RESEARCHING: u16 = 45;
 }
 
 /// Names with a meaning of their own as a system query's argument: in a `placement:`
@@ -201,6 +206,31 @@ pub const QUERIES: &[QueryDef] = &[
         result: Type::Num,
         doc: "the player's capital ships of a base type: fleet(carrier)",
     },
+    QueryDef {
+        name: "told",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "how often the weekly report has given this tip (reports.advice.tips)",
+    },
+    QueryDef { name: "probes_out", args: &[], result: Type::Num, doc: "the player's probes on the map" },
+    QueryDef {
+        name: "alien_bases_known",
+        args: &[],
+        result: Type::Num,
+        doc: "the rival's bases the player's sensors have in range",
+    },
+    QueryDef {
+        name: "alien_outposts_known",
+        args: &[],
+        result: Type::Num,
+        doc: "the rival's outposts the player's sensors have in range",
+    },
+    QueryDef {
+        name: "bases_researching",
+        args: &[],
+        result: Type::Num,
+        doc: "the player's bases with a research topic under way",
+    },
 ];
 
 /// The campaign schema: every id in `names` is a constant (its index), then the
@@ -264,6 +294,11 @@ mod tests {
             (id::PRISONERS_LOST, "prisoners_lost"),
             (id::PRISONERS_RESCUED, "prisoners_rescued"),
             (id::FLEET, "fleet"),
+            (id::TOLD, "told"),
+            (id::PROBES_OUT, "probes_out"),
+            (id::ALIEN_BASES_KNOWN, "alien_bases_known"),
+            (id::ALIEN_OUTPOSTS_KNOWN, "alien_outposts_known"),
+            (id::BASES_RESEARCHING, "bases_researching"),
         ];
         assert_eq!(names.len(), QUERIES.len());
         for (i, n) in names {

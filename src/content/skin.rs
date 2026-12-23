@@ -32,6 +32,10 @@
 //! The campaign's skin is the one named by `campaign.skin`, else the first defined; a
 //! campaign with none gets [`Skin::fallback`].
 
+mod boxes;
+
+pub use boxes::{Answer, ReportBox, Pane, RowLook};
+
 use super::schema::{f, Get, Ty};
 
 /// The colour roles a skin defines.
@@ -169,6 +173,10 @@ pub struct DialogStyle {
     pub styles: Vec<(String, u8)>,
     /// The fill for boxes bigger than `fill` (the original: row 429, 640 × 480).
     pub fill_large: Option<String>,
+    /// The boxes of the reports and of important notices, by name (`report_boxes`).
+    pub report_boxes: Vec<(String, ReportBox)>,
+    /// How the headings and scroll arrows in them look (`heading`, `arrows`).
+    pub rows: RowLook,
 }
 
 /// Where a frame piece sits on its dialog's rectangle.
@@ -245,6 +253,8 @@ impl Default for DialogStyle {
             kits: Vec::new(),
             styles: Vec::new(),
             fill_large: None,
+            report_boxes: Vec::new(),
+            rows: RowLook::default(),
         }
     }
 }
@@ -289,6 +299,7 @@ impl DialogStyle {
         }
         v.extend(self.frame.iter().map(|p| p.image.clone()));
         v.extend(self.fill_large.iter().cloned());
+        v.extend(self.rows.up.iter().chain(&self.rows.down).cloned());
         for (name, k) in &self.kits {
             // The 8 kit rows and a style kit's live pieces after them.
             let extra = match name.as_str() {
@@ -357,6 +368,12 @@ impl DialogStyle {
             title_y: int("title_y", d.title_y)?,
             body_top: int("body_top", d.body_top)?,
             button_step: int("button_step", d.button_step)?.max(20),
+            report_boxes: g
+                .map("report_boxes")
+                .iter()
+                .map(|(k, n)| Ok((k.clone(), ReportBox::parse(Get(n)).map_err(|e| format!("report_boxes.{k}.{e}"))?)))
+                .collect::<Result<_, String>>()?,
+            rows: RowLook::parse(g)?,
             fill: g.str("fill").map(str::to_string),
             capsule: g.str("capsule").map(str::to_string),
             kits: {
@@ -522,6 +539,10 @@ impl Skin {
             s.dialog.as_ref().and_then(|d| named(&d.body_font)).map(|f| ("dialog.body_font", f)),
             s.tooltip.as_ref().and_then(|t| named(&t.font)).map(|f| ("tooltip.font", f)),
         ];
+        let row_fonts = s.dialog.iter().flat_map(|d| d.report_boxes.iter().flat_map(|(_, b)| b.fonts()).chain(&d.rows.font));
+        if let Some(f) = row_fonts.into_iter().find(|f| !s.fonts.iter().any(|d| d.name == **f)) {
+            return Err(format!("dialog.report_boxes: '{f}' is not one of this skin's fonts"));
+        }
         if let Some((k, f)) = missing.into_iter().flatten().next() {
             return Err(format!("{k}: '{f}' is not one of this skin's fonts"));
         }
@@ -667,6 +688,28 @@ pub fn schema() -> Ty {
                     "styles",
                     Ty::Dict(Box::new(Ty::Num)),
                     "the style (0-3) per prompt kind (a notice kind, a prompt name, or default)",
+                ),
+                f(
+                    "report_boxes",
+                    Ty::Dict(Box::new(ReportBox::schema())),
+                    "the boxes of the reports (weekly, monthly, module_built, research_complete) and of notice kinds",
+                ),
+                f(
+                    "heading",
+                    Ty::Struct(vec![
+                        f("font", Ty::Name, "a sheet font of this skin"),
+                        f("colour", Ty::List(Box::new(Ty::Num)), "a tint for it"),
+                    ]),
+                    "headings and sums in the boxes' rows",
+                ),
+                f(
+                    "arrows",
+                    Ty::Struct(vec![
+                        f("up", Ty::List(Box::new(Ty::Asset)), "images: normal, under the pointer, pressed"),
+                        f("down", Ty::List(Box::new(Ty::Asset)), "the same, down"),
+                        f("size", Ty::Num, "how big they are drawn, design pixels (the images' own size)"),
+                    ]),
+                    "the boxes' scroll arrows",
                 ),
                 f("fill_large", Ty::Asset, "the fill for boxes bigger than fill (original: sprite#429)"),
                 f(

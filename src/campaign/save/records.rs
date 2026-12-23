@@ -81,6 +81,27 @@ pub(super) fn probes(node: &Node, def: &StrategyDef) -> super::super::probes::Pr
     Probes { list: list(g, "list").iter().filter_map(one).collect(), sent: field(g, "sent") as u32 }
 }
 
+/// What the reports remember (saves from before `reports:` have nothing).
+pub(super) fn reports(node: &Node, systems: usize) -> super::super::reports::ReportLog {
+    let g = Get(node);
+    let counts = |k: &str| -> Vec<(String, u32)> {
+        list(g, k).iter().map(Get).filter_map(|x| Some((x.str("id")?.to_string(), field(x, "count") as u32))).collect()
+    };
+    let numbers_of = |k: &str| g.node(k).map(numbers).unwrap_or_default();
+    let missions = numbers_of("missions");
+    super::super::reports::ReportLog {
+        week: field(g, "week") as u32,
+        since_news: field(g, "since_news") as u32,
+        told: counts("told"),
+        last_tip: g.str("last_tip").map(str::to_string),
+        story: g.str("story").map(str::to_string),
+        printed: counts("printed"),
+        missions: [0, 1, 2].map(|k| missions.get(k).copied().unwrap_or(0.0) as u32),
+        paid: g.str("paid").and_then(|v| v.parse().ok()),
+        outposts: numbers_of("outposts").iter().map(|x| *x as usize).filter(|x| *x < systems).collect(),
+    }
+}
+
 /// The colony ships, the colonies and the prisoners (saves from before 0.22.77 have none).
 pub(super) fn colonies(node: &Node, systems: usize) -> super::super::colony::Colonies {
     use super::super::colony::{Captives, Colonies, ColonyShip};

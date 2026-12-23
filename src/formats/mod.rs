@@ -15,6 +15,7 @@
 //! | [`ini`] | INI text files (the original rules, and our own rules and scenarios) |
 //! | [`obj`] | Wavefront OBJ meshes, the model format for mods |
 //! | [`spritetable`] | The original's interface sprite table inside `Interceptor.exe` |
+//! | [`newsfile`] | The original's news articles (`news1.txt`) |
 //! | [`sheetfont`] | Grid sheet bitmap fonts (the original's SpritesDLL fonts, and mods') |
 //!
 //! ## Rust idea: borrowing a byte slice
@@ -27,6 +28,7 @@
 pub mod ini;
 pub mod langfile;
 pub mod mpsrc;
+pub mod newsfile;
 pub mod obj;
 pub mod pe;
 pub mod png;

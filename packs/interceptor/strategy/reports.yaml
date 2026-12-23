@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# The original's reports (notes/re/strategy/README.md "Reports and message boxes"): which
+# sections in which order, the advisor's rules and the news stories are VERIFIED from the
+# program unless noted. The words are the player's own copy's, by key.
+
+reports:
+  date: "{month} {dd}, {year}"
+  months: ["@orig.S_MONTH_ABREV_JAN", "@orig.S_MONTH_ABREV_FEB", "@orig.S_MONTH_ABREV_MAR", "@orig.S_MONTH_ABREV_APR",
+           "@orig.S_MONTH_ABREV_MAY", "@orig.S_MONTH_ABREV_JUN", "@orig.S_MONTH_ABREV_JUL", "@orig.S_MONTH_ABREV_AUG",
+           "@orig.S_MONTH_ABREV_SEP", "@orig.S_MONTH_ABREV_OCT", "@orig.S_MONTH_ABREV_NOV", "@orig.S_MONTH_ABREV_DEC"]
+  money: "@orig.S_DOLLARS"
+
+  weekly:
+    title: "@orig.S_WEEKLYREPORT_TITLE"
+    sections:
+      - {show: score, heading: "@orig.S_GREP_212", total: "@orig.S_GREP_215"}
+      - {show: bulletin}
+      - {show: missions, heading: "@orig.S_GREP_213", text: "@orig.S_MISSIONSUMMARY"}
+      - {show: text, when: bases_researching == 0, strong: yes, text: "@orig.S_GREP_214"}
+
+  monthly:
+    title: "@orig.S_MBS5_SUMMARY"
+    subtitle: "@orig.S_MONTHLY"
+    sections:
+      - {show: score, heading: "@orig.S_GREP_181", total: "@orig.S_GREP_182", month: "@orig.S_GREP_183", gap: 0}
+      - {show: outposts, heading: "@orig.S_GREP_184", sum: "@orig.S_GREP_188", dashes: "----------------",
+         separator: "@orig.S_MONTHREPORT_TOTSEP", more: ["@orig.S_GREP_185", "%s", "@orig.S_FROMLASTMONTH"],
+         less: ["@orig.S_GREP_186", "%s", "@orig.S_FROMLASTMONTH"], same: "@orig.S_GREP_189", gap: 0}
+      - {show: costs, heading: "@orig.S_FINANCEREPORT_MAINT", total: "%s", gap: 0}
+      - {show: founded, heading: "@orig.S_GREP_190", text: "@orig.S_GREP_191", none: "@orig.S_GREP_192", gap: 0}
+      - {show: withdrawn, heading: "@orig.S_GREP_193", text: "@orig.S_GREP_191", none: "@orig.S_GREP_194", gap: 0}
+      # By the score in all, not the month's.
+      - show: rating
+        heading: "@orig.S_GREP_195"
+        bands: [[75000, "@orig.S_RATE_0"], [50000, "@orig.S_RATE_1"], [35000, "@orig.S_RATE_2"], [15000, "@orig.S_RATE_3"],
+                [0, "@orig.S_RATE_4"], [-5000, "@orig.S_RATE_5"], [-15000, "@orig.S_RATE_6"], [-25000, "@orig.S_RATE_7"], ["@orig.S_RATE_8"]]
+
+  modules: {title: "@orig.S_MB_HMODULEBUILT", text: "@orig.S_MODULEBUILT"}
+  research: {title: "@orig.S_RD_RESEARCHCOMPLETE", text: "@orig.S_RD_TOPICDOWNLOADED"}
+
+  # The first rule that holds gives its text. Named after the original's texts.
+  advice:
+    heading: "@orig.S_XCOMADVISOR"
+    tips:
+      # ("No more than five of the player's flights" is read as probes: DERIVED.)
+      weekly1: {when: day < 28 and probes_out <= 5, text: "@orig.WEEKLY1_TEXT"}
+      # (The language file has this key twice; the first text is this rule's: DERIVED.)
+      weekly30: {when: alien_bases > 0 and alien_bases_known == 0, text: "@orig.WEEKLY30_TEXT#1"}
+      weekly31: {when: alien_outposts_known == 0, text: "@orig.WEEKLY31_TEXT"}
+      weekly32: {text: "@orig.WEEKLY32_TEXT"}
+      weekly33: {text: "@orig.WEEKLY33_TEXT"}
+      # A rival outpost not yet found: the true system in 1 case of 25, else one near it.
+      weekly3: {when: day >= 42, times: 4, apart: yes, about: rival_outpost, mislead: 96%, mislead_within: 5000, text: "@orig.WEEKLY3_TEXT"}
+      weekly40: {when: research(gravity_induction_drive_type_2), text: "@orig.WEEKLY40_TEXT"}
+      weekly6: {when: day >= 49, chance: 25%, apart: yes, about: best_outpost, text: "@orig.WEEKLY6_TEXT"}
+      # The rest by the week's rating: half of the month's score so far, 35,000 and better
+      # (two texts in turn), then 0 and better; below that the advisor is silent.
+      weekly29: {when: month_score >= 70000 and told(weekly29) <= told(weekly30_praise), times: 0, text: "@orig.WEEKLY29_TEXT"}
+      weekly30_praise: {when: month_score >= 70000 and day >= 21, times: 0, text: "@orig.WEEKLY30_TEXT"}
+      weekly37: {when: month_score >= 0 and month_score < 70000, times: 0, text: "@orig.WEEKLY37_TEXT"}
+
+  # Every third report has an article: a story picked at random is told to its end.
+  news:
+    heading: "@orig.S_HNNNEWS"
+    every: 3
+    stories:
+      software: {articles: ["@news.SOFTWARE_STORY_1", "@news.SOFTWARE_STORY_2", "@news.SOFTWARE_STORY_3", "@news.SOFTWARE_STORY_4"]}
+      hybrids: {articles: ["@news.ALIEN_HYBRIDS_1", "@news.ALIEN_HYBRIDS_2", "@news.ALIEN_HYBRIDS_3", "@news.ALIEN_HYBRIDS_4", "@news.ALIEN_HYBRIDS_5", "@news.ALIEN_HYBRIDS_6"]}
+      assassination:
+        after: cult
+        articles: ["@news.ASSASSINATION_1", "@news.ASSASSINATION_2", "@news.ASSASSINATION_3", "@news.ASSASSINATION_4",
+                   "@news.ASSASSINATION_5", "@news.ASSASSINATION_6", "@news.ASSASSINATION_7", "@news.ASSASSINATION_8"]
+      plug: {articles: ["@news.X-COM_5_PLUG_1", "@news.X-COM_5_PLUG_2", "@news.X-COM_5_PLUG_3", "@news.X-COM_5_PLUG_4"]}
+      cult: {articles: ["@news.CULT_1", "@news.CULT_2", "@news.CULT_3", "@news.CULT_4"]}
+      global_panic: {when: research(alien_message_5), articles: ["@news.GLOBALPANIC_1"]}

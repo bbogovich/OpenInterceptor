@@ -5,3 +5,4 @@
 # shipping its own text/<language>/ files.
 imports:
   - {file: "original:LangFile1.txt", prefix: orig}
+  - {file: "original:news1.txt", prefix: news}   # its articles: "@news.<NAME>.headline" and ".text"
