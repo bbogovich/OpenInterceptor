@@ -11,7 +11,8 @@ use super::{
     FlightSession, WING_MENU,
 };
 use crate::app::AppContext;
-use crate::hud::{self, draw::HudFrame, layout, Layout};
+use crate::content::rules::GaugeValue;
+use crate::hud::{self, draw::HudFrame, layout, Layout, MfdPage};
 use crate::input::View;
 use crate::render::camera::SpaceCamera;
 use glam::Vec2;
@@ -60,7 +61,7 @@ impl FlightSession {
 
     /// The HUD over the world: targeting marks, the cockpit art and its instruments, the
     /// radio panel and the nav marker.
-    pub(super) fn draw_hud(&mut self, cam: &SpaceCamera, view: View, alive: bool, screen: Vec2) {
+    pub(super) fn draw_hud(&mut self, ctx: &mut AppContext, cam: &SpaceCamera, view: View, alive: bool, screen: Vec2) {
         let in_cockpit = alive && view == View::Cockpit;
         let with_art = in_cockpit && self.cockpit.is_some();
         let custom = in_cockpit && (self.cockpit.is_some() || self.cockpit_model.is_some());
@@ -71,6 +72,15 @@ impl FlightSession {
         } else {
             default_instruments = hud::default_instruments();
             (&default_instruments, Layout::new(screen, hud::DESIGN))
+        };
+        // The turning picture of the target, drawn off screen before anything shows it.
+        let target = self.world.get(self.player).and_then(|me| me.target).and_then(|t| self.world.get(t));
+        let target_class =
+            target.map(|t| self.world.rules.ship(t.class)).filter(|_| alive && custom && self.mfd == MfdPage::Target);
+        let target_picture = match (&self.portrait, target_class) {
+            // One turn in about ten seconds.
+            (Some(p), Some(class)) => p.draw(&mut ctx.renderer, &ctx.content, class, (self.world.time * 0.6) as f32),
+            _ => None,
         };
         // A 3D cockpit's anchored instruments are drawn on its surface instead.
         let anchored: std::collections::HashSet<String> =
@@ -100,6 +110,11 @@ impl FlightSession {
                 self.design,
                 self.silhouette.as_ref(),
             ),
+            art: custom.then_some(&self.art),
+            gauges: if custom { self.gauges } else { GaugeValue::DEFAULT },
+            hide: if custom { &self.hide } else { &[] },
+            screen_picture: custom && self.portrait.is_some(),
+            target_picture,
         };
         if alive && !anchored.is_empty() {
             let offset = self.cockpit_model.as_ref().map(|(_, o)| *o).unwrap_or_default();

@@ -1,6 +1,10 @@
 # yaml-language-server: $schema=../../../schemas/rules.schema.json
 # Flight model and sensors. Newtonian: throttle is thrust and rockets coast.
 flight:
+  # Sensor colours: neutral objects blue, so that missiles can be yellow.
+  radar_colors: {neutral: [0.35, 0.55, 1.0], missile: [1.0, 0.9, 0.2]}
+  # The missile-lock ring round the sight.
+  sight: {dashes: 24, radius: 45}
   model: newtonian
   arena_radius: 30000
   boost: 120

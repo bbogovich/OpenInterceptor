@@ -15,14 +15,19 @@
 use super::strategy::Overlay;
 use super::viewer::{near_plane, Orbit};
 use crate::campaign::ModuleInst;
-use crate::content::rules::{Ruleset, ShipClassId};
+use crate::content::rules::{Ruleset, ShipClass, ShipClassId};
 use crate::content::strategy::{BaseType, ModuleDef};
 use crate::content::Content;
 use crate::render::camera::SpaceCamera;
 use crate::render::gpu::GpuModel;
 use crate::render::Renderer;
 use glam::{Quat, Vec3};
-use macroquad::prelude::{draw_circle, draw_circle_lines, gl_use_default_material, set_default_camera, Color};
+use macroquad::camera::Camera;
+use macroquad::prelude::{
+    clear_background, draw_circle, draw_circle_lines, gl_use_default_material, render_target_ex, set_camera,
+    set_default_camera, Color, RenderTarget, RenderTargetParams, Texture2D,
+};
+use macroquad::texture::{FilterMode, RenderPass};
 
 /// The views' vertical field of view, radians: narrow, so models look like models on a
 /// stand rather than objects passing close by.
@@ -116,6 +121,68 @@ pub fn base_subject(
     });
     let modules = view.slots.iter().zip(shown).map(|(s, (class, tint))| (s.clone(), class, tint)).collect();
     Some(Subject::Base { hub, modules, dim: overlay != Overlay::Normal })
+}
+
+/// A turning picture of one class in a texture of its own, for the cockpit's target
+/// screen. The render target (colour and depth) is made once and drawn into again every
+/// frame, so no GPU object is created while flying.
+pub struct Portrait {
+    target: RenderTarget,
+}
+
+/// The portrait's size in texels: twice as wide as high.
+const PORTRAIT: (u32, u32) = (512, 256);
+
+/// A [`SpaceCamera`] that draws into a render target instead of the window.
+struct Offscreen {
+    camera: SpaceCamera,
+    pass: RenderPass,
+}
+
+impl Camera for Offscreen {
+    fn matrix(&self) -> glam::Mat4 {
+        self.camera.view_projection()
+    }
+    fn depth_enabled(&self) -> bool {
+        true
+    }
+    fn render_pass(&self) -> Option<RenderPass> {
+        Some(self.pass.clone())
+    }
+    fn viewport(&self) -> Option<(i32, i32, i32, i32)> {
+        Some((0, 0, PORTRAIT.0 as i32, PORTRAIT.1 as i32))
+    }
+}
+
+impl Portrait {
+    /// Makes the render target.
+    pub fn create() -> Portrait {
+        let params = RenderTargetParams { sample_count: 1, depth: true };
+        let target = render_target_ex(PORTRAIT.0, PORTRAIT.1, params);
+        target.texture.set_filter(FilterMode::Linear);
+        Portrait { target }
+    }
+
+    /// Draws `class` seen from `yaw` radians round it, on a transparent background, and
+    /// returns the picture (upside down, as render targets are). Leaves the 2D camera active.
+    ///
+    /// The class is given itself, not as an id: a battle's rules may hold classes the
+    /// content's do not (made for one mission), so an id is only good in its own ruleset.
+    pub fn draw(&self, renderer: &mut Renderer, content: &Content, class: &ShipClass, yaw: f32) -> Option<&Texture2D> {
+        let model = renderer.models.get(content, &class.model, class.model_pack, class.model_scale)?;
+        let aspect = PORTRAIT.0 as f32 / PORTRAIT.1 as f32;
+        // A little closer than "the whole sphere fits": most craft are long and flat.
+        let distance = fit_distance(model.radius, FOV, aspect) * 0.65;
+        let (pos, rot) = Orbit { yaw, pitch: 0.35, distance }.pose();
+        let camera = SpaceCamera::new(pos, rot, FOV, aspect).with_near(near_plane(distance, model.radius));
+        renderer.begin_solid(&camera, rot * Vec3::new(-0.5, 0.6, 0.8));
+        set_camera(&Offscreen { camera, pass: self.target.render_pass.clone() });
+        clear_background(Color::new(0.0, 0.0, 0.0, 0.0));
+        renderer.draw_model_lod(&camera, &model, Vec3::ZERO, Quat::IDENTITY, Vec3::ZERO, Some(0));
+        gl_use_default_material();
+        set_default_camera();
+        Some(&self.target.texture)
+    }
 }
 
 /// Draws the views. Leaves macroquad's own camera and material set.

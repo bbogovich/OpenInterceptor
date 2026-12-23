@@ -40,6 +40,8 @@ pub struct FlightRules {
     /// Radar and target-marker colours by relation to the player:
     /// `flight: {radar_colors: {friendly: […], hostile: […], neutral: […]}}`.
     pub radar_colors: RadarColors,
+    /// The sight and missile-lock ring of the head-up display (`flight: {sight: {…}}`).
+    pub sight: SightLook,
     /// How a fired bolt moves: `flight: {bolt_frame: world | ship}` (see [`BoltFrame`]).
     pub bolt_frame: BoltFrame,
     /// With `bolt_frame: ship`, seconds a bolt stays in the firing ship's frame
@@ -414,6 +416,40 @@ impl ConsoleTheme {
     }
 }
 
+/// The missile-lock ring round the sight (`flight: {sight: {…}}`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SightLook {
+    /// Dashes round the ring; they light up one by one as the lock builds.
+    pub dashes: u32,
+    /// The ring's smallest radius in design pixels. The ring is the lock cone as it appears
+    /// on screen, but never smaller than this, so that a narrow cone stays readable.
+    pub radius: f32,
+    /// The four triangles of the sight and the lead reticle.
+    pub aim: [f32; 3],
+    /// A lit dash while the lock is building.
+    pub color: [f32; 3],
+    /// Every dash, once locked.
+    pub locked: [f32; 3],
+}
+
+impl Default for SightLook {
+    fn default() -> Self {
+        SightLook { dashes: 24, radius: 45.0, aim: [0.35, 1.0, 0.45], color: [0.7, 1.0, 0.75], locked: [1.0, 0.3, 0.2] }
+    }
+}
+
+/// Reads `flight.sight`.
+fn sight(g: Get) -> SightLook {
+    let d = SightLook::default();
+    SightLook {
+        dashes: g.num("dashes").map_or(d.dashes, |v| v.clamp(4.0, 96.0) as u32),
+        radius: g.num("radius").unwrap_or(d.radius).max(0.0),
+        aim: rgb(g, "aim", d.aim),
+        color: rgb(g, "color", d.color),
+        locked: rgb(g, "locked", d.locked),
+    }
+}
+
 /// The flight rules, with defaults for what `flight:` leaves out.
 pub(super) fn flight_rules(node: Option<&Node>, errors: &mut Vec<String>) -> FlightRules {
     let fl = node.map(Get);
@@ -449,10 +485,12 @@ pub(super) fn flight_rules(node: Option<&Node>, errors: &mut Vec<String>) -> Fli
                     hostile: rgb(c, "hostile", d.hostile),
                     neutral: rgb(c, "neutral", d.neutral),
                     objective: rgb(c, "objective", d.objective),
+                    missile: rgb(c, "missile", d.missile),
                 },
                 None => d,
             }
         },
+        sight: fl.and_then(|g| g.node("sight")).map(|n| sight(Get(n))).unwrap_or_default(),
         bolt_frame: match fl.and_then(|g| g.str("bolt_frame")).map(str::to_ascii_lowercase).as_deref() {
             None | Some("world") => BoltFrame::World,
             Some("ship") => BoltFrame::Ship,

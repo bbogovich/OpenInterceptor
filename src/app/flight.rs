@@ -29,9 +29,11 @@ mod ticks;
 
 pub use squadron::{Mate, MateReport};
 
+use super::view3d::Portrait;
 use super::{AppContext, Next};
-use crate::content::rules::Anchor;
+use crate::content::rules::{Anchor, GaugeValue};
 use crate::content::scenario::NavPoint;
+use crate::hud::art::ArtTextures;
 use crate::hud::{self, draw::HudFrame, layout, Layout, MessageLog, MfdPage};
 use crate::input::{ChaseInput, Command, View};
 use crate::render::camera::SpaceCamera;
@@ -396,6 +398,13 @@ pub struct FlightSession {
     /// The player's craft from above (the class's `silhouette`), for the ship status
     /// display when the cockpit art paints no craft of its own (#147).
     silhouette: Option<Texture2D>,
+    /// The cockpit's instrument pictures (`art:`), loaded once at the start.
+    art: ArtTextures,
+    /// What the cockpit's dials show, and the panels it does without.
+    gauges: [GaugeValue; 4],
+    hide: Vec<String>,
+    /// The off-screen picture of the target; `Some` when the cockpit's screen shows one.
+    portrait: Option<Portrait>,
     scenario_id: String,
     ship_choice: Option<String>,
     /// The wingman menu, while open: the highlighted entry.
@@ -647,6 +656,12 @@ impl FlightSession {
             t.set_filter(FilterMode::Linear);
             Some(t)
         });
+        // The instrument pictures and the target screen belong to a cockpit that is shown.
+        let fitted = cockpit_def.filter(|_| has_cockpit);
+        let art = fitted.map(|c| ArtTextures::load(content, &c.art, c.image_pack)).unwrap_or_default();
+        let gauges = fitted.map_or(GaugeValue::DEFAULT, |c| c.gauges);
+        let hide = fitted.map(|c| c.hide.clone()).unwrap_or_default();
+        let portrait = fitted.and_then(|c| c.art.screen.as_ref()).filter(|s| s.picture).map(|_| Portrait::create());
         let mut messages = MessageLog::default();
         messages.push(0.0, scenario.title.to_uppercase());
         // Tell the pilot about an ion storm (it shortens their radar).
@@ -694,6 +709,10 @@ impl FlightSession {
             instruments,
             ship_status_look,
             silhouette,
+            art,
+            gauges,
+            hide,
+            portrait,
             scenario_id: scenario.id,
             ship_choice: ship.map(str::to_string),
             wing_menu: None,
@@ -766,7 +785,7 @@ impl FlightSession {
 
         let (cam, view) = self.draw_scene(ctx, alive);
         let screen = Vec2::new(screen_width(), screen_height());
-        self.draw_hud(&cam, view, alive, screen);
+        self.draw_hud(ctx, &cam, view, alive, screen);
         self.draw_banners(view, alive, departed, screen);
         self.draw_layout_editor(&cam, screen);
         self.draw_menus(ctx, screen);

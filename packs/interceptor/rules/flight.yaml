@@ -1,6 +1,12 @@
 # yaml-language-server: $schema=../../../schemas/rules.schema.json
 # Global flight settings.
 flight:
+  # Sensor colours, as the manual names them: friends green, aliens red, missiles yellow,
+  # neutral and civilian objects blue.
+  radar_colors: {neutral: [0.35, 0.55, 1.0], missile: [1.0, 0.9, 0.2]}
+  # The missile-lock ring. Its smallest radius is taken from the manual's cockpit picture
+  # (DERIVED); the 2.5 degree sensor cone alone would draw it a third as large.
+  sight: {dashes: 24, radius: 50, aim: [1.0, 0.9, 0.2]}
   # Two ships that meet at over 20 m/s each take half the closing speed, at most 60, through
   # the ordinary shield, armour and hull chain (README §15, VERIFIED).
   collision: {damage: 0.5, damage_above: 20, damage_max: 60}

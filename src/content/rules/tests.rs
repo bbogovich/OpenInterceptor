@@ -462,3 +462,22 @@ fn the_single_screen_layout_has_its_own_key_and_the_old_one_still_works() {
         assert_eq!(!merge::old_ways(std::slice::from_ref(&src)).is_empty(), warned);
     }
 }
+
+#[test]
+fn cockpit_art_and_dial_meanings_parse() {
+    let src = "cockpits:\n  a:\n    image: images/a.png\n    hide: [power]\n    gauges: [beam_power, engine_power]\n    ship_status: {show: layers}\n    art:\n      gauges: {frames: {first: 'original:CockpitA.dll#12008', count: 3}}\n      speed: {frames: [images/l.png, images/r.png], number_at: [0.5, 0.7], size: [40, 40]}\n      screen: {image: images/grid.png, picture: true}\n";
+    let (rules, errors) = build(&[source(0, src)], &original_lookup());
+    assert!(errors.is_empty(), "{errors:?}");
+    let a = rules.cockpit("a").unwrap();
+    let dials = a.art.gauges.as_ref().unwrap();
+    assert_eq!(
+        dials.frames,
+        ["original:CockpitA.dll#12008", "original:CockpitA.dll#12009", "original:CockpitA.dll#12010"]
+    );
+    let speed = a.art.speed.as_ref().unwrap();
+    assert_eq!((speed.frames.len(), speed.size, a.art.speed_number_at), (2, Some([40.0, 40.0]), Some([0.5, 0.7])));
+    assert!(a.art.screen.as_ref().unwrap().picture && a.ship_status.layers);
+    assert_eq!(a.hide, ["power"]);
+    use GaugeValue::*;
+    assert_eq!(a.gauges, [BeamPower, EnginePower, Shields, Hull], "unnamed dials keep the default meaning");
+}

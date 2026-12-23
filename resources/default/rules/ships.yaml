@@ -140,6 +140,7 @@ ships:
     personalities: {saucer_scout: 3, saucer_shy_scout: 2, saucer_bold: {per_level: [0, 1, 1, 2]}}
     engine_color: [0.5, 1.0, 0.3]
   raider_saucer:
+    crew_label: Raider
     hover: true                # in an atmosphere: hovers on its drive (no wings)
     lift: 0
     name: "@ship.raider_saucer.name"
@@ -198,6 +199,7 @@ ships:
     turret_arc: 150
     engine_color: [0.5, 1.0, 0.3]
   robot_sentinel:
+    crew_label: Automaton
     hover: true                # in an atmosphere: hovers on its drive (no wings)
     lift: 0
     name: "@ship.robot_sentinel.name"

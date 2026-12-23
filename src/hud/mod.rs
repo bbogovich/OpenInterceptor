@@ -15,7 +15,10 @@
 //! |---|---|
 //! | `radar_front`, `radar_rear` | contacts in the front / rear hemisphere, by angle off the nose |
 //! | `mfd` | the multi-function display: target, weapons, ship status or navigation page |
-//! | `gauge1`–`gauge4` | speed, energy, shields, hull |
+//! | `gauge1`–`gauge4` | what the cockpit's `gauges:` says (speed, energy, shields, hull by default) |
+//! | `speed` | the speedometer: throttle needle and speed |
+//! | `ship_status` | shields (and, with `show: layers`, armour and hull) fore and aft |
+//! | `enemy_lock`, `missile`, `beam`, `link` | the top bar: enemy lock light, active missile, active beam and charge, gun link |
 //! | `message` | the latest pilot messages |
 //! | `power` | beam and shield charge settings (A–E), power budget, shield balance and the fore/aft shield levels |
 //! | `systems` | one lamp per fitted system: working, damaged, knocked out, destroyed, switched on, being repaired |
@@ -87,6 +90,10 @@ pub fn default_instruments() -> HashMap<String, [f32; 4]> {
         ("gauge2", [438.0, 418.0, 34.0, 34.0]),
         ("ship_status", [476.0, 418.0, 34.0, 34.0]), // shields and hull (was gauge 3)
         ("gauge4", [514.0, 418.0, 34.0, 34.0]),
+        ("enemy_lock", [438.0, 386.0, 34.0, 12.0]),
+        ("missile", [96.0, 386.0, 150.0, 12.0]),
+        ("beam", [252.0, 386.0, 142.0, 12.0]),
+        ("link", [400.0, 372.0, 34.0, 28.0]),
         ("power", [252.0, 400.0, 66.0, 72.0]),
         ("systems", [324.0, 400.0, 70.0, 72.0]),
     ]
@@ -120,18 +127,6 @@ pub fn radar_point(local: Vec3, front: bool) -> Option<Vec2> {
 pub fn gauge_angle(fraction: f32) -> f32 {
     let start = 135f32.to_radians();
     start + fraction.clamp(0.0, 1.0) * 270f32.to_radians()
-}
-
-/// The four gauge readings for a ship: speed, energy, shields, hull (0..1 each).
-pub fn gauge_values(rules: &Ruleset, ship: &Ship) -> [f32; 4] {
-    let c = rules.ship(ship.class);
-    let frac = |v: f32, max: f32| if max > 0.0 { (v / max).clamp(0.0, 1.0) } else { 0.0 };
-    [
-        frac(ship.forward_speed().abs(), c.max_speed + rules.flight.afterburner_boost),
-        frac(ship.energy, c.energy),
-        frac(ship.shield_fore + ship.shield_aft, ship.shield_max * 2.0),
-        frac(ship.hull, c.hull),
-    ]
 }
 
 /// What the `power` instrument shows.
@@ -449,8 +444,10 @@ pub fn contact_color(rules: &Ruleset, me: FactionId, s: &crate::sim::Ship) -> [f
     relation_color(rules, me, s.faction)
 }
 
+pub mod art;
 pub mod draw;
 pub mod glyphs;
+pub mod instruments;
 pub mod layout;
 
 #[cfg(test)]
@@ -526,7 +523,8 @@ mod tests {
         let f = w.rules.ship_id("fighter").unwrap();
         let id = w.spawn(f, FactionId(0), "p", Vec3::ZERO, Quat::IDENTITY, Pilot::External);
         w.get_mut(id).unwrap().hull = 50.0;
-        let g = gauge_values(&w.rules, w.get(id).unwrap());
+        let dials = crate::content::rules::GaugeValue::DEFAULT;
+        let g = instruments::gauge_values(&w.rules, w.get(id).unwrap(), dials);
         assert_eq!(g, [0.0, 1.0, 1.0, 0.5]);
     }
 
@@ -593,6 +591,6 @@ mod tests {
         }
         assert_eq!(log.visible(10.0, 100).len(), 32, "bounded history");
         assert_eq!(format_distance(12_400.0), "12.4 km");
-        assert_eq!(default_instruments().len(), 10);
+        assert_eq!(default_instruments().len(), 14);
     }
 }

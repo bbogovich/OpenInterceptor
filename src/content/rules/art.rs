@@ -1,0 +1,168 @@
+//! The `art:` part of a cockpit: pictures that take the place of the engine's drawn
+//! instruments, and what the four dials mean (`gauges:`).
+//!
+//! Only *names* of pictures are read here; the textures are loaded once per battle by
+//! [`crate::hud::art`]. Every entry is optional: an instrument without a picture is drawn
+//! by the engine, so a cockpit can replace one instrument at a time.
+
+use super::*;
+use crate::formats::yaml::Node;
+
+/// A picture that changes with a reading: one image per step, lowest first.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ArtPiece {
+    /// Asset references, one per frame.
+    pub frames: Vec<String>,
+    /// Size in design pixels; `None`: the picture's own pixel size. Say it for a repaint
+    /// with more pixels than the art it replaces.
+    pub size: Option<[f32; 2]>,
+    /// Frames per second, for pictures that animate on their own (the radar sweep).
+    pub rate: f32,
+}
+
+/// The shield display's pictures: each is laid over the others, centred on `ship_status`.
+/// Frames run from "gone" (the first) to "undamaged" (the last).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ShieldArt {
+    pub shields_fore: Option<ArtPiece>,
+    pub shields_aft: Option<ArtPiece>,
+    pub armor_fore: Option<ArtPiece>,
+    pub armor_aft: Option<ArtPiece>,
+    pub hull: Option<ArtPiece>,
+}
+
+/// The centre screen's art.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ScreenArt {
+    /// Drawn behind every MFD page (the original's green grid).
+    pub image: Option<ArtPiece>,
+    /// The target page shows a turning 3D picture of the target.
+    pub picture: bool,
+}
+
+/// All the pictures of one cockpit (`art:`).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct CockpitArt {
+    pub radar_front: Option<ArtPiece>,
+    pub radar_rear: Option<ArtPiece>,
+    /// One set of dial pictures, shared by `gauge1`–`gauge4`.
+    pub gauges: Option<ArtPiece>,
+    /// The speedometer: needle hard left, through centred (zero throttle), to hard right.
+    pub speed: Option<ArtPiece>,
+    /// Where the speed is printed, as fractions of the speedometer's rectangle.
+    pub speed_number_at: Option<[f32; 2]>,
+    pub shields: ShieldArt,
+    pub screen: Option<ScreenArt>,
+}
+
+/// What one of the dials `gauge1`–`gauge4` shows (`gauges: [..]`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GaugeValue {
+    /// Speed as a share of the top speed with afterburner.
+    Speed,
+    /// The energy left in the weapons capacitor.
+    Energy,
+    /// Shield strength, both facings.
+    Shields,
+    /// Hull strength.
+    Hull,
+    /// The beam weapons' recharge setting.
+    BeamPower,
+    /// The shields' recharge setting.
+    ShieldPower,
+    /// Power left for special systems: the budget less the beam and shield settings.
+    SystemPower,
+    /// Power left for the engines: the budget less everything in use.
+    EnginePower,
+}
+
+impl GaugeValue {
+    /// The words a rule file may use, in the order of the variants.
+    pub const WORDS: [&'static str; 8] =
+        ["speed", "energy", "shields", "hull", "beam_power", "shield_power", "system_power", "engine_power"];
+
+    /// The meanings a cockpit that says nothing has.
+    pub const DEFAULT: [GaugeValue; 4] = [GaugeValue::Speed, GaugeValue::Energy, GaugeValue::Shields, GaugeValue::Hull];
+
+    /// The value a word names.
+    pub fn parse(word: &str) -> Option<GaugeValue> {
+        use GaugeValue::*;
+        let all = [Speed, Energy, Shields, Hull, BeamPower, ShieldPower, SystemPower, EnginePower];
+        Self::WORDS.iter().position(|w| w.eq_ignore_ascii_case(word)).map(|i| all[i])
+    }
+}
+
+/// `frames:` is a list of pictures, or `{first: original:X.dll#100, count: 9}` for a run of
+/// numbered original resources.
+fn frames(node: &Node, at: &str, errors: &mut Vec<String>) -> Vec<String> {
+    if let Some(list) = node.as_seq() {
+        return list.iter().filter_map(|n| n.as_str().map(str::to_string)).collect();
+    }
+    let g = Get(node);
+    let count = g.num("count").unwrap_or(0.0).clamp(0.0, 256.0) as u32;
+    // The number after `#` counts up from the first picture's.
+    let run = g.str("first").and_then(|f| {
+        let (file, number) = f.rsplit_once('#')?;
+        let number: u32 = number.parse().ok()?;
+        Some((0..count).map(|i| format!("{file}#{}", number.saturating_add(i))).collect::<Vec<_>>())
+    });
+    run.filter(|r| !r.is_empty()).unwrap_or_else(|| {
+        errors.push(format!("{at}: frames need a list, or {{first: <file>#<number>, count: <n>}}"));
+        Vec::new()
+    })
+}
+
+/// A two-number value, both above zero.
+fn pair(g: Get, key: &str) -> Option<[f32; 2]> {
+    g.nums(key).filter(|v| v.len() == 2 && v[0] > 0.0 && v[1] > 0.0).map(|v| [v[0], v[1]])
+}
+
+/// One entry such as `gauges: {frames: …, size: [w, h]}`.
+fn piece(g: Get, key: &str, at: &str, errors: &mut Vec<String>) -> Option<ArtPiece> {
+    let p = Get(g.node(key)?);
+    let list = frames(p.node("frames")?, &format!("{at}.{key}"), errors);
+    (!list.is_empty()).then(|| ArtPiece {
+        frames: list,
+        size: pair(p, "size"),
+        rate: p.num("rate").unwrap_or(10.0).max(0.0),
+    })
+}
+
+/// Reads `art:` of cockpit `id`.
+pub(super) fn cockpit_art(g: Get, id: &str, errors: &mut Vec<String>) -> CockpitArt {
+    let Some(a) = g.node("art").map(Get) else { return CockpitArt::default() };
+    let at = format!("cockpit {id}: art");
+    let shields = a.node("shields").map(Get).map(|s| ShieldArt {
+        shields_fore: piece(s, "shields_fore", &at, errors),
+        shields_aft: piece(s, "shields_aft", &at, errors),
+        armor_fore: piece(s, "armor_fore", &at, errors),
+        armor_aft: piece(s, "armor_aft", &at, errors),
+        hull: piece(s, "hull", &at, errors),
+    });
+    let screen = a.node("screen").map(Get).map(|s| ScreenArt {
+        image: s.str("image").map(|i| ArtPiece { frames: vec![i.to_string()], size: pair(s, "size"), rate: 0.0 }),
+        picture: s.str("picture").is_some_and(|b| b == "true" || b == "yes"),
+    });
+    CockpitArt {
+        radar_front: piece(a, "radar_front", &at, errors),
+        radar_rear: piece(a, "radar_rear", &at, errors),
+        gauges: piece(a, "gauges", &at, errors),
+        speed: piece(a, "speed", &at, errors),
+        speed_number_at: a.node("speed").map(Get).and_then(|s| pair(s, "number_at")),
+        shields: shields.unwrap_or_default(),
+        screen,
+    }
+}
+
+/// Reads `gauges:`: up to four meanings; dials not named keep the default one.
+pub(super) fn gauges(g: Get, id: &str, errors: &mut Vec<String>) -> [GaugeValue; 4] {
+    let mut out = GaugeValue::DEFAULT;
+    let Some(list) = g.node("gauges").and_then(Node::as_seq) else { return out };
+    for (slot, node) in out.iter_mut().zip(list) {
+        match node.as_str().and_then(GaugeValue::parse) {
+            Some(v) => *slot = v,
+            None => errors.push(format!("cockpit {id}: gauges may be {}", GaugeValue::WORDS.join(", "))),
+        }
+    }
+    out
+}

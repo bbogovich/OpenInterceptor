@@ -192,6 +192,28 @@ pub fn run(content: &Content) -> Report {
             }
         }
     }
+    // Instrument pictures (`art:`).
+    for c in &rules.cockpits {
+        let a = &c.art;
+        let sh = &a.shields;
+        let pieces = [
+            &a.radar_front,
+            &a.radar_rear,
+            &a.gauges,
+            &a.speed,
+            &sh.shields_fore,
+            &sh.shields_aft,
+            &sh.armor_fore,
+            &sh.armor_aft,
+            &sh.hull,
+        ];
+        let screen = a.screen.as_ref().and_then(|s| s.image.as_ref());
+        for reference in pieces.into_iter().filter_map(Option::as_ref).chain(screen).flat_map(|p| &p.frames) {
+            if let Err(e) = content.load_image(reference, c.image_pack, false) {
+                r.errors.push(format!("cockpit {}: art: {e}", c.id));
+            }
+        }
+    }
     for c in &rules.cockpits {
         if let Some(image) = &c.image {
             match content.load_image(image, c.image_pack, true) {

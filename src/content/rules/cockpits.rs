@@ -26,8 +26,18 @@ pub(super) fn cockpits(resolved: &Resolved, errors: &mut Vec<String>) -> Vec<Coc
         };
         let wide = wide_fill(g);
         let ship_status = ship_status(g, id, errors);
+        let art = super::art::cockpit_art(g, id, errors);
+        let gauges = super::art::gauges(g, id, errors);
+        let hide = g
+            .node("hide")
+            .and_then(crate::formats::yaml::Node::as_seq)
+            .map(|l| l.iter().filter_map(|n| n.as_str().map(str::to_ascii_lowercase)).collect())
+            .unwrap_or_default();
         cockpits.push(CockpitDef {
             ship_status,
+            art,
+            gauges,
+            hide,
             wide,
             image,
             image_pack: e.pack,
@@ -102,6 +112,7 @@ fn ship_status(g: Get, id: &str, errors: &mut Vec<String>) -> ShipStatusLook {
                 None => d.rings,
             };
             ShipStatusLook {
+                layers: s.str("show").is_some_and(|m| m.eq_ignore_ascii_case("layers")),
                 rings,
                 width: s.num("width").unwrap_or(d.width).max(0.0),
                 tilt: s.num("tilt").unwrap_or(d.tilt),

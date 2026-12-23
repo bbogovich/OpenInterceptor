@@ -1,14 +1,13 @@
 # yaml-language-server: $schema=../../../schemas/rules.schema.json
 # The three original cockpits. Which hull uses which cockpit is DERIVED (one per hull).
 # Instrument.<name> = x, y, width, height in the 640x480 design space of the image.
-# Instruments the engine draws: message, radar_front, radar_rear, mfd, gauge1..gauge4
-# (speed, energy, shields, hull), status (throttle line), power, systems. Move them to
-# match your own cockpit art. A strip much wider than tall gets an instrument's one-line
-# form. All three cockpits share the top display bar, measured from the art: a lit band
-# at y 9-19 (x 115-529) and two strips at y 26-37 (x 115-262 and 268-529).
-# The radar rectangles enclose the round glass of each scope, measured from the art
-# (crosshair centre +-1 px); the engine draws contacts only, the art supplies the rings.
-#
+# Instruments the engine knows: message, radar_front (left, forward sensors), radar_rear
+# (right), mfd, speed, ship_status, gauge1..gauge4 (`gauges:` says what each shows),
+# enemy_lock, missile, beam, link (the top bar), status, power, systems.
+# `art:` names the original's own pictures; each is centred on its instrument at its own
+# pixel size. The rectangles of mfd, speed, message and the top bar are those the original
+# uses (VERIFIED in Interceptor.exe); radars, dials and ship_status are measured from the
+# art (DERIVED).
 
 cockpits:
   a:
@@ -17,13 +16,15 @@ cockpits:
     # edges become solid) so space never shows through beside it (R-HUD-013).
     wide: {blackout: true, from: 305}
     instruments:
-      message: [117, 9, 410, 11]
-      status: [117, 26, 144, 11]
-      power: [270, 26, 112, 11]
-      systems: [384, 26, 144, 11]
+      message: [115, 9, 415, 12]
+      enemy_lock: [76, 9, 34, 28]
+      missile: [115, 26, 147, 11]
+      beam: [268, 26, 261, 11]
+      link: [534, 9, 34, 28]
       radar_front: [111, 332, 60, 60]
       radar_rear: [473, 332, 60, 60]
-      mfd: [246, 338, 156, 82]
+      mfd: [240, 339, 164, 82]
+      speed: [477, 409, 56, 57]
       gauge1: [243, 299, 26, 26]
       gauge2: [288, 299, 26, 26]
       gauge3: [333, 299, 26, 26]
@@ -32,20 +33,43 @@ cockpits:
     # The art's ship display: three concentric rings split by a divider tilted 6.8 deg
     # (right end up). The bands lie on the rings (radii 24.2, 17.0, 9.5 design px).
     # The art paints the craft in the middle (measured from the art, DERIVED; #147).
-    ship_status: {rings: [0.833, 0.586, 0.327], width: 0.09, tilt: 6.8, arc: 166, craft: 0.25, craft_art: [134.5, 432.5, 10, 9]}
+    ship_status: {show: layers, rings: [0.833, 0.586, 0.327], width: 0.09, tilt: 6.8, arc: 166, craft: 0.25, craft_art: [134.5, 432.5, 10, 9]}
+    # The four dials, left to right, as the manual lists them.
+    gauges: [beam_power, shield_power, system_power, engine_power]
+    # The dials show the power, the speedometer the speed and the MFD has a systems page:
+    # no corner panels, and of the status line only its warnings.
+    hide: [power, systems, status]
+    art:
+      radar_front: {frames: {first: 'original:CockpitA.dll#12142', count: 16}}
+      radar_rear: {frames: {first: 'original:CockpitA.dll#12158', count: 16}}
+      gauges: {frames: {first: 'original:CockpitA.dll#12008', count: 9}}
+      # Needle hard left (reverse), centred (zero throttle), hard right (forward).
+      speed: {frames: {first: 'original:CockpitA.dll#12089', count: 17}, number_at: [0.5, 0.7]}
+      # Outer ring shields, middle armour, the craft the hull; each from gone to whole
+      # (the order of the pictures' colours; DERIVED).
+      shields:
+        shields_fore: {frames: {first: 'original:CockpitA.dll#12017', count: 5}}
+        shields_aft: {frames: {first: 'original:CockpitA.dll#12022', count: 5}}
+        armor_fore: {frames: {first: 'original:CockpitA.dll#12027', count: 4}}
+        armor_aft: {frames: {first: 'original:CockpitA.dll#12031', count: 4}}
+        hull: {frames: {first: 'original:CockpitA.dll#12035', count: 4}}
+      screen: {image: 'original:CockpitA.dll#12106', picture: true}
+
   b:
     image: original:CockpitB.dll#12200
     # Wide screens: black out the sides of the dashboard (from y=382, where this art's
     # edges become solid) so space never shows through beside it (R-HUD-013).
     wide: {blackout: true, from: 382}
     instruments:
-      message: [117, 9, 410, 11]
-      status: [117, 26, 144, 11]
-      power: [270, 26, 112, 11]
-      systems: [384, 26, 144, 11]
+      message: [101, 8, 435, 12]
+      enemy_lock: [76, 9, 34, 28]
+      missile: [115, 26, 147, 11]
+      beam: [268, 26, 261, 11]
+      link: [534, 9, 34, 28]
       radar_front: [126, 366, 56, 56]
       radar_rear: [462, 366, 56, 56]
-      mfd: [248, 324, 146, 76]
+      mfd: [244, 325, 155, 79]
+      speed: [522, 382, 53, 46]
       gauge1: [243, 431, 30, 28]
       gauge2: [285, 431, 30, 28]
       gauge3: [328, 431, 30, 28]
@@ -54,25 +78,68 @@ cockpits:
     # Rings at radii 23.2, 16.4, 9.1 design px; the divider is level but sits ~1 px
     # below the rings' centre, so the side gaps are a little wider.
     # The art paints the craft in the middle (measured from the art, DERIVED; #147).
-    ship_status: {rings: [0.829, 0.587, 0.326], width: 0.09, tilt: 0, arc: 160, craft: 0.25, craft_art: [89.5, 398.5, 10, 8]}
+    ship_status: {show: layers, rings: [0.829, 0.587, 0.326], width: 0.09, tilt: 0, arc: 160, craft: 0.25, craft_art: [89.5, 398.5, 10, 8]}
+    # The four dials, left to right, as the manual lists them.
+    gauges: [beam_power, shield_power, system_power, engine_power]
+    # The dials show the power, the speedometer the speed and the MFD has a systems page:
+    # no corner panels, and of the status line only its warnings.
+    hide: [power, systems, status]
+    art:
+      radar_front: {frames: {first: 'original:CockpitB.dll#12344', count: 16}}
+      radar_rear: {frames: {first: 'original:CockpitB.dll#12360', count: 16}}
+      gauges: {frames: {first: 'original:CockpitB.dll#12210', count: 9}}
+      # Needle hard left (reverse), centred (zero throttle), hard right (forward).
+      speed: {frames: {first: 'original:CockpitB.dll#12278', count: 17}, number_at: [0.5, 0.7]}
+      # Outer ring shields, middle armour, the craft the hull; each from gone to whole
+      # (the order of the pictures' colours; DERIVED).
+      shields:
+        shields_fore: {frames: {first: 'original:CockpitB.dll#12219', count: 5}}
+        shields_aft: {frames: {first: 'original:CockpitB.dll#12224', count: 5}}
+        armor_fore: {frames: {first: 'original:CockpitB.dll#12229', count: 4}}
+        armor_aft: {frames: {first: 'original:CockpitB.dll#12233', count: 4}}
+        hull: {frames: {first: 'original:CockpitB.dll#12237', count: 4}}
+      screen: {image: 'original:CockpitB.dll#12309', picture: true}
+
   c:
     image: original:CockpitC.dll#12400
     # Wide screens: black out the sides of the dashboard (from y=352, where this art's
     # edges become solid) so space never shows through beside it (R-HUD-013).
     wide: {blackout: true, from: 352}
     instruments:
-      message: [117, 9, 410, 11]
-      status: [117, 26, 144, 11]
-      power: [270, 26, 112, 11]
-      systems: [384, 26, 144, 11]
+      message: [115, 9, 415, 12]
+      enemy_lock: [76, 9, 34, 28]
+      missile: [115, 26, 147, 11]
+      beam: [268, 26, 261, 11]
+      link: [534, 9, 34, 28]
       radar_front: [26, 361, 53, 53]
       radar_rear: [560, 361, 53, 53]
-      mfd: [250, 377, 136, 72]
-      gauge1: [246, 325, 26, 24]
-      gauge2: [288, 325, 26, 24]
-      gauge3: [331, 325, 26, 24]
-      gauge4: [372, 325, 26, 24]
+      mfd: [245, 370, 154, 82]
+      speed: [409, 387, 40, 41]
+      gauge1: [249, 325, 26, 24]
+      gauge2: [288.5, 325, 26, 24]
+      gauge3: [329.5, 325, 26, 24]
+      gauge4: [369.5, 325, 26, 24]
       ship_status: [169.25, 406.25, 44, 44]   # centred on the art's painted rings (measured, DERIVED)
     # Rings at radii 19.5, 13.6, 7.7 design px; the divider is level, ~1 px above centre.
     # The art paints the craft in the middle (measured from the art, DERIVED; #147).
-    ship_status: {rings: [0.887, 0.619, 0.348], width: 0.09, tilt: 0, arc: 160, craft: 0.25, craft_art: [187, 423.5, 9, 7.5]}
+    ship_status: {show: layers, rings: [0.887, 0.619, 0.348], width: 0.09, tilt: 0, arc: 160, craft: 0.25, craft_art: [187, 423.5, 9, 7.5]}
+    # The four dials, left to right, as the manual lists them.
+    gauges: [beam_power, shield_power, system_power, engine_power]
+    # The dials show the power, the speedometer the speed and the MFD has a systems page:
+    # no corner panels, and of the status line only its warnings.
+    hide: [power, systems, status]
+    art:
+      radar_front: {frames: {first: 'original:CockpitC.dll#12570', count: 16}}
+      radar_rear: {frames: {first: 'original:CockpitC.dll#12586', count: 16}}
+      gauges: {frames: {first: 'original:CockpitC.dll#12404', count: 9}}
+      # Needle hard left (reverse), centred (zero throttle), hard right (forward).
+      speed: {frames: {first: 'original:CockpitC.dll#12511', count: 17}, number_at: [0.5, 0.7]}
+      # Outer ring shields, middle armour, the craft the hull; each from gone to whole
+      # (the order of the pictures' colours; DERIVED).
+      shields:
+        shields_fore: {frames: {first: 'original:CockpitC.dll#12422', count: 5}}
+        shields_aft: {frames: {first: 'original:CockpitC.dll#12427', count: 5}}
+        armor_fore: {frames: {first: 'original:CockpitC.dll#12432', count: 4}}
+        armor_aft: {frames: {first: 'original:CockpitC.dll#12436', count: 4}}
+        hull: {frames: {first: 'original:CockpitC.dll#12440', count: 4}}
+      screen: {image: 'original:CockpitC.dll#12529', picture: true}

@@ -107,6 +107,7 @@
           "playable": {"description": "the player may fly it", "type": "boolean"},
           "cockpit": {"description": "cockpit id for the player's view", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "voice": {"description": "the radio voice set its pilot speaks with (voices.<id>)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+          "crew_label": {"description": "who flies it, shown on the target screen under its picture", "type": "string"},
           "hit_points": {"description": "hull points", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "armor": {"description": "armour points (absorbed after shields)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "shields": {"description": "shield points per facing (fore and aft)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -251,6 +252,7 @@
           "playable": {"description": "the player may fly it", "type": "boolean"},
           "cockpit": {"description": "cockpit id for the player's view", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "voice": {"description": "the radio voice set its pilot speaks with (voices.<id>)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+          "crew_label": {"description": "who flies it, shown on the target screen under its picture", "type": "string"},
           "hit_points": {"description": "hull points", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "armor": {"description": "armour points (absorbed after shields)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "shields": {"description": "shield points per facing (fore and aft)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -438,7 +440,92 @@
               "tilt": {"description": "counter-clockwise rotation of the display in degrees", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
               "arc": {"description": "degrees each half (fore, aft) spans; 180 = no side gaps", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
               "craft": {"description": "size of the craft silhouette (fraction of the half-size)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
-              "craft_art": {"description": "where the art paints the craft, [x, y, w, h] design px: redrawn tinted by the hull", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}
+              "craft_art": {"description": "where the art paints the craft, [x, y, w, h] design px: redrawn tinted by the hull", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
+              "show": {"description": "shields: all rings show the shields; layers: shields, armour and hull from outside in", "enum": ["shields", "layers"]}
+            }},
+          "gauges": {"description": "what gauge1..gauge4 show, in order (speed, energy, shields, hull)", "type": "array", "items": {"enum": ["speed", "energy", "shields", "hull", "beam_power", "shield_power", "system_power", "engine_power"]}},
+          "hide": {"description": "panels not drawn at all, e.g. [power, systems]", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+          "art": {"description": "pictures that replace the drawn instruments", "type": "object", "additionalProperties": false, "properties": {
+              "radar_front": {"description": "the turning sweep of the front scope", "type": "object", "additionalProperties": false, "properties": {
+                  "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
+                        "first": {"description": "the first picture, e.g. original:CockpitA.dll#12008", "type": "string"},
+                        "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      }}]},
+                  "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                }},
+              "radar_rear": {"description": "the turning sweep of the rear scope", "type": "object", "additionalProperties": false, "properties": {
+                  "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
+                        "first": {"description": "the first picture, e.g. original:CockpitA.dll#12008", "type": "string"},
+                        "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      }}]},
+                  "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                }},
+              "gauges": {"description": "a dial from empty to full, used by gauge1..gauge4", "type": "object", "additionalProperties": false, "properties": {
+                  "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
+                        "first": {"description": "the first picture, e.g. original:CockpitA.dll#12008", "type": "string"},
+                        "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      }}]},
+                  "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                }},
+              "speed": {"description": "the speedometer: needle left (reverse) to right (forward)", "type": "object", "additionalProperties": false, "properties": {
+                  "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
+                        "first": {"description": "the first picture, e.g. original:CockpitA.dll#12008", "type": "string"},
+                        "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      }}]},
+                  "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "number_at": {"description": "where the speed is printed: fractions of the rectangle", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}
+                }},
+              "shields": {"description": "the ship_status pictures, each centred on the instrument", "type": "object", "additionalProperties": false, "properties": {
+                  "shields_fore": {"description": "fore shield arc, from gone to full", "type": "object", "additionalProperties": false, "properties": {
+                      "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
+                            "first": {"description": "the first picture, e.g. original:CockpitA.dll#12008", "type": "string"},
+                            "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                          }}]},
+                      "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                    }},
+                  "shields_aft": {"description": "aft shield arc", "type": "object", "additionalProperties": false, "properties": {
+                      "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
+                            "first": {"description": "the first picture, e.g. original:CockpitA.dll#12008", "type": "string"},
+                            "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                          }}]},
+                      "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                    }},
+                  "armor_fore": {"description": "fore armour arc", "type": "object", "additionalProperties": false, "properties": {
+                      "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
+                            "first": {"description": "the first picture, e.g. original:CockpitA.dll#12008", "type": "string"},
+                            "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                          }}]},
+                      "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                    }},
+                  "armor_aft": {"description": "aft armour arc", "type": "object", "additionalProperties": false, "properties": {
+                      "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
+                            "first": {"description": "the first picture, e.g. original:CockpitA.dll#12008", "type": "string"},
+                            "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                          }}]},
+                      "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                    }},
+                  "hull": {"description": "the craft in the middle, coloured by hull", "type": "object", "additionalProperties": false, "properties": {
+                      "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
+                            "first": {"description": "the first picture, e.g. original:CockpitA.dll#12008", "type": "string"},
+                            "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                          }}]},
+                      "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                    }}
+                }},
+              "screen": {"description": "the centre screen (mfd)", "type": "object", "additionalProperties": false, "properties": {
+                  "image": {"description": "drawn behind every MFD page", "type": "string"},
+                  "size": {"description": "its size in design px", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                  "picture": {"description": "the target page shows a turning 3D picture of the target", "type": "boolean"}
+                }}
             }},
           "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
           "delete": {"type": "boolean"},
@@ -1169,7 +1256,15 @@
             "friendly": {"description": "the player's own faction", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
             "hostile": {"description": "factions at war with the player's", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
             "neutral": {"description": "everyone else", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
-            "objective": {"description": "objects the player must protect (scenario protect: true)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
+            "objective": {"description": "objects the player must protect (scenario protect: true)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "missile": {"description": "missiles in flight", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
+          }},
+        "sight": {"description": "the sight and missile-lock ring of the head-up display", "type": "object", "additionalProperties": false, "properties": {
+            "dashes": {"description": "dashes in the missile-lock ring (24)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "radius": {"description": "the ring's smallest radius, design px; it is otherwise the lock cone (45)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "aim": {"description": "the sight's triangles and the lead reticle", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "color": {"description": "a lit dash while the lock builds", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "locked": {"description": "the ring once locked", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
           }},
         "bolt_frame": {"description": "world: shots fly straight once fired (physics); ship: they turn with the nose for bolt_carry", "enum": ["world", "ship"]},
         "bolt_carry": {"description": "with bolt_frame: ship, how long a shot stays in the ship's frame", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},

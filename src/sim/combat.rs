@@ -22,9 +22,10 @@
 //! first and apply it afterwards (see `hits` in [`move_bolts`]).
 
 use super::collision::segment_shape;
-use super::{Bolt, LinkMode, Missile, ShipId, SimEvent, World};
+use super::{Bolt, LinkMode, Missile, Ship, ShipId, SimEvent, World};
 use crate::content::equipment::ArmorMode;
 use crate::content::equipment::SystemKind;
+use crate::content::rules::MissileId;
 use crate::content::rules::{DamageMode, DamageModel, DestroyedWhen};
 use glam::Vec3;
 
@@ -101,6 +102,29 @@ fn point_defence(w: &mut World, dt: f32) {
     }
 }
 
+/// What it takes to lock missile `mid`: the build-up time, the cone's half-angle in
+/// degrees, and the range in metres.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LockZone {
+    pub time: f32,
+    pub cone: f32,
+    pub range: f32,
+}
+
+/// The lock values of `ship` for missile `mid`. A sensor with lock values sets the time,
+/// cone and range (the original's SensorTargetingSystem1–3); otherwise the missile and
+/// `flight.lock_angle` do. The head-up display's ring is drawn from the same numbers.
+pub fn lock_zone(w: &World, ship: &Ship, mid: MissileId) -> LockZone {
+    let m = w.rules.missile(mid);
+    let sensor = ship.system(SystemKind::Sensors).map(|(_, s)| w.rules.system(s.id));
+    let pick = |v: Option<f32>, fallback: f32| v.filter(|x| *x > 0.0).unwrap_or(fallback);
+    LockZone {
+        time: pick(sensor.map(|s| s.lock_time), m.lock_time),
+        cone: pick(sensor.map(|s| s.lock_angle), w.rules.flight.lock_angle),
+        range: pick(sensor.map(|s| s.lock_range), m.speed * m.duration),
+    }
+}
+
 /// Updates missile-lock progress on the ship in slot `i`.
 fn update_lock(w: &mut World, i: usize, dt: f32) {
     let ship = &w.ships[i];
@@ -110,15 +134,8 @@ fn update_lock(w: &mut World, i: usize, dt: f32) {
         w.ships[i].lock = Default::default();
         return;
     };
-    let m = w.rules.missile(mid);
     let fl = &w.rules.flight;
-    // A sensor with lock values sets the time, cone and range (the original's
-    // SensorTargetingSystem1–3); otherwise the missile and `flight.lock_angle` do.
-    let sensor = ship.system(SystemKind::Sensors).map(|(_, s)| w.rules.system(s.id));
-    let pick = |v: Option<f32>, fallback: f32| v.filter(|x| *x > 0.0).unwrap_or(fallback);
-    let lock_time = pick(sensor.map(|s| s.lock_time), m.lock_time);
-    let range = pick(sensor.map(|s| s.lock_range), m.speed * m.duration);
-    let mut cone = pick(sensor.map(|s| s.lock_angle), fl.lock_angle);
+    let LockZone { time: lock_time, mut cone, range } = lock_zone(w, ship, mid);
     if ship.lock.locked {
         cone = (cone * fl.lock_hold).min(180.0);
     }
