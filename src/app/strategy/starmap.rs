@@ -136,11 +136,10 @@ impl StrategyScreen {
                 if c.bases.iter().any(|b| b.system == i && b.ship.is_none()) {
                     return Some([kind("installation"), kind("base"), kind("own")]);
                 }
-                let owners = def.outposts.as_ref().map_or(&[][..], |o| &o.owners);
+                let owned = def.outposts.as_ref().and_then(|o| o.owner(i));
                 let owner = match c.outposts.iter().any(|o| o.system == i) {
                     // Whose outpost it is, is the system's for good.
-                    true if !owners.is_empty() => Err(owners[i % owners.len()].clone()),
-                    true => kind("settlers"),
+                    true => owned.map_or_else(|| kind("settlers"), |o| Err(o.to_string())),
                     false if c.colonies.settled.contains(&i) => kind("settlers"),
                     false => kind("nobody"),
                 };

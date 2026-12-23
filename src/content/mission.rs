@@ -229,6 +229,11 @@ pub struct MissionDef {
     pub chatter: Vec<ChatterDef>,
     /// `(result, text)`.
     pub debrief: Vec<(String, String)>,
+    /// What the `%s`s of each result's original text name, in order, as `briefing_names` do.
+    pub debrief_names: Vec<(String, Vec<String>)>,
+    /// The names of the battle being flown, `(system, Vega)`; not in the file: the campaign
+    /// gives them.
+    pub names: Vec<(String, String)>,
     pub starfield_seed: u64,
     /// Asteroid fields, minefields, a black hole, an ion storm (`hazards:`; R-MSN-009).
     pub hazards: super::hazards::Hazards,
@@ -297,43 +302,65 @@ fn arrival(g: Get, roles: &[String]) -> Result<Arrival, String> {
     })
 }
 
+/// `text` with its `%s`s turned into `{name}`s, in order; one too many vanishes.
+fn named(text: &str, names: &[String]) -> String {
+    let mut names = names.iter();
+    let mut parts = text.split("%s");
+    let mut out = parts.next().unwrap_or_default().to_string();
+    for part in parts {
+        if let Some(n) = names.next() {
+            out += &format!("{{{n}}}");
+        }
+        out += part;
+    }
+    out
+}
+
+/// `text` with its `{name}`s filled in ([`MissionDef::brief`]).
+fn fill_names(text: &str, name: &dyn Fn(&str) -> Option<String>) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some((before, (key, after))) = rest.split_once('{').and_then(|(b, a)| a.split_once('}').map(|x| (b, x))) {
+        out += before;
+        out += &name(key).unwrap_or_else(|| match key {
+            "system" => "frontier".to_string(),
+            "enemy" => "craft".to_string(),
+            "base" | "corporation" | "raid" => format!("the {key}"),
+            other => other.replace('_', " "),
+        });
+        rest = after;
+    }
+    out += rest;
+    // A name may open the text.
+    let mut c = out.chars();
+    c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+}
+
 impl MissionDef {
     /// Turns the `%s`s of an original briefing text into the names `briefing_names` gives
     /// them (`{system}` …), so that every briefing reads the same way afterwards.
+    /// (The debriefs' too, by `debrief_names`.)
     pub fn name_briefing(&mut self) {
-        let mut names = self.briefing_names.iter();
-        let mut parts = self.briefing.split("%s");
-        let mut text = parts.next().unwrap_or_default().to_string();
-        for part in parts {
-            if let Some(n) = names.next() {
-                text += &format!("{{{n}}}");
-            }
-            text += part;
+        self.briefing = named(&self.briefing, &self.briefing_names);
+        for (result, text) in &mut self.debrief {
+            let names = self.debrief_names.iter().find(|(r, _)| r == result);
+            *text = named(text, names.map_or(&[], |(_, n)| n));
         }
-        self.briefing = text;
+    }
+
+    /// What the mission says about its end (`debrief:`), with the battle's names; empty when
+    /// it says nothing about `result`.
+    pub fn closing_words(&self, result: &str) -> String {
+        let said = self.debrief.iter().find(|(r, _)| r == result).map(|(_, text)| text.as_str());
+        fill_names(said.unwrap_or_default(), &|key| {
+            self.names.iter().find(|(k, _)| k == key).map(|(_, name)| name.clone())
+        })
     }
 
     /// The briefing with its names filled in: `name("system")` answers for `{system}`, and
     /// a name nobody knows (a mission flown outside a campaign) reads as plain words.
     pub fn brief(&self, name: &dyn Fn(&str) -> Option<String>) -> String {
-        let mut out = String::new();
-        let mut rest = self.briefing.as_str();
-        while let Some((before, (key, after))) =
-            rest.split_once('{').and_then(|(b, a)| a.split_once('}').map(|x| (b, x)))
-        {
-            out += before;
-            out += &name(key).unwrap_or_else(|| match key {
-                "system" => "frontier".to_string(),
-                "enemy" => "craft".to_string(),
-                "base" | "corporation" | "raid" => format!("the {key}"),
-                other => other.replace('_', " "),
-            });
-            rest = after;
-        }
-        out += rest;
-        // A name may open the text.
-        let mut c = out.chars();
-        c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+        fill_names(&self.briefing, name)
     }
 
     /// Builds a mission from its resolved definition. `classes` are the known ship and
@@ -541,6 +568,15 @@ impl MissionDef {
             timer,
             outcomes,
             chatter,
+            debrief_names: {
+                let said = |n: &crate::formats::yaml::Node| n.as_str().map(str::to_string);
+                let names = |(k, v): &(String, _)| {
+                    let v: &crate::formats::yaml::Node = v;
+                    Some((k.clone(), v.as_seq()?.iter().filter_map(said).collect()))
+                };
+                g.map("debrief_names").iter().filter_map(names).collect()
+            },
+            names: Vec::new(),
             debrief: g.map("debrief").iter().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string()))).collect(),
             starfield_seed: g.num("starfield_seed").unwrap_or(1.0) as u64,
             environment: g.str("environment").map(str::to_string),
@@ -764,6 +800,21 @@ mod tests {
         assert_eq!(m.brief(&|_| None), "The corporation asks for help near the frontier system.  waits.");
         m.briefing = "An open { stays".into();
         assert_eq!(m.brief(&|_| None), "An open { stays");
+    }
+
+    #[test]
+    fn closing_words_name_the_battle() {
+        let mut m = parse(
+            "roles: {a: {class: comet}}\nobjectives: {win: alive(a)}\n\
+             debrief: {win: '%s is safe. %s thanks you.', lose: The %s is lost}\n\
+             debrief_names: {win: [system, corporation], lose: [probe]}\n",
+        )
+        .unwrap();
+        m.name_briefing();
+        assert_eq!(m.closing_words("win"), "Frontier is safe. the corporation thanks you.");
+        m.names = vec![("system".into(), "Vega".into()), ("corporation".into(), "Acme".into())];
+        assert_eq!(m.closing_words("win"), "Vega is safe. Acme thanks you.");
+        assert_eq!((m.closing_words("lose"), m.closing_words("draw")), ("The probe is lost".into(), String::new()));
     }
 
     #[test]

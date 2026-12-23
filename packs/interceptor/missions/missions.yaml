@@ -2,7 +2,7 @@
 # Original mission types (Stage 3, item 3.11 - first five). Names, briefings and
 # debriefs are the original's own text, read from the CD by key (@orig.*). The original
 # composes battles in code; these compositions are DERIVED estimates (see deviations).
-# %s in briefings is filled by the strategy layer (Stage 4); here it shows as written.
+# `briefing_names` and `debrief_names` say what each %s stands for.
 # The original grows compositions with campaign progress (Stage 4); these testbed counts
 # are early-war sized so every level is winnable and losable (soaked with --soak).
 #
@@ -37,6 +37,7 @@ missions:
       win: [salvage]
       lose: [lose(xcom_base)]
     debrief: {win: "@orig.DEBRIEF_XBASE_WIN", lose: "@orig.DEBRIEF_XBASE_LOSE", draw: "@orig.DEBRIEF_XBASE_DRAW"}
+    debrief_names: {win: [base], lose: [base], draw: [base]}
 
   defend_freighter_convoy:
     name: "@orig.BRIEFING_TYPE_11"
@@ -58,6 +59,7 @@ missions:
     outcomes:
       lose: [cargo_lost]
     debrief: {win: "@orig.DEBRIEF_XFREIGHT_WIN", lose: "@orig.DEBRIEF_XFREIGHT_LOSE"}
+    debrief_names: {win: [corporation], lose: [corporation]}
 
   deep_space_encounter:
     name: "@orig.BRIEFING_TYPE_15"
@@ -76,6 +78,7 @@ missions:
     outcomes:
       win: [salvage]
     debrief: {win: "@orig.DEBRIEF_ALIENS_WIN", lose: "@orig.DEBRIEF_ALIENS_LOSE"}
+    debrief_names: {win: [system], lose: [system]}
 
   attack_alien_outpost:
     name: "@orig.BRIEFING_TYPE_24"
@@ -95,6 +98,7 @@ missions:
     outcomes:
       win: [salvage]
     debrief: {win: "@orig.DEBRIEF_AOUTPOST_WIN", lose: "@orig.DEBRIEF_AOUTPOST_LOSE"}
+    debrief_names: {win: [system], lose: [system]}
 
   destroy_alien_probe:
     name: "@orig.BRIEFING_TYPE_28"
@@ -112,6 +116,7 @@ missions:
       draw: retreated_all(probe)
     timer: {after: 3min, then: draw}
     debrief: {win: "@orig.DEBRIEF_APROBE_WIN", draw: "@orig.DEBRIEF_APROBE_DRAW", lose: "@orig.DEBRIEF_APROBE_LOSE"}
+    debrief_names: {win: [probe], draw: [probe], lose: [probe, system]}
 
   # Stage 3.11: the remaining original mission types. Names, briefings and debriefs are
   # the original's own (by key); compositions are DERIVED estimates (DEV-041) that grow
@@ -135,6 +140,7 @@ missions:
       lose: destroyed(target)
       win: destroyed_all(attackers)
     debrief: {win: "@orig.DEBRIEF_XBASE_WIN", lose: "@orig.DEBRIEF_XBASE_LOSE", draw: "@orig.DEBRIEF_XBASE_DRAW"}
+    debrief_names: {win: [base], lose: [base], draw: [base]}
     waves:
       - {role: attackers, when: "time > 100s and alive(target)", count: [1, 2]}
     timer: {after: 6min, then: draw}
@@ -157,6 +163,7 @@ missions:
       lose: destroyed(target)
       win: destroyed_all(attackers)
     debrief: {win: "@orig.DEBRIEF_XOUT_WIN", lose: "@orig.DEBRIEF_XOUT_LOSE", draw: "@orig.DEBRIEF_XOUT_DRAW"}
+    debrief_names: {win: [system, corporation], lose: [system, corporation], draw: [corporation, system]}
     waves:
       - {role: attackers, when: "time > 120s and alive(target)", count: [1, 2]}
     timer: {after: 5min, then: draw}
@@ -179,6 +186,7 @@ missions:
       lose: destroyed(target)
       win: destroyed_all(attackers)
     debrief: {win: "@orig.DEBRIEF_XOUT_WIN", lose: "@orig.DEBRIEF_XOUT_LOSE", draw: "@orig.DEBRIEF_XOUT_DRAW"}
+    debrief_names: {win: [system, corporation], lose: [system, corporation], draw: [corporation, system]}
     waves:
       - {role: attackers, when: "time > 90s and alive(target)", count: [1, 2]}
     timer: {after: 5min, then: draw}
@@ -201,6 +209,7 @@ missions:
       lose: destroyed(target)
       win: destroyed_all(attackers)
     debrief: {win: "@orig.DEBRIEF_XOPP_WIN", lose: "@orig.DEBRIEF_XOPP_LOSE", draw: "@orig.DEBRIEF_XOPP_DRAW"}
+    debrief_names: {win: [corporation, system], lose: [corporation, system], draw: [corporation, system]}
     waves:
       - {role: attackers, when: "time > 120s and alive(target)", count: [1, 2]}
     timer: {after: 5min, then: draw}
@@ -223,6 +232,7 @@ missions:
       lose: destroyed(target)
       win: destroyed_all(attackers)
     debrief: {win: "@orig.DEBRIEF_XOPP_WIN", lose: "@orig.DEBRIEF_XOPP_LOSE", draw: "@orig.DEBRIEF_XOPP_DRAW"}
+    debrief_names: {win: [corporation, system], lose: [corporation, system], draw: [corporation, system]}
     waves:
       - {role: attackers, when: "time > 100s and alive(target)", count: [1, 2]}
     timer: {after: 5min, then: draw}
@@ -245,6 +255,7 @@ missions:
       lose: destroyed(target)
       win: destroyed_all(attackers)
     debrief: {win: "@orig.DEBRIEF_XOPP_WIN", lose: "@orig.DEBRIEF_XOPP_LOSE", draw: "@orig.DEBRIEF_XOPP_DRAW"}
+    debrief_names: {win: [corporation, system], lose: [corporation, system], draw: [corporation, system]}
     waves:
       - {role: attackers, when: "time > 90s and alive(target)", count: [1, 2]}
     timer: {after: 6min, then: draw}
@@ -266,6 +277,7 @@ missions:
       lose: destroyed(target)
       win: destroyed_all(attackers)
     debrief: {win: "@orig.DEBRIEF_MISC_WIN", lose: "@orig.DEBRIEF_MISC_LOSE"}
+    debrief_names: {win: [system], lose: [system]}
     waves:
       - {role: attackers, when: "time > 100s and alive(target)", count: [1, 2]}
     timer: {after: 5min, then: draw}
@@ -287,6 +299,7 @@ missions:
       lose: destroyed_all(freighters)
       win: destroyed_all(attackers)
     debrief: {win: "@orig.DEBRIEF_XFREIGHT_WIN", lose: "@orig.DEBRIEF_XFREIGHT_LOSE"}
+    debrief_names: {win: [corporation], lose: [corporation]}
     timer: {after: 4min, then: win}
 
   defend_freighter_convoy_pirates:
@@ -306,6 +319,7 @@ missions:
       lose: destroyed_all(freighters)
       win: destroyed_all(attackers)
     debrief: {win: "@orig.DEBRIEF_XFREIGHTP_WIN", lose: "@orig.DEBRIEF_XFREIGHTP_LOSE"}
+    debrief_names: {win: [corporation], lose: [corporation]}
     timer: {after: 4min, then: win}
 
   deep_space_ambush:
@@ -322,6 +336,7 @@ missions:
     objectives:
       win: destroyed_all(aliens)
     debrief: {win: "@orig.DEBRIEF_ALIENS_WIN", lose: "@orig.DEBRIEF_ALIENS_LOSE"}
+    debrief_names: {win: [system], lose: [system]}
 
   deep_space_encounter_heavy:
     name: "@orig.BRIEFING_TYPE_16"
@@ -338,6 +353,7 @@ missions:
     objectives:
       win: destroyed_all(aliens)
     debrief: {win: "@orig.DEBRIEF_ALIENS_WIN", lose: "@orig.DEBRIEF_ALIENS_LOSE"}
+    debrief_names: {win: [system], lose: [system]}
 
   ambush_pirate_squadron:
     name: "@orig.BRIEFING_TYPE_18"
@@ -353,6 +369,7 @@ missions:
     objectives:
       win: destroyed_all(pirates)
     debrief: {win: "@orig.DEBRIEF_PIRATESHIPS_WIN", lose: "@orig.DEBRIEF_MISC_LOSE"}
+    debrief_names: {lose: [system]}
 
   ambush_alien_freighters:
     name: "@orig.BRIEFING_TYPE_19"
@@ -371,6 +388,7 @@ missions:
     objectives:
       win: destroyed_all(freighters)
     debrief: {win: "@orig.DEBRIEF_AFREIGHT_WIN", lose: "@orig.DEBRIEF_AFREIGHT_LOSE", draw: "@orig.DEBRIEF_AFREIGHT_DRAW"}
+    debrief_names: {win: [system], lose: [system], draw: [system]}
     timer: {after: 5min, then: draw}
 
   ambush_alien_freighters_escorted:
@@ -389,6 +407,7 @@ missions:
     objectives:
       win: destroyed_all(freighters)
     debrief: {win: "@orig.DEBRIEF_AFREIGHT_WIN", lose: "@orig.DEBRIEF_AFREIGHT_LOSE", draw: "@orig.DEBRIEF_AFREIGHT_DRAW"}
+    debrief_names: {win: [system], lose: [system], draw: [system]}
     timer: {after: 5min, then: draw}
 
   ambush_alien_freighters_large:
@@ -408,6 +427,7 @@ missions:
     objectives:
       win: destroyed_all(freighters)
     debrief: {win: "@orig.DEBRIEF_AFREIGHT_WIN", lose: "@orig.DEBRIEF_AFREIGHT_LOSE", draw: "@orig.DEBRIEF_AFREIGHT_DRAW"}
+    debrief_names: {win: [system], lose: [system], draw: [system]}
     timer: {after: 5min, then: draw}
 
   attack_alien_mining_platform:
@@ -425,6 +445,7 @@ missions:
     objectives:
       win: destroyed(target)
     debrief: {win: "@orig.DEBRIEF_AOPP_WIN", lose: "@orig.DEBRIEF_AOPP_LOSE"}
+    debrief_names: {win: [system], lose: [system]}
 
   attack_alien_mining_platform_heavy:
     name: "@orig.BRIEFING_TYPE_23"
@@ -442,6 +463,7 @@ missions:
     objectives:
       win: destroyed(target)
     debrief: {win: "@orig.DEBRIEF_AOPP_WIN", lose: "@orig.DEBRIEF_AOPP_LOSE"}
+    debrief_names: {win: [system], lose: [system]}
 
   attack_alien_outpost_heavy:
     name: "@orig.BRIEFING_TYPE_25"
@@ -458,6 +480,7 @@ missions:
     objectives:
       win: destroyed(target)
     debrief: {win: "@orig.DEBRIEF_AOUTPOST_WIN", lose: "@orig.DEBRIEF_AOUTPOST_LOSE"}
+    debrief_names: {win: [system], lose: [system]}
 
   attack_alien_base:
     name: "@orig.BRIEFING_TYPE_26"
@@ -474,6 +497,7 @@ missions:
     objectives:
       win: destroyed(target)
     debrief: {win: "@orig.DEBRIEF_ABASE_WIN", lose: "@orig.DEBRIEF_ABASE_LOSE", draw: "@orig.DEBRIEF_ABASE_DRAW1"}
+    debrief_names: {win: [system], lose: [system], draw: [system]}
     timer: {after: 8min, then: draw}
 
   attack_alien_base_heavy:
@@ -492,6 +516,7 @@ missions:
     objectives:
       win: destroyed(target)
     debrief: {win: "@orig.DEBRIEF_ABASE_WIN", lose: "@orig.DEBRIEF_ABASE_LOSE", draw: "@orig.DEBRIEF_ABASE_DRAW2"}
+    debrief_names: {win: [system], lose: [system], draw: [system]}
     timer: {after: 8min, then: draw}
 
   # The final mission, one flight in two parts (notes/re/unknowns-2026-11.md §19). VERIFIED:

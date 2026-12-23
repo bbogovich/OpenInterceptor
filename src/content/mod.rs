@@ -887,7 +887,6 @@ fn resolve_text(t: &text::TextTable, rules: &mut rules::Ruleset, scenarios: &mut
         let id = m.id.clone();
         fix(&mut m.name, &format!("missions.{id}.name"));
         fix(&mut m.briefing, &format!("missions.{id}.briefing"));
-        m.name_briefing();
         if let Some((_, text)) = &mut m.needs {
             fix(text, &format!("missions.{id}.needs.text"));
         }
@@ -900,6 +899,15 @@ fn resolve_text(t: &text::TextTable, rules: &mut rules::Ruleset, scenarios: &mut
         for (r, t) in &mut m.debrief {
             fix(t, &format!("missions.{id}.debrief.{r}"));
         }
+        // (Both texts are looked up now: their `%s`s can be named.)
+        for (r, said) in &m.debrief {
+            let names = m.debrief_names.iter().find(|(k, _)| k == r).map_or(0, |(_, n)| n.len());
+            let blanks = said.matches("%s").count();
+            if blanks > names {
+                script_errors.push(format!("missions.{id}.debrief.{r}: {blanks} %s, but debrief_names gives {names}"));
+            }
+        }
+        m.name_briefing();
         for (k, c) in m.chatter.iter_mut().enumerate() {
             fix(&mut c.line, &format!("missions.{id}.chatter[{k}]"));
         }

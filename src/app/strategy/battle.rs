@@ -97,7 +97,8 @@ pub fn mission_of(
     };
     let m = m.with_ships(carry.attacked.as_ref(), &carry.escorts, None)?;
     let mates: Vec<(String, String)> = carry.squadron.iter().map(|m| (m.class.clone(), m.name.clone())).collect();
-    let m = m.with_squadron(&mates);
+    let mut m = m.with_squadron(&mates);
+    m.names.clone_from(&carry.names);
     Ok(match carry.roll {
         Some(seed) => m.settled(seed),
         None => m,
@@ -205,6 +206,7 @@ impl StrategyScreen {
         if let Next::CampaignBattle { mission, carry, .. } = &mut next {
             let sum = mission.bytes().fold(0u64, |h, b| h.wrapping_mul(31).wrapping_add(b as u64));
             carry.roll.get_or_insert(self.campaign.hours.to_bits() ^ sum);
+            carry.names = self.battle_names(def);
         }
         let Next::CampaignBattle { mission, ship, stances, stand_in, carry, .. } = &next else { return next };
         let Some(screen) = rules.briefing_screen.clone().filter(|s| self.has_screen(rules, Some(s))) else {
@@ -331,9 +333,18 @@ impl StrategyScreen {
         }
     }
 
-    /// The mission's briefing with the names of this battle: where it is, which base is
-    /// attacked, what is in the way.
+    /// The mission's briefing with the names of this battle.
     fn brief_text(&self, def: &StrategyDef, m: &MissionDef, ships: &[Ship]) -> String {
+        let names = self.battle_names(def);
+        m.brief(&|key| match key {
+            "enemy" => ships.iter().find(|s| s.side == Side::Theirs).map(|s| s.caption.clone()),
+            _ => names.iter().find(|(k, _)| k == key).map(|(_, name)| name.clone()),
+        })
+    }
+
+    /// The names of the battle about to be flown: where it is, which base is attacked, whose
+    /// outpost is there.
+    fn battle_names(&self, def: &StrategyDef) -> Vec<(String, String)> {
         let c = &self.campaign;
         let nearest = |p: [f32; 2]| {
             let d = |q: [f32; 2]| (q[0] - p[0]).hypot(q[1] - p[1]);
@@ -352,13 +363,15 @@ impl StrategyScreen {
             Some(PendingBattle::Colony(k)) => c.colonies.ships.get(k).and_then(|x| nearest(x.pos)),
             Some(PendingBattle::Story) | None => base.map(|b| b.system),
         };
-        m.brief(&|key| match key {
-            "system" => system.map(|s| c.systems[s].name.clone()),
-            "base" => base.map(|b| b.name.clone()),
-            "enemy" => ships.iter().find(|s| s.side == Side::Theirs).map(|s| s.caption.clone()),
-            "raid" => contact.map(|x| def.raids[x.raid].name.clone()),
-            _ => None,
-        })
+        // (Each system has one owner for its outposts, whether one stands there or not.)
+        let owner = system.and_then(|s| Some(def.outposts.as_ref()?.owner(s)?.to_string()));
+        let names = [
+            ("system", system.map(|s| c.systems[s].name.clone())),
+            ("base", base.map(|b| b.name.clone())),
+            ("raid", contact.map(|x| def.raids[x.raid].name.clone())),
+            ("corporation", owner),
+        ];
+        names.into_iter().filter_map(|(key, name)| Some((key.to_string(), name?))).collect()
     }
 
     /// Writes the pilots of the player's `squadron` (craft, the player's first) by their ships:

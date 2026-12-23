@@ -133,6 +133,8 @@ pub struct CampaignCarry {
     /// The seed the briefing settled the mission's numbers with ([`crate::content::mission::MissionDef::settled`]);
     /// `None`: the battle throws its own dice.
     pub roll: Option<u64>,
+    /// The battle's names (`system`, `base`, `corporation` …) for the mission's texts.
+    pub names: Vec<(String, String)>,
 }
 
 /// What the app should do after a screen's frame.

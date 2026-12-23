@@ -885,7 +885,16 @@ fn mission() -> Ty {
             ]))),
             "radio lines",
         ),
-        f("debrief", Ty::Dict(Box::new(Ty::Text)), "result: debrief text (a @key)"),
+        f(
+            "debrief",
+            Ty::Dict(Box::new(Ty::Text)),
+            "result: debrief text (a @key); {system}, {base}, {corporation} … are filled in",
+        ),
+        f(
+            "debrief_names",
+            Ty::Dict(Box::new(Ty::List(Box::new(Ty::Name)))),
+            "result: what the %s of an original debrief text name, in order",
+        ),
     ])
 }
 

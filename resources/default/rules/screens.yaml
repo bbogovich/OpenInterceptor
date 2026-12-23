@@ -470,10 +470,10 @@ screens:
           rest: 6
           fresh: [0.5, 1.0, 0.95]
           cell: [48, 30]
-          ours: {from: [92, 108], limit: 214, step: 54, gap: 18, shift: 32}
-          theirs: {from: [396, 106], limit: 570, step: 54, gap: 14, shift: 14}
+          ours: {from: [92, 118], limit: 214, step: 54, gap: 18, shift: 32}
+          theirs: {from: [396, 116], limit: 570, step: 54, gap: 14, shift: 14}
           ward: [300, 138]
-          wards: {from: [262, 106], limit: 340, step: 54, gap: 18}
+          wards: {from: [262, 116], limit: 340, step: 54, gap: 18}
           words: {dominion: SAUCER, dreadnought: DREADNOUGHT, robot_sentinel: ROBOT, grappler: GRAPPLER, cargo_orb: CARGO ORB, dominion_courier: COURIER, dominion_hauler: HAULER, dominion_outpost: OUTPOST, raiders: RAIDER,
                   prospector_hauler: HAULER, cartel_freighter: FREIGHTER, guard_station: STATION, supply_ship: CLIPPER}
           badges: {raiders: textures/ui_badge_raider.png}

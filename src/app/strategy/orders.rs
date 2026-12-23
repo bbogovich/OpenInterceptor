@@ -49,7 +49,7 @@ fn expected(
 
 impl StrategyScreen {
     /// `--map-box` (testbed, for screenshots): opens a box of the map on a contact staged
-    /// near the first base, with that base's craft sent after it.
+    /// near the first base; for the orders and the arrival, with that base's craft sent after it.
     pub fn map_box(&mut self, ctx: &AppContext, name: &str) {
         let Some(def) = ctx.content.rules.strategy.as_ref() else { return };
         let Some(here) = self.campaign.bases.first().map(|b| self.campaign.systems[b.system].pos) else { return };
@@ -66,7 +66,9 @@ impl StrategyScreen {
             leaves_at: None,
         });
         self.sel = Some(Sel::Contact(id));
-        let craft: Vec<usize> = (0..self.campaign.craft.len()).collect();
+        // (The alert finds the craft at home, ready to be sent.)
+        let away = matches!(name, "orders" | "arrival");
+        let craft: Vec<usize> = (0..self.campaign.craft.len()).filter(|_| away).collect();
         let sent = craft.iter().filter(|&&k| self.campaign.intercept(def, id, &[k]).is_ok()).count();
         match name {
             "alert" => {

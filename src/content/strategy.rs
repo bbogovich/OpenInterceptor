@@ -360,6 +360,11 @@ pub struct OutpostRules {
 }
 
 impl OutpostRules {
+    /// Whose outposts stand in system `s`: the systems take the owners in turn.
+    pub fn owner(&self, s: usize) -> Option<&str> {
+        self.owners.get(s % self.owners.len().max(1)).map(String::as_str)
+    }
+
     /// The yield of one OPP of body `class` (1 – 3) and `richness` (0 – 4).
     pub fn opp_yield(&self, class: u8, richness: u8) -> f32 {
         let row = self.yield_table.get((class.max(1) - 1) as usize).or(self.yield_table.last());

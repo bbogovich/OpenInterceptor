@@ -90,6 +90,11 @@ impl FlightSession {
         }
     }
 
+    /// What the mission says about `result` (its `debrief:`); empty when it says nothing.
+    fn closing_words(&self, result: &str) -> String {
+        self.mission.as_ref().map(|m| m.def.closing_words(result)).unwrap_or_default()
+    }
+
     /// `--battle-result` (testbed): ends a campaign battle with the given result.
     pub(super) fn testbed_result(&mut self, ctx: &mut AppContext) -> Option<Next> {
         // --- `--battle-result` (testbed): the battle ends by itself after a second ------
@@ -99,6 +104,7 @@ impl FlightSession {
             let kept = outcome.iter().filter(|a| !matches!(a.name, "message" | "script"));
             ctx.battle_report = Some(crate::app::strategy::BattleReport {
                 result: result.clone(),
+                text: self.closing_words(result),
                 actions: kept.map(|a| a.display()).collect(),
                 condition: self.condition(),
                 squadron: self.squadron_report(),
@@ -235,6 +241,7 @@ impl FlightSession {
             // Leaving a campaign battle early is a retreat.
             ctx.battle_report = Some(crate::app::strategy::BattleReport {
                 result: "retreat".into(),
+                text: self.closing_words("retreat"),
                 actions: Vec::new(),
                 kills: 0,
                 pilot_health: self.world.get(self.player).and_then(|s| s.pilot_health),

@@ -1424,6 +1424,7 @@ impl StrategyScreen {
             escorts,
             squadron,
             roll: None,
+            names: Vec::new(),
         });
         Next::CampaignBattle { mission, ship: Some(ship), loadout, stances: self.stances(def), stand_in, carry }
     }

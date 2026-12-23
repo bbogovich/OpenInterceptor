@@ -796,7 +796,7 @@ impl MissionRun {
                 }
             }
             self.rng = rng;
-            let text = self.def.debrief.iter().find(|(r, _)| *r == result).map(|(_, t)| t.clone()).unwrap_or_default();
+            let text = self.def.closing_words(&result);
             lines.push(match result.as_str() {
                 "win" => "MISSION ACCOMPLISHED".into(),
                 "lose" => "MISSION FAILED".into(),

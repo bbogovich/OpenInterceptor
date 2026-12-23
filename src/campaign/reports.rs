@@ -203,11 +203,8 @@ impl Campaign {
 
     /// Whose the outpost in `system` is: its owner, else the system's own name.
     fn outpost_owner(&self, def: &StrategyDef, system: usize) -> String {
-        let owners = def.outposts.as_ref().map_or(&[][..], |o| &o.owners);
-        match owners.len() {
-            0 => self.systems[system].name.clone(),
-            n => owners[system % n].clone(),
-        }
+        let owner = def.outposts.as_ref().and_then(|o| o.owner(system));
+        owner.unwrap_or(&self.systems[system].name).to_string()
     }
 
     /// Each owner's payment this month; owners with several outposts have one sum.

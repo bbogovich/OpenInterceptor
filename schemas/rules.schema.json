@@ -845,7 +845,8 @@
                 "voice": {"description": "a radio clip spoken with the line", "type": "string"},
                 "speaker": {"description": "who says it (voices.<id>): its name and face on the comms panel", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
               }}},
-          "debrief": {"description": "result: debrief text (a @key)", "type": "object", "additionalProperties": {"type": "string"}},
+          "debrief": {"description": "result: debrief text (a @key); {system}, {base}, {corporation} … are filled in", "type": "object", "additionalProperties": {"type": "string"}},
+          "debrief_names": {"description": "result: what the %s of an original debrief text name, in order", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
           "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
           "delete": {"type": "boolean"},
           "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
