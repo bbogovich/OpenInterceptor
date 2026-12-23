@@ -9,6 +9,7 @@
 //! Each schema is built from [`super::schema`] types; the field `doc` strings appear in
 //! editors (through the JSON Schema files) and on the docs site.
 
+use super::rules::GaugeValue;
 use super::schema::{f, Field, Ty, Unit};
 
 fn name() -> Ty {
@@ -269,6 +270,7 @@ fn ship() -> Ty {
         f("playable", Ty::Bool, "the player may fly it"),
         f("cockpit", name(), "cockpit id for the player's view"),
         f("voice", name(), "the radio voice set its pilot speaks with (voices.<id>)"),
+        f("crew_label", Ty::Text, "who flies it, shown on the target screen under its picture"),
         f("hit_points", Ty::Num, "hull points"),
         f("armor", Ty::Num, "armour points (absorbed after shields)"),
         f("shields", Ty::Num, "shield points per facing (fore and aft)"),
@@ -496,6 +498,64 @@ fn ship() -> Ty {
     ])
 }
 
+/// `frames:`: a list of pictures or a run of numbered original resources.
+fn frames_field() -> Field {
+    f(
+        "frames",
+        Ty::Either(
+            Box::new(Ty::List(Box::new(Ty::Asset))),
+            Box::new(Ty::Struct(vec![
+                f("first", Ty::Asset, "the first picture, e.g. original:CockpitA.dll#12008"),
+                f("count", Ty::Num, "how many, numbered on from it"),
+            ])),
+        ),
+        "the pictures, from the lowest reading to the highest",
+    )
+}
+
+/// One animated or stepped instrument picture.
+fn art_piece(extra: Vec<Field>) -> Ty {
+    let mut fields = vec![
+        frames_field(),
+        f("size", Ty::Numbers(2), "size in design px (the picture's pixel size)"),
+        f("rate", Ty::Num, "frames per second of a picture that animates (10)"),
+    ];
+    fields.extend(extra);
+    Ty::Struct(fields)
+}
+
+/// `art:` of a cockpit.
+fn cockpit_art() -> Ty {
+    let plain = |name, doc| f(name, art_piece(vec![]), doc);
+    let number_at = f("number_at", Ty::Numbers(2), "where the speed is printed: fractions of the rectangle");
+    Ty::Struct(vec![
+        plain("radar_front", "the turning sweep of the front scope"),
+        plain("radar_rear", "the turning sweep of the rear scope"),
+        plain("gauges", "a dial from empty to full, used by gauge1..gauge4"),
+        f("speed", art_piece(vec![number_at]), "the speedometer: needle left (reverse) to right (forward)"),
+        f(
+            "shields",
+            Ty::Struct(vec![
+                plain("shields_fore", "fore shield arc, from gone to full"),
+                plain("shields_aft", "aft shield arc"),
+                plain("armor_fore", "fore armour arc"),
+                plain("armor_aft", "aft armour arc"),
+                plain("hull", "the craft in the middle, coloured by hull"),
+            ]),
+            "the ship_status pictures, each centred on the instrument",
+        ),
+        f(
+            "screen",
+            Ty::Struct(vec![
+                f("image", Ty::Asset, "drawn behind every MFD page"),
+                f("size", Ty::Numbers(2), "its size in design px"),
+                f("picture", Ty::Bool, "the target page shows a turning 3D picture of the target"),
+            ]),
+            "the centre screen (mfd)",
+        ),
+    ])
+}
+
 fn cockpit() -> Ty {
     Ty::Def(vec![
         f("image", Ty::Asset, "2D cockpit art (or none)"),
@@ -545,9 +605,21 @@ fn cockpit() -> Ty {
                     Ty::Numbers(4),
                     "where the art paints the craft, [x, y, w, h] design px: redrawn tinted by the hull",
                 ),
+                f(
+                    "show",
+                    Ty::Enum(&["shields", "layers"]),
+                    "shields: all rings show the shields; layers: shields, armour and hull from outside in",
+                ),
             ]),
             "where the ship_status instrument's shield bands lie on the cockpit art",
         ),
+        f(
+            "gauges",
+            Ty::List(Box::new(Ty::Enum(&GaugeValue::WORDS))),
+            "what gauge1..gauge4 show, in order (speed, energy, shields, hull)",
+        ),
+        f("hide", Ty::List(Box::new(Ty::Name)), "panels not drawn at all, e.g. [power, systems]"),
+        f("art", cockpit_art(), "pictures that replace the drawn instruments"),
     ])
 }
 
@@ -1039,8 +1111,20 @@ fn flight() -> Ty {
                 f("hostile", rgb(), "factions at war with the player's"),
                 f("neutral", rgb(), "everyone else"),
                 f("objective", rgb(), "objects the player must protect (scenario protect: true)"),
+                f("missile", rgb(), "missiles in flight"),
             ]),
             "radar and target-marker colours by relation to the player",
+        ),
+        f(
+            "sight",
+            Ty::Struct(vec![
+                f("dashes", Ty::Num, "dashes in the missile-lock ring (24)"),
+                f("radius", Ty::Num, "the ring's smallest radius, design px; it is otherwise the lock cone (45)"),
+                f("aim", rgb(), "the sight's triangles and the lead reticle"),
+                f("color", rgb(), "a lit dash while the lock builds"),
+                f("locked", rgb(), "the ring once locked"),
+            ]),
+            "the sight and missile-lock ring of the head-up display",
         ),
         f(
             "bolt_frame",

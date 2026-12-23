@@ -227,6 +227,7 @@ fn ship_class(
         playable: g.bool("playable").unwrap_or(false),
         cockpit: g.str("cockpit").map(str::to_string),
         silhouette: g.str("silhouette").map(|s| (s.to_string(), pack)),
+        crew_label: g.str("crew_label").map(str::to_string),
         voice: g.str("voice").map(str::to_string),
         // A station inheriting the original's hit-point chart (`*HP` sections: HP1–HP4)
         // has no HitPoints key: its hull is the chart's HP1. The original reads only HP1

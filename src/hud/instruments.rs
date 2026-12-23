@@ -1,0 +1,287 @@
+//! # What the instruments read
+//!
+//! The pure half of the dials, the speedometer, the shield display, the top bar, the
+//! missile-lock ring and the target screen: numbers, picture indices and words worked out
+//! from the world. [`super::draw`] only paints them, so everything here is unit-tested
+//! without a window.
+
+use super::Lamp;
+use crate::content::equipment::{ArmorMode, SystemKind};
+use crate::content::rules::{GaugeValue, Relation, Ruleset};
+use crate::sim::{LinkMode, Pilot, Ship, ShipId, World};
+
+/// `value / max` held to 0..1; 0 when there is no maximum (nothing fitted).
+fn share(value: f32, max: f32) -> f32 {
+    if max > 0.0 {
+        (value / max).clamp(0.0, 1.0)
+    } else {
+        0.0
+    }
+}
+
+/// The readings (0..1) of the four dials `gauge1`–`gauge4`.
+pub fn gauge_values(rules: &Ruleset, ship: &Ship, meanings: [GaugeValue; 4]) -> [f32; 4] {
+    meanings.map(|m| gauge_value(rules, ship, m))
+}
+
+fn gauge_value(rules: &Ruleset, ship: &Ship, meaning: GaugeValue) -> f32 {
+    let c = rules.ship(ship.class);
+    let top_level = f32::from(rules.power.levels().saturating_sub(1));
+    let budget = f32::from(rules.power.budget);
+    let settings = f32::from(ship.power.beam) + f32::from(ship.power.shield);
+    match meaning {
+        GaugeValue::Speed => share(ship.forward_speed().abs(), c.max_speed + rules.flight.afterburner_boost),
+        GaugeValue::Energy => share(ship.energy, c.energy),
+        GaugeValue::Shields => share(ship.shield_fore + ship.shield_aft, ship.shield_max * 2.0),
+        GaugeValue::Hull => share(ship.hull, c.hull),
+        GaugeValue::BeamPower => share(f32::from(ship.power.beam), top_level),
+        GaugeValue::ShieldPower => share(f32::from(ship.power.shield), top_level),
+        GaugeValue::SystemPower => share(budget - settings, budget),
+        GaugeValue::EnginePower => share(budget - crate::sim::systems::power_used(ship, rules) as f32, budget),
+    }
+}
+
+/// The short label of a drawn dial (dials with pictures have none, as in the original).
+pub fn gauge_label(meaning: GaugeValue) -> &'static str {
+    match meaning {
+        GaugeValue::Speed => "SPD",
+        GaugeValue::Energy => "NRG",
+        GaugeValue::Shields => "SHD",
+        GaugeValue::Hull => "HUL",
+        GaugeValue::BeamPower => "BMS",
+        GaugeValue::ShieldPower => "SHP",
+        GaugeValue::SystemPower => "SYS",
+        GaugeValue::EnginePower => "ENG",
+    }
+}
+
+/// Which of `n` pictures shows a reading of `frac` (0 = first, 1 = last).
+pub fn level_frame(frac: f32, n: usize) -> usize {
+    let last = n.saturating_sub(1);
+    (frac.clamp(0.0, 1.0) * last as f32).round() as usize
+}
+
+/// Which of `n` speedometer pictures shows the throttle: the middle one is zero, the
+/// pictures after it forward, those before it reverse.
+pub fn needle_frame(throttle: f32, reverse: bool, n: usize) -> usize {
+    let signed = if reverse { -throttle } else { throttle };
+    level_frame((signed.clamp(-1.0, 1.0) + 1.0) * 0.5, n)
+}
+
+/// The radar sweep's picture at `time` seconds, `rate` pictures a second.
+pub fn sweep_frame(time: f64, rate: f32, n: usize) -> usize {
+    ((time.max(0.0) * f64::from(rate)) as usize) % n.max(1)
+}
+
+/// Which condition picture of `n` shows a part at `frac` of its strength: the first is
+/// "gone" and only that; anything left shows at least the second.
+pub fn condition_frame(frac: f32, n: usize) -> usize {
+    let last = n.saturating_sub(1);
+    if frac <= 0.02 {
+        0
+    } else {
+        ((frac.min(1.0) * last as f32).ceil() as usize).min(last)
+    }
+}
+
+/// The strength (0..1) of the shields, armour and hull, fore and aft, for the display.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Protection {
+    pub shields: [f32; 2],
+    pub armor: [f32; 2],
+    pub hull: f32,
+}
+
+/// Reads the ship's protection. With one armour pool both halves show the pool.
+pub fn protection(rules: &Ruleset, s: &Ship) -> Protection {
+    let aft = match rules.damage.armor {
+        ArmorMode::Pool => s.armor,
+        ArmorMode::PerSide => s.armor_aft,
+    };
+    Protection {
+        shields: [share(s.shield_fore, s.shield_max), share(s.shield_aft, s.shield_max)],
+        armor: [share(s.armor, s.armor_max), share(aft, s.armor_max)],
+        hull: share(s.hull, rules.ship(s.class).hull),
+    }
+}
+
+/// The target screen's lower-left reading and whether it is less than whole: the
+/// shields, once they are down the armour, and with neither left the hull ("vitals").
+pub fn target_strength(rules: &Ruleset, t: &Ship) -> (String, bool) {
+    let p = protection(rules, t);
+    let both = |v: [f32; 2]| (v[0] + v[1]) * 0.5;
+    let (word, frac) = if both(p.shields) > 0.0 {
+        ("SHIELDS", both(p.shields))
+    } else if both(p.armor) > 0.0 {
+        ("ARMOR", both(p.armor))
+    } else {
+        ("VITALS", p.hull)
+    };
+    // Rounded up: something that still holds never reads 0 %.
+    (format!("{word}: {:.0}%", (frac * 100.0).ceil()), frac < 1.0)
+}
+
+/// A distance as the original writes it: "0.80 km".
+pub fn kilometres(metres: f32) -> String {
+    format!("{:.2} km", metres / 1000.0)
+}
+
+/// How many of the ring's `dashes` are lit: the lock's progress round the circle, and the
+/// full ring only once locked.
+pub fn lit_dashes(progress: f32, lock_time: f32, locked: bool, dashes: u32) -> u32 {
+    if locked {
+        return dashes;
+    }
+    if progress <= 0.0 {
+        return 0;
+    }
+    let frac = if lock_time > 0.0 { (progress / lock_time).min(1.0) } else { 1.0 };
+    ((frac * dashes as f32) as u32).min(dashes.saturating_sub(1))
+}
+
+/// How many of the `max` dots of the charge line show for `energy` of `capacity`: any
+/// charge at all shows one.
+pub fn charge_dots(energy: f32, capacity: f32, max: usize) -> usize {
+    (share(energy, capacity) * max as f32).ceil() as usize
+}
+
+/// The link indicator: how many of the `mounts` guns fire together.
+pub fn linked_guns(mode: LinkMode, mounts: usize) -> usize {
+    match mode {
+        LinkMode::Unlinked => mounts.min(1),
+        LinkMode::Linked => mounts.min(2),
+        LinkMode::Full => mounts,
+    }
+}
+
+/// The active missile and how many are left ("X-Winder Missile: 8").
+pub fn missile_label(rules: &Ruleset, s: &Ship) -> Option<String> {
+    s.missiles.get(s.selected_rack).map(|(m, n)| format!("{}: {n}", rules.missile(*m).name))
+}
+
+/// The active beam weapon's name (the class's first mount).
+pub fn beam_label(rules: &Ruleset, s: &Ship) -> Option<String> {
+    rules.ship(s.class).beams.first().map(|b| rules.beam(*b).name.clone())
+}
+
+/// The enemy missile-lock light: [`Lamp::Destroyed`] is never used here; `None` = dark,
+/// [`Lamp::Damaged`] = an enemy is locking (flashes), [`Lamp::Out`] = locked (steady,
+/// also while a missile is homing on the player).
+pub fn enemy_lock(world: &World, player: ShipId) -> Option<Lamp> {
+    let me = world.get(player)?;
+    let homing = world.missiles.iter().any(|m| m.target == Some(player) && !m.decoy && m.lured_by.is_none());
+    if homing {
+        return Some(Lamp::Out);
+    }
+    let mut locking = false;
+    for s in &world.ships {
+        let hostile = world.rules.relation(s.faction, me.faction) == Relation::Hostile;
+        if !s.alive || s.target != Some(player) || !hostile {
+            continue;
+        }
+        if s.lock.locked {
+            return Some(Lamp::Out);
+        }
+        // A pilot with its own lock cone (`lock_cone`) times its lock itself.
+        let own = matches!(&s.pilot, Pilot::Ai(a) if a.lock_start.is_some())
+            && s.missiles.get(s.selected_rack).is_some_and(|(_, n)| *n > 0);
+        locking |= s.lock.progress > 0.0 || own;
+    }
+    locking.then_some(Lamp::Damaged)
+}
+
+/// Whether a ship's sensors work at all (radar pictures of missiles need them).
+pub fn sensors_work(s: &Ship) -> bool {
+    s.efficiency(SystemKind::Sensors) > 0.0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::content::rules::FactionId;
+    use crate::sim::test_support::world;
+    use glam::{Quat, Vec3};
+
+    /// A battle with the player's fighter and an enemy.
+    fn pair() -> (World, ShipId, ShipId) {
+        let mut w = world();
+        let (f, r) = (w.rules.ship_id("fighter").unwrap(), w.rules.ship_id("raider").unwrap());
+        let me = w.spawn(f, FactionId(0), "me", Vec3::ZERO, Quat::IDENTITY, Pilot::External);
+        let foe = w.spawn(r, FactionId(1), "foe", Vec3::new(0.0, 0.0, -500.0), Quat::IDENTITY, Pilot::External);
+        (w, me, foe)
+    }
+
+    #[test]
+    fn a_needle_is_centred_at_zero_throttle() {
+        assert_eq!(needle_frame(0.0, false, 17), 8);
+        assert_eq!(needle_frame(0.0, true, 17), 8);
+        assert_eq!(needle_frame(1.0, false, 17), 16);
+        assert_eq!(needle_frame(1.0, true, 17), 0);
+        assert_eq!(needle_frame(0.5, false, 17), 12);
+        assert_eq!(needle_frame(1.0, false, 0), 0, "no pictures: no panic");
+    }
+
+    #[test]
+    fn dashes_light_round_the_ring_and_close_only_on_a_lock() {
+        assert_eq!(lit_dashes(0.0, 2.0, false, 24), 0);
+        assert_eq!(lit_dashes(1.0, 2.0, false, 24), 12);
+        assert_eq!(lit_dashes(2.0, 2.0, false, 24), 23, "not full until the lock is announced");
+        assert_eq!(lit_dashes(2.0, 2.0, true, 24), 24);
+    }
+
+    #[test]
+    fn the_charge_line_recedes_with_the_energy() {
+        assert_eq!(charge_dots(1000.0, 1000.0, 30), 30);
+        assert_eq!(charge_dots(500.0, 1000.0, 30), 15);
+        assert_eq!(charge_dots(1.0, 1000.0, 30), 1);
+        assert_eq!(charge_dots(0.0, 1000.0, 30), 0);
+        assert_eq!(charge_dots(5.0, 0.0, 30), 0);
+    }
+
+    #[test]
+    fn pictures_follow_readings() {
+        assert_eq!((level_frame(0.0, 9), level_frame(0.5, 9), level_frame(1.0, 9)), (0, 4, 8));
+        assert_eq!((condition_frame(0.0, 5), condition_frame(0.1, 5), condition_frame(1.0, 5)), (0, 1, 4));
+        assert_eq!(sweep_frame(1.7, 10.0, 16), 1);
+        assert_eq!(linked_guns(LinkMode::Unlinked, 4), 1);
+        assert_eq!((linked_guns(LinkMode::Linked, 4), linked_guns(LinkMode::Full, 4)), (2, 4));
+        assert_eq!(kilometres(800.0), "0.80 km");
+    }
+
+    #[test]
+    fn dials_show_what_the_cockpit_says_and_the_screen_shields_then_armour() {
+        use GaugeValue::*;
+        let (mut w, me, _) = pair();
+        let rules = w.rules.clone();
+        let s = w.get_mut(me).unwrap();
+        s.power.beam = rules.power.levels() - 1;
+        s.power.shield = 0;
+        let v = gauge_values(&rules, s, [BeamPower, ShieldPower, SystemPower, EnginePower]);
+        let left = 1.0 - f32::from(s.power.beam) / f32::from(rules.power.budget);
+        assert_eq!(v[0], 1.0);
+        assert_eq!(v[1], 0.0);
+        assert!((v[2] - left).abs() < 1e-5 && (v[3] - left).abs() < 1e-5);
+        s.shield_max = 100.0;
+        (s.shield_fore, s.shield_aft) = (100.0, 50.0);
+        assert_eq!(target_strength(&rules, s), ("SHIELDS: 75%".to_string(), true));
+        (s.shield_fore, s.shield_aft) = (0.0, 0.0);
+        s.armor_max = 10.0;
+        (s.armor, s.armor_aft) = (5.0, 5.0);
+        assert_eq!(target_strength(&rules, s), ("ARMOR: 50%".to_string(), true));
+        (s.armor, s.armor_aft) = (0.0, 0.0);
+        s.hull = rules.ship(s.class).hull;
+        assert_eq!(target_strength(&rules, s), ("VITALS: 100%".to_string(), false));
+    }
+
+    #[test]
+    fn the_enemy_lock_light_flashes_then_holds() {
+        let (mut w, me, foe) = pair();
+        assert_eq!(enemy_lock(&w, me), None);
+        let f = w.get_mut(foe).unwrap();
+        f.target = Some(me);
+        f.lock.progress = 0.5;
+        assert_eq!(enemy_lock(&w, me), Some(Lamp::Damaged));
+        w.get_mut(foe).unwrap().lock.locked = true;
+        assert_eq!(enemy_lock(&w, me), Some(Lamp::Out));
+    }
+}

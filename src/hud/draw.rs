@@ -4,11 +4,13 @@
 //! window, so they are verified by the manual test cases (docs site, *Testing → Manual
 //! tests*) rather than unit tests; all the decisions they paint are tested in `hud`.
 
+use super::art::{ArtTextures, Pictures};
+use super::instruments::{self, gauge_values};
 use super::{
-    gauge_angle, gauge_values, mfd_lines, power_readout, radar_point, status_flags, system_lamps, Lamp, Layout,
-    MessageLog, MfdPage,
+    gauge_angle, mfd_lines, power_readout, radar_point, status_flags, system_lamps, Lamp, Layout, MessageLog, MfdPage,
 };
 use crate::content::equipment::PowerRules;
+use crate::content::rules::GaugeValue;
 use crate::render::camera::SpaceCamera;
 use crate::sim::ShieldBalance;
 use crate::sim::{ai, ShipId, World};
@@ -45,6 +47,16 @@ pub struct HudFrame<'a> {
     /// the picture is a region of it (the cockpit art's own craft, `craft_art`), that
     /// region in texture pixels. `None` draws the engine's simple outline.
     pub craft_image: Option<(&'a Texture2D, Option<Rect>)>,
+    /// The cockpit's instrument pictures; `None`: every instrument is drawn.
+    pub art: Option<&'a ArtTextures>,
+    /// What `gauge1`–`gauge4` show.
+    pub gauges: [GaugeValue; 4],
+    /// Panels the cockpit does not want (`hide:`).
+    pub hide: &'a [String],
+    /// The cockpit's centre screen shows the target as a picture, not as text lines.
+    pub screen_picture: bool,
+    /// The 3D picture of the current target, drawn off screen for this frame.
+    pub target_picture: Option<&'a Texture2D>,
 }
 
 fn col(c: [f32; 4]) -> Color {
@@ -112,17 +124,23 @@ pub fn draw_instruments(f: &HudFrame) {
         }
     }
     for name in INSTRUMENTS {
-        if matches!(name, "power" | "systems") {
+        if matches!(name, "power" | "systems") || f.hide.iter().any(|h| h == name) {
             continue; // placed below, with a fallback
         }
         if let Some(r) = get(name) {
+            // The top bar of a cockpit without painted art needs a backing of its own.
+            if f.glass && !f.backdrops && matches!(name, "enemy_lock" | "missile" | "beam" | "link") {
+                draw_rectangle(r[0], r[1], r[2], r[3], Color::new(0.0, 0.05, 0.0, 0.55));
+            }
             draw_instrument(f, me, name, r);
         }
     }
     // Throttle and status line: in the cockpit's `status` rectangle (drawn with the
     // instruments above), else plain screen text at the top left.
+    // Hidden (`hide: [status]`), it still shows the flags no instrument carries.
+    let brief = f.hide.iter().any(|h| h == "status");
     if get("status").is_none() && !skip("status") {
-        let status = status_line(f.world, me);
+        let status = if brief { status_flags(me).join("  ") } else { status_line(f.world, me) };
         // Sized by the window, not the cockpit's design space: it is plain screen text.
         let size = (screen_height() * 0.022).clamp(13.0, 26.0);
         text(&status, f.layout.offset.x + 8.0, (40.0 * f.layout.scale).max(size * 1.5), size, HUD_GREEN);
@@ -137,7 +155,7 @@ pub fn draw_instruments(f: &HudFrame) {
     };
     let d = f.layout.design;
     for (name, fallback) in [("power", corner(0.0, d.y * 0.1)), ("systems", corner(d.y * 0.11, d.y * 0.14))] {
-        if skip(name) {
+        if skip(name) || f.hide.iter().any(|h| h == name) {
             continue;
         }
         let r = get(name).unwrap_or(fallback);
@@ -149,7 +167,7 @@ pub fn draw_instruments(f: &HudFrame) {
 }
 
 /// Every instrument the HUD knows how to draw.
-pub const INSTRUMENTS: [&str; 12] = [
+pub const INSTRUMENTS: [&str; 17] = [
     "radar_front",
     "radar_rear",
     "gauge1",
@@ -162,6 +180,11 @@ pub const INSTRUMENTS: [&str; 12] = [
     "systems",
     "status",
     "ship_status",
+    "speed",
+    "enemy_lock",
+    "missile",
+    "beam",
+    "link",
 ];
 
 /// A strip (much wider than tall) gets the one-line form of an instrument.
@@ -177,7 +200,7 @@ fn strip_text(f: &HudFrame, r: [f32; 4], s: &str, color: Color) {
 }
 
 /// Message text: brighter than instrument green, readable on lit display bands.
-const HUD_BRIGHT: Color = Color::new(0.75, 1.0, 0.8, 1.0);
+const HUD_BRIGHT: Color = Color::new(0.95, 1.0, 0.95, 1.0);
 
 /// The throttle and status line: throttle, speed, and the drive and system flags.
 fn status_line(world: &crate::sim::World, me: &crate::sim::Ship) -> String {
@@ -236,16 +259,27 @@ fn drift_text(body_velocity: Vec3) -> String {
 /// the screen, or an instrument texture for a 3D cockpit).
 pub fn draw_instrument(f: &HudFrame, me: &crate::sim::Ship, name: &str, r: [f32; 4]) {
     let rules = &f.world.rules;
+    // Screen pixels per design pixel here: how large pictures are drawn. It comes from the
+    // rectangle itself, so it is right on the screen and on a 3D cockpit's texture alike.
+    let px = f.instruments.get(name).map_or(f.layout.scale, |d| r[2] / d[2].max(1.0));
+    let centre = Vec2::new(r[0] + r[2] * 0.5, r[1] + r[3] * 0.5);
     match name {
         "radar_front" | "radar_rear" => {
             let front = name == "radar_front";
             let c = Vec2::new(r[0] + r[2] * 0.5, r[1] + r[3] * 0.5);
             let radius = r[2].min(r[3]) * 0.5;
+            let sweep = f.art.and_then(|a| if front { a.radar_front.as_ref() } else { a.radar_rear.as_ref() });
+            if let Some(s) = sweep {
+                s.draw(instruments::sweep_frame(f.now, s.rate, s.frames.len()), c, px);
+            }
             // Shield ring: the front scope shows the fore shield, the rear scope the aft,
-            // as a coloured ring just inside the scope's edge.
+            // as a coloured ring just inside the scope's edge. A cockpit with a picture for
+            // the scope and a shield display of its own does without it, as the original.
             let p = power_readout(&f.world.rules, me);
             let blink = (f.now * 4.0) as i64 % 2 == 0;
-            if let Some(ring) = shield_ring_color(if front { p.fore } else { p.aft }, blink) {
+            let shown_elsewhere = sweep.is_some() && f.instruments.contains_key("ship_status");
+            let ring = shield_ring_color(if front { p.fore } else { p.aft }, blink);
+            if let Some(ring) = ring.filter(|_| !shown_elsewhere) {
                 let thick = (radius * 0.07).max(1.5 * f.text_scale);
                 draw_circle_lines(c.x, c.y, radius - thick * 0.5, thick, ring);
             }
@@ -280,17 +314,36 @@ pub fn draw_instrument(f: &HudFrame, me: &crate::sim::Ship, name: &str, r: [f32;
                     }
                 }
             }
+            if instruments::sensors_work(me) {
+                let [mr, mg, mb] = rules.flight.radar_colors.missile;
+                for m in &f.world.missiles {
+                    let offset = m.position - me.position;
+                    if offset.length() > rules.flight.radar_range {
+                        continue;
+                    }
+                    if let Some(p) = radar_point(me.rotation.inverse() * offset, front) {
+                        let at = c + p * radius * 0.92;
+                        let s = blip * 0.7;
+                        draw_rectangle(at.x - s, at.y - s, s * 2.0, s * 2.0, Color::new(mr, mg, mb, 1.0));
+                    }
+                }
+            }
             if f.glass {
                 text(if front { "F" } else { "R" }, r[0], r[1], (r[3] * 0.12).min(14.0 * f.text_scale), HUD_DIM);
             }
         }
         "gauge1" | "gauge2" | "gauge3" | "gauge4" => {
             let k = name.as_bytes()[5] as usize - b'1' as usize;
-            let v = gauge_values(rules, me)[k];
-            let label = ["SPD", "NRG", "SHD", "HUL"][k];
-            let c = Vec2::new(r[0] + r[2] * 0.5, r[1] + r[3] * 0.5);
+            let v = gauge_values(rules, me, f.gauges)[k];
+            if let Some(dial) = f.art.and_then(|a| a.gauges.as_ref()) {
+                dial.draw(instruments::level_frame(v, dial.frames.len()), centre, px);
+                return;
+            }
+            let label = instruments::gauge_label(f.gauges[k]);
+            let c = centre;
             let radius = r[2].min(r[3]) * 0.45;
-            let color = if v < 0.25 && k > 0 { RED } else { HUD_GREEN };
+            let warns = matches!(f.gauges[k], GaugeValue::Energy | GaugeValue::Shields | GaugeValue::Hull);
+            let color = if v < 0.25 && warns { RED } else { HUD_GREEN };
             let a = gauge_angle(v);
             let thick = (radius * 0.05).max(2.0);
             draw_line(c.x, c.y, c.x + a.cos() * radius, c.y + a.sin() * radius, thick, color);
@@ -298,24 +351,21 @@ pub fn draw_instrument(f: &HudFrame, me: &crate::sim::Ship, name: &str, r: [f32;
             if f.glass {
                 draw_circle_lines(c.x, c.y, radius, f.text_scale, HUD_DIM);
             }
-            // The label goes on every dial (cockpit art has no printed dial faces).
+            // The label goes on every drawn dial (there is no printed dial face).
             let size = legible(fit_size(&[label], 1, radius * 1.3, radius * 0.6, 24.0 * f.text_scale), f);
             let w = width_per_px(label) * size;
             text(label, c.x - w * 0.5, c.y + radius * 0.35, size, HUD_LABEL);
         }
-        "mfd" => {
-            let lines = mfd_lines(f.world, f.player, f.mfd, f.nav);
-            // One size for every page (fitted to the longest page the MFD can show), so the
-            // text does not jump as pages change; long lines shrink it further.
-            let pad = r[2] * 0.04;
-            let (w, h) = (r[2] - pad * 2.0, r[3] - pad * 2.0);
-            let size = legible(fit_size(&lines, lines.len().max(6), w, h, 22.0 * f.text_scale), f);
-            // At the legible minimum a long line is clipped and extra lines are dropped.
-            let rows = ((h / (size * 1.12)) as usize).max(1);
-            for (i, l) in lines.iter().take(rows).enumerate() {
-                text(&clip(l, size, w), r[0] + pad, r[1] + pad + i as f32 * size * 1.12, size, HUD_GREEN);
+        "speed" => draw_speed(f, me, r, px),
+        "enemy_lock" => draw_enemy_lock(f, r),
+        "missile" => {
+            if let Some(label) = instruments::missile_label(rules, me) {
+                strip_text(f, r, &label, HUD_GREEN);
             }
         }
+        "beam" => draw_beam(f, me, r, px),
+        "link" => draw_link(f, me, r),
+        "mfd" => draw_mfd(f, me, r, px),
         "message" => {
             if let Some(m) = f.messages.visible(f.now, 1).last() {
                 let size = legible(fit_size(&[m], 1, r[2], r[3], 20.0 * f.text_scale), f).min(r[3] * 1.1);
@@ -330,6 +380,165 @@ pub fn draw_instrument(f: &HudFrame, me: &crate::sim::Ship, name: &str, r: [f32;
         "ship_status" => draw_ship_status(f, me, r),
         _ => {}
     }
+}
+
+/// The `speed` instrument: the throttle on a needle (centred = zero, right = forward,
+/// left = reverse) and the speed printed below it, red while moving backwards.
+fn draw_speed(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4], px: f32) {
+    let c = Vec2::new(r[0] + r[2] * 0.5, r[1] + r[3] * 0.5);
+    let art = f.art.and_then(|a| a.speed.as_ref());
+    if let Some(dial) = art {
+        dial.draw(instruments::needle_frame(me.throttle, me.reverse, dial.frames.len()), c, px);
+    } else {
+        // A half dial: the needle swings from the left (full reverse) over the top to the right.
+        let signed = if me.reverse { -me.throttle } else { me.throttle };
+        let a = std::f32::consts::PI * (1.5 + 0.5 * signed.clamp(-1.0, 1.0));
+        let radius = r[2].min(r[3]) * 0.45;
+        draw_line(c.x, c.y, c.x + a.cos() * radius, c.y + a.sin() * radius, (radius * 0.05).max(2.0), HUD_GREEN);
+        draw_arc(c.x, c.y, 24, radius, 180.0, f.text_scale, 180.0, HUD_DIM);
+    }
+    let [fx, fy] = f.art.and_then(|a| a.speed_number_at).unwrap_or([0.5, 0.72]);
+    let v = me.forward_speed();
+    let number = format!("{:.0}", v.abs());
+    let size = legible(r[3] * 0.22, f);
+    let w = width_per_px(&number) * size;
+    let color = if v < -0.5 { RED } else { YELLOW };
+    text(&number, r[0] + r[2] * fx - w * 0.5, r[1] + r[3] * fy - size * 0.5, size, color);
+}
+
+/// The enemy missile-lock light: flashing while an enemy locks on, steady once locked.
+fn draw_enemy_lock(f: &HudFrame, r: [f32; 4]) {
+    let on = match instruments::enemy_lock(f.world, f.player) {
+        Some(Lamp::Out) => true,
+        Some(_) => (f.now * 6.0) as i64 % 2 == 0,
+        None => false,
+    };
+    let inset = r[2].min(r[3]) * 0.12;
+    let (x, y, w, h) = (r[0] + inset, r[1] + inset, r[2] - inset * 2.0, r[3] - inset * 2.0);
+    if on {
+        draw_rectangle(x, y, w, h, Color::new(1.0, 0.12, 0.08, 0.95));
+    } else if f.glass {
+        draw_rectangle_lines(x, y, w, h, f.text_scale, HUD_DIM);
+    }
+}
+
+/// The active beam's name, then its charge as a dotted line: the longer, the more energy,
+/// with the dots that remain last being red.
+fn draw_beam(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4], px: f32) {
+    let Some(name) = instruments::beam_label(&f.world.rules, me) else { return };
+    let size = legible(r[3], f).min(r[3] * 1.3);
+    let pad = size * 0.3;
+    let name = clip(&name, size, r[2] * 0.6);
+    text(&name, r[0] + pad, r[1] + (r[3] - size) * 0.5, size, HUD_GREEN);
+    let start = r[0] + pad * 3.0 + width_per_px(&name) * size;
+    let step = 5.0 * px;
+    let max = ((r[0] + r[2] - pad - start) / step).max(0.0) as usize;
+    let capacity = f.world.rules.ship(me.class).energy;
+    for i in 0..instruments::charge_dots(me.energy, capacity, max) {
+        let at = i as f32 / max.max(1) as f32;
+        let color = if at < 0.25 {
+            Color::new(1.0, 0.2, 0.1, 1.0)
+        } else if at < 0.5 {
+            Color::new(1.0, 0.75, 0.1, 1.0)
+        } else {
+            HUD_GREEN
+        };
+        draw_circle(start + step * i as f32, r[1] + r[3] * 0.5, step * 0.3, color);
+    }
+}
+
+/// The link indicator: one mark per gun, those that fire together lit.
+fn draw_link(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4]) {
+    let mounts = f.world.rules.ship(me.class).beams.len().min(8);
+    if mounts == 0 {
+        return;
+    }
+    let lit = instruments::linked_guns(me.link_mode, mounts);
+    let row = r[3] * 0.9 / mounts.max(4) as f32;
+    let top = r[1] + (r[3] - row * mounts as f32) * 0.5;
+    for i in 0..mounts {
+        let color = if i < lit { HUD_GREEN } else { HUD_DIM };
+        draw_rectangle(r[0] + r[2] * 0.3, top + row * i as f32 + row * 0.15, r[2] * 0.4, row * 0.6, color);
+    }
+}
+
+/// Target-screen names, and readings of something damaged: the original's yellow.
+const SCREEN_NAME: Color = Color::new(0.95, 0.85, 0.25, 1.0);
+
+/// The centre screen: its grid picture (if the cockpit has one), then the current page —
+/// the target as a turning picture with its readings, or lines of text.
+fn draw_mfd(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4], px: f32) {
+    let c = Vec2::new(r[0] + r[2] * 0.5, r[1] + r[3] * 0.5);
+    if let Some(grid) = f.art.and_then(|a| a.screen.as_ref()) {
+        grid.draw(0, c, px);
+    }
+    if f.screen_picture && f.mfd == MfdPage::Target {
+        draw_target_screen(f, me, r);
+        return;
+    }
+    let lines = mfd_lines(f.world, f.player, f.mfd, f.nav);
+    // One size for every page (fitted to the longest page the MFD can show), so the
+    // text does not jump as pages change; long lines shrink it further.
+    let pad = r[2] * 0.04;
+    let (w, h) = (r[2] - pad * 2.0, r[3] - pad * 2.0);
+    let size = legible(fit_size(&lines, lines.len().max(6), w, h, 22.0 * f.text_scale), f);
+    // At the legible minimum a long line is clipped and extra lines are dropped.
+    let rows = ((h / (size * 1.12)) as usize).max(1);
+    for (i, l) in lines.iter().take(rows).enumerate() {
+        text(&clip(l, size, w), r[0] + pad, r[1] + pad + i as f32 * size * 1.12, size, HUD_GREEN);
+    }
+}
+
+/// The target page with a picture: faction and class at the top, the turning model, who
+/// flies it, the shields (or armour) at the lower left and the distance at the lower
+/// right. With no target, the screen shows its grid only.
+fn draw_target_screen(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4]) {
+    let Some(t) = me.target.and_then(|t| f.world.get(t)) else { return };
+    let rules = &f.world.rules;
+    let class = rules.ship(t.class);
+    let size = legible(r[3] * 0.11, f);
+    // Text centred at `x` (0..1 across the screen).
+    let centred = |s: &str, y: f32| {
+        let s = clip(s, size, r[2] * 0.9);
+        text(&s, r[0] + (r[2] - width_per_px(&s) * size) * 0.5, y, size, SCREEN_NAME);
+    };
+    let (faction, name) = (rules.faction(t.faction).name.to_uppercase(), class.name.to_uppercase());
+    let mut top = vec![format!("{faction} {name}")];
+    // Too long for one line: the faction above the class.
+    if width_per_px(&top[0]) * size > r[2] * 0.9 {
+        top = vec![faction, name];
+    }
+    if t.protected_by == Some(me.faction) {
+        top.push("PROTECT".into());
+    }
+    for (i, line) in top.iter().enumerate() {
+        centred(line, r[1] + r[3] * 0.04 + size * i as f32);
+    }
+    // A second or third line at the top moves the picture down out of its way.
+    let lower = size * (top.len() - 1) as f32;
+    if let Some(tex) = f.target_picture {
+        // The picture is twice as wide as high (see `view3d::Portrait`).
+        // As large as the screen's height allows, or its width on a squarer screen.
+        let h = (r[3] * 0.68).min(r[2] * 0.45);
+        // A render target comes out upside down.
+        let params = DrawTextureParams { dest_size: Some(vec2(h * 2.0, h)), flip_y: true, ..Default::default() };
+        draw_texture_ex(tex, r[0] + r[2] * 0.5 - h, r[1] + r[3] * 0.11 + lower, WHITE, params);
+    }
+    if let Some(crew) = &class.crew_label {
+        centred(&crew.to_uppercase(), r[1] + r[3] * 0.69);
+    }
+    // The bottom row stays inside the screen's narrower lower edge.
+    let y = r[1] + r[3] * 0.96 - size;
+    let strength = instruments::target_strength(rules, t);
+    let distance = instruments::kilometres(t.position.distance(me.position));
+    let (left, right) = (r[0] + r[2] * 0.1, r[0] + r[2] * 0.9);
+    let (reading, hurt) = strength;
+    let distance_w = width_per_px(&distance) * size;
+    // Side by side when both fit, else the reading a line higher.
+    let stacked = (width_per_px(&reading) + width_per_px(&distance) + 1.0) * size > right - left;
+    let reading_y = if stacked { y - size } else { y };
+    text(&reading, left, reading_y, size, if hurt { SCREEN_NAME } else { HUD_GREEN });
+    text(&distance, right - distance_w, y, size, HUD_GREEN);
 }
 
 /// The `power` instrument: two level columns (beams, shields) with the budget, and the
@@ -466,7 +675,38 @@ fn draw_ship_status(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4]) {
     let p = power_readout(&f.world.rules, me);
     let blink = (f.now * 4.0) as i64 % 2 == 0;
     let band = (radius * look.width).max(1.5);
+    let layers = instruments::protection(&f.world.rules, me);
+    let px = f.instruments.get("ship_status").map_or(f.layout.scale, |d| r[2] / d[2].max(1.0));
+    if let Some(art) = f.art.filter(|a| a.has_shields()) {
+        // The original's pictures: each arc (and the craft) lies on the same square.
+        let parts = [
+            (&art.shields_fore, layers.shields[0]),
+            (&art.shields_aft, layers.shields[1]),
+            (&art.armor_fore, layers.armor[0]),
+            (&art.armor_aft, layers.armor[1]),
+            (&art.hull, layers.hull),
+        ];
+        for (pictures, frac) in parts {
+            if let Some(p) = pictures.as_ref() {
+                draw_condition(p, frac, c, px);
+            }
+        }
+        return;
+    }
+    if look.layers {
+        // Outer ring shields, middle armour, inner hull, each in a fore and an aft half.
+        let halves = [layers.shields, layers.armor, [layers.hull; 2]];
+        for (ring, values) in look.rings.iter().zip(halves) {
+            for (frac, start) in values.into_iter().zip([0.0, 180.0]) {
+                let (from, span) = band_arc(start, look.arc, look.tilt);
+                draw_arc(c.x, c.y, 48, radius * ring - band * 0.5, from, band, span, condition_color(frac));
+            }
+        }
+    }
     for (frac, start) in [(p.fore, 0.0), (p.aft, 180.0)] {
+        if look.layers {
+            break;
+        }
         let lit = shield_bands(frac);
         let colour = shield_ring_color(frac, blink);
         for (k, ring) in look.rings.iter().enumerate() {
@@ -520,6 +760,21 @@ fn draw_ship_status(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4]) {
     draw_triangle(pt(0.0, -0.1), pt(-0.95, 0.45), pt(0.95, 0.45), col); // wings
     draw_triangle(pt(0.0, 0.35), pt(-0.4, 0.85), pt(0.4, 0.85), col); // tail
     glass_edge(f, c, radius);
+}
+
+/// One part of the shield display at `frac` of its strength.
+fn draw_condition(p: &Pictures, frac: f32, centre: Vec2, px: f32) {
+    p.draw(instruments::condition_frame(frac, p.frames.len()), centre, px);
+}
+
+/// A drawn ring's colour for a part at `frac`: green, amber, red, and black once gone.
+fn condition_color(frac: f32) -> Color {
+    match frac {
+        f if f > 0.66 => Color::new(0.2, 0.9, 0.35, 0.85),
+        f if f > 0.33 => Color::new(1.0, 0.75, 0.1, 0.85),
+        f if f > 0.02 => Color::new(1.0, 0.2, 0.1, 0.85),
+        _ => Color::new(0.02, 0.02, 0.02, 0.9),
+    }
 }
 
 /// The glass HUD's edge round the ship status display (cockpit art has its own bezel).
@@ -583,15 +838,16 @@ pub fn draw_targeting(f: &HudFrame) {
     let screen = Vec2::new(screen_width(), screen_height());
     let centre = screen * 0.5;
     let s = 10.0 * f.layout.scale.max(1.0);
-    draw_line(centre.x - s, centre.y, centre.x - s * 0.4, centre.y, 1.5, HUD_GREEN);
-    draw_line(centre.x + s * 0.4, centre.y, centre.x + s, centre.y, 1.5, HUD_GREEN);
-    draw_line(centre.x, centre.y - s, centre.x, centre.y - s * 0.4, 1.5, HUD_GREEN);
-    draw_line(centre.x, centre.y + s * 0.4, centre.x, centre.y + s, 1.5, HUD_GREEN);
+    let [ar, ag, ab] = f.world.rules.flight.sight.aim;
+    let aim = Color::new(ar, ag, ab, 0.95);
+    draw_sight(centre, s, aim);
+    draw_lock_ring(f, me, centre, screen);
     // Flight-path marker: where the ship is actually going. With no drift it sits on
     // the crosshair; sideways drift slides it off to the side.
     if me.velocity.length() > 5.0 {
         let ahead = f.camera.position + me.velocity.normalize() * 1000.0;
-        if let Some(p) = f.camera.project(ahead, screen) {
+        // Within the sight it says nothing and only hides the aiming point.
+        if let Some(p) = f.camera.project(ahead, screen).filter(|p| p.distance(centre) > s) {
             let r = s * 0.45;
             draw_circle_lines(p.x, p.y, r, 1.5, HUD_GREEN);
             draw_line(p.x - r * 2.2, p.y, p.x - r, p.y, 1.5, HUD_GREEN);
@@ -623,48 +879,28 @@ pub fn draw_targeting(f: &HudFrame) {
     let radius = f.world.shapes[target.class.0 as usize].radius;
     match f.camera.project(target.position, screen) {
         Some(p) if p.x >= 0.0 && p.y >= 0.0 && p.x <= screen.x && p.y <= screen.y => {
-            // Bracket size from the target's angular size, with a minimum.
+            // A square bracket from the target's angular size, with a small minimum.
             let dist = target.position.distance(f.camera.position).max(1.0);
             let px = (radius / dist) / (f.camera.fov_y * 0.5).tan() * screen.y * 0.5;
-            let h = px.max(10.0);
+            let h = px.max(7.0 * f.layout.scale.max(1.0));
             let k = h * 0.4;
             for (sx, sy) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
                 let corner = Vec2::new(p.x + sx * h, p.y + sy * h);
                 draw_line(corner.x, corner.y, corner.x - sx * k, corner.y, 1.5, color);
                 draw_line(corner.x, corner.y, corner.x, corner.y - sy * k, 1.5, color);
             }
-            if me.lock.locked {
-                let d = h * 1.3;
-                draw_triangle_lines(
-                    Vec2::new(p.x, p.y - d),
-                    Vec2::new(p.x + d, p.y),
-                    Vec2::new(p.x, p.y + d),
-                    1.5,
-                    RED,
-                );
-                draw_triangle_lines(
-                    Vec2::new(p.x, p.y - d),
-                    Vec2::new(p.x - d, p.y),
-                    Vec2::new(p.x, p.y + d),
-                    1.5,
-                    RED,
-                );
-                text("LOCK", p.x + d + 4.0, p.y - 6.0, 12.0, RED);
-            } else if me.lock.progress > 0.0 {
-                let t = me.missiles.get(me.selected_rack).map(|(m, _)| rules.missile(*m).lock_time).unwrap_or(1.0);
-                let frac = (me.lock.progress / t).min(1.0);
-                draw_circle_lines(p.x, p.y, h * (2.2 - 1.2 * frac), 1.0, Color::new(1.0, 0.3, 0.3, 0.8));
+            if target.protected_by == Some(me.faction) {
+                text("PROTECT", p.x - h, p.y + h + 2.0, 11.0 * f.layout.scale.max(1.0), color);
             }
-            let protect = if target.protected_by == Some(me.faction) { "PROTECT " } else { "" };
-            let label = format!("{protect}{} {}", rules.ship(target.class).name, super::format_distance(dist));
-            text(&label, p.x - h, p.y + h + 2.0, 11.0 * f.layout.scale.max(1.0), color);
             // Lead indicator: where to aim the beams.
             let speed = rules.ship(me.class).beams.first().map(|b| rules.beam(*b).speed).unwrap_or(2000.0);
             // Relative velocity when shots carry the ship's own (`flight.bolt_inherit`).
             let rel = if rules.flight.bolt_inherit { target.velocity - me.velocity } else { target.velocity };
             let lead = ai::lead_point(me.position, target.position, rel, speed);
             if let Some(l) = f.camera.project(lead, screen) {
-                draw_circle_lines(l.x, l.y, 4.0, 1.0, color);
+                let d = 4.0 * f.layout.scale.max(1.0);
+                draw_poly_lines(l.x, l.y, 4, d, 0.0, 1.5, aim);
+                draw_circle(l.x, l.y, d * 0.25, aim);
             }
         }
         _ => {
@@ -677,6 +913,48 @@ pub fn draw_targeting(f: &HudFrame) {
             let side = Vec2::new(-dir.y, dir.x) * 7.0;
             draw_triangle(tip, back + side, back - side, color);
         }
+    }
+}
+
+/// The sight: four small triangles round the aiming point, pointing at it.
+fn draw_sight(centre: Vec2, s: f32, color: Color) {
+    for (x, y) in [(-1.0f32, -1.0f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+        let dir = Vec2::new(x, y).normalize();
+        let side = Vec2::new(-dir.y, dir.x) * (s * 0.3);
+        let base = centre + dir * s;
+        draw_triangle(centre + dir * (s * 0.4), base + side, base - side, color);
+    }
+}
+
+/// The missile-lock ring (the lock-on zone of the chosen missile) with a thin circle just
+/// inside it. Its dashes light up round the circle as the lock builds; a full ring in the
+/// "locked" colour is a lock. The target's distance stands at the lower right inside.
+fn draw_lock_ring(f: &HudFrame, me: &crate::sim::Ship, centre: Vec2, screen: Vec2) {
+    let look = f.world.rules.flight.sight;
+    let rack = me.missiles.get(me.selected_rack).filter(|(_, n)| *n > 0);
+    let scale = f.layout.scale;
+    let mut radius = look.radius * scale;
+    if let Some(&(mid, _)) = rack {
+        let zone = crate::sim::combat::lock_zone(f.world, me, mid);
+        // The cone as it appears on screen, never smaller than the pack's minimum.
+        let cone = zone.cone.clamp(0.0, 60.0).to_radians().tan();
+        radius = radius.max(cone / (f.camera.fov_y * 0.5).tan() * screen.y * 0.5);
+        let lit = instruments::lit_dashes(me.lock.progress, zone.time, me.lock.locked, look.dashes);
+        let [cr, cg, cb] = if me.lock.locked { look.locked } else { look.color };
+        let step = 360.0 / look.dashes as f32;
+        let thick = (2.5 * scale).max(2.0);
+        for i in 0..look.dashes {
+            // Clockwise from the top (macroquad's degrees run clockwise from +x).
+            let from = -90.0 + step * i as f32 + step * 0.2;
+            let color = if i < lit { Color::new(cr, cg, cb, 1.0) } else { Color::new(cr, cg, cb, 0.25) };
+            draw_arc(centre.x, centre.y, 4, radius, from, thick, step * 0.6, color);
+        }
+        draw_circle_lines(centre.x, centre.y, radius - 3.0 * scale, 1.0, HUD_DIM);
+    }
+    if let Some(t) = me.target.and_then(|t| f.world.get(t)) {
+        let distance = instruments::kilometres(t.position.distance(me.position));
+        let size = (9.0 * scale).max(MIN_TEXT);
+        text(&distance, centre.x + radius * 0.2, centre.y + radius * 0.45, size, HUD_GREEN);
     }
 }
 

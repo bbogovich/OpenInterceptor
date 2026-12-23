@@ -59,6 +59,7 @@ use crate::formats::ini::Section;
 use crate::formats::yaml::{Node, Value};
 use std::collections::HashMap;
 
+mod art;
 mod campaign;
 mod catalog;
 mod classes;
@@ -68,11 +69,12 @@ mod globals;
 mod merge;
 mod world;
 
+pub use art::{ArtPiece, CockpitArt, GaugeValue, ScreenArt, ShieldArt};
 use campaign::Battle;
 use classes::ClassRefs;
 pub use flight::{
     AiSpeed, Attackers, BoltFrame, CollisionRules, ConsoleTheme, Drive, FlightModel, FlightRules, Lighting, LinkModes,
-    PilotGrades, ThemeLayer, Turning, CONSOLE_COLORS,
+    PilotGrades, SightLook, ThemeLayer, Turning, CONSOLE_COLORS,
 };
 #[cfg(test)]
 use globals::cue_file; // the unit tests check it
@@ -325,6 +327,8 @@ pub struct ShipClass {
     /// white on transparent, nose up), with the pack it resolves in; drawn tinted by the
     /// hull when the cockpit art paints no craft of its own (#147).
     pub silhouette: Option<(String, usize)>,
+    /// Who is flying it, as the target screen names them under its picture (`crew_label:`).
+    pub crew_label: Option<String>,
     /// The radio voice set its pilot speaks with (`voice: <voices id>`; R-MSN-007).
     pub voice: Option<String>,
     // --- Durability ------------------------------------------------------------
@@ -814,6 +818,8 @@ pub struct RadarColors {
     pub neutral: [f32; 3],
     /// Scenario objectives the player protects (`protect: true`).
     pub objective: [f32; 3],
+    /// Missiles in flight.
+    pub missile: [f32; 3],
 }
 
 impl Default for RadarColors {
@@ -822,6 +828,7 @@ impl Default for RadarColors {
             friendly: [0.35, 1.0, 0.45],
             hostile: [1.0, 0.25, 0.2],
             neutral: [0.95, 0.85, 0.35],
+            missile: [1.0, 0.9, 0.2],
             objective: [0.4, 0.85, 1.0],
         }
     }
@@ -875,6 +882,13 @@ pub struct CockpitDef {
     pub wide: WideFill,
     /// How the `ship_status` instrument's shield bands sit on this cockpit's art.
     pub ship_status: ShipStatusLook,
+    /// Pictures that replace drawn instruments (`art:`).
+    pub art: CockpitArt,
+    /// What `gauge1`–`gauge4` show (`gauges:`).
+    pub gauges: [GaugeValue; 4],
+    /// Panels not to draw at all (`hide: [power, systems]`): without this, a cockpit that
+    /// places no `power` or `systems` rectangle gets a panel in the corner.
+    pub hide: Vec<String>,
 }
 
 /// The geometry of the `ship_status` instrument's shield bands, so they can lie exactly on
@@ -901,6 +915,10 @@ pub struct ShipStatusLook {
     /// design pixels of the art (`craft_art: [x, y, w, h]`): that region is redrawn
     /// tinted by the hull instead of a drawn silhouette (#147).
     pub craft_art: Option<[f32; 4]>,
+    /// `show: layers`: the outer ring is the shields, the middle one the armour, the inner
+    /// one the hull, each coloured by its condition (the original). `false`
+    /// (`show: shields`, the default): all three rings show the shields' strength.
+    pub layers: bool,
 }
 
 impl Default for ShipStatusLook {
@@ -914,6 +932,7 @@ impl Default for ShipStatusLook {
             arc: 140.0,
             craft: 0.42,
             craft_art: None,
+            layers: false,
         }
     }
 }
