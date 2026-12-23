@@ -6962,6 +6962,13 @@ so pilots that start together do not act together.</p>
 <li><code>MissionDef::parse(id, Get, pack, classes, levels) -&gt; Result&lt;MissionDef, String&gt;</code>;
   <code>def.outcome(result) -&gt; &amp;[Action]</code>; <code>def.stand_in_role() -&gt; Option&lt;usize&gt;</code>,
   <code>def.with_stand_in(&amp;StandIn) -&gt; Result&lt;MissionDef, String&gt;</code> (app 0.20.0).</li>
+<li><code>mission/jump.rs</code> (app 0.22.78): the second part. <code>MissionRun::second_part</code> sets <code>World::jump_held</code>, so that the
+  simulation reports <code>SimEvent::JumpHeld</code> at the end of the player's countdown instead of letting the ship
+  leave; <code>make_jump</code> then clears the battlefield, puts the player's side in a row and lets the roles with
+  <code>arrive: jumped</code> come in. <code>MissionRun::secured</code> is the win that goes on.</li>
+<li><code>app/flight/squadron.rs</code> (app 0.22.78): <code>enter</code> gives each mate its campaign craft's fit and damage,
+  <code>report</code> hands both back. Each mate has a class of its own, a copy of its hull's with its loadout, because the simulation reads weapons from
+  the class.</li>
 <li><code>MissionRun::start(&amp;MissionDef, Arc&lt;Ruleset&gt;, Arc&lt;Vec&lt;Shape&gt;&gt;, Option&lt;ShipClassId&gt;) -&gt;
   Result&lt;(World, MissionRun), String&gt;</code>; <code>run.update(&amp;mut World) -&gt; Vec&lt;String&gt;</code> (message lines);
   <code>run.spawn_role(&amp;mut World, role, count, at) -&gt; Result&lt;usize, String&gt;</code>; <code>run.kills() -&gt; u32</code>;

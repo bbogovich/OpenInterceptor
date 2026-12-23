@@ -7993,6 +7993,16 @@ menu's <em>Load game</em> page (<a href="../presentation/#the-main-menu-and-cred
 <td>Colony ships and prisoners (app 0.22.77). <code>Event::Colony</code> asks for a battle, <code>PendingBattle::Colony</code> brings its result back; a prison is a contact made by <code>track_raid</code>.</td>
 </tr>
 <tr>
+<td><code>Campaign::deliver_ship</code>, <code>fleet_of</code>, <code>can_be_raided</code>, <code>workplace</code>, <code>next_workplace</code>; <code>StoryState::assignments</code>, <code>assignment_flown</code></td>
+<td><code>campaign/capital.rs</code>, <code>campaign/story.rs</code></td>
+<td>App 0.22.78: ships the story brings, ships nobody raids or works at, and missions that wait.</td>
+</tr>
+<tr>
+<td><code>MateResult</code>, <code>Campaign::squadron_result</code></td>
+<td><code>campaign/mod.rs</code></td>
+<td>App 0.22.78: what became of each craft that flew with the player.</td>
+</tr>
+<tr>
 <td><code>app::strategy::fleet</code></td>
 <td><code>app/strategy/fleet.rs</code></td>
 <td>The lists <code>fleet</code>, <code>refit</code> and <code>wings</code>, the ships on the map and their orders.</td>

@@ -7451,7 +7451,7 @@ condition holds are listed on the strategy screen's <strong>Archive</strong> tab
 <h2 id="actions">Actions<a class="headerlink" href="#actions" title="Permanent link">&para;</a></h2>
 <p>Every action list in the story — <code>do</code>, <code>choices[].do</code>, <code>warnings[].do</code>, <code>complete</code> — and the
 strategy layer's <a href="../strategy/#evaluations"><code>evaluations</code></a> <code>do</code> lists are checked when the rules
-load against the nineteen event actions (<code>script::action::EVENT_ACTIONS</code>, with <code>script(...)</code> since app 0.18.0): an unknown action or a
+load against the event actions (<code>script::action::EVENT_ACTIONS</code>, with <code>script(...)</code> since app 0.18.0): an unknown action or a
 wrong argument is an error with its place. A text argument may be a <a href="../text/">text key</a> (<code>message(@story.beacon)</code>); its key is resolved when the content loads in every one of these lists — in a plan's <code>complete</code> list and in evaluations only since app 0.18.1 (before, they kept the raw <code>@key</code> and <code>--check</code> did not report a missing one).</p>
 <table>
 <thead>
@@ -7526,6 +7526,16 @@ wrong argument is an error with its place. A text argument may be a <a href="../
 <td><code>mission(x)</code></td>
 <td>mission</td>
 <td><strong>Offer</strong> a mission to fly now: the player accepts with Enter (the first ready craft with a pilot flies it) or declines with Esc. The outcome's campaign actions (<code>score</code>, <code>money</code>, <code>set_flag</code>, <code>salvage</code>, <code>relation</code>, and since app 0.16.3 <code>capture</code>, <code>lose</code>, <code>cargo_lost</code>, <code>cargo_captured</code>) apply as for a raid's battle (<a href="../strategy/#raids-and-battles">Raids and battles</a>), and a win counts towards <code>battles_won</code>.</td>
+</tr>
+<tr>
+<td><code>assignment(x)</code></td>
+<td>mission</td>
+<td>The mission <strong>waits</strong> until it is won (app 0.22.78). It is offered at once, with <em>Later</em> instead of declining; after that the menu of the current base's star has <em>Fly: &lt;name&gt;</em>. The player picks the squadron as for an interception.</td>
+</tr>
+<tr>
+<td><code>deliver(x)</code></td>
+<td>base type</td>
+<td>Bring the player a <a href="../capital-ships/">capital ship</a>, for nothing, at the first base; once only (app 0.22.78).</td>
 </tr>
 <tr>
 <td><code>raid(x)</code></td>
@@ -7637,10 +7647,11 @@ the <a href="../../definition/campaigns/default-campaign/">campaign definition</
 <li><strong>Encyclopaedia</strong>: the Guard, the Dominion, cosmium, the Eclipse Engine (once the Regent is
   revealed) and the Cartel (once chapter 7 has fired).</li>
 </ul>
-<p>The finale mission <code>eclipse_assault</code> (in <code>missions/missions.yaml</code>) is set in the <code>pocket</code>
-nebula: the Engine (a <code>dominion_outpost</code>), three Thunderbolt wingmen, a guard fleet that comes
-again every two minutes while the Engine stands, and a dreadnought after 90 s; its win scores
-<code>engine_destroyed</code> and sets the flag.</p>
+<p>The finale mission <code>eclipse_assault</code> (in <code>missions/missions.yaml</code>) is an <code>assignment</code>: it waits until it
+is won. It has <a href="../missions/#missions-in-two-parts">two parts</a> (app 0.22.78): pickets at the Dark Moon, then a jump
+into the <code>pocket</code> nebula to the Engine (a <code>dominion_outpost</code>), a guard fleet that comes again
+every two minutes while the Engine stands, and a dreadnought. Three Thunderbolt wingmen come along.
+Its win scores <code>engine_destroyed</code> and sets the flag.</p>
 <p>The unit test <code>campaign::tests::the_default_campaign_runs_a_year_with_its_story_and_stays_consistent</code>
 plays it for a year with the automatic player (which takes each choice's first option and
 alternates mission results), a month at a time, checking that nothing refers to something that
@@ -7657,7 +7668,7 @@ guide describes. Every estimate is marked <code>DERIVED</code> in the file.</p>
   7 / 10, <em>derived</em>) once its prerequisites are known: the previous message, the saucer
   examinations and the Doomsday pieces; it opens its (hidden) research topic. MacArthur needs
   three research topics; the final mission (<code>destroy_doomsday_weapon</code>) follows 24 – 48 hours later
-  (<code>delay</code>, <strong>verified</strong>).</li>
+  (<code>delay</code>, <strong>verified</strong>). It brings the MacArthur (<code>deliver</code>) and waits as an <code>assignment</code> (app 0.22.78).</li>
 <li><strong>Plan <code>doomsday</code></strong>: three stages (Structural, Weapon, Drive) with the original's counts by
   difficulty (8/8/9, 9/8/8, 10/8/7, 7/7/6, 7/6/5, unknowns §12.2, <strong>verified</strong> since app 0.22.31),
   shipments as the raid <code>doomsday_convoy</code> (the escorted alien freighter ambush) with a chance by
@@ -7667,10 +7678,14 @@ guide describes. Every estimate is marked <code>DERIVED</code> in the file.</p>
 <li><strong>Strategist</strong>: aggression from 0.7 (rise and fall <em>derived</em>) and the <a href="#strategist">aliens' economy</a>.</li>
 <li><strong>Videos</strong> (app 0.12.0): each alien message also plays the original's transmission film,
   <code>video(original:alientrans1.smk)</code> – <code>alientrans5.smk</code>; the endings play the original's
-  films (since app 0.22.75, <strong>verified</strong>: <code>animation2.smk</code> for the victory, <code>animation3.smk</code> for every defeat); and a new campaign opens with
+  films (since app 0.22.75, <strong>verified</strong>: <code>animation2.smk</code> for the victory, <code>animation2-5.smk</code> for one that cost the MacArthur, <code>animation3.smk</code> for every defeat); and a new campaign opens with
   <code>campaign.intro_video: original:animation1.smk</code> (app 0.13.0) — which of the CD's films is the
   original's opening is <em>derived</em>.</li>
-<li><strong>Endings</strong>: <code>doomsday_destroyed</code> (victory), <code>doomsday_complete</code> and <code>last_base</code>.</li>
+<li><strong>Final mission</strong> (app 0.22.78): two parts, as in the original (notes §19, <strong>verified</strong> but for the enemies' places):
+  the squad at the black hole, then the base inside, to be destroyed with a Nova Bomb. It needs a Super Avenger
+  that carries one. The outcome depends on where the player left: <code>scripts/finale.ois</code>.</li>
+<li><strong>Endings</strong>: <code>doomsday_destroyed</code> and <code>doomsday_costly</code> (victories, with and without the MacArthur),
+  <code>doomsday_failed</code>, <code>doomsday_complete</code> and <code>last_base</code>.</li>
 <li><strong>Texts from the original</strong>: the warnings, MacArthur's prompt and two endings use the
   original's own text keys — <code>@orig.DD_WARNING1</code> – <code>DD_WARNING3</code>, <code>@orig.MAC_PROMPT1</code>,
   <code>@orig.DD_TOOLATE</code>, <code>@orig.S_LASTBASEDEAD</code> — read from the player's data at load.</li>

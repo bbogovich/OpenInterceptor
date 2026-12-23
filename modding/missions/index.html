@@ -4759,6 +4759,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#missions-in-two-parts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Missions in two parts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#hazards" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6779,6 +6790,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#missions-in-two-parts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Missions in two parts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#hazards" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7065,6 +7087,24 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>mapping</td>
 <td>none</td>
 <td>Asteroid field, minefield, black hole, ion storm (<a href="#hazards">below</a>).</td>
+</tr>
+<tr>
+<td><code>needs</code></td>
+<td><code>{missile, text}</code></td>
+<td>none</td>
+<td>A missile that one of the player's craft must carry (app 0.22.78). In a campaign the first craft that carries it leads the squadron; if none does, <code>text</code> is said and nobody starts. Outside a campaign the player's craft is given one.</td>
+</tr>
+<tr>
+<td><code>flagship</code></td>
+<td>base type</td>
+<td>none</td>
+<td>The <a href="../capital-ships/">capital ship</a> of the player's that takes the first <code>protect</code> role, with its damage (app 0.22.78). If it is lost in the battle, it is lost in the campaign.</td>
+</tr>
+<tr>
+<td><code>jump</code></td>
+<td>mapping</td>
+<td>none</td>
+<td>The mission has a <a href="#missions-in-two-parts">second part</a> (app 0.22.78).</td>
 </tr>
 <tr>
 <td><code>cargo</code></td>
@@ -7356,6 +7396,94 @@ station falling: the station's text is shown only when the station falls.</p>
 <p>The battle then freezes behind the <strong>debrief</strong>: the result, the debrief text, kills, losses and
 time, the optional objectives (met or not), and the outcome's campaign actions. <strong>Enter</strong> (pad
 <strong>A</strong>) flies the mission again; <strong>Esc</strong> or <strong>L</strong> returns to the launcher.</p>
+<h2 id="missions-in-two-parts">Missions in two parts<a class="headerlink" href="#missions-in-two-parts" title="Permanent link">&para;</a></h2>
+<p>App 0.22.78. With <code>jump:</code> the player's hyperdrive leads on to a second place instead of away, once
+its condition holds:</p>
+<div class="highlight"><pre><span></span><code><span class="w">    </span><span class="nt">roles</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">pickets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">raider_saucer</span><span class="p p-Indicator">,</span><span class="nt"> count</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="nt"> at</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">distance</span><span class="p">:</span><span class="w"> </span><span class="nv">5km</span><span class="p p-Indicator">}}</span>
+<span class="w">      </span><span class="nt">engine</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">dominion_outpost</span><span class="p p-Indicator">,</span><span class="nt"> arrive</span><span class="p">:</span><span class="w"> </span><span class="nv">jumped</span><span class="p p-Indicator">,</span><span class="nt"> at</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">distance</span><span class="p">:</span><span class="w"> </span><span class="nv">6km</span><span class="p p-Indicator">}}</span>
+<span class="w">    </span><span class="nt">jump</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">when</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">count(pickets) == 0</span>
+<span class="w">      </span><span class="nt">ready</span><span class="p">:</span><span class="w"> </span><span class="s">"@msg.eclipse_assault.jump"</span>
+<span class="w">      </span><span class="nt">environment</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pocket</span>
+<span class="w">      </span><span class="nt">repair</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">yes</span>
+<span class="w">      </span><span class="nt">rearm</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">difficulty &lt;= captain</span>
+<span class="w">    </span><span class="nt">objectives</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">win</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">destroyed(engine)</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>when</code></td>
+<td>condition</td>
+<td><em>required</em></td>
+<td>From when on the hyperdrive leads to the second part. Before that a jump leaves the battle, as ever.</td>
+</tr>
+<tr>
+<td><code>ready</code></td>
+<td>text</td>
+<td>"The way is open: engage the hyperdrive"</td>
+<td>Said when it does.</td>
+</tr>
+<tr>
+<td><code>environment</code></td>
+<td>id</td>
+<td>open space</td>
+<td>The <a href="../environments/">environment</a> of the second part.</td>
+</tr>
+<tr>
+<td><code>at</code></td>
+<td>3 numbers</td>
+<td><code>[0, 0, 0]</code></td>
+<td>Where the player comes out.</td>
+</tr>
+<tr>
+<td><code>spacing</code></td>
+<td>distance</td>
+<td>125 m</td>
+<td>The player's side comes out in a row, this far apart.</td>
+</tr>
+<tr>
+<td><code>repair</code></td>
+<td>yes/no</td>
+<td>no</td>
+<td>Hull, shields, armour and systems of the player's side are whole again.</td>
+</tr>
+<tr>
+<td><code>rearm</code></td>
+<td>yes/no, or a condition</td>
+<td>no</td>
+<td>So are its missile racks.</td>
+</tr>
+<tr>
+<td><code>rearm_except</code></td>
+<td>list of missiles</td>
+<td>none</td>
+<td>These racks stay as they are.</td>
+</tr>
+<tr>
+<td><code>home</code></td>
+<td><code>{role, within, line}</code></td>
+<td>none</td>
+<td>In the second part the player can only jump home within this distance of the role; farther away <code>line</code> is said. <code>within</code> is 1 km if not given. If that ship is lost there is no way home any more: give the mission another end (a Nova bomb's <code>battle_over</code>, a <code>timer</code>).</td>
+</tr>
+</tbody>
+</table>
+<p>What was left of the first part (enemies, shots, wrecks, hazards) stays behind; the player's side
+comes along. Roles and waves with <code>arrive: jumped</code> or <code>when: jumped</code> belong to the second part.</p>
+<p><strong><code>objectives.secured</code></strong> is a win that does not end the battle: from then on every way out counts as
+the win, and only the player's own craft can still be lost. A win gained this way is reported when the player
+jumps home, is shot down or the battle is over (<code>battle_over</code>).</p>
+<p>The squadron a campaign sends along takes the places of the mission's own <code>wingman</code> craft, one for
+one, so that a mission balanced for three wingmen does not suddenly have six.</p>
 <h2 id="hazards">Hazards<a class="headerlink" href="#hazards" title="Permanent link">&para;</a></h2>
 <p><code>hazards:</code> (app 0.5.1) puts a battle in an asteroid belt, a minefield, next to a black hole or in
 an ion storm. It works the same in a mission and in a <a href="../scenarios/">scenario</a>. Each part is
@@ -7503,6 +7631,16 @@ misspelled role is an error with file and line. Difficulty level names are const
 <td><code>nova_time</code></td>
 <td>number</td>
 <td>Seconds since a Nova bomb (a missile with <code>fuse</code>) went off; −1 before (app 0.22.16).</td>
+</tr>
+<tr>
+<td><code>jumped</code></td>
+<td>true/false</td>
+<td>The battle is in its <a href="#missions-in-two-parts">second part</a> (app 0.22.78).</td>
+</tr>
+<tr>
+<td><code>nova_bombs</code></td>
+<td>number</td>
+<td>Nova bombs (missiles with a <code>fuse</code>) left on the player's side, in racks or in flight (app 0.22.78).</td>
 </tr>
 <tr>
 <td><code>battle_over</code></td>

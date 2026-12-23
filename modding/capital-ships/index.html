@@ -6719,7 +6719,13 @@ Its hangar, quarters, store, module slots, sensors and hull are the base type's 
 <td><code>stock</code></td>
 <td>number</td>
 <td>1</td>
-<td>How many are on offer when the campaign begins.</td>
+<td>How many are on offer when the campaign begins. 0: never for sale; only the story's <a href="../story/#actions"><code>deliver</code></a> brings one (app 0.22.78).</td>
+</tr>
+<tr>
+<td><code>safe</code></td>
+<td>bool</td>
+<td>no</td>
+<td>Raids never go for it (app 0.22.78).</td>
 </tr>
 <tr>
 <td><code>restock</code></td>
@@ -6777,6 +6783,9 @@ Its hangar, quarters, store, module slots, sensors and hull are the base type's 
 over while the ship lies in the same system; stores change hands the same way. A fighter is
 bought at a base and then stationed aboard. A raid that nobody meets wrecks the ship's modules
 one at a time, and only then its hull. A ship that is lost takes everything in it along.</p>
+<p>A ship without a hangar, a store or module slots is no place to work at: the base switchers pass it
+by. X-COM's MacArthur is one; she waits for her mission, which names her as its
+<a href="../missions/#the-mission"><code>flagship</code></a>.</p>
 <p>The lists <a href="../screens/#capital-ships-on-the-screens"><code>fleet</code>, <code>refit</code> and <code>wings</code></a> put this on a
 campaign's screens.</p>
 <h2 id="in-battle">In battle<a class="headerlink" href="#in-battle" title="Permanent link">&para;</a></h2>
@@ -6819,7 +6828,8 @@ campaign's screens.</p>
 </tbody>
 </table>
 <p>Behaviours have <code>goal_armed</code> (guns still standing on the ship its goal names) and <code>docked</code>.</p>
-<p><code>--soak &lt;mission&gt; --soak-log 10</code> prints every role's ships, their state and cover each ten seconds.</p>
+<p><code>--soak &lt;mission&gt; --soak-log 10</code> prints every role's ships, their state and cover each ten seconds; <code>--soak-wing 4</code>
+adds four more craft of the player's class, as a campaign's squadron would.</p>
 <h2 id="colony_ships"><code>colony_ships</code><a class="headerlink" href="#colony_ships" title="Permanent link">&para;</a></h2>
 <p>A colony ship belongs to nobody in the war. After a random time one comes from Earth, if there
 is a system that is <strong>surveyed</strong>, <strong>habitable</strong>, on the chart and not settled. If there is none
@@ -6963,6 +6973,10 @@ campaign takes it away when the battle reports that class lost. In the three mis
 <tr>
 <td><code>capital_ships</code></td>
 <td>The player's capital ships.</td>
+</tr>
+<tr>
+<td><code>fleet(&lt;base type&gt;)</code></td>
+<td>The player's ships of that type (app 0.22.78).</td>
 </tr>
 <tr>
 <td><code>systems_held</code></td>
