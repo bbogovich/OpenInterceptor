@@ -5073,6 +5073,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#pictures-for-the-instruments-app-02281" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pictures for the instruments (app 0.22.81)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Pictures for the instruments (app 0.22.81)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-sight-the-radar-and-the-targets-crew" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The sight, the radar and the target's crew
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-3d-cockpit-instead-of-the-overlay" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6652,6 +6680,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#pictures-for-the-instruments-app-02281" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pictures for the instruments (app 0.22.81)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Pictures for the instruments (app 0.22.81)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-sight-the-radar-and-the-targets-crew" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The sight, the radar and the target's crew
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-3d-cockpit-instead-of-the-overlay" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6922,6 +6978,142 @@ visible either side; a 1920×1080 design fills it exactly. So:</p>
   just <a href="../overrides/#walkthrough-repaint-the-cockpit-in-hd">override the image</a>.</li>
 <li><strong>A widescreen redesign</strong> sets <code>design: [1920, 1080]</code> and new <code>instruments</code> rectangles.</li>
 </ul>
+<h2 id="pictures-for-the-instruments-app-02281">Pictures for the instruments (app 0.22.81)<a class="headerlink" href="#pictures-for-the-instruments-app-02281" title="Permanent link">&para;</a></h2>
+<p>More instruments can be placed in <code>instruments</code>: <code>speed</code> (a speedometer), <code>enemy_lock</code> (the left
+header slot), <code>missile</code> (the chosen missile), <code>beam</code> (the chosen beam), <code>link</code> (how the guns are
+linked) and <code>beam_charge</code> (the beams' charge bar).</p>
+<p><code>art:</code> replaces drawn instruments with pictures. An instrument without a picture is still drawn by
+the engine. A picture that cannot be loaded is reported and left out.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># resources/default/rules/cockpits.yaml (shortened)</span>
+<span class="nt">cockpits</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">guard</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">gauges</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">speed</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">beam_power</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">shield_power</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">engine_power</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">ship_status</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">show</span><span class="p">:</span><span class="w"> </span><span class="nv">layers</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">art</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">screen</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">picture</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">missile_warning</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">frames</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">textures/hud_warning.png</span><span class="p p-Indicator">],</span><span class="nt"> rate</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">ecm</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">frames</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">textures/hud_ecm_0.png</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">textures/hud_ecm_1.png</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">textures/hud_ecm_2.png</span><span class="p p-Indicator">],</span><span class="nt"> rate</span><span class="p">:</span><span class="w"> </span><span class="nv">7.5</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">link</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">frames</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">textures/hud_link_1.png</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">textures/hud_link_2.png</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">textures/hud_link_3.png</span><span class="p p-Indicator">]}</span>
+</code></pre></div>
+<p>Each entry is <code>{frames, size, rate}</code>. <code>frames</code> is a list of pictures, or <code>{first: &lt;file&gt;#&lt;number&gt;,
+count: n}</code> for a run of numbered original resources. <code>size</code> is in design pixels (default: the
+picture's own). <code>rate</code> is frames a second (10).</p>
+<table>
+<thead>
+<tr>
+<th>Key of <code>art</code></th>
+<th>Frames</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>radar_front</code>, <code>radar_rear</code></td>
+<td>The sweep, animated.</td>
+</tr>
+<tr>
+<td><code>gauges</code></td>
+<td>One dial from empty to full, used by <code>gauge1</code>–<code>gauge4</code>.</td>
+</tr>
+<tr>
+<td><code>speed</code></td>
+<td>Needle from full reverse, through zero, to full forward. <code>number_at: [x, y]</code> (fractions) places the printed speed.</td>
+</tr>
+<tr>
+<td><code>shields</code></td>
+<td><code>shields_fore</code>, <code>shields_aft</code>, <code>armor_fore</code>, <code>armor_aft</code>, <code>hull</code>: each from gone to whole, centred on <code>ship_status</code>.</td>
+</tr>
+<tr>
+<td><code>screen</code></td>
+<td><code>image</code> (behind every MFD page; with <code>size</code>) and <code>picture: true</code> (a turning 3D picture of the target).</td>
+</tr>
+<tr>
+<td><code>missile_warning</code></td>
+<td>Blinks in both header slots while a missile homes on you.</td>
+</tr>
+<tr>
+<td><code>ecm</code></td>
+<td>In the left slot while the ECM is on.</td>
+</tr>
+<tr>
+<td><code>link</code></td>
+<td>One picture per number of guns firing together.</td>
+</tr>
+<tr>
+<td><code>beam_charge</code></td>
+<td>From empty to full.</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Cockpit key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gauges</code></td>
+<td><code>[speed, energy, shields, hull]</code></td>
+<td>What each dial shows: <code>speed</code>, <code>energy</code>, <code>shields</code>, <code>hull</code>, <code>beam_power</code>, <code>shield_power</code>, <code>system_power</code>, <code>engine_power</code>.</td>
+</tr>
+<tr>
+<td><code>hide</code></td>
+<td>none</td>
+<td>Panels not to draw at all, for example <code>[power, systems, status]</code>. Without it a cockpit that places no <code>power</code> or <code>systems</code> gets one in the corner.</td>
+</tr>
+<tr>
+<td><code>ship_status.show</code></td>
+<td><code>shields</code></td>
+<td><code>layers</code>: the outer ring is the shields, the middle one the armour, the inner one the hull.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="the-sight-the-radar-and-the-targets-crew">The sight, the radar and the target's crew<a class="headerlink" href="#the-sight-the-radar-and-the-targets-crew" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># resources/default/rules/flight.yaml</span>
+<span class="nt">flight</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">radar_colors</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">neutral</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.35</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.55</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1.0</span><span class="p p-Indicator">],</span><span class="nt"> missile</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1.0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.9</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.2</span><span class="p p-Indicator">]}</span>
+<span class="w">  </span><span class="nt">sight</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">dashes</span><span class="p">:</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="nt"> ticks</span><span class="p">:</span><span class="w"> </span><span class="nv">8</span><span class="p p-Indicator">,</span><span class="nt"> radius</span><span class="p">:</span><span class="w"> </span><span class="nv">45</span><span class="p p-Indicator">,</span><span class="nt"> color</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.35</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.75</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.45</span><span class="p p-Indicator">]}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sight.dashes</code></td>
+<td>24</td>
+<td>Dashes of the missile-lock ring (4 to 96); 0 is a solid ring.</td>
+</tr>
+<tr>
+<td><code>sight.ticks</code></td>
+<td>0</td>
+<td>Small triangles round the ring (up to 32).</td>
+</tr>
+<tr>
+<td><code>sight.radius</code></td>
+<td>45</td>
+<td>The ring's smallest radius, design pixels.</td>
+</tr>
+<tr>
+<td><code>sight.aim</code>, <code>color</code>, <code>locked</code></td>
+<td>green, pale green, red</td>
+<td>The sight, the ring while locking, the ring once locked.</td>
+</tr>
+<tr>
+<td><code>radar_colors.missile</code></td>
+<td><code>[1.0, 0.9, 0.2]</code></td>
+<td>Missiles on the scopes.</td>
+</tr>
+</tbody>
+</table>
+<p><code>ships.&lt;id&gt;.crew_label</code> is the word under the target screen's picture, for who flies it
+(<code>default</code>: <code>Raider</code>, <code>Automaton</code>).</p>
 <h2 id="a-3d-cockpit-instead-of-the-overlay">A 3D cockpit instead of the overlay<a class="headerlink" href="#a-3d-cockpit-instead-of-the-overlay" title="Permanent link">&para;</a></h2>
 <p>With <code>model</code>, the cockpit is a 3D model drawn around the pilot's eye in the cockpit view
 (F1). It is drawn after the world with a fresh depth buffer, so the world never pokes

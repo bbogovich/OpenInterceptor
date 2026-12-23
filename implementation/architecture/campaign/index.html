@@ -3652,6 +3652,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="API Reference">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-hand-off-of-reports-app-02281" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The hand-off of reports (app 0.22.81)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -7117,6 +7134,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="API Reference">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-hand-off-of-reports-app-02281" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The hand-off of reports (app 0.22.81)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -7998,6 +8032,36 @@ menu's <em>Load game</em> page (<a href="../presentation/#the-main-menu-and-cred
 <td>The player's probes: rules, flight and what they see, and the dialog and map click that send them (app 0.22.79).</td>
 </tr>
 <tr>
+<td><code>FlightRules</code>; <code>Campaign::patrol</code>, <code>patrol_from_here</code>, <code>can_order</code>, <code>endurance</code>, <code>craft_range</code>; <code>Craft::fuel</code>, <code>patrol</code></td>
+<td><code>content/strategy.rs</code>, <code>campaign/flights.rs</code></td>
+<td>App 0.22.80: craft under way. A patrol's craft share a fresh contact number that no contact bears, so everything that asks who flies together works for it.</td>
+</tr>
+<tr>
+<td><code>Priorities</code>; <code>Campaign::run_production</code>, <code>job_shares</code>, <code>next_priority</code></td>
+<td><code>content/strategy.rs</code>, <code>campaign/production.rs</code></td>
+<td>App 0.22.80: the production queues and how their jobs share the workers.</td>
+</tr>
+<tr>
+<td><code>ReportsDef</code>; <code>Report</code>, <code>Row</code>, <code>Campaign::sample_report</code></td>
+<td><code>content/strategy/reports.rs</code>, <code>campaign/reports.rs</code></td>
+<td>App 0.22.81: the weekly, monthly, module and research reports. A report is only words; it reaches the screen as <code>Event::Report</code>. Its dice are its own, so writing one changes nothing.</td>
+</tr>
+<tr>
+<td><code>DebriefDef</code>; <code>debrief::tally</code>, <code>Tally</code>, <code>Roll</code></td>
+<td><code>content/strategy/debrief.rs</code>, <code>campaign/debrief.rs</code></td>
+<td>App 0.22.81: what a battle counted, its score and rating. The table and the campaign score come from the same <code>Tally</code>.</td>
+</tr>
+<tr>
+<td><code>save::tables</code> (<code>translate</code>, <code>repair_old</code>)</td>
+<td><code>campaign/save/tables.rs</code></td>
+<td>App 0.22.81: a save carries the id lists its numbers point into (<code>tables:</code>); loading moves each number to where its id is now. Saves without them are mended where the mistake is certain.</td>
+</tr>
+<tr>
+<td><code>MissionDef::settled</code></td>
+<td><code>content/mission.rs</code></td>
+<td>App 0.22.81: throws a mission's dice once, so the briefing shows the ships the battle will have.</td>
+</tr>
+<tr>
 <td><code>crash::install</code></td>
 <td><code>crash.rs</code></td>
 <td>A panic hook that writes <code>crash.log</code> into the user data folder (app 0.22.79).</td>
@@ -8219,6 +8283,12 @@ menu's <em>Load game</em> page (<a href="../presentation/#the-main-menu-and-cred
 <li><code>save::write(&amp;campaign, campaign_id, &amp;[PackRef]) -&gt; String</code>; <code>save::read(text, &amp;def,
   &amp;[PackRef]) -&gt; Result&lt;Campaign, String&gt;</code>.</li>
 </ul>
+<h3 id="the-hand-off-of-reports-app-02281">The hand-off of reports (app 0.22.81)<a class="headerlink" href="#the-hand-off-of-reports-app-02281" title="Permanent link">&para;</a></h3>
+<pre class="mermaid"><code>flowchart LR
+  step["campaign::step (week, month, modules, research)"] --&gt; rep["campaign::reports writes a Report"]
+  rep --&gt; ev["Event::Report"]
+  ev --&gt; queue["app::strategy::report (queue)"]
+  queue --&gt; box["app::reportbox draws the skin's report_boxes entry"]</code></pre>
 <h2 id="debugging">Debugging<a class="headerlink" href="#debugging" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>openinterceptor --check --campaign default</code> reports every strategy-data error with where it

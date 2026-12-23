@@ -4915,6 +4915,39 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#boxes-beside-the-map-app-02281" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Boxes beside the map (app 0.22.81)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#report-boxes-app-02281" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Report boxes (app 0.22.81)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-mouse-pointer-app-02281" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The mouse pointer (app 0.22.81)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#not-built-yet" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6840,6 +6873,39 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#boxes-beside-the-map-app-02281" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Boxes beside the map (app 0.22.81)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#report-boxes-app-02281" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Report boxes (app 0.22.81)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-mouse-pointer-app-02281" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The mouse pointer (app 0.22.81)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#not-built-yet" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7516,6 +7582,178 @@ error. The original's table (<strong>verified</strong>, <code>ui-framework.md</c
 MsgBoxOpen for a box opening, MsgBoxBtn for capsules, RotarySwitch for the time dial, Beep8 for
 scroll arrows, and sndBeep22, sndBeep29b and sndBeep3025 for the CSD and Bases buttons, text
 buttons and Equip Ships' tabs. The sound plays when the control is pressed.</p>
+<h2 id="boxes-beside-the-map-app-02281">Boxes beside the map (app 0.22.81)<a class="headerlink" href="#boxes-beside-the-map-app-02281" title="Permanent link">&para;</a></h2>
+<p>A prompt stands in the middle over a darkened screen. A skin can instead place the star map's own
+boxes beside the map, which stays in sight: <code>dialog.boxes.&lt;name&gt;</code>, with the names <code>alert</code> (a
+sighting), <code>orders</code> (a squadron), <code>object</code> (the chosen object) and <code>new_base</code> (price and funds while
+a site is chosen). A box the skin does not place is asked as an ordinary prompt.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># resources/default/rules/skin.yaml (shortened)</span>
+<span class="nt">dialog</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">boxes</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">alert</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">rect</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">392</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">60</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">236</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">168</span><span class="p p-Indicator">],</span><span class="nt"> title_y</span><span class="p">:</span><span class="w"> </span><span class="nv">24</span><span class="p p-Indicator">,</span><span class="nt"> inset</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">14</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">34</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">14</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">10</span><span class="p p-Indicator">],</span><span class="nt"> highlight</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.82</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.35</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">]}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rect</code></td>
+<td><em>required</em></td>
+<td>x, y, width and least height (at least 60 × 40); a box with more to say grows upwards.</td>
+</tr>
+<tr>
+<td><code>frame</code></td>
+<td>3</td>
+<td>The frame kit, 1 to 3.</td>
+</tr>
+<tr>
+<td><code>inset</code></td>
+<td>the kit's</td>
+<td>From the frame to the text: left, top, right, bottom.</td>
+</tr>
+<tr>
+<td><code>line_height</code></td>
+<td>a third more than the font</td>
+<td>Line pitch.</td>
+</tr>
+<tr>
+<td><code>title_font</code>, <code>title_y</code></td>
+<td>the prompts', 54</td>
+<td>The title.</td>
+</tr>
+<tr>
+<td><code>title_bar</code>, <code>title_bar_height</code></td>
+<td>none, 32</td>
+<td>A bar behind the title.</td>
+</tr>
+<tr>
+<td><code>bar</code>, <code>line</code>, <code>highlight</code></td>
+<td>dark green, green, yellow</td>
+<td>The bar behind a heading, the lines round texts, headings and names.</td>
+</tr>
+<tr>
+<td><code>capsules</code>, <code>arrow</code>, <code>capitals</code></td>
+<td>no, none, no</td>
+<td>A capsule for the closing button; arrowheads at the ends of stacked buttons (a colour); captions in capitals.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="report-boxes-app-02281">Report boxes (app 0.22.81)<a class="headerlink" href="#report-boxes-app-02281" title="Permanent link">&para;</a></h2>
+<p><code>dialog.report_boxes</code> lays out the boxes of the <a href="../strategy/#reports">reports</a>: <code>weekly</code>, <code>monthly</code>,
+<code>module_built</code>, <code>research_complete</code>. A notice kind such as <code>transmission</code> can have one too. A report
+without a box of its own uses a plain layout; a notice without one stays an ordinary prompt.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># resources/default/rules/skin.yaml (shortened)</span>
+<span class="nt">dialog</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">heading</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">font</span><span class="p">:</span><span class="w"> </span><span class="nv">body</span><span class="p p-Indicator">,</span><span class="nt"> colour</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.82</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.36</span><span class="p p-Indicator">]}</span><span class="w">       </span><span class="c1"># headings and sums in the rows</span>
+<span class="w">  </span><span class="nt">arrows</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">size</span><span class="p">:</span><span class="w"> </span><span class="nv">14</span><span class="p p-Indicator">,</span><span class="nt"> up</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">textures/ui_arrow_up.png</span><span class="p p-Indicator">],</span><span class="nt"> down</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">textures/ui_arrow_down.png</span><span class="p p-Indicator">]}</span>
+<span class="w">  </span><span class="nt">report_boxes</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">monthly</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">design</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">640</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">360</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">rect</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">90</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">14</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">460</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">332</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">rect</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">112</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">28</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">416</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">26</span><span class="p p-Indicator">],</span><span class="nt"> fill</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.85</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.2</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.15</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.3</span><span class="p p-Indicator">]}</span>
+<span class="w">      </span><span class="nt">subtitle</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">rect</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">112</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">58</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">416</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">14</span><span class="p p-Indicator">]}</span>
+<span class="w">      </span><span class="nt">list</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">rect</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">112</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">76</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">416</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">224</span><span class="p p-Indicator">],</span><span class="nt"> step</span><span class="p">:</span><span class="w"> </span><span class="nv">13</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">columns</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">60</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">270</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">buttons</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[[</span><span class="nv">112</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">308</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">200</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">20</span><span class="p p-Indicator">],</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">328</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">308</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">200</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">20</span><span class="p p-Indicator">]]</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rect</code></td>
+<td><em>required</em></td>
+<td>The frame.</td>
+</tr>
+<tr>
+<td><code>design</code></td>
+<td><code>dialog.design</code></td>
+<td>The screen size the box is laid out on.</td>
+</tr>
+<tr>
+<td><code>frame</code>, <code>dim</code></td>
+<td>1, 0.55</td>
+<td>Frame kit (0 to 3) and how much the screen behind is darkened.</td>
+</tr>
+<tr>
+<td><code>title</code>, <code>subtitle</code>, <code>text</code>, <code>list</code></td>
+<td>none</td>
+<td>Panes: <code>rect</code> (required), <code>fill</code>, <code>line</code>, <code>shadow</code> (0), <code>font</code>, <code>colour</code>, <code>step</code>, <code>pad</code>, <code>raise</code> (0).</td>
+</tr>
+<tr>
+<td><code>columns</code></td>
+<td>a sixth and two thirds of the list</td>
+<td>Where a row's two columns start.</td>
+</tr>
+<tr>
+<td><code>rule</code>, <code>scroll</code></td>
+<td>grey, dark</td>
+<td>Lines between sections; the arrow column's fill.</td>
+</tr>
+<tr>
+<td><code>buttons</code>, <code>answers</code></td>
+<td>none, <code>[keep, slow]</code></td>
+<td>Button rectangles, and what each does to the clock.</td>
+</tr>
+<tr>
+<td><code>links</code></td>
+<td>none</td>
+<td>Places for <a href="../strategy/#clock"><code>clock.notice_links</code></a>.</td>
+</tr>
+<tr>
+<td><code>over</code></td>
+<td>none</td>
+<td>A screen the box opens over, turned to what it is about.</td>
+</tr>
+</tbody>
+</table>
+<p><code>heading</code> is <code>{font, colour}</code>; <code>arrows</code> is <code>{up, down, size}</code> with images normal, hovered, pressed.</p>
+<h2 id="the-mouse-pointer-app-02281">The mouse pointer (app 0.22.81)<a class="headerlink" href="#the-mouse-pointer-app-02281" title="Permanent link">&para;</a></h2>
+<p><code>pointer</code> replaces the system's mouse pointer. Without it the system's is used.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># resources/default/rules/skin.yaml</span>
+<span class="nt">pointer</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="nv">textures/ui_pointer.png</span><span class="p p-Indicator">,</span><span class="nt"> size</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">15</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">19.5</span><span class="p p-Indicator">]}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>image</code></td>
+<td><em>required</em></td>
+<td>The picture (the first, with <code>frames</code>).</td>
+</tr>
+<tr>
+<td><code>size</code></td>
+<td><em>required</em></td>
+<td>Its size in a window 480 pixels tall (4 to 128); it grows with the window.</td>
+</tr>
+<tr>
+<td><code>frames</code>, <code>rate</code></td>
+<td>1, 10</td>
+<td>Pictures taking turns (the last number in the name counted up), and how many a second.</td>
+</tr>
+<tr>
+<td><code>hot</code></td>
+<td><code>[0, 0]</code></td>
+<td>The point that points.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="not-built-yet">Not built yet<a class="headerlink" href="#not-built-yet" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Custom panels bound to queries, buttons with hover images, skin sounds. Sheet fonts are used

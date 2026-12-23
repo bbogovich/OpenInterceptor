@@ -8475,6 +8475,10 @@ for them and for a mission whose target is picked on the map. A star's menu open
 could be placed on the player's first system. The game <em>exiting when a mission starts</em>, as reported, was <strong>not reproduced</strong> in
 20 battles started from the briefing; a crash now leaves a <code>crash.log</code>. The pack was compared with the printed manual
 (DEV-117). Not played by a person yet (MT-6-73 to MT-6-75).</p>
+<p><strong>Fuel, patrols and production priorities</strong> (app 0.22.80; from the manual review; branch <code>strategy/flight-rules</code>). Craft
+turn back after 24 to 48 hours, slower; they can patrol a point and see what comes near; orders in flight need the base's
+Communications module; and jobs share the workers by priority. All four were traced in the original program. The special
+system that gives 60 hours of flight is not identified (DEV-118). Not played by a person yet (MT-6-76, MT-6-77).</p>
 <p><strong>Capital ships, colony ships and prisoners</strong> (app 0.22.77; user request; branch <code>strategy/capital-ships</code>).
 The default campaign sells carriers, destroyers and frigates: bases that move, fitted out at a base, attacked
 module by module. Settlers come from Earth and may be robbed or carried off; prisoners are found by
@@ -8523,6 +8527,12 @@ player's ship: at the easiest level the nearest enemy is now typically 340 – 5
 1,000 – 1,130 m. Four intelligence missions and <a href="../../modding/story/#intelligence"><code>intelligence:</code></a> tables were
 added, with raids that are tracked beyond radar range. New key <strong>V</strong>: nearest attacker. Checked by unit tests and
 simulated battles; not flown by a person (MT-6-57 – 59).</p>
+<p><strong>The strategy screens as in the original</strong> (app 0.22.81; branch <code>strategy/flight-rules</code>). The star map has a sky,
+a view ball, object lines and a system view; its questions stand in boxes beside it. The trade, crew, fitting, bases
+and research screens follow the original's layout. Weekly and monthly reports, the briefing display and the
+debriefing table are built, with rating. In battle, beam bolts, the cockpit's instrument pictures and the skin's mouse
+pointer are new. Saves record what their numbers mean. All of it is pack data. See DEV-119 on. Not played by a person
+yet (MT-6-78 on).</p>
 
 
 

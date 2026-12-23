@@ -7748,6 +7748,12 @@ schema <code>schemas/rules.schema.json</code>.</p>
 <td>A mount's hit points (app 0.22.6), struck by <a href="#damage"><code>damage.system_table</code></a>; damaged, it fires at half rate or not at all (<code>damage.mounts</code>). 0: it cannot be damaged. <code>interceptor</code>: the beam section's <code>HitPoints</code> (inherited; Laser Cannon 20, <strong>verified</strong>).</td>
 </tr>
 <tr>
+<td><code>look</code></td>
+<td>map</td>
+<td>a bolt in <code>color</code></td>
+<td>App 0.22.81: how its bolts are drawn (<a href="../weapons/#how-beam-bolts-look-app-02281">Missiles and mines › How beam bolts look</a>).</td>
+</tr>
+<tr>
 <td><code>sound</code></td>
 <td>asset</td>
 <td>none</td>
@@ -8412,6 +8418,12 @@ A pilot's psionics come from its <a href="#pilot-records-and-grades">record</a> 
 <td>0.5, 0.7, 1.0</td>
 <td>Engine glow colour.</td>
 </tr>
+<tr>
+<td><code>crew_label</code></td>
+<td>text</td>
+<td>none</td>
+<td>App 0.22.81: who flies it, named under the target screen's picture.</td>
+</tr>
 </tbody>
 </table>
 <h3 id="fits">Fits<a class="headerlink" href="#fits" title="Permanent link">&para;</a></h3>
@@ -8734,6 +8746,8 @@ original's first targeting system: 2.5 s, 2.5° and 3 km (verified). See
 </tr>
 </tbody>
 </table>
+<p>App 0.22.81 adds <code>art</code>, <code>gauges</code>, <code>hide</code>, <code>ship_status.show</code> and the instruments <code>speed</code>, <code>enemy_lock</code>,
+<code>missile</code>, <code>beam</code>, <code>link</code>, <code>beam_charge</code> (<a href="../cockpits/#pictures-for-the-instruments-app-02281">Cockpits › Pictures for the instruments</a>).</p>
 <p>A cockpit needs an <code>image</code>, a <code>model</code>, or both. Guide: <a href="../cockpits/">Cockpits</a>.</p>
 <h3 id="behaviours"><code>behaviours</code><a class="headerlink" href="#behaviours" title="Permanent link">&para;</a></h3>
 <table>
@@ -9418,7 +9432,13 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 <td><code>radar_colors</code></td>
 <td>map</td>
 <td>see below</td>
-<td>Radar blip and target-marker colours by relation to the player: <code>friendly</code> (own faction, default green), <code>hostile</code> (either side hostile, red), <code>neutral</code> (yellow), <code>objective</code> (objects with <code>protect: true</code>, cyan). Each is <code>[r, g, b]</code>, 0..1.</td>
+<td>Radar blip and target-marker colours by relation to the player: <code>friendly</code> (own faction, default green), <code>hostile</code> (either side hostile, red), <code>neutral</code> (yellow), <code>objective</code> (objects with <code>protect: true</code>, cyan), <code>missile</code> (app 0.22.81, yellow). Each is <code>[r, g, b]</code>, 0..1.</td>
+</tr>
+<tr>
+<td><code>sight</code></td>
+<td>map</td>
+<td>see <a href="../cockpits/#the-sight-the-radar-and-the-targets-crew">Cockpits</a></td>
+<td>App 0.22.81: the sight and missile-lock ring: <code>dashes</code>, <code>ticks</code>, <code>radius</code>, <code>aim</code>, <code>color</code>, <code>locked</code>.</td>
 </tr>
 <tr>
 <td><code>drive</code></td>
@@ -10268,6 +10288,12 @@ section: <code>skins: {&lt;skin id&gt;: {…}}</code>; <code>campaign.skin</code
 <td><code>{font, fill, frame, right}</code></td>
 <td>none</td>
 <td>Hover help boxes (app 0.22.15).</td>
+</tr>
+<tr>
+<td><code>pointer</code></td>
+<td><code>{image, frames, rate, size, hot}</code></td>
+<td>the system's</td>
+<td>App 0.22.81: <a href="../skins/#the-mouse-pointer-app-02281">the mouse pointer</a>. <code>dialog</code> also takes <a href="../skins/#boxes-beside-the-map-app-02281"><code>boxes</code></a>, <a href="../skins/#report-boxes-app-02281"><code>report_boxes</code></a>, <code>heading</code> and <code>arrows</code>.</td>
 </tr>
 </tbody>
 </table>

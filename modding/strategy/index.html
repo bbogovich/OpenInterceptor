@@ -4999,6 +4999,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#production_priorities" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        production_priorities
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#launch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        launch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#outposts" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5047,6 +5069,28 @@
     <span class="md-ellipsis">
       
         evaluations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#debrief" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        debrief
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        reports
       
     </span>
   </a>
@@ -7281,6 +7325,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#production_priorities" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        production_priorities
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#launch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        launch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#outposts" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7329,6 +7395,28 @@
     <span class="md-ellipsis">
       
         evaluations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#debrief" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        debrief
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        reports
       
     </span>
   </a>
@@ -8188,11 +8276,26 @@ base_distance(system) &lt;= 3500                      # a placement: condition
 <td>0.001</td>
 <td>Light years per map unit (display only).</td>
 </tr>
+<tr>
+<td><code>base_reach</code></td>
+<td>number</td>
+<td>0 (anywhere)</td>
+<td>App 0.22.81: how far from one of the player's bases a new one may be built, map units. <code>default</code>: 3,000, one lane away.</td>
+</tr>
+<tr>
+<td><code>reach_colour</code></td>
+<td><code>[r, g, b]</code> or <code>[r, g, b, a]</code></td>
+<td><code>[0.07, 0.12, 0]</code></td>
+<td>App 0.22.81: the disc that shows that reach while a site is chosen. <code>default</code>: <code>[0.1, 0.16, 0.3, 0.8]</code>.</td>
+</tr>
 </tbody>
 </table>
 <p>Fixed-map systems and star classes take <code>habitable: yes</code> (app 0.22.77): a
 <a href="../capital-ships/#colony_ships">colony ship</a> may settle there.</p>
-<p>Fixed-map systems also take <code>bodies</code> (a list of planets, moons and belts; descriptive) and, for
+<p>Fixed-map systems also take <code>bodies</code>: what is on each orbit, from the star out. Since app 0.22.81 the
+map's <a href="../screens/#one-star-system-system">system view</a> shows it: <code>planet</code>, <code>planet 2</code> (the second
+planet picture), <code>belt</code> or <code>none</code>, for example <code>ajax: {pos: [3300, 1500], class: red_dwarf, bodies: [planet 2, none, belt, planet 5]}</code>.
+Without it the bodies come from the star's place on the map. For
 a campaign with <a href="#logistics">logistics</a>, <code>deposits</code> and <code>features</code> (app 0.9.0).</p>
 <p><code>star_classes: {&lt;id&gt;: {color: [r, g, b], weight, icon}}</code> — how a star of that class is drawn, and
 (for generated maps) how often it appears relative to the others (<code>weight</code>, default 1; 0 = never
@@ -8216,6 +8319,10 @@ class's entry in a 10 × 9 table (row <code>rand % 10</code>), held to 2 – 5 �
 yet.</p>
 <h3 id="research-and-research_model"><code>research</code> and <code>research_model</code><a class="headerlink" href="#research-and-research_model" title="Permanent link">&para;</a></h3>
 <p><code>research: {&lt;id&gt;: …}</code> — the research tree.</p>
+<p>App 0.22.81: <code>research_model.links</code> names the module group research comes through. The
+<a href="../screens/#the-research-screen-app-02281">research screen</a> lists a base's modules of that group and
+raises the alarm when one is wrecked. <code>default</code>: <code>links: research</code>. A topic's <code>description</code> may be a
+<a href="../text/">text key</a>.</p>
 <table>
 <thead>
 <tr>
@@ -8477,6 +8584,18 @@ weapon it carries at any level: <em>derived</em>).</p>
 <td>App 0.22.50: a fitted engine's factor on the craft's map speed (the best one counts). <code>interceptor</code>: Engine Type 2 × 1.15, Type 3 × 1.4 (<strong>verified</strong>).</td>
 </tr>
 <tr>
+<td><code>endurance</code></td>
+<td>time</td>
+<td>none</td>
+<td>App 0.22.80: an engine: how long a craft flies with it, instead of <a href="#launch"><code>launch.endurance</code></a> (the longest counts). <code>interceptor</code>: Engine Type 2 36 h, Type 3 48 h (<strong>verified</strong>).</td>
+</tr>
+<tr>
+<td><code>sensors</code></td>
+<td>number</td>
+<td>0</td>
+<td>App 0.22.80: how far a craft under way sees with it, map units, instead of <a href="#launch"><code>launch.sensors</code></a> (the farthest counts). <code>interceptor</code>: targeting systems 2 and 3 see 2,000 and 3,000 (<strong>verified</strong>).</td>
+</tr>
+<tr>
 <td><code>requires</code></td>
 <td>condition</td>
 <td>none</td>
@@ -8549,6 +8668,40 @@ weapon it carries at any level: <em>derived</em>).</p>
 <td>mapping component: amount</td>
 <td>none</td>
 <td>With <a href="#logistics">logistics</a>: what a main base builds one from. A hull with components is not paid for in money when its manufacture starts; it waits until the components are in the base's store (app 0.9.0).</td>
+</tr>
+</tbody>
+</table>
+<p>App 0.22.81 adds keys to <code>hulls</code> for the screens. The default pack uses none of them, so these
+examples are made up:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">hulls</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">comet</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Comet mk II</span>
+<span class="w">    </span><span class="nt">sockets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">weapons</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">none</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">beam 1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">missile 1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">none</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">beam 2</span><span class="p p-Indicator">]}</span>
+<span class="w">    </span><span class="nt">standard</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">beam</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">blaster</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">blaster</span><span class="p p-Indicator">]}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>the id as words</td>
+<td>What the screens call the hull (text or <code>@key</code>).</td>
+</tr>
+<tr>
+<td><code>sockets</code></td>
+<td>none</td>
+<td>Layouts for a list's sockets (<a href="../screens/#trade-crew-and-fitting-screens-app-02281"><code>socket_layout</code></a>): per socket <code>none</code> or <code>&lt;slot kind&gt; &lt;number&gt;</code>, numbered from 1.</td>
+</tr>
+<tr>
+<td><code>standard</code></td>
+<td>none</td>
+<td>Per slot kind, the items shown while nothing of that kind is fitted. They are only shown, not stored.</td>
 </tr>
 </tbody>
 </table>
@@ -8892,10 +9045,96 @@ their fleets' slowest ship × 0.85 (the original's random 0.75 – 0.95: <em>der
 gains one work unit per technician-hour, so an item's <code>prod_time</code> is in technician-hours. The
 capacity is one pool taken in queue order across the bases (the first base's first job first);
 what a base leaves over goes on to the next. <code>interceptor</code> has it (README §2.5, <strong>verified</strong>: two
-outposts with two OPPs are 60 technicians, and a 500-hour item takes 8.3 hours); that the first
-job takes the whole capacity is <em>derived</em> (the exe gives each job a percentage share). <code>default</code>
+outposts with two OPPs are 60 technicians, and a 500-hour item takes 8.3 hours); how
+the jobs share it is set by <a href="#production_priorities"><code>production_priorities</code></a>. <code>default</code>
 keeps its workshops.</p>
+<h3 id="production_priorities"><code>production_priorities</code><a class="headerlink" href="#production_priorities" title="Permanent link">&para;</a></h3>
+<p>App 0.22.80. How the jobs of a queue share the workers. Without it the first job takes them all.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">production_priorities</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">levels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Low</span><span class="p p-Indicator">,</span><span class="nt"> share</span><span class="p">:</span><span class="w"> </span><span class="nv">10%</span><span class="p p-Indicator">},</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Normal</span><span class="p p-Indicator">,</span><span class="nt"> share</span><span class="p">:</span><span class="w"> </span><span class="nv">25%</span><span class="p p-Indicator">},</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">High</span><span class="p p-Indicator">,</span><span class="nt"> share</span><span class="p">:</span><span class="w"> </span><span class="nv">50%</span><span class="p p-Indicator">},</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Urgent</span><span class="p p-Indicator">,</span><span class="nt"> share</span><span class="p">:</span><span class="w"> </span><span class="nv">100%</span><span class="p p-Indicator">}]</span>
+<span class="w">  </span><span class="nt">start</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Normal</span><span class="w">            </span><span class="c1"># the level of a new job (default: the first)</span>
+<span class="w">  </span><span class="nt">even_below</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
+</code></pre></div>
+<p>Each job, first in the queue first, takes the share its level asks for, or what is left. A lone job takes all. A job
+that cannot go on (no money, no parts, no room) takes none. The player changes a job's level on the production list.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>levels</code></td>
+<td></td>
+<td><code>{name, share}</code>, least first.</td>
+</tr>
+<tr>
+<td><code>start</code></td>
+<td>the first</td>
+<td>The level a new job starts at.</td>
+</tr>
+<tr>
+<td><code>even_below</code></td>
+<td>0</td>
+<td>With fewer jobs than this, those at the starting level split what is left evenly.</td>
+</tr>
+<tr>
+<td><code>idle_rest</code></td>
+<td>no</td>
+<td>That split as the original does it: two jobs get 50 % and 25 %, and the rest stand idle.</td>
+</tr>
+</tbody>
+</table>
+<p>With <a href="#manufacture"><code>manufacture</code></a> all the bases' queues count as one, base after base. The shares are the original's
+(<strong>verified</strong>); the name <em>Low</em> is ours: the manual names only the other three.</p>
+<h3 id="launch"><code>launch</code><a class="headerlink" href="#launch" title="Permanent link">&para;</a></h3>
+<p>The rules of craft under way.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">launch</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">max_craft</span><span class="p">:</span><span class="w"> </span><span class="nv">5</span><span class="p p-Indicator">,</span><span class="nt"> endurance</span><span class="p">:</span><span class="w"> </span><span class="nv">24h</span><span class="p p-Indicator">,</span><span class="nt"> empty_speed</span><span class="p">:</span><span class="w"> </span><span class="nv">75%</span><span class="p p-Indicator">,</span><span class="nt"> sensors</span><span class="p">:</span><span class="w"> </span><span class="nv">1000</span><span class="p p-Indicator">,</span><span class="nt"> orders_need</span><span class="p">:</span><span class="w"> </span><span class="nv">comms</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>max_craft</code></td>
+<td>no limit</td>
+<td>The most craft one mission takes.</td>
+</tr>
+<tr>
+<td><code>endurance</code></td>
+<td>no limit</td>
+<td>App 0.22.80: how long a squadron flies out or patrols before it is sent home; its first craft to run dry decides. The way home burns nothing.</td>
+</tr>
+<tr>
+<td><code>empty_speed</code></td>
+<td>75 %</td>
+<td>App 0.22.80: the share of its speed it then has.</td>
+</tr>
+<tr>
+<td><code>sensors</code></td>
+<td>0</td>
+<td>App 0.22.80: how far a craft under way sees, map units.</td>
+</tr>
+<tr>
+<td><code>orders_need</code></td>
+<td>none</td>
+<td>App 0.22.80: the module group its home base needs working for orders in flight. Without it the craft go on with the orders they have.</td>
+</tr>
+</tbody>
+</table>
+<p><code>interceptor</code> has the original's values (<strong>verified</strong>, unknowns §21).</p>
 <h3 id="outposts"><code>outposts</code><a class="headerlink" href="#outposts" title="Permanent link">&para;</a></h3>
+<p>App 0.22.81: <code>outposts.owners</code> lists names; each system's outpost belongs to one. The map shows it as
+<code>{owner}</code> and the monthly report sums payments by it. <code>original:&lt;file&gt;/&lt;section&gt;</code> entries are
+expanded as in <code>names</code>. The default pack does not set it: an outpost's system name is used.</p>
 <p><code>outposts:</code> (app 0.22.26, RQ-S-04/05) — corporate outposts as campaign objects: they pay the
 player, and how well funded they are follows how the player does against the aliens where they
 are. Without the section there are none, and <code>incomes</code> pay as written. <code>interceptor</code> has them in
@@ -9225,6 +9464,12 @@ modules' hit points (<strong>verified</strong>); its station pool (the chart's S
 <td>Recruits offered at a time (refreshed every month).</td>
 </tr>
 <tr>
+<td><code>face_sets</code></td>
+<td>list of <code>{names, faces}</code></td>
+<td>none</td>
+<td>App 0.22.81: pictures by first name: the first set whose <code>names</code> hold the pilot's gives the picture; others use <code>faces</code>. The default pack does not use it.</td>
+</tr>
+<tr>
 <td><code>names</code></td>
 <td>list of text</td>
 <td>none</td>
@@ -9339,6 +9584,189 @@ keys in <code>do</code> — and in the scripts it calls — are resolved when th
 reports a missing one (before, they stayed as the raw <code>@key</code>).</p>
 <p>Before app 0.16.9 the section was dropped when the rules were built (it was missing from the list
 of strategy globals), so a pack's ratings never reached the campaign.</p>
+<h3 id="debrief"><code>debrief</code><a class="headerlink" href="#debrief" title="Permanent link">&para;</a></h3>
+<p>App 0.22.81. What a battle is worth. The sum of the points is added to the campaign's score, so the
+<a href="../screens/#briefing-and-debriefing-displays-app-02281">debriefing table</a> and the score agree.
+Without the section every battle is worth its outcomes' <code>score(…)</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># resources/default/strategy/pilots.yaml (shortened)</span>
+<span class="nt">debrief</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">groups</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">mission</span><span class="p">:</span><span class="w"> </span><span class="s">"THE</span><span class="nv"> </span><span class="s">MISSION"</span><span class="p p-Indicator">,</span><span class="nt"> craft</span><span class="p">:</span><span class="w"> </span><span class="s">"CRAFT"</span><span class="p p-Indicator">,</span><span class="nt"> goods</span><span class="p">:</span><span class="w"> </span><span class="s">"BROUGHT</span><span class="nv"> </span><span class="s">HOME"</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">outcomes</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mission</span>
+<span class="w">  </span><span class="nt">rows</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">scouts</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Scout saucers destroyed</span><span class="p p-Indicator">,</span><span class="nt"> group</span><span class="p">:</span><span class="w"> </span><span class="nv">craft</span><span class="p p-Indicator">,</span><span class="nt"> points</span><span class="p">:</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">,</span><span class="nt"> on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">destroyed(scout_saucer)</span><span class="p p-Indicator">]}</span>
+<span class="w">    </span><span class="nt">rockets_lost</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Our craft lost</span><span class="p p-Indicator">,</span><span class="nt"> group</span><span class="p">:</span><span class="w"> </span><span class="nv">craft</span><span class="p p-Indicator">,</span><span class="nt"> points</span><span class="p">:</span><span class="w"> </span><span class="nv">-10</span><span class="p p-Indicator">,</span><span class="nt"> on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">lost(comet)</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">lost(meteor)</span><span class="p p-Indicator">]}</span>
+<span class="w">  </span><span class="nt">items</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">group</span><span class="p">:</span><span class="w"> </span><span class="nv">goods</span><span class="p p-Indicator">,</span><span class="nt"> each</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="nt"> points</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">dominion_power_cell</span><span class="p">:</span><span class="w"> </span><span class="nv">8</span><span class="p p-Indicator">}}</span>
+<span class="w">  </span><span class="nt">rating</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">result</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">-1</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">score</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">-1</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">counts</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">of</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">rockets_lost</span><span class="p p-Indicator">],</span><span class="nt"> steps</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">],</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">-0.5</span><span class="p p-Indicator">],</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">-1</span><span class="p p-Indicator">]]}</span>
+<span class="w">    </span><span class="nt">grades</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">above</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="s">"Splendid!"</span><span class="p p-Indicator">},</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">above</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">Well flown</span><span class="p p-Indicator">},</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Fair</span><span class="p p-Indicator">}]</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>groups</code></td>
+<td>one, no heading</td>
+<td>Id → heading, in order.</td>
+</tr>
+<tr>
+<td><code>rows</code></td>
+<td>none</td>
+<td><code>{name, group, points, on}</code>. <code>on</code> counts <code>destroyed(&lt;class&gt;)</code>, <code>captured(&lt;class&gt;)</code>, <code>lost(&lt;class&gt;)</code>, <code>saved(&lt;class&gt;)</code> (protected and still there after a win) and <code>score(&lt;key&gt;)</code>. <code>points</code> is each one's worth, a number or a key of this section (useful with <code>inherit:</code>); without it, what <a href="#pilots-and-scores"><code>scores</code></a> gives the outcome.</td>
+</tr>
+<tr>
+<td><code>outcomes</code></td>
+<td>the first group</td>
+<td>Where a <code>score(&lt;key&gt;)</code> without a row of its own is listed.</td>
+</tr>
+<tr>
+<td><code>items</code></td>
+<td></td>
+<td><code>group</code>, <code>each</code> (points for any item brought home), <code>points</code> (by item).</td>
+</tr>
+<tr>
+<td><code>rating</code></td>
+<td>none</td>
+<td><code>result: [won, not won]</code>, <code>score: [above 0, else]</code>, <code>counts</code> (<code>{of: [row ids], steps: [[count, change]]}</code>: the last step reached counts), <code>grades</code> (best first; <code>{above, name}</code>, the last without <code>above</code>). The changes are added up and the first grade they pass is the rating.</td>
+</tr>
+<tr>
+<td><code>killed</code>, <code>injured</code>, <code>promoted</code></td>
+<td><code>%s was killed in action</code> …</td>
+<td>Said about pilots; <code>%s</code> is the pilot, a second one the new rank.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="reports"><code>reports</code><a class="headerlink" href="#reports" title="Permanent link">&para;</a></h3>
+<p>App 0.22.81. The weekly and monthly reports, the box of modules that came on line, the box of a
+finished research topic, the advice and the news. Without the section these are plain notices as
+before. A report is a <code>title</code> and a list of <code>sections</code>, shown in the skin's
+<a href="../skins/#report-boxes-app-02281">report boxes</a>. The default campaign's is
+<code>strategy/reports.yaml</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># resources/default/strategy/reports.yaml (shortened)</span>
+<span class="nt">reports</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">date</span><span class="p">:</span><span class="w"> </span><span class="s">"{d}</span><span class="nv"> </span><span class="s">{month}</span><span class="nv"> </span><span class="s">{year}"</span>
+<span class="w">  </span><span class="nt">money</span><span class="p">:</span><span class="w"> </span><span class="s">"$%s"</span>
+<span class="w">  </span><span class="nt">weekly</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="s">"Dispatch</span><span class="nv"> </span><span class="s">of</span><span class="nv"> </span><span class="s">%s"</span>
+<span class="w">    </span><span class="nt">sections</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">show</span><span class="p">:</span><span class="w"> </span><span class="nv">score</span><span class="p p-Indicator">,</span><span class="nt"> heading</span><span class="p">:</span><span class="w"> </span><span class="nv">Standing of the Guard</span><span class="p p-Indicator">,</span><span class="nt"> total</span><span class="p">:</span><span class="w"> </span><span class="s">"%d</span><span class="nv"> </span><span class="s">points</span><span class="nv"> </span><span class="s">in</span><span class="nv"> </span><span class="s">all"</span><span class="p p-Indicator">,</span><span class="nt"> month</span><span class="p">:</span><span class="w"> </span><span class="s">"%d</span><span class="nv"> </span><span class="s">this</span><span class="nv"> </span><span class="s">month"</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">show</span><span class="p">:</span><span class="w"> </span><span class="nv">bulletin</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">show</span><span class="p">:</span><span class="w"> </span><span class="nv">text</span><span class="p p-Indicator">,</span><span class="nt"> when</span><span class="p">:</span><span class="w"> </span><span class="nv">bases_researching == 0</span><span class="p p-Indicator">,</span><span class="nt"> strong</span><span class="p">:</span><span class="w"> </span><span class="nv">yes</span><span class="p p-Indicator">,</span><span class="nt"> text</span><span class="p">:</span><span class="w"> </span><span class="nv">The laboratories stand idle!</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">research</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="s">"Eureka!"</span><span class="p p-Indicator">,</span><span class="nt"> text</span><span class="p">:</span><span class="w"> </span><span class="s">"The</span><span class="nv"> </span><span class="s">professors</span><span class="nv"> </span><span class="s">have</span><span class="nv"> </span><span class="s">finished</span><span class="nv"> </span><span class="s">their</span><span class="nv"> </span><span class="s">work:</span><span class="nv"> </span><span class="s">%s."</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">advice</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">heading</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">The Admiral advises</span>
+<span class="w">    </span><span class="nt">tips</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">sky_eyes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">when</span><span class="p">:</span><span class="w"> </span><span class="nv">day &lt; 28 and probes_out == 0</span><span class="p p-Indicator">,</span><span class="nt"> text</span><span class="p">:</span><span class="w"> </span><span class="s">"Send</span><span class="nv"> </span><span class="s">a</span><span class="nv"> </span><span class="s">Sky-Eye</span><span class="nv"> </span><span class="s">beyond</span><span class="nv"> </span><span class="s">our</span><span class="nv"> </span><span class="s">radar."</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">news</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">heading</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Interplanetary Newsreel</span>
+<span class="w">    </span><span class="nt">every</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
+<span class="w">    </span><span class="nt">stories</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">expedition</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">articles</span><span class="p">:</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">headline</span><span class="p">:</span><span class="w"> </span><span class="nv">Quill Expedition Silent</span><span class="p p-Indicator">,</span><span class="nt"> text</span><span class="p">:</span><span class="w"> </span><span class="s">"Four</span><span class="nv"> </span><span class="s">weeks</span><span class="nv"> </span><span class="s">without</span><span class="nv"> </span><span class="s">a</span><span class="nv"> </span><span class="s">word."</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>date</code></td>
+<td><code>{month} {d}, {year}</code></td>
+<td>How a date is written; also <code>{dd}</code>.</td>
+</tr>
+<tr>
+<td><code>months</code></td>
+<td>Jan … Dec</td>
+<td>Twelve names.</td>
+</tr>
+<tr>
+<td><code>money</code></td>
+<td><code>%s</code></td>
+<td>How an amount is written.</td>
+</tr>
+<tr>
+<td><code>weekly</code>, <code>monthly</code>, <code>modules</code>, <code>research</code></td>
+<td>none</td>
+<td><code>title</code> (<code>%s</code> is the date), <code>subtitle</code> (<code>%s</code> month, <code>%d</code> year), <code>text</code> (research: <code>%s</code> the topic), <code>sections</code>. A report left out is not given.</td>
+</tr>
+</tbody>
+</table>
+<p>Each section has <code>show</code>, and may have <code>heading</code>, <code>when</code> (a condition), <code>strong</code>, and <code>gap</code> (empty
+rows after it, 1). Its words may be one text or a list of texts put together.</p>
+<table>
+<thead>
+<tr>
+<th><code>show</code></th>
+<th>Words</th>
+<th>Writes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>score</code></td>
+<td><code>total</code> (<code>%d</code>), <code>month</code></td>
+<td>The score in all and this month's.</td>
+</tr>
+<tr>
+<td><code>bulletin</code></td>
+<td></td>
+<td>A piece of advice; every <code>news.every</code>th weekly report, a news article.</td>
+</tr>
+<tr>
+<td><code>missions</code></td>
+<td><code>text</code> (three <code>%d</code>)</td>
+<td>Flown, won, lost.</td>
+</tr>
+<tr>
+<td><code>text</code></td>
+<td><code>text</code></td>
+<td>Plain words.</td>
+</tr>
+<tr>
+<td><code>outposts</code></td>
+<td><code>sum</code>, <code>more</code>, <code>less</code>, <code>same</code> (<code>%s</code>), <code>dashes</code>, <code>separator</code></td>
+<td>What each outpost's owner paid, the sum and the change.</td>
+</tr>
+<tr>
+<td><code>costs</code></td>
+<td><code>total</code> (<code>%s</code>)</td>
+<td>The month's costs.</td>
+</tr>
+<tr>
+<td><code>founded</code>, <code>withdrawn</code></td>
+<td><code>text</code> (<code>%s</code> owner, <code>%s</code> system), <code>none</code></td>
+<td>Outposts founded or given up.</td>
+</tr>
+<tr>
+<td><code>rating</code></td>
+<td><code>bands</code></td>
+<td><code>[least score, text]</code> rows, best first, <code>[text]</code> for the rest; without bands, the month's <a href="#evaluations">evaluation</a>.</td>
+</tr>
+</tbody>
+</table>
+<p>A line break in <code>total</code> or <code>month</code> divides two columns.</p>
+<p><strong>Advice</strong> (<code>advice.tips.&lt;id&gt;</code>): the first tip that applies is given. Keys: <code>text</code>, <code>when</code>, <code>times</code>
+(1; 0 = any number), <code>chance</code> (100 %), <code>apart</code> (not twice running), <code>about</code> (<code>rival_outpost</code> or
+<code>best_outpost</code> fill the <code>%s</code>), <code>mislead</code> (how often a star near the true one is named),
+<code>mislead_within</code> (5,000). The condition <code>told(&lt;tip&gt;)</code> is how often a tip was given.</p>
+<p><strong>News</strong> (<code>news</code>): <code>heading</code>, <code>every</code> (3), <code>stories.&lt;id&gt;</code> with <code>when</code>, <code>after</code> (only once that story
+has begun) and <code>articles</code> in order: <code>{headline, text}</code>, or <code>"@key"</code>, which means <code>@key.headline</code> and
+<code>@key.text</code> of an <a href="../text/#the-originals-text-by-reference">imported news file</a>. A story, once
+begun, is told to its end. Report rolls use a generator of their own, so writing a report never
+changes what happens in the campaign.</p>
 <h3 id="flags-and-economy"><code>flags</code> and <code>economy</code><a class="headerlink" href="#flags-and-economy" title="Permanent link">&para;</a></h3>
 <p><code>flags: [&lt;id&gt;, …]</code> — campaign flags that conditions may test with <code>flag(x)</code> before any mission
 sets them (<code>set_flag(x)</code> names in mission outcomes are added automatically).</p>
@@ -9390,10 +9818,16 @@ sets them (<code>set_flag(x)</code> names in mission outcomes are added automati
 <td>Money per enemy destroyed when an outcome says <code>salvage</code>.</td>
 </tr>
 <tr>
+<td><code>sell_scale</code></td>
+<td>number</td>
+<td><code>cost_scale</code></td>
+<td>App 0.22.81: multiplies <code>sell_price</code> instead of <code>cost_scale</code>. <code>interceptor</code> sets 1: the original's sale prices are whole dollars. The default pack does not set it.</td>
+</tr>
+<tr>
 <td><code>cost_scale</code></td>
 <td>number</td>
 <td>1</td>
-<td>Multiplies every item and hull <code>cost</code>, <code>sell_price</code>, hull <code>upkeep</code> and module <code>cost</code> and <code>maintenance</code> (app 0.8.0). The <code>interceptor</code> campaign sets 1000: the original's money is in thousands.</td>
+<td>Multiplies every item and hull <code>cost</code>, <code>sell_price</code> (see <code>sell_scale</code>), hull <code>upkeep</code> and module <code>cost</code> and <code>maintenance</code> (app 0.8.0). The <code>interceptor</code> campaign sets 1000: the original's money is in thousands.</td>
 </tr>
 <tr>
 <td><code>module_time</code></td>
@@ -9547,6 +9981,73 @@ braces is filled in.</p>
 </tr>
 </tbody>
 </table>
+<p>App 0.22.81 adds the words of the map's <a href="../skins/#boxes-beside-the-map-app-02281">boxes</a> and of the
+<a href="../screens/#the-research-screen-app-02281">research screen</a>. <code>~</code> starts a new line.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>alert_title</code>, <code>alert_text</code></td>
+<td>Alert; Enemy craft detected! Orders?</td>
+</tr>
+<tr>
+<td><code>launch_mission</code>, <code>centre_on_site</code>, <code>alert_slow</code>, <code>ignore</code></td>
+<td>Launch mission; Centre on it; OK (slowest); Ignore</td>
+</tr>
+<tr>
+<td><code>orders_title</code>, <code>squadron</code> (<code>%d</code>), <code>in_range</code> (<code>%s</code>)</td>
+<td>Squadron orders; Squadron %d; %s is within range of the enemy. What are your orders?</td>
+</tr>
+<tr>
+<td><code>ship_status</code>, <code>sound</code></td>
+<td>Ship status; Fully functional</td>
+</tr>
+<tr>
+<td><code>attack</code>, <code>auto_resolve</code>, <code>break_off</code></td>
+<td>Attack; Let them fight it out; Break off</td>
+</tr>
+<tr>
+<td><code>new_destination</code>, <code>patrol_here</code>, <code>return_to_base</code>, <code>return_slow</code>, <code>close</code></td>
+<td>Select new destination; Patrol here; Return to base; Return to base (slowest); Close</td>
+</tr>
+<tr>
+<td><code>object_title</code>, <code>object_headings</code></td>
+<td>Object information; <code>Object\|Name\|Class\|Owner\|Description</code></td>
+</tr>
+<tr>
+<td><code>new_base_title</code>, <code>new_base_text</code>, <code>new_base_cost</code> (<code>%s</code>), <code>new_base_funds</code> (<code>%s</code>), <code>cancel</code></td>
+<td>Build new base; Choose location for base; Cost: $%s; Current funds: $%s; Cancel</td>
+</tr>
+<tr>
+<td><code>lab_none</code>, <code>lab_available</code>, <code>lab_downloading</code>, <code>lab_idle</code></td>
+<td>Nothing to research; Available; In progress; Nothing in hand</td>
+</tr>
+<tr>
+<td><code>lab_amount</code>, <code>lab_days</code>, <code>lab_hours</code>, <code>lab_minutes</code> (<code>%d</code>), <code>lab_never</code></td>
+<td>%d units; %d days; %d hours; %d minutes; Never</td>
+</tr>
+<tr>
+<td><code>lab_no_links</code> (<code>%s</code>), <code>lab_link</code>, <code>lab_link_number</code> (<code>%d</code>), <code>lab_link_rate</code> (<code>%d</code>)</td>
+<td>%s has no laboratory; Laboratory; <code>%d:</code>; %d units a minute</td>
+</tr>
+<tr>
+<td><code>lab_link_idle</code>, <code>lab_link_down</code>, <code>lab_link_empty</code></td>
+<td>Idle; Out of order; Empty</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="c1"># resources/default/campaign/campaign.yaml</span>
+<span class="nt">words</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">alert_title</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Red alert</span>
+<span class="w">  </span><span class="nt">launch_mission</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Scramble the rockets</span>
+</code></pre></div>
+<p>A raid can have its own alert text: <code>raids.&lt;id&gt;.sighted</code> (text or <code>@key</code>; default
+<code>words.alert_text</code>). The default pack does not set it.</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># resources/default/campaign/campaign.yaml</span>
 <span class="nt">words</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">rival_base</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Dominion base</span>
@@ -9865,7 +10366,9 @@ systems of <code>start.bases</code>.</p>
 <li>the map draws each contact's way ahead. Routes are kept in saves.</li>
 </ul>
 <p>The shortest way is by distance along the lanes (Dijkstra's algorithm, <code>Campaign::lane_route</code>);
-systems no lane joins are reached in one straight hop. Endurance and stranding are not built.</p>
+systems no lane joins are reached in one straight hop.</p>
+<p>Since app 0.22.80 a squadron can also <strong>patrol</strong> a point: it flies there (on a lane map to the star nearest it, then
+straight), stays, and sees what comes near (<a href="#launch"><code>launch.sensors</code></a>) until its fuel is gone. Stranding is not built.</p>
 <h2 id="raids-and-battles">Raids and battles<a class="headerlink" href="#raids-and-battles" title="Permanent link">&para;</a></h2>
 <ol>
 <li>A raid's roll succeeds: a <strong>contact</strong> starts outside the map and heads for its target.</li>

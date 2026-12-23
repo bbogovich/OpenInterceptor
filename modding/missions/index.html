@@ -7005,6 +7005,12 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>For a briefing text of the original with <code>%s</code> in it: what each <code>%s</code> names, in order (<code>[system, enemy]</code>; app 0.22.53).</td>
 </tr>
 <tr>
+<td><code>debrief_names</code></td>
+<td><code>{result: [names]}</code></td>
+<td>none</td>
+<td>App 0.22.81. The same for the texts of <code>debrief</code>, one list for each result: <code>{win: [system, corporation]}</code>. A <code>%s</code> without a name is an error. In a text of your own write the name itself, <code>{system}</code>; known are <code>system</code>, <code>base</code>, <code>corporation</code> (the outposts' owner there) and <code>raid</code>.</td>
+</tr>
+<tr>
 <td><code>order</code></td>
 <td>number</td>
 <td>100</td>

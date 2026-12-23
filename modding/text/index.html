@@ -6636,6 +6636,16 @@ campaign is then an addon with only the keys it changes. Stage 2 item 2.1
 <code>@orig.&lt;KEY&gt;</code> — for example <code>@orig.S_XCOM</code>. The original format is plain text, one string per
 line: a key, whitespace, then the text between the first and last double quote; <code>~</code> is a line
 break and lines starting with <code>/</code> are comments (<a href="../../specification/original-formats/ini/#language-files-langfile1txt">original formats</a>).</p>
+<p>App 0.22.81: the importer also reads the original's news and research-description files
+(<code>news1.txt</code>, <code>short1.txt</code>). A file with lines that start with <code>@</code> is read this way: <code>@NAME</code> alone
+starts an article, followed by <code>@headline=</code> and <code>@text=</code>. They become <code>NAME.headline</code> and
+<code>NAME.text</code> under the prefix:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">imports</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">file</span><span class="p">:</span><span class="w"> </span><span class="s">"original:short1.txt"</span><span class="p p-Indicator">,</span><span class="nt"> prefix</span><span class="p">:</span><span class="w"> </span><span class="nv">short</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">file</span><span class="p">:</span><span class="w"> </span><span class="s">"original:news1.txt"</span><span class="p p-Indicator">,</span><span class="nt"> prefix</span><span class="p">:</span><span class="w"> </span><span class="nv">news</span><span class="p p-Indicator">}</span><span class="w">   </span><span class="c1"># "@news.&lt;NAME&gt;.headline" and ".text"</span>
+</code></pre></div>
+<p>When a file has a key twice, the last text wins and the first stays as <code>&lt;key&gt;#1</code>. The default
+pack imports nothing.</p>
 <h2 id="a-translation-addon">A translation addon<a class="headerlink" href="#a-translation-addon" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="c1"># mods/default-de/pack.yaml</span>
 <span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">default-de</span>

@@ -3522,6 +3522,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#beam-bolts-app-02281" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Beam bolts (app 0.22.81)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#battle-environments-app-060" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6836,6 +6847,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#beam-bolts-app-02281" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Beam bolts (app 0.22.81)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#battle-environments-app-060" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7066,6 +7088,11 @@ past the muzzle, so in the chase view fire seemed to come from behind the ship.<
 <code>with_velocity</code>). That is what the eye sees: a bolt from a drifting ship shares the drift, so
 relative to the pilot it streaks straight out of the guns, while a stationary observer would
 see it slanted.</p>
+<h3 id="beam-bolts-app-02281">Beam bolts (app 0.22.81)<a class="headerlink" href="#beam-bolts-app-02281" title="Permanent link">&para;</a></h3>
+<p><code>render/beams.rs</code> draws each bolt as a ribbon turned to the eye, with a cap at each end, added to the
+picture. Its description is plain data, <code>BeamLook</code> (<code>content/beam_look.rs</code>), which the simulation
+never reads. Each weapon keeps one mesh per animation frame in <code>BeamBatches</code>; the meshes are cleared
+and refilled each frame, so nothing is allocated once the first bolts have flown.</p>
 <h3 id="battle-environments-app-060">Battle environments (app 0.6.0)<a class="headerlink" href="#battle-environments-app-060" title="Permanent link">&para;</a></h3>
 <p>The flight screen sets <code>Renderer::env_sky</code> and <code>Renderer::planet</code> from the battle's environment
 before drawing each frame, and clears them after, so the launcher, viewer and other screens still

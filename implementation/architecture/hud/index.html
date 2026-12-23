@@ -6816,6 +6816,12 @@ diamond.</p>
 </tr>
 </tbody>
 </table>
+<p>App 0.22.81 adds two modules. <code>hud/instruments.rs</code> is the pure half of the dials, speedometer, shield
+display, top bar, lock ring and target screen: it turns the world into numbers and picture indices, so
+it is unit-tested. <code>hud/art.rs</code> loads a cockpit's <code>art:</code> textures once per battle; a picture that fails
+to load is reported and that instrument is drawn by the engine. The pack types are <code>CockpitArt</code>,
+<code>ArtPiece</code>, <code>ShieldArt</code>, <code>ScreenArt</code> and <code>GaugeValue</code> (<code>content/rules/art.rs</code>) and <code>SightLook</code>
+(<code>content/rules/flight.rs</code>).</p>
 <h2 id="api-reference">API Reference<a class="headerlink" href="#api-reference" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>layout::anchor_corners(&amp;Anchor, offset) -&gt; [Vec3; 4]</code>, <code>layout::cursor_ray(cursor, screen,

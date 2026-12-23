@@ -3612,6 +3612,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-screens-of-app-02281" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The screens of app 0.22.81
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-single-screen-layout" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6919,6 +6930,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-screens-of-app-02281" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The screens of app 0.22.81
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-single-screen-layout" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7416,6 +7438,65 @@ pack's own order (<code>focus::ordered</code>), and <code>Ui::focus_image</code>
 convoys with the way ahead and the hours left. <code>StrategyScreen::draw_traffic</code> draws them while the
 view is on. <code>map_widget</code> leaves what it showed in <code>main_view</code>, and <code>minimap_widget</code> outlines it.
 <code>clip_segment</code> cuts every line on the map at the edge of its window, round or not.</p>
+<h3 id="the-screens-of-app-02281">The screens of app 0.22.81<a class="headerlink" href="#the-screens-of-app-02281" title="Permanent link">&para;</a></h3>
+<p>The pack types live in <code>content</code>, the drawing in <code>app</code>. Each <code>app</code> file is a child module of the
+strategy screen (a child module may use its parent's private fields).</p>
+<table>
+<thead>
+<tr>
+<th>Pack data</th>
+<th>Drawing</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>content::screens::starmap</code> (<code>Backdrop</code>, <code>Details</code>, <code>PanDef</code>)</td>
+<td><code>app::strategy::starmap</code></td>
+<td>The sky, the object lines, the view ball.</td>
+</tr>
+<tr>
+<td><code>content::screens::system</code> (<code>SystemView</code>, <code>Bodies</code>)</td>
+<td><code>app::strategy::system</code></td>
+<td>One star system. <code>Bodies::of</code> uses its own small generator seeded by the star's place.</td>
+</tr>
+<tr>
+<td><code>content::side_box</code> (<code>BoxStyle</code>)</td>
+<td><code>app::side_box</code>, <code>app::strategy::orders</code></td>
+<td>Boxes beside the map. A method answers <code>None</code> when the skin places no box, and an ordinary prompt asks.</td>
+</tr>
+<tr>
+<td><code>content::screens::boxes</code> (<code>Facts</code>, <code>StatBars</code>)</td>
+<td><code>app::strategy::boxes</code></td>
+<td>Fact boxes and stat bars.</td>
+</tr>
+<tr>
+<td><code>content::screens::lab</code> (<code>Stations</code>)</td>
+<td><code>app::strategy::lab</code></td>
+<td>The research screen; a <code>Lab</code> is worked out once a frame.</td>
+</tr>
+<tr>
+<td><code>content::skin::boxes</code> (<code>ReportBox</code>)</td>
+<td><code>app::reportbox</code>, <code>app::strategy::report</code></td>
+<td>Report boxes and their queue.</td>
+</tr>
+<tr>
+<td><code>content::screens::battle</code> (<code>Muster</code>, <code>Ledger</code>)</td>
+<td><code>app::strategy::{muster, ledger}</code></td>
+<td>Briefing chart and debriefing table. <code>muster::place</code> and <code>muster::Script</code> are plain arithmetic, tested without a window.</td>
+</tr>
+<tr>
+<td><code>content::screens</code> (<code>once</code>, <code>frames</code>)</td>
+<td><code>app::strategy::moving</code></td>
+<td>Scroll arrows, films that play once, covers that open.</td>
+</tr>
+</tbody>
+</table>
+<pre class="mermaid"><code>flowchart LR
+  yaml["screens.yaml, skin.yaml"] --&gt; content["content: typed widgets"]
+  camp["campaign state"] --&gt; draw["app::strategy drawing"]
+  content --&gt; draw
+  draw --&gt;|"UiAction"| camp</code></pre>
 <h3 id="the-single-screen-layout">The single-screen layout<a class="headerlink" href="#the-single-screen-layout" title="Permanent link">&para;</a></h3>
 <p><code>testbed_layout</code> is merged as the definition <code>screens.starmap</code> (<code>rules::merge</code>), so both spellings
 meet in one place; <code>old_ways</code> finds the older one for <code>--check</code>. <code>app::single_screen</code> reads the

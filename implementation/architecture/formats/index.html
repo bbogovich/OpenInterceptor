@@ -3198,6 +3198,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#news-files-formatsnewsfile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        News files (formats::newsfile)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -6615,6 +6626,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#news-files-formatsnewsfile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        News files (formats::newsfile)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -6811,6 +6833,11 @@ slice</strong> — no copy — matching the name without regard to case. <code>C
 references written <code>original:&lt;pack&gt;.mps#&lt;member&gt;</code> (the <code>#</code> part, which for DLLs names a
 resource, names the member). Test: <code>a_pack_lists_and_returns_its_members</code> (a two-member pack built in the
 test: the table, a case-insensitive lookup, a missing member, a foreign file).</p>
+<h3 id="news-files-formatsnewsfile">News files (<code>formats::newsfile</code>)<a class="headerlink" href="#news-files-formatsnewsfile" title="Permanent link">&para;</a></h3>
+<p>App 0.22.81. Reads the original's news and topic-description text files from the player's copy:
+<code>@NAME</code>, then <code>@headline=</code> and <code>@text=</code>. It returns <code>(NAME.headline, …)</code> pairs, which
+<code>TextTable::add_langfile</code> stores under the import's prefix. The file's form tells the two readers
+apart: a news file has lines starting with <code>@</code>.</p>
 <h2 id="key-symbols">Key Symbols<a class="headerlink" href="#key-symbols" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

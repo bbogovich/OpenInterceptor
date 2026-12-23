@@ -4640,6 +4640,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#how-beam-bolts-look-app-02281" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How beam bolts look (app 0.22.81)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -6661,6 +6672,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#how-beam-bolts-look-app-02281" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How beam bolts look (app 0.22.81)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -6876,6 +6898,76 @@ original's final missions count a fired Nova as a win when an X-COM Patton is st
 the win and loss only cue the victory and death music stingers (the original's <code>0x550fd5(5, 3)</code> and
 <code>(5, 1)</code>, which the engine plays for any won or lost mission) — nothing is recorded on the strategy
 layer.</p>
+<h2 id="how-beam-bolts-look-app-02281">How beam bolts look (app 0.22.81)<a class="headerlink" href="#how-beam-bolts-look-app-02281" title="Permanent link">&para;</a></h2>
+<p><code>beams.&lt;id&gt;.look</code> draws a beam's bolts as a glowing ribbon with a round cap at each end. It changes
+nothing in the fight. A beam without it gets a bolt in its <code>color</code> with a pale core.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># resources/default/rules/weapons.yaml</span>
+<span class="nt">beams</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">heat_ray</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">color</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1.0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.65</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.1</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">look</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">texture</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">textures/beam_heat.png</span>
+<span class="w">      </span><span class="nt">frames</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
+<span class="w">      </span><span class="nt">width</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.7</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1.6</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">sparks</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">count</span><span class="p">:</span><span class="w"> </span><span class="nv">14</span><span class="p p-Indicator">,</span><span class="nt"> speed</span><span class="p">:</span><span class="w"> </span><span class="nv">20</span><span class="p p-Indicator">,</span><span class="nt"> life</span><span class="p">:</span><span class="w"> </span><span class="nv">0.9s</span><span class="p p-Indicator">,</span><span class="nt"> from</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1.0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.9</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.4</span><span class="p p-Indicator">],</span><span class="nt"> to</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.6</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.0</span><span class="p p-Indicator">]}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>texture</code></td>
+<td>painted from <code>core</code> and <code>edge</code></td>
+<td>The picture's rows run across the bolt, its columns repeat along it.</td>
+</tr>
+<tr>
+<td><code>frames</code>, <code>frame_time</code></td>
+<td>1, the original texture's own or 67 ms</td>
+<td>Animation frames, stacked downwards in a pack's picture.</td>
+</tr>
+<tr>
+<td><code>core</code>, <code>edge</code></td>
+<td>a paler <code>color</code>, <code>color</code></td>
+<td>The painted ribbon's middle and rim.</td>
+</tr>
+<tr>
+<td><code>width</code></td>
+<td><code>[0.6, 1.4]</code></td>
+<td>Metres at the tail and at the head (or one number).</td>
+</tr>
+<tr>
+<td><code>length</code>, <code>start_length</code>, <code>grow</code></td>
+<td>75 ms of flight (at most 200 m), 40 % of <code>length</code>, 0.15 s</td>
+<td>The bolt grows as it leaves the gun.</td>
+</tr>
+<tr>
+<td><code>brightness</code></td>
+<td>90 %</td>
+<td>How much of its light is added to what is behind.</td>
+</tr>
+<tr>
+<td><code>tip</code></td>
+<td><code>{size: 2.5 × head width, color: core}</code></td>
+<td>The glow at the head; <code>size: 0</code> turns it off.</td>
+</tr>
+<tr>
+<td><code>sparks</code></td>
+<td><code>{count: 8, speed: 15, life: 0.6s, size: 0.4m}</code></td>
+<td>Thrown where a bolt strikes; written out, the defaults are 12 and 0.8 s. <code>count</code> 0 to 64; <code>from</code>, <code>to</code> colours over their life.</td>
+</tr>
+<tr>
+<td><code>trail</code></td>
+<td>none</td>
+<td>Specks shed from the tail: <code>rate</code> (200 a second, at most 1,000), <code>life</code> (0.1 s, at most 1 s), <code>spread</code> (0.5 m), <code>size</code> (0.3 m), <code>from</code>, <code>to</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>A bolt thinner than about two pixels is drawn as a plain line.</p>
 
 
 
