@@ -2157,6 +2157,7 @@
         "intro_video": {"description": "a video played before a new campaign", "type": "string"},
         "strategy_screen": {"description": "the first of the original-style strategy screens (screens.<id>); none: the testbed layout", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
         "briefing_screen": {"description": "the screen shown before a campaign battle (screens.<id>); none: straight to it", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+        "save_screen": {"description": "the screen of the save prompt, its info widget holding the slots (screens.<id>); none: a plain list", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
         "launch_screen": {"description": "the dialog that chooses the craft of a mission (screens.<id>); none: all that are ready", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
         "debriefing_screen": {"description": "the screen shown after a campaign battle (screens.<id>); none: a notice", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
         "loading": {"description": "the picture shown while a battle is set up", "type": "object", "additionalProperties": false, "properties": {

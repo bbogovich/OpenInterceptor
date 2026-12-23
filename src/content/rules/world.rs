@@ -232,6 +232,7 @@ pub(super) fn check_screen_names(screens: &[ScreenLayout], campaign: Option<&Nod
             ("strategy_screen", c.str("strategy_screen")),
             ("briefing_screen", c.str("briefing_screen")),
             ("debriefing_screen", c.str("debriefing_screen")),
+            ("save_screen", c.str("save_screen")),
             ("launch_screen", c.str("launch_screen")),
             ("menu.screen", menu.and_then(|m| m.str("screen"))),
             ("menu.options_screen", menu.and_then(|m| m.str("options_screen"))),

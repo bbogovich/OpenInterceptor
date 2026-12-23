@@ -34,6 +34,7 @@ use super::graph;
 use super::history::History;
 use super::listbox;
 use super::maplabel;
+use super::saves::slot_path;
 use super::text;
 mod boxes;
 mod facts;
@@ -50,6 +51,7 @@ mod period;
 mod probes;
 mod prompts;
 mod report;
+mod saving;
 mod starmap;
 mod system;
 mod tabs;
@@ -107,6 +109,8 @@ pub enum Tab {
     Modules,
     Construct,
     BaseInfo,
+    BaseShips,
+    BaseStock,
     BaseCosts,
     /// The craft to choose from in the launch dialog (see `launch`).
     Launch,
@@ -184,6 +188,8 @@ impl Tab {
             Tab::Modules => "Modules",
             Tab::Construct => "Construct",
             Tab::BaseInfo => "Base_info",
+            Tab::BaseShips => "Base_ships",
+            Tab::BaseStock => "Base_stock",
             Tab::BaseCosts => "Base_costs",
         }
     }
@@ -471,7 +477,8 @@ fn tab_of(source: &str) -> Option<Tab> {
         Tab::Transfer,
         Tab::Production,
     ];
-    let facts = [Tab::Topics, Tab::Modules, Tab::Construct, Tab::BaseInfo, Tab::BaseCosts];
+    let facts =
+        [Tab::Topics, Tab::Modules, Tab::Construct, Tab::BaseInfo, Tab::BaseShips, Tab::BaseStock, Tab::BaseCosts];
     Tab::ALL
         .into_iter()
         .chain(management)
@@ -544,7 +551,9 @@ pub struct StrategyScreen {
     /// The testbed's Debug panel is shown (Ctrl+D).
     debug: bool,
     /// The save-slot prompt is up.
-    saving: bool,
+    saving: Option<saving::Saving>,
+    /// The game menu is up (Esc on the first screen).
+    game_menu: bool,
     /// The original-style screens open, bottom first (dialogs over screens).
     /// Where the screen set is: the current screen, Back's history and open dialogs
     /// (RQ-UI-15). `None` until the set is first drawn.
@@ -755,24 +764,6 @@ pub struct StrategyScreen {
     flash: Option<(String, f64)>,
 }
 
-/// Save slots a player can choose (besides slot 0, the automatic save).
-pub const SLOTS: usize = 3;
-
-/// Where slot `slot` of a campaign is saved: slot 0 (the automatic save, written on
-/// leaving the map and by F5) is `<user data>/saves/<campaign>.yaml`, slot n is
-/// `<campaign>-<n>.yaml` beside it.
-pub fn slot_path(campaign: &str, slot: usize) -> Option<std::path::PathBuf> {
-    match slot {
-        0 => save_path(campaign),
-        n => crate::cli::user_data_dir().map(|d| d.join("saves").join(format!("{campaign}-{n}.yaml"))),
-    }
-}
-
-/// Where the automatic save goes: `<user data>/saves/<campaign>.yaml`.
-pub fn save_path(campaign: &str) -> Option<std::path::PathBuf> {
-    crate::cli::user_data_dir().map(|d| d.join("saves").join(format!("{campaign}.yaml")))
-}
-
 /// The packs loaded now, for a save's header.
 fn pack_refs(ctx: &AppContext) -> Vec<save::PackRef> {
     ctx.content.packs.iter().map(|p| save::PackRef { id: p.id.clone(), version: p.version.clone() }).collect()
@@ -798,7 +789,7 @@ pub fn map_transform(points: &[[f32; 2]], rect: [f32; 4]) -> (f32, [f32; 2]) {
     (scale, off)
 }
 
-fn money(v: f64) -> String {
+pub(super) fn money(v: f64) -> String {
     // Thousands separators, for funds that run to millions.
     let n = v.round() as i64;
     let digits = n.abs().to_string();
@@ -933,7 +924,8 @@ impl StrategyScreen {
             sel: None,
             last_click: (usize::MAX, 0.0),
             debug: false,
-            saving: false,
+            saving: None,
+            game_menu: false,
             history: None,
             screen_holds_clock: false,
             testbed: false,
@@ -1230,7 +1222,13 @@ impl StrategyScreen {
             | Tab::Transfer
             | Tab::Production => {}
             // And by `fact_rows`.
-            Tab::Topics | Tab::Modules | Tab::Construct | Tab::BaseInfo | Tab::BaseCosts => {}
+            Tab::Topics
+            | Tab::Modules
+            | Tab::Construct
+            | Tab::BaseInfo
+            | Tab::BaseShips
+            | Tab::BaseStock
+            | Tab::BaseCosts => {}
             Tab::Bases => rows = tabs::bases(c, def, base, system),
             Tab::Research => rows = tabs::research(c, def, base),
             Tab::Build => rows = tabs::build(c, def, base),
@@ -1777,7 +1775,8 @@ impl StrategyScreen {
             || self.strike.is_some()
             || self.survey.is_some()
             || self.colony.is_some()
-            || self.saving
+            || self.saving.is_some()
+            || self.game_menu
             || self.menu_open
             // (A waiting mission chosen from the star's menu starts from there too.)
             || self.departing.is_some()
@@ -2073,6 +2072,10 @@ impl StrategyScreen {
         }
         if input.traffic {
             self.traffic = !self.traffic;
+        }
+        if input.leave && set {
+            self.game_menu = true;
+            return Some(Next::Stay);
         }
         if input.leave {
             let _ = self.save(ctx);
@@ -2432,7 +2435,7 @@ impl StrategyScreen {
             if widgets::button(ui, input, rect, l, true) {
                 match i {
                     i if i < speeds => self.speed = i,
-                    i if i == speeds => self.saving = true,
+                    i if i == speeds => self.saving = Some(Default::default()),
                     _ => {
                         let _ = self.save(ctx);
                         return Some(Next::Menu);
@@ -3757,6 +3760,12 @@ fn ask(ctx: &AppContext, input: &Input, kind: &str, title: &str, body: &str, but
         play_ui(ctx, None, sound);
     }
     chosen
+}
+
+/// A date as the original's readouts show it: `JAN 01, 2067`.
+pub(super) fn date_text(d: crate::content::strategy::Date) -> String {
+    let month = MONTHS.get(d.month.max(1) as usize - 1).copied().unwrap_or_default().to_uppercase();
+    format!("{month} {:02}, {}", d.day, d.year)
 }
 
 /// The months' short names.

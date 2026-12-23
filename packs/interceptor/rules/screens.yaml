@@ -518,23 +518,36 @@ screens:
       # The stats view [26,60,371,390] (VERIFIED): rows, then the selected row and its actions.
       # Arrows 401 / 400 at (list right + 8, list top + 65) and (list right + 8, list bottom
       # - 20) (VERIFIED, §13.3); their size, 24 x 24 hot spots over the art, is DERIVED.
-      stats: {kind: list, source: base_info, rect: [32, 64, 334, 318], font: body, style: compact, header: 18, title_font: readout, columns: "GENERAL INFO                  ~ ",
+      stats: {kind: list, source: base_info, rect: [32, 64, 334, 318], font: body, style: compact, header: 18, title_font: readout, columns: "GENERAL INFO     ~ ",
               up: [374, 129, 24, 24], down: [374, 300, 24, 24]}
       # The base selector, centred at (475, 13) (VERIFIED, 0x511a9b): the capsule (WrappersDLL
       # 7032) and its arrow (SpritesDLL 948), placed by the art.
       base_plate: {kind: image, pos: [309, -3], image: "original:WrappersDLL.dll#7032"}
       base_arrow: {kind: image, pos: [614, 0], image: "original:SpritesDLL.dll#948"}
       base: {kind: dropdown, rect: [331, 4, 306, 18], font: body, at: [332, 12], tip: "@orig.S_BASE_SELECTBASE"}
-      # The dial's three 35 x 35 pictures (rects VERIFIED; which page each opens DERIVED from
-      # the pictures): the base, its modules, its monthly costs.
+      # The dial's three 35 x 35 pictures (rects VERIFIED; the pages and their order from the
+      # manual, p. 79): general information, the inventory, the monthly costs.
       page_info: {kind: button, rect: [499, 223, 35, 35], action: replace(base_stats), sound: ui_dial, tip: "@orig.S_BS_GENINFO"}
-      page_modules: {kind: button, rect: [531, 214, 35, 35], action: replace(base_modules), sound: ui_dial, tip: "@orig.S_BS_MODINFO"}
+      page_stock: {kind: button, rect: [531, 214, 35, 35], action: replace(base_stock), sound: ui_dial, tip: "@orig.S_BS_INVENTORY"}
       page_costs: {kind: button, rect: [564, 223, 35, 35], action: replace(base_costs), sound: ui_dial, tip: "@orig.S_BS_MONTHLYCOSTS"}
+      # General information in three parts (buttons 200-202, VERIFIED; their places under the
+      # view, which ends at 390 on these pages, DERIVED).
+      part_general: {kind: button, rect: [32, 398, 106, 20], label: "@orig.S_BS_GENINFO", action: replace(base_stats), sound: ui_beep3025}
+      part_ships: {kind: button, rect: [146, 398, 106, 20], label: "@orig.S_BS_SHIPINFO", action: replace(base_ships), sound: ui_beep3025}
+      part_modules: {kind: button, rect: [260, 398, 106, 20], label: "@orig.S_BS_MODINFO", action: replace(base_modules), sound: ui_beep3025}
       # The red close button in the art's top-left corner (measured: centre (16, 16), radius 10;
       # DERIVED from the art); it goes back (the history, RQ-UI-15).
       back: {kind: button, rect: [5, 5, 22, 22], action: back}
 
   # 22's other pages.
+  base_ships:
+    inherit: base_stats
+    widgets:
+      stats: {source: base_ships, columns: "SHIPS AT BASE    ~PILOT                  ~STATUS    ", rect: [32, 64, 334, 222], detail: [32, 292, 334, 72]}
+  base_stock:
+    inherit: base_stats
+    widgets:
+      stats: {source: base_stock, columns: "BASE INVENTORY               ~QTY    ~CSU"}
   base_modules:
     inherit: base_stats
     widgets:
@@ -617,8 +630,14 @@ screens:
     frame: [120, 90, 400, 300]
     frame_style: 0
     widgets:
-      title: {kind: text, text: "@orig.S_U4_LOADGAME", rect: [140, 138, 360, 20], font: readout, at: [320, 150], align: centre}
-      list: {kind: info, rect: [150, 166, 340, 145], font: body, row_height: 29}
+      title: {kind: text, text: "@orig.S_U4_LOADGAME", rect: [140, 130, 360, 20], font: readout, at: [320, 142], align: centre}
+      list: {kind: info, rect: [150, 154, 340, 164], font: body, row_height: 15}
+
+  # Saving: the same box under its own title.
+  save:
+    inherit: load
+    widgets:
+      title: {text: "@orig.S_U4_SAVEGAME"}
 
   # Credits (10): the original's picture, 320 x 240 (VERIFIED), under a roll of ours, shown
   # when the credits film is not there.

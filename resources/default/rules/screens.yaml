@@ -104,6 +104,24 @@ screens:
       bases: {selected: false}
       base_facts: {selected: true}
       list: {source: base_info, columns: "STATUS          ~ "}
+      # Which of the base's facts are listed.
+      facts_general: {kind: button, rect: [336, 304, 92, 16], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: "GENERAL", font: body, group: facts, selected: true, action: replace(base_facts), tip: "The base at a glance"}
+      facts_ships: {kind: button, rect: [432, 304, 92, 16], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: "ROCKETS", font: body, group: facts, action: replace(base_ships), tip: "The rockets that live here"}
+      facts_stores: {kind: button, rect: [528, 304, 92, 16], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: "STORES", font: body, group: facts, action: replace(base_stores), tip: "What is in the base's store"}
+
+  base_ships:
+    inherit: base_facts
+    widgets:
+      facts_general: {selected: false}
+      facts_ships: {selected: true}
+      list: {source: base_ships, columns: "ROCKET       ~PILOT         ~STATE     "}
+
+  base_stores:
+    inherit: base_facts
+    widgets:
+      facts_general: {selected: false}
+      facts_stores: {selected: true}
+      list: {source: base_stock, columns: "ITEM                ~COUNT     ~SPACE "}
 
   base_bills:
     inherit: bases
@@ -551,7 +569,11 @@ screens:
     widgets:
       title: {kind: text, text: "FLIGHT LOG", rect: [21, 4, 140, 16], font: title, at: [91, 12], align: centre}
       back: {kind: button, rect: [612, 2, 20, 20], action: back}
-      list: {kind: info, rect: [24, 50, 370, 262], font: body, row_height: 36, bar: [0.62, 0.20, 0.12]}
+      list: {kind: info, rect: [24, 50, 370, 262], font: body, row_height: 23, bar: [0.62, 0.20, 0.12]}
+
+  # The same log when a game is saved.
+  save:
+    inherit: load
 
   # The credits roll through the picture palace's screen.
   credits:

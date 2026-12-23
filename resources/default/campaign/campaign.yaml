@@ -11,6 +11,7 @@ campaign:
   strategy_screen: bridge
   briefing_screen: briefing
   launch_screen: launch
+  save_screen: save
   loading: {screens: [loading], time: 1.2s}
   debriefing_screen: debriefing
   # The main menu and credits (Stage 6.2).

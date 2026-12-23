@@ -1024,6 +1024,8 @@ pub struct Ruleset {
     /// (`campaign.briefing_screen`, `campaign.debriefing_screen`).
     pub briefing_screen: Option<String>,
     pub debriefing_screen: Option<String>,
+    /// The screen of the save prompt (`campaign.save_screen`); its `info` widget holds the slots.
+    pub save_screen: Option<String>,
     /// The dialog that chooses which craft fly (`campaign.launch_screen`).
     pub launch_screen: Option<String>,
     /// A video played before a new campaign (`campaign.intro_video`).
@@ -1322,6 +1324,7 @@ pub fn build_with(
             intro: campaign.and_then(|c| Get(c).str("intro")).map(str::to_string),
             strategy_screen: campaign.and_then(|c| Get(c).str("strategy_screen")).map(str::to_string),
             briefing_screen: campaign.and_then(|c| Get(c).str("briefing_screen")).map(str::to_string),
+            save_screen: campaign.and_then(|c| Get(c).str("save_screen")).map(str::to_string),
             launch_screen: campaign.and_then(|c| Get(c).str("launch_screen")).map(str::to_string),
             debriefing_screen: campaign.and_then(|c| Get(c).str("debriefing_screen")).map(str::to_string),
             intro_video: campaign.and_then(|c| Get(c).str("intro_video")).map(str::to_string),

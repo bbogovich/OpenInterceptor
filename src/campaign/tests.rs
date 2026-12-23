@@ -824,6 +824,10 @@ fn raids_are_detected_intercepted_and_fought() {
     }
     assert!(detected, "a raid every day is seen on the way in");
     let id = battle.expect("the interception reached it");
+    // The automatic save written before the battle: loading it meets the contact again.
+    let text = save::write(&c, &d, "sample", &[]);
+    let mut again = save::read(&text, &d, &[]).unwrap();
+    assert!(again.advance(&d, 1.0).contains(&Event::Battle { contact: id }), "asked again after loading");
     c.battle_result(&d, id, "win", &["score(station_defended)".into(), "salvage".into()], 3);
     assert!(c.contacts.iter().all(|x| x.id != id), "a won battle removes the contact");
     assert_eq!(c.score, 150.0);

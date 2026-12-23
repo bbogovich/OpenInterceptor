@@ -749,7 +749,9 @@ pub const WIDGET_KINDS: [(&str, WidgetKind); 18] = [
 
 /// What a `list` can show (`source:`). The strategy screen draws each of them; its tests
 /// check that it knows them all.
-pub const LIST_SOURCES: [&str; 38] = [
+pub const LIST_SOURCES: [&str; 40] = [
+    "base_ships",
+    "base_stock",
     "debriefing",
     "probes",
     "fleet",

@@ -77,6 +77,7 @@ impl StrategyScreen {
             .or_else(|| self.colony_prompt(ctx, def, input))
             .or_else(|| self.strike_prompt(ctx, def, input))
             .or_else(|| self.save_prompt(ctx, input))
+            .or_else(|| self.game_menu_prompt(ctx, input))
             .or_else(|| self.report_prompt(ctx, def, input))
             .or_else(|| self.notice_prompt(ctx, def, input))
     }
@@ -428,32 +429,6 @@ impl StrategyScreen {
                 self.strike = None;
                 self.campaign.strike_result(def, f, None);
             }
-            None => {}
-        }
-        Some(Next::Stay)
-    }
-
-    /// The choice of a save slot.
-    fn save_prompt(&mut self, ctx: &AppContext, input: &Input) -> Option<Next> {
-        if !self.saving {
-            return None;
-        }
-        match ask(
-            ctx,
-            input,
-            "save",
-            "Save game",
-            "Choose a slot. (F5 and leaving the map save automatically.)",
-            &["Slot 1", "Slot 2", "Slot 3", "Cancel"],
-        ) {
-            Some(n) if n < SLOTS => {
-                self.saving = false;
-                match self.save_slot(ctx, n + 1) {
-                    Ok(_) => self.say(format!("Saved to slot {}", n + 1)),
-                    Err(e) => self.say(format!("Save failed: {e}")),
-                }
-            }
-            Some(_) => self.saving = false,
             None => {}
         }
         Some(Next::Stay)

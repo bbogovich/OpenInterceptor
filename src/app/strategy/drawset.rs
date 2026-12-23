@@ -821,12 +821,13 @@ impl StrategyScreen {
             // (The main menu's items mean nothing inside a campaign.)
             Some(UiAction::Battle(false) | UiAction::Title(_) | UiAction::Option(..)) => {}
             Some(UiAction::Back) => {
-                if let Some(h) = self.history.as_mut() {
-                    h.back();
+                // On the first screen there is nothing to go back to: the game menu.
+                if self.history.as_mut().is_some_and(|h| !h.back()) {
+                    self.game_menu = true;
                 }
             }
             Some(UiAction::Speed(n)) => self.speed = n.min(def.clock.speeds.len().saturating_sub(1)),
-            Some(UiAction::Save) => self.saving = true,
+            Some(UiAction::Save) => self.saving = Some(Default::default()),
             Some(UiAction::Menu) => {
                 let _ = self.save(ctx);
                 next = Some(Next::Menu);

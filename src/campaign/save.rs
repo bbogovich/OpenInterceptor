@@ -680,6 +680,25 @@ pub fn difficulty_of(text: &str) -> Option<usize> {
     Get(&doc).num("difficulty").map(|d| d.max(0.0) as usize)
 }
 
+/// What a list of saves shows of one.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Summary {
+    pub hours: f64,
+    pub money: f64,
+    pub difficulty: usize,
+}
+
+/// A save's date, money and level. Only its outermost lines are looked at (those that do not
+/// start with a space), because reading ten whole saves to list them would take a while.
+pub fn summary(text: &str) -> Option<Summary> {
+    let num = |key: &str| {
+        let line = text.lines().find_map(|l| l.strip_prefix(key)?.strip_prefix(':'))?;
+        line.trim().trim_matches('"').parse::<f64>().ok().filter(|v| v.is_finite())
+    };
+    let difficulty = num("difficulty").unwrap_or(0.0).max(0.0) as usize;
+    Some(Summary { hours: num("hours")?, money: num("money")?, difficulty })
+}
+
 /// A save's campaign id and packs, without loading the rest.
 pub fn header(text: &str) -> Result<(String, Vec<PackRef>), String> {
     let doc = yaml::parse(text).map_err(|e| format!("save: {e}"))?;
@@ -1243,6 +1262,18 @@ fn read_aliens(node: &Node, systems: usize, bases: usize) -> super::aliens::Alie
 mod tests {
     use super::*;
     use crate::content::strategy::tests::{build, SAMPLE};
+
+    #[test]
+    fn a_list_of_saves_reads_only_their_outer_lines() {
+        let (d, _) = build(SAMPLE);
+        let d = d.unwrap();
+        let mut c = Campaign::new(&d, 0, 7);
+        (c.hours, c.money, c.difficulty) = (50.5, 1234567.0, 3);
+        let s = summary(&write(&c, &d, "sample", &[])).expect("a whole save");
+        assert_eq!((s.hours, s.money, s.difficulty), (50.5, 1234567.0, 3));
+        assert_eq!(summary("save: 1\n  hours: 5\nmoney: 3"), None, "an inner 'hours' is not the campaign's");
+        assert_eq!(summary("hours: soon\nmoney: 3"), None);
+    }
 
     /// Damage of every kind a hand edit or a changed mod can do to a save: each number in
     /// turn is replaced by a huge, a negative or an unreadable one. Loading must answer with

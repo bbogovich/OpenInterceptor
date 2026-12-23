@@ -25,6 +25,44 @@ fn has_entry(def: &StrategyDef, t: usize) -> bool {
     def.story.encyclopaedia.iter().any(|e| e.topic.as_deref() == Some(def.research[t].id.as_str()))
 }
 
+/// The base's working defence modules, a line for each kind: "2 x Laser turret".
+fn defences(c: &Campaign, def: &StrategyDef, b: &crate::campaign::Base, groups: &[String]) -> Vec<String> {
+    let mut kinds: Vec<(usize, u32)> = Vec::new();
+    for m in b.modules.iter().filter(|m| m.working(c.hours) && groups.contains(&def.modules[m.module].group)) {
+        match kinds.iter_mut().find(|(k, _)| *k == m.module) {
+            Some((_, n)) => *n += 1,
+            None => kinds.push((m.module, 1)),
+        }
+    }
+    let text: Vec<String> = kinds.iter().map(|(k, n)| format!("{n} x {}", def.modules[*k].name)).collect();
+    if text.is_empty() {
+        vec!["none".into()]
+    } else {
+        text
+    }
+}
+
+/// The outpost nearest to base `base`, and its system.
+fn nearest_outpost(c: &Campaign, base: usize) -> Option<String> {
+    let at = c.base_pos(base);
+    let far = |s: usize| {
+        let p = c.systems[s].pos;
+        (p[0] - at[0]).hypot(p[1] - at[1])
+    };
+    let o = c.outposts.iter().min_by(|a, b| far(a.system).total_cmp(&far(b.system)))?;
+    Some(format!("{} system", c.systems[o.system].name))
+}
+
+/// A craft's state in a word or two: out, sound, or how much of it is left.
+fn craft_state(cr: &crate::campaign::Craft, sound: &str) -> String {
+    match cr.condition {
+        _ if cr.away.is_some() => "away".into(),
+        None => sound.into(),
+        // (Fractions: hull, shields, armour.)
+        Some(v) => format!("hull {:.0}%", v[0] * 100.0),
+    }
+}
+
 impl StrategyScreen {
     /// The databank's headings with something under them, in the order the entries give.
     pub(super) fn categories(&mut self, def: &StrategyDef) -> Vec<String> {
@@ -199,10 +237,13 @@ impl StrategyScreen {
                     rows.push(line("Hull", format!("{:.0} of {:.0}", b.hull, bt.hull)));
                 }
                 if let Some(v) = bt.view.as_ref().filter(|v| !v.defences.is_empty()) {
-                    let count = |m: &&crate::campaign::ModuleInst| {
-                        m.working(c.hours) && v.defences.contains(&def.modules[m.module].group)
-                    };
-                    rows.push(line("Defences", format!("{} modules", b.modules.iter().filter(count).count())));
+                    // One line for each kind; the first names what they are.
+                    for (k, text) in defences(c, def, b, &v.defences).into_iter().enumerate() {
+                        rows.push(line(if k == 0 { "Defences" } else { "" }, text));
+                    }
+                }
+                if let Some(o) = nearest_outpost(c, self.base) {
+                    rows.push(line("Nearest outpost", o));
                 }
                 rows.push(line("Sensors", format!("{:.0}", c.sensor_range(def, self.base))));
                 let craft = c.craft.iter().filter(|x| x.base == self.base).count();
@@ -213,9 +254,44 @@ impl StrategyScreen {
                 let topic = b.research.map_or("nothing", |t| def.research[t].name.as_str());
                 rows.push(line("Research", topic.into()));
                 rows.push(line("Jobs", format!("{} in production", b.jobs.len())));
-                for (i, n) in &b.stock {
-                    rows.push(line(&format!("  {}", def.items[*i].name), format!("{n} in store")));
+            }
+            // The craft that live here: name, pilot, state; the rest of each below the list.
+            (Tab::BaseShips, Some(_)) => {
+                for (k, cr) in c.craft.iter().enumerate().filter(|(_, cr)| cr.base == self.base) {
+                    let state = craft_state(cr, &def.words.sound);
+                    let pilot = c.flown_by(def, k, "no pilot");
+                    let fit = cr.fit.iter().map(|(_, i)| def.items[*i].name.as_str()).collect::<Vec<_>>().join(", ");
+                    let fit = if fit.is_empty() { "Standard fit".to_string() } else { fit };
+                    let detail =
+                        format!("{} - {}\nPilot: {pilot}\nState: {state}\n{fit}", cr.name, def.hulls[cr.hull].name);
+                    rows.push(
+                        Row::new(format!("{} - {pilot} - {state}", cr.name), Act::None)
+                            .cells(vec![cr.name.clone(), pilot, state])
+                            .detail(detail),
+                    );
                 }
+                if rows.is_empty() {
+                    rows.push(Row::new("No ships".into(), Act::None));
+                }
+            }
+            // The store: each item, how many, the space they take; the total last.
+            (Tab::BaseStock, Some(b)) => {
+                for (i, n) in b.stock.iter().filter(|(_, n)| *n > 0) {
+                    let it = &def.items[*i];
+                    let space = format!("{:.0}", it.size * *n as f32);
+                    rows.push(
+                        Row::new(format!("{}: {n}", it.name), Act::None)
+                            .cells(vec![it.name.clone(), n.to_string(), space.clone()])
+                            .detail(format!("{}\n{n} in store, taking {space} of the space", it.name)),
+                    );
+                }
+                let (cap, used) = c.storage(def, self.base);
+                let total = cap.map_or(format!("{used:.0}"), |cap| format!("{used:.0} of {cap:.0}"));
+                rows.push(Row::new(format!("Space used: {total}"), Act::None).cells(vec![
+                    "Space used".into(),
+                    total,
+                    String::new(),
+                ]));
             }
             // What the base costs a month, as the month's end charges it.
             (Tab::BaseCosts, Some(b)) => {
@@ -255,7 +331,16 @@ impl StrategyScreen {
                     );
                 }
             }
-            (Tab::Topics | Tab::Modules | Tab::BaseInfo | Tab::BaseCosts | Tab::Construct, None) => {
+            (
+                Tab::Topics
+                | Tab::Modules
+                | Tab::BaseInfo
+                | Tab::BaseShips
+                | Tab::BaseStock
+                | Tab::BaseCosts
+                | Tab::Construct,
+                None,
+            ) => {
                 rows.push(Row::new("No base".into(), Act::None));
             }
             _ => return None,

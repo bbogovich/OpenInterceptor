@@ -1518,6 +1518,11 @@ fn campaign() -> Ty {
                 "the screen shown before a campaign battle (screens.<id>); none: straight to it",
             ),
             f(
+                "save_screen",
+                name(),
+                "the screen of the save prompt, its info widget holding the slots (screens.<id>); none: a plain list",
+            ),
+            f(
                 "launch_screen",
                 name(),
                 "the dialog that chooses the craft of a mission (screens.<id>); none: all that are ready",

@@ -203,6 +203,12 @@ async fn show_campaign(
                 None => *screen = Screen::Strategy(Box::new(s)),
             }
         }
+        // A save that cannot be loaded from inside a campaign leaves that campaign running.
+        Err(e) if matches!(screen, Screen::Strategy(_)) => {
+            if let Screen::Strategy(s) = screen {
+                s.notice(&format!("The save could not be loaded: {e}"));
+            }
+        }
         Err(e) => {
             let mut l = launcher::Launcher::new(ctx);
             l.error = Some(e);
@@ -270,6 +276,10 @@ async fn campaign_battle(ctx: &mut AppContext, screen: &mut Screen, next: Next) 
     // Keep the strategy screen (and its campaign) while the battle is flown.
     let old = std::mem::replace(screen, Screen::Launcher(launcher::Launcher::new(ctx)));
     if let Screen::Strategy(s) = old {
+        // As in the original, the game is saved before a mission starts.
+        if let Err(e) = s.save(ctx) {
+            eprintln!("warning: the automatic save failed: {e}");
+        }
         ctx.campaign = Some(s);
     }
     loading::show(ctx, &mission).await;

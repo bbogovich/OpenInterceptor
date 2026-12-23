@@ -15,6 +15,7 @@
 
 use super::launcher::{step_campaign, step_difficulty};
 use super::pages::{Facts, Look, Page, Row};
+use super::saves::{slot_of_row, Slots};
 use super::{AppContext, Next};
 use crate::content::screens::UiAction;
 use crate::render::camera::SpaceCamera;
@@ -85,28 +86,6 @@ pub fn item_named(name: &str) -> Item {
         "credits" => Item::Credits,
         _ => Item::Quit,
     }
-}
-
-/// How long ago a save was written, for the load page: "just now", "5 minutes ago",
-/// "3 hours ago", "2 days ago".
-pub fn age_text(secs: u64) -> String {
-    match secs {
-        0..=59 => "just now".into(),
-        60..=3599 => format!("{} minutes ago", secs / 60),
-        3600..=86399 => format!("{} hours ago", secs / 3600),
-        _ => format!("{} days ago", secs / 86400),
-    }
-}
-
-/// Each slot's age in seconds (`None`: empty), slot 0 the automatic save.
-fn slot_ages(campaign: &str) -> Vec<Option<u64>> {
-    (0..=super::strategy::SLOTS)
-        .map(|s| {
-            let path = super::strategy::slot_path(campaign, s)?;
-            let modified = std::fs::metadata(path).ok()?.modified().ok()?;
-            Some(modified.elapsed().map_or(0, |d| d.as_secs()))
-        })
-        .collect()
 }
 
 /// The options rows: the layout only when the campaign has screens of its own (`layouts`),
@@ -191,8 +170,8 @@ pub struct MainMenu {
     single_screen: bool,
     /// `Some(row)` on the load page.
     load: Option<usize>,
-    /// The slots' ages, read when the load page opens (not every frame).
-    ages: Vec<Option<u64>>,
+    /// What is in the slots, read when the load page opens (not every frame).
+    slots: Slots,
     /// The campaign id (for its save slots).
     campaign: String,
     /// The pack's own layouts of the menu and of its options.
@@ -311,9 +290,9 @@ impl MainMenu {
     /// Opens the main menu in the campaign's look.
     pub fn new(ctx: &AppContext) -> MainMenu {
         let id = ctx.content.campaign.clone().unwrap_or_default();
-        let ages = slot_ages(&id);
-        let has_save = ages.first().is_some_and(Option::is_some);
-        let has_slots = ages.iter().skip(1).any(Option::is_some);
+        let slots = Slots::read(ctx, &id);
+        let has_save = slots.has(0);
+        let has_slots = slots.any_chosen();
         // A pack's own menu: its buttons in the order written, those that can do nothing
         // now (no save, no opening film) left dark.
         let rules = &ctx.content.rules;
@@ -334,7 +313,7 @@ impl MainMenu {
             fullscreen,
             single_screen: super::single_screen(ctx),
             load: None,
-            ages,
+            slots,
             campaign: id,
             page,
             options_page,
@@ -363,8 +342,8 @@ impl MainMenu {
     /// Whether an item can be chosen now.
     fn enabled(&self, ctx: &AppContext, item: Item) -> bool {
         match item {
-            Item::Continue => self.ages.first().is_some_and(Option::is_some),
-            Item::Load => self.ages.iter().any(Option::is_some),
+            Item::Continue => self.slots.has(0),
+            Item::Load => self.slots.used.contains(&true),
             Item::Intro => ctx.content.rules.intro_video.is_some() || ctx.content.rules.intro.is_some(),
             _ => true,
         }
@@ -433,14 +412,14 @@ impl MainMenu {
         let rows = options_rows(ctx);
         if let Some(row) = self.load {
             // The load page: the automatic save and the slots; Enter loads one.
-            let n = super::strategy::SLOTS + 2; // slots 0..=SLOTS, then Back
+            let n = super::saves::SLOTS + 2; // the slots, the automatic save, then Back
             if up || down {
                 self.load = Some(wrap_step(row, n, down));
             }
             if back || button == Some(UiAction::Back) || (enter && row == n - 1) {
                 self.load = None;
-            } else if enter && self.ages.get(row).is_some_and(Option::is_some) {
-                return Next::LoadSlot { slot: row };
+            } else if enter && self.slots.used.get(row) == Some(&true) {
+                return Next::LoadSlot { slot: slot_of_row(row) };
             }
             self.spin += get_frame_time() * 0.25;
             self.draw(ctx, &rows);
@@ -482,7 +461,7 @@ impl MainMenu {
                         Item::Continue => return Next::LoadCampaign,
                         Item::NewCampaign => return Next::NewCampaign,
                         Item::Load => {
-                            self.ages = slot_ages(&self.campaign);
+                            self.slots = Slots::read(ctx, &self.campaign);
                             self.load = Some(0);
                         }
                         Item::Battles => return Next::Launcher,
@@ -701,11 +680,7 @@ impl MainMenu {
     /// The rows of the page shown: the save slots, the options or the main items.
     fn labels(&self, ctx: &AppContext, rows: &[Setting]) -> Vec<Row> {
         if self.load.is_some() {
-            let slot = |(s, age): (usize, &Option<u64>)| {
-                let name = if s == 0 { "Automatic save".to_string() } else { format!("Slot {s}") };
-                (name, Some(age.map_or("empty".to_string(), age_text)))
-            };
-            let mut v: Vec<Row> = self.ages.iter().enumerate().map(slot).collect();
+            let mut v = self.slots.rows.clone();
             v.push(("Back".into(), None));
             return v;
         }
@@ -781,10 +756,6 @@ mod tests {
         assert!(items(false, true).contains(&Item::Load), "Load game when a slot holds a save");
         assert!(!items(true, false).contains(&Item::Load));
         assert_eq!(*items(false, false).last().unwrap(), Item::Quit);
-        assert_eq!(age_text(30), "just now");
-        assert_eq!(age_text(300), "5 minutes ago");
-        assert_eq!(age_text(7300), "2 hours ago");
-        assert_eq!(age_text(200000), "2 days ago");
     }
 
     #[test]

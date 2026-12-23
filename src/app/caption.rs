@@ -565,6 +565,8 @@ fn kit_dialog(
         let pressed = inside && down;
         match &caps {
             Some(caps) => {
+                // (`draw_text_button` below reports its own place.)
+                ui.focus.spot(to_screen(*br));
                 let (cw, mw, chh) = (caps[0].width() as i32, caps[1].width() as i32, caps[0].height() as i32);
                 let cr = [br[0], br[1] + (br[3] - chh) / 2, br[2], chh];
                 let (lp, mids, rp) = capsule_parts(cr, cw, mw);
