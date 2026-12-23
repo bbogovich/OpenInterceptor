@@ -262,6 +262,21 @@ The button beside it starts a mission the other way round: choose the craft firs
 
 A second click on a star opens its menu. Your own base's star has *Open …* there, which goes to the Bases screen.
 
+## Patrols and fuel
+
+Since app 0.22.80. After choosing the craft, click an empty part of the map (or a star) instead of a target, and they
+patrol there. Craft that are out see what comes near them, so a patrol watches space your bases cannot.
+
+Craft fly for a limited time: 24 hours in X-COM (36 or 48 with better engines), 48 in the default campaign. Then they
+come home on their own, slower. Click a squadron twice for its orders: it shows the fuel left, and you can send it home,
+to another target, or have it patrol where it is. In X-COM its base needs a working Communications module for that.
+
+## Production priorities
+
+Since app 0.22.80. The jobs in a production queue are worked on together. Each shows its level and its share of the
+workers; *Priority* on a job changes the level, *Move up* its place. Urgent asks for everyone, but the
+queue is served from the top: a job far down gets only what those above it leave.
+
 ## Supply
 
 *Default campaign, app 0.9.0.* The Guard builds its craft from **components** — hull plating,

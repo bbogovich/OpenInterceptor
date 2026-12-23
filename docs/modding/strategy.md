@@ -258,6 +258,8 @@ weapon it carries at any level: *derived*).
 | `protection` | number | 0 | A `shield`: shield points per facing; an `armor`: armour points (app 0.15.0). An item that inherits the original's equipment and sets none takes the original's `Special` (shields) or `HitPoints` (armour) — *derived*. In battle a craft flies with the **strongest** fitted shield and the **sum** of its fitted armour, in place of its class's `shields` / `armor`; with none fitted it keeps the class's own (which `fitted:` on the [ship class](reference.md#ships-and-objects) may supply). |
 | `mass` | number | 0 | App 0.22.50: mass it adds to a craft when fitted (a missile's per round), for [`speed_by_mass`](#shipments-and-speed_by_mass). `interceptor`: shields 250 (**verified**), armour 150 / 300 / 450 (*derived*). |
 | `strategic_factor` | number | 1 | App 0.22.50: a fitted engine's factor on the craft's map speed (the best one counts). `interceptor`: Engine Type 2 × 1.15, Type 3 × 1.4 (**verified**). |
+| `endurance` | time | none | App 0.22.80: an engine: how long a craft flies with it, instead of [`launch.endurance`](#launch) (the longest counts). `interceptor`: Engine Type 2 36 h, Type 3 48 h (**verified**). |
+| `sensors` | number | 0 | App 0.22.80: how far a craft under way sees with it, map units, instead of [`launch.sensors`](#launch) (the farthest counts). `interceptor`: targeting systems 2 and 3 see 2,000 and 3,000 (**verified**). |
 | `requires` | condition | none | Available only while this holds (as well as any topic that unlocks it). |
 | `tech_required`, `tech_required2` | numbers | none | The original's numeric tech ids, read through inheritance; with a [`tech_ids`](#tech_ids) table and no `requires`, they become the prerequisite (app 0.8.0). Also on hulls and modules. |
 
@@ -431,9 +433,51 @@ their fleets' slowest ship × 0.85 (the original's random 0.75 – 0.95: *derive
 gains one work unit per technician-hour, so an item's `prod_time` is in technician-hours. The
 capacity is one pool taken in queue order across the bases (the first base's first job first);
 what a base leaves over goes on to the next. `interceptor` has it (README §2.5, **verified**: two
-outposts with two OPPs are 60 technicians, and a 500-hour item takes 8.3 hours); that the first
-job takes the whole capacity is *derived* (the exe gives each job a percentage share). `default`
+outposts with two OPPs are 60 technicians, and a 500-hour item takes 8.3 hours); how
+the jobs share it is set by [`production_priorities`](#production_priorities). `default`
 keeps its workshops.
+
+### `production_priorities`
+
+App 0.22.80. How the jobs of a queue share the workers. Without it the first job takes them all.
+
+```yaml
+production_priorities:
+  levels: [{name: Low, share: 10%}, {name: Normal, share: 25%}, {name: High, share: 50%}, {name: Urgent, share: 100%}]
+  start: Normal            # the level of a new job (default: the first)
+  even_below: 4
+```
+
+Each job, first in the queue first, takes the share its level asks for, or what is left. A lone job takes all. A job
+that cannot go on (no money, no parts, no room) takes none. The player changes a job's level on the production list.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `levels` | | `{name, share}`, least first. |
+| `start` | the first | The level a new job starts at. |
+| `even_below` | 0 | With fewer jobs than this, those at the starting level split what is left evenly. |
+| `idle_rest` | no | That split as the original does it: two jobs get 50 % and 25 %, and the rest stand idle. |
+
+With [`manufacture`](#manufacture) all the bases' queues count as one, base after base. The shares are the original's
+(**verified**); the name *Low* is ours: the manual names only the other three.
+
+### `launch`
+
+The rules of craft under way.
+
+```yaml
+launch: {max_craft: 5, endurance: 24h, empty_speed: 75%, sensors: 1000, orders_need: comms}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `max_craft` | no limit | The most craft one mission takes. |
+| `endurance` | no limit | App 0.22.80: how long a squadron flies out or patrols before it is sent home; its first craft to run dry decides. The way home burns nothing. |
+| `empty_speed` | 75 % | App 0.22.80: the share of its speed it then has. |
+| `sensors` | 0 | App 0.22.80: how far a craft under way sees, map units. |
+| `orders_need` | none | App 0.22.80: the module group its home base needs working for orders in flight. Without it the craft go on with the orders they have. |
+
+`interceptor` has the original's values (**verified**, unknowns §21).
 
 ### `outposts`
 
@@ -994,7 +1038,10 @@ On a `travel: free` map everything flies straight. On a `travel: lanes` map (app
 - the map draws each contact's way ahead. Routes are kept in saves.
 
 The shortest way is by distance along the lanes (Dijkstra's algorithm, `Campaign::lane_route`);
-systems no lane joins are reached in one straight hop. Endurance and stranding are not built.
+systems no lane joins are reached in one straight hop.
+
+Since app 0.22.80 a squadron can also **patrol** a point: it flies there (on a lane map to the star nearest it, then
+straight), stays, and sees what comes near ([`launch.sensors`](#launch)) until its fuel is gone. Stranding is not built.
 
 ## Raids and battles
 

@@ -872,6 +872,11 @@ could be placed on the player's first system. The game *exiting when a mission s
 20 battles started from the briefing; a crash now leaves a `crash.log`. The pack was compared with the printed manual
 (DEV-117). Not played by a person yet (MT-6-73 to MT-6-75).
 
+**Fuel, patrols and production priorities** (app 0.22.80; from the manual review; branch `strategy/flight-rules`). Craft
+turn back after 24 to 48 hours, slower; they can patrol a point and see what comes near; orders in flight need the base's
+Communications module; and jobs share the workers by priority. All four were traced in the original program. The special
+system that gives 60 hours of flight is not identified (DEV-118). Not played by a person yet (MT-6-76, MT-6-77).
+
 **Capital ships, colony ships and prisoners** (app 0.22.77; user request; branch `strategy/capital-ships`).
 The default campaign sells carriers, destroyers and frigates: bases that move, fitted out at a base, attacked
 module by module. Settlers come from Earth and may be robbed or carried off; prisoners are found by

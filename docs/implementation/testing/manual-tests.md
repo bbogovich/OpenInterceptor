@@ -2729,3 +2729,19 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Preconditions | App 0.22.79 or later; X-COM, a new campaign, no testbed options. |
 | Steps | 1. Let time run until an alien probe is detected. 2. Launch fighters, wait for the briefing, press the red button. |
 | Expected | The battle starts. If the game exits, keep `crash.log` from the user data folder and any message in the terminal. |
+
+### MT-6-76 — Patrols, fuel and orders in flight
+
+| | |
+|---|---|
+| Preconditions | App 0.22.80 or later; once in X-COM and once in the default campaign. |
+| Steps | 1. Press the mission button, choose craft, click an empty part of the map, answer *Yes*. 2. Click the squadron twice; choose *Patrol here*, then *Select new target* and a star. 3. Let time run until the fuel is gone. 4. In X-COM, dismantle the Communications module with a patrol out and click it. 5. Save and load with a patrol out. |
+| Expected | 1. The craft fly there and stay. 2. The box shows the fuel left; the orders are followed. 3. A message says they are out of fuel; they come home, slower, and can fly again. 4. No orders are offered, and the box says why. 5. The patrol and its fuel are kept. A contact that comes near a patrol is reported. |
+
+### MT-6-77 — Production priorities
+
+| | |
+|---|---|
+| Preconditions | App 0.22.80 or later; in both campaigns, with workers (a workshop, or outposts). |
+| Steps | 1. Order three things to be made and open the production list. 2. Press *Priority* on one several times. 3. Let time run. |
+| Expected | 1. Each job shows its level and share. 2. The level goes round, and the shares change. 3. Several jobs get on at once, as their shares say. |
