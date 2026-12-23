@@ -129,7 +129,9 @@ def main():
     for n, _ in ini:
         if n.startswith("M_XCOM") and n != "M_XCOMCentralHub":
             title = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", n[len("M_XCOM"):]).replace("_", " ")
-            w(f"  {snake(n)}: {{inherit: original:GameSettings.ini/{n}, name: {title}}}")
+            # (Named in campaign.yaml after the original's text; this one has none there.)
+            name = f", name: {title}" if n.endswith("TracerCannon") else ""
+            w(f"  {snake(n)}: {{inherit: original:GameSettings.ini/{n}{name}}}")
     print("\n".join(out))
 
 

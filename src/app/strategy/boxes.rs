@@ -49,7 +49,14 @@ impl StrategyScreen {
             Some(Product::Hull(h)) => def.hulls.get(h),
             _ => None,
         };
+        let module = match self.focus {
+            Some(Act::Build(m)) => def.modules.get(m),
+            _ => None,
+        };
         let text = match name {
+            "module" => module.map(|m| m.name.clone()),
+            "module_cost" => module.map(|m| money(m.cost as f64)),
+            "module_days" => module.map(|m| format!("{:.0}", m.build_time / 24.0)),
             "item" => item.map(|i| i.name.clone()).or(hull.map(|h| h.name.clone())),
             "item_price" => item.map(|i| i.cost).or(hull.map(|h| h.cost)).map(|v| format!("${}", money(v as f64))),
             "item_size" => item.map(|i| format!("{}", i.size)).or(hull.map(|_| "1".into())),
@@ -123,13 +130,17 @@ impl StrategyScreen {
             }
             let title = say(&l.title);
             glyphs.clear();
+            // Without a heading the value has its line to itself.
+            let below = if title.is_empty() { 0.0 } else { b.step };
             text::draw_text(&sheet.face(), &title, at as i32, line as i32, align, false, &mut glyphs);
             ctx.ui.draw_glyphs(sheet, &glyphs, layout, ink);
             let tw = text::width(&sheet.face(), &title, false) as f32;
             // Close under the letters, whose middle is `line`.
             let under =
                 layout.rect([if centred { at - tw / 2.0 } else { at }, line + sheet.font.size as f32 / 2.0, tw, 1.0]);
-            draw_rectangle(under[0], under[1], under[2], under[3].max(1.0), ink);
+            if !title.is_empty() {
+                draw_rectangle(under[0], under[1], under[2], under[3].max(1.0), ink);
+            }
             let value = l.value.as_deref().map(|v| self.value(def, v));
             let shown = match (&l.text, value) {
                 (_, Some(v)) if v == "0" && l.zero.is_some() => say(l.zero.as_deref().unwrap_or_default()),
@@ -137,7 +148,8 @@ impl StrategyScreen {
                 (Some(t), Some(v)) if say(t).contains("%d") && v.starts_with(char::is_alphabetic) => v,
                 // Nothing chosen: no "$" or "MAN HOURS" without a number.
                 (_, Some(v)) if v.is_empty() => String::new(),
-                (Some(t), Some(v)) => say(t).replace("%s", &v).replace("%d", &v),
+                // (`~` is the original's new line; here every value starts one.)
+                (Some(t), Some(v)) => say(t).trim_matches([' ', '~']).replace("%s", &v).replace("%d", &v),
                 (Some(t), None) => say(t),
                 (None, v) => v.unwrap_or_default(),
             };
@@ -145,9 +157,9 @@ impl StrategyScreen {
             let vx = if centred { at } else { at + b.indent };
             let shown =
                 caption::ellipsize(&sheet.face(), &shown.to_uppercase(), (x + w - if centred { x } else { vx }) as i32);
-            text::draw_text(&sheet.face(), &shown, vx as i32, (line + b.step) as i32, align, false, &mut glyphs);
+            text::draw_text(&sheet.face(), &shown, vx as i32, (line + below) as i32, align, false, &mut glyphs);
             ctx.ui.draw_glyphs(sheet, &glyphs, layout, WHITE);
-            line += b.step * 2.0;
+            line += b.step + below;
         }
         self.glyphs = glyphs;
     }

@@ -56,3 +56,6 @@ skins:
     # kept left of x = 630 (Floaters.cpp, VERIFIED).
     sounds: {button: ui_click, text_button: ui_beep29b, capsule: ui_box_button, box_open: ui_box_open, arrow: ui_beep8}
     tooltip: {font: body}
+    # The mouse pointer: SpritesDLL 23100 - 23107, 16 x 29, a glint going round it (found by
+    # comparing the pictures with the manual's; its rate and the tip as hot spot DERIVED).
+    pointer: {image: "original:SpritesDLL.dll#23100", frames: 8, rate: 8, size: [16, 29]}

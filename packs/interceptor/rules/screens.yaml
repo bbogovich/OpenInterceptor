@@ -123,26 +123,30 @@ screens:
       # the art) and its four 17 x 17 arrows (places VERIFIED, 0x47c74d; which turns which way
       # from the picture).
       pad: {kind: image, pos: [1, 373], image: "original:sprite#1351"}
-      turn_left: {kind: button, rect: [10, 405, 17, 17], action: turn(left), repeat: [6, 3]}
-      turn_right: {kind: button, rect: [49, 405, 17, 17], action: turn(right), repeat: [6, 3]}
-      turn_up: {kind: button, rect: [30, 380, 17, 17], action: turn(up), repeat: [6, 3]}
-      turn_down: {kind: button, rect: [30, 424, 17, 17], action: turn(down), repeat: [6, 3]}
+      turn_left: {kind: button, rect: [10, 405, 17, 17], action: turn(left), repeat: [6, 3], tip: "@orig.S_BASE_PANBASE"}
+      turn_right: {kind: button, rect: [49, 405, 17, 17], action: turn(right), repeat: [6, 3], tip: "@orig.S_BASE_PANBASE"}
+      turn_up: {kind: button, rect: [30, 380, 17, 17], action: turn(up), repeat: [6, 3], tip: "@orig.S_BASE_PANBASE"}
+      turn_down: {kind: button, rect: [30, 424, 17, 17], action: turn(down), repeat: [6, 3], tip: "@orig.S_BASE_PANBASE"}
       # The dial: five view keys round a ring (rows 1362-1371 in pairs, places VERIFIED at
       # 0x480446) and the zoom button in it (row 1359). By the manual the keys are the three
       # hangar nodes, above and below; which is which, and the angles, DERIVED.
       ring: {kind: image, centre: [391, 381], image: "original:sprite#1372"}
-      key_above: {kind: button, centre: [340, 355], hot: [326, 346, 22, 22], images: {sprite: "original:sprite#1362", states: 2}, group: view, action: "view(0, 80)", sound: ui_beep3025}
-      key_node1: {kind: button, centre: [356, 333], hot: [344, 320, 22, 22], images: {sprite: "original:sprite#1364", states: 2}, group: view, action: "view(-120, 10)", sound: ui_beep3025}
-      key_node2: {kind: button, centre: [392, 329], hot: [376, 308, 28, 28], images: {sprite: "original:sprite#1366", states: 2}, group: view, action: "view(0, 10)", sound: ui_beep3025}
-      key_node3: {kind: button, centre: [428, 333], hot: [416, 320, 22, 22], images: {sprite: "original:sprite#1368", states: 2}, group: view, action: "view(120, 10)", sound: ui_beep3025}
-      key_below: {kind: button, centre: [444, 356], hot: [435, 347, 22, 22], images: {sprite: "original:sprite#1370", states: 2}, group: view, action: "view(0, -80)", sound: ui_beep3025}
+      key_above: {kind: button, centre: [340, 355], hot: [326, 346, 22, 22], images: {sprite: "original:sprite#1362", states: 2}, group: view, action: "view(0, 80)", sound: ui_beep3025, tip: "@orig.S_BASES_QUICKVIEW1"}
+      key_node1: {kind: button, centre: [356, 333], hot: [344, 320, 22, 22], images: {sprite: "original:sprite#1364", states: 2}, group: view, action: "view(-120, 10)", sound: ui_beep3025, tip: "@orig.S_BASES_QUICKVIEW2"}
+      key_node2: {kind: button, centre: [392, 329], hot: [376, 308, 28, 28], images: {sprite: "original:sprite#1366", states: 2}, group: view, action: "view(0, 10)", sound: ui_beep3025, tip: "@orig.S_BASES_QUICKVIEW3"}
+      key_node3: {kind: button, centre: [428, 333], hot: [416, 320, 22, 22], images: {sprite: "original:sprite#1368", states: 2}, group: view, action: "view(120, 10)", sound: ui_beep3025, tip: "@orig.S_BASES_QUICKVIEW4"}
+      key_below: {kind: button, centre: [444, 356], hot: [435, 347, 22, 22], images: {sprite: "original:sprite#1370", states: 2}, group: view, action: "view(0, -80)", sound: ui_beep3025, tip: "@orig.S_BASES_QUICKVIEW5"}
       zoom: {kind: image, centre: [391, 381], image: "original:sprite#1359"}
       zoom_in: {kind: button, rect: [371, 361, 20, 40], action: zoom(in), sound: ui_beep3025}
       zoom_out: {kind: button, rect: [391, 361, 20, 40], action: zoom(out), sound: ui_beep3025}
-      base: {kind: dropdown, rect: [475, 13, 150, 16], font: body, align: centre, tip: "@orig.S_BASE_SELECTBASE"}   # the base drop-down [475,13] w 150 (VERIFIED); font and centring DERIVED (D-40)
+      # The base selector, centred at (475, 13) (VERIFIED, 0x511a9b): the capsule (WrappersDLL
+      # 7032) and its arrow (SpritesDLL 948), placed by the art.
+      base_plate: {kind: image, pos: [309, -3], image: "original:WrappersDLL.dll#7032"}
+      base_arrow: {kind: image, pos: [614, 0], image: "original:SpritesDLL.dll#948"}
+      base: {kind: dropdown, rect: [331, 4, 306, 18], font: body, at: [332, 12], tip: "@orig.S_BASE_SELECTBASE"}
       # The base's hull (RQ-S-16) in the info pane's second 152 x 18 row (the row VERIFIED,
       # what it shows DERIVED).
-      hull: {kind: value, value: base_hull, rect: [464, 82, 152, 18], font: body, at: [464, 91]}
+      hull: {kind: value, value: base_hull, rect: [464, 82, 152, 18], font: body, at: [464, 91], panel: "!side"}
       # While the module panel is away: the base's modules, each to be dismantled or repaired
       # (the original does it by clicking the module on the view; DERIVED).
       built: {kind: list, source: modules, rect: [356, 104, 274, 124], font: body, style: compact, header: 14, title_font: readout, columns: "BASE MODULES                    ~ ", buttons: [364, 236, 258, 18], panel: "!side"}
@@ -156,7 +160,17 @@ screens:
       # list's selection (DERIVED) and a double click builds. The panel is reopened by 202,
       # "add module", at (504, 324) (VERIFIED position; sprite rows 1343 / 1344 DERIVED from the
       # side buttons' numbering, 28104 -> 1345), and starts closed (the manual).
-      modules: {kind: list, source: construct, rect: [356, 104, 274, 108], font: body, style: compact, header: 14, title_font: readout, columns: "MODULE                      ~COST       ~DAYS", detail: [356, 214, 274, 18], panel: side}
+      # The panel's plate (SpritesDLL 3020, at (346, 36)), its 4 x 2 module pictures (table
+      # 0x67a714 by module type, VERIFIED), and the chosen one's name, cost and time over them.
+      plate: {kind: image, pos: [346, 36], image: "original:SpritesDLL.dll#3020", panel: side}
+      modules: {kind: list, source: construct, rect: [356, 104, 274, 130], font: body, pick: true, panel: side,
+                grid: [[388, 141], [452, 141], [516, 141], [580, 141], [388, 205], [452, 205], [516, 205], [580, 205]], grid_size: [54, 54],
+                pictures: {hangar: "original:sprite#1464", personnel: "original:sprite#1466", cargo: "original:sprite#1476", probe_launch: "original:sprite#1467", downlink_type1: "original:sprite#1459", downlink_type2: "original:sprite#1460", downlink_type3: "original:sprite#1461", shield_generator_type1: "original:sprite#1471", shield_generator_type2: "original:sprite#1472", shield_generator_type3: "original:sprite#1473", cloaking: "original:sprite#1456", sensor_type1: "original:sprite#1468", sensor_type2: "original:sprite#1469", sensor_type3: "original:sprite#1470", ecmtype1: "original:sprite#1462", ecmtype2: "original:sprite#1463", training: "original:sprite#1455", advanced_damage_control: "original:sprite#1458", missile_defense_xwinder: "original:sprite#1451", missile_defense_permeator: "original:sprite#1434", missile_defense_elerium_torp: "original:sprite#1421", missile_defense_enveloping_torp: "original:sprite#1425", missile_defense_sidestep: "original:sprite#1445", missile_defense_parallax: "original:sprite#1432", beam_defense_laser: "original:sprite#1430", beam_defense_heavy_laser: "original:sprite#1428", beam_defense_gatling_laser: "original:sprite#1427", beam_defense_tracking_tracer: "original:sprite#1448", beam_defense_phase: "original:sprite#1435", beam_defense_plasma_pulse: "original:sprite#1436", beam_defense_tachyon_pulser: "original:sprite#1446", communications: "original:sprite#1457", medical: "original:sprite#1465", tractor: "original:sprite#1474"}}
+      about: {kind: facts, rect: [362, 46, 246, 60], font: body, align: centre, title_font: body, panel: side,
+              facts: {title: "{module}", top: 16, first: 30, step: 14, lines: [{value: module_cost, text: "@orig.S_BASE_COST"}, {value: module_days, text: "@orig.S_BASE_BUILDTIME"}]}}
+      # The treasury over the view while a module is chosen (its text VERIFIED, 0x48305e: 180 x 20,
+      # only in that mode).
+      treasury: {kind: value, value: funds, rect: [90, 75, 180, 20], font: value, align: centre, at: [180, 85], format: "@orig.S_GREP_6", fill: [0, 0, 0.39, 0.75], line: [0.35, 0.35, 0.55], panel: side}
       # 400 on the panel, the round tick, builds the chosen module.
       previous: {kind: button, centre: [387, 247], images: {sprite: "original:sprite#1377", states: 2}, action: list(prev), panel: side}
       close_panel: {kind: button, centre: [484, 247], images: {sprite: "original:sprite#1381", states: 2}, action: list(act), sound: ui_slide, panel: side, tip: "@orig.S_BASE_ADDTOBASE"}
@@ -164,19 +178,19 @@ screens:
       # 200, build a new base: the map opens and the next system clicked is its site.
       # 700 and 701: 150 x 20 text buttons (VERIFIED); here narrower, side by side at the
       # head of the info pane, where the module list leaves room (DERIVED).
-      rename: {kind: button, rect: [364, 52, 118, 20], label: "@orig.S_RENAMEBASE", action: base(rename)}
-      dismantle: {kind: button, rect: [488, 52, 118, 20], label: "@orig.S_DISMANTLEBASE", action: base(dismantle)}
+      rename: {kind: button, rect: [364, 52, 118, 20], label: "@orig.S_RENAMEBASE", action: base(rename), panel: "!side"}
+      dismantle: {kind: button, rect: [488, 52, 118, 20], label: "@orig.S_DISMANTLEBASE", action: base(dismantle), panel: "!side"}
       new_base: {kind: button, pos: [504, 287], images: {sprite: "original:sprite#1341", states: 2}, action: new_base, sound: ui_beep22, tip: "@orig.S_BASE_BUILDNEWBASE"}
       add_module: {kind: button, pos: [504, 324], images: {sprite: "original:sprite#1343", states: 2}, action: toggle(side), sound: ui_slide, tip: "@orig.S_BASE_ADDTOBASE"}
-      # The view's three modes in the art's three 152 x 18 slots (VERIFIED), the chosen one lit
-      # green (row 1383), and the switch beside them that steps through them (rows 1356-1358;
+      # The view's three modes in the art's three 152 x 18 slots (VERIFIED), the chosen one
+      # in yellow, and the switch beside them that steps through them (rows 1356-1358;
       # its place from the art). Defences: turrets in red; damage: sound modules in green,
       # damaged ones in red (the manual).
       switch: {kind: anim, pos: [84, 371], source: overlay, frames: ["original:sprite#1356", "original:sprite#1357", "original:sprite#1358"]}
-      switch_next: {kind: button, rect: [86, 373, 42, 82], action: overlay(next), sound: ui_dial}
-      view_normal: {kind: button, pos: [130, 380], rect: [130, 380, 152, 18], images: {sprite: "original:sprite#1383", states: 1}, label: "@orig.S_BASE_NORMAL", font: readout, action: overlay(normal), sound: ui_beep3025}
-      view_defences: {kind: button, pos: [130, 404], rect: [130, 404, 152, 18], images: {sprite: "original:sprite#1383", states: 1}, label: "@orig.S_BASE_DEFENSES", font: readout, action: overlay(defences), sound: ui_beep3025}
-      view_damage: {kind: button, pos: [130, 428], rect: [130, 428, 152, 18], images: {sprite: "original:sprite#1383", states: 1}, label: "@orig.S_BASE_DAMAGE", font: readout, action: overlay(damage), sound: ui_beep3025}
+      switch_next: {kind: button, rect: [86, 373, 42, 82], action: overlay(next), sound: ui_dial, tip: "@orig.S_BASE_SELECTVIEW"}
+      view_normal: {kind: button, rect: [130, 380, 152, 18], label: "@orig.S_BASE_NORMAL", font: body, font_lit: value, tip: "@orig.S_BASE_SELECTVIEW", action: overlay(normal), sound: ui_beep3025}
+      view_defences: {kind: button, rect: [130, 404, 152, 18], label: "@orig.S_BASE_DEFENSES", font: body, font_lit: value, tip: "@orig.S_BASE_SELECTVIEW", action: overlay(defences), sound: ui_beep3025}
+      view_damage: {kind: button, rect: [130, 428, 152, 18], label: "@orig.S_BASE_DAMAGE", font: body, font_lit: value, tip: "@orig.S_BASE_SELECTVIEW", action: overlay(damage), sound: ui_beep3025}
       # The side buttons 204/206/208 (VERIFIED): SpriteButtonTL with their top-left at
       # these points, two states (rows 1345/1347/1349: up, then pressed).
       purchase: {kind: button, pos: [504, 361], images: {sprite: "original:sprite#1345", states: 2}, action: open(purchase), sound: ui_beep22, tip: "@orig.S_BASE_EQUIPANDPERS"}
@@ -196,7 +210,11 @@ screens:
     widgets:
       # The selected ship's 3D view [104,124,298,316] (VERIFIED); turning and pitch DERIVED.
       view: {kind: model, source: craft, rect: [104, 124, 194, 192], spin: 20, pitch: 20, zoom: 1.35}
-      base: {kind: dropdown, rect: [475, 13, 150, 16], font: body, align: centre, tip: "@orig.S_BASE_SELECTBASE"}   # the base drop-down [475,13] w 150 (VERIFIED); font and centring DERIVED (D-40)
+      # The base selector, centred at (475, 13) (VERIFIED, 0x511a9b): the capsule (WrappersDLL
+      # 7032) and its arrow (SpritesDLL 948), placed by the art.
+      base_plate: {kind: image, pos: [309, -3], image: "original:WrappersDLL.dll#7032"}
+      base_arrow: {kind: image, pos: [614, 0], image: "original:SpritesDLL.dll#948"}
+      base: {kind: dropdown, rect: [331, 4, 306, 18], font: body, at: [332, 12], tip: "@orig.S_BASE_SELECTBASE"}
       # The docked-ships ListBox [17,397,517,457] (VERIFIED).
       # A compact list box (3 rows) with this screen's own header S_ES_SHIPLISTHEADER, in a
       # strip above the rows' box (DERIVED: where the exe draws the header is not recovered).
@@ -307,7 +325,11 @@ screens:
     clock: pause
     background: original:WrappersDLL.dll#6110
     widgets:
-      base: {kind: dropdown, rect: [475, 13, 150, 16], font: body, align: centre, tip: "@orig.S_BASE_SELECTBASE"}   # the base drop-down [475,13] w 150 (VERIFIED); font and centring DERIVED (D-40)
+      # The base selector, centred at (475, 13) (VERIFIED, 0x511a9b): the capsule (WrappersDLL
+      # 7032) and its arrow (SpritesDLL 948), placed by the art.
+      base_plate: {kind: image, pos: [309, -3], image: "original:WrappersDLL.dll#7032"}
+      base_arrow: {kind: image, pos: [614, 0], image: "original:SpritesDLL.dll#948"}
+      base: {kind: dropdown, rect: [331, 4, 306, 18], font: body, at: [332, 12], tip: "@orig.S_BASE_SELECTBASE"}
       funds: {kind: value, value: money, rect: [299, 229, 145, 22], font: value, align: centre}   # the readout slot (rect VERIFIED, wrappers/screens.yaml); font: E&P values (23013, DERIVED)
       # The list box [18,272,556,460] (RQ-UI-13, VERIFIED, ListBox.cpp): rows in 23011 a line
       # + 2 apart, a pulsing green bar; the header template S_S6B_PURCHASE_HDR (its columns are
@@ -441,7 +463,11 @@ screens:
       previous: {kind: button, centre: [53, 336], images: {sprite: "original:sprite#1077", states: 2}, action: list(prev), tip: "@orig.S_RES_VIEWPREV"}
       download: {kind: button, pos: [130, 320], images: {sprite: "original:sprite#1069", states: 2}, action: list(act), tip: "@orig.S_RES_DOWNLOADCURRENT"}
       next: {kind: button, centre: [253, 336], images: {sprite: "original:sprite#1075", states: 2}, action: list(next), tip: "@orig.S_RES_VIEWNEXT"}
-      base: {kind: dropdown, rect: [475, 13, 150, 16], font: body, align: centre, tip: "@orig.S_BASE_SELECTBASE"}
+      # The base selector, centred at (475, 13) (VERIFIED, 0x511a9b): the capsule (WrappersDLL
+      # 7032) and its arrow (SpritesDLL 948), placed by the art.
+      base_plate: {kind: image, pos: [309, -3], image: "original:WrappersDLL.dll#7032"}
+      base_arrow: {kind: image, pos: [614, 0], image: "original:SpritesDLL.dll#948"}
+      base: {kind: dropdown, rect: [331, 4, 306, 18], font: body, at: [332, 12], tip: "@orig.S_BASE_SELECTBASE"}
       # The red close button in the art's top-left corner (measured: centre (16, 16), radius 10;
       # DERIVED from the art); it goes back (the history, RQ-UI-15).
       back: {kind: button, rect: [5, 5, 22, 22], action: back}
@@ -457,7 +483,11 @@ screens:
       # - 20) (VERIFIED, §13.3); their size, 24 x 24 hot spots over the art, is DERIVED.
       stats: {kind: list, source: base_info, rect: [32, 64, 334, 318], font: body, style: compact, header: 18, title_font: readout, columns: "GENERAL INFO                  ~ ",
               up: [374, 129, 24, 24], down: [374, 300, 24, 24]}
-      base: {kind: dropdown, rect: [475, 13, 150, 16], font: body, align: centre, tip: "@orig.S_BASE_SELECTBASE"}
+      # The base selector, centred at (475, 13) (VERIFIED, 0x511a9b): the capsule (WrappersDLL
+      # 7032) and its arrow (SpritesDLL 948), placed by the art.
+      base_plate: {kind: image, pos: [309, -3], image: "original:WrappersDLL.dll#7032"}
+      base_arrow: {kind: image, pos: [614, 0], image: "original:SpritesDLL.dll#948"}
+      base: {kind: dropdown, rect: [331, 4, 306, 18], font: body, at: [332, 12], tip: "@orig.S_BASE_SELECTBASE"}
       # The dial's three 35 x 35 pictures (rects VERIFIED; which page each opens DERIVED from
       # the pictures): the base, its modules, its monthly costs.
       page_info: {kind: button, rect: [499, 223, 35, 35], action: replace(base_stats), sound: ui_dial, tip: "@orig.S_BS_GENINFO"}

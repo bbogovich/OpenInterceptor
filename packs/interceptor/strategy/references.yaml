@@ -208,37 +208,37 @@ items:
   hunter_probe: {inherit: original:GameSettings.ini/HunterProbe, name: Hunter Probe, kind: probe}
 
 base_modules:
-  advanced_damage_control: {inherit: original:GameSettings.ini/M_XCOMAdvancedDamageControl, name: Advanced Damage Control}
-  beam_defense_laser: {inherit: original:GameSettings.ini/M_XCOMBeamDefense_Laser, name: Beam Defense Laser}
-  beam_defense_heavy_laser: {inherit: original:GameSettings.ini/M_XCOMBeamDefense_HeavyLaser, name: Beam Defense Heavy Laser}
-  beam_defense_gatling_laser: {inherit: original:GameSettings.ini/M_XCOMBeamDefense_GatlingLaser, name: Beam Defense Gatling Laser}
+  advanced_damage_control: {inherit: original:GameSettings.ini/M_XCOMAdvancedDamageControl}
+  beam_defense_laser: {inherit: original:GameSettings.ini/M_XCOMBeamDefense_Laser}
+  beam_defense_heavy_laser: {inherit: original:GameSettings.ini/M_XCOMBeamDefense_HeavyLaser}
+  beam_defense_gatling_laser: {inherit: original:GameSettings.ini/M_XCOMBeamDefense_GatlingLaser}
   beam_defense_tracer_cannon: {inherit: original:GameSettings.ini/M_XCOMBeamDefense_TracerCannon, name: Beam Defense Tracer Cannon}
-  beam_defense_tracking_tracer: {inherit: original:GameSettings.ini/M_XCOMBeamDefense_TrackingTracer, name: Beam Defense Tracking Tracer}
-  beam_defense_phase: {inherit: original:GameSettings.ini/M_XCOMBeamDefense_Phase, name: Beam Defense Phase}
-  beam_defense_plasma_pulse: {inherit: original:GameSettings.ini/M_XCOMBeamDefense_PlasmaPulse, name: Beam Defense Plasma Pulse}
-  beam_defense_tachyon_pulser: {inherit: original:GameSettings.ini/M_XCOMBeamDefense_TachyonPulser, name: Beam Defense Tachyon Pulser}
-  cargo: {inherit: original:GameSettings.ini/M_XCOMCargo, name: Cargo}
-  communications: {inherit: original:GameSettings.ini/M_XCOMCommunications, name: Communications}
-  downlink_type1: {inherit: original:GameSettings.ini/M_XCOMDownlinkType1, name: Downlink Type1}
-  downlink_type2: {inherit: original:GameSettings.ini/M_XCOMDownlinkType2, name: Downlink Type2}
-  downlink_type3: {inherit: original:GameSettings.ini/M_XCOMDownlinkType3, name: Downlink Type3}
-  ecmtype1: {inherit: original:GameSettings.ini/M_XCOMECMType1, name: ECMType1}
-  ecmtype2: {inherit: original:GameSettings.ini/M_XCOMECMType2, name: ECMType2}
-  hangar: {inherit: original:GameSettings.ini/M_XCOMHangar, name: Hangar}
-  medical: {inherit: original:GameSettings.ini/M_XCOMMedical, name: Medical}
-  missile_defense_xwinder: {inherit: original:GameSettings.ini/M_XCOMMissileDefense_XWinder, name: Missile Defense XWinder}
-  missile_defense_permeator: {inherit: original:GameSettings.ini/M_XCOMMissileDefense_Permeator, name: Missile Defense Permeator}
-  missile_defense_elerium_torp: {inherit: original:GameSettings.ini/M_XCOMMissileDefense_EleriumTorp, name: Missile Defense Elerium Torp}
-  missile_defense_enveloping_torp: {inherit: original:GameSettings.ini/M_XCOMMissileDefense_EnvelopingTorp, name: Missile Defense Enveloping Torp}
-  missile_defense_sidestep: {inherit: original:GameSettings.ini/M_XCOMMissileDefense_Sidestep, name: Missile Defense Sidestep}
-  missile_defense_parallax: {inherit: original:GameSettings.ini/M_XCOMMissileDefense_Parallax, name: Missile Defense Parallax}
-  personnel: {inherit: original:GameSettings.ini/M_XCOMPersonnel, name: Personnel}
-  probe_launch: {inherit: original:GameSettings.ini/M_XCOMProbeLaunch, name: Probe Launch}
-  sensor_type1: {inherit: original:GameSettings.ini/M_XCOMSensorType1, name: Sensor Type1}
-  sensor_type2: {inherit: original:GameSettings.ini/M_XCOMSensorType2, name: Sensor Type2}
-  sensor_type3: {inherit: original:GameSettings.ini/M_XCOMSensorType3, name: Sensor Type3}
-  shield_generator_type1: {inherit: original:GameSettings.ini/M_XCOMShieldGeneratorType1, name: Shield Generator Type1}
-  shield_generator_type2: {inherit: original:GameSettings.ini/M_XCOMShieldGeneratorType2, name: Shield Generator Type2}
-  shield_generator_type3: {inherit: original:GameSettings.ini/M_XCOMShieldGeneratorType3, name: Shield Generator Type3}
-  tractor: {inherit: original:GameSettings.ini/M_XCOMTractor, name: Tractor}
-  training: {inherit: original:GameSettings.ini/M_XCOMTraining, name: Training}
+  beam_defense_tracking_tracer: {inherit: original:GameSettings.ini/M_XCOMBeamDefense_TrackingTracer}
+  beam_defense_phase: {inherit: original:GameSettings.ini/M_XCOMBeamDefense_Phase}
+  beam_defense_plasma_pulse: {inherit: original:GameSettings.ini/M_XCOMBeamDefense_PlasmaPulse}
+  beam_defense_tachyon_pulser: {inherit: original:GameSettings.ini/M_XCOMBeamDefense_TachyonPulser}
+  cargo: {inherit: original:GameSettings.ini/M_XCOMCargo}
+  communications: {inherit: original:GameSettings.ini/M_XCOMCommunications}
+  downlink_type1: {inherit: original:GameSettings.ini/M_XCOMDownlinkType1}
+  downlink_type2: {inherit: original:GameSettings.ini/M_XCOMDownlinkType2}
+  downlink_type3: {inherit: original:GameSettings.ini/M_XCOMDownlinkType3}
+  ecmtype1: {inherit: original:GameSettings.ini/M_XCOMECMType1}
+  ecmtype2: {inherit: original:GameSettings.ini/M_XCOMECMType2}
+  hangar: {inherit: original:GameSettings.ini/M_XCOMHangar}
+  medical: {inherit: original:GameSettings.ini/M_XCOMMedical}
+  missile_defense_xwinder: {inherit: original:GameSettings.ini/M_XCOMMissileDefense_XWinder}
+  missile_defense_permeator: {inherit: original:GameSettings.ini/M_XCOMMissileDefense_Permeator}
+  missile_defense_elerium_torp: {inherit: original:GameSettings.ini/M_XCOMMissileDefense_EleriumTorp}
+  missile_defense_enveloping_torp: {inherit: original:GameSettings.ini/M_XCOMMissileDefense_EnvelopingTorp}
+  missile_defense_sidestep: {inherit: original:GameSettings.ini/M_XCOMMissileDefense_Sidestep}
+  missile_defense_parallax: {inherit: original:GameSettings.ini/M_XCOMMissileDefense_Parallax}
+  personnel: {inherit: original:GameSettings.ini/M_XCOMPersonnel}
+  probe_launch: {inherit: original:GameSettings.ini/M_XCOMProbeLaunch}
+  sensor_type1: {inherit: original:GameSettings.ini/M_XCOMSensorType1}
+  sensor_type2: {inherit: original:GameSettings.ini/M_XCOMSensorType2}
+  sensor_type3: {inherit: original:GameSettings.ini/M_XCOMSensorType3}
+  shield_generator_type1: {inherit: original:GameSettings.ini/M_XCOMShieldGeneratorType1}
+  shield_generator_type2: {inherit: original:GameSettings.ini/M_XCOMShieldGeneratorType2}
+  shield_generator_type3: {inherit: original:GameSettings.ini/M_XCOMShieldGeneratorType3}
+  tractor: {inherit: original:GameSettings.ini/M_XCOMTractor}
+  training: {inherit: original:GameSettings.ini/M_XCOMTraining}

@@ -459,6 +459,13 @@ pub struct WidgetDef {
     /// by the original's anchor rules (`app::text`); without one, `size` and the skin's
     /// TrueType font are used as before.
     pub font: Option<String>,
+    /// A button's caption while it is the chosen one (`font_lit`), another font of the skin.
+    pub font_lit: Option<String>,
+    /// A `value`'s box behind its text, filled and framed (`fill`, `line`).
+    pub fill: Option<[f32; 4]>,
+    pub line: Option<[f32; 4]>,
+    /// The words round a `value`, `%s` standing for it (`format`: text or `@key`).
+    pub format: Option<String>,
     /// The DrawText anchor `[x, y]` (design space): the line's left, centre or right
     /// (by `align`) at x, glyph tops at y − the font's `top`. Without it the text is
     /// placed in `rect` (one line centred vertically, longer text wrapped).
@@ -788,11 +795,14 @@ impl WidgetDef {
             },
         };
         let img = |k: &str| g.node("images").map(Get).and_then(|i| i.str(k)).map(str::to_string);
-        let colour = g.node("colour").and_then(numbers).map(|v| match v.as_slice() {
-            [r, gg, b] => [*r, *gg, *b, 1.0],
-            [r, gg, b, a] => [*r, *gg, *b, *a],
-            _ => [1.0, 1.0, 1.0, 1.0],
-        });
+        let rgba = |key: &str| {
+            g.node(key).and_then(numbers).map(|v| match v.as_slice() {
+                [r, gg, b] => [*r, *gg, *b, 1.0],
+                [r, gg, b, a] => [*r, *gg, *b, *a],
+                _ => [1.0, 1.0, 1.0, 1.0],
+            })
+        };
+        let colour = rgba("colour");
         Ok(WidgetDef {
             name: name.to_string(),
             kind,
@@ -810,6 +820,10 @@ impl WidgetDef {
             colour,
             align: g.str("align").unwrap_or("left").to_string(),
             font: g.str("font").map(str::to_string),
+            font_lit: g.str("font_lit").map(str::to_string),
+            fill: rgba("fill"),
+            line: rgba("line"),
+            format: g.str("format").map(str::to_string),
             at: match g.node("at") {
                 Some(n) => match numbers(n).as_deref() {
                     Some([x, y]) => Some([*x, *y]),
@@ -1245,6 +1259,10 @@ pub fn schema() -> Ty {
                     f("size", Ty::Num, "text size, design pixels"),
                     f("colour", Ty::List(Box::new(Ty::Num)), "text colour, RGB or RGBA"),
                     f("align", Ty::Enum(&["left", "centre", "right"]), "text alignment"),
+                    f("font_lit", Ty::Name, "a button's caption font while it is the chosen one"),
+                    f("fill", Ty::List(Box::new(Ty::Num)), "a value's box behind its text, [r, g, b] or [r, g, b, a]"),
+                    f("line", Ty::List(Box::new(Ty::Num)), "the frame of a value's box, [r, g, b] or [r, g, b, a]"),
+                    f("format", Ty::Text, "the words round a value, %s standing for it: text or @key"),
                     f("font", Ty::Name, "a sheet font of the skin (skins.<id>.fonts): placed by the original's anchor rules"),
                     f("at", Ty::Numbers(2), "with font: the DrawText anchor [x, y] (glyph tops at y - the font's top)"),
                     f("monospace", Ty::Bool, "with font: every character in a cell of the widest glyph"),

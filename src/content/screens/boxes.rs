@@ -9,7 +9,7 @@ use crate::content::schema::{f, Field, Get, Ty};
 /// One heading of a `facts` box and what stands under it.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Fact {
-    /// The heading, text or `@key`, underlined.
+    /// The heading, text or `@key`, underlined. Empty: the value alone, on one line.
     pub title: String,
     /// The live value under it (a `value` widget's name); none: `text` as it is.
     pub value: Option<String>,
@@ -47,7 +47,7 @@ impl Facts {
             if let Some(w) = when.as_deref().filter(|w| !["craft", "item"].contains(w)) {
                 return Err(format!("facts: when: '{w}' is not craft or item"));
             }
-            let title = word(&l, "title").ok_or("facts: every line needs a title")?;
+            let title = word(&l, "title").unwrap_or_default();
             lines.push(Fact { title, value: word(&l, "value"), text: word(&l, "text"), zero: word(&l, "zero"), when });
         }
         if lines.is_empty() {

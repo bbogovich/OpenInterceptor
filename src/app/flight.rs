@@ -727,10 +727,14 @@ impl FlightSession {
         })
     }
 
+    /// Whether the mouse flies the ship now (and has no pointer).
+    pub fn steers_by_mouse(&self) -> bool {
+        self.mouse_flight
+    }
+
     /// Where "fly again" goes: the same scenario or mission with the same ship.
     fn again(&self) -> Next {
         // The new battle starts with the mouse free, as this one did.
-        show_mouse(true);
         set_cursor_grab(false);
         if let Some(def) = &self.custom {
             return Next::Simulate { mission: Box::new(def.clone()), ship: self.ship_choice.clone() };

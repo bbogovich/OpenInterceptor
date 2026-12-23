@@ -25,6 +25,8 @@ skins:
     text_button: {font: body, colour: [0.96, 0.91, 0.78], line: [0.86, 0.70, 0.34], fill: [0.85, 0.20, 0.15, 0.45],
                   images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, cap: 24}
     dialog: {width: 320, title_font: title, body_font: body, title_y: 22, body_top: 34}
+    # The mouse pointer: a chrome nose cone with red fins.
+    pointer: {image: textures/ui_pointer.png, size: [15, 19.5]}
     # Interface sounds (names of the sounds: below): a click for buttons and list arrows,
     # the radio blip when a prompt opens.
     sounds: {button: ui_click, text_button: ui_click, arrow: ui_click, box_open: ui_open}

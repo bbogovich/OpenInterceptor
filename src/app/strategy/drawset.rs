@@ -178,7 +178,20 @@ impl StrategyScreen {
             WidgetKind::Anim => self.anim_widget(on, wd),
             WidgetKind::Check => fired = self.check_widget(on, wi, wd),
             WidgetKind::Value => {
-                let v = self.value(def, wd.source.as_deref().unwrap_or(""));
+                let mut v = self.value(def, wd.source.as_deref().unwrap_or(""));
+                if let Some(f) = &wd.format {
+                    // (Money comes with its sign; the words may have one too.)
+                    let words = ctx.content.text.resolve(f).unwrap_or_else(|k| k);
+                    let bare = if words.contains("$%s") { v.trim_start_matches('$') } else { &v };
+                    v = words.replace("%s", bare);
+                }
+                let ink = |c: [f32; 4]| Color::new(c[0], c[1], c[2], c[3]);
+                if let Some(c) = wd.fill {
+                    draw_rectangle(r[0], r[1], r[2], r[3], ink(c));
+                }
+                if let Some(c) = wd.line {
+                    draw_rectangle_lines(r[0], r[1], r[2], r[3], (2.0 * layout.scale).max(2.0), ink(c));
+                }
                 if !sheet_text(&ctx.ui, wd, &v, &layout, &mut self.glyphs) {
                     place_text(&ctx.ui, wd, &layout, &v);
                 }
@@ -347,7 +360,14 @@ impl StrategyScreen {
             }
         }
         let chosen_image = button_picture(wd, inside, pressed_inside, latched || (fire && wd.group.is_some()));
-        self.button_face(on, wd, chosen_image, r, press);
+        // The chosen one's caption may have a font of its own.
+        match &wd.font_lit {
+            Some(f) if latched => {
+                let lit = WidgetDef { font: Some(f.clone()), ..wd.clone() };
+                self.button_face(on, &lit, chosen_image, r, press);
+            }
+            _ => self.button_face(on, wd, chosen_image, r, press),
+        }
         fire
     }
 
@@ -413,8 +433,9 @@ impl StrategyScreen {
                     self.caption(&ctx.ui, wd, &text, at, &layout);
                 }
             }
-            // Drawn only while it is pressed or chosen: its caption stays.
-            None if has_images => {
+            // Drawn only while it is pressed or chosen, or told by its caption's font: the
+            // caption stays.
+            None if has_images || wd.font_lit.is_some() => {
                 if let Some(label) = wd.label.as_ref().filter(|_| wd.font.is_some()) {
                     let text = ctx.content.text.resolve(label).unwrap_or_else(|k| k);
                     let [x, y, w, h] = wd.rect;

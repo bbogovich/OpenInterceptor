@@ -434,6 +434,8 @@ pub async fn run(options: Options) {
     let mut frame_count: u32 = 0;
     // Where the controls screen returns: the main menu, or the launcher it was opened from.
     let mut controls_from_menu = false;
+    // Whether the system's pointer shows. Only changes are passed on: macOS counts the calls.
+    let mut system_pointer = true;
     loop {
         // Screens without music of their own are silent.
         if !matches!(screen, Screen::Flight(_) | Screen::Strategy(_) | Screen::Menu(_)) {
@@ -444,6 +446,21 @@ pub async fn run(options: Options) {
             break;
         }
         transitions::switch(&mut ctx, &options, &mut screen, &mut controls_from_menu, next).await;
+        // The mouse steers in mouse flight and has no pointer then; else it is the skin's own,
+        // drawn over everything, or the system's. (A screenshot has it with `--hover` only.)
+        let steering = matches!(&screen, Screen::Flight(f) if f.steers_by_mouse());
+        let own = ctx.ui.has_pointer();
+        if system_pointer != !(steering || own) {
+            system_pointer = !system_pointer;
+            show_mouse(system_pointer);
+        }
+        if own && !steering {
+            match (options.screenshot.is_some(), options.hover) {
+                (true, None) => {}
+                (true, Some(at)) => ctx.ui.draw_pointer(Vec2::from(at) * screen_height() / 480.0),
+                (false, _) => ctx.ui.draw_pointer(mouse_position().into()),
+            }
+        }
         frame_count += 1;
         if let Some(path) = &options.screenshot {
             if frame_count >= options.frames.unwrap_or(120) {

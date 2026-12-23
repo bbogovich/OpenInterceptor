@@ -61,7 +61,49 @@ pub struct Skin {
     pub sounds: UiSounds,
     /// How hover help looks (`tooltip`). `None`: no hover help.
     pub tooltip: Option<TooltipStyle>,
+    /// The mouse pointer (`pointer`). `None`: the system's.
+    pub pointer: Option<PointerStyle>,
     pub pack: usize,
+}
+
+/// `pointer`: a picture instead of the system's mouse pointer.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PointerStyle {
+    /// The first picture; with `frames`, the ones after it take turns (as a sprite's states).
+    pub image: String,
+    pub frames: usize,
+    /// Frames a second.
+    pub rate: f32,
+    /// Its size in a window 480 pixels tall (it grows with the window).
+    pub size: [f32; 2],
+    /// The point that points, from the picture's top-left corner in the units of `size`.
+    pub hot: [f32; 2],
+}
+
+impl PointerStyle {
+    fn parse(g: Get) -> Result<PointerStyle, String> {
+        let pair = |key: &str| match g.nums(key).as_deref() {
+            None => Ok(None),
+            Some([x, y]) => Ok(Some([*x, *y])),
+            Some(_) => Err(format!("pointer.{key}: expected [x, y]")),
+        };
+        let size = pair("size")?.ok_or("pointer: needs a size")?;
+        if size.iter().any(|v| !(4.0..=128.0).contains(v)) {
+            return Err("pointer.size: expected 4 to 128".into());
+        }
+        Ok(PointerStyle {
+            image: g.str("image").ok_or("pointer: needs an image")?.to_string(),
+            frames: g.num("frames").unwrap_or(1.0).clamp(1.0, 64.0) as usize,
+            rate: g.num("rate").unwrap_or(10.0).clamp(0.1, 60.0),
+            size,
+            hot: pair("hot")?.unwrap_or([0.0, 0.0]),
+        })
+    }
+
+    /// Every picture of it, in order.
+    pub fn images(&self) -> Vec<String> {
+        (0..self.frames).map(|i| DialogStyle::row(&self.image, i)).collect()
+    }
 }
 
 /// The interface sounds a skin plays by default, each a name in the rules' `sounds:`
@@ -453,6 +495,7 @@ impl Skin {
             dialog: None,
             sounds: UiSounds::default(),
             tooltip: None,
+            pointer: None,
             pack: 0,
         }
     }
@@ -513,6 +556,9 @@ impl Skin {
                 t.right = r as i32;
             }
             s.tooltip = Some(t);
+        }
+        if let Some(n) = g.node("pointer") {
+            s.pointer = Some(PointerStyle::parse(Get(n))?);
         }
         // A style naming a font the skin does not define is a mistake worth stopping on.
         let named = |f: &Option<String>| f.as_ref().filter(|f| !s.fonts.iter().any(|d| &d.name == *f)).cloned();
@@ -625,6 +671,17 @@ pub fn schema() -> Ty {
                 f("arrow", Ty::Name, "a list's scroll arrow"),
             ]),
             "the interface sounds by control (names in the rules' sounds:)",
+        ),
+        f(
+            "pointer",
+            Ty::Struct(vec![
+                f("image", Ty::Asset, "the picture (its first, with frames)"),
+                f("frames", Ty::Num, "how many pictures take turns, the next ones after image (default 1)"),
+                f("rate", Ty::Num, "frames a second (default 10)"),
+                f("size", Ty::Numbers(2), "its size in a window 480 pixels tall; it grows with the window"),
+                f("hot", Ty::Numbers(2), "the point that points, in the units of size (default [0, 0])"),
+            ]),
+            "a picture instead of the system's mouse pointer",
         ),
         f(
             "tooltip",
