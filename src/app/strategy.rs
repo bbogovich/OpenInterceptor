@@ -35,6 +35,7 @@ use super::history::History;
 use super::listbox;
 use super::maplabel;
 use super::text;
+mod boxes;
 mod facts;
 mod fleet;
 mod forms;
@@ -315,6 +316,8 @@ struct Row {
     shows: Option<String>,
     /// Chosen, in a list where several can be: drawn with the bar, and a click acts.
     marked: Option<bool>,
+    /// A heading over a group of rows: not chosen, not acted on.
+    heading: bool,
 }
 
 impl Row {
@@ -616,6 +619,10 @@ pub struct StrategyScreen {
     kinds: Vec<String>,
     /// The ring layout of the list in use (`socket_layout:`).
     ring: Option<String>,
+    /// The headings the list in use parts its products under (`groups:`).
+    groups: Vec<(String, Vec<String>)>,
+    /// The product the last list drawn has selected.
+    product: Option<Product>,
     followed: Option<usize>,
     /// The open drop-down (screen, widget), the map object's menu, and whether the next
     /// system clicked is the site of a new base.
@@ -914,6 +921,8 @@ impl StrategyScreen {
             focus: None,
             kinds: Vec::new(),
             ring: None,
+            groups: Vec::new(),
+            product: None,
             followed: None,
             page: 1,
             dropdown: None,
@@ -1140,6 +1149,16 @@ impl StrategyScreen {
 
     /// The panel rows for the current tab: `(text, action)`.
     fn rows(&mut self, def: &StrategyDef) -> Vec<Row> {
+        let rows = self.plain_rows(def);
+        if self.groups.is_empty() {
+            rows
+        } else {
+            forms::grouped(def, rows, &self.groups)
+        }
+    }
+
+    /// The rows of the list in use, before any headings.
+    fn plain_rows(&mut self, def: &StrategyDef) -> Vec<Row> {
         if let Some(rows) = self.form_rows(def) {
             return rows;
         }
@@ -2276,7 +2295,7 @@ impl StrategyScreen {
                 .unwrap_or_default(),
             "speed" => def.clock.labels.get(self.speed).cloned().unwrap_or_default(),
             "selection" => self.info(def).0,
-            other => format!("?{other}"),
+            other => self.box_value(def, other).unwrap_or_else(|| format!("?{other}")),
         }
     }
 
@@ -2420,6 +2439,10 @@ impl StrategyScreen {
         let face = sheet.face();
         let rows = self.rows(def);
         self.follow_craft(&rows);
+        // The bar steps over headings.
+        if rows.get(self.list.selected).is_some_and(|r| r.heading) {
+            self.list.selected += 1;
+        }
         if !style.grid.is_empty() {
             self.draw_sockets(ctx, def, style, pack, layout, input);
             return self.draw_icons(ctx, def, wd, pack, layout, input, &rows);
@@ -2485,6 +2508,42 @@ impl StrategyScreen {
             let y = first_y + (i - self.list.first) as i32 * pitch;
             let rr = [body[0], y, body[2] - bar_w - 1, size];
             let sr = layout.rect(rr.map(|v| v as f32));
+            if row.heading {
+                glyphs.clear();
+                let name = ctx.content.text.resolve(&row.text).unwrap_or_else(|k| k).to_uppercase();
+                let at = [rr[0] + 3, rr[1], rr[2] - 6, rr[3]];
+                text::draw_text_rect(&face, &name, at, text::Align::Left, false, &mut glyphs);
+                ui.draw_glyphs(sheet, &glyphs, layout, WHITE);
+                continue;
+            }
+            // A box to tick, which puts the row on the order.
+            let mut rr = rr;
+            let mut sr = sr;
+            if let (true, Some(product)) = (style.ticks, row.order) {
+                let side = size.min(9);
+                let b = layout.rect([rr[0] + 2, y + (size - side) / 2, side, side].map(|v| v as f32));
+                let ink = Color::new(0.8, 0.85, 0.8, 1.0);
+                draw_rectangle_lines(b[0], b[1], b[2], b[3], layout.scale.max(1.0), ink);
+                let on = self.ordered(product) > 0;
+                if on {
+                    let t = layout.scale.max(1.0) * 1.5;
+                    let at = |x: f32, y: f32| vec2(b[0] + b[2] * x, b[1] + b[3] * y);
+                    let (p, q, r) = (at(0.2, 0.5), at(0.45, 0.8), at(0.95, 0.05));
+                    draw_line(p.x, p.y, q.x, q.y, t, ink);
+                    draw_line(q.x, q.y, r.x, r.y, t, ink);
+                }
+                let hot = [sr[0], sr[1], layout.scale * (side + 4) as f32, sr[3]];
+                if input.clicked_in(hot) {
+                    self.change_order(product, if on { -1 } else { 1 });
+                    self.list.selected = i;
+                    // (Not the first half of a double click.)
+                    self.last_click = (usize::MAX, 0.0);
+                    continue;
+                }
+                rr[0] += side + 5;
+                rr[2] -= side + 5;
+                sr = layout.rect(rr.map(|v| v as f32));
+            }
             let pressed = held && widgets::contains(sr, input.mouse);
             if style.compact && pressed && ticks % 2 == 0 {
                 // A pressed row flashes amber on alternate frames.
@@ -2618,7 +2677,16 @@ impl StrategyScreen {
             }
         }
         let selected = rows.get(self.list.selected);
-        self.picture = selected.and_then(|r| r.picture.clone());
+        self.product = selected.and_then(|r| r.order);
+        let named = self.product.and_then(|p| {
+            let id = match p {
+                Product::Item(i) => &def.items[i].id,
+                Product::Hull(h) => &def.hulls[h].id,
+                Product::Pilot(_) => return None,
+            };
+            style.pictures.iter().find(|(k, _)| k == id).map(|(_, v)| v.clone())
+        });
+        self.picture = named.or_else(|| selected.and_then(|r| r.picture.clone()));
         self.shows = selected.and_then(|r| r.shows.clone());
         self.focus = selected.and_then(|r| r.about.or(r.acts.first().map(|(_, a)| *a)));
         // The selected row in full, wrapped from the top of its own box; lines below the

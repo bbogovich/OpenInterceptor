@@ -27,6 +27,7 @@ pub(super) struct ListState {
     socket: usize,
     kinds: Vec<String>,
     ring: Option<String>,
+    groups: Vec<(String, Vec<String>)>,
     /// The chosen craft when a `ships` list was last drawn.
     followed: Option<usize>,
 }
@@ -36,7 +37,7 @@ pub(super) struct ListState {
 pub(super) struct Order {
     /// The list and base the quantities are for; another list or base starts a new form.
     of: Option<(Tab, usize)>,
-    lines: Vec<(Product, u32)>,
+    pub(super) lines: Vec<(Product, u32)>,
 }
 
 impl Order {
@@ -107,6 +108,37 @@ fn carried(def: &StrategyDef, cr: &crate::campaign::Craft, kind: &str, n: usize)
     def.items.iter().position(|i| i.id == *id)
 }
 
+/// Parts rows of products under the headings `groups` names, in that order; a heading without
+/// rows is left out. Rows that are no product come last, as they were.
+pub(super) fn grouped(def: &StrategyDef, rows: Vec<Row>, groups: &[(String, Vec<String>)]) -> Vec<Row> {
+    let kind = |r: &Row| match r.order {
+        Some(Product::Item(i)) => Some(def.items[i].kind.as_str()),
+        Some(Product::Hull(_)) => Some("craft"),
+        _ => None,
+    };
+    let named = |k: &str| groups.iter().any(|(_, kinds)| kinds.iter().any(|x| x == k));
+    let mut out = Vec::with_capacity(rows.len() + groups.len());
+    for (name, kinds) in groups {
+        let mine = |r: &&Row| {
+            kind(r).is_some_and(|k| if kinds.is_empty() { !named(k) } else { kinds.iter().any(|x| x == k) })
+        };
+        let start = out.len();
+        out.push(Row { text: name.clone(), heading: true, ..Default::default() });
+        out.extend(rows.iter().filter(mine).cloned().map(|mut r| {
+            // Set in a little under their heading.
+            if let Some(first) = r.cells.first_mut() {
+                first.insert_str(0, "  ");
+            }
+            r
+        }));
+        if out.len() == start + 1 {
+            out.pop();
+        }
+    }
+    out.extend(rows.into_iter().filter(|r| kind(r).is_none()));
+    out
+}
+
 /// A pilot's picture (`pilots.faces`; none without them).
 fn face_picture(def: &StrategyDef, p: &crate::campaign::Pilot) -> Option<String> {
     let faces = &def.pilots.as_ref()?.faces;
@@ -134,6 +166,7 @@ impl StrategyScreen {
         std::mem::swap(&mut s.socket, &mut self.socket);
         std::mem::swap(&mut s.kinds, &mut self.kinds);
         std::mem::swap(&mut s.ring, &mut self.ring);
+        std::mem::swap(&mut s.groups, &mut self.groups);
         std::mem::swap(&mut s.followed, &mut self.followed);
         self.lists.insert(key, s);
     }
@@ -424,6 +457,34 @@ impl StrategyScreen {
         let sheet = wd.font.as_deref().and_then(|f| ctx.ui.sheet(f))?;
         let held = input.down;
         let ticks = (get_time() * 60.0) as u64;
+        if let [up, down] = wd.list.spinner.as_slice() {
+            // The number, then an arrow up and one down.
+            let images = [up, down].map(|i| self.image_keyed(ctx, i, pack, i.starts_with("original:")));
+            glyphs.clear();
+            let n = self.ordered(product).to_string();
+            let number = [cell[0], cell[1], 22, cell[3]];
+            text::draw_text_rect(&sheet.face(), &n, number, text::Align::Left, false, glyphs);
+            ctx.ui.draw_glyphs(sheet, glyphs, layout, WHITE);
+            glyphs.clear();
+            let mut change = None;
+            for (k, tex) in images.into_iter().enumerate() {
+                let (w, h) = tex.as_ref().map_or((10.0, 12.0), |t| (t.width(), t.height()));
+                let x = (cell[0] + 24) as f32 + k as f32 * (w + 2.0);
+                let r = layout.rect([x, cell[1] as f32 + (cell[3] as f32 - h) / 2.0, w, h]);
+                ctx.ui.focus.spot(r);
+                if self.step_held(product, k, r, input) {
+                    let shift = is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift);
+                    let step = if shift { 10 } else { 1 };
+                    change = Some(if k == 0 { step } else { -step });
+                }
+                if let Some(t) = tex {
+                    let lit = if input.down && widgets::contains(r, input.mouse) { 0.6 } else { 1.0 };
+                    let size = DrawTextureParams { dest_size: Some(vec2(r[2], r[3])), ..Default::default() };
+                    draw_texture_ex(&t, r[0], r[1], Color::new(lit, lit, lit, 1.0), size);
+                }
+            }
+            return change;
+        }
         // Each side's hot spot is wider than its picture, which is only a few pixels.
         let side = 14.min(cell[2] / 3);
         let mut change = None;
@@ -468,6 +529,23 @@ impl StrategyScreen {
         ctx.ui.draw_glyphs(sheet, glyphs, layout, WHITE);
         glyphs.clear();
         change
+    }
+
+    /// Whether the arrow `side` of a product's quantity, at `r`, steps now: on the press, then
+    /// repeating while it is held.
+    fn step_held(&mut self, product: Product, side: usize, r: [f32; 4], input: &Input) -> bool {
+        let inside = widgets::contains(r, input.mouse);
+        let pressed = input.clicked && inside;
+        if pressed {
+            self.stepping = Some((product, side, Default::default()));
+        }
+        let ticks = (get_time() * 60.0) as u64;
+        match &mut self.stepping {
+            Some((p, s, repeat)) if *p == product && *s == side => {
+                repeat.update(ticks, pressed, input.down && inside, 20, 5)
+            }
+            _ => false,
+        }
     }
 
     /// The chosen hard point of the chosen craft, for the list in use.
@@ -525,6 +603,8 @@ impl StrategyScreen {
         }
         let max = match (self.tab, p) {
             (Tab::Sell | Tab::Transfer, Product::Item(i)) => self.here(i),
+            // A person is one.
+            (_, Product::Pilot(_)) => 1,
             _ => MOST,
         };
         self.order.change(p, by, max);
@@ -537,6 +617,9 @@ impl StrategyScreen {
 
     /// Submits the form; it is emptied only when the order was taken.
     pub(super) fn submit_order(&mut self, def: &StrategyDef) {
+        if let Some((tab @ (Tab::Recruits | Tab::Pilots), _)) = self.order.of {
+            return self.submit_pilots(def, tab);
+        }
         let Some(kind) = self.order.of.and_then(|(tab, _)| self.order_kind(def, tab)) else {
             self.say("Nothing is on the order form");
             return;
@@ -556,12 +639,46 @@ impl StrategyScreen {
         }
     }
 
+    /// Hires the recruits ticked, or dismisses the pilots ticked.
+    fn submit_pilots(&mut self, def: &StrategyDef, tab: Tab) {
+        let pilot = |(p, _): &(Product, u32)| match p {
+            Product::Pilot(i) => Some(*i),
+            _ => None,
+        };
+        let mut chosen: Vec<usize> = std::mem::take(&mut self.order.lines).iter().filter_map(pilot).collect();
+        if chosen.is_empty() {
+            self.say("Nobody is on the order form");
+            return;
+        }
+        // From the last to the first: each one leaving moves up those after them.
+        chosen.sort_unstable_by(|a, b| b.cmp(a));
+        let mut done = 0;
+        for i in chosen {
+            let result = if tab == Tab::Recruits { self.campaign.hire(def, i) } else { self.campaign.dismiss(i) };
+            match result {
+                Ok(()) => done += 1,
+                Err(e) => {
+                    self.say(e);
+                    return;
+                }
+            }
+        }
+        self.say(match tab {
+            Tab::Recruits => format!("{done} hired"),
+            _ => format!("{done} dismissed"),
+        });
+    }
+
     pub(super) fn cancel_order(&mut self) {
         self.order.lines.clear();
     }
 
     /// The money the form comes to.
     pub(super) fn order_total(&self, def: &StrategyDef) -> f64 {
+        if matches!(self.order.of, Some((Tab::Recruits, _))) {
+            let fee = def.pilots.as_ref().map_or(0.0, |p| p.recruit_fee) as f64;
+            return fee * self.order.lines.len() as f64;
+        }
         let kind = self.order.of.and_then(|(tab, _)| self.order_kind(def, tab));
         kind.map_or(0.0, |k| Campaign::order_total(def, k, &self.order.lines))
     }
@@ -653,6 +770,7 @@ impl StrategyScreen {
                             .with("Rename", Act::RenamePilot(pi))
                             .cells(vec![format!("{rank} {}", p.name), state])
                             .detail(detail.trim_start().to_string())
+                            .order(Product::Pilot(pi))
                             .pictured(face_picture(def, p)),
                     );
                 }
@@ -667,6 +785,7 @@ impl StrategyScreen {
                     }
                     detail += &format!("\nFee {}", money(fee as f64));
                     let row = Row::new(p.name.clone(), Act::Hire(i)).pictured(face_picture(def, p));
+                    let row = row.order(Product::Pilot(i));
                     rows.push(row.cells(vec![p.name.clone(), money(fee as f64)]).detail(detail));
                 }
                 if rows.is_empty() {

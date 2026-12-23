@@ -24,6 +24,7 @@
 use super::schema::{f, Get, Ty};
 use starmap::{Backdrop, Details, PanDef};
 
+pub mod boxes;
 pub mod starmap;
 
 /// What a widget is (Stage 6.9: the original-style screens).
@@ -65,6 +66,10 @@ pub enum WidgetKind {
     /// How full something is (`source: music`, …): one of its `frames`, or its picture
     /// moved along its `travel` (a slider). On the menus' pages (`app::pages`).
     Gauge,
+    /// A column of headings with live values under them (`facts:`).
+    Facts,
+    /// The chosen pilot's stats as rows of ticks (`stats:`).
+    Stats,
 }
 
 /// A view knob (the CSD's control 101, `unknowns-2026-11.md` §14.5): its turning `frames`
@@ -506,6 +511,8 @@ pub struct WidgetDef {
     pub details: Option<Details>,
     /// A `pan` ball's pictures and speed.
     pub pan: Option<PanDef>,
+    pub facts: Option<boxes::Facts>,
+    pub stats: Option<boxes::StatBars>,
     /// A `knob`'s frames, stops and lamps.
     pub knob: Option<KnobDef>,
     /// A `map`'s picture for an opened system with a base: `[x-com, enemy]` portraits
@@ -602,6 +609,16 @@ pub struct ListStyle {
     pub pick: bool,
     /// A cell's clickable size (`grid_size`).
     pub grid_size: [f32; 2],
+    /// Products parted under headings (`groups:`): `(heading, kinds)`, `craft` for hulls and
+    /// no kinds for the rest.
+    pub groups: Vec<(String, Vec<String>)>,
+    /// The editable column's arrows after the number (`spinner: [up, down]`), instead of
+    /// `steppers` either side of it.
+    pub spinner: Vec<String>,
+    /// Each row has a box to tick, which puts it on the order (`ticks: true`).
+    pub ticks: bool,
+    /// Products' pictures by item or hull id, for an image with `source: selected`.
+    pub pictures: Vec<(String, String)>,
     /// Which of a hull's `sockets:` layouts places its hard points on `slots`
     /// (`socket_layout: weapons`; none: in order).
     pub socket_layout: Option<String>,
@@ -660,7 +677,7 @@ impl Arrow {
 }
 
 /// The widget kinds by name.
-pub const WIDGET_KINDS: [(&str, WidgetKind); 15] = [
+pub const WIDGET_KINDS: [(&str, WidgetKind); 17] = [
     ("image", WidgetKind::Image),
     ("button", WidgetKind::Button),
     ("value", WidgetKind::Value),
@@ -676,6 +693,8 @@ pub const WIDGET_KINDS: [(&str, WidgetKind); 15] = [
     ("model", WidgetKind::Model),
     ("dropdown", WidgetKind::Dropdown),
     ("gauge", WidgetKind::Gauge),
+    ("facts", WidgetKind::Facts),
+    ("stats", WidgetKind::Stats),
 ];
 
 /// What a `list` can show (`source:`). The strategy screen draws each of them; its tests
@@ -859,6 +878,8 @@ impl WidgetDef {
             backdrop: g.node("backdrop").map(|n| Backdrop::parse(Get(n))).transpose()?,
             details: g.node("details").map(|n| Details::parse(Get(n))),
             pan: g.node("pan").map(|n| PanDef::parse(Get(n))).transpose()?,
+            facts: g.node("facts").map(|n| boxes::Facts::parse(Get(n))).transpose()?,
+            stats: g.node("stats").map(|n| boxes::StatBars::parse(Get(n))).transpose()?,
             knob: match g.node("knob").map(Get) {
                 None => None,
                 Some(k) => Some(KnobDef {
@@ -948,6 +969,20 @@ impl WidgetDef {
                 slot_feather: g.num("slot_feather").unwrap_or(0.0).clamp(0.0, 32.0) as u8,
                 kinds: g.list("kinds"),
                 steppers: g.list("steppers"),
+                groups: g
+                    .node("groups")
+                    .and_then(|n| n.as_seq())
+                    .unwrap_or(&[])
+                    .iter()
+                    .map(|n| (Get(n).str("name").unwrap_or_default().to_string(), Get(n).list("kinds")))
+                    .collect(),
+                spinner: g.list("spinner"),
+                ticks: g.bool("ticks").unwrap_or(false),
+                pictures: g
+                    .map("pictures")
+                    .iter()
+                    .filter_map(|(k, n)| n.as_str().map(|v| (k.clone(), v.to_string())))
+                    .collect(),
                 socket_layout: g.str("socket_layout").map(str::to_string),
                 grid_cell: g.str("grid_cell").map(str::to_string),
                 point: g.node("point").map(Get).map(|p| {
@@ -1274,6 +1309,19 @@ pub fn schema() -> Ty {
                     f("slot_selected", Ty::Asset, "the selected socket's overlay, at (+1, +1)"),
                     f("slot_feather", Ty::Num, "px over which slot_selected's edge fades out (0)"),
                     f("kinds", Ty::List(Box::new(Ty::Name)), "the slot kinds the sockets and a fit list are about (default: all)"),
+                    f("facts", Ty::Struct(boxes::facts_schema()), "a facts widget's headings and values"),
+                    f("stats", Ty::Struct(boxes::stats_schema()), "a stats widget's rows"),
+                    f(
+                        "groups",
+                        Ty::List(Box::new(Ty::Struct(vec![
+                            f("name", Ty::Text, "the heading, text or @key"),
+                            f("kinds", Ty::List(Box::new(Ty::Name)), "item kinds, or craft; empty: every other"),
+                        ]))),
+                        "a list of products parted under headings, in this order",
+                    ),
+                    f("spinner", Ty::List(Box::new(Ty::Asset)), "the editable column's up and down arrows after the number: [up, down] (instead of steppers)"),
+                    f("ticks", Ty::Bool, "a box before each row to tick it for the order (no)"),
+                    f("pictures", Ty::Dict(Box::new(Ty::Asset)), "a product's picture for image widgets with source: selected, by item or hull id"),
                     f("socket_layout", Ty::Name, "which of the hull's sockets: layouts places its hard points on slots"),
                     f("grid_cell", Ty::Asset, "drawn in every cell of grid, under its item"),
                     f(

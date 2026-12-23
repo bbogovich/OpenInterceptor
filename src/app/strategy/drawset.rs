@@ -167,6 +167,8 @@ impl StrategyScreen {
             WidgetKind::Model => self.model_widget(on, wi, wd, r),
             WidgetKind::Dropdown => self.dropdown_widget(on, wi, wd, r),
             WidgetKind::Graph => self.draw_graph(ctx, def, wd, &layout),
+            WidgetKind::Facts => self.draw_facts(ctx, def, wd, &layout),
+            WidgetKind::Stats => self.draw_stats(ctx, def, wd, screen.pack, &layout),
             WidgetKind::Pan => self.draw_pan(ctx, wd, &layout, &input, screen.pack, top),
             WidgetKind::Knob => self.draw_knob(ctx, def, wd, &layout, &input, screen.pack),
             WidgetKind::Image => self.image_widget(on, wd),
@@ -658,6 +660,9 @@ impl StrategyScreen {
         let Shown { ctx, def, screen, layout, input, si, .. } = *on;
         if let Some(tab) = wd.source.as_deref().and_then(tab_of) {
             self.enter_list((si, wi), tab, &wd.list.kinds, wd.list.socket_layout.as_deref());
+            if self.groups != wd.list.groups {
+                self.groups = wd.list.groups.clone();
+            }
             let art = wd.font.as_deref().and_then(|f| ctx.ui.sheet(f)).is_some();
             let hit = if art {
                 self.draw_list_art(ctx, def, wd, screen.pack, &layout, &input)
