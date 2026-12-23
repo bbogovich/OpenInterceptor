@@ -19,6 +19,8 @@ pub struct Fact {
     pub zero: Option<String>,
     /// Shown only while a `craft` or an `item` is chosen in the list.
     pub when: Option<String>,
+    /// From this line to the next, where it is not the box's `step`.
+    pub step: Option<f32>,
 }
 
 /// `facts:` of a widget: the headings in order, and how they are set.
@@ -33,6 +35,11 @@ pub struct Facts {
     pub step: f32,
     /// Values this far in from their headings (left aligned boxes).
     pub indent: f32,
+    /// Values stand this far right of their headings, on the same line, which is then not
+    /// underlined (0: on the line below).
+    pub across: f32,
+    /// The values' sheet font (none: the headings').
+    pub value_font: Option<String>,
     pub lines: Vec<Fact>,
 }
 
@@ -48,7 +55,7 @@ impl Facts {
                 return Err(format!("facts: when: '{w}' is not craft or item"));
             }
             let title = word(&l, "title").unwrap_or_default();
-            lines.push(Fact { title, value: word(&l, "value"), text: word(&l, "text"), zero: word(&l, "zero"), when });
+            lines.push(Fact { title, value: word(&l, "value"), text: word(&l, "text"), zero: word(&l, "zero"), when, step: l.num("step") });
         }
         if lines.is_empty() {
             return Err("facts: needs lines".into());
@@ -60,6 +67,8 @@ impl Facts {
             first: g.num("first").unwrap_or(step * 2.0),
             step,
             indent: g.num("indent").unwrap_or(0.0),
+            across: g.num("across").unwrap_or(0.0),
+            value_font: word(&g, "value_font"),
             lines,
         })
     }
@@ -115,6 +124,8 @@ pub fn facts_schema() -> Vec<Field> {
         f("first", Ty::Num, "from the box's top to the middle of the first heading (2 x step)"),
         f("step", Ty::Num, "from one line to the next (13)"),
         f("indent", Ty::Num, "values this far in from their headings (0)"),
+        f("across", Ty::Num, "values this far right of their headings, on the same line (0: on the line below)"),
+        f("value_font", Ty::Name, "the values' font (default: the headings')"),
         f(
             "lines",
             Ty::List(Box::new(Ty::Struct(vec![
@@ -123,6 +134,7 @@ pub fn facts_schema() -> Vec<Field> {
                 f("text", Ty::Text, "the words round it (%s or %d), or a fixed text"),
                 f("zero", Ty::Text, "said instead of a value of 0"),
                 f("when", Ty::Enum(&["craft", "item"]), "only while one is chosen in the list"),
+                f("step", Ty::Num, "from this line to the next (default: the box's step)"),
             ]))),
             "headings with what stands under them",
         ),

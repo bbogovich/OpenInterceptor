@@ -112,7 +112,10 @@ def main():
     w("")
     w("research:")
     for n in r_names:
-        w(f"  {snake(n)}: {{inherit: original:GameSettings.ini/{n}, name: {snake(n).replace('_', ' ').title()}}}")
+        # The topic's line in short1.txt (the ECM's goes by another name, the jammer has none).
+        short = {"R_ADVANCED_ECM": "TYPE_2_ECM_POD", "R_ALIEN_COMM_JAMMER_PROBE": None}.get(n, n)
+        about = f', description: "@short.{short}.text"' if short else ""
+        w(f"  {snake(n)}: {{inherit: original:GameSettings.ini/{n}, name: {snake(n).replace('_', ' ').title()}{about}}}")
     w("")
     w("items:")
     for n, keys in ini:

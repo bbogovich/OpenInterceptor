@@ -118,6 +118,7 @@ research_model:
   mode: download
   rate: module_count(downlink_type1) * 30 + module_count(downlink_type2) * 35 + module_count(downlink_type3) * 40
   switching: keep_progress
+  links: downlink   # the module group the Research screen lists
   # Score for a finished topic by its Level (VERIFIED, README §2.4 / §4.1: +250, +500,
   # +750 for Levels 1-3; Level 0 taking 250 too is DERIVED).
   score_by_level: [250, 250, 500, 750]

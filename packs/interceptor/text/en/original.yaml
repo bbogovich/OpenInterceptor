@@ -5,3 +5,5 @@
 # shipping its own text/<language>/ files.
 imports:
   - {file: "original:LangFile1.txt", prefix: orig}
+  # The research topics' one-line descriptions: "@short.R_ADVANCED_LASERS.text".
+  - {file: "original:short1.txt", prefix: short}

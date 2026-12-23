@@ -268,7 +268,7 @@ GLASSES = {
     "bases": [(14, 34, 298, 226, True), (330, 52, 296, 180, False), (330, 246, 296, 78, False)],
     "hangar": [(66, 72, 196, 140, True), (14, 252, 300, 72, False), (330, 52, 296, 180, False), (330, 246, 296, 78, False)],
     "ledger": [(14, 52, 612, 186, False), (14, 252, 400, 72, False), (430, 252, 196, 72, False)],
-    "laboratory": [(14, 34, 298, 206, True), (330, 34, 296, 206, False), (14, 254, 612, 70, False)],
+    "laboratory": [(14, 34, 298, 206, True), (330, 34, 296, 148, False), (330, 188, 238, 54, False), (14, 254, 612, 70, False)],
     "archive": [(14, 34, 298, 180, True), (330, 56, 296, 158, False), (14, 228, 612, 96, False)],
     "reports": [(14, 52, 612, 272, True)],
     "roster": [(14, 52, 330, 272, False), (360, 52, 266, 112, False), (360, 178, 266, 88, False)],
@@ -579,6 +579,59 @@ def lamps(lit):
     return p
 
 
+def atom(k, glow):
+    """The laboratory's atom, 52 x 52: a globe of glass whose core lights up over pictures 0 to
+    7 while three rings open out, and which then turns through pictures 8 to 23."""
+    p = Plate(52, 52)
+    p.rect(0, 0, 52, 52, (22, 25, 50))
+    p.disc(26, 26, 25, BRASS)
+    p.disc(26, 26, 22.5, NIGHT)
+    lit = min(1.0, k / 8)
+    # The core throbs once in a turn (16 pictures), so the round has no seam.
+    beat = 0.5 + 0.5 * math.cos(math.tau * (k - 8) / 16) if k >= 8 else 1.0
+    for r in range(18, 4, -2):
+        p.disc(26, 26, r, glow, 0.10 * lit * (0.6 + 0.4 * beat))
+    p.disc(26, 26, 5, mix((40, 34, 40), glow, lit))
+    p.disc(24.5, 24.5, 2, CREAM, 0.75 * lit)
+    for ring in range(3):
+        # A ring seen aslant: its small axis swings with the turn; an electron runs on it.
+        turn = math.tau * (k - 8) / 16 if k >= 8 else 0.0
+        a = math.pi * ring / 3 + 0.3
+        wide, thin = 6 + 14 * lit, (6 + 14 * lit) * abs(math.cos(turn / 2 + ring * math.pi / 3))
+        pts = []
+        for n in range(33):
+            t = math.tau * n / 32
+            (x, y) = (wide * math.cos(t), thin * math.sin(t))
+            pts.append((26 + x * math.cos(a) - y * math.sin(a), 26 + x * math.sin(a) + y * math.cos(a)))
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            d = math.hypot(x1 - x0, y1 - y0) or 1.0
+            (nx, ny) = ((y0 - y1) / d * 0.6, (x1 - x0) / d * 0.6)
+            p.poly([(x0 + nx, y0 + ny), (x1 + nx, y1 + ny), (x1 - nx, y1 - ny), (x0 - nx, y0 - ny)], (214, 220, 234), 0.9)
+        (x, y) = pts[(2 * (k - 8) + 11 * ring) % 32 if k >= 8 else 11 * ring]
+        p.disc(x, y, 1.8, CREAM, lit)
+    return p
+
+
+def base_lamp(lit):
+    """The little lamp beside a base, 10 x 10."""
+    p = Plate(10, 10)
+    p.rect(0, 0, 10, 10, GLASS)
+    p.disc(5, 5, 4.5, BRASS)
+    p.disc(5, 5, 3.2, (255, 206, 110) if lit else (62, 44, 34))
+    return p
+
+
+def stop(pressed):
+    """The key that stops a base's work, 14 x 14: a red button with a cross."""
+    p = Plate(14, 14)
+    p.rect(0, 0, 14, 14, GLASS)
+    p.disc(7, 7, 6.5, BRASS)
+    p.disc(7, 7, 5.3, (110, 22, 20) if pressed else ENAMEL)
+    for s in (1, -1):
+        p.poly([(4.2, 7 - s * 2.8 - 0.8), (9.8, 7 + s * 2.8 - 0.8), (9.8, 7 + s * 2.8 + 0.8), (4.2, 7 - s * 2.8 + 0.8)], CREAM)
+    return p
+
+
 def button(w, h, face, rim, lamp=None):
     """A stepped push-plate, twice its design size."""
     p = Plate(w, h)
@@ -778,6 +831,12 @@ def paint(name):
         p = PICTURES[kind]()
     elif kind == "ball":
         p = ball(int(rest))
+    elif kind in ("atom", "atomred"):
+        p = atom(int(rest), (255, 206, 110) if kind == "atom" else (250, 60, 44))
+    elif kind == "lamp":
+        p = base_lamp(rest == "1")
+    elif kind == "stop":
+        p = stop(rest == "1")
     elif kind == "lamps":
         p = lamps(int(rest))
     elif name in ("options", "simulator"):
@@ -810,6 +869,8 @@ def build_all():
     names += [f"face_{k}" for k in (*range(len(FACES)), "empty", "chosen")]
     names += [f"lamps_{n}" for n in range(6)]
     names += [f"ball_{n}" for n in range(17)]
+    names += [f"{k}_{n}" for k in ("atom", "atomred") for n in range(24)]
+    names += [f"{k}_{n}" for k in ("lamp", "stop") for n in range(2)]
     with ProcessPoolExecutor(4) as pool:
         return list(pool.map(paint, names))
 

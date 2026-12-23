@@ -84,6 +84,22 @@ words! {
     new_base_cost: "Cost: $%s", "the price; %s";
     new_base_funds: "Current funds: $%s", "the money; %s";
     cancel: "Cancel", "closes it";
+    lab_none: "Nothing to research", "a research screen's title when no topic is open";
+    lab_available: "Available", "a topic no base works on";
+    lab_downloading: "In progress", "a topic some base works on";
+    lab_idle: "Nothing in hand", "a base without a topic";
+    lab_amount: "%d units", "an amount of research; %d";
+    lab_days: "%d days", "the time left; %d";
+    lab_hours: "%d hours", "and its hours; %d";
+    lab_minutes: "%d minutes", "and its minutes; %d";
+    lab_never: "Never", "the time left where no research is done";
+    lab_no_links: "%s has no laboratory", "why a base cannot take a topic; %s";
+    lab_link: "Laboratory", "one of a base's laboratories (research_model.links)";
+    lab_link_number: " %d: ", "its number, from 0; %d";
+    lab_link_rate: "%d units a minute", "and what it does; %d";
+    lab_link_idle: "Idle", "or that its base has no topic";
+    lab_link_down: "Out of order", "or that it is wrecked";
+    lab_link_empty: "Empty", "a place for a further one";
     freighter_caught: "A freighter bound for {base} was caught: its cargo is lost", "notice; {base}";
 }
 

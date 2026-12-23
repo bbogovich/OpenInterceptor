@@ -25,6 +25,7 @@ use super::schema::{f, Get, Ty};
 use starmap::{Backdrop, Details, PanDef};
 
 pub mod boxes;
+pub mod lab;
 pub mod starmap;
 pub mod system;
 
@@ -71,6 +72,8 @@ pub enum WidgetKind {
     Facts,
     /// The chosen pilot's stats as rows of ticks (`stats:`).
     Stats,
+    /// The bases and the topic each one researches (`stations:`).
+    Stations,
 }
 
 /// A view knob (the CSD's control 101, `unknowns-2026-11.md` §14.5): its turning `frames`
@@ -231,6 +234,9 @@ pub enum UiAction {
     Option(String, bool),
     /// `new_base`: opens the campaign's first screen (its map) to choose a site.
     NewBase,
+    /// `topic(prev)`, `topic(next)`, `topic(assign)`: the topic a research screen shows, and
+    /// the current base set to work on it; `links(up)`, `links(down)`: its downlinks.
+    Topic(TopicOp),
     /// `destination`: the next base to send transfers to.
     Destination,
     /// `period(prev)`, `period(next)`: the month the reports are about, earlier or later.
@@ -275,6 +281,16 @@ pub enum CraftOp {
     Rename,
     Save,
     Delete,
+}
+
+/// What `topic(…)` and `links(…)` do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TopicOp {
+    Prev,
+    Next,
+    Assign,
+    LinkUp,
+    LinkDown,
 }
 
 /// What `order(…)` does.
@@ -405,6 +421,14 @@ impl UiAction {
             },
             "new_base" => Ok(UiAction::NewBase),
             "destination" => Ok(UiAction::Destination),
+            "topic" | "links" => match (name, arg) {
+                ("topic", "prev") => Ok(UiAction::Topic(TopicOp::Prev)),
+                ("topic", "next") => Ok(UiAction::Topic(TopicOp::Next)),
+                ("topic", "assign") => Ok(UiAction::Topic(TopicOp::Assign)),
+                ("links", "up") => Ok(UiAction::Topic(TopicOp::LinkUp)),
+                ("links", "down") => Ok(UiAction::Topic(TopicOp::LinkDown)),
+                _ => Err(format!("{name}({arg}): expected topic(prev|next|assign) or links(up|down)")),
+            },
             "list" => match arg {
                 "prev" => Ok(UiAction::List(ListOp::Prev)),
                 "next" => Ok(UiAction::List(ListOp::Next)),
@@ -431,7 +455,7 @@ impl UiAction {
                 _ => Err(format!("craft({arg}): expected craft(best|clear|remove|rename|save|delete)")),
             },
             _ => Err(format!(
-                "'{s}' is not open(<screen>), menu(<screen>), replace(<screen>), back, speed(n), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next), battle(launch|abort), mission(launch|cancel|choose), period(prev|next), new_base, destination, toggle(<panel>), hide(<panel>) or show(<panel>)"
+                "'{s}' is not open(<screen>), menu(<screen>), replace(<screen>), back, speed(n), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next), battle(launch|abort), mission(launch|cancel|choose), period(prev|next), new_base, destination, topic(prev|next|assign), links(up|down), toggle(<panel>), hide(<panel>) or show(<panel>)"
             )),
         }
     }
@@ -523,6 +547,11 @@ pub struct WidgetDef {
     pub pan: Option<PanDef>,
     pub facts: Option<boxes::Facts>,
     pub stats: Option<boxes::StatBars>,
+    pub stations: Option<lab::Stations>,
+    /// An `anim`'s first frames, played once as its screen opens; the rest go round.
+    pub intro: usize,
+    /// An `anim`'s frames while a base's downlink is down (none: the usual ones).
+    pub alarm: Vec<String>,
     /// A `knob`'s frames, stops and lamps.
     pub knob: Option<KnobDef>,
     /// A `map`'s picture for an opened system with a base: `[x-com, enemy]` portraits
@@ -687,7 +716,7 @@ impl Arrow {
 }
 
 /// The widget kinds by name.
-pub const WIDGET_KINDS: [(&str, WidgetKind); 17] = [
+pub const WIDGET_KINDS: [(&str, WidgetKind); 18] = [
     ("image", WidgetKind::Image),
     ("button", WidgetKind::Button),
     ("value", WidgetKind::Value),
@@ -705,6 +734,7 @@ pub const WIDGET_KINDS: [(&str, WidgetKind); 17] = [
     ("gauge", WidgetKind::Gauge),
     ("facts", WidgetKind::Facts),
     ("stats", WidgetKind::Stats),
+    ("stations", WidgetKind::Stations),
 ];
 
 /// What a `list` can show (`source:`). The strategy screen draws each of them; its tests
@@ -898,6 +928,9 @@ impl WidgetDef {
             pan: g.node("pan").map(|n| PanDef::parse(Get(n))).transpose()?,
             facts: g.node("facts").map(|n| boxes::Facts::parse(Get(n))).transpose()?,
             stats: g.node("stats").map(|n| boxes::StatBars::parse(Get(n))).transpose()?,
+            stations: g.node("stations").map(|n| lab::Stations::parse(Get(n))).transpose()?,
+            intro: g.num("intro").unwrap_or(0.0).max(0.0) as usize,
+            alarm: g.list("alarm"),
             knob: match g.node("knob").map(Get) {
                 None => None,
                 Some(k) => Some(KnobDef {
@@ -1236,7 +1269,7 @@ pub fn schema() -> Ty {
             Ty::Dict(Box::new(Ty::Either(
                 Box::new(Ty::Numbers(4)),
                 Box::new(Ty::Struct(vec![
-                    f("kind", Ty::Enum(&["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "pan", "model", "dropdown", "gauge", "facts", "stats"]), "what it is"),
+                    f("kind", Ty::Enum(&["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "pan", "model", "dropdown", "gauge", "facts", "stats", "stations"]), "what it is"),
                     f("rect", Ty::Numbers(4), "x, y, w, h in the design space"),
                     f("image", Ty::Asset, "its picture"),
                     f(
@@ -1333,6 +1366,9 @@ pub fn schema() -> Ty {
                     f("kinds", Ty::List(Box::new(Ty::Name)), "the slot kinds the sockets and a fit list are about (default: all)"),
                     f("facts", Ty::Struct(boxes::facts_schema()), "a facts widget's headings and values"),
                     f("stats", Ty::Struct(boxes::stats_schema()), "a stats widget's rows"),
+                    f("stations", Ty::Struct(lab::stations_schema()), "a stations widget's rows: the bases and what each researches"),
+                    f("intro", Ty::Num, "how many of an anim's frames are played once, as the screen opens (0)"),
+                    f("alarm", Ty::List(Box::new(Ty::Asset)), "an anim's frames while a base's downlink is down"),
                     f(
                         "groups",
                         Ty::List(Box::new(Ty::Struct(vec![
@@ -1613,6 +1649,8 @@ mod tests {
             ("craft(remove)", UiAction::Craft(CraftOp::Remove)),
             ("base(prev)", UiAction::Base(-1)),
             ("destination", UiAction::Destination),
+            ("topic(assign)", UiAction::Topic(TopicOp::Assign)),
+            ("links(down)", UiAction::Topic(TopicOp::LinkDown)),
             ("list(page_down)", UiAction::List(ListOp::PageDown)),
             ("list(act)", UiAction::List(ListOp::Act(0))),
             ("list(2)", UiAction::List(ListOp::Act(1))),

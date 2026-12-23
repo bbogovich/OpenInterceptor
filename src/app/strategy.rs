@@ -39,6 +39,7 @@ mod boxes;
 mod facts;
 mod fleet;
 mod forms;
+mod lab;
 mod launch;
 mod naming;
 mod orders;
@@ -672,6 +673,9 @@ pub struct StrategyScreen {
     confirm: Option<(String, Act)>,
     /// What the base's 3D view points out.
     overlay: facts::Overlay,
+    /// The research screen's state, and the screen on top with the tick it came there.
+    lab: lab::Lab,
+    opened: Option<(usize, u64)>,
     /// The month the reports are about.
     period: period::Period,
     /// How many rows the list in use shows at once (a page).
@@ -964,6 +968,8 @@ impl StrategyScreen {
             config: 0,
             confirm: None,
             overlay: Default::default(),
+            lab: Default::default(),
+            opened: None,
             period: Default::default(),
             stepping: None,
             lists: Default::default(),
@@ -2232,10 +2238,11 @@ impl StrategyScreen {
             return rules.ship_id(hull(c.craft[self.chosen_craft()?].hull)).map(view3d::Subject::Class);
         }
         let module = |m: usize| base_type.view.as_ref().and_then(|v| v.class_of(&def.modules[m]));
-        if let Some(class) = &self.shows {
+        if let Some(class) = self.shows.as_ref().filter(|_| source != "topic") {
             return rules.ship_id(class).map(view3d::Subject::Class);
         }
-        let class = match self.focus? {
+        let focus = if source == "topic" { Act::Research(self.lab.topic?) } else { self.focus? };
+        let class = match focus {
             Act::AssignPilot(k) | Act::FitBest(k) => hull(c.craft.get(k)?.hull),
             Act::Buy(Product::Hull(h), _) | Act::Make(Product::Hull(h), _) => hull(h),
             // (A ship's module is shown as it stands on a ship.)
@@ -2321,7 +2328,9 @@ impl StrategyScreen {
                 .unwrap_or_default(),
             "speed" => def.clock.labels.get(self.speed).cloned().unwrap_or_default(),
             "selection" => self.info(def).0,
-            other => self.box_value(def, other).unwrap_or_else(|| format!("?{other}")),
+            // (For a widget that is only its `fill` and `line`.)
+            "none" => String::new(),
+            other => self.lab_value(def, other).or_else(|| self.box_value(def, other)).unwrap_or_else(|| format!("?{other}")),
         }
     }
 

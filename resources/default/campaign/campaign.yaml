@@ -29,6 +29,9 @@ campaign:
 
 # What the strategy texts call the two sides (`words:`).
 words:
+  # (One laboratory is as good as another: no numbers.)
+  lab_link_number: ": "
+  lab_link_rate: "%d a minute"
   rival_base: Dominion base
   rival_outpost: Dominion outpost
   rival_place: "Held by the Dominion in the {system} system."

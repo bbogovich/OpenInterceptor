@@ -122,6 +122,7 @@ impl StrategyScreen {
             Some(Product::Hull(_)) => "craft",
             _ => "item",
         };
+        let value_sheet = b.value_font.as_deref().and_then(|f| ctx.ui.sheet(f)).unwrap_or(sheet);
         let ink = wd.colour.map_or(Color::new(0.78, 0.78, 0.78, 1.0), |c| Color::new(c[0], c[1], c[2], c[3]));
         let mut line = y + b.first;
         for l in b.lines.iter().filter(|l| l.when.as_deref().is_none_or(|w| w == of)) {
@@ -131,14 +132,14 @@ impl StrategyScreen {
             let title = say(&l.title);
             glyphs.clear();
             // Without a heading the value has its line to itself.
-            let below = if title.is_empty() { 0.0 } else { b.step };
+            let below = if title.is_empty() || b.across > 0.0 { 0.0 } else { b.step };
             text::draw_text(&sheet.face(), &title, at as i32, line as i32, align, false, &mut glyphs);
             ctx.ui.draw_glyphs(sheet, &glyphs, layout, ink);
             let tw = text::width(&sheet.face(), &title, false) as f32;
             // Close under the letters, whose middle is `line`.
             let under =
                 layout.rect([if centred { at - tw / 2.0 } else { at }, line + sheet.font.size as f32 / 2.0, tw, 1.0]);
-            if !title.is_empty() {
+            if !title.is_empty() && b.across == 0.0 {
                 draw_rectangle(under[0], under[1], under[2], under[3].max(1.0), ink);
             }
             let value = l.value.as_deref().map(|v| self.value(def, v));
@@ -154,12 +155,12 @@ impl StrategyScreen {
                 (None, v) => v.unwrap_or_default(),
             };
             glyphs.clear();
-            let vx = if centred { at } else { at + b.indent };
+            let vx = if centred { at } else { at + b.across.max(b.indent) };
             let shown =
-                caption::ellipsize(&sheet.face(), &shown.to_uppercase(), (x + w - if centred { x } else { vx }) as i32);
-            text::draw_text(&sheet.face(), &shown, vx as i32, (line + below) as i32, align, false, &mut glyphs);
-            ctx.ui.draw_glyphs(sheet, &glyphs, layout, WHITE);
-            line += b.step + below;
+                caption::ellipsize(&value_sheet.face(), &shown.to_uppercase(), (x + w - if centred { x } else { vx }) as i32);
+            text::draw_text(&value_sheet.face(), &shown, vx as i32, (line + below) as i32, align, false, &mut glyphs);
+            ctx.ui.draw_glyphs(value_sheet, &glyphs, layout, WHITE);
+            line += l.step.unwrap_or(b.step) + below;
         }
         self.glyphs = glyphs;
     }

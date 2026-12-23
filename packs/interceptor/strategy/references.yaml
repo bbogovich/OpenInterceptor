@@ -78,77 +78,77 @@ tech_ids:
   73: vector_control_thrusters
 
 research:
-  accumulator_shields: {inherit: original:GameSettings.ini/R_ACCUMULATOR_SHIELDS, name: Accumulator Shields}
-  advanced_autonomous_targeting_system: {inherit: original:GameSettings.ini/R_ADVANCED_AUTONOMOUS_TARGETING_SYSTEM, name: Advanced Autonomous Targeting System}
-  advanced_ecm: {inherit: original:GameSettings.ini/R_ADVANCED_ECM, name: Advanced Ecm}
-  advanced_lasers: {inherit: original:GameSettings.ini/R_ADVANCED_LASERS, name: Advanced Lasers}
-  alien_drone: {inherit: original:GameSettings.ini/R_ALIEN_DRONE, name: Alien Drone}
-  alien_beam_mine: {inherit: original:GameSettings.ini/R_ALIEN_BEAM_MINE, name: Alien Beam Mine}
+  accumulator_shields: {inherit: original:GameSettings.ini/R_ACCUMULATOR_SHIELDS, name: Accumulator Shields, description: "@short.R_ACCUMULATOR_SHIELDS.text"}
+  advanced_autonomous_targeting_system: {inherit: original:GameSettings.ini/R_ADVANCED_AUTONOMOUS_TARGETING_SYSTEM, name: Advanced Autonomous Targeting System, description: "@short.R_ADVANCED_AUTONOMOUS_TARGETING_SYSTEM.text"}
+  advanced_ecm: {inherit: original:GameSettings.ini/R_ADVANCED_ECM, name: Advanced Ecm, description: "@short.TYPE_2_ECM_POD.text"}
+  advanced_lasers: {inherit: original:GameSettings.ini/R_ADVANCED_LASERS, name: Advanced Lasers, description: "@short.R_ADVANCED_LASERS.text"}
+  alien_drone: {inherit: original:GameSettings.ini/R_ALIEN_DRONE, name: Alien Drone, description: "@short.R_ALIEN_DRONE.text"}
+  alien_beam_mine: {inherit: original:GameSettings.ini/R_ALIEN_BEAM_MINE, name: Alien Beam Mine, description: "@short.R_ALIEN_BEAM_MINE.text"}
   alien_comm_jammer_probe: {inherit: original:GameSettings.ini/R_ALIEN_COMM_JAMMER_PROBE, name: Alien Comm Jammer Probe}
-  alien_drive_component_piece_3: {inherit: original:GameSettings.ini/R_ALIEN_DRIVE_COMPONENT_PIECE_3, name: Alien Drive Component Piece 3}
-  alien_explosive_mine: {inherit: original:GameSettings.ini/R_ALIEN_EXPLOSIVE_MINE, name: Alien Explosive Mine}
-  alien_hull_alloys: {inherit: original:GameSettings.ini/R_ALIEN_HULL_ALLOYS, name: Alien Hull Alloys}
-  alien_intel_jammer_probe: {inherit: original:GameSettings.ini/R_ALIEN_INTEL_JAMMER_PROBE, name: Alien Intel Jammer Probe}
-  alien_message_1: {inherit: original:GameSettings.ini/R_ALIEN_MESSAGE_1, name: Alien Message 1}
-  alien_message_2: {inherit: original:GameSettings.ini/R_ALIEN_MESSAGE_2, name: Alien Message 2}
-  alien_message_3: {inherit: original:GameSettings.ini/R_ALIEN_MESSAGE_3, name: Alien Message 3}
-  alien_message_4: {inherit: original:GameSettings.ini/R_ALIEN_MESSAGE_4, name: Alien Message 4}
-  alien_message_5: {inherit: original:GameSettings.ini/R_ALIEN_MESSAGE_5, name: Alien Message 5}
-  alien_missile_mine: {inherit: original:GameSettings.ini/R_ALIEN_MISSILE_MINE, name: Alien Missile Mine}
-  alien_sensor_probe: {inherit: original:GameSettings.ini/R_ALIEN_SENSOR_PROBE, name: Alien Sensor Probe}
-  alien_structural_component_piece_1: {inherit: original:GameSettings.ini/R_ALIEN_STRUCTURAL_COMPONENT_PIECE_1, name: Alien Structural Component Piece 1}
-  alien_weapon_component_piece_2: {inherit: original:GameSettings.ini/R_ALIEN_WEAPON_COMPONENT_PIECE_2, name: Alien Weapon Component Piece 2}
-  aereon: {inherit: original:GameSettings.ini/R_AEREON, name: Aereon}
-  cloaking_device: {inherit: original:GameSettings.ini/R_CLOAKING_DEVICE, name: Cloaking Device}
-  cold_fusion: {inherit: original:GameSettings.ini/R_COLD_FUSION, name: Cold Fusion}
-  dimension_jump_drive: {inherit: original:GameSettings.ini/R_DIMENSION_JUMP_DRIVE, name: Dimension Jump Drive}
-  doppelganger_missile: {inherit: original:GameSettings.ini/R_DOPPELGANGER_MISSILE, name: Doppelganger Missile}
-  ecm: {inherit: original:GameSettings.ini/R_ECM, name: Ecm}
-  electroplasmic_shields_type_2: {inherit: original:GameSettings.ini/R_ELECTROPLASMIC_SHIELDS_TYPE_2, name: Electroplasmic Shields Type 2}
-  elerium_torpedo: {inherit: original:GameSettings.ini/R_ELERIUM_TORPEDO, name: Elerium Torpedo}
-  emissions_targeting_system_type_2: {inherit: original:GameSettings.ini/R_EMISSIONS_TARGETING_SYSTEM_TYPE_2, name: Emissions Targeting System Type 2}
-  enveloping_fusion_torpedo: {inherit: original:GameSettings.ini/R_ENVELOPING_FUSION_TORPEDO, name: Enveloping Fusion Torpedo}
-  ethereal: {inherit: original:GameSettings.ini/R_ETHEREAL, name: Ethereal}
-  fusion_missile: {inherit: original:GameSettings.ini/R_FUSION_MISSILE, name: Fusion Missile}
-  gatling_lasers: {inherit: original:GameSettings.ini/R_GATLING_LASERS, name: Gatling Lasers}
-  graviton_pulse_drive_type_3: {inherit: original:GameSettings.ini/R_GRAVITON_PULSE_DRIVE_TYPE_3, name: Graviton Pulse Drive Type 3}
-  gravity_induction_drive_type_2: {inherit: original:GameSettings.ini/R_GRAVITY_INDUCTION_DRIVE_TYPE_2, name: Gravity Induction Drive Type 2}
-  heavy_lasers: {inherit: original:GameSettings.ini/R_HEAVY_LASERS, name: Heavy Lasers}
-  hunter_probe: {inherit: original:GameSettings.ini/R_HUNTER_PROBE, name: Hunter Probe}
-  hyper_dimensional_data_transfer: {inherit: original:GameSettings.ini/R_HYPER_DIMENSIONAL_DATA_TRANSFER, name: Hyper Dimensional Data Transfer}
-  microbit_compression: {inherit: original:GameSettings.ini/R_MICROBIT_COMPRESSION, name: Microbit Compression}
-  muton: {inherit: original:GameSettings.ini/R_MUTON, name: Muton}
-  nova_bomb: {inherit: original:GameSettings.ini/R_NOVA_BOMB, name: Nova Bomb}
-  parallax_torpedo: {inherit: original:GameSettings.ini/R_PARALLAX_TORPEDO, name: Parallax Torpedo}
-  passive_cloaking_torpedo: {inherit: original:GameSettings.ini/R_PASSIVE_CLOAKING_TORPEDO, name: Passive Cloaking Torpedo}
-  permeator_missile: {inherit: original:GameSettings.ini/R_PERMEATOR_MISSILE, name: Permeator Missile}
-  phase_cannon: {inherit: original:GameSettings.ini/R_PHASE_CANNON, name: Phase Cannon}
-  plasma_pulse_cannon: {inherit: original:GameSettings.ini/R_PLASMA_PULSE_CANNON, name: Plasma Pulse Cannon}
-  poltergeist_examination: {inherit: original:GameSettings.ini/R_POLTERGEIST_EXAMINATION, name: Poltergeist Examination}
-  psi_blaster: {inherit: original:GameSettings.ini/R_PSI_BLASTER, name: Psi Blaster}
-  psilord: {inherit: original:GameSettings.ini/R_PSILORD, name: Psilord}
-  psionic_amplification: {inherit: original:GameSettings.ini/R_PSIONIC_AMPLIFICATION, name: Psionic Amplification}
-  psionic_holography: {inherit: original:GameSettings.ini/R_PSIONIC_HOLOGRAPHY, name: Psionic Holography}
-  psionic_projection: {inherit: original:GameSettings.ini/R_PSIONIC_PROJECTION, name: Psionic Projection}
-  sectoid: {inherit: original:GameSettings.ini/R_SECTOID, name: Sectoid}
-  sidestep_missile: {inherit: original:GameSettings.ini/R_SIDESTEP_MISSILE, name: Sidestep Missile}
-  shade_examination: {inherit: original:GameSettings.ini/R_SHADE_EXAMINATION, name: Shade Examination}
-  ship_damage_control_computer: {inherit: original:GameSettings.ini/R_SHIP_DAMAGE_CONTROL_COMPUTER, name: Ship Damage Control Computer}
-  solar_fusion: {inherit: original:GameSettings.ini/R_SOLAR_FUSION, name: Solar Fusion}
-  synthetic_elerium: {inherit: original:GameSettings.ini/R_SYNTHETIC_ELERIUM, name: Synthetic Elerium}
-  tachyon_pulser: {inherit: original:GameSettings.ini/R_TACHYON_PULSER, name: Tachyon Pulser}
-  tracer_cannon: {inherit: original:GameSettings.ini/R_TRACER_CANNON, name: Tracer Cannon}
-  tracking_tracer_cannon: {inherit: original:GameSettings.ini/R_TRACKING_TRACER_CANNON, name: Tracking Tracer Cannon}
-  tractor_beam: {inherit: original:GameSettings.ini/R_TRACTOR_BEAM, name: Tractor Beam}
-  trans_dermal_armor_type_3: {inherit: original:GameSettings.ini/R_TRANS_DERMAL_ARMOR_TYPE_3, name: Trans Dermal Armor Type 3}
-  trans_dimensional_fields: {inherit: original:GameSettings.ini/R_TRANS_DIMENSIONAL_FIELDS, name: Trans Dimensional Fields}
-  trans_dimensional_shields_type_3: {inherit: original:GameSettings.ini/R_TRANS_DIMENSIONAL_SHIELDS_TYPE_3, name: Trans Dimensional Shields Type 3}
-  tri_titanium_armor_type_2: {inherit: original:GameSettings.ini/R_TRI_TITANIUM_ARMOR_TYPE_2, name: Tri Titanium Armor Type 2}
-  tri_titanium_construction: {inherit: original:GameSettings.ini/R_TRI_TITANIUM_CONSTRUCTION, name: Tri Titanium Construction}
-  type_1_saucer_examination: {inherit: original:GameSettings.ini/R_TYPE_1_SAUCER_EXAMINATION, name: Type 1 Saucer Examination}
-  type_2_saucer_examination: {inherit: original:GameSettings.ini/R_TYPE_2_SAUCER_EXAMINATION, name: Type 2 Saucer Examination}
-  type_3_saucer_examination: {inherit: original:GameSettings.ini/R_TYPE_3_SAUCER_EXAMINATION, name: Type 3 Saucer Examination}
-  vector_control_thrusters: {inherit: original:GameSettings.ini/R_VECTOR_CONTROL_THRUSTERS, name: Vector Control Thrusters}
+  alien_drive_component_piece_3: {inherit: original:GameSettings.ini/R_ALIEN_DRIVE_COMPONENT_PIECE_3, name: Alien Drive Component Piece 3, description: "@short.R_ALIEN_DRIVE_COMPONENT_PIECE_3.text"}
+  alien_explosive_mine: {inherit: original:GameSettings.ini/R_ALIEN_EXPLOSIVE_MINE, name: Alien Explosive Mine, description: "@short.R_ALIEN_EXPLOSIVE_MINE.text"}
+  alien_hull_alloys: {inherit: original:GameSettings.ini/R_ALIEN_HULL_ALLOYS, name: Alien Hull Alloys, description: "@short.R_ALIEN_HULL_ALLOYS.text"}
+  alien_intel_jammer_probe: {inherit: original:GameSettings.ini/R_ALIEN_INTEL_JAMMER_PROBE, name: Alien Intel Jammer Probe, description: "@short.R_ALIEN_INTEL_JAMMER_PROBE.text"}
+  alien_message_1: {inherit: original:GameSettings.ini/R_ALIEN_MESSAGE_1, name: Alien Message 1, description: "@short.R_ALIEN_MESSAGE_1.text"}
+  alien_message_2: {inherit: original:GameSettings.ini/R_ALIEN_MESSAGE_2, name: Alien Message 2, description: "@short.R_ALIEN_MESSAGE_2.text"}
+  alien_message_3: {inherit: original:GameSettings.ini/R_ALIEN_MESSAGE_3, name: Alien Message 3, description: "@short.R_ALIEN_MESSAGE_3.text"}
+  alien_message_4: {inherit: original:GameSettings.ini/R_ALIEN_MESSAGE_4, name: Alien Message 4, description: "@short.R_ALIEN_MESSAGE_4.text"}
+  alien_message_5: {inherit: original:GameSettings.ini/R_ALIEN_MESSAGE_5, name: Alien Message 5, description: "@short.R_ALIEN_MESSAGE_5.text"}
+  alien_missile_mine: {inherit: original:GameSettings.ini/R_ALIEN_MISSILE_MINE, name: Alien Missile Mine, description: "@short.R_ALIEN_MISSILE_MINE.text"}
+  alien_sensor_probe: {inherit: original:GameSettings.ini/R_ALIEN_SENSOR_PROBE, name: Alien Sensor Probe, description: "@short.R_ALIEN_SENSOR_PROBE.text"}
+  alien_structural_component_piece_1: {inherit: original:GameSettings.ini/R_ALIEN_STRUCTURAL_COMPONENT_PIECE_1, name: Alien Structural Component Piece 1, description: "@short.R_ALIEN_STRUCTURAL_COMPONENT_PIECE_1.text"}
+  alien_weapon_component_piece_2: {inherit: original:GameSettings.ini/R_ALIEN_WEAPON_COMPONENT_PIECE_2, name: Alien Weapon Component Piece 2, description: "@short.R_ALIEN_WEAPON_COMPONENT_PIECE_2.text"}
+  aereon: {inherit: original:GameSettings.ini/R_AEREON, name: Aereon, description: "@short.R_AEREON.text"}
+  cloaking_device: {inherit: original:GameSettings.ini/R_CLOAKING_DEVICE, name: Cloaking Device, description: "@short.R_CLOAKING_DEVICE.text"}
+  cold_fusion: {inherit: original:GameSettings.ini/R_COLD_FUSION, name: Cold Fusion, description: "@short.R_COLD_FUSION.text"}
+  dimension_jump_drive: {inherit: original:GameSettings.ini/R_DIMENSION_JUMP_DRIVE, name: Dimension Jump Drive, description: "@short.R_DIMENSION_JUMP_DRIVE.text"}
+  doppelganger_missile: {inherit: original:GameSettings.ini/R_DOPPELGANGER_MISSILE, name: Doppelganger Missile, description: "@short.R_DOPPELGANGER_MISSILE.text"}
+  ecm: {inherit: original:GameSettings.ini/R_ECM, name: Ecm, description: "@short.R_ECM.text"}
+  electroplasmic_shields_type_2: {inherit: original:GameSettings.ini/R_ELECTROPLASMIC_SHIELDS_TYPE_2, name: Electroplasmic Shields Type 2, description: "@short.R_ELECTROPLASMIC_SHIELDS_TYPE_2.text"}
+  elerium_torpedo: {inherit: original:GameSettings.ini/R_ELERIUM_TORPEDO, name: Elerium Torpedo, description: "@short.R_ELERIUM_TORPEDO.text"}
+  emissions_targeting_system_type_2: {inherit: original:GameSettings.ini/R_EMISSIONS_TARGETING_SYSTEM_TYPE_2, name: Emissions Targeting System Type 2, description: "@short.R_EMISSIONS_TARGETING_SYSTEM_TYPE_2.text"}
+  enveloping_fusion_torpedo: {inherit: original:GameSettings.ini/R_ENVELOPING_FUSION_TORPEDO, name: Enveloping Fusion Torpedo, description: "@short.R_ENVELOPING_FUSION_TORPEDO.text"}
+  ethereal: {inherit: original:GameSettings.ini/R_ETHEREAL, name: Ethereal, description: "@short.R_ETHEREAL.text"}
+  fusion_missile: {inherit: original:GameSettings.ini/R_FUSION_MISSILE, name: Fusion Missile, description: "@short.R_FUSION_MISSILE.text"}
+  gatling_lasers: {inherit: original:GameSettings.ini/R_GATLING_LASERS, name: Gatling Lasers, description: "@short.R_GATLING_LASERS.text"}
+  graviton_pulse_drive_type_3: {inherit: original:GameSettings.ini/R_GRAVITON_PULSE_DRIVE_TYPE_3, name: Graviton Pulse Drive Type 3, description: "@short.R_GRAVITON_PULSE_DRIVE_TYPE_3.text"}
+  gravity_induction_drive_type_2: {inherit: original:GameSettings.ini/R_GRAVITY_INDUCTION_DRIVE_TYPE_2, name: Gravity Induction Drive Type 2, description: "@short.R_GRAVITY_INDUCTION_DRIVE_TYPE_2.text"}
+  heavy_lasers: {inherit: original:GameSettings.ini/R_HEAVY_LASERS, name: Heavy Lasers, description: "@short.R_HEAVY_LASERS.text"}
+  hunter_probe: {inherit: original:GameSettings.ini/R_HUNTER_PROBE, name: Hunter Probe, description: "@short.R_HUNTER_PROBE.text"}
+  hyper_dimensional_data_transfer: {inherit: original:GameSettings.ini/R_HYPER_DIMENSIONAL_DATA_TRANSFER, name: Hyper Dimensional Data Transfer, description: "@short.R_HYPER_DIMENSIONAL_DATA_TRANSFER.text"}
+  microbit_compression: {inherit: original:GameSettings.ini/R_MICROBIT_COMPRESSION, name: Microbit Compression, description: "@short.R_MICROBIT_COMPRESSION.text"}
+  muton: {inherit: original:GameSettings.ini/R_MUTON, name: Muton, description: "@short.R_MUTON.text"}
+  nova_bomb: {inherit: original:GameSettings.ini/R_NOVA_BOMB, name: Nova Bomb, description: "@short.R_NOVA_BOMB.text"}
+  parallax_torpedo: {inherit: original:GameSettings.ini/R_PARALLAX_TORPEDO, name: Parallax Torpedo, description: "@short.R_PARALLAX_TORPEDO.text"}
+  passive_cloaking_torpedo: {inherit: original:GameSettings.ini/R_PASSIVE_CLOAKING_TORPEDO, name: Passive Cloaking Torpedo, description: "@short.R_PASSIVE_CLOAKING_TORPEDO.text"}
+  permeator_missile: {inherit: original:GameSettings.ini/R_PERMEATOR_MISSILE, name: Permeator Missile, description: "@short.R_PERMEATOR_MISSILE.text"}
+  phase_cannon: {inherit: original:GameSettings.ini/R_PHASE_CANNON, name: Phase Cannon, description: "@short.R_PHASE_CANNON.text"}
+  plasma_pulse_cannon: {inherit: original:GameSettings.ini/R_PLASMA_PULSE_CANNON, name: Plasma Pulse Cannon, description: "@short.R_PLASMA_PULSE_CANNON.text"}
+  poltergeist_examination: {inherit: original:GameSettings.ini/R_POLTERGEIST_EXAMINATION, name: Poltergeist Examination, description: "@short.R_POLTERGEIST_EXAMINATION.text"}
+  psi_blaster: {inherit: original:GameSettings.ini/R_PSI_BLASTER, name: Psi Blaster, description: "@short.R_PSI_BLASTER.text"}
+  psilord: {inherit: original:GameSettings.ini/R_PSILORD, name: Psilord, description: "@short.R_PSILORD.text"}
+  psionic_amplification: {inherit: original:GameSettings.ini/R_PSIONIC_AMPLIFICATION, name: Psionic Amplification, description: "@short.R_PSIONIC_AMPLIFICATION.text"}
+  psionic_holography: {inherit: original:GameSettings.ini/R_PSIONIC_HOLOGRAPHY, name: Psionic Holography, description: "@short.R_PSIONIC_HOLOGRAPHY.text"}
+  psionic_projection: {inherit: original:GameSettings.ini/R_PSIONIC_PROJECTION, name: Psionic Projection, description: "@short.R_PSIONIC_PROJECTION.text"}
+  sectoid: {inherit: original:GameSettings.ini/R_SECTOID, name: Sectoid, description: "@short.R_SECTOID.text"}
+  sidestep_missile: {inherit: original:GameSettings.ini/R_SIDESTEP_MISSILE, name: Sidestep Missile, description: "@short.R_SIDESTEP_MISSILE.text"}
+  shade_examination: {inherit: original:GameSettings.ini/R_SHADE_EXAMINATION, name: Shade Examination, description: "@short.R_SHADE_EXAMINATION.text"}
+  ship_damage_control_computer: {inherit: original:GameSettings.ini/R_SHIP_DAMAGE_CONTROL_COMPUTER, name: Ship Damage Control Computer, description: "@short.R_SHIP_DAMAGE_CONTROL_COMPUTER.text"}
+  solar_fusion: {inherit: original:GameSettings.ini/R_SOLAR_FUSION, name: Solar Fusion, description: "@short.R_SOLAR_FUSION.text"}
+  synthetic_elerium: {inherit: original:GameSettings.ini/R_SYNTHETIC_ELERIUM, name: Synthetic Elerium, description: "@short.R_SYNTHETIC_ELERIUM.text"}
+  tachyon_pulser: {inherit: original:GameSettings.ini/R_TACHYON_PULSER, name: Tachyon Pulser, description: "@short.R_TACHYON_PULSER.text"}
+  tracer_cannon: {inherit: original:GameSettings.ini/R_TRACER_CANNON, name: Tracer Cannon, description: "@short.R_TRACER_CANNON.text"}
+  tracking_tracer_cannon: {inherit: original:GameSettings.ini/R_TRACKING_TRACER_CANNON, name: Tracking Tracer Cannon, description: "@short.R_TRACKING_TRACER_CANNON.text"}
+  tractor_beam: {inherit: original:GameSettings.ini/R_TRACTOR_BEAM, name: Tractor Beam, description: "@short.R_TRACTOR_BEAM.text"}
+  trans_dermal_armor_type_3: {inherit: original:GameSettings.ini/R_TRANS_DERMAL_ARMOR_TYPE_3, name: Trans Dermal Armor Type 3, description: "@short.R_TRANS_DERMAL_ARMOR_TYPE_3.text"}
+  trans_dimensional_fields: {inherit: original:GameSettings.ini/R_TRANS_DIMENSIONAL_FIELDS, name: Trans Dimensional Fields, description: "@short.R_TRANS_DIMENSIONAL_FIELDS.text"}
+  trans_dimensional_shields_type_3: {inherit: original:GameSettings.ini/R_TRANS_DIMENSIONAL_SHIELDS_TYPE_3, name: Trans Dimensional Shields Type 3, description: "@short.R_TRANS_DIMENSIONAL_SHIELDS_TYPE_3.text"}
+  tri_titanium_armor_type_2: {inherit: original:GameSettings.ini/R_TRI_TITANIUM_ARMOR_TYPE_2, name: Tri Titanium Armor Type 2, description: "@short.R_TRI_TITANIUM_ARMOR_TYPE_2.text"}
+  tri_titanium_construction: {inherit: original:GameSettings.ini/R_TRI_TITANIUM_CONSTRUCTION, name: Tri Titanium Construction, description: "@short.R_TRI_TITANIUM_CONSTRUCTION.text"}
+  type_1_saucer_examination: {inherit: original:GameSettings.ini/R_TYPE_1_SAUCER_EXAMINATION, name: Type 1 Saucer Examination, description: "@short.R_TYPE_1_SAUCER_EXAMINATION.text"}
+  type_2_saucer_examination: {inherit: original:GameSettings.ini/R_TYPE_2_SAUCER_EXAMINATION, name: Type 2 Saucer Examination, description: "@short.R_TYPE_2_SAUCER_EXAMINATION.text"}
+  type_3_saucer_examination: {inherit: original:GameSettings.ini/R_TYPE_3_SAUCER_EXAMINATION, name: Type 3 Saucer Examination, description: "@short.R_TYPE_3_SAUCER_EXAMINATION.text"}
+  vector_control_thrusters: {inherit: original:GameSettings.ini/R_VECTOR_CONTROL_THRUSTERS, name: Vector Control Thrusters, description: "@short.R_VECTOR_CONTROL_THRUSTERS.text"}
 
 items:
   gatling_laser: {inherit: original:GameSettings.ini/GatlingLaser, name: Gatling Laser, kind: beam}

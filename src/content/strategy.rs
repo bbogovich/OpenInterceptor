@@ -302,6 +302,9 @@ pub struct ResearchModel {
     /// The share of a topic that notes alone can ever give (`notes_limit: 90%`): the last bit is
     /// the player's own laboratories' work, so a topic is finished the usual way.
     pub notes_limit: f32,
+    /// The module group research comes through (`links: downlink`): a research screen lists
+    /// a base's own, and raises the alarm when one is wrecked.
+    pub links: Option<String>,
     pub mode: ResearchMode,
     /// Work units per hour at one base (evaluated per base).
     pub rate: Expr,

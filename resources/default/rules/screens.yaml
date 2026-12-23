@@ -319,8 +319,32 @@ screens:
     widgets:
       title: {text: "LAB"}
       nav_laboratory: {selected: true}
-      view: {kind: model, source: selected, rect: [18, 38, 290, 198], spin: 20, pitch: 18, zoom: 1.15}
-      topics: {kind: list, source: topics, rect: [336, 38, 268, 198], font: body, style: compact, bar: [0.62, 0.20, 0.12], detail: [20, 258, 600, 48], buttons: [20, 306, 600, 16], up: {rect: [608, 38, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [608, 222, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
+      # The topic on show: what it leads to, and its figures and story below.
+      view: {kind: model, source: topic, rect: [18, 38, 290, 198], spin: 20, pitch: 18, zoom: 1.15}
+      name: {kind: value, value: topic, rect: [20, 40, 286, 16], at: [163, 48], align: centre, font: body}
+      card: {kind: facts, rect: [22, 258, 220, 66], font: body, colour: [0.86, 0.70, 0.34],
+             facts: {first: 9, step: 12, across: 74, lines: [
+               {title: "STATUS", value: topic_status}, {title: "SIZE", value: topic_size}, {title: "DONE", value: topic_done},
+               {title: "TIME LEFT", value: topic_days}, {value: topic_hours}]}}
+      about: {kind: text, value: topic_text, rect: [250, 258, 246, 60], font: body}
+      previous: {kind: button, rect: [506, 262, 54, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: "PREV", font: body, action: topic(prev), tip: "The topic before"}
+      next: {kind: button, rect: [564, 262, 54, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: "NEXT", font: body, action: topic(next), tip: "The topic after"}
+      assign: {kind: button, rect: [506, 290, 112, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: RESEARCH, font: body, action: topic(assign), tip: "Set the chosen base to work on this topic"}
+      # The bases, each with its lamp and the key that stops its work.
+      bases: {kind: stations, rect: [336, 41, 284, 26], font: body,
+              stations: {step: 28, count: 5, name_at: [6, 7], topic_at: [14, 19], bar: [0.36, 0.12, 0.08, 1], picture_scale: 0.5,
+                         lamp: [textures/ui_lamp_0.png, textures/ui_lamp_1.png], lamp_at: [252, 13],
+                         stop: [textures/ui_stop_0.png, textures/ui_stop_1.png], stop_at: [271, 13], stop_tip: "Stop the work at this base"}}
+      # The chosen base's laboratories.
+      link_1: {kind: value, value: link_1, rect: [336, 194, 200, 14], at: [338, 201], font: body}
+      link_2: {kind: value, value: link_2, rect: [336, 208, 200, 14], at: [338, 215], font: body}
+      link_3: {kind: value, value: link_3, rect: [336, 222, 200, 14], at: [338, 229], font: body}
+      link_up: {kind: button, rect: [548, 192, 14, 14], images: {up: textures/ui_arrow_up.png, down: textures/ui_arrow_up_on.png}, action: links(up)}
+      link_down: {kind: button, rect: [548, 224, 14, 14], images: {up: textures/ui_arrow_down.png, down: textures/ui_arrow_down_on.png}, action: links(down)}
+      # The atom lights up as the screen opens, then turns; red while a laboratory is wrecked.
+      atom: {kind: anim, rect: [574, 189, 52, 52], interval: 4, intro: 8,
+             frames: [textures/ui_atom_0.png, textures/ui_atom_1.png, textures/ui_atom_2.png, textures/ui_atom_3.png, textures/ui_atom_4.png, textures/ui_atom_5.png, textures/ui_atom_6.png, textures/ui_atom_7.png, textures/ui_atom_8.png, textures/ui_atom_9.png, textures/ui_atom_10.png, textures/ui_atom_11.png, textures/ui_atom_12.png, textures/ui_atom_13.png, textures/ui_atom_14.png, textures/ui_atom_15.png, textures/ui_atom_16.png, textures/ui_atom_17.png, textures/ui_atom_18.png, textures/ui_atom_19.png, textures/ui_atom_20.png, textures/ui_atom_21.png, textures/ui_atom_22.png, textures/ui_atom_23.png],
+             alarm: [textures/ui_atomred_0.png, textures/ui_atomred_1.png, textures/ui_atomred_2.png, textures/ui_atomred_3.png, textures/ui_atomred_4.png, textures/ui_atomred_5.png, textures/ui_atomred_6.png, textures/ui_atomred_7.png, textures/ui_atomred_8.png, textures/ui_atomred_9.png, textures/ui_atomred_10.png, textures/ui_atomred_11.png, textures/ui_atomred_12.png, textures/ui_atomred_13.png, textures/ui_atomred_14.png, textures/ui_atomred_15.png, textures/ui_atomred_16.png, textures/ui_atomred_17.png, textures/ui_atomred_18.png, textures/ui_atomred_19.png, textures/ui_atomred_20.png, textures/ui_atomred_21.png, textures/ui_atomred_22.png, textures/ui_atomred_23.png]}
 
   supply:
     inherit: chassis

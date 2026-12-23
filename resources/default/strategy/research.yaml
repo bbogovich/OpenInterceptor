@@ -6,24 +6,25 @@ research_model:
   mode: labs
   rate: 6 + module_count(laboratory) * 12
   switching: keep_progress
+  links: research   # the module group the laboratory screen lists
   # Score for a finished topic by its `level` (0 when not given).
   score_by_level: [100, 200, 300]
 
 research:
   rocketry: {name: Rocketry, shows: comet, size: 100, description: "The Guard's own rocket engineering."}
-  heat_rays: {name: Heat rays, shows: thunderbolt, size: 1800, requires: research(rocketry), unlocks: [items.heat_ray]}
-  ion_rays: {name: Ion rays, shows: dominion_outpost, size: 3600, requires: research(heat_rays), unlocks: [items.ion_ray]}
-  saucer_hulls: {name: Saucer hull analysis, shows: scout_saucer, size: 2400, requires: salvaged(saucer_raid) or salvaged(scout_probe), unlocks: [items.atomic_torpedo]}
-  saucer_propulsion: {name: Saucer propulsion, shows: meteor, size: 5000, requires: research(saucer_hulls), unlocks: [hulls.meteor]}
+  heat_rays: {name: Heat rays, shows: thunderbolt, size: 1800, requires: research(rocketry), unlocks: [items.heat_ray], description: "A ray that burns through plating a finger thick."}
+  ion_rays: {name: Ion rays, shows: dominion_outpost, size: 3600, requires: research(heat_rays), unlocks: [items.ion_ray], description: "Charged beams that make short work of force fields."}
+  saucer_hulls: {name: Saucer hull analysis, shows: scout_saucer, size: 2400, requires: salvaged(saucer_raid) or salvaged(scout_probe), unlocks: [items.atomic_torpedo], description: "What keeps a saucer whole at such speeds."}
+  saucer_propulsion: {name: Saucer propulsion, shows: meteor, size: 5000, requires: research(saucer_hulls), unlocks: [hulls.meteor], description: "How the Dominion's saucers turn on a coin."}
   # An artefact-gated topic: offered once a Dominion power cell is recovered from a won
   # battle (raids.yaml's salvage_items), and only while one stays in a base's stores.
   power_cell_analysis: {name: Power cell analysis, shows: dominion_shield_pod, size: 3000, level: 1, requires_item: dominion_power_cell, description: "A recovered Dominion power cell, taken apart."}
-  disintegrators: {name: Disintegrators, shows: dominion_turret_pod, size: 6000, requires: research(ion_rays) and research(saucer_hulls), unlocks: [items.disintegrator]}
-  force_fields: {name: Force fields, shows: guard_shield_generator, size: 3000, requires: research(heat_rays), unlocks: [items.force_field]}
-  saucer_alloys: {name: Saucer alloys, shows: raider_saucer, size: 3500, requires: research(saucer_hulls), unlocks: [items.saucer_alloy]}
-  deep_radar: {name: Deep radar, shows: sky_eye_probe, size: 2500, requires: research(rocketry), unlocks: [modules.deep_radar]}
-  shipyards: {name: Orbital shipyards, shows: guard_station, size: 3000, requires: research(rocketry), unlocks: [modules.shipyard]}
-  thunderbolt_design: {name: Thunderbolt design, size: 7000, requires: research(saucer_propulsion) and research(shipyards), unlocks: [hulls.thunderbolt]}
-  robot_brains: {name: Robot brains, shows: robot_sentinel, size: 4500, requires: salvaged(robot_raid), unlocks: [items.cluster_rocket]}
-  victory_design: {name: Project Victory, size: 12000, requires: research(thunderbolt_design) and research(disintegrators), unlocks: [hulls.victory]}
+  disintegrators: {name: Disintegrators, shows: dominion_turret_pod, size: 6000, requires: research(ion_rays) and research(saucer_hulls), unlocks: [items.disintegrator], description: "The Dominion's most feared ray, taken apart and put together again."}
+  force_fields: {name: Force fields, shows: guard_shield_generator, size: 3000, requires: research(heat_rays), unlocks: [items.force_field], description: "An unseen wall round a rocket."}
+  saucer_alloys: {name: Saucer alloys, shows: raider_saucer, size: 3500, requires: research(saucer_hulls), unlocks: [items.saucer_alloy], description: "Metal light as tin and hard as cosmium."}
+  deep_radar: {name: Deep radar, shows: sky_eye_probe, size: 2500, requires: research(rocketry), unlocks: [modules.deep_radar], description: "A dish that hears a saucer half a sector away."}
+  shipyards: {name: Orbital shipyards, shows: guard_station, size: 3000, requires: research(rocketry), unlocks: [modules.shipyard], description: "Slips in orbit, to build rockets where they fly."}
+  thunderbolt_design: {name: Thunderbolt design, size: 7000, requires: research(saucer_propulsion) and research(shipyards), unlocks: [hulls.thunderbolt], description: "A heavier rocket, with teeth to match."}
+  robot_brains: {name: Robot brains, shows: robot_sentinel, size: 4500, requires: salvaged(robot_raid), unlocks: [items.cluster_rocket], description: "The valves and relays behind the Regent's sentinels."}
+  victory_design: {name: Project Victory, size: 12000, requires: research(thunderbolt_design) and research(disintegrators), unlocks: [hulls.victory], description: "The rocket to end the war."}
   regents_engine: {name: "The Regent's Engine", shows: dreadnought, size: 9000, requires: research(robot_brains) and research(deep_radar), description: "Where the cosmium goes."}

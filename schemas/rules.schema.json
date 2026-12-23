@@ -1057,7 +1057,7 @@
           "clock": {"description": "whether the campaign clock runs while this screen is on top (default run)", "enum": ["run", "pause"]},
           "history": {"description": "on the first screen: how many screens Back remembers (the original: 29)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "widgets": {"description": "widget → [x, y, w, h] (the testbed layout) or {kind, rect, …} (a screen of the set)", "type": "object", "additionalProperties": {"anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}, {"type": "object", "additionalProperties": false, "properties": {
-                  "kind": {"description": "what it is", "enum": ["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "pan", "model", "dropdown", "gauge", "facts", "stats"]},
+                  "kind": {"description": "what it is", "enum": ["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "pan", "model", "dropdown", "gauge", "facts", "stats", "stations"]},
                   "rect": {"description": "x, y, w, h in the design space", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                   "image": {"description": "its picture", "type": "string"},
                   "images": {"description": "a button's states", "type": "object", "additionalProperties": false, "properties": {
@@ -1142,12 +1142,15 @@
                       "first": {"description": "from the box's top to the middle of the first heading (2 x step)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                       "step": {"description": "from one line to the next (13)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                       "indent": {"description": "values this far in from their headings (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "across": {"description": "values this far right of their headings, on the same line (0: on the line below)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "value_font": {"description": "the values' font (default: the headings')", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                       "lines": {"description": "headings with what stands under them", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
                             "title": {"description": "the heading, text or @key", "type": "string"},
                             "value": {"description": "the live value under it, as a value widget's", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                             "text": {"description": "the words round it (%s or %d), or a fixed text", "type": "string"},
                             "zero": {"description": "said instead of a value of 0", "type": "string"},
-                            "when": {"description": "only while one is chosen in the list", "enum": ["craft", "item"]}
+                            "when": {"description": "only while one is chosen in the list", "enum": ["craft", "item"]},
+                            "step": {"description": "from this line to the next (default: the box's step)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                           }}}
                     }},
                   "stats": {"description": "a stats widget's rows", "type": "object", "additionalProperties": false, "properties": {
@@ -1158,6 +1161,24 @@
                       "image": {"description": "a tick (default: drawn plain)", "type": "string"},
                       "health_image": {"description": "a tick of the health row (default: image)", "type": "string"}
                     }},
+                  "stations": {"description": "a stations widget's rows: the bases and what each researches", "type": "object", "additionalProperties": false, "properties": {
+                      "step": {"description": "from one row to the next (24); the widget's rect is the first row", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "count": {"description": "how many rows there are (8)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "name_at": {"description": "the base's name, from the row's corner", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "topic_at": {"description": "its topic, from the row's corner", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "chosen": {"description": "drawn on the current base's row (default: a plain bar)", "type": "string"},
+                      "plate_at": {"description": "where chosen and cover go, from the row's corner", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "bar": {"description": "the plain bar's colour, [r, g, b] or [r, g, b, a]", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                      "cover": {"description": "covers rows without a base (the first); played once on the others", "type": "array", "items": {"type": "string"}},
+                      "lamp": {"description": "the lamp, [dark, lit]: it blinks where a base stands", "type": "array", "items": {"type": "string"}},
+                      "lamp_at": {"description": "the lamp's middle, from the row's corner", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "stop": {"description": "the button that stops a base's research, [up, pressed]", "type": "array", "items": {"type": "string"}},
+                      "stop_at": {"description": "its middle, from the row's corner", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "stop_tip": {"description": "its hover help, text or @key", "type": "string"},
+                      "picture_scale": {"description": "the pictures' size (1); 0.5 for art painted twice as fine", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                    }},
+                  "intro": {"description": "how many of an anim's frames are played once, as the screen opens (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "alarm": {"description": "an anim's frames while a base's downlink is down", "type": "array", "items": {"type": "string"}},
                   "groups": {"description": "a list of products parted under headings, in this order", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
                         "name": {"description": "the heading, text or @key", "type": "string"},
                         "kinds": {"description": "item kinds, or craft; empty: every other", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}
@@ -1328,7 +1349,7 @@
         "clock": {"description": "whether the campaign clock runs while this screen is on top (default run)", "enum": ["run", "pause"]},
         "history": {"description": "on the first screen: how many screens Back remembers (the original: 29)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "widgets": {"description": "widget → [x, y, w, h] (the testbed layout) or {kind, rect, …} (a screen of the set)", "type": "object", "additionalProperties": {"anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}, {"type": "object", "additionalProperties": false, "properties": {
-                "kind": {"description": "what it is", "enum": ["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "pan", "model", "dropdown", "gauge", "facts", "stats"]},
+                "kind": {"description": "what it is", "enum": ["image", "button", "value", "text", "list", "map", "info", "check", "anim", "graph", "knob", "pan", "model", "dropdown", "gauge", "facts", "stats", "stations"]},
                 "rect": {"description": "x, y, w, h in the design space", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                 "image": {"description": "its picture", "type": "string"},
                 "images": {"description": "a button's states", "type": "object", "additionalProperties": false, "properties": {
@@ -1413,12 +1434,15 @@
                     "first": {"description": "from the box's top to the middle of the first heading (2 x step)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                     "step": {"description": "from one line to the next (13)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                     "indent": {"description": "values this far in from their headings (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "across": {"description": "values this far right of their headings, on the same line (0: on the line below)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "value_font": {"description": "the values' font (default: the headings')", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                     "lines": {"description": "headings with what stands under them", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
                           "title": {"description": "the heading, text or @key", "type": "string"},
                           "value": {"description": "the live value under it, as a value widget's", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                           "text": {"description": "the words round it (%s or %d), or a fixed text", "type": "string"},
                           "zero": {"description": "said instead of a value of 0", "type": "string"},
-                          "when": {"description": "only while one is chosen in the list", "enum": ["craft", "item"]}
+                          "when": {"description": "only while one is chosen in the list", "enum": ["craft", "item"]},
+                          "step": {"description": "from this line to the next (default: the box's step)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                         }}}
                   }},
                 "stats": {"description": "a stats widget's rows", "type": "object", "additionalProperties": false, "properties": {
@@ -1429,6 +1453,24 @@
                     "image": {"description": "a tick (default: drawn plain)", "type": "string"},
                     "health_image": {"description": "a tick of the health row (default: image)", "type": "string"}
                   }},
+                "stations": {"description": "a stations widget's rows: the bases and what each researches", "type": "object", "additionalProperties": false, "properties": {
+                    "step": {"description": "from one row to the next (24); the widget's rect is the first row", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "count": {"description": "how many rows there are (8)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "name_at": {"description": "the base's name, from the row's corner", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                    "topic_at": {"description": "its topic, from the row's corner", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                    "chosen": {"description": "drawn on the current base's row (default: a plain bar)", "type": "string"},
+                    "plate_at": {"description": "where chosen and cover go, from the row's corner", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                    "bar": {"description": "the plain bar's colour, [r, g, b] or [r, g, b, a]", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                    "cover": {"description": "covers rows without a base (the first); played once on the others", "type": "array", "items": {"type": "string"}},
+                    "lamp": {"description": "the lamp, [dark, lit]: it blinks where a base stands", "type": "array", "items": {"type": "string"}},
+                    "lamp_at": {"description": "the lamp's middle, from the row's corner", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                    "stop": {"description": "the button that stops a base's research, [up, pressed]", "type": "array", "items": {"type": "string"}},
+                    "stop_at": {"description": "its middle, from the row's corner", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                    "stop_tip": {"description": "its hover help, text or @key", "type": "string"},
+                    "picture_scale": {"description": "the pictures' size (1); 0.5 for art painted twice as fine", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                  }},
+                "intro": {"description": "how many of an anim's frames are played once, as the screen opens (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                "alarm": {"description": "an anim's frames while a base's downlink is down", "type": "array", "items": {"type": "string"}},
                 "groups": {"description": "a list of products parted under headings, in this order", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
                       "name": {"description": "the heading, text or @key", "type": "string"},
                       "kinds": {"description": "item kinds, or craft; empty: every other", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}
@@ -2490,6 +2532,22 @@
         "new_base_cost": {"description": "the price; %s", "type": "string"},
         "new_base_funds": {"description": "the money; %s", "type": "string"},
         "cancel": {"description": "closes it", "type": "string"},
+        "lab_none": {"description": "a research screen's title when no topic is open", "type": "string"},
+        "lab_available": {"description": "a topic no base works on", "type": "string"},
+        "lab_downloading": {"description": "a topic some base works on", "type": "string"},
+        "lab_idle": {"description": "a base without a topic", "type": "string"},
+        "lab_amount": {"description": "an amount of research; %d", "type": "string"},
+        "lab_days": {"description": "the time left; %d", "type": "string"},
+        "lab_hours": {"description": "and its hours; %d", "type": "string"},
+        "lab_minutes": {"description": "and its minutes; %d", "type": "string"},
+        "lab_never": {"description": "the time left where no research is done", "type": "string"},
+        "lab_no_links": {"description": "why a base cannot take a topic; %s", "type": "string"},
+        "lab_link": {"description": "one of a base's laboratories (research_model.links)", "type": "string"},
+        "lab_link_number": {"description": "its number, from 0; %d", "type": "string"},
+        "lab_link_rate": {"description": "and what it does; %d", "type": "string"},
+        "lab_link_idle": {"description": "or that its base has no topic", "type": "string"},
+        "lab_link_down": {"description": "or that it is wrecked", "type": "string"},
+        "lab_link_empty": {"description": "a place for a further one", "type": "string"},
         "freighter_caught": {"description": "notice; {base}", "type": "string"}
       }},
     "clock": {"description": "the time controls (default: a pause, then 1 h, 6 h, 1 d and 5 d per second)", "type": "object", "additionalProperties": false, "properties": {

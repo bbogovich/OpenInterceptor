@@ -41,6 +41,7 @@ pub(super) fn model(src: &Source, errors: &mut Vec<String>) -> ResearchModel {
         },
         rate: src.num_expr(g.and_then(|g| g.str("rate")).or(Some("10")), "research_model.rate", errors),
         notes_limit: g.and_then(|g| g.qty("notes_limit", Unit::Fraction)).unwrap_or(0.9).clamp(0.0, 1.0),
+        links: g.and_then(|g| g.str("links")).map(str::to_string),
         switching_loses: g.and_then(|g| g.str("switching")) == Some("lose_progress"),
         score_by_level: g.and_then(|g| g.nums("score_by_level")).unwrap_or_default(),
     }

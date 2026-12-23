@@ -464,22 +464,47 @@ screens:
     clock: pause
     background: original:WrappersDLL.dll#5101
     widgets:
-      # The topic's picture [20,48,285,313] (VERIFIED): its databank entry's.
-      picture: {kind: image, source: selected, rect: [20, 48, 265, 265]}
-      # The topic rows: 250x25 from [330,49,580,74], one every 34 px (VERIFIED, 0x4684a8),
-      # on the art's eight black slots; the selected topic in the description pane
-      # [20,368,444,466] (VERIFIED), its actions at the pane's foot (DERIVED).
-      topics: {kind: list, source: topics, rect: [330, 49, 250, 264], font: body, row_height: 34, row_size: 25, detail: [26, 374, 412, 88]}
+      # The topic's card: its databank picture [20,48,285,313] (VERIFIED), darkened so that the
+      # words over it can be read (the shade by eye), name, status, sizes and time to go. The
+      # fonts are VERIFIED, the places measured on screenshots.
+      picture: {kind: image, source: topic, rect: [20, 48, 265, 265]}
+      shade: {kind: value, value: none, rect: [20, 48, 265, 265], fill: [0, 0, 0, 0.72]}
+      name: {kind: value, value: topic, rect: [20, 60, 265, 26], at: [152, 73], align: centre, font: value}
+      card: {kind: facts, rect: [24, 98, 258, 130], font: body,
+             facts: {first: 8, step: 20, across: 160, value_font: value, lines: [
+               {title: "@orig.S_RES_STATUS", value: topic_status}, {title: "@orig.S_RES_FILESIZE", value: topic_size},
+               {title: "@orig.S_RES_AMOUNT", value: topic_done}, {title: "@orig.S_RES_COMPLETION", value: topic_days, step: 12},
+               {value: topic_hours, step: 12}, {value: topic_minutes}]}}
+      about: {kind: text, value: topic_text, rect: [26, 228, 252, 80], align: centre, font: value}
+      # The bases: 250x25 from [330,49], one every 34 px (VERIFIED, 0x4684a8), on the art's eight
+      # slots. Row 1081 marks the current one, rows 1082-1091 uncover the others in turn and stay
+      # on empty slots, rows 1079 / 1080 are the lamp, 1073 / 1074 stop a download (VERIFIED).
+      bases: {kind: stations, rect: [330, 49, 250, 25], font: body,
+              stations: {step: 34, count: 8, name_at: [2, 8], topic_at: [7, 19], plate_at: [-8, -4],
+                         chosen: "original:sprite#1081",
+                         cover: ["original:sprite#1082", "original:sprite#1083", "original:sprite#1084", "original:sprite#1085", "original:sprite#1086",
+                                 "original:sprite#1087", "original:sprite#1088", "original:sprite#1089", "original:sprite#1090", "original:sprite#1091"],
+                         lamp: ["original:sprite#1079", "original:sprite#1080"], lamp_at: [259, 12],
+                         stop: ["original:sprite#1073", "original:sprite#1074"], stop_at: [282, 14], stop_tip: "@orig.S_RES_CANCEL"}}
+      # The current base's downlinks, three at a time, and the arrows 204 / 205 to the previous
+      # and next base (VERIFIED: their rows, texts and hints).
+      link_1: {kind: value, value: link_1, rect: [26, 376, 410, 18], at: [231, 385], align: centre, font: value}
+      link_2: {kind: value, value: link_2, rect: [26, 406, 410, 18], at: [231, 415], align: centre, font: value}
+      link_3: {kind: value, value: link_3, rect: [26, 436, 410, 18], at: [231, 445], align: centre, font: value}
+      base_up: {kind: button, centre: [455, 381], images: {sprite: "original:sprite#60", states: 3}, action: base(prev), tip: "@orig.S_RES_PREVBASE"}
+      base_down: {kind: button, centre: [455, 450], images: {sprite: "original:sprite#63", states: 3}, action: base(next), tip: "@orig.S_RES_NEXTBASE"}
+      # The iris [493,366,604,479]: it opens over ten pictures as the screen does, then its rings
+      # turn for ever; in red while any base's downlink is jammed (VERIFIED, 0x469ec8, 0x46857b).
+      iris: {kind: anim, pos: [493, 366], interval: 4, intro: 10,
+             frames: ["original:sprite#1092", "original:sprite#1093", "original:sprite#1094", "original:sprite#1095", "original:sprite#1096", "original:sprite#1097", "original:sprite#1098", "original:sprite#1099", "original:sprite#1100", "original:sprite#1101", "original:sprite#1102", "original:sprite#1103", "original:sprite#1104", "original:sprite#1105", "original:sprite#1106", "original:sprite#1107", "original:sprite#1108", "original:sprite#1109", "original:sprite#1110", "original:sprite#1111", "original:sprite#1112", "original:sprite#1113", "original:sprite#1114", "original:sprite#1115", "original:sprite#1116", "original:sprite#1117", "original:sprite#1118", "original:sprite#1119", "original:sprite#1120", "original:sprite#1121"],
+             alarm: ["original:sprite#1122", "original:sprite#1123", "original:sprite#1124", "original:sprite#1125", "original:sprite#1126", "original:sprite#1127", "original:sprite#1128", "original:sprite#1129", "original:sprite#1130", "original:sprite#1131", "original:sprite#1132", "original:sprite#1133", "original:sprite#1134", "original:sprite#1135", "original:sprite#1136", "original:sprite#1137", "original:sprite#1138", "original:sprite#1139", "original:sprite#1140", "original:sprite#1141", "original:sprite#1142", "original:sprite#1143", "original:sprite#1144", "original:sprite#1145", "original:sprite#1146", "original:sprite#1147", "original:sprite#1148", "original:sprite#1149", "original:sprite#1150", "original:sprite#1151"]}
+      # The exit key 104 at (620, 460) (VERIFIED, 0x468a45).
+      exit: {kind: button, centre: [620, 460], images: {sprite: "original:sprite#4", states: 2}, action: back, tip: "@orig.S_EXITSCREEN"}
       # 101 / 100: the previous and next topic; 102: research the topic at this base
       # (centres, place and rows VERIFIED; the hints are the exe's texts).
-      previous: {kind: button, centre: [53, 336], images: {sprite: "original:sprite#1077", states: 2}, action: list(prev), tip: "@orig.S_RES_VIEWPREV"}
-      download: {kind: button, pos: [130, 320], images: {sprite: "original:sprite#1069", states: 2}, action: list(act), tip: "@orig.S_RES_DOWNLOADCURRENT"}
-      next: {kind: button, centre: [253, 336], images: {sprite: "original:sprite#1075", states: 2}, action: list(next), tip: "@orig.S_RES_VIEWNEXT"}
-      # The base selector, centred at (475, 13) (VERIFIED, 0x511a9b): the capsule (WrappersDLL
-      # 7032) and its arrow (SpritesDLL 948), placed by the art.
-      base_plate: {kind: image, pos: [309, -3], image: "original:WrappersDLL.dll#7032"}
-      base_arrow: {kind: image, pos: [614, 0], image: "original:SpritesDLL.dll#948"}
-      base: {kind: dropdown, rect: [331, 4, 306, 18], font: body, at: [332, 12], tip: "@orig.S_BASE_SELECTBASE"}
+      previous: {kind: button, centre: [53, 336], images: {sprite: "original:sprite#1077", states: 2}, action: topic(prev), tip: "@orig.S_RES_VIEWPREV"}
+      download: {kind: button, pos: [130, 320], images: {sprite: "original:sprite#1069", states: 2}, action: topic(assign), tip: "@orig.S_RES_DOWNLOADCURRENT"}
+      next: {kind: button, centre: [253, 336], images: {sprite: "original:sprite#1075", states: 2}, action: topic(next), tip: "@orig.S_RES_VIEWNEXT"}
       # The red close button in the art's top-left corner (measured: centre (16, 16), radius 10;
       # DERIVED from the art); it goes back (the history, RQ-UI-15).
       back: {kind: button, rect: [5, 5, 22, 22], action: back}

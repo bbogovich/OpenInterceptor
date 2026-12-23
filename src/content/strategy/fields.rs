@@ -286,6 +286,7 @@ fn outpost_and_model_fields() -> Vec<Field> {
                     Ty::Qty(Unit::Fraction),
                     "the most of a topic that advance(topic, share) can give (90%)",
                 ),
+                f("links", Ty::Name, "the module group research comes through, listed on a research screen"),
                 f("switching", Ty::Enum(&["keep_progress", "lose_progress"]), "switching topics"),
                 f(
                     "score_by_level",

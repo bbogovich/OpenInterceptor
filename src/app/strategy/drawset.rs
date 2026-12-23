@@ -113,6 +113,13 @@ impl StrategyScreen {
             let top = depth + 1 == open.len();
             // An open drop-down takes the mouse from everything under it.
             let input = if top && self.dropdown.is_none() { *live } else { Input::default() };
+            if top && self.opened.is_none_or(|(s, _)| s != si) {
+                self.opened = Some((si, ticks));
+                self.lab = Default::default();
+            }
+            if screen.items.iter().any(|w| w.kind == WidgetKind::Stations) {
+                self.update_lab(def);
+            }
             self.draw_backdrop(ctx, screen, &layout);
             ctx.ui.focus.layer(id);
             let opened_now = self.dropdown.is_none();
@@ -169,6 +176,11 @@ impl StrategyScreen {
             WidgetKind::Graph => self.draw_graph(ctx, def, wd, &layout),
             WidgetKind::Facts => self.draw_facts(ctx, def, wd, &layout),
             WidgetKind::Stats => self.draw_stats(ctx, def, wd, screen.pack, &layout),
+            WidgetKind::Stations => {
+                if let Some(at) = self.stations_widget(ctx, def, wd, (si, screen.pack, on.ticks), &layout, &input) {
+                    *hovered_tip = Some((si, wi, at));
+                }
+            }
             WidgetKind::Pan => self.draw_pan(ctx, wd, &layout, &input, screen.pack, top),
             WidgetKind::Knob => self.draw_knob(ctx, def, wd, &layout, &input, screen.pack),
             WidgetKind::Image => self.image_widget(on, wd),
@@ -303,6 +315,7 @@ impl StrategyScreen {
         let Shown { ctx, screen, layout, .. } = *on;
         let img = match wd.source.as_deref() {
             Some("selected") => self.picture.clone(),
+            Some("topic") => self.topic_picture(on.def),
             _ => wd.sprite.clone().or_else(|| wd.images[0].clone()),
         };
         // An original image drawn at its own size is a sprite: its corner
@@ -476,16 +489,22 @@ impl StrategyScreen {
 
     /// A lamp or an animation.
     fn anim_widget(&mut self, on: &Shown, wd: &WidgetDef) {
-        let Shown { ctx, screen, layout, ticks, .. } = *on;
+        let Shown { ctx, screen, layout, ticks, si, .. } = *on;
+        let frames = if self.lab.alarm && !wd.alarm.is_empty() { &wd.alarm } else { &wd.frames };
         // A lamp or animation: frame (ticks / interval) mod n; `with_clock`
         // ones only move while the campaign clock runs.
         let t = if wd.with_clock { (self.clock_seconds * 60.0) as u64 } else { ticks };
         // One with `source: overlay` shows the base view's mode instead: a switch.
         let k = match wd.source.as_deref() {
-            Some("overlay") => (self.overlay as usize).min(wd.frames.len().saturating_sub(1)),
-            _ => floater::anim_frame(t, wd.interval, wd.frames.len()),
+            Some("overlay") => (self.overlay as usize).min(frames.len().saturating_sub(1)),
+            // The first `intro` frames once, then the rest round and round.
+            _ if wd.intro > 0 && wd.intro < frames.len() => {
+                let k = self.steps_open(si, ticks, wd.interval as u64);
+                if k < wd.intro { k } else { wd.intro + (k - wd.intro) % (frames.len() - wd.intro) }
+            }
+            _ => floater::anim_frame(t, wd.interval, frames.len()),
         };
-        if let Some(f) = wd.frames.get(k).cloned() {
+        if let Some(f) = frames.get(k).cloned() {
             // The original's art is keyed by its corner colour.
             let key = f.starts_with("original:");
             if let Some(tex) = self.image_keyed(ctx, &f, screen.pack, key) {
@@ -854,6 +873,7 @@ impl StrategyScreen {
                 self.history = None;
                 self.say("Click the system to build the new base in");
             }
+            Some(UiAction::Topic(op)) => self.topic_op(def, op),
             Some(UiAction::Destination) => self.next_destination(def),
             Some(UiAction::List(op)) => self.list_op(def, op),
             None => {}
