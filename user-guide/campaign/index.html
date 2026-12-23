@@ -7298,8 +7298,12 @@ the screen with buttons; nothing else can be clicked until you answer.</p>
 <td><strong>Fly the escort</strong>, <strong>Let it be</strong> (Enter / Esc)</td>
 </tr>
 <tr>
-<td><strong>Save game</strong> — the top bar's <em>Save</em> (app 0.16.14)</td>
-<td><strong>Slot 1</strong>, <strong>Slot 2</strong>, <strong>Slot 3</strong>, <strong>Cancel</strong></td>
+<td><strong>Game</strong> — Esc on the first campaign screen (app 0.22.83)</td>
+<td><strong>Save game</strong>, <strong>Load game</strong>, <strong>Main menu</strong>, <strong>Continue</strong> (Esc)</td>
+</tr>
+<tr>
+<td><strong>Save game</strong> — the game menu's or the testbed layout's <em>Save</em></td>
+<td><strong>Slot 1</strong> – <strong>Slot 9</strong>, <strong>Cancel</strong>; a slot in use asks before it is written over</td>
 </tr>
 <tr>
 <td><strong>A decision</strong> — a story choice</td>
@@ -7352,7 +7356,7 @@ typed the standard keys apply. The sticks are fixed.</p>
 <tr>
 <td>Esc</td>
 <td>B, Back</td>
-<td>Close the prompt, dialog or screen. On the first screen Esc and Back save and leave; B does nothing</td>
+<td>Close the prompt, dialog or screen. On the first screen Esc and Back open the game menu (app 0.22.83); B does nothing</td>
 </tr>
 <tr>
 <td>Shift + arrows</td>
@@ -7832,13 +7836,15 @@ Pilots in training cost money every day. A purchase can be lost on its way when 
 says so (not in the default campaign) — paid for all the same.</p>
 <h2 id="saves">Saves<a class="headerlink" href="#saves" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>F5</strong>, leaving with <strong>Menu</strong> or <strong>Esc</strong>, and the end of a campaign write the <strong>automatic
-  save</strong>, <code>&lt;user data folder&gt;/saves/&lt;campaign&gt;.yaml</code> (for example <code>saves/default.yaml</code>);
-  <em>Continue</em> loads it. The user data folder is described on <a href="../settings/">Settings</a>.</li>
-<li><strong>Save</strong> in the top bar asks for a <strong>slot</strong> — <em>Slot 1</em>, <em>Slot 2</em> or <em>Slot 3</em> (app 0.16.14) —
-  and writes <code>saves/&lt;campaign&gt;-&lt;n&gt;.yaml</code>. The main menu's <strong>Load game</strong> page lists the
-  automatic save and the three slots with how long ago each was written (<em>just now</em>,
-  <em>5 minutes ago</em>, <em>2 hours ago</em>, <em>3 days ago</em>) or <em>empty</em>; Enter loads one, Esc goes back.</li>
+<li><strong>Esc</strong> on the first campaign screen (also Back on a gamepad, or the red lamp on the default campaign's
+  bridge) opens the <strong>game menu</strong> (app 0.22.83): save, load, or go to the main menu.</li>
+<li>Nine <strong>slots</strong> of your own and one <strong>automatic save</strong>. Each row shows the date in the campaign, the level and
+  the money. Saving over a game asks first, and so does loading: what you did since your last save is lost.</li>
+<li>The automatic save is written by <strong>F5</strong>, when you go to the main menu, at the end of a campaign and, since
+  app 0.22.83, just before each <strong>battle</strong>: if you leave a battle by closing the game, <em>Continue</em> brings you back to
+  the squadron at its target. <em>Continue</em> loads it; it is the last row of the load page.</li>
+<li>The files are <code>&lt;user data folder&gt;/saves/&lt;campaign&gt;.yaml</code> (automatic) and <code>&lt;campaign&gt;-1.yaml</code> to <code>-9.yaml</code>. The user
+  data folder is described on <a href="../settings/">Settings</a>.</li>
 <li>Since app 0.22.81 a save also records what its numbers stand for, so a new version of a pack that adds
   an item or a base type in the middle of a list does not shift them. Older saves are mended on
   loading where the mistake is certain: a base mistaken for a ship, and pilots named <em>Pilot 3</em>.</li>

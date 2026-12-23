@@ -7803,11 +7803,13 @@ and from the credits — goes there too, or to the launcher for a campaign witho
   it; <code>EndingFacts</code> answers for its values. Every way to an ending goes through
   <code>StrategyScreen::reach_ending</code> or the campaign's step, and both play the ending's film first.
   <code>campaign::story::ending_text</code> fills in the system's name.</li>
-<li><strong>Save slots</strong> (app 0.16.14): <code>strategy::slot_path(campaign, slot)</code> — slot 0 is the automatic
-  save <code>&lt;user data&gt;/saves/&lt;campaign&gt;.yaml</code> (F5, leaving the map, the ending), slot <em>n</em> is
-  <code>&lt;campaign&gt;-&lt;n&gt;.yaml</code> beside it. The strategy screen's <em>Save</em> button sets
-  <code>StrategyScreen::saving</code>, a modal with <em>Slot 1</em> – <em>Slot 3</em> and <em>Cancel</em>; <code>save_slot</code> /
-  <code>load_slot</code> read and write through <code>campaign::save</code> as before, so a slot is an ordinary save.</li>
+<li><strong>Save slots</strong> (<code>app::saves</code>, app 0.22.83): <code>slot_path(campaign, slot)</code> — slot 0 is the automatic
+  save <code>&lt;user data&gt;/saves/&lt;campaign&gt;.yaml</code> (F5, leaving the map, before a battle, the ending), slots
+  1 – 9 are <code>&lt;campaign&gt;-&lt;n&gt;.yaml</code> beside it. <code>Slots::read</code> lists them with <code>campaign::save::summary</code>,
+  which looks only at a save's outermost lines. The menu's load page and the strategy screens share
+  that list. <code>StrategyScreen::game_menu</code> (Esc on the first screen) opens <code>StrategyScreen::saving</code>
+  (<code>app::strategy::saving</code>), which draws the campaign's <code>save_screen</code> or <code>load_screen</code> through
+  <code>pages::Page</code>, or a plain panel; <code>save_slot</code> / <code>load_slot</code> go through <code>campaign::save</code>.</li>
 <li><strong>The ending screen</strong> (app 0.16.14): while <code>StrategyScreen::ending</code> is set the screen draws,
   over the darkened map, a panel 70 % of the window with <em>VICTORY</em> (the skin's <code>border</code> colour) or
   <em>DEFEAT</em> (<code>accent</code>), the ending's text wrapped, and the record — <code>Campaign::date</code>, the score,
@@ -7998,7 +8000,7 @@ play without it.</p>
 <td>Whether a film or cutscene is skipped this frame: Esc, Enter, a click, a pad's Start, A or B (app 0.16.2).</td>
 </tr>
 <tr>
-<td><code>strategy::slot_path</code>, <code>SLOTS</code>, <code>StrategyScreen::save_slot</code>, <code>load_slot</code>, <code>Next::LoadSlot</code>, <code>app::remember_fullscreen</code></td>
+<td><code>saves::slot_path</code>, <code>saves::SLOTS</code>, <code>StrategyScreen::save_slot</code>, <code>load_slot</code>, <code>Next::LoadSlot</code>, <code>app::remember_fullscreen</code></td>
 <td><code>app::strategy</code>, <code>app</code></td>
 <td>Save slots and the full-screen choice (app 0.16.14).</td>
 </tr>

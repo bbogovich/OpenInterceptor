@@ -8286,6 +8286,11 @@ engine's own setup page is used. The parts for them:</p>
 <td>An <code>info</code> widget: the save slots' rows go there, drawn as the options' rows are. A button with <code>action: back</code> closes it.</td>
 </tr>
 <tr>
+<td>The save prompt (app 0.22.83)</td>
+<td><code>campaign.save_screen</code></td>
+<td>An <code>info</code> widget, as the load page: nine slots and <em>Cancel</em>. <code>inherit: load</code> with another title is enough. The strategy screens' own load list uses <code>load_screen</code>.</td>
+</tr>
+<tr>
 <td>The credits roll</td>
 <td><code>campaign.credits.screen</code></td>
 <td>An <code>info</code> widget: the lines roll through its rectangle, <code>row_height</code> apart (16 when not given), fading at its edges. Any press leaves.</td>
@@ -8593,6 +8598,14 @@ lists that fill columns, in this order:</p>
 <tr>
 <td><code>base_info</code>, <code>base_costs</code></td>
 <td>what, how much</td>
+</tr>
+<tr>
+<td><code>base_ships</code></td>
+<td>the craft that live at the current base: name, pilot, state; class and fit in the detail (app 0.22.83)</td>
+</tr>
+<tr>
+<td><code>base_stock</code></td>
+<td>the current base's store: item, count, space; the last row has the space used (app 0.22.83)</td>
 </tr>
 </tbody>
 </table>

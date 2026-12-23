@@ -7922,9 +7922,9 @@ version loads, with a notice per pack (<em>Pack x is now version a (this save wa
 <code>training</code>; older saves read them as 0 and not training. Since 0.19.0 a wrecked module is saved
 as <code>[module, ready_at, 1]</code> (a third number only for a wreck) and a delivery has <code>held</code>; older
 saves read both as false. The screen saves to
-<code>&lt;user data&gt;/saves/&lt;campaign id&gt;.yaml</code> (<code>strategy::save_path</code>, slot 0) on F5, when leaving with
-Esc and at the ending; <em>Campaign: continue</em> loads it. Since app 0.16.14 the top bar's <em>Save</em>
-writes slot 1 – 3, <code>&lt;campaign id&gt;-&lt;n&gt;.yaml</code> (<code>strategy::slot_path</code>), loaded from the main
+<code>&lt;user data&gt;/saves/&lt;campaign id&gt;.yaml</code> (<code>saves::slot_path</code>, slot 0) on F5, when leaving for
+the main menu, before a battle and at the ending; <em>Campaign: continue</em> loads it. Since app 0.16.14 the top bar's <em>Save</em>
+writes slot 1 – 9 (three before app 0.22.83), <code>&lt;campaign id&gt;-&lt;n&gt;.yaml</code> (<code>saves::slot_path</code>), loaded from the main
 menu's <em>Load game</em> page (<a href="../presentation/#the-main-menu-and-credits-appmenu-appcredits">Presentation</a>).</p>
 <h2 id="key-symbols">Key Symbols<a class="headerlink" href="#key-symbols" title="Permanent link">&para;</a></h2>
 <table>
