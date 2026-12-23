@@ -22,7 +22,7 @@ use crate::render::camera::SpaceCamera;
 use crate::render::gpu::GpuModel;
 use crate::render::Renderer;
 use glam::{Quat, Vec3};
-use macroquad::prelude::{gl_use_default_material, set_default_camera};
+use macroquad::prelude::{draw_circle, draw_circle_lines, gl_use_default_material, set_default_camera, Color};
 
 /// The views' vertical field of view, radians: narrow, so models look like models on a
 /// stand rather than objects passing close by.
@@ -34,7 +34,8 @@ pub enum Subject {
     /// One ship or object class.
     Class(ShipClassId),
     /// A base: its hub, and modules as `(attachment point, class, tint)`.
-    Base { hub: ShipClassId, modules: Vec<(String, ShipClassId, [f32; 3])> },
+    /// `dim`: the hub is darkened, so that the tinted modules stand out.
+    Base { hub: ShipClassId, modules: Vec<(String, ShipClassId, [f32; 3])>, dim: bool },
 }
 
 /// One view to draw this frame.
@@ -65,14 +66,31 @@ pub fn fit_distance(radius: f32, fov_y: f32, aspect: f32) -> f32 {
     radius / narrow.sin()
 }
 
+/// Where in the window a point in front of the camera is seen: `eye` is the point as the
+/// camera has it (looking along -Z), `rect` the view's rectangle. `None`: outside it.
+fn project(eye: Vec3, fov_y: f32, rect: [f32; 4]) -> Option<[f32; 2]> {
+    let depth = -eye.z;
+    if depth <= 0.0 {
+        return None;
+    }
+    // Half the view's height at that depth; the width has the same scale.
+    let half = depth * (fov_y * 0.5).tan();
+    let to_pixels = rect[3] * 0.5 / half;
+    let at = [rect[0] + rect[2] * 0.5 + eye.x * to_pixels, rect[1] + rect[3] * 0.5 - eye.y * to_pixels];
+    let inside = (0..2).all(|i| at[i] >= rect[i] && at[i] <= rect[i] + rect[i + 2]);
+    inside.then_some(at)
+}
+
 /// The light added to a module, by what the view points out: normally only one still being
-/// built (or wrecked) is amber; the defences in green; the damage in red.
+/// built (or wrecked) is amber; the defences in red; with the damage, what is sound in green and
+/// what is wrecked in red (as the original's manual has it).
 fn tint_of(overlay: Overlay, m: &ModuleInst, now: f64, defends: bool) -> [f32; 3] {
     const AMBER: [f32; 3] = [0.35, 0.18, 0.0];
     match overlay {
-        Overlay::Defences if defends && m.working(now) => [0.0, 0.4, 0.05],
+        Overlay::Defences if defends && m.working(now) => [0.55, 0.0, 0.0],
         Overlay::Defences => [0.0; 3],
         Overlay::Damage if m.wrecked => [0.55, 0.0, 0.0],
+        Overlay::Damage if m.working(now) => [0.0, 0.4, 0.05],
         _ if m.working(now) => [0.0; 3],
         _ => AMBER,
     }
@@ -97,11 +115,14 @@ pub fn base_subject(
         Some((class, tint_of(overlay, m, now, view.defences.contains(&def.group))))
     });
     let modules = view.slots.iter().zip(shown).map(|(s, (class, tint))| (s.clone(), class, tint)).collect();
-    Some(Subject::Base { hub, modules })
+    Some(Subject::Base { hub, modules, dim: overlay != Overlay::Normal })
 }
 
 /// Draws the views. Leaves macroquad's own camera and material set.
 pub fn draw(renderer: &mut Renderer, content: &Content, views: &[View], window_h: f32, dpi: f32) {
+    // A module is a speck on a big station, or half sunk into it: what a mode points out also
+    // gets a dot on top of the view.
+    let mut marks: Vec<([f32; 2], Vec3)> = Vec::new();
     for v in views {
         let hub = match &v.subject {
             Subject::Class(c) | Subject::Base { hub: c, .. } => *c,
@@ -116,7 +137,9 @@ pub fn draw(renderer: &mut Renderer, content: &Content, views: &[View], window_h
         // The light comes from over the viewer's left shoulder and turns with the camera,
         // so the side being looked at is never dark.
         renderer.begin_solid(&cam, rot * Vec3::new(-0.5, 0.6, 0.8));
-        renderer.draw_model_lod(&cam, &model, Vec3::ZERO, Quat::IDENTITY, Vec3::ZERO, Some(0));
+        let dim = matches!(v.subject, Subject::Base { dim: true, .. });
+        let shade = if dim { Vec3::splat(-0.3) } else { Vec3::ZERO };
+        renderer.draw_model_lod(&cam, &model, Vec3::ZERO, Quat::IDENTITY, shade, Some(0));
         if let Subject::Base { modules, .. } = &v.subject {
             for (slot, class, tint) in modules {
                 let points = &model.model.attachments;
@@ -128,13 +151,25 @@ pub fn draw(renderer: &mut Renderer, content: &Content, views: &[View], window_h
                 let Some(m) = class_model(renderer, content, *class) else { continue };
                 // Mounted as the battle mounts them (`World::spawn_modules`): -Z outwards.
                 let turn = Quat::from_rotation_arc(Vec3::NEG_Z, point.forward.normalize_or(Vec3::NEG_Z));
-                renderer.draw_model_lod(&cam, &m, point.position, turn, Vec3::from(*tint), Some(0));
+                let tint = Vec3::from(*tint);
+                if dim && tint != Vec3::ZERO {
+                    let eye = rot.inverse() * (point.position - pos);
+                    marks.extend(project(eye, FOV, v.rect).map(|at| (at, tint)));
+                }
+                let tint = if tint == Vec3::ZERO { shade } else { tint };
+                renderer.draw_model_lod(&cam, &m, point.position, turn, tint, Some(0));
             }
         }
         gl_use_default_material();
     }
     if !views.is_empty() {
         set_default_camera();
+    }
+    for ([x, y], tint) in marks {
+        let c = tint / tint.max_element().max(0.01);
+        let r = window_h / 160.0;
+        draw_circle(x, y, r, Color::new(c.x, c.y, c.z, 0.9));
+        draw_circle_lines(x, y, r + 1.0, 1.5, Color::new(0.0, 0.0, 0.0, 0.8));
     }
 }
 
@@ -165,8 +200,20 @@ mod tests {
         assert!(!lit(Overlay::Normal, &done, true) && lit(Overlay::Normal, &building, false));
         assert!(lit(Overlay::Defences, &done, true) && !lit(Overlay::Defences, &done, false));
         assert!(!lit(Overlay::Defences, &wreck, true), "a wreck defends nothing");
-        assert!(lit(Overlay::Damage, &wreck, false) && !lit(Overlay::Damage, &done, false));
+        assert!(lit(Overlay::Damage, &wreck, false) && lit(Overlay::Damage, &done, false));
+        assert_ne!(tint_of(Overlay::Damage, &wreck, 10.0, false), tint_of(Overlay::Damage, &done, 10.0, false));
         assert_ne!(tint_of(Overlay::Damage, &wreck, 10.0, false), tint_of(Overlay::Damage, &building, 10.0, false));
+    }
+
+    #[test]
+    fn a_point_is_seen_where_the_camera_has_it() {
+        let rect = [100.0, 50.0, 200.0, 100.0];
+        assert_eq!(project(Vec3::new(0.0, 0.0, -10.0), 1.0, rect), Some([200.0, 100.0]), "ahead: the middle");
+        let top = 10.0 * 0.5_f32.tan();
+        let [x, y] = project(Vec3::new(top, top * 0.999, -10.0), 1.0, rect).unwrap();
+        assert!((x - 250.0).abs() < 0.1 && (y - 50.0).abs() < 0.1, "the upper edge: {x} {y}");
+        assert_eq!(project(Vec3::new(0.0, top * 1.1, -10.0), 1.0, rect), None);
+        assert_eq!(project(Vec3::Z, 1.0, rect), None, "behind");
     }
 
     #[test]

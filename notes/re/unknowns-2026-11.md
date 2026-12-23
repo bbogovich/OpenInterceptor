@@ -1016,3 +1016,19 @@ One flight, in two parts; `0x684740` is 0 in the first and 1 in the second. Flig
 * **The MacArthur's arrival:** 24–48 hours after the request (`0x562bd9`). When it arrives and the player
   does not fly at once it waits, with the text `MAC_PROMPT2`. *Unknown:* whether the prompts
   `MAC_PROMPT3`–`6` (it is attacked while waiting) are ever shown: the program holds no reference to them.
+
+## 20. Probes, and the Bases screen's dial (verified 2026-12-22 in `Interceptor.exe`, unless marked)
+
+**Probes.** Speed 36,000 map units an hour, sensors 1,000. Life: hunter 21-28 days, sensor 21-35. At most 50 out,
+10 of them hunters. The base needs a probe launch module; there is no reach, only 30,000 units from the map's
+middle. A hunter circles its point: radius 1,500, 8 points, 36 an hour. `0x561c5e` runs when a flight plan's journey ends
+(called at `0x561b3a`, and again at load, `0x55bd66`): a system of class 8 (black hole) within 3,000 units (`0x661ed4`)
+becomes the new goal at speed 0.01 a second, and the probe is lost there (`0x561db9`). A probe that only passes one is
+not caught. Unknown: whether aliens attack probes.
+
+**The Bases dial.** View keys (44 x 44, blue key) are centred on (340, 355), (356, 333), (392, 329), (428, 333), (444, 356); rows
+1362-1371 in pairs. Ring row 1372 and zoom row 1359. *By eye*: the ring and zoom centre is (391, 381), nine units left of the
+(400, 381) read from the code; the outer two keys look from above and below. Rotate pad row 1351, arrows 17 x 17 at (10, 405), (49, 405),
+(30, 380), (30, 424). Mode switch rows 1356-1358; the lit slot is row 1383, at (130, 380), (130, 404), (130, 428).
+
+**Launch keys of the CSD.** Probe: centre (460, 385), row 385. Mission: centre (460, 429), row 383.

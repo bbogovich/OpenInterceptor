@@ -92,6 +92,11 @@ impl StrategyScreen {
                 self.depart(i, craft);
                 return;
             }
+            Act::PickTarget => {
+                self.cancel_mission();
+                self.choose_target(def, craft);
+                return;
+            }
             Act::Attack(place) => self.campaign.assault(def, place, &craft).map(|_| ()),
             Act::Intercept(id) => self.campaign.intercept(def, id, &craft),
             _ => Ok(()),
@@ -211,6 +216,7 @@ impl StrategyScreen {
                 }
                 Some(Act::Assignment(i)) => self.assignments.get(i).cloned().unwrap_or_default(),
                 Some(Act::Attack(AlienPlace::Base(_))) => "Attack on an enemy base".into(),
+                Some(Act::PickTarget) => "The target is chosen on the map next".into(),
                 Some(Act::Attack(AlienPlace::Outpost(_))) => "Attack on an enemy outpost".into(),
                 _ => String::new(),
             },

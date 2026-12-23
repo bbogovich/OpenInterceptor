@@ -114,6 +114,7 @@ impl StrategyDef {
             story: crate::content::story::StoryDef::build(defs, global, &src.schema, &raid_ids, scripts, errors),
             logistics: logistics(&src, &start_map_id, errors),
             colony_ships: ColonyShipsDef::parse(global("colony_ships"), errors),
+            probes: ProbesDef::parse(global("probes")),
             prisoners: PrisonersDef::parse(global("prisoners"), errors),
         };
         def.check(errors);

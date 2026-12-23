@@ -60,6 +60,10 @@ screens:
       research: {kind: button, centre: [516, 226], images: {sprite: "original:sprite#378", states: 1}, action: open(research), sound: ui_beep22, tip: "@orig.S_CSD_RESEARCH"}
       purchase: {kind: button, centre: [563, 226], images: {sprite: "original:sprite#376", states: 1}, action: open(purchase), sound: ui_beep22, tip: "@orig.S_CSD_EQUIPPERS"}
       ufopedia: {kind: button, centre: [609, 226], images: {sprite: "original:sprite#374", states: 1}, action: open(ufopedia), sound: ui_beep22, tip: "@orig.S_CSD_DATABANK"}
+      # Launch a probe (600) and launch a mission (601): centres and sprites VERIFIED (rows
+      # 385 / 386 and 383 / 384).
+      launch_probe: {kind: button, centre: [460, 385], images: {sprite: "original:sprite#385", states: 2}, action: open(probe), sound: ui_beep22, tip: "@orig.S_CSD_LAUNCHPROBE"}
+      launch_mission: {kind: button, centre: [460, 429], images: {sprite: "original:sprite#383", states: 2}, action: mission(choose), sound: ui_beep22, tip: "@orig.S_CSD_LAUNCHMISSION"}
       # The time dial (TimeDial 0x4cca65, VERIFIED): six 20x20 holes centred on these
       # points, the original's six speeds slowest first (no pause; see clock: in
       # strategy/campaign.yaml), each with its S_TIME_* help and the RotarySwitch sound;
@@ -94,15 +98,39 @@ screens:
   bases:
     design: [640, 480]
     clock: pause
+    hidden: [side]   # the module panel slides in with "add module" (the manual)
     background: original:WrappersDLL.dll#6105
     widgets:
-      # The base's 3D view [30,50,330,354] (VERIFIED), turned by dragging it (the original's
-      # rotate pad is not built); its own turning speed and pitch are DERIVED.
-      view: {kind: model, source: base, rect: [30, 50, 300, 304], spin: 6, pitch: 20}
+      # The base's 3D view [30,50,330,354] (VERIFIED), turned by dragging it, the rotate pad or
+      # the dial's keys; its own turning speed and pitch are DERIVED.
+      view: {kind: model, source: base, rect: [30, 50, 300, 304], spin: 6, pitch: 20, zoom: 1.7}
+      # The rotate pad (rows 1351-1355: still, then one pressed picture an arrow; its place from
+      # the art) and its four 17 x 17 arrows (places VERIFIED, 0x47c74d; which turns which way
+      # from the picture).
+      pad: {kind: image, pos: [1, 373], image: "original:sprite#1351"}
+      turn_left: {kind: button, rect: [10, 405, 17, 17], action: turn(left), repeat: [6, 3]}
+      turn_right: {kind: button, rect: [49, 405, 17, 17], action: turn(right), repeat: [6, 3]}
+      turn_up: {kind: button, rect: [30, 380, 17, 17], action: turn(up), repeat: [6, 3]}
+      turn_down: {kind: button, rect: [30, 424, 17, 17], action: turn(down), repeat: [6, 3]}
+      # The dial: five view keys round a ring (rows 1362-1371 in pairs, places VERIFIED at
+      # 0x480446) and the zoom button in it (row 1359). By the manual the keys are the three
+      # hangar nodes, above and below; which is which, and the angles, DERIVED.
+      ring: {kind: image, centre: [391, 381], image: "original:sprite#1372"}
+      key_above: {kind: button, centre: [340, 355], hot: [326, 346, 22, 22], images: {sprite: "original:sprite#1362", states: 2}, group: view, action: "view(0, 80)", sound: ui_beep3025}
+      key_node1: {kind: button, centre: [356, 333], hot: [344, 320, 22, 22], images: {sprite: "original:sprite#1364", states: 2}, group: view, action: "view(-120, 10)", sound: ui_beep3025}
+      key_node2: {kind: button, centre: [392, 329], hot: [376, 308, 28, 28], images: {sprite: "original:sprite#1366", states: 2}, group: view, action: "view(0, 10)", sound: ui_beep3025}
+      key_node3: {kind: button, centre: [428, 333], hot: [416, 320, 22, 22], images: {sprite: "original:sprite#1368", states: 2}, group: view, action: "view(120, 10)", sound: ui_beep3025}
+      key_below: {kind: button, centre: [444, 356], hot: [435, 347, 22, 22], images: {sprite: "original:sprite#1370", states: 2}, group: view, action: "view(0, -80)", sound: ui_beep3025}
+      zoom: {kind: image, centre: [391, 381], image: "original:sprite#1359"}
+      zoom_in: {kind: button, rect: [371, 361, 20, 40], action: zoom(in), sound: ui_beep3025}
+      zoom_out: {kind: button, rect: [391, 361, 20, 40], action: zoom(out), sound: ui_beep3025}
       base: {kind: dropdown, rect: [475, 13, 150, 16], font: body, align: centre, tip: "@orig.S_BASE_SELECTBASE"}   # the base drop-down [475,13] w 150 (VERIFIED); font and centring DERIVED (D-40)
       # The base's hull (RQ-S-16) in the info pane's second 152 x 18 row (the row VERIFIED,
       # what it shows DERIVED).
       hull: {kind: value, value: base_hull, rect: [464, 82, 152, 18], font: body, at: [464, 91]}
+      # While the module panel is away: the base's modules, each to be dismantled or repaired
+      # (the original does it by clicking the module on the view; DERIVED).
+      built: {kind: list, source: modules, rect: [356, 104, 274, 124], font: body, style: compact, header: 14, title_font: readout, columns: "BASE MODULES                    ~ ", buttons: [364, 236, 258, 18], panel: "!side"}
       # The info pane [347,39,639,266] (VERIFIED): the rows below its header, the selected
       # row and its actions at the pane's foot (placement in the pane DERIVED).
       # The side panel's three 42 x 32 buttons (VERIFIED, unknowns-2026-11.md §14.2; idle row N,
@@ -112,7 +140,7 @@ screens:
       # shows one module at a time and has no scroll arrows; here previous / next step the
       # list's selection (DERIVED) and a double click builds. The panel is reopened by 202,
       # "add module", at (504, 324) (VERIFIED position; sprite rows 1343 / 1344 DERIVED from the
-      # side buttons' numbering, 28104 -> 1345). It starts open (DERIVED).
+      # side buttons' numbering, 28104 -> 1345), and starts closed (the manual).
       modules: {kind: list, source: construct, rect: [356, 104, 274, 108], font: body, style: compact, header: 14, title_font: readout, columns: "MODULE                      ~COST       ~DAYS", detail: [356, 214, 274, 18], panel: side}
       # 400 on the panel, the round tick, builds the chosen module.
       previous: {kind: button, centre: [387, 247], images: {sprite: "original:sprite#1377", states: 2}, action: list(prev), panel: side}
@@ -124,17 +152,23 @@ screens:
       rename: {kind: button, rect: [364, 52, 118, 20], label: "@orig.S_RENAMEBASE", action: base(rename)}
       dismantle: {kind: button, rect: [488, 52, 118, 20], label: "@orig.S_DISMANTLEBASE", action: base(dismantle)}
       new_base: {kind: button, pos: [504, 287], images: {sprite: "original:sprite#1341", states: 2}, action: new_base, sound: ui_beep22, tip: "@orig.S_BASE_BUILDNEWBASE"}
-      add_module: {kind: button, pos: [504, 324], images: {sprite: "original:sprite#1343", states: 2}, action: show(side), sound: ui_slide, tip: "@orig.S_BASE_ADDTOBASE"}
-      # The view's three modes in the art's three 152 x 18 slots (VERIFIED; the original
-      # picks one with a switch, 300): what the 3D view points out.
-      view_normal: {kind: button, rect: [130, 380, 152, 18], label: "@orig.S_BASE_NORMAL", action: overlay(normal), sound: ui_beep3025}
-      view_defences: {kind: button, rect: [130, 404, 152, 18], label: "@orig.S_BASE_DEFENSES", action: overlay(defences), sound: ui_beep3025}
-      view_damage: {kind: button, rect: [130, 428, 152, 18], label: "@orig.S_BASE_DAMAGE", action: overlay(damage), sound: ui_beep3025}
+      add_module: {kind: button, pos: [504, 324], images: {sprite: "original:sprite#1343", states: 2}, action: toggle(side), sound: ui_slide, tip: "@orig.S_BASE_ADDTOBASE"}
+      # The view's three modes in the art's three 152 x 18 slots (VERIFIED), the chosen one lit
+      # green (row 1383), and the switch beside them that steps through them (rows 1356-1358;
+      # its place from the art). Defences: turrets in red; damage: sound modules in green,
+      # damaged ones in red (the manual).
+      switch: {kind: anim, pos: [84, 371], source: overlay, frames: ["original:sprite#1356", "original:sprite#1357", "original:sprite#1358"]}
+      switch_next: {kind: button, rect: [86, 373, 42, 82], action: overlay(next), sound: ui_dial}
+      view_normal: {kind: button, pos: [130, 380], rect: [130, 380, 152, 18], images: {sprite: "original:sprite#1383", states: 1}, label: "@orig.S_BASE_NORMAL", font: readout, action: overlay(normal), sound: ui_beep3025}
+      view_defences: {kind: button, pos: [130, 404], rect: [130, 404, 152, 18], images: {sprite: "original:sprite#1383", states: 1}, label: "@orig.S_BASE_DEFENSES", font: readout, action: overlay(defences), sound: ui_beep3025}
+      view_damage: {kind: button, pos: [130, 428], rect: [130, 428, 152, 18], images: {sprite: "original:sprite#1383", states: 1}, label: "@orig.S_BASE_DAMAGE", font: readout, action: overlay(damage), sound: ui_beep3025}
       # The side buttons 204/206/208 (VERIFIED): SpriteButtonTL with their top-left at
       # these points, two states (rows 1345/1347/1349: up, then pressed).
       purchase: {kind: button, pos: [504, 361], images: {sprite: "original:sprite#1345", states: 2}, action: open(purchase), sound: ui_beep22, tip: "@orig.S_BASE_EQUIPANDPERS"}
       equip_ships: {kind: button, pos: [504, 398], images: {sprite: "original:sprite#1347", states: 2}, action: open(equip_ships), sound: ui_beep22}
       stats: {kind: button, pos: [504, 435], images: {sprite: "original:sprite#1349", states: 2}, action: open(base_stats), sound: ui_beep22, tip: "@orig.S_BASE_BASESTATUS"}
+      # The exit key 500 at (622, 463) (VERIFIED, 0x47d5b0; its sprite DERIVED).
+      exit: {kind: button, centre: [622, 463], images: {sprite: "original:sprite#4", states: 2}, action: back}
       # The red close button in the art's top-left corner (measured: centre (16, 16), radius 10;
       # DERIVED from the art); it goes back (the history, RQ-UI-15).
       back: {kind: button, rect: [5, 5, 22, 22], action: back}
@@ -169,7 +203,7 @@ screens:
       fit: {kind: list, source: fit, rect: [432, 90, 206, 257], font: body, kinds: [beam, launcher, missile],
               grid: [[472, 224], [536, 224], [600, 224], [472, 280], [536, 280], [600, 280], [472, 336], [536, 336], [600, 336]],
               slots: [[117, 336], [65, 265], [64, 178], [115, 107], [198, 79], [282, 106], [334, 177], [334, 265], [283, 336]],
-              slot_unusable: "original:sprite#1237", slot_selected: "original:sprite#1235",
+              slot_unusable: "original:sprite#1237", slot_selected: "original:sprite#1235", slot_feather: 5,   # its halo is painted for a lighter plate
               slot_icons: {
                 armor_type1: "original:sprite#1413", armor_type2: "original:sprite#1414", armor_type3: "original:sprite#1415", shield_type1: "original:sprite#1442",
                 shield_type2: "original:sprite#1443", shield_type3: "original:sprite#1444", ship_damage_control_computer: "original:sprite#1454", engine_type1: "original:sprite#1422",
@@ -428,9 +462,10 @@ screens:
       # Their scroll anchors (616, 222) and (616, 386) (VERIFIED, §13.3): the upper and lower
       # halves scroll up and down (24 x 48 around the anchor, DERIVED).
       topics: {kind: list, source: databank, rect: [346, 105, 250, 170], font: body, style: compact, detail: [97, 328, 493, 116],
-               up: [604, 198, 24, 24], down: [604, 222, 24, 24]}
-      text_up: {kind: button, rect: [604, 362, 24, 24], action: list(text_up), repeat: [20, 5]}
-      text_down: {kind: button, rect: [604, 386, 24, 24], action: list(text_down), repeat: [20, 5]}
+               up: {rect: [604, 198, 24, 24], images: ["original:SpritesDLL.dll#27500", "original:SpritesDLL.dll#27501", "original:SpritesDLL.dll#27502"]},
+               down: {rect: [604, 222, 24, 24], images: ["original:SpritesDLL.dll#27503", "original:SpritesDLL.dll#27504", "original:SpritesDLL.dll#27505"]}}
+      text_up: {kind: button, pos: [604, 362], images: {sprite: "original:sprite#60", states: 2}, action: list(text_up), repeat: [20, 5]}
+      text_down: {kind: button, pos: [604, 386], images: {sprite: "original:sprite#63", states: 2}, action: list(text_down), repeat: [20, 5]}
       # 108 / 109: the next and the previous entry (centres VERIFIED, the ways from the art).
       next: {kind: button, centre: [614, 123], images: {sprite: "original:sprite#400", states: 2}, action: list(next)}
       previous: {kind: button, centre: [614, 160], images: {sprite: "original:sprite#402", states: 2}, action: list(prev)}
@@ -605,6 +640,21 @@ screens:
     background: original:WrappersDLL.dll#8116
     widgets:
       eyes: {kind: anim, pos: [218, 172], frames: ["original:WrappersDLL.dll#8117", "original:WrappersDLL.dll#8118", "original:WrappersDLL.dll#8119", "original:WrappersDLL.dll#8120", "original:WrappersDLL.dll#8121", "original:WrappersDLL.dll#8122", "original:WrappersDLL.dll#8123", "original:WrappersDLL.dll#8124", "original:WrappersDLL.dll#8125", "original:WrappersDLL.dll#8126", "original:WrappersDLL.dll#8127", "original:WrappersDLL.dll#8128", "original:WrappersDLL.dll#8129", "original:WrappersDLL.dll#8130", "original:WrappersDLL.dll#8131"], interval: 5}
+
+  # Launch Probe: the 400 x 250 box, its texts and columns VERIFIED; the places in it DERIVED.
+  # The base is chosen here (the original asks for it on the map).
+  probe:
+    design: [640, 480]
+    dialog: true
+    clock: pause
+    frame: [120, 115, 400, 250]
+    frame_style: 0
+    widgets:
+      caption: {kind: text, text: "@orig.S_CSD_CHOOSEPROBECAP", rect: [140, 140, 360, 16], font: readout, at: [320, 148], align: centre}
+      base: {kind: dropdown, rect: [220, 164, 200, 16], font: body, align: centre, tip: "@orig.S_BASE_SELECTBASE"}
+      probes: {kind: list, source: probes, rect: [150, 186, 320, 58], font: body, style: compact, header: 18, title_font: readout, columns: "PROBE                                ~STORE    ~DAYS", detail: [150, 246, 330, 16]}
+      launch: {kind: button, rect: [190, 268, 120, 20], label: "@orig.S_LAUNCH", action: list(act)}
+      cancel: {kind: button, rect: [330, 268, 120, 20], label: "@orig.S_CANCEL", action: back}
 
   # Launch Mission (0x5e5e43): the box 430 x 360, its caption, list columns and texts VERIFIED;
   # where they sit in the box DERIVED.

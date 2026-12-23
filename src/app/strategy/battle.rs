@@ -256,10 +256,38 @@ impl StrategyScreen {
             eprintln!("--screen: the campaign has no mission '{id}'");
             return;
         };
+        // A raid's mission is a real battle: its contact beside the base, met by the base's
+        // ready craft. Launching it flies the same battle as an interception does.
+        let next = def.raids.iter().position(|r| r.mission == m.id).and_then(|raid| self.stage_raid(def, raid, id));
         let ship = self.campaign.craft.first().map(|c| def.hulls[c.hull].id.as_str());
         let forces = forces(rules, m, ship, &[]);
         let text = self.brief_text(def, m, &forces);
-        self.briefing = Some(Briefing { next: None, mission: m.id.clone(), title: m.name.clone(), text, forces });
+        self.briefing = Some(Briefing { next, mission: m.id.clone(), title: m.name.clone(), text, forces });
+    }
+
+    /// Puts a contact of raid type `raid` beside the current base, already met by the base's
+    /// ready craft, and gives the battle against it. `None` when nobody can fly.
+    fn stage_raid(&mut self, def: &StrategyDef, raid: usize, mission: &str) -> Option<Next> {
+        let craft = super::launch::ready(&self.campaign, def, self.base);
+        let lead = craft.first().copied()?;
+        let base = self.campaign.bases.get(self.base)?.system;
+        let pos = self.campaign.systems[base].pos;
+        let id = u32::MAX - 2;
+        self.campaign.contacts.push(crate::campaign::Contact {
+            id,
+            raid,
+            pos,
+            dest: pos,
+            target_base: None,
+            detected: true,
+            route: Vec::new(),
+            plan: None,
+            leaves_at: None,
+        });
+        for k in craft {
+            self.campaign.craft[k].away = Some((id, pos));
+        }
+        Some(self.fly(def, lead, mission.to_string(), PendingBattle::Contact(id)))
     }
 
     /// `--screen <the debriefing screen>`: a made-up result to show on it.

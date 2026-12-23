@@ -52,6 +52,8 @@ screens:
       speed_2: {kind: button, rect: [464, 282, 50, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: CRUISE, font: body, action: speed(2)}
       speed_3: {kind: button, rect: [518, 282, 50, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: FULL, font: body, action: speed(3)}
       speed_4: {kind: button, rect: [572, 282, 50, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: RACE, font: body, action: speed(4)}
+      scramble: {kind: button, rect: [356, 302, 74, 16], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: SCRAMBLE, font: body, action: mission(choose), tip: "Choose rockets, then their target on the map"}
+      probe: {kind: button, rect: [434, 302, 80, 16], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: "SEND PROBE", font: body, action: open(probe), tip: "Send an unmanned watcher to a point on the map"}
       traffic: {kind: button, rect: [518, 302, 104, 16], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: "SUPPLY LINES", font: body, action: traffic, tip: "Show the supply ships and their routes on the map"}
 
   bases:
@@ -539,6 +541,19 @@ screens:
       chosen: {kind: value, value: chosen, rect: [200, 246, 60, 10], font: body}
       launch: {kind: button, rect: [186, 268, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: LAUNCH, font: body, action: mission(launch)}
       cancel: {kind: button, rect: [324, 268, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: "STAND DOWN", font: body, action: mission(cancel)}
+
+  # Which probe goes: a dialog over the bridge; its destination is clicked on the map.
+  probe:
+    design: [640, 360]
+    dialog: true
+    clock: pause
+    frame: [130, 70, 380, 210]
+    widgets:
+      caption: {kind: text, text: "SEND A PROBE", rect: [140, 80, 360, 18], font: title, at: [320, 92], align: centre}
+      base: {kind: dropdown, rect: [240, 104, 160, 14], font: body, at: [320, 111], align: centre, tip: "Choose a base"}
+      probes: {kind: list, source: probes, rect: [150, 126, 340, 64], font: body, style: compact, bar: [0.62, 0.20, 0.12], header: 14, title_font: body, columns: "PROBE                    ~STORE     ~DAYS", detail: [150, 196, 340, 36]}
+      launch: {kind: button, rect: [186, 246, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: LAUNCH, font: body, action: list(act)}
+      cancel: {kind: button, rect: [324, 246, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: "NEVER MIND", font: body, action: back}
 
   # While a battle is set up: the reel's leader.
   loading:

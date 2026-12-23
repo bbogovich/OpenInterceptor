@@ -63,7 +63,7 @@ pub struct PrisonersDef {
 }
 
 /// `[least, most]` hours, from a list of two times.
-fn hour_range(g: Get, key: &str, default: [f32; 2]) -> [f32; 2] {
+pub(super) fn hour_range(g: Get, key: &str, default: [f32; 2]) -> [f32; 2] {
     let v: Vec<f32> = g
         .list(key)
         .iter()

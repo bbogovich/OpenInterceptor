@@ -579,6 +579,7 @@ pub fn write(c: &Campaign, campaign_id: &str, packs: &[PackRef]) -> String {
                 .collect()),
         ),
         ("colonies", colonies_node(&c.colonies)),
+        ("probes", probes_node(&c.probes)),
         (
             "offers",
             seq(c
@@ -776,6 +777,7 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         aliens: g.node("aliens").map(|n| read_aliens(n, system_count, base_count)).unwrap_or_default(),
         deliveries,
         offers: read_offers(g, def),
+        probes: g.node("probes").map(|n| records::probes(n, def)).unwrap_or_default(),
         colonies: g.node("colonies").map(|n| records::colonies(n, systems_len)).unwrap_or_default(),
         next_flow,
         next_raid,
@@ -812,6 +814,27 @@ fn module_list(modules: &[super::ModuleInst]) -> Node {
 fn ship_node(x: &super::capital::ShipState) -> Node {
     let duty = if x.duty == super::capital::Duty::Escort { "escort" } else { "station" };
     map(vec![("pos", nums(&[x.pos[0] as f64, x.pos[1] as f64])), ("route", route(&x.route)), ("duty", s(duty))])
+}
+
+/// The probes on the map.
+fn probes_node(c: &super::probes::Probes) -> Node {
+    let one = |x: &super::probes::Probe| {
+        let mut m = vec![
+            ("name", s(&x.name)),
+            ("kind", n(x.kind as f64)),
+            ("pos", nums(&[x.pos[0] as f64, x.pos[1] as f64])),
+            ("dest", nums(&[x.dest[0] as f64, x.dest[1] as f64])),
+            ("expires", n(x.expires)),
+        ];
+        if let Some(k) = x.corner {
+            m.push(("corner", n(k as f64)));
+        }
+        if x.caught {
+            m.push(("caught", n(1.0)));
+        }
+        map(m)
+    };
+    map(vec![("sent", n(c.sent as f64)), ("list", seq(c.list.iter().map(one).collect()))])
 }
 
 /// The colony ships, the colonies and the prisoners.

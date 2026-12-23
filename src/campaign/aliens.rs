@@ -211,11 +211,10 @@ pub fn technicians(c: &Campaign, def: &StrategyDef) -> f64 {
 }
 
 /// Whether the player knows of the rival's place in system `sys`: within a sensor
-/// range of one of the player's bases (DERIVED: the original shows only places "known to
+/// range of one of the player's bases or probes (DERIVED: the original shows only places "known to
 /// the player", `0x422107`, whose rule was not traced).
 pub fn known(c: &Campaign, def: &StrategyDef, sys: usize) -> bool {
-    let p = c.systems[sys].pos;
-    (0..c.bases.len()).any(|b| distance(c.base_pos(b), p) <= c.sensor_range(def, b))
+    c.sees(def, c.systems[sys].pos)
 }
 
 /// Whether plan `p` is built by piece work (`plans.<id>.work` with `alien_bases`): its

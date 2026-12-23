@@ -177,6 +177,8 @@ pub enum UiAction {
     /// 400 closes its side panel).
     Hide(String),
     Show(String),
+    /// `toggle(<panel>)`: shows it if it is hidden, else hides it.
+    Toggle(String),
     /// `order(submit)`, `order(cancel)`: places or clears the order form that a list's
     /// editable (`#`) column fills in.
     Order(OrderOp),
@@ -192,6 +194,14 @@ pub enum UiAction {
     /// `overlay(normal)`, `overlay(defences)`, `overlay(damage)`: what the base's 3D view
     /// points out (a number: 0, 1, 2).
     Overlay(u8),
+    /// `overlay(next)`: the next of the three.
+    OverlayNext,
+    /// `view(<yaw>, <pitch>)`: the screen's 3D view seen from there, whole degrees.
+    View([i32; 2]),
+    /// `turn(left | right | up | down)`: the 3D view turned a little that way (steps of yaw
+    /// and pitch); `zoom(in | out)`: seen from nearer or farther.
+    Turn([i32; 2]),
+    Zoom(i32),
     /// `category(prev)`, `category(next)`: the databank's heading.
     Category(i32),
     /// `battle(launch)`: flies the battle the briefing is about; `battle(abort)`: back to
@@ -200,6 +210,8 @@ pub enum UiAction {
     /// `mission(launch)`: sends the craft chosen in the launch dialog; `mission(cancel)`:
     /// none.
     Mission(bool),
+    /// `mission(choose)`: the launch dialog first, its target afterwards on the map.
+    MissionChoose,
     /// `title(<item>)`: an item of the main menu ([`TITLE_ITEMS`]), on the screen
     /// `campaign.menu.screen` names.
     Title(String),
@@ -282,6 +294,7 @@ impl WidgetDef {
         let mut w = self.clone();
         w.rect[0] += dx;
         w.rect[1] += dy;
+        w.hot = w.hot.map(|[x, y, a, b]| [x + dx, y + dy, a, b]);
         w.place = w.place.map(|p| match p {
             Place::Centre([x, y]) => Place::Centre([x + dx, y + dy]),
             Place::TopLeft([x, y]) => Place::TopLeft([x + dx, y + dy]),
@@ -313,6 +326,7 @@ impl UiAction {
             "traffic" => Ok(UiAction::Traffic),
             "hide" if !arg.is_empty() => Ok(UiAction::Hide(arg.to_string())),
             "show" if !arg.is_empty() => Ok(UiAction::Show(arg.to_string())),
+            "toggle" if !arg.is_empty() => Ok(UiAction::Toggle(arg.to_string())),
             "order" => match arg {
                 "submit" => Ok(UiAction::Order(OrderOp::Submit)),
                 "cancel" => Ok(UiAction::Order(OrderOp::Cancel)),
@@ -329,7 +343,27 @@ impl UiAction {
                 "normal" => Ok(UiAction::Overlay(0)),
                 "defences" => Ok(UiAction::Overlay(1)),
                 "damage" => Ok(UiAction::Overlay(2)),
-                _ => Err(format!("overlay({arg}): expected overlay(normal), overlay(defences) or overlay(damage)")),
+                "next" => Ok(UiAction::OverlayNext),
+                _ => Err(format!("overlay({arg}): expected overlay(normal|defences|damage|next)")),
+            },
+            "view" => {
+                let v: Vec<i32> = arg.split(',').filter_map(|t| t.trim().parse().ok()).collect();
+                match v[..] {
+                    [yaw, pitch] => Ok(UiAction::View([yaw, pitch.clamp(-85, 85)])),
+                    _ => Err(format!("view({arg}): expected view(<yaw>, <pitch>) in whole degrees")),
+                }
+            }
+            "turn" => match arg {
+                "left" => Ok(UiAction::Turn([-1, 0])),
+                "right" => Ok(UiAction::Turn([1, 0])),
+                "up" => Ok(UiAction::Turn([0, 1])),
+                "down" => Ok(UiAction::Turn([0, -1])),
+                _ => Err(format!("turn({arg}): expected turn(left|right|up|down)")),
+            },
+            "zoom" => match arg {
+                "in" => Ok(UiAction::Zoom(1)),
+                "out" => Ok(UiAction::Zoom(-1)),
+                _ => Err(format!("zoom({arg}): expected zoom(in) or zoom(out)")),
             },
             "category" => match arg {
                 "prev" => Ok(UiAction::Category(-1)),
@@ -344,7 +378,8 @@ impl UiAction {
             "mission" => match arg {
                 "launch" => Ok(UiAction::Mission(true)),
                 "cancel" => Ok(UiAction::Mission(false)),
-                _ => Err(format!("mission({arg}): expected mission(launch) or mission(cancel)")),
+                "choose" => Ok(UiAction::MissionChoose),
+                _ => Err(format!("mission({arg}): expected mission(launch|cancel|choose)")),
             },
             "title" if TITLE_ITEMS.contains(&arg) => Ok(UiAction::Title(arg.to_string())),
             "title" => Err(format!("title({arg}): expected one of {}", TITLE_ITEMS.join(", "))),
@@ -385,7 +420,7 @@ impl UiAction {
                 _ => Err(format!("craft({arg}): expected craft(best|clear|remove|rename|save|delete)")),
             },
             _ => Err(format!(
-                "'{s}' is not open(<screen>), menu(<screen>), replace(<screen>), back, speed(n), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage), category(prev|next), battle(launch|abort), period(prev|next), new_base, destination, hide(<panel>) or show(<panel>)"
+                "'{s}' is not open(<screen>), menu(<screen>), replace(<screen>), back, speed(n), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next), battle(launch|abort), mission(launch|cancel|choose), period(prev|next), new_base, destination, toggle(<panel>), hide(<panel>) or show(<panel>)"
             )),
         }
     }
@@ -458,6 +493,9 @@ pub struct WidgetDef {
     pub labels: Option<MapLabels>,
     /// The panel the widget belongs to (`panel:`): `hide(<panel>)` hides it.
     pub panel: Option<String>,
+    /// Where a button is pressed (`hot`), when that is not its whole picture: keys whose
+    /// pictures' corners overlap.
+    pub hot: Option<[f32; 4]>,
     /// A `knob`'s frames, stops and lamps.
     pub knob: Option<KnobDef>,
     /// A `map`'s picture for an opened system with a base: `[x-com, enemy]` portraits
@@ -537,6 +575,9 @@ pub struct ListStyle {
     /// A usable hard point with nothing fitted (none: nothing is drawn).
     pub slot_empty: Option<String>,
     pub slot_selected: Option<String>,
+    /// Pixels over which the overlay's edge fades out (`slot_feather`; 0: it does not), for
+    /// art painted on a plate of another colour.
+    pub slot_feather: u8,
     /// The slot kinds the sockets and a `fit` list are about (`kinds: [beam, missile]`;
     /// empty: every hard point), so a screen can part weapons from equipment.
     pub kinds: Vec<String>,
@@ -605,7 +646,8 @@ pub const WIDGET_KINDS: [(&str, WidgetKind); 14] = [
 
 /// What a `list` can show (`source:`). The strategy screen draws each of them; its tests
 /// check that it knows them all.
-pub const LIST_SOURCES: [&str; 36] = [
+pub const LIST_SOURCES: [&str; 37] = [
+    "probes",
     "fleet",
     "refit",
     "wings",
@@ -746,6 +788,7 @@ impl WidgetDef {
             },
             with_clock: g.bool("with_clock").unwrap_or(false),
             panel: g.str("panel").map(str::to_string),
+            hot: rect_of(&g, "hot")?,
             months: g.list("months"),
             base_portraits: g.list("base_portraits"),
             markers: g
@@ -865,6 +908,7 @@ impl WidgetDef {
                 slot_unusable: g.str("slot_unusable").map(str::to_string),
                 slot_empty: g.str("slot_empty").map(str::to_string),
                 slot_selected: g.str("slot_selected").map(str::to_string),
+                slot_feather: g.num("slot_feather").unwrap_or(0.0).clamp(0.0, 32.0) as u8,
                 kinds: g.list("kinds"),
                 steppers: g.list("steppers"),
             },
@@ -934,6 +978,8 @@ pub struct ScreenLayout {
     /// The history's size while navigating from this screen as home (`history: N`; the
     /// original's 29). Read from the first screen.
     pub history: Option<usize>,
+    /// Panels that are hidden until something shows them (`hidden`).
+    pub hidden: Vec<String>,
     pub pack: usize,
 }
 
@@ -960,6 +1006,7 @@ pub fn default_starmap() -> ScreenLayout {
         frame_style: 0,
         clock_runs: None,
         history: None,
+        hidden: Vec::new(),
         pack: 0,
     }
 }
@@ -980,6 +1027,7 @@ impl ScreenLayout {
             frame_style: 0,
             clock_runs: None,
             history: None,
+            hidden: Vec::new(),
             pack,
         }
     }
@@ -1036,6 +1084,9 @@ impl ScreenLayout {
                 None => l.widgets.push((name.clone(), r)),
             }
         }
+        if g.node("hidden").is_some() {
+            l.hidden = g.list("hidden");
+        }
         if g.node("focus").is_some() {
             l.focus = g.list("focus");
         }
@@ -1070,6 +1121,7 @@ pub fn schema() -> Ty {
         f("frame", Ty::Numbers(4), "a box in the look of the skin's prompts, under the widgets"),
         f("frame_style", Ty::Num, "which of the skin's frame kits the box has (dialog.kits: style1 to style3; default 0: rows2)"),
         f("focus", Ty::List(Box::new(Ty::Name)), "the order the keyboard and gamepad go through these widgets in (default: by where they are)"),
+        f("hidden", Ty::List(Box::new(Ty::Name)), "panels that are hidden until a button shows them"),
         f("clock", Ty::Enum(&["run", "pause"]), "whether the campaign clock runs while this screen is on top (default run)"),
         f("history", Ty::Num, "on the first screen: how many screens Back remembers (the original: 29)"),
         f(
@@ -1095,7 +1147,7 @@ pub fn schema() -> Ty {
                     f(
                         "action",
                         Ty::Text,
-                        "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage), category(prev|next), battle(launch|abort), period(prev|next), new_base, destination, hide(<panel>), show(<panel>)",
+                        "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next), battle(launch|abort), mission(launch|cancel|choose), period(prev|next), new_base, destination, toggle(<panel>), hide(<panel>), show(<panel>)",
                     ),
                     f("value", Ty::Name, "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, mission, briefing, result, debriefing, destination, craft, craft_pilot"),
                     f("source", Ty::Name, "a list: bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production, topics, modules, construct, base_info, base_costs"),
@@ -1166,6 +1218,7 @@ pub fn schema() -> Ty {
                     f("slot_unusable", Ty::Asset, "drawn on sockets past the hull's hard points"),
                     f("slot_empty", Ty::Asset, "a hard point with nothing fitted (default: nothing drawn)"),
                     f("slot_selected", Ty::Asset, "the selected socket's overlay, at (+1, +1)"),
+                    f("slot_feather", Ty::Num, "px over which slot_selected's edge fades out (0)"),
                     f("kinds", Ty::List(Box::new(Ty::Name)), "the slot kinds the sockets and a fit list are about (default: all)"),
                     f("steppers", Ty::List(Box::new(Ty::Asset)), "the editable column's - and + image: [normal, pressed] (default: text)"),
                     f(
@@ -1194,7 +1247,8 @@ pub fn schema() -> Ty {
                     ),
                     f("shape", Ty::Enum(&["rect", "round"]), "a map's viewport"),
                     f("months", Ty::List(Box::new(Ty::Text)), "a graph's month names, January first"),
-                    f("panel", Ty::Name, "the panel the widget belongs to (hide(panel) / show(panel))"),
+                    f("panel", Ty::Text, "the panel the widget belongs to (hide(panel) / show(panel) / toggle(panel)); !panel: shown while that one is hidden"),
+                    f("hot", Ty::Numbers(4), "where a button is pressed, if not on its whole picture (x, y, w, h)"),
                     f("outpost_marker", Ty::Asset, "a map's marker under a star with an outpost"),
                     f("markers", Ty::Dict(Box::new(Ty::Asset)), "a map's icons: base, ship, alien_base, alien_outpost, freighter, contact; with source: battle, a picture per ship class"),
                     f("y_range", Ty::Numbers(2), "a graph's fixed y range (default: fitted to the values)"),
@@ -1259,6 +1313,7 @@ mod tests {
             frame_style: 0,
             clock_runs: None,
             history: None,
+            hidden: Vec::new(),
             pack: 0,
         };
         let l = ScreenLayout::parse("csd", Get(&n), base, &[], 0).unwrap();
@@ -1375,6 +1430,7 @@ mod tests {
             frame_style: 0,
             clock_runs: None,
             history: None,
+            hidden: Vec::new(),
             pack: 0,
         };
         assert!(ScreenLayout::parse("csd", Get(&bad), base, &[], 0).unwrap_err().contains("dial"));

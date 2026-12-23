@@ -48,6 +48,7 @@ impl Campaign {
         }
         logistics::step(self, def, dt, events);
         self.step_colonies(def, dt, events);
+        self.step_probes(def, dt, events);
         story::step(self, def, dt, events);
     }
 
@@ -549,16 +550,17 @@ impl Campaign {
                 continue;
             }
             let pos = self.contacts[k].pos;
-            if let Some(seer) =
-                (0..self.bases.len()).find(|&b| distance(self.base_pos(b), pos) <= self.sensor_range(def, b))
-            {
+            let seer = (0..self.bases.len()).find(|&b| distance(self.base_pos(b), pos) <= self.sensor_range(def, b));
+            if seer.is_some() || self.probe_sees(def, pos) {
                 self.contacts[k].detected = true;
                 // Alien activity: a sighting the player is alerted to, at the fleet (§14.7).
                 self.count_activity(def, pos, 0);
                 // `react_on_detect` (the original: 25 + 10 × level %): the contact turns
                 // on the base that saw it. A plan's shipment keeps its course.
                 let react = def.raids[self.contacts[k].raid].react_on_detect;
-                if react > 0.0 && self.contacts[k].plan.is_none() && self.roll() < react {
+                // (One seen by a probe has no base to turn on.)
+                let base = seer.filter(|_| react > 0.0 && self.contacts[k].plan.is_none() && self.roll() < react);
+                if let Some(seer) = base {
                     let to = self.bases[seer].system;
                     // On a lane map it follows the lanes from where it is.
                     let route = match def.map.travel {

@@ -42,6 +42,34 @@ pub fn key_corner(img: &mut Image) {
     }
 }
 
+/// Fades out the edge of a keyed sprite over `px` pixels: a pixel next to a transparent one
+/// becomes nearly transparent, one `px` steps in is untouched. For art whose edge was painted
+/// to match a plate it is not drawn on.
+pub fn feather(img: &mut Image, px: u8) {
+    let (w, h) = (img.width as i32, img.height as i32);
+    let clear =
+        |rgba: &[u8], x: i32, y: i32| x < 0 || y < 0 || x >= w || y >= h || rgba[(y * w + x) as usize * 4 + 3] == 0;
+    let reach = px as i32;
+    let alphas: Vec<u8> = (0..w * h)
+        .map(|i| {
+            let (x, y) = (i % w, i / w);
+            let own = img.rgba[i as usize * 4 + 3];
+            let mut nearest = f32::MAX;
+            for dy in -reach..=reach {
+                for dx in -reach..=reach {
+                    if clear(&img.rgba, x + dx, y + dy) {
+                        nearest = nearest.min(((dx * dx + dy * dy) as f32).sqrt());
+                    }
+                }
+            }
+            (own as f32 * (nearest / (px as f32 + 1.0)).min(1.0)) as u8
+        })
+        .collect();
+    for (p, a) in img.rgba.chunks_exact_mut(4).zip(alphas) {
+        p[3] = a;
+    }
+}
+
 /// Decodes a TGA. If `key555` is `Some`, 16-bit pixels with exactly that value become
 /// fully transparent.
 pub fn decode(data: &[u8], key555: Option<u16>) -> FResult<Image> {
@@ -247,6 +275,21 @@ mod tests {
         d[1] = 1;
         assert!(matches!(decode(&d, None), Err(FormatError::Invalid(_))), "map present but true-colour type");
         assert!(decode(&build_test_tga(4, 4, 24, true, &[0; 5]), None).is_err());
+    }
+
+    #[test]
+    fn a_feathered_edge_fades_towards_what_is_transparent() {
+        // A row 9 high, its left column clear: the alpha rises with the distance from it. (Rows
+        // near the top and bottom fade towards the outside too: look at the middle one.)
+        let (w, h) = (12, 9);
+        let mut img = Image { width: w, height: h, rgba: vec![200; (w * h * 4) as usize] };
+        for (i, p) in img.rgba.chunks_exact_mut(4).enumerate() {
+            p[3] = if i as u32 % w == 0 { 0 } else { 255 };
+        }
+        feather(&mut img, 3);
+        let a = |x: u32| img.rgba[((4 * w + x) * 4 + 3) as usize];
+        assert!(a(0) == 0 && a(1) < a(2) && a(2) < a(3) && a(3) < 255, "{} {} {}", a(1), a(2), a(3));
+        assert_eq!(a(5), 255);
     }
 
     #[test]

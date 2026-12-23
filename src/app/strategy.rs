@@ -41,6 +41,7 @@ mod forms;
 mod launch;
 mod naming;
 mod period;
+mod probes;
 mod prompts;
 mod tabs;
 
@@ -102,6 +103,8 @@ pub enum Tab {
     Launch,
     /// The fits saved for the chosen craft's class (see `naming`).
     Configs,
+    /// The probes the current base can send (see `probes`).
+    Probes,
     /// Capital ships, their modules, and the craft's homes (see `fleet`).
     Fleet,
     Refit,
@@ -160,6 +163,7 @@ impl Tab {
             Tab::Pilots => "Pilots",
             Tab::Launch => "Launch",
             Tab::Configs => "Configs",
+            Tab::Probes => "Probes",
             Tab::Fleet => "Fleet",
             Tab::Refit => "Refit",
             Tab::Wings => "Wings",
@@ -185,6 +189,15 @@ impl Tab {
     }
 }
 
+/// How a 3D view stands after a hand has turned it: the way it is seen from, radians (the
+/// pitch on top of the widget's own), and how much nearer than usual.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Turn {
+    yaw: f32,
+    pitch: f32,
+    zoom: f32,
+}
+
 /// Something on the map the player has picked.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Sel {
@@ -194,6 +207,8 @@ pub enum Sel {
     Survey(usize),
     /// A colony ship (an index into `colonies.ships`).
     Colony(usize),
+    /// One of the player's probes (an index into `probes.list`).
+    Probe(usize),
     Craft(usize),
     /// One of the player's capital ships, under way (an index into `bases`).
     Ship(usize),
@@ -260,6 +275,13 @@ enum Act {
     ApplyConfig(usize),
     DeleteConfig(usize),
     RenamePilot(usize),
+    /// Choose where a probe of this kind goes; send it to a point on the map.
+    Probe(usize),
+    SendProbe(usize, [f32; 2]),
+    /// Opens the Bases screen on a base (a screen set's star menu).
+    OpenBase(usize),
+    /// The craft chosen in the launch dialog get their target on the map.
+    PickTarget,
     /// An order about a capital ship.
     Ship(fleet::ShipOrder),
 }
@@ -319,6 +341,9 @@ impl Row {
             Act::DeleteConfig(_) => "Delete",
             Act::RenamePilot(_) => "Rename",
             Act::Ship(order) => order.label(),
+            Act::Probe(_) | Act::SendProbe(..) => "Launch",
+            Act::OpenBase(_) => "Open",
+            Act::PickTarget => "Choose the target",
             Act::Intercept(_) => "Intercept",
             Act::JoinBattle(_) => "Join the battle",
             Act::Attack(_) => "Attack",
@@ -419,6 +444,7 @@ fn tab_of(source: &str) -> Option<Tab> {
     let management = [
         Tab::Launch,
         Tab::Configs,
+        Tab::Probes,
         Tab::Ships,
         Tab::Fit,
         Tab::Pilots,
@@ -536,9 +562,8 @@ pub struct StrategyScreen {
     art: bool,
     /// The 3D views the open screen shows this frame (`kind: model`), drawn after its art.
     views: Vec<view3d::View>,
-    /// How far each view has been turned by hand: (yaw, pitch) radians, by (screen,
-    /// widget) index, and the view being dragged with the mouse's last place.
-    turns: std::collections::HashMap<(usize, usize), [f32; 2]>,
+    /// How each view a hand has turned stands, by (screen, widget) index, and the view being dragged with the mouse's last place.
+    turns: std::collections::HashMap<(usize, usize), Turn>,
     turning: Option<((usize, usize), Vec2)>,
     /// What the screen's list has selected, for a view with `source: selected`.
     focus: Option<Act>,
@@ -570,6 +595,10 @@ pub struct StrategyScreen {
     knob_frame: f32,
     /// The panels `hide(<panel>)` has hidden (`show` brings them back).
     hidden_panels: Vec<String>,
+    /// The screens drawn so far, by index: each one's `hidden` panels start hidden.
+    seen_screens: Vec<usize>,
+    /// What a button asks of the screen's 3D view (`view`, `turn`, `zoom`), until it is drawn.
+    pose: Option<crate::content::screens::UiAction>,
     /// The selected hard-point socket (Equip Ships' ring), and the slot kinds the list in
     /// use shows (`kinds:`; empty: all).
     socket: usize,
@@ -580,6 +609,9 @@ pub struct StrategyScreen {
     dropdown: Option<(usize, usize)>,
     menu_open: bool,
     placing: bool,
+    /// The kind of probe, or the craft, the next click on the map sends (see `probes`).
+    probing: Option<usize>,
+    targeting: Option<Vec<usize>>,
     /// The battle waiting on the briefing screen, and what the debriefing screen says.
     briefing: Option<battle::Briefing>,
     debriefing: battle::Debriefing,
@@ -873,6 +905,10 @@ impl StrategyScreen {
             dropdown: None,
             menu_open: false,
             placing: false,
+            probing: None,
+            targeting: None,
+            seen_screens: Vec::new(),
+            pose: None,
             briefing: None,
             debriefing: Default::default(),
             category: 0,
@@ -1102,6 +1138,7 @@ impl StrategyScreen {
             Tab::Ships
             | Tab::Launch
             | Tab::Configs
+            | Tab::Probes
             | Tab::Fit
             | Tab::Pilots
             | Tab::Recruits
@@ -1150,7 +1187,7 @@ impl StrategyScreen {
             }
             return;
         }
-        if self.launch_act(def, act) {
+        if self.launch_act(def, act) || self.probe_act(def, act) {
             return;
         }
         if let Act::Ship(order) = act {
@@ -1166,7 +1203,8 @@ impl StrategyScreen {
         let base = self.base.min(self.campaign.bases.len().saturating_sub(1));
         let c = &mut self.campaign;
         let r = match act {
-            Act::None => Ok(()),
+            // (The others are `probe_act`'s and the launch dialog's.)
+            Act::None | Act::Probe(_) | Act::SendProbe(..) | Act::OpenBase(_) | Act::PickTarget => Ok(()),
             Act::SelectBase(i) => {
                 self.base = i;
                 Ok(())
@@ -1397,6 +1435,9 @@ impl StrategyScreen {
         for (i, s) in c.colonies.ships.iter().enumerate() {
             consider(s.pos, Sel::Colony(i), 4.0);
         }
+        for (i, p) in c.probes.list.iter().enumerate() {
+            consider(p.pos, Sel::Probe(i), 4.0);
+        }
         for (k, cr) in c.craft.iter().enumerate() {
             if let Some((_, pos)) = cr.away {
                 consider(pos, Sel::Craft(k), 4.0);
@@ -1451,13 +1492,16 @@ impl StrategyScreen {
                     .find(|k| k.id == sys.class)
                     .map(|k| k.id.replace('_', " "))
                     .unwrap_or(sys.class.clone());
-                let mut text = format!("{class} star.");
+                let mut text = if class.contains("hole") { format!("{class}.") } else { format!("{class} star.") };
                 let mut acts = Vec::new();
                 match c.bases.iter().position(|b| b.system == s && b.ship.is_none()) {
                     Some(b) => {
                         let bb = &c.bases[b];
                         let research = bb.research.map(|t| def.research[t].name.clone()).unwrap_or("nothing".into());
                         text += &format!(" {}: {} modules; researching {research}.", bb.name, bb.modules.len());
+                        if self.history.is_some() {
+                            acts.push((format!("Open {}", bb.name), Act::OpenBase(b)));
+                        }
                         if b != base {
                             acts.push((format!("Make {} current", bb.name), Act::SelectBase(b)));
                         }
@@ -1475,6 +1519,7 @@ impl StrategyScreen {
                     let all = self.assignments.iter().enumerate();
                     acts.extend(all.map(|(i, name)| (format!("Fly: {name}"), Act::Assignment(i))));
                 }
+                self.probes_to(def, sys.pos, &mut acts);
                 self.ships_at(def, s, &mut text, &mut acts);
                 if c.colonies.settled.contains(&s) {
                     text += " A colony of settlers from Earth.";
@@ -1547,6 +1592,7 @@ impl StrategyScreen {
                 }
                 None => ("Colony ship arrived".into(), String::new(), Vec::new()),
             },
+            Some(Sel::Probe(p)) => self.probe_info(p),
             Some(Sel::Survey(_)) => ("Survey ship".into(), "Surveying a system for deposits.".into(), Vec::new()),
             Some(Sel::Craft(k)) => match c.craft.get(k) {
                 Some(_) => self.squadron_info(def, k),
@@ -1697,7 +1743,15 @@ impl StrategyScreen {
                     self.pan += before - after;
                 }
                 if input.clicked {
-                    if let Some(sel) = self.pick(def, input.mouse, s, origin, 22.0) {
+                    let found = self.pick(def, input.mouse, s, origin, 22.0);
+                    // Inside one system (the last fixed level) empty space means that system.
+                    let inside_one = !self.levels.0.is_empty() && self.level == self.levels.0.len();
+                    let found = found.or(self.system.filter(|_| inside_one).map(Sel::System));
+                    let point = (input.mouse - origin) / s;
+                    if self.answer_on_map(def, point.into(), found) {
+                        return Next::Stay;
+                    }
+                    if let Some(sel) = found {
                         // A second click on the selected contact or rival place acts on it —
                         // intercept, join its battle, or attack (screens without an info
                         // panel, the CSD).
@@ -1855,6 +1909,8 @@ impl StrategyScreen {
         self.craft = now(self.craft).unwrap_or(0);
         self.picked = self.picked.iter().filter_map(|&k| now(k)).collect();
         self.redirecting = self.redirecting.and_then(now);
+        let left = |t: Vec<usize>| t.into_iter().filter_map(now).collect::<Vec<_>>();
+        self.targeting = self.targeting.take().map(left).filter(|t| !t.is_empty());
         self.flying_craft = self.flying_craft.and_then(now);
         if let Some(Sel::Craft(k)) = self.sel {
             self.sel = now(k).map(Sel::Craft);
@@ -1883,6 +1939,11 @@ impl StrategyScreen {
         }
         // Esc closes an open drop-down before anything else.
         if input.escape && self.dropdown.take().is_some() {
+            return Some(Next::Stay);
+        }
+        // Then it calls off what the map is waiting for a click for.
+        if input.escape && self.stop_asking() {
+            self.say("Cancelled");
             return Some(Next::Stay);
         }
         if input.escape && set && (self.abort() || self.history.as_mut().is_some_and(|h| h.back())) {
@@ -2728,6 +2789,9 @@ impl StrategyScreen {
         {
             other("ALIEN OUTPOST".into(), c.systems[o.system].pos, rgb(200, 100, 50));
         }
+        for p in &c.probes.list {
+            other(p.name.to_uppercase(), p.pos, rgb(0, 160, 160));
+        }
         for f in &self.flights {
             other("FREIGHTER".into(), f.pos, rgb(0, 120, 0));
         }
@@ -3483,6 +3547,9 @@ impl StrategyScreen {
                 draw_circle_lines(p.x, p.y, 4.0, 1.5, SKYBLUE);
             }
         }
+        if !self.minimap {
+            self.draw_probes(def, &at, &clip_line, &inside, s);
+        }
         // Colonies: a small dome beside the star.
         for &s in c.colonies.settled.iter().filter(|_| !self.minimap) {
             let p = at(c.systems[s].pos) + vec2(-(star + 7.0 * k), star * 0.5);
@@ -3532,6 +3599,7 @@ impl StrategyScreen {
                         .unwrap_or_default(),
                     Sel::Convoy(_) => "Supply convoy".into(),
                     Sel::Survey(_) => "Survey ship".into(),
+                    Sel::Probe(i) => c.probes.list.get(i).map(|x| x.name.clone()).unwrap_or_default(),
                     Sel::Colony(i) => c.colonies.ships.get(i).map(|x| x.name.clone()).unwrap_or_default(),
                     Sel::Craft(kk) => c.craft.get(kk).map(|x| x.name.clone()).unwrap_or_default(),
                     Sel::Ship(b) => c.bases.get(b).map(|x| x.name.clone()).unwrap_or_default(),

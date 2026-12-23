@@ -30,6 +30,7 @@ pub mod intel;
 pub mod logistics;
 pub mod orders;
 pub mod outposts;
+pub mod probes;
 pub mod save;
 mod step;
 pub mod story;
@@ -381,6 +382,8 @@ pub struct Campaign {
     pub offers: Vec<capital::Offer>,
     /// Colony ships, colonies and prisoners.
     pub colonies: colony::Colonies,
+    /// The player's probes on the map.
+    pub probes: probes::Probes,
     /// Per income, then per expense: the hour it next pays.
     pub next_flow: Vec<f64>,
     /// Per raid: the hour of its next roll.
@@ -664,7 +667,10 @@ impl Campaign {
                 };
                 let mut out = generate_map(def, *size, count, names, *black_holes, &mut r);
                 if *black_hole_spacing > 0.0 {
-                    place_black_holes(&mut out, (*black_holes, *black_holes_max), *black_hole_spacing, &mut r);
+                    // Never where the player's first bases stand.
+                    let homes: Vec<&str> = def.start.bases.iter().map(|b| b.system.as_str()).collect();
+                    let range = (*black_holes, *black_holes_max);
+                    place_black_holes(&mut out, range, *black_hole_spacing, &homes, &mut r);
                 }
                 out
             }
@@ -708,6 +714,7 @@ impl Campaign {
             aliens: Default::default(),
             offers: Self::first_offers(def),
             colonies: Default::default(),
+            probes: Default::default(),
             autoplay_capture: false,
             battle_rules: BattleRules::default(),
         };
@@ -1956,7 +1963,7 @@ impl Campaign {
         for s in 0..self.systems.len() {
             if self.systems[s].hidden {
                 let pos = self.systems[s].pos;
-                if (0..self.bases.len()).any(|b| distance(self.base_pos(b), pos) <= self.sensor_range(def, b)) {
+                if self.sees(def, pos) {
                     self.systems[s].hidden = false;
                     let t = format!("Sensors have found {}", self.systems[s].name);
                     self.log(t);
@@ -3094,8 +3101,8 @@ pub fn autoplay_run(def: &StrategyDef, o: &Autoplay, mut c: Campaign, days: f64)
 /// picked at random among the others at least `spacing` from every hole already placed
 /// (the original, `0x5da74e`: 4 or 5 of them, 7,500 units apart, `unknowns-2026-11.md`
 /// §14.6). The last systems' black holes from `generate_map` are undone first. Stops early
-/// when no system is far enough.
-fn place_black_holes(systems: &mut [StarSystem], range: (u32, u32), spacing: f32, rng: &mut u64) {
+/// when no system is far enough. The systems `homes` (ids) are left alone.
+fn place_black_holes(systems: &mut [StarSystem], range: (u32, u32), spacing: f32, homes: &[&str], rng: &mut u64) {
     // Undo generate_map's last-systems holes: they become ordinary yellow stars.
     for s in systems.iter_mut().filter(|s| s.class == "black_hole") {
         s.class = "yellow".into();
@@ -3107,7 +3114,9 @@ fn place_black_holes(systems: &mut [StarSystem], range: (u32, u32), spacing: f32
     for _ in 0..n {
         let candidates: Vec<usize> = (0..systems.len())
             .filter(|&i| {
-                systems[i].class != "black_hole" && placed.iter().all(|p| distance(*p, systems[i].pos) >= spacing)
+                systems[i].class != "black_hole"
+                    && !homes.contains(&systems[i].id.as_str())
+                    && placed.iter().all(|p| distance(*p, systems[i].pos) >= spacing)
             })
             .collect();
         if candidates.is_empty() {

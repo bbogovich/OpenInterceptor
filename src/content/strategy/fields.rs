@@ -569,6 +569,7 @@ fn rule_fields() -> Vec<Field> {
             )]),
             "launching missions",
         ),
+        f("probes", super::ProbesDef::schema(), "sensors the player sends to a point on the map"),
         f("colony_ships", super::ColonyShipsDef::schema(), "settlers' ships from Earth, and who attacks them"),
         f("prisoners", super::PrisonersDef::schema(), "people the enemy carries off, and their rescue"),
         f(

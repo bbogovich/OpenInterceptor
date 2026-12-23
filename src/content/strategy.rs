@@ -42,6 +42,7 @@ use crate::script::{self, Expr};
 
 pub use capital::CapitalDef;
 pub use colony::{ColonyRaider, ColonyShipsDef, PrisonersDef};
+pub use probes::{Patrol, ProbeKind, ProbesDef};
 
 mod build;
 mod capital;
@@ -53,6 +54,7 @@ mod hardware;
 mod maps;
 mod outposts;
 mod pilots;
+mod probes;
 mod research;
 mod source;
 mod start;
@@ -1056,6 +1058,8 @@ pub struct StrategyDef {
     pub story: super::story::StoryDef,
     /// Ships from Earth with settlers (`colony_ships:`).
     pub colony_ships: Option<ColonyShipsDef>,
+    /// Sensors the player sends to a point on the map (`probes:`).
+    pub probes: Option<ProbesDef>,
     /// What becomes of people the enemy takes (`prisoners:`).
     pub prisoners: Option<PrisonersDef>,
     /// The time controls' speeds (`clock:`).

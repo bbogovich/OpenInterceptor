@@ -60,6 +60,27 @@ fn waypoints(node: &Node) -> Vec<[f32; 2]> {
     numbers(node).chunks_exact(2).map(|p| [p[0] as f32, p[1] as f32]).collect()
 }
 
+/// The probes (saves from before 0.22.79 have none); one of a kind that is gone is left out.
+pub(super) fn probes(node: &Node, def: &StrategyDef) -> super::super::probes::Probes {
+    use super::super::probes::{Probe, Probes};
+    let kinds = def.probes.as_ref().map_or(0, |p| p.kinds.len());
+    let g = Get(node);
+    let one = |x: &Node| {
+        let x = Get(x);
+        let at = |k: &str| x.node(k).map(waypoints).and_then(|p| p.first().copied());
+        Some(Probe {
+            name: x.str("name").unwrap_or("").to_string(),
+            kind: Some(field(x, "kind") as usize).filter(|k| *k < kinds)?,
+            pos: at("pos")?,
+            dest: at("dest")?,
+            corner: x.num("corner").map(|v| v as u32),
+            caught: field(x, "caught") > 0.0,
+            expires: field(x, "expires"),
+        })
+    };
+    Probes { list: list(g, "list").iter().filter_map(one).collect(), sent: field(g, "sent") as u32 }
+}
+
 /// The colony ships, the colonies and the prisoners (saves from before 0.22.77 have none).
 pub(super) fn colonies(node: &Node, systems: usize) -> super::super::colony::Colonies {
     use super::super::colony::{Captives, Colonies, ColonyShip};

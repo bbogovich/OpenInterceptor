@@ -15,7 +15,7 @@
 //! 6. [`render`], [`hud`] and [`audio`] — presentation: they read the simulation.
 //! 7. [`app`] — the testbed: launcher, model viewer and flight sessions.
 //!
-//! Plus [`check`] (headless content validation), [`extract`] (original assets → OBJ/PNG/WAV), [`cli`] (command-line options) and
+//! Plus [`crash`] (a note of what went wrong), [`check`] (headless content validation), [`extract`] (original assets → OBJ/PNG/WAV), [`cli`] (command-line options) and
 //! [`settings`] (the user data folder and where the original data is found).
 pub mod app;
 pub mod audio;
@@ -24,6 +24,7 @@ pub mod campaign;
 pub mod check;
 pub mod cli;
 pub mod content;
+pub mod crash;
 pub mod extract;
 pub mod formats;
 pub mod hud;

@@ -829,6 +829,7 @@
           "frame": {"description": "a box in the look of the skin's prompts, under the widgets", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
           "frame_style": {"description": "which of the skin's frame kits the box has (dialog.kits: style1 to style3; default 0: rows2)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "focus": {"description": "the order the keyboard and gamepad go through these widgets in (default: by where they are)", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+          "hidden": {"description": "panels that are hidden until a button shows them", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
           "clock": {"description": "whether the campaign clock runs while this screen is on top (default run)", "enum": ["run", "pause"]},
           "history": {"description": "on the first screen: how many screens Back remembers (the original: 29)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "widgets": {"description": "widget → [x, y, w, h] (the testbed layout) or {kind, rect, …} (a screen of the set)", "type": "object", "additionalProperties": {"anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}, {"type": "object", "additionalProperties": false, "properties": {
@@ -843,7 +844,7 @@
                       "sprite": {"description": "a sprite's base image (original:sprite#N): state k is row N+k", "type": "string"},
                       "states": {"description": "how many states the sprite has (1: nothing drawn when up)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                     }},
-                  "action": {"description": "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage), category(prev|next), battle(launch|abort), period(prev|next), new_base, destination, hide(<panel>), show(<panel>)", "type": "string"},
+                  "action": {"description": "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next), battle(launch|abort), mission(launch|cancel|choose), period(prev|next), new_base, destination, toggle(<panel>), hide(<panel>), show(<panel>)", "type": "string"},
                   "value": {"description": "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, mission, briefing, result, debriefing, destination, craft, craft_pilot", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                   "source": {"description": "a list: bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production, topics, modules, construct, base_info, base_costs", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                   "text": {"description": "fixed text (a text key)", "type": "string"},
@@ -905,6 +906,7 @@
                   "slot_unusable": {"description": "drawn on sockets past the hull's hard points", "type": "string"},
                   "slot_empty": {"description": "a hard point with nothing fitted (default: nothing drawn)", "type": "string"},
                   "slot_selected": {"description": "the selected socket's overlay, at (+1, +1)", "type": "string"},
+                  "slot_feather": {"description": "px over which slot_selected's edge fades out (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                   "kinds": {"description": "the slot kinds the sockets and a fit list are about (default: all)", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
                   "steppers": {"description": "the editable column's - and + image: [normal, pressed] (default: text)", "type": "array", "items": {"type": "string"}},
                   "up": {"description": "a list's scroll-up arrow", "anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}, {"type": "object", "additionalProperties": false, "properties": {
@@ -919,7 +921,8 @@
                       }}]},
                   "shape": {"description": "a map's viewport", "enum": ["rect", "round"]},
                   "months": {"description": "a graph's month names, January first", "type": "array", "items": {"type": "string"}},
-                  "panel": {"description": "the panel the widget belongs to (hide(panel) / show(panel))", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                  "panel": {"description": "the panel the widget belongs to (hide(panel) / show(panel) / toggle(panel)); !panel: shown while that one is hidden", "type": "string"},
+                  "hot": {"description": "where a button is pressed, if not on its whole picture (x, y, w, h)", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                   "outpost_marker": {"description": "a map's marker under a star with an outpost", "type": "string"},
                   "markers": {"description": "a map's icons: base, ship, alien_base, alien_outpost, freighter, contact; with source: battle, a picture per ship class", "type": "object", "additionalProperties": {"type": "string"}},
                   "y_range": {"description": "a graph's fixed y range (default: fitted to the values)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
@@ -956,6 +959,7 @@
         "frame": {"description": "a box in the look of the skin's prompts, under the widgets", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
         "frame_style": {"description": "which of the skin's frame kits the box has (dialog.kits: style1 to style3; default 0: rows2)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "focus": {"description": "the order the keyboard and gamepad go through these widgets in (default: by where they are)", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+        "hidden": {"description": "panels that are hidden until a button shows them", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
         "clock": {"description": "whether the campaign clock runs while this screen is on top (default run)", "enum": ["run", "pause"]},
         "history": {"description": "on the first screen: how many screens Back remembers (the original: 29)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "widgets": {"description": "widget → [x, y, w, h] (the testbed layout) or {kind, rect, …} (a screen of the set)", "type": "object", "additionalProperties": {"anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}, {"type": "object", "additionalProperties": false, "properties": {
@@ -970,7 +974,7 @@
                     "sprite": {"description": "a sprite's base image (original:sprite#N): state k is row N+k", "type": "string"},
                     "states": {"description": "how many states the sprite has (1: nothing drawn when up)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                   }},
-                "action": {"description": "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage), category(prev|next), battle(launch|abort), period(prev|next), new_base, destination, hide(<panel>), show(<panel>)", "type": "string"},
+                "action": {"description": "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next), battle(launch|abort), mission(launch|cancel|choose), period(prev|next), new_base, destination, toggle(<panel>), hide(<panel>), show(<panel>)", "type": "string"},
                 "value": {"description": "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, mission, briefing, result, debriefing, destination, craft, craft_pilot", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                 "source": {"description": "a list: bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production, topics, modules, construct, base_info, base_costs", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                 "text": {"description": "fixed text (a text key)", "type": "string"},
@@ -1032,6 +1036,7 @@
                 "slot_unusable": {"description": "drawn on sockets past the hull's hard points", "type": "string"},
                 "slot_empty": {"description": "a hard point with nothing fitted (default: nothing drawn)", "type": "string"},
                 "slot_selected": {"description": "the selected socket's overlay, at (+1, +1)", "type": "string"},
+                "slot_feather": {"description": "px over which slot_selected's edge fades out (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "kinds": {"description": "the slot kinds the sockets and a fit list are about (default: all)", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
                 "steppers": {"description": "the editable column's - and + image: [normal, pressed] (default: text)", "type": "array", "items": {"type": "string"}},
                 "up": {"description": "a list's scroll-up arrow", "anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}, {"type": "object", "additionalProperties": false, "properties": {
@@ -1046,7 +1051,8 @@
                     }}]},
                 "shape": {"description": "a map's viewport", "enum": ["rect", "round"]},
                 "months": {"description": "a graph's month names, January first", "type": "array", "items": {"type": "string"}},
-                "panel": {"description": "the panel the widget belongs to (hide(panel) / show(panel))", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                "panel": {"description": "the panel the widget belongs to (hide(panel) / show(panel) / toggle(panel)); !panel: shown while that one is hidden", "type": "string"},
+                "hot": {"description": "where a button is pressed, if not on its whole picture (x, y, w, h)", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                 "outpost_marker": {"description": "a map's marker under a star with an outpost", "type": "string"},
                 "markers": {"description": "a map's icons: base, ship, alien_base, alien_outpost, freighter, contact; with source: battle, a picture per ship class", "type": "object", "additionalProperties": {"type": "string"}},
                 "y_range": {"description": "a graph's fixed y range (default: fitted to the values)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
@@ -1746,6 +1752,26 @@
       }},
     "launch": {"description": "launching missions", "type": "object", "additionalProperties": false, "properties": {
         "max_craft": {"description": "the most craft one mission takes (default: no limit; the original: 5)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+      }},
+    "probes": {"description": "sensors the player sends to a point on the map", "type": "object", "additionalProperties": false, "properties": {
+        "module": {"description": "group of the module a base needs to launch one (none: any base can)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+        "max": {"description": "the most in flight at once (0: no limit)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "within": {"description": "how far from the middle of the map one can be sent, map units (anywhere)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "reach": {"description": "how far from its base one can be sent, map units (anywhere)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "hazards": {"description": "star classes that draw in a probe sent near them, and swallow it", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+        "hazard_radius": {"description": "how near, map units (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "hazard_pull": {"description": "how fast it drifts in, map units an hour (50)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "kinds": {"description": "the kinds, by the item each is while in store", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
+              "sensors": {"description": "how far it sees, map units (1000)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "life": {"description": "[least, most] time it lasts ([21d, 35d])", "type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}},
+              "speed": {"description": "map units an hour (1000)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "max": {"description": "the most of this kind in flight at once (0: no limit)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "patrol": {"description": "it circles the point it was sent to; without this it stays there", "type": "object", "additionalProperties": false, "properties": {
+                  "radius": {"description": "map units from the point it was sent to (1000)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "points": {"description": "corners of its circle (8)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "speed": {"description": "map units an hour while circling (50)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                }}
+            }}}
       }},
     "colony_ships": {"description": "settlers' ships from Earth, and who attacks them", "type": "object", "additionalProperties": false, "properties": {
         "every": {"description": "[least, most] time between two ([90d, 180d])", "type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}},

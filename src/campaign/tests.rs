@@ -27,10 +27,16 @@ fn black_holes_are_spaced_systems_picked_at_random() {
     let (d, _) = sample();
     let mut rng = 11u64;
     let mut out = generate_map(&d, [60000.0, 60000.0], (75, 75), &[], 1, &mut rng);
-    place_black_holes(&mut out, (4, 5), 7500.0, &mut rng);
+    place_black_holes(&mut out, (4, 5), 7500.0, &["s0"], &mut rng);
     let holes: Vec<[f32; 2]> = out.iter().filter(|s| s.class == "black_hole").map(|s| s.pos).collect();
     assert!((4..=5).contains(&holes.len()), "{} holes", holes.len());
     assert!(out.iter().filter(|s| s.class == "black_hole").all(|s| s.hidden));
+    // The player's first system is never one of them, whatever the seed.
+    for seed in 1..200u64 {
+        let mut rng = seed;
+        place_black_holes(&mut out, (4, 5), 7500.0, &["s0"], &mut rng);
+        assert!(out.iter().all(|s| s.id != "s0" || s.class != "black_hole"), "seed {seed}");
+    }
     for (i, a) in holes.iter().enumerate() {
         for b in &holes[i + 1..] {
             assert!(distance(*a, *b) >= 7500.0);

@@ -42,7 +42,22 @@ start:
   pilots: 4                                 # DERIVED
   bases: [{type: xcom, system: s0, name: Frontier Base One, modules: [hangar]}]
   craft: [{hull: lightning, base: 0, count: 3}]   # DERIVED
-  stock: {laser_cannon: 6, xwinder: 16}     # DERIVED
+  stock: {laser_cannon: 6, xwinder: 16, sensor_probe: 3}     # DERIVED (the manual: a few sensor probes)
+
+# Probes (VERIFIED from the program unless noted): a base with a probe launch module sends one to
+# any point within 30,000 units of the map's middle; both kinds see 1,000 units, fly 10 units a
+# game second and last 21-28 or 21-35 days; a hunter then circles its point slowly. One whose
+# journey ends within 3,000 units of a black hole drifts into it (0x561c5e, called on arrival).
+probes:
+  module: probe
+  max: 50
+  within: 30000
+  hazards: [black_hole]
+  hazard_radius: 3000
+  hazard_pull: 36
+  kinds:
+    sensor_probe: {sensors: 1000, life: [21d, 35d], speed: 36000}
+    hunter_probe: {sensors: 1000, life: [21d, 28d], speed: 36000, max: 10, patrol: {radius: 1500, points: 8, speed: 36}}
 
 maps:
   frontier:

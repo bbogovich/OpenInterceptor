@@ -101,6 +101,10 @@ impl StrategyScreen {
         for (depth, id) in open.iter().enumerate() {
             let Some(si) = rules.screens.iter().position(|s| &s.id == id) else { continue };
             let screen = &rules.screens[si];
+            if !self.seen_screens.contains(&si) {
+                self.seen_screens.push(si);
+                self.hidden_panels.extend(screen.hidden.iter().cloned());
+            }
             let layout = crate::hud::Layout::new(
                 vec2(screen_width(), screen_height()),
                 vec2(screen.design[0], screen.design[1]),
@@ -117,7 +121,7 @@ impl StrategyScreen {
             let mut hovered_tip: Option<(usize, usize, [f32; 4])> = None;
             for (wi, wd) in screen.items.iter().enumerate() {
                 // A hidden panel's widgets are neither drawn nor clicked.
-                if wd.panel.as_ref().is_some_and(|p| self.hidden_panels.contains(p)) {
+                if wd.panel.as_ref().is_some_and(|p| !self.panel_shown(p)) {
                     continue;
                 }
                 self.draw_widget(&on, wi, wd, &mut map_rect, &mut action, &mut hovered_tip);
@@ -213,9 +217,27 @@ impl StrategyScreen {
             // it, by the right stick or Shift and the arrows.
             let key = (si, wi);
             ctx.ui.focus.spot(r);
+            // It spins until something turns it, and then stands as it was left.
+            let own = wd.pitch.to_radians();
+            let spin = (get_time() * wd.spin.to_radians() as f64) % std::f64::consts::TAU;
+            let fresh = Turn { yaw: spin as f32, pitch: 0.0, zoom: 1.0 };
+            let tilt = |v: f32| v.clamp(-1.5 - own, 1.5 - own);
             if input.pan != Vec2::ZERO && widgets::contains(r, input.mouse) {
-                let t = self.turns.entry(key).or_default();
-                *t = [t[0] - input.pan.x * 0.005, (t[1] + input.pan.y * 0.005).clamp(-1.4, 1.4)];
+                let t = self.turns.entry(key).or_insert(fresh);
+                (t.yaw, t.pitch) = (t.yaw - input.pan.x * 0.005, tilt(t.pitch + input.pan.y * 0.005));
+            }
+            if let (Some(pose), true) = (self.pose.take(), top) {
+                let t = self.turns.entry(key).or_insert(fresh);
+                match pose {
+                    UiAction::View([yaw, pitch]) => {
+                        (t.yaw, t.pitch) = ((yaw as f32).to_radians(), tilt((pitch as f32).to_radians() - own));
+                    }
+                    UiAction::Turn([yaw, pitch]) => {
+                        (t.yaw, t.pitch) = (t.yaw + yaw as f32 * 0.12, tilt(t.pitch + pitch as f32 * 0.12));
+                    }
+                    UiAction::Zoom(by) => t.zoom = (t.zoom * 1.15_f32.powi(by)).clamp(0.5, 3.0),
+                    _ => {}
+                }
             }
             if input.clicked_in(r) {
                 self.turning = Some((key, input.mouse));
@@ -223,23 +245,24 @@ impl StrategyScreen {
             if let Some((k, last)) = self.turning.filter(|(k, _)| *k == key) {
                 if input.down {
                     let d = (input.mouse - last) * 0.01;
-                    let t = self.turns.entry(key).or_default();
-                    *t = [t[0] - d.x, (t[1] + d.y).clamp(-1.4, 1.4)];
+                    if d != Vec2::ZERO {
+                        let t = self.turns.entry(key).or_insert(fresh);
+                        (t.yaw, t.pitch) = (t.yaw - d.x, tilt(t.pitch + d.y));
+                    }
                     self.turning = Some((k, input.mouse));
                 } else {
                     self.turning = None;
                 }
             }
-            let [yaw, pitch] = self.turns.get(&key).copied().unwrap_or_default();
-            let spin = (get_time() * wd.spin.to_radians() as f64) % std::f64::consts::TAU;
+            let stands = self.turns.get(&key).copied().unwrap_or(fresh);
             // Only the top screen's: a view would cover a dialog's art.
             if top {
                 self.views.push(view3d::View {
                     subject,
-                    zoom: wd.zoom,
+                    zoom: wd.zoom * stands.zoom,
                     rect: r,
-                    yaw: yaw + spin as f32,
-                    pitch: (pitch + wd.pitch.to_radians()).clamp(-1.5, 1.5),
+                    yaw: stands.yaw,
+                    pitch: (stands.pitch + own).clamp(-1.5, 1.5),
                 });
             }
         }
@@ -291,7 +314,10 @@ impl StrategyScreen {
         // stays lit while its speed is the clock's (the dial's hole lamps).
         let speed_lit = matches!(&wd.action, Some(UiAction::Speed(n)) if *n == self.speed);
         let traffic_lit = self.traffic && wd.action == Some(UiAction::Traffic);
+        // The base view's mode is one for every screen, however it was chosen.
+        let mode_lit = matches!(wd.action, Some(UiAction::Overlay(k)) if k == self.overlay as u8);
         let latched = speed_lit
+            || mode_lit
             || traffic_lit
             || match &wd.group {
                 Some(g) => {
@@ -336,7 +362,7 @@ impl StrategyScreen {
         let base = wd.sprite.clone().or_else(|| wd.images[0].clone());
         let base_tex = base.and_then(|i| self.image(ctx, &i, screen.pack));
         let dr = widget_rect(wd, base_tex.as_ref());
-        let r = layout.rect(dr);
+        let r = layout.rect(wd.hot.unwrap_or(dr));
         ctx.ui.focus.spot(r);
         let inside = widgets::contains(r, input.mouse);
         let key = (si, wi);
@@ -384,7 +410,15 @@ impl StrategyScreen {
                     self.caption(&ctx.ui, wd, &text, at, &layout);
                 }
             }
-            None if has_images => {}
+            // Drawn only while it is pressed or chosen: its caption stays.
+            None if has_images => {
+                if let Some(label) = wd.label.as_ref().filter(|_| wd.font.is_some()) {
+                    let text = ctx.content.text.resolve(label).unwrap_or_else(|k| k);
+                    let [x, y, w, h] = wd.rect;
+                    let at = wd.at.unwrap_or([x + w * 0.5, y + h * 0.5]);
+                    self.caption(&ctx.ui, wd, &text, at, &layout);
+                }
+            }
             None if wd.label.is_some() => {
                 let label = wd.label.clone().unwrap_or_default();
                 let label = ctx.content.text.resolve(&label).unwrap_or(label);
@@ -422,7 +456,11 @@ impl StrategyScreen {
         // A lamp or animation: frame (ticks / interval) mod n; `with_clock`
         // ones only move while the campaign clock runs.
         let t = if wd.with_clock { (self.clock_seconds * 60.0) as u64 } else { ticks };
-        let k = floater::anim_frame(t, wd.interval, wd.frames.len());
+        // One with `source: overlay` shows the base view's mode instead: a switch.
+        let k = match wd.source.as_deref() {
+            Some("overlay") => (self.overlay as usize).min(wd.frames.len().saturating_sub(1)),
+            _ => floater::anim_frame(t, wd.interval, wd.frames.len()),
+        };
         if let Some(f) = wd.frames.get(k).cloned() {
             // The original's art is keyed by its corner colour.
             let key = f.starts_with("original:");
@@ -626,6 +664,14 @@ impl StrategyScreen {
         }
     }
 
+    /// Whether a panel's widgets are shown; `!<panel>`: while that one is not.
+    fn panel_shown(&self, panel: &str) -> bool {
+        match panel.strip_prefix('!') {
+            Some(p) => self.hidden_panels.iter().any(|x| x == p),
+            None => !self.hidden_panels.iter().any(|x| x == panel),
+        }
+    }
+
     /// The dimmed dialog box, if the screen is one, and its background picture.
     fn draw_backdrop(&mut self, ctx: &AppContext, screen: &ScreenLayout, layout: &crate::hud::Layout) {
         let (w, h) = (screen_width(), screen_height());
@@ -718,6 +764,22 @@ impl StrategyScreen {
                 }
             }
             Some(UiAction::Show(p)) => self.hidden_panels.retain(|x| *x != p),
+            Some(UiAction::Toggle(p)) => {
+                if self.panel_shown(&p) {
+                    self.hidden_panels.push(p);
+                } else {
+                    self.hidden_panels.retain(|x| *x != p);
+                }
+            }
+            Some(UiAction::MissionChoose) => self.choose_mission(),
+            Some(pose @ (UiAction::View(_) | UiAction::Turn(_) | UiAction::Zoom(_))) => self.pose = Some(pose),
+            Some(UiAction::OverlayNext) => {
+                self.overlay = match self.overlay {
+                    facts::Overlay::Normal => facts::Overlay::Defences,
+                    facts::Overlay::Defences => facts::Overlay::Damage,
+                    facts::Overlay::Damage => facts::Overlay::Normal,
+                };
+            }
             Some(UiAction::Order(crate::content::screens::OrderOp::Submit)) => self.submit_order(def),
             Some(UiAction::Order(crate::content::screens::OrderOp::Cancel)) => self.cancel_order(),
             Some(UiAction::Base(by)) => {

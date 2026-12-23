@@ -1,7 +1,9 @@
 # The player's own original data — NEVER committed (copyrighted MicroProse content).
-# resources/xcom: an installed copy of X-COM: Interceptor; resources/xcom-cd: a CD copy.
+# resources/xcom: an installed copy of X-COM: Interceptor; resources/xcom-cd: a CD copy;
+# resources/xcom-gog: the unpacked GOG installer.
 /resources/xcom/
 /resources/xcom-cd/
+/resources/xcom-gog/
 # The old location, still ignored so an older checkout's copy can never be committed.
 /game/
 /dist/

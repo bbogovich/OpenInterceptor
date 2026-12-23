@@ -270,6 +270,7 @@ pub(super) fn demo(c: &mut Campaign, def: &StrategyDef, to: Option<usize>) {
     }
     c.money = funds;
     c.stage_colonies(def);
+    c.stage_probes(def);
     let (now, mut last) = (c.hours, None);
     for (b, base) in c.bases.iter_mut().enumerate() {
         base.parts.iter_mut().for_each(|p| p.ready_at = now);

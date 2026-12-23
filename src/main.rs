@@ -4,7 +4,7 @@
 //! `--list`, `--check`), otherwise open the window and hand over to the testbed app.
 //! All real work lives in the library crate (`src/lib.rs`).
 
-use openinterceptor::{app, check, cli, content::Content, extract, soak};
+use openinterceptor::{app, check, cli, content::Content, crash, extract, soak};
 
 /// Window settings.
 fn window_conf(fullscreen: bool) -> macroquad::conf::Conf {
@@ -299,6 +299,9 @@ fn main() {
     };
     if let Some(code) = headless(&options) {
         std::process::exit(code);
+    }
+    if let Some(dir) = cli::user_data_dir() {
+        crash::install(dir);
     }
     // Full screen: asked for, or remembered in the settings unless --windowed.
     let remembered = cli::user_data_dir().is_some_and(|d| openinterceptor::settings::Settings::load(&d).fullscreen);

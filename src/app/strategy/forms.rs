@@ -190,7 +190,10 @@ impl StrategyScreen {
                 }
                 for (img, d) in images {
                     let Some(img) = img else { continue };
-                    let Some(tex) = self.image_keyed(ctx, &img, pack, img.starts_with("original:")) else { continue };
+                    // (The overlay is the one drawn a pixel off.)
+                    let soft = if d > 0.0 { style.slot_feather } else { 0 };
+                    let key = img.starts_with("original:");
+                    let Some(tex) = self.images.feathered(ctx, &img, pack, key, soft) else { continue };
                     // Its own size, or the socket's if that is smaller (art painted larger
                     // than the design space, to stay sharp).
                     let fit = (sw / tex.width()).min(sh / tex.height()).min(1.0);
@@ -257,9 +260,9 @@ impl StrategyScreen {
             }
             let mut drawn = false;
             for (img, d) in images {
-                let Some(t) = img.and_then(|i| self.image_keyed(ctx, &i, pack, i.starts_with("original:"))) else {
-                    continue;
-                };
+                let soft = if d > 0.0 { style.slot_feather } else { 0 };
+                let load = |i: String| self.images.feathered(ctx, &i, pack, i.starts_with("original:"), soft);
+                let Some(t) = img.and_then(load) else { continue };
                 drawn |= d == 0.0;
                 // Portraits are painted larger than their cells, to stay sharp.
                 let fit = if style.pick { (w / t.width()).min(h / t.height()) } else { 1.0 };
@@ -496,6 +499,7 @@ impl StrategyScreen {
             // The craft of the base a mission leaves from (see `launch`).
             Tab::Launch => rows = self.launch_rows(),
             Tab::Configs => rows = self.config_rows(def),
+            Tab::Probes => rows = self.probe_rows(def),
             // What goes in the chosen hard point.
             Tab::Fit => {
                 let Some((k, kind, n)) = self.chosen_point(def) else {
