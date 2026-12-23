@@ -7743,6 +7743,18 @@ and kept; one that cannot be loaded is reported on standard error once
 <td>The panel the widget belongs to: <code>hide(&lt;panel&gt;)</code> and <code>show(&lt;panel&gt;)</code> hide and show it (app 0.22.23).</td>
 </tr>
 <tr>
+<td><code>panel: "!&lt;name&gt;"</code></td>
+<td>text</td>
+<td>none</td>
+<td>Since app 0.22.79: the widget shows while that panel is hidden. The screen's own key <code>hidden: [&lt;panel&gt;, …]</code> lists the panels hidden when it is first opened.</td>
+</tr>
+<tr>
+<td><code>hot</code></td>
+<td><code>[x, y, w, h]</code></td>
+<td>the picture</td>
+<td>Since app 0.22.79: where a button is pressed, when that is not its whole picture (keys whose pictures' corners overlap).</td>
+</tr>
+<tr>
 <td><code>zoom_levels</code></td>
 <td>list of numbers</td>
 <td>none</td>
@@ -7771,6 +7783,12 @@ and kept; one that cannot be loaded is reported on standard error once
 <td>map of item id or kind → asset, then assets</td>
 <td>none</td>
 <td>The sockets' images: a fitted item's icon by item id, else by item kind, the image on sockets past the hull's hard points, the image on a hard point with nothing fitted (<code>slot_empty</code>, app 0.22.55), and the selected socket's overlay drawn at (+1, +1) (app 0.22.21; replaces 0.22.17's <code>slot_font</code>). An image larger than <code>slot_size</code> is scaled down to it, so art can be painted at twice the design size (app 0.22.55).</td>
+</tr>
+<tr>
+<td><code>slot_feather</code></td>
+<td>number</td>
+<td>0</td>
+<td>Since app 0.22.79: fades the outer pixels of <code>slot_selected</code>, for a halo painted on another background.</td>
 </tr>
 </tbody>
 </table>
@@ -7870,7 +7888,8 @@ and kept; one that cannot be loaded is reported on standard error once
 </tbody>
 </table>
 <p>Something without a class draws nothing. <code>overlay(defences)</code> tints the base's defence modules and
-<code>overlay(damage)</code> those that are damaged or still being built; <code>overlay(normal)</code> shows it plain.</p>
+<code>overlay(damage)</code> marks sound modules green and those damaged or still being built red (app 0.22.79);
+<code>overlay(normal)</code> shows it plain. The first two darken the hub and put a dot on each module they point out.</p>
 <p>An <code>image</code> widget with <code>source: selected</code> (app 0.22.52) shows the selected row's picture: a databank
 entry's <a href="../story/#encyclopaedia"><code>picture</code></a>, or on a research list that of the entry about the topic.</p>
 <h4 id="order-forms-and-icon-grids">Order forms and icon grids<a class="headerlink" href="#order-forms-and-icon-grids" title="Permanent link">&para;</a></h4>
@@ -7967,6 +7986,10 @@ quantity of each row is set there, and nothing happens until a button runs <code
 <td>Since app 0.22.23: hides or shows the widgets with that <code>panel:</code> (hidden ones are neither drawn nor clicked), e.g. Bases' side panel.</td>
 </tr>
 <tr>
+<td><code>toggle(&lt;panel&gt;)</code></td>
+<td>Since app 0.22.79: hides the panel if it shows, else shows it.</td>
+</tr>
+<tr>
 <td><code>list(prev)</code>, <code>list(next)</code>, <code>list(act)</code></td>
 <td>Since app 0.22.22: moves the screen's list selection up or down a row, or runs the selected row's first action (the original's one-at-a-time panels: Bases' previous, next and close-panel buttons).</td>
 </tr>
@@ -7980,11 +8003,14 @@ quantity of each row is set there, and nothing happens until a button runs <code
 | <code>base(rename)</code>, <code>base(dismantle)</code> | Since app 0.22.61: asks for a name for the current base; takes it down, after a question. |
 | <code>base(prev)</code>, <code>base(next)</code>, <code>destination</code> | Since app 0.22.51: the current base; the next base that transfers go to. |
 | <code>overlay(normal)</code>, <code>overlay(defences)</code>, <code>overlay(damage)</code> | Since app 0.22.52: what the base's <a href="#3d-views">3D view</a> points out. |
+| <code>overlay(next)</code> | Since app 0.22.79: the next of the three. An <code>anim</code> with <code>source: overlay</code> shows the frame of the current one. |
+| <code>view(&lt;yaw&gt;, &lt;pitch&gt;)</code>, <code>turn(left)</code>, <code>turn(right)</code>, <code>turn(up)</code>, <code>turn(down)</code>, <code>zoom(in)</code>, <code>zoom(out)</code> | Since app 0.22.79: point the screen's 3D view, in degrees; turn it a step (give the button a <code>repeat</code>); bring it nearer or farther. A view that was turned stops spinning. |
 | <code>period(prev)</code>, <code>period(next)</code> | Since app 0.22.67: the month the status reports are about, earlier or later; after the running month comes the whole campaign to date, where they start. The value <code>period</code> names it (<em>TO DATE</em>, <em>MAR 2084</em>). The graph marks the month and scrolls to it; the rows and the activity map are about it. |
 | <code>category(prev)</code>, <code>category(next)</code> | Since app 0.22.52: the databank's heading. |
 | <code>new_base</code> | Since app 0.22.52: opens the set's first screen to choose a site for a new base. |
 | <code>battle(launch)</code>, <code>battle(abort)</code> | Since app 0.22.53: on the <a href="#briefing-and-debriefing">briefing</a>, flies the battle, or goes back to the prompt it was started from. |
 | <code>mission(launch)</code>, <code>mission(cancel)</code> | Since app 0.22.57: in the <a href="#the-launch-dialog">launch dialog</a>, sends the chosen craft, or nobody. |
+| <code>mission(choose)</code> | Since app 0.22.79: opens the launch dialog without a target; after <code>mission(launch)</code> the target is clicked on the map. |
 | <code>title(&lt;item&gt;)</code> | Since app 0.22.54: an item of the <a href="#the-main-menu-as-a-screen">main menu</a>: <code>continue</code>, <code>new</code>, <code>load</code>, <code>battles</code>, <code>simulator</code>, <code>options</code>, <code>intro</code>, <code>credits</code> or <code>quit</code>. |
 | <code>option(&lt;row&gt;)</code>, <code>option_back(&lt;row&gt;)</code> | Since app 0.22.56: steps a row of the <a href="#the-options-and-the-simulator">options or of the simulator</a> on, or back. |</p>
 <h3 id="briefing-and-debriefing">Briefing and debriefing<a class="headerlink" href="#briefing-and-debriefing" title="Permanent link">&para;</a></h3>

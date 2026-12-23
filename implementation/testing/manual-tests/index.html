@@ -7230,6 +7230,39 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#mt-6-73-the-bases-screens-controls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-73 — The Bases screen's controls
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-74-sending-probes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-74 — Sending probes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-75-from-a-detected-contact-into-the-battle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-75 — From a detected contact into the battle
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -13368,6 +13401,39 @@
     <span class="md-ellipsis">
       
         MT-6-72 — The default campaign's finale
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-73-the-bases-screens-controls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-73 — The Bases screen's controls
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-74-sending-probes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-74 — Sending probes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-75-from-a-detected-contact-into-the-battle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-75 — From a detected contact into the battle
       
     </span>
   </a>
@@ -22537,6 +22603,75 @@ also a button and the S and F keys are gone: in MT-4-06 sell with <em>Sell 1</em
 <tr>
 <td>Expected</td>
 <td>1. The mission waits. 2. It still does. 3. The line about the gate comes with the last picket; the jump ends in the nebula with everyone repaired and rearmed; destroying the Engine wins the campaign.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="mt-6-73-the-bases-screens-controls">MT-6-73 — The Bases screen's controls<a class="headerlink" href="#mt-6-73-the-bases-screens-controls" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Preconditions</td>
+<td>App 0.22.79 or later; X-COM, <code>--strategy --screen bases</code>.</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>1. Press the dial's five keys, + and −. 2. Hold each arrow of the rotate pad; drag the view. 3. Choose <em>Defenses</em> and <em>Damage</em>, with the slots and with the switch beside them. 4. Press <em>Add module</em>, close the panel, press the exit key.</td>
+</tr>
+<tr>
+<td>Expected</td>
+<td>1. Five views; the zoom changes. 2. The station turns the way the arrow points and stays. 3. The station darkens; dots mark defences in red, sound modules in green and damaged ones in red. 4. The panel comes and goes; exit returns to the map.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="mt-6-74-sending-probes">MT-6-74 — Sending probes<a class="headerlink" href="#mt-6-74-sending-probes" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Preconditions</td>
+<td>App 0.22.79 or later; once in X-COM and once in the default campaign.</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>1. Press the probe button, choose a probe, click a point on the map, answer <em>Yes</em>. 2. Send another from a star's menu. 3. Let time run until they arrive, then until their life ends. 4. Save and load in between. 5. Press the mission button, choose craft and click a contact.</td>
+</tr>
+<tr>
+<td>Expected</td>
+<td>1–2. The probe leaves the store and flies off with a line to its goal. 3. Contacts in its ring show on the map; a message tells of its end. A probe sent near a black hole drifts into it. 4. Probes are kept. 5. The craft fly to the contact.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="mt-6-75-from-a-detected-contact-into-the-battle">MT-6-75 — From a detected contact into the battle<a class="headerlink" href="#mt-6-75-from-a-detected-contact-into-the-battle" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Preconditions</td>
+<td>App 0.22.79 or later; X-COM, a new campaign, no testbed options.</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>1. Let time run until an alien probe is detected. 2. Launch fighters, wait for the briefing, press the red button.</td>
+</tr>
+<tr>
+<td>Expected</td>
+<td>The battle starts. If the game exits, keep <code>crash.log</code> from the user data folder and any message in the terminal.</td>
 </tr>
 </tbody>
 </table>

@@ -5186,6 +5186,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#probes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Probes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#travel" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7453,6 +7464,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Probes
+      
+    </span>
+  </a>
   
 </li>
       
@@ -9761,6 +9783,78 @@ condition (app 0.19.0; until then they were fixed rules in the code):</p>
 </code></pre></div>
 <p>A base type without <code>placement:</code> may be built anywhere (but one per system). The default
 campaign's manufacturing center writes its role's rule out in full, as an example.</p>
+<h2 id="probes">Probes<a class="headerlink" href="#probes" title="Permanent link">&para;</a></h2>
+<p>Since app 0.22.79. A probe is an unmanned watcher: an item in a base's stores until it is sent to a point
+on the map, then a small moving sensor. What comes within its <code>sensors</code> is seen as if a base were there.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">probes</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">module</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">probe</span><span class="w">            </span><span class="c1"># group of the module a base needs (leave out: any base can)</span>
+<span class="w">  </span><span class="nt">max</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">12</span><span class="w">                  </span><span class="c1"># the most out at once</span>
+<span class="w">  </span><span class="nt">hazards</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">black_hole</span><span class="p p-Indicator">]</span><span class="w">    </span><span class="c1"># star classes that draw in a probe sent near them</span>
+<span class="w">  </span><span class="nt">hazard_radius</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">250</span>
+<span class="w">  </span><span class="nt">hazard_pull</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20</span>
+<span class="w">  </span><span class="nt">kinds</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">sky_eye</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">sensors</span><span class="p">:</span><span class="w"> </span><span class="nv">700</span><span class="p p-Indicator">,</span><span class="nt"> life</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">20d</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">30d</span><span class="p p-Indicator">],</span><span class="nt"> speed</span><span class="p">:</span><span class="w"> </span><span class="nv">400</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">watch_hound</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">sensors</span><span class="p">:</span><span class="w"> </span><span class="nv">500</span><span class="p p-Indicator">,</span><span class="nt"> life</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">30d</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">45d</span><span class="p p-Indicator">],</span><span class="nt"> speed</span><span class="p">:</span><span class="w"> </span><span class="nv">400</span><span class="p p-Indicator">,</span><span class="nt"> max</span><span class="p">:</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">,</span><span class="nt"> patrol</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">radius</span><span class="p">:</span><span class="w"> </span><span class="nv">500</span><span class="p p-Indicator">,</span><span class="nt"> points</span><span class="p">:</span><span class="w"> </span><span class="nv">8</span><span class="p p-Indicator">,</span><span class="nt"> speed</span><span class="p">:</span><span class="w"> </span><span class="nv">60</span><span class="p p-Indicator">}}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>module</code></td>
+<td>none</td>
+<td>The group of the working module a base needs to launch one.</td>
+</tr>
+<tr>
+<td><code>max</code></td>
+<td>0</td>
+<td>The most out at once (0: no limit).</td>
+</tr>
+<tr>
+<td><code>within</code>, <code>reach</code></td>
+<td>none</td>
+<td>How far from the map's middle, and from its base, one can be sent.</td>
+</tr>
+<tr>
+<td><code>hazards</code>, <code>hazard_radius</code>, <code>hazard_pull</code></td>
+<td>none, 0, 50</td>
+<td>Star classes that catch a probe whose journey <strong>ends</strong> within the radius; it drifts there at <code>hazard_pull</code> units an hour and is lost. One that only flies past is not caught.</td>
+</tr>
+<tr>
+<td><code>kinds.&lt;item&gt;</code></td>
+<td></td>
+<td>The kinds, by their item (give the item <code>kind: probe</code>).</td>
+</tr>
+<tr>
+<td>… <code>sensors</code>, <code>speed</code></td>
+<td>1000, 1000</td>
+<td>How far it sees; map units an hour.</td>
+</tr>
+<tr>
+<td>… <code>life</code></td>
+<td><code>[21d, 35d]</code></td>
+<td>The least and the most time it lasts.</td>
+</tr>
+<tr>
+<td>… <code>max</code></td>
+<td>0</td>
+<td>The most of this kind out at once.</td>
+</tr>
+<tr>
+<td>… <code>patrol</code></td>
+<td>none</td>
+<td><code>{radius, points, speed}</code>: it circles its point; without it, it stays there.</td>
+</tr>
+</tbody>
+</table>
+<p>A screen offers them with a list of the source <code>probes</code> and <code>list(act)</code>; the packs' <code>probe</code> screens are
+examples. A star's menu offers the kinds the current base can send. Black holes of a generated map are never placed on the
+systems of <code>start.bases</code>.</p>
 <h2 id="travel">Travel<a class="headerlink" href="#travel" title="Permanent link">&para;</a></h2>
 <p>On a <code>travel: free</code> map everything flies straight. On a <code>travel: lanes</code> map (app 0.7.3):</p>
 <ul>
