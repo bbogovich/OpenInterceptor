@@ -9011,9 +9011,9 @@ them home. See <a href="../capital-ships/">Capital ships, colony ships and priso
 </tr>
 <tr>
 <td><code>jams</code></td>
-<td><code>{radius, share}</code></td>
+<td><code>{radius, share, links}</code></td>
 <td>none</td>
-<td>App 0.22.85: while the contact is within <code>radius</code> map units of a base, the base loses <code>share</code> (default all) of its research rate, seen or not. Several do not add up: the strongest counts. With <code>stays</code>, it appears at a system from which it reaches a base, if there is one. The research screen's <code>alarm</code> frames show while any base is jammed. <code>default</code>: the Dominion static buoy, 2,800 units, 50%.</td>
+<td>App 0.22.85: while the contact is within <code>radius</code> map units of a base, the base loses <code>share</code> (default all) of its research rate, seen or not. Several do not add up: the strongest counts. With <code>stays</code>, it appears at a system from which it reaches a base, else (app 0.22.87) in open space near one. The research screen's <code>alarm</code> frames show while any base is jammed. <code>default</code>: the Dominion static buoy, 2,800 units, 50%. App 0.22.87: <code>links: 1</code> cuts off that many downlinks of one base in reach instead (modules of the group <code>research_model.links</code>), the first still free; each further contact takes the next.</td>
 </tr>
 </tbody>
 </table>
@@ -10089,7 +10089,11 @@ base; without it nothing is drawn.</p>
 </tr>
 <tr>
 <td><code>slots</code></td>
-<td>The hub's attachment points in the order modules fill them: indices, or an OBJ model's <code>slot_&lt;name&gt;</code> names. Modules past the last are not shown.</td>
+<td>The hub's attachment points in the order modules fill them: indices, or an OBJ model's <code>slot_&lt;name&gt;</code> names. Modules past the last are not shown. The player may choose another free one (app 0.22.86, below).</td>
+</tr>
+<tr>
+<td><code>takes</code></td>
+<td>App 0.22.86: attachment point → the module ids or groups it accepts, e.g. <code>{turret1: [defence]}</code>. A point not listed accepts any module.</td>
 </tr>
 <tr>
 <td><code>modules</code></td>
@@ -10108,6 +10112,12 @@ base; without it nothing is drawn.</p>
 <span class="w">  </span><span class="nt">defences</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">defence</span><span class="p p-Indicator">]</span>
 <span class="w">  </span><span class="nt">modules</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">defence</span><span class="p">:</span><span class="w"> </span><span class="nv">guard_turret</span><span class="p p-Indicator">,</span><span class="nt"> default</span><span class="p">:</span><span class="w"> </span><span class="nv">guard_shield_generator</span><span class="p p-Indicator">}</span>
 </code></pre></div>
+<p><strong>Choosing the point</strong> (app 0.22.86). While a screen shows a list with <code>source: construct</code>, its <code>model</code>
+widget with <code>source: base</code> holds still and marks the points facing the viewer: yellow where the
+selected module can go, red where one stands. A click on a yellow point builds the module there.
+Without such a list, a click on a module's point asks whether to dismantle it. The list's own <em>Build</em>
+action still takes the first free point. A module keeps its point when others are removed or wrecked,
+in the view, in saves and, for a capital ship, in battle.</p>
 <h2 id="how-a-campaign-plays-the-data">How a campaign plays the data<a class="headerlink" href="#how-a-campaign-plays-the-data" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Time</strong> passes an hour at a time (smaller at the end of a jump). Each hour: construction
