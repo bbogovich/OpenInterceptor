@@ -378,7 +378,12 @@ raids:
   # Alien flights seen by a base's sensors turn on that base with 25 + 10 x level %
   # (react_on_detect; strategy README §6.3: the chance VERIFIED, the re-tasking DERIVED).
   alien_probe: {name: Alien probe, mission: destroy_alien_probe, faction: alien, every: 3d, chance: 60%, target: system, speed: 574, react_on_detect: {per_level: [25%, 35%, 45%, 55%, 65%]},
-                kinds: [communications_probe, comm_jammer_probe, ecm_probe, intel_probe, intel_jammer_probe, hunter_probe, sensor_probe]}
+                kinds: [communications_probe, comm_jammer_probe, ecm_probe, intel_probe, hunter_probe, sensor_probe]}
+  # An intel jammer probe on station cuts off one downlink of a base within 2,000 map units, the
+  # first still free, until it is shot down (VERIFIED: 0x4b7b6f, 0x4b7d2c). How often one comes
+  # (a seventh of the probes) and how long it lasts are DERIVED.
+  intel_jammer: {name: Alien probe, mission: destroy_alien_probe, faction: alien, every: 21d, chance: 60%, target: system, stays: 21d, strikes: false,
+                 kinds: [intel_jammer_probe], jams: {radius: 2000, links: 1}}
   deep_space_contact: {name: Alien squadron, mission: deep_space_encounter, faction: alien, every: 4d, chance: 50%, target: system, speed: 505, react_on_detect: {per_level: [25%, 35%, 45%, 55%, 65%]},
                    salvage_items: [{item: sectoid_corpse, goodies: alien_corpse}, {item: muton_corpse, goodies: alien_corpse}, {item: aereon_corpse, goodies: alien_corpse},
                      {item: ethereal_corpse, goodies: alien_corpse}, {item: psilord_corpse, goodies: alien_corpse}]}

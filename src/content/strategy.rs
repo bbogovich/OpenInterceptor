@@ -995,6 +995,9 @@ pub struct Jams {
     pub radius: f32,
     /// 0 to 1.
     pub share: f32,
+    /// How many of one base's downlinks (`research_model.links`) it cuts off instead: those
+    /// deliver nothing, the others all they did. Several such contacts cut off more.
+    pub links: u32,
 }
 
 /// `incomes.<id>` and `expenses.<id>`: an amount every so often.

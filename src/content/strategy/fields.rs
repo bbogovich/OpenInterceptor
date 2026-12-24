@@ -446,7 +446,12 @@ fn flow_fields() -> Vec<Field> {
                     "jams",
                     Ty::Struct(vec![
                         f("radius", Ty::Num, "how near a base it must be, in map units"),
-                        f("share", Ty::Qty(Unit::Fraction), "the part of the base's research lost (default all)"),
+                        f(
+                            "share",
+                            Ty::Qty(Unit::Fraction),
+                            "the part of the base's research lost (default all; none with links)",
+                        ),
+                        f("links", Ty::Num, "how many of one base's downlinks (research_model.links) it cuts off"),
                     ]),
                     "disturbs the research of bases near it until it is beaten or leaves",
                 ),

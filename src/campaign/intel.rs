@@ -200,7 +200,7 @@ mod tests {
         act(&mut c, &d, "track(yard)");
         assert_eq!(c.jammed(&d, 0), 0.0, "an ordinary contact disturbs nothing");
         let far = distance(c.contacts[0].pos, c.base_pos(0));
-        let jams = |radius, share| Some(crate::content::strategy::Jams { radius, share });
+        let jams = |radius, share| Some(crate::content::strategy::Jams { radius, share, links: 0 });
         d.raids[yard].jams = jams(far - 1.0, 0.5);
         assert_eq!(c.research_rate(&d, 0), clear, "out of reach");
         d.raids[yard].jams = jams(far + 1.0, 0.5);
@@ -210,6 +210,43 @@ mod tests {
         assert_eq!(c.jammed(&d, 0), 0.5);
         c.contacts.clear();
         assert_eq!(c.research_rate(&d, 0), clear);
+    }
+
+    #[test]
+    fn a_jammer_probe_cuts_off_one_link_and_a_second_the_next() {
+        let (mut d, mut c) = campaign("");
+        let yard = d.raids.iter().position(|r| r.id == "yard").unwrap();
+        let lab = d.module("lab").unwrap();
+        d.research_model.links = Some(d.modules[lab].group.clone());
+        d.raids[yard].jams = Some(crate::content::strategy::Jams { radius: 1e6, share: 0.0, links: 1 });
+        c.bases.truncate(1);
+        c.bases[0].modules =
+            vec![crate::campaign::ModuleInst { module: lab, ready_at: 0.0, wrecked: false, slot: None }; 2];
+        let clear = c.research_rate(&d, 0);
+        act(&mut c, &d, "track(yard)");
+        assert_eq!(c.jammed_links(&d, 0), [0]);
+        let one = c.research_rate(&d, 0);
+        assert!(one < clear);
+        assert!(c.bases[0].modules.iter().all(|m| !m.wrecked), "only jammed, not wrecked");
+        act(&mut c, &d, "track(yard)");
+        assert_eq!(c.jammed_links(&d, 0), [0, 1]);
+        assert!(c.research_rate(&d, 0) < one);
+        c.contacts.clear();
+        assert_eq!(c.research_rate(&d, 0), clear);
+    }
+
+    #[test]
+    fn a_jammer_takes_station_in_open_space_when_no_system_is_near() {
+        let (mut d, mut c) = campaign("");
+        let yard = d.raids.iter().position(|r| r.id == "yard").unwrap();
+        // Nearer than any system is to another.
+        d.raids[yard].jams = Some(crate::content::strategy::Jams { radius: 1.0, share: 0.5, links: 0 });
+        for k in 0..20 {
+            c.launch(&d, yard);
+            let at = c.contacts[k].pos;
+            assert!((0..c.bases.len()).any(|b| distance(at, c.base_pos(b)) < 1.0), "{at:?}");
+        }
+        assert!((0..c.bases.len()).any(|b| c.jammed(&d, b) == 0.5));
     }
 
     #[test]

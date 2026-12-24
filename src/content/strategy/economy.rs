@@ -122,7 +122,12 @@ pub(super) fn raids(src: &Source, errors: &mut Vec<String>) -> Vec<Raid> {
                 let j = Get(n);
                 Jams {
                     radius: j.num("radius").unwrap_or(0.0).max(0.0),
-                    share: j.qty("share", Unit::Fraction).unwrap_or(1.0).clamp(0.0, 1.0),
+                    // (With `links`, only a share that is written counts as well.)
+                    share: j
+                        .qty("share", Unit::Fraction)
+                        .unwrap_or(if j.num("links").is_some() { 0.0 } else { 1.0 })
+                        .clamp(0.0, 1.0),
+                    links: j.num("links").unwrap_or(0.0).max(0.0) as u32,
                 }
             }),
             kinds: g.list("kinds"),

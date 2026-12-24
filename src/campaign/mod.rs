@@ -1632,8 +1632,39 @@ impl Campaign {
 
     /// The research units a base does an hour (`research_model.rate`).
     pub fn research_rate(&mut self, def: &StrategyDef, base: usize) -> f32 {
+        // A link cut off counts as little as a wrecked one while the rate is worked out.
+        let cut = self.jammed_links(def, base);
+        cut.iter().for_each(|&m| self.bases[base].modules[m].wrecked = true);
         let rate = self.eval(def, &def.research_model.rate, Some(base)).max(0.0);
+        cut.iter().for_each(|&m| self.bases[base].modules[m].wrecked = false);
         rate * (1.0 - self.jammed(def, base))
+    }
+
+    /// The downlinks of a base that enemy contacts cut off (`raids.<id>.jams.links`), as
+    /// indices into its modules. Each contact takes the first links still free, of the first
+    /// base in its reach that has any.
+    pub fn jammed_links(&self, def: &StrategyDef, base: usize) -> Vec<usize> {
+        let Some(group) = &def.research_model.links else { return Vec::new() };
+        let mut free: Vec<Vec<usize>> = self
+            .bases
+            .iter()
+            .map(|b| {
+                let link = |m: &ModuleInst| m.working(self.hours) && def.modules[m.module].group == *group;
+                (0..b.modules.len()).filter(|&k| link(&b.modules[k])).collect()
+            })
+            .collect();
+        let mut cut = Vec::new();
+        for (c, j) in self.contacts.iter().filter_map(|c| def.raids[c.raid].jams.map(|j| (c, j))) {
+            for _ in 0..j.links {
+                let reach = |b: &usize| !free[*b].is_empty() && distance(c.pos, self.base_pos(*b)) < j.radius;
+                let Some(b) = (0..free.len()).find(reach) else { break };
+                let m = free[b].remove(0);
+                if b == base {
+                    cut.push(m);
+                }
+            }
+        }
+        cut
     }
 
     /// The share of a base's research lost to enemy contacts near it (`raids.<id>.jams`).
@@ -2131,8 +2162,21 @@ impl Campaign {
                 raid.jams.is_some_and(|j| (0..self.bases.len()).any(|b| distance(pos, self.base_pos(b)) <= j.radius))
             })
             .collect();
+        // On a wide map no system may be that near: then it takes station in open space, half
+        // way to its radius or more from one of the bases.
+        let bases: Vec<usize> = (0..self.bases.len()).filter(|&b| self.bases[b].ship.is_none()).collect();
+        let station = match raid.jams.filter(|_| raid.stays.is_some() && near.is_empty() && !bases.is_empty()) {
+            Some(j) => {
+                let b = bases[((self.roll() * bases.len() as f32) as usize).min(bases.len() - 1)];
+                let (at, r) = (self.base_pos(b), j.radius * (0.5 + 0.45 * self.roll()));
+                let a = self.roll() * std::f32::consts::TAU;
+                Some([at[0] + a.cos() * r, at[1] + a.sin() * r])
+            }
+            None => None,
+        };
         let away = if near.is_empty() { away } else { near };
         let (target_base, dest) = match raid.target {
+            _ if station.is_some() => (None, station.unwrap_or_default()),
             _ if !away.is_empty() => {
                 let k = ((self.roll() * away.len() as f32) as usize).min(away.len() - 1);
                 (None, self.systems[away[k]].pos)

@@ -73,7 +73,8 @@ impl StrategyScreen {
             .iter()
             .flat_map(|b| &b.modules)
             .any(|m| m.wrecked && Some(def.modules[m.module].group.as_str()) == group)
-            || (0..self.campaign.bases.len()).any(|b| self.campaign.jammed(def, b) > 0.0);
+            || (0..self.campaign.bases.len())
+                .any(|b| self.campaign.jammed(def, b) > 0.0 || !self.campaign.jammed_links(def, b).is_empty());
     }
 
     /// `topic(…)` and `links(…)`.

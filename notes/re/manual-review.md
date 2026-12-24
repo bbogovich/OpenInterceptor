@@ -37,7 +37,7 @@ a warning.
 
 | Manual | Pack today | Program |
 |---|---|---|
-| An alien jammer probe interrupts research | No effect (the engine has `raids.<id>.jams` since 0.22.85) | who sets the downlink's flag is not traced; `0x48d24b` / `0x48d2ae` only switch screen buttons |
+| An alien jammer probe interrupts research | Yes (0.22.87): one downlink a probe | On station (`0x55a2f4`), a probe of type 23 takes the first downlink not jammed of a base less than 2,000 units away (`0x4b7b6f`, flag +0x1c set by `0x421ea2`); its loss frees the link (`0x4b7d2c`). VERIFIED |
 | A freighter's escort of corporate pilots can be hired when an order is sent (p. 68) | No (the engine has `logistics.escort_fee` since 0.22.85); the player may fly the escort when it is ambushed | not traced |
 | Cancelling an order keeps the finished units (p. 69) | Not compared | not traced |
 | A saved ship configuration can be ordered like a stock ship | Saved fits are put on ships that are there | not traced |
