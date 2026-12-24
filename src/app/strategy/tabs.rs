@@ -317,6 +317,13 @@ pub(super) fn logistics(c: &Campaign, def: &StrategyDef, base: usize, system: Op
     match &def.logistics {
         None => rows.push(Row::new("This campaign has no supply chain".into(), Act::None)),
         Some(l) => {
+            // The standing order for hired escorts, where the campaign has them for hire.
+            if let Some(fee) = l.escort_fee {
+                let on = c.logistics.hire_escorts;
+                let state = if on { "hired for every convoy" } else { "none hired" };
+                let text = format!("Convoy escorts: {state} ({} each)", money(fee as f64));
+                rows.push(Row::new(text, Act::HireEscorts(!on)));
+            }
             match system {
                 Some(s) => {
                     if !c.logistics.surveyed[s] {

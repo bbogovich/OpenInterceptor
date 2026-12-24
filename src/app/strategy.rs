@@ -278,6 +278,8 @@ enum Act {
     /// Fly a mission that waits for the player (an index into `story.assignments`).
     Assignment(usize),
     Survey(usize),
+    /// Switch the standing order for hired convoy escorts on or off.
+    HireEscorts(bool),
     BuildFacility(usize, usize),   // facility type, system
     StationResearch(usize, usize), // facility, topic
     /// Take a craft into the mission being launched, or leave it out.
@@ -373,6 +375,8 @@ impl Row {
             Act::Attack(_) => "Attack",
             Act::Assignment(_) => "Fly the mission",
             Act::Survey(_) => "Survey",
+            Act::HireEscorts(true) => "Hire escorts",
+            Act::HireEscorts(false) => "Stop hiring",
             Act::StationResearch(..) => "Start",
             Act::Fit(_) => "Fit",
             Act::Unfit => "Remove",
@@ -1335,6 +1339,7 @@ impl StrategyScreen {
                 }
             }
             Act::Survey(s) => c.survey(def, base, s),
+            Act::HireEscorts(on) => c.set_hire_escorts(def, on),
             Act::BuildFacility(t, s) => c.build_facility(def, t, s),
             Act::StationResearch(f, t) => c.start_station_research(def, f, t),
             Act::JoinBattle(_) => Ok(()), // handled above

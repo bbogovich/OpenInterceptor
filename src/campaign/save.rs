@@ -137,10 +137,12 @@ fn write_logistics(l: &logistics::Logistics) -> Node {
                         ("vessels", n(v.vessels as f64)),
                         ("ambush_in", v.ambush_in.map_or(Node::null(0), |a| n(a as f64))),
                         ("held", s(v.held)),
+                        ("escorted", s(v.escorted)),
                     ])
                 })
                 .collect()),
         ),
+        ("hire_escorts", s(l.hire_escorts)),
         (
             "surveys",
             seq(l
@@ -374,6 +376,7 @@ fn read_logistics(
             vessels: num(v, "vessels") as u32,
             ambush_in: v.str("ambush_in").and_then(|a| a.parse().ok()),
             held: v.bool("held").unwrap_or(false),
+            escorted: v.bool("escorted").unwrap_or(false),
         });
     }
     for v in list("surveys") {
@@ -391,6 +394,7 @@ fn read_logistics(
         .iter()
         .map(|r| r.as_seq().unwrap_or(&[]).iter().map(|x| x.as_str().and_then(|t| t.parse().ok())).collect())
         .collect();
+    out.hire_escorts = g.bool("hire_escorts").unwrap_or(false);
     out.base_goods = list("base_goods").iter().map(|g| store_of(Some(g))).collect();
     // The supply totals, in a fixed order (saves from before 0.20.0 have none: zeros).
     let t = g.node("stats").map(nums_of).unwrap_or_default();

@@ -145,6 +145,10 @@ pub struct LogisticsDef {
     pub ambush_chance: f32,
     /// Chance each vessel of an ambushed, unescorted convoy is lost (auto-resolved).
     pub ambush_loss: f32,
+    /// What a convoy's hired escort costs (`escort_fee`). None: none are for hire.
+    pub escort_fee: Option<f32>,
+    /// The part of an ambush's losses a hired escort prevents (`escort_guard`).
+    pub escort_guard: f32,
     pub survey_attack_chance: f32,
     /// The battle an attacked survey ship fights at the survey site (`survey_mission:`,
     /// decision D3), flown or auto-resolved; `None` = always auto-resolved.
@@ -354,6 +358,8 @@ impl LogisticsDef {
             cargo_capacity: lg.and_then(|g| g.num("cargo_capacity")).filter(|c| *c > 0.0),
             ambush_chance: frac("ambush_chance", 0.3),
             ambush_loss: frac("ambush_loss", 0.35),
+            escort_fee: lg.and_then(|g| g.num("escort_fee")).filter(|f| *f >= 0.0),
+            escort_guard: frac("escort_guard", 0.5).clamp(0.0, 1.0),
             survey_attack_chance: frac("survey_attack_chance", 0.25),
             survey_mission: lg.and_then(|g| g.str("survey_mission")).map(str::to_string),
             survey_class: lg.and_then(|g| g.str("survey_class")).map(str::to_string),
@@ -451,6 +457,8 @@ pub fn sections() -> Vec<super::schema::Field> {
                 f("cargo_capacity", Ty::Num, "goods one vessel carries; a larger order leaves as several convoys (none: unlimited)"),
                 f("ambush_chance", Ty::Qty(Unit::Fraction), "chance a convoy is attacked on its way"),
                 f("ambush_loss", Ty::Qty(Unit::Fraction), "chance each vessel of an ambushed convoy is lost"),
+                f("escort_fee", Ty::Num, "what hired escorts cost for each convoy (default: none are for hire)"),
+                f("escort_guard", Ty::Qty(Unit::Fraction), "part of an ambush's losses hired escorts prevent (default 50%)"),
                 f("survey_attack_chance", Ty::Qty(Unit::Fraction), "chance a survey ship is attacked (25 %)"),
                 f("survey_mission", Ty::Name, "the battle an attacked survey ship fights at the site (none: auto-resolved)"),
                 f("survey_class", Ty::Name, "the survey ship's class in that battle (stands in for its first protected role)"),

@@ -35,6 +35,8 @@ logistics:
   cargo_capacity: 40               # per vessel: a convoy carries 120; larger orders split
   ambush_chance: 30%
   ambush_loss: 35%
+  escort_fee: 15000                # Guard reservists, hired for each convoy (the SUPPLY screen's switch)
+  escort_guard: 60%                # they prevent this part of the losses
   survey_attack_chance: 25%
   # An attacked survey ship fights the convoy ambush at the survey site, as the one
   # survey_ship standing in for the clippers; not flown, it is lost half the time.

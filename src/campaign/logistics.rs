@@ -81,6 +81,8 @@ pub struct Convoy {
     pub ambush_in: Option<f32>,
     /// Ambushed and waiting for the player's choice (fly the escort, or not).
     pub held: bool,
+    /// It left with a hired escort (`logistics.escort_fee`).
+    pub escorted: bool,
 }
 
 /// A survey ship on its way.
@@ -126,6 +128,8 @@ pub struct Logistics {
     /// Per base: components (and anything else) in its store.
     pub base_goods: Vec<Vec<(String, f32)>>,
     pub stats: LogisticsStats,
+    /// The standing order: convoys that leave hire an escort while there is money for it.
+    pub hire_escorts: bool,
 }
 
 impl Logistics {
@@ -612,6 +616,9 @@ fn dispatch_convoys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef) {
                 left -= load;
                 // Each convoy rolls its own ambush, at its own point on the route.
                 let ambush_in = (c.roll() < l.ambush_chance).then(|| c.roll() * length);
+                // The standing order hires an escort for each convoy that can be paid for.
+                let fee = l.escort_fee.filter(|f| c.logistics.hire_escorts && c.money >= *f as f64);
+                c.money -= fee.unwrap_or(0.0) as f64;
                 c.logistics.convoys.push(Convoy {
                     cargo: vec![(o.goods.clone(), load)],
                     to: o.to,
@@ -620,6 +627,7 @@ fn dispatch_convoys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef) {
                     vessels: l.vessels,
                     ambush_in,
                     held: false,
+                    escorted: fee.is_some(),
                 });
                 c.logistics.stats.convoys += 1;
                 c.logistics.stats.shipped += load;
@@ -628,6 +636,15 @@ fn dispatch_convoys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef) {
         } else {
             k += 1;
         }
+    }
+}
+
+/// What a hired escort leaves of an ambush's danger: 1 without one.
+fn hired_factor(l: &LogisticsDef, escorted: bool) -> f32 {
+    if escorted {
+        1.0 - l.escort_guard
+    } else {
+        1.0
     }
 }
 
@@ -703,8 +720,8 @@ fn advance_convoy(
                 return false;
             }
             // Auto-resolved: each vessel may be lost.
-            let (n, pos) = (cv.vessels, cv.pos);
-            let risk = l.ambush_loss * c.unguarded(def, pos);
+            let (n, pos, hired) = (cv.vessels, cv.pos, cv.escorted);
+            let risk = l.ambush_loss * c.unguarded(def, pos) * hired_factor(l, hired);
             let mut lost = 0;
             for _ in 0..n {
                 if super::next_random(&mut c.rng) < risk {
@@ -954,6 +971,15 @@ impl Campaign {
 }
 
 impl Campaign {
+    /// Switches the standing order for hired convoy escorts (`logistics.escort_fee`).
+    pub fn set_hire_escorts(&mut self, def: &StrategyDef, on: bool) -> Result<(), String> {
+        if def.logistics.as_ref().and_then(|l| l.escort_fee).is_none() {
+            return Err("no escorts are for hire".into());
+        }
+        self.logistics.hire_escorts = on;
+        Ok(())
+    }
+
     /// Settles an ambushed convoy: `Some(share)` after the player flew its escort (the
     /// share of the cargo that got away), `None` to let it fight through on its own
     /// (each vessel may be lost, as for convoys with no ambush mission).
@@ -970,8 +996,8 @@ impl Campaign {
                 format!("Convoy escort: {:.0}% of the cargo got through", s * 100.0)
             }
             None => {
-                let (n, pos) = (cv.vessels, cv.pos);
-                let risk = l.ambush_loss * self.unguarded(def, pos);
+                let (n, pos, hired) = (cv.vessels, cv.pos, cv.escorted);
+                let risk = l.ambush_loss * self.unguarded(def, pos) * hired_factor(l, hired);
                 let mut lost = 0;
                 for _ in 0..n {
                     if super::next_random(&mut self.rng) < risk {
@@ -1141,6 +1167,7 @@ logistics: {vessels: 4, ambush_chance: 0%, survey_attack_chance: 0%, survey_spee
             vessels: 1,
             ambush_in: None,
             held: false,
+            escorted: false,
         });
         let runs = c.supply_traffic(&d, &[]);
         assert_eq!((runs.len(), &runs[0].ahead), (1, &route));
@@ -1254,6 +1281,48 @@ logistics: {vessels: 4, ambush_chance: 0%, survey_attack_chance: 0%, survey_spee
         // A lost defence destroys the site.
         c.strike_result(&d, 0, Some(false));
         assert!(c.logistics.facilities.is_empty());
+    }
+
+    #[test]
+    fn hired_escorts_cost_a_fee_and_save_vessels() {
+        // A total loss without an escort, none with one: no luck involved.
+        let text = SAMPLE.replace(
+            "ambush_chance: 0%",
+            "ambush_chance: 100%, ambush_loss: 100%, escort_fee: 700, escort_guard: 100%",
+        );
+        let (d, errors) = build(&text);
+        assert!(errors.is_empty(), "{errors:?}");
+        let d = d.unwrap();
+        let l = d.logistics.as_ref().unwrap();
+        // (standing order, money) -> (paid, escorted, vessels left)
+        let send = |hire: bool, money: f64| {
+            let mut c = Campaign::new(&d, 0, 5);
+            run(&mut c, &d, 2.0);
+            c.survey(&d, 0, 1).unwrap();
+            run(&mut c, &d, 2.0);
+            c.build_facility(&d, 0, 1).unwrap();
+            run(&mut c, &d, 11.0);
+            c.logistics.orders.clear();
+            c.logistics.convoys.clear();
+            c.set_hire_escorts(&d, hire).unwrap();
+            c.money = money;
+            c.logistics.facilities[0].store = vec![("ore".into(), 5.0)];
+            c.logistics.orders.push(Order { goods: "ore".into(), amount: 5.0, to: Dest::Base(0), source: 0 });
+            dispatch_convoys(&mut c, &d, l);
+            let paid = money - c.money;
+            let escorted = c.logistics.convoys[0].escorted;
+            c.convoy_result(&d, 0, None);
+            (paid, escorted, c.logistics.convoys[0].vessels)
+        };
+        assert_eq!(send(true, 1000.0), (700.0, true, l.vessels));
+        assert_eq!(send(false, 1000.0), (0.0, false, 0));
+        assert_eq!(send(true, 699.0), (0.0, false, 0), "no money, no escort");
+        // The order survives a save; a campaign without the rule refuses it.
+        let mut c = Campaign::new(&d, 0, 5);
+        c.set_hire_escorts(&d, true).unwrap();
+        assert!(crate::campaign::save::write(&c, &d, "t", &[]).contains("hire_escorts: true"));
+        let (plain, _) = build(SAMPLE);
+        assert!(c.set_hire_escorts(&plain.unwrap(), true).is_err());
     }
 
     #[test]
