@@ -559,6 +559,7 @@ Texture names match a model's textures by file name without folder or extension,
 | `debrief_delay` | time | 30 s | After a mission's result the verdict shows and the computer voice speaks at once; the battle runs on this long before the debrief, with a countdown (Enter shows it now; a retreat shows it at once). `0s` = at once (app 0.7.4). |
 | `formation_gap` | number | 3 | A wingman's formation slot is at least this many × the two ships' combined radii from its leader; tighter slots in scenarios and missions are pushed out ([R-CMB-022](../specification/requirements/combat.md#r-cmb-022-wingmen-keep-their-distance)). |
 | `radar_colors` | map | see below | Radar blip and target-marker colours by relation to the player: `friendly` (own faction, default green), `hostile` (either side hostile, red), `neutral` (yellow), `objective` (objects with `protect: true`, cyan), `missile` (app 0.22.81, yellow). Each is `[r, g, b]`, 0..1. |
+| `taunts` | map | none | App 0.22.84: `texts` (up to ten), `answer_chance` (50%), `answer_delay` (4s), `answer_spread` (4s), `quiet` (15s) ([Taunts](voices.md#taunts)). |
 | `sight` | map | see [Cockpits](cockpits.md#the-sight-the-radar-and-the-targets-crew) | App 0.22.81: the sight and missile-lock ring: `dashes`, `ticks`, `radius`, `aim`, `color`, `locked`. |
 | `drive` | map | none | The original's motion model (app 0.21.0): thrust, mass and drag for the player, a drive factor for AI ships. Replaces `model` for every ship that is not on simple physics ([below](#flightdrive)). |
 | `turning` | map | none | The original's turn model (app 0.21.0): hull turn rates in its own units with its damping, AI pilots at fixed rates ([below](#flightturning)). |
@@ -805,13 +806,17 @@ each weapon. Any sound reference may be `cue:<Name>`, a cue of the [audio](#audi
 
 Radio voice sets (app 0.6.2; guide: [Radio voices](voices.md)). A definition section:
 `voices: {<set id>: {<line>: clip or [clips]}}`. Ships choose one with `voice: <set id>`. Since
+app 0.22.84 `answers` (texts shown with an answer to a taunt) and since
 app 0.13.1 two more keys, which are not lines: `name` (text, the speaker shown on the comms
 panel; default the id) and `face` (asset: a picture or a `.smk` clip, also
 `original:<pack>.mps#<member>`) ([Faces on the comms panel](voices.md#faces-on-the-comms-panel)).
 
 | Line | When it is said |
 |---|---|
-| `acknowledge` | A wingman answers a wing order (fire at will, attack my target, ignore my target, evasive, retreat). |
+| `acknowledge` | A wingman answers a wing order for which its voice has no line of its own. |
+| `fire_at_will`, `attack_my_target`, `ignore_my_target`, `evasive`, `retreat`, `tractor`, `cover_me` | A wingman answers that order (app 0.22.84). |
+| `status_ok`, `status_light`, `status_heavy`, `status_critical` | A wingman reports, by its damage; else `status` (app 0.22.84). |
+| `taunt1` … `taunt10`, `answer` | The player's [taunts](voices.md#taunts), and an enemy's answer (app 0.22.84). |
 | `status` | A wingman answers a status request. |
 | `down` | Another wingman, when one of the player's wingmen is destroyed. |
 | `engaging`, `kill` | Reserved names; not yet said by the engine. Other line names are kept and ignored. |

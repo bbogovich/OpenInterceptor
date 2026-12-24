@@ -49,3 +49,13 @@ flowchart LR
   differently — remap buttons in the controls menu or `bindings.yaml`.
 - The only `unsafe` block in the project is the FFI call in `src/platform/macos.rs`, with a
   `// SAFETY:` comment stating why it is sound.
+
+## Running out of sight
+
+`platform::run_in_background` (app 0.22.84, `--background`, macOS) lets scripted runs take their
+screenshots without disturbing whoever is using the computer. The window library brings its window
+to the front by itself, so the shim (`oi_background`) replaces the AppKit methods it calls, before
+the window is opened: the app may never be activated and has no Dock icon, and the window is ordered
+behind all others, fully transparent, deaf to the mouse. It still has to be ordered in, or macOS
+would not draw it. `main` calls it before `macroquad::Window::from_config`; start-up sets the volume
+to zero. Elsewhere it returns `false` and the window shows.

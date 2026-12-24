@@ -67,6 +67,13 @@ evasive, Shift+R retreat, Shift+S status — are unchanged; after evasive or *fo
 wingmen return to the formation last ordered (app 0.6.6). Formations are pack data
 ([Mod file reference › formations](../modding/reference.md#formations)).
 
+**One wingman.** `]` lists your wingmen: press a number, or 0 for all, then the number of the order.
+*Tractor my target* is offered when they carry a tractor beam. On a gamepad: left shoulder and left
+stick click, then the d-pad and A.
+
+**Taunts.** `[` opens the list, Shift+1 to Shift+5 call out the first five (app 0.22.84). They only
+annoy the enemy, who may answer. Neither you nor your wingmen speak during radio silence (Shift+U).
+
 ## Rebinding
 
 Open the **controls menu** from the launcher (*Controls (keyboard, gamepad, mouse)*) or in

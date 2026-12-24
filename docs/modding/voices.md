@@ -59,18 +59,48 @@ chatter:
 
 | Line | Said by | When |
 |---|---|---|
-| `acknowledge` | the first of your wingmen whose voice has the line | You give a wing order: fire at will, attack my target, ignore my target, evasive, retreat. |
+| `acknowledge` | the wingman you spoke to, or the first with the line when you spoke to all | You give a wing order and the voice has no line of its own for it. |
+| `fire_at_will`, `attack_my_target`, `ignore_my_target`, `evasive`, `retreat`, `tractor`, `cover_me` | the same | That order (app 0.22.84); without the line, `acknowledge`. |
+| `status_ok`, `status_light`, `status_heavy`, `status_critical` | the same | A status report, by the speaker's state: one step for a scratched hull, two for less than half of it, one more for shields that are not full (app 0.22.84); without the line, `status`. |
 | `status` | the same | You ask for a status report. |
+| `taunt1` … `taunt10` | you | You call out that taunt (app 0.22.84). |
+| `answer` | the nearest enemy | It answers a taunt (app 0.22.84). |
 | `down` | another of your wingmen (never the one lost) | One of your wingmen is destroyed. |
 | `engaging`, `kill` | — | Reserved names, not yet said by the engine. |
 
 - A line may list several clips; one is chosen each time, so the radio does not repeat itself.
-- Only **your own wingmen** speak: AI pilots with the `wingman` role led by you. Enemies and
-  other friendly craft are silent.
+- Orders are answered by **your own wingmen**: AI pilots with the `wingman` role led by you. An
+  enemy speaks when it answers a taunt, or when its behaviour's script says a line.
+- A ship class may name several voices, `voice: [first, second]`: the craft of a battle take
+  them in turn (app 0.22.84).
 - A ship without `voice:`, or a voice without the line, says nothing; the message line still
   shows the order's text.
 - Line names are lower-cased; a line the engine does not know is kept and ignored, so a mod can
   prepare lines for later.
+
+## Taunts
+
+*App 0.22.84.* `[` opens the list of taunts, Shift+1 to Shift+5 call out the first five. A taunt
+changes nothing in the battle, but the nearest enemy with a pilot may answer. The taunts are in the
+flight rules, the answers in the enemy's voice set, so each side speaks for itself:
+
+```yaml
+flight:
+  taunts:
+    texts: ["Is that a rocket or a tea kettle?", "You could not hit a planet from orbit!"]
+    answer_chance: 50%   # these four are the defaults, and the original's numbers
+    answer_delay: 4s     # at least this long
+    answer_spread: 4s    # and up to this much more
+    quiet: 15s           # no other answer for this long
+voices:
+  dominion_pilot:
+    name: Dominion Pilot
+    answer: [sounds/radio_answer.wav]
+    answers: ["You will kneel before the Dominion!", "Impudence! My guns shall reply!"]
+```
+
+`texts` holds up to ten; a voice without `answers` answers with its clip alone. Texts may be `@key`s.
+During radio silence nobody speaks, you included.
 
 ## Faces on the comms panel
 

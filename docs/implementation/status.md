@@ -939,6 +939,10 @@ debriefing table are built, with rating. In battle, beam bolts, the cockpit's in
 pointer are new. Saves record what their numbers mean. All of it is pack data. See DEV-119 on. Not played by a person
 yet (MT-6-78 on).
 
+**Orders to one wingman, and taunts** (app 0.22.84; branch `cockpit/wingman-orders`). The radio menu asks who is
+meant first; ten taunts, which the nearest enemy may answer; X-COM pilots now answer orders and reports with the
+original's clips. `--background` runs the game out of sight for scripted checks (MT-6-92 not run yet).
+
 **Save slots and base pages** (app 0.22.83; branch `strategy/saves-base-pages`). Nine slots and the automatic save,
 listed with date, level and money; a game menu on Esc; the game is saved before each battle. A base's ships and
 store have pages of their own, and X-COM's general page has its three buttons. The buttons of X-COM's message

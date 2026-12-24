@@ -2873,3 +2873,12 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 | Preconditions | App 0.22.83 or later. |
 | Steps | 1. X-COM: a base's information screen; press the three buttons under the view, then the three pictures of the dial. 2. Default: *Bases*, *Status*, then *General*, *Rockets*, *Stores*. 3. Compare the numbers with the hangar and the market. |
 | Expected | 1: general, ships, modules; general, inventory, monthly costs. 2: the base's facts, its rockets, its store. 3: they agree; a damaged ship shows its hull. |
+
+### MT-6-92 — Orders to one wingman, and taunts
+
+| | |
+|---|---|
+| Scenario | A mission with two or more wingmen, in either campaign, with sound |
+| Preconditions | App 0.22.84 or later. |
+| Steps | 1. `]`, 1, 1; then `]`, 2, 7. 2. `]`, 0, 5. 3. Damage a wingman's shields and hull and ask for reports. 4. `[` and a number; Shift+1 a few times, 20 s apart. 5. Shift+U, then an order and a taunt; Shift+U again. 6. Fly a craft whose wingman has a tractor beam and order it to tractor a disabled target. 7. Do 1 and 4 with a gamepad. |
+| Expected | 1: only the first attacks; the second reports. 2: all jump out. 3: the words fit the damage (X-COM). 4: the taunt is heard and shown, and about every second time an enemy answers within 8 s; in X-COM under a moving alien face. 5: silence; the taunt is refused; then a wingman answers. 6: it closes in and holds the target. 7: the d-pad and A choose, left and right change the list. |

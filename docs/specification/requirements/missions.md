@@ -115,7 +115,7 @@ A mission MUST be able to play chatter lines when their conditions become true.
 Chatter and the computer voice SHOULD play recorded or original voice samples. As built:
 
 - A pack MUST be able to define radio voice sets as data, `voices: {<set>: {<line>: clip or [clips]}}`, and a ship class MUST be able to name one with `voice: <set>`; an unknown set MUST be a rules error.
-- When the player gives a wing order (fire at will, attack my target, ignore my target, evasive, retreat), one of the player's living wingmen whose voice has the line MUST play an `acknowledge` clip; a status request MUST play a `status` clip; when one of the player's wingmen is destroyed, *another* MUST play a `down` clip. With several clips for a line, one is chosen each time.
+- When the player gives a wing order (fire at will, attack my target, ignore my target, evasive, retreat), the wingman spoken to (or, for an order to all, the first with something to say) MUST play its line for that order, or else an `acknowledge` clip (app 0.22.84); a status request MUST play a `status` clip; when one of the player's wingmen is destroyed, *another* MUST play a `down` clip. With several clips for a line, one is chosen each time.
 - A mission chatter entry MAY name a clip with `voice:`; it MUST play when the line is said. Voice clips and chatter voices MAY be `cue:<Name>` references, resolved through the sound cue table like `sounds:` (app 0.6.7).
 - When the mission's result is decided (since app 0.7.4 that is before the debrief, R-MSN-005), the named sound `mission_accomplished` MUST play for a win and `mission_failed` for any other result (the computer voice).
 - A ship without a voice, a voice without the line, or a campaign without these sounds MUST stay silent without error.
@@ -130,7 +130,7 @@ The `default` campaign MUST ship the voice set `guard_pilot` (synthesised radio 
 - See: [Radio voices (modding)](../../modding/voices.md), [Audio](../../implementation/architecture/audio.md)
 
 !!! question "Open"
-    The `interceptor` campaign's **pilot** chatter clips (the numbered `FPilot1xx` and `MPilotxxx` files) are not mapped to voice lines: which line each clip says is not known (*unknown*), and a wrong mapping would put the wrong words in a wingman's mouth. The user is asked to identify the lines by listening (for example in the launcher's asset browser, Sounds tab) so that `packs/interceptor` can map them to `acknowledge`, `status`, `down` and later lines. Also open: `--check` does not load voice clips. (Resolved in app 0.6.7, main `65141dc`: `cue:` references now resolve inside `voices:` and chatter `voice:`.)
+    The `interceptor` campaign's **pilot** clips for orders, reports and taunts are mapped since app 0.22.84, read from the original's message table (flight README §22, *verified*). The clip for `down` and most others are still not traced. Also open: `--check` does not load voice clips. (Resolved in app 0.6.7, main `65141dc`: `cue:` references now resolve inside `voices:` and chatter `voice:`.)
 
 ### R-MSN-008 Battle environments
 

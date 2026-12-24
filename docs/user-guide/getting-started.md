@@ -162,6 +162,7 @@ scripts/check.sh
 | `--extract <DIR>` | Convert the original data to OBJ/PNG/WAV at the paths where mod files override it ([Overrides and extraction](../modding/overrides.md)), then exit. |
 | `--list` | List campaigns (`*` = loaded), packs, playable ships and scenarios, then exit. |
 | `--windowed` / `--fullscreen` | Window mode for this run. Without either, the game starts as `settings.yaml` `graphics.fullscreen` says (windowed by default; app 0.16.14); `--windowed` overrides the setting. |
+| `--background` | For scripts and screenshots: the window stays out of sight, does not take the keyboard and the game is silent (macOS, app 0.22.84). Frames are not tied to the screen, so they pass faster. |
 | `--help` | Usage. |
 
 Environment: `OPENINTERCEPTOR_DATA` (default for `--data`), `OI_DEBUG_KEYS=1` (print key

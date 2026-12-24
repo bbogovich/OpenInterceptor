@@ -121,7 +121,9 @@ default takes the new one, and every key you changed stays. A new default gives 
 
 | Action (`bindings.yaml` name) | Label | Default keys | Default gamepad | Notes |
 |---|---|---|---|---|
-| `wing_menu` | Wingman menu | `RightBracket` | `LeftShoulder+LeftThumb` | as original: opens the comms menu (digits 1–7 or d-pad and A choose) |
+| `wing_menu` | Wingman menu | `RightBracket` | `LeftShoulder+LeftThumb` | as original: opens the list of wingmen (1 – 9, 0 = all), then of orders (digits, or d-pad and A) |
+| `taunt_menu` | Taunt menu | `LeftBracket` | — | as original: digits choose one of ten |
+| `taunt_1` … `taunt_5` | Taunt 1 – 5 | `Shift+1` … `Shift+5` | — | as original |
 | `wing_fire_at_will` | Wingmen: fire at will | `Shift+F` | — |  |
 | `wing_attack_my_target` | Wingmen: attack my target | `Shift+A` | — |  |
 | `wing_formation` | Wingmen: ignore my target (form up) | `Shift+I` | — | "ignore my target": hold formation (`Shift+R` is now retreat) |

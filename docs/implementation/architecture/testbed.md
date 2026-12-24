@@ -106,11 +106,14 @@ stateDiagram-v2
       by wheel or `+`/`-`, and **S**, which `save_layout` writes as an addon
       `<user data>/mods/<campaign>-cockpit-<id>/` (`pack.yaml` + `rules/cockpit-layout.yaml`).
       See [Cockpits](../../modding/cockpits.md#the-cockpit-layout-editor-f12).
-    - **Wingman comms menu** (`]`, pad LB + left stick click): the six `WING_MENU` entries
-      (fire at will, attack my target, ignore my target, evasive, retreat, status report),
-      chosen with digits 1–6 or the d-pad and A; B or `]` closes it. While open, the d-pad and A
-      belong to the menu, not to throttle, MFD and afterburner. A status report puts one line
-      per wingman on the message line.
+    - **Radio menu** (`flight::radio_menu`, app 0.22.84; `]`, pad LB + left stick click):
+      `RadioMenu` is the open list: the recipient (1 – 9, 0 for all), then the nine `ORDERS`;
+      or the taunts (`[`). It returns rows and what each choice leads to; `radio_menu_input`
+      reads digits, or the d-pad and A (left and right change between the lists), and B goes
+      back. While open, the d-pad and A belong to the menu, not to throttle, MFD and
+      afterburner. `flight::apply_order(world, player, command, who)` carries out an order,
+      for one wingman or for all. `sim::radio::taunt` schedules a taunt and its answer as
+      `TimedLine`s on the battle's clock.
     - **Messages** (`event_messages`): system damage and repair ("… DAMAGED: HALF EFFICIENCY",
       "… INOPERATIVE: REPAIRS UNDERWAY", "… BACK ON-LINE", "… REPAIRED", "… DESTROYED"),
       "ENGINES AND THRUSTERS OUT: SHIP DISABLED", "TARGET DISABLED", "… JUMPED OUT",
@@ -268,7 +271,7 @@ the `default` campaign; `rocket-vs-saucer` takes its place in the manual tests.
 | `flight::FlightSession` | World, player, view, MFD page, chase orbit, nav, pause/menu flags, accumulator, cockpit texture, 3D cockpit model and offset, design space, instruments. |
 | `flight::view_pose(View, pos, rot, radius, &ChaseOrbit)` | Camera placement per view (pure). |
 | `flight::apply_command`, `flight::event_messages` | Targeting/wing-order commands and pilot messages (pure). |
-| `flight::WING_MENU` | The wingman menu entries `(label, Command)`, in the original's order. |
+| `flight::radio_menu::ORDERS` | The orders `(label, Command)`, in the original's sequence. |
 | `flight::cockpit_fov(design_aspect, aspect)` | Vertical field of view for a 3D cockpit: 60°, widened on screens narrower than the design (pure, tested). |
 | `flight::MAX_FRAME` | 0.25 s cap on time fed to the simulation per frame. |
 
