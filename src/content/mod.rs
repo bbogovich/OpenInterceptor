@@ -775,6 +775,14 @@ fn resolve_text(t: &text::TextTable, rules: &mut rules::Ruleset, scenarios: &mut
     for b in &mut rules.beams {
         fix(&mut b.name, &format!("beams.{}.name", b.id));
     }
+    for (k, x) in rules.flight.taunts.texts.iter_mut().enumerate() {
+        fix(x, &format!("flight.taunts[{k}]"));
+    }
+    for v in &mut rules.voices {
+        for (k, x) in v.answers.iter_mut().enumerate() {
+            fix(x, &format!("voices.{}.answers[{k}]", v.id));
+        }
+    }
     for m in &mut rules.missiles {
         fix(&mut m.name, &format!("missiles.{}.name", m.id));
         for (k, (_, _, text)) in m.warnings.iter_mut().enumerate() {

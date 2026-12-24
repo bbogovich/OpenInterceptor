@@ -7,6 +7,15 @@ flight:
   # The missile-lock ring. Its smallest radius is taken from the manual's cockpit picture
   # (DERIVED); the 2.5 degree sensor cone alone would draw it a third as large.
   sight: {dashes: 0, ticks: 8, radius: 48, aim: [1.0, 0.9, 0.2], color: [0.2, 0.52, 0.26]}
+  # Ten taunts, all spoken by the player's pilot (the original shows no words for them). The
+  # nearest enemy answers half the time, 4 to 8 s later, and no enemy twice within 15 s
+  # (flight README §22, VERIFIED).
+  taunts:
+    texts: [Taunt 1, Taunt 2, Taunt 3, Taunt 4, Taunt 5, Taunt 6, Taunt 7, Taunt 8, Taunt 9, Taunt 10]
+    answer_chance: 50%
+    answer_delay: 4s
+    answer_spread: 4s
+    quiet: 15s
   # Two ships that meet at over 20 m/s each take half the closing speed, at most 60, through
   # the ordinary shield, armour and hull chain (README §15, VERIFIED).
   collision: {damage: 0.5, damage_above: 20, damage_max: 60}
@@ -103,18 +112,291 @@ sounds:
 
 # Pilot radio voices (notes/re/unknowns-2026-11.md §11, VERIFIED): radio wave n of voice set v
 # (1-5, male M / female F) plays SoundFX\\Chatter\\{M|F}Pilot{v}{nn}.wav, file number 100 v + n.
-# Radio messages map to waves (flight README §12, VERIFIED; 59-74 -> 22-37), but what most
-# messages mean is not known (R-MSN-007), so only the Nova bomb's messages 0x46-0x49 (waves
-# 33-36) are given here, as the lines wave33-wave36. Which set a pilot speaks with comes from
-# its record; the X-COM craft use mpilot1 until pilot records reach battle (DERIVED).
+# Which waves answer an order, a call for a report and a taunt: flight README §22 (VERIFIED,
+# read from the message table at 0x4035c2). waves 33-36 are the Nova bomb's messages. Which
+# set a pilot speaks with comes from its record in the original; here the craft of a battle
+# take the ten sets in turn (DERIVED, ships.yaml).
 voices:
-  mpilot1: {name: Male pilot 1, wave33: ["original:MPilot133.wav"], wave34: ["original:MPilot134.wav"], wave35: ["original:MPilot135.wav"], wave36: ["original:MPilot136.wav"]}
-  mpilot2: {name: Male pilot 2, wave33: ["original:MPilot233.wav"], wave34: ["original:MPilot234.wav"], wave35: ["original:MPilot235.wav"], wave36: ["original:MPilot236.wav"]}
-  mpilot3: {name: Male pilot 3, wave33: ["original:MPilot333.wav"], wave34: ["original:MPilot334.wav"], wave35: ["original:MPilot335.wav"], wave36: ["original:MPilot336.wav"]}
-  mpilot4: {name: Male pilot 4, wave33: ["original:MPilot433.wav"], wave34: ["original:MPilot434.wav"], wave35: ["original:MPilot435.wav"], wave36: ["original:MPilot436.wav"]}
-  mpilot5: {name: Male pilot 5, wave33: ["original:MPilot533.wav"], wave34: ["original:MPilot534.wav"], wave35: ["original:MPilot535.wav"], wave36: ["original:MPilot536.wav"]}
-  fpilot1: {name: Female pilot 1, wave33: ["original:FPilot133.wav"], wave34: ["original:FPilot134.wav"], wave35: ["original:FPilot135.wav"], wave36: ["original:FPilot136.wav"]}
-  fpilot2: {name: Female pilot 2, wave33: ["original:FPilot233.wav"], wave34: ["original:FPilot234.wav"], wave35: ["original:FPilot235.wav"], wave36: ["original:FPilot236.wav"]}
-  fpilot3: {name: Female pilot 3, wave33: ["original:FPilot333.wav"], wave34: ["original:FPilot334.wav"], wave35: ["original:FPilot335.wav"], wave36: ["original:FPilot336.wav"]}
-  fpilot4: {name: Female pilot 4, wave33: ["original:FPilot433.wav"], wave34: ["original:FPilot434.wav"], wave35: ["original:FPilot435.wav"], wave36: ["original:FPilot436.wav"]}
-  fpilot5: {name: Female pilot 5, wave33: ["original:FPilot533.wav"], wave34: ["original:FPilot534.wav"], wave35: ["original:FPilot535.wav"], wave36: ["original:FPilot536.wav"]}
+  mpilot1:
+    name: Male pilot 1
+    acknowledge: [original:MPilot101.wav, original:MPilot104.wav]
+    fire_at_will: [original:MPilot101.wav, original:MPilot104.wav]
+    attack_my_target: [original:MPilot101.wav, original:MPilot102.wav, original:MPilot103.wav, original:MPilot104.wav]
+    ignore_my_target: [original:MPilot107.wav, original:MPilot104.wav, original:MPilot101.wav]
+    evasive: [original:MPilot108.wav, original:MPilot101.wav, original:MPilot104.wav]
+    retreat: [original:MPilot109.wav, original:MPilot110.wav, original:MPilot101.wav]
+    status_ok: [original:MPilot111.wav]
+    status_light: [original:MPilot113.wav]
+    status_heavy: [original:MPilot114.wav]
+    status_critical: [original:MPilot115.wav]
+    wave33: [original:MPilot133.wav]
+    wave34: [original:MPilot134.wav]
+    wave35: [original:MPilot135.wav]
+    wave36: [original:MPilot136.wav]
+    taunt1: [original:MPilot139.wav]
+    taunt2: [original:MPilot140.wav]
+    taunt3: [original:MPilot141.wav]
+    taunt4: [original:MPilot142.wav]
+    taunt5: [original:MPilot143.wav]
+    taunt6: [original:MPilot144.wav]
+    taunt7: [original:MPilot145.wav]
+    taunt8: [original:MPilot146.wav]
+    taunt9: [original:MPilot147.wav]
+    taunt10: [original:MPilot148.wav]
+  mpilot2:
+    name: Male pilot 2
+    acknowledge: [original:MPilot201.wav, original:MPilot204.wav]
+    fire_at_will: [original:MPilot201.wav, original:MPilot204.wav]
+    attack_my_target: [original:MPilot201.wav, original:MPilot202.wav, original:MPilot203.wav, original:MPilot204.wav]
+    ignore_my_target: [original:MPilot207.wav, original:MPilot204.wav, original:MPilot201.wav]
+    evasive: [original:MPilot208.wav, original:MPilot201.wav, original:MPilot204.wav]
+    retreat: [original:MPilot209.wav, original:MPilot210.wav, original:MPilot201.wav]
+    status_ok: [original:MPilot211.wav]
+    status_light: [original:MPilot213.wav]
+    status_heavy: [original:MPilot214.wav]
+    status_critical: [original:MPilot215.wav]
+    wave33: [original:MPilot233.wav]
+    wave34: [original:MPilot234.wav]
+    wave35: [original:MPilot235.wav]
+    wave36: [original:MPilot236.wav]
+    taunt1: [original:MPilot239.wav]
+    taunt2: [original:MPilot240.wav]
+    taunt3: [original:MPilot241.wav]
+    taunt4: [original:MPilot242.wav]
+    taunt5: [original:MPilot243.wav]
+    taunt6: [original:MPilot244.wav]
+    taunt7: [original:MPilot245.wav]
+    taunt8: [original:MPilot246.wav]
+    taunt9: [original:MPilot247.wav]
+    taunt10: [original:MPilot248.wav]
+  mpilot3:
+    name: Male pilot 3
+    acknowledge: [original:MPilot301.wav, original:MPilot304.wav]
+    fire_at_will: [original:MPilot301.wav, original:MPilot304.wav]
+    attack_my_target: [original:MPilot301.wav, original:MPilot302.wav, original:MPilot303.wav, original:MPilot304.wav]
+    ignore_my_target: [original:MPilot307.wav, original:MPilot304.wav, original:MPilot301.wav]
+    evasive: [original:MPilot308.wav, original:MPilot301.wav, original:MPilot304.wav]
+    retreat: [original:MPilot309.wav, original:MPilot310.wav, original:MPilot301.wav]
+    status_ok: [original:MPilot311.wav]
+    status_light: [original:MPilot313.wav]
+    status_heavy: [original:MPilot314.wav]
+    status_critical: [original:MPilot315.wav]
+    wave33: [original:MPilot333.wav]
+    wave34: [original:MPilot334.wav]
+    wave35: [original:MPilot335.wav]
+    wave36: [original:MPilot336.wav]
+    taunt1: [original:MPilot339.wav]
+    taunt2: [original:MPilot340.wav]
+    taunt3: [original:MPilot341.wav]
+    taunt4: [original:MPilot342.wav]
+    taunt5: [original:MPilot343.wav]
+    taunt6: [original:MPilot344.wav]
+    taunt7: [original:MPilot345.wav]
+    taunt8: [original:MPilot346.wav]
+    taunt9: [original:MPilot347.wav]
+    taunt10: [original:MPilot348.wav]
+  mpilot4:
+    name: Male pilot 4
+    acknowledge: [original:MPilot401.wav, original:MPilot404.wav]
+    fire_at_will: [original:MPilot401.wav, original:MPilot404.wav]
+    attack_my_target: [original:MPilot401.wav, original:MPilot402.wav, original:MPilot403.wav, original:MPilot404.wav]
+    ignore_my_target: [original:MPilot407.wav, original:MPilot404.wav, original:MPilot401.wav]
+    evasive: [original:MPilot408.wav, original:MPilot401.wav, original:MPilot404.wav]
+    retreat: [original:MPilot409.wav, original:MPilot410.wav, original:MPilot401.wav]
+    status_ok: [original:MPilot411.wav]
+    status_light: [original:MPilot413.wav]
+    status_heavy: [original:MPilot414.wav]
+    status_critical: [original:MPilot415.wav]
+    wave33: [original:MPilot433.wav]
+    wave34: [original:MPilot434.wav]
+    wave35: [original:MPilot435.wav]
+    wave36: [original:MPilot436.wav]
+    taunt1: [original:MPilot439.wav]
+    taunt2: [original:MPilot440.wav]
+    taunt3: [original:MPilot441.wav]
+    taunt4: [original:MPilot442.wav]
+    taunt5: [original:MPilot443.wav]
+    taunt6: [original:MPilot444.wav]
+    taunt7: [original:MPilot445.wav]
+    taunt8: [original:MPilot446.wav]
+    taunt9: [original:MPilot447.wav]
+    taunt10: [original:MPilot448.wav]
+  mpilot5:
+    name: Male pilot 5
+    acknowledge: [original:MPilot501.wav, original:MPilot504.wav]
+    fire_at_will: [original:MPilot501.wav, original:MPilot504.wav]
+    attack_my_target: [original:MPilot501.wav, original:MPilot502.wav, original:MPilot503.wav, original:MPilot504.wav]
+    ignore_my_target: [original:MPilot507.wav, original:MPilot504.wav, original:MPilot501.wav]
+    evasive: [original:MPilot508.wav, original:MPilot501.wav, original:MPilot504.wav]
+    retreat: [original:MPilot509.wav, original:MPilot510.wav, original:MPilot501.wav]
+    status_ok: [original:MPilot511.wav]
+    status_light: [original:MPilot513.wav]
+    status_heavy: [original:MPilot514.wav]
+    status_critical: [original:MPilot515.wav]
+    wave33: [original:MPilot533.wav]
+    wave34: [original:MPilot534.wav]
+    wave35: [original:MPilot535.wav]
+    wave36: [original:MPilot536.wav]
+    taunt1: [original:MPilot539.wav]
+    taunt2: [original:MPilot540.wav]
+    taunt3: [original:MPilot541.wav]
+    taunt4: [original:MPilot542.wav]
+    taunt5: [original:MPilot543.wav]
+    taunt6: [original:MPilot544.wav]
+    taunt7: [original:MPilot545.wav]
+    taunt8: [original:MPilot546.wav]
+    taunt9: [original:MPilot547.wav]
+    taunt10: [original:MPilot548.wav]
+  fpilot1:
+    name: Female pilot 1
+    acknowledge: [original:FPilot101.wav, original:FPilot104.wav]
+    fire_at_will: [original:FPilot101.wav, original:FPilot104.wav]
+    attack_my_target: [original:FPilot101.wav, original:FPilot102.wav, original:FPilot103.wav, original:FPilot104.wav]
+    ignore_my_target: [original:FPilot107.wav, original:FPilot104.wav, original:FPilot101.wav]
+    evasive: [original:FPilot108.wav, original:FPilot101.wav, original:FPilot104.wav]
+    retreat: [original:FPilot109.wav, original:FPilot110.wav, original:FPilot101.wav]
+    status_ok: [original:FPilot111.wav]
+    status_light: [original:FPilot113.wav]
+    status_heavy: [original:FPilot114.wav]
+    status_critical: [original:FPilot115.wav]
+    wave33: [original:FPilot133.wav]
+    wave34: [original:FPilot134.wav]
+    wave35: [original:FPilot135.wav]
+    wave36: [original:FPilot136.wav]
+    taunt1: [original:FPilot139.wav]
+    taunt2: [original:FPilot140.wav]
+    taunt3: [original:FPilot141.wav]
+    taunt4: [original:FPilot142.wav]
+    taunt5: [original:FPilot143.wav]
+    taunt6: [original:FPilot144.wav]
+    taunt7: [original:FPilot145.wav]
+    taunt8: [original:FPilot146.wav]
+    taunt9: [original:FPilot147.wav]
+    taunt10: [original:FPilot148.wav]
+  fpilot2:
+    name: Female pilot 2
+    acknowledge: [original:FPilot201.wav, original:FPilot204.wav]
+    fire_at_will: [original:FPilot201.wav, original:FPilot204.wav]
+    attack_my_target: [original:FPilot201.wav, original:FPilot202.wav, original:FPilot203.wav, original:FPilot204.wav]
+    ignore_my_target: [original:FPilot207.wav, original:FPilot204.wav, original:FPilot201.wav]
+    evasive: [original:FPilot208.wav, original:FPilot201.wav, original:FPilot204.wav]
+    retreat: [original:FPilot209.wav, original:FPilot210.wav, original:FPilot201.wav]
+    status_ok: [original:FPilot211.wav]
+    status_light: [original:FPilot213.wav]
+    status_heavy: [original:FPilot214.wav]
+    status_critical: [original:FPilot215.wav]
+    wave33: [original:FPilot233.wav]
+    wave34: [original:FPilot234.wav]
+    wave35: [original:FPilot235.wav]
+    wave36: [original:FPilot236.wav]
+    taunt1: [original:FPilot239.wav]
+    taunt2: [original:FPilot240.wav]
+    taunt3: [original:FPilot241.wav]
+    taunt4: [original:FPilot242.wav]
+    taunt5: [original:FPilot243.wav]
+    taunt6: [original:FPilot244.wav]
+    taunt7: [original:FPilot245.wav]
+    taunt8: [original:FPilot246.wav]
+    taunt9: [original:FPilot247.wav]
+    taunt10: [original:FPilot248.wav]
+  fpilot3:
+    name: Female pilot 3
+    acknowledge: [original:FPilot301.wav, original:FPilot304.wav]
+    fire_at_will: [original:FPilot301.wav, original:FPilot304.wav]
+    attack_my_target: [original:FPilot301.wav, original:FPilot302.wav, original:FPilot303.wav, original:FPilot304.wav]
+    ignore_my_target: [original:FPilot307.wav, original:FPilot304.wav, original:FPilot301.wav]
+    evasive: [original:FPilot308.wav, original:FPilot301.wav, original:FPilot304.wav]
+    retreat: [original:FPilot309.wav, original:FPilot310.wav, original:FPilot301.wav]
+    status_ok: [original:FPilot311.wav]
+    status_light: [original:FPilot313.wav]
+    status_heavy: [original:FPilot314.wav]
+    status_critical: [original:FPilot315.wav]
+    wave33: [original:FPilot333.wav]
+    wave34: [original:FPilot334.wav]
+    wave35: [original:FPilot335.wav]
+    wave36: [original:FPilot336.wav]
+    taunt1: [original:FPilot339.wav]
+    taunt2: [original:FPilot340.wav]
+    taunt3: [original:FPilot341.wav]
+    taunt4: [original:FPilot342.wav]
+    taunt5: [original:FPilot343.wav]
+    taunt6: [original:FPilot344.wav]
+    taunt7: [original:FPilot345.wav]
+    taunt8: [original:FPilot346.wav]
+    taunt9: [original:FPilot347.wav]
+    taunt10: [original:FPilot348.wav]
+  fpilot4:
+    name: Female pilot 4
+    acknowledge: [original:FPilot401.wav, original:FPilot404.wav]
+    fire_at_will: [original:FPilot401.wav, original:FPilot404.wav]
+    attack_my_target: [original:FPilot401.wav, original:FPilot402.wav, original:FPilot403.wav, original:FPilot404.wav]
+    ignore_my_target: [original:FPilot407.wav, original:FPilot404.wav, original:FPilot401.wav]
+    evasive: [original:FPilot408.wav, original:FPilot401.wav, original:FPilot404.wav]
+    retreat: [original:FPilot409.wav, original:FPilot410.wav, original:FPilot401.wav]
+    status_ok: [original:FPilot411.wav]
+    status_light: [original:FPilot413.wav]
+    status_heavy: [original:FPilot414.wav]
+    status_critical: [original:FPilot415.wav]
+    wave33: [original:FPilot433.wav]
+    wave34: [original:FPilot434.wav]
+    wave35: [original:FPilot435.wav]
+    wave36: [original:FPilot436.wav]
+    taunt1: [original:FPilot439.wav]
+    taunt2: [original:FPilot440.wav]
+    taunt3: [original:FPilot441.wav]
+    taunt4: [original:FPilot442.wav]
+    taunt5: [original:FPilot443.wav]
+    taunt6: [original:FPilot444.wav]
+    taunt7: [original:FPilot445.wav]
+    taunt8: [original:FPilot446.wav]
+    taunt9: [original:FPilot447.wav]
+    taunt10: [original:FPilot448.wav]
+  fpilot5:
+    name: Female pilot 5
+    acknowledge: [original:FPilot501.wav, original:FPilot504.wav]
+    fire_at_will: [original:FPilot501.wav, original:FPilot504.wav]
+    attack_my_target: [original:FPilot501.wav, original:FPilot502.wav, original:FPilot503.wav, original:FPilot504.wav]
+    ignore_my_target: [original:FPilot507.wav, original:FPilot504.wav, original:FPilot501.wav]
+    evasive: [original:FPilot508.wav, original:FPilot501.wav, original:FPilot504.wav]
+    retreat: [original:FPilot509.wav, original:FPilot510.wav, original:FPilot501.wav]
+    status_ok: [original:FPilot511.wav]
+    status_light: [original:FPilot513.wav]
+    status_heavy: [original:FPilot514.wav]
+    status_critical: [original:FPilot515.wav]
+    wave33: [original:FPilot533.wav]
+    wave34: [original:FPilot534.wav]
+    wave35: [original:FPilot535.wav]
+    wave36: [original:FPilot536.wav]
+    taunt1: [original:FPilot539.wav]
+    taunt2: [original:FPilot540.wav]
+    taunt3: [original:FPilot541.wav]
+    taunt4: [original:FPilot542.wav]
+    taunt5: [original:FPilot543.wav]
+    taunt6: [original:FPilot544.wav]
+    taunt7: [original:FPilot545.wav]
+    taunt8: [original:FPilot546.wav]
+    taunt9: [original:FPilot547.wav]
+    taunt10: [original:FPilot548.wav]
+  # The aliens answer a taunt with one of seven clips of their race, under a moving picture
+  # (at_<race>-<n>, VERIFIED). Which race flies which ship is not traced: the craft of a
+  # battle take the five in turn (DERIVED).
+  alien1:
+    name: Alien transmission
+    face: original:mfdanim.mps#at_1-1.smk
+    answer: [original:at_1-1.wav, original:at_1-2.wav, original:at_1-3.wav, original:at_1-4.wav, original:at_1-5.wav, original:at_1-6.wav, original:at_1-7.wav]
+  alien2:
+    name: Alien transmission
+    face: original:mfdanim.mps#at_2-1.smk
+    answer: [original:at_2-1.wav, original:at_2-2.wav, original:at_2-3.wav, original:at_2-4.wav, original:at_2-5.wav, original:at_2-6.wav, original:at_2-7.wav]
+  alien3:
+    name: Alien transmission
+    face: original:mfdanim.mps#at_3-1.smk
+    answer: [original:at_3-1.wav, original:at_3-2.wav, original:at_3-3.wav, original:at_3-4.wav, original:at_3-5.wav, original:at_3-6.wav, original:at_3-7.wav]
+  alien4:
+    name: Alien transmission
+    face: original:mfdanim.mps#at_4-1.smk
+    answer: [original:at_4-1.wav, original:at_4-2.wav, original:at_4-3.wav, original:at_4-4.wav, original:at_4-5.wav, original:at_4-6.wav, original:at_4-7.wav]
+  alien5:
+    name: Alien transmission
+    face: original:mfdanim.mps#at_5-1.smk
+    answer: [original:at_5-1.wav, original:at_5-2.wav, original:at_5-3.wav, original:at_5-4.wav, original:at_5-5.wav, original:at_5-6.wav, original:at_5-7.wav]

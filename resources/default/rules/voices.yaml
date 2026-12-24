@@ -10,6 +10,33 @@ voices:
     acknowledge: [sounds/radio_ack.wav]
     status: [sounds/radio_status.wav]
     down: [sounds/radio_down.wav]
+    taunt1: [sounds/radio_taunt.wav]
+    taunt2: [sounds/radio_taunt.wav]
+    taunt3: [sounds/radio_taunt.wav]
+    taunt4: [sounds/radio_taunt.wav]
+    taunt5: [sounds/radio_taunt.wav]
+    taunt6: [sounds/radio_taunt.wav]
+    taunt7: [sounds/radio_taunt.wav]
+    taunt8: [sounds/radio_taunt.wav]
+    taunt9: [sounds/radio_taunt.wav]
+    taunt10: [sounds/radio_taunt.wav]
   colony_control:
     name: Colony Control
     face: textures/portrait_colony.png
+  dominion_pilot:
+    name: Dominion Pilot
+    answer: [sounds/radio_answer.wav]
+    answers:
+      - "You will kneel before the Dominion!"
+      - "Brave words, for a ship with one engine!"
+      - "Laugh while you still have air!"
+      - "The Eclipse comes for you all!"
+      - "Impudence! My guns shall reply!"
+  raider_pilot:
+    name: Raider
+    answer: [sounds/radio_answer.wav]
+    answers:
+      - "Keep talking, I am counting your cargo!"
+      - "That is a fine rocket. I shall have it painted!"
+      - "Come closer and say that!"
+      - "The Guard? I thought you were the milk run!"

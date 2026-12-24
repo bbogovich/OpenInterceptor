@@ -642,14 +642,14 @@ fn orders_switch_wingmen_to_attack() {
         w.spawn(w.rules.ship_id("fighter").unwrap(), FactionId(0), "lead", Vec3::ZERO, Quat::IDENTITY, Pilot::External);
     let wing = spawn_ai(&mut w, "fighter", 0, Vec3::new(-60.0, 0.0, 30.0), Behaviour::Wingman, Some(lead));
     let foe = spawn_ai(&mut w, "raider", 1, Vec3::new(0.0, 0.0, -2000.0), Behaviour::Idle, None);
-    assert_eq!(order_wingmen(&mut w, lead, WingOrder::FireAtWill), 1);
+    assert_eq!(order_wingmen(&mut w, lead, WingOrder::FireAtWill, None), 1);
     w.step();
     assert_eq!(w.get(wing).unwrap().target, Some(foe));
-    order_wingmen(&mut w, lead, WingOrder::Formation);
+    order_wingmen(&mut w, lead, WingOrder::Formation, None);
     w.step();
     assert_eq!(w.get(wing).unwrap().target, None);
     w.get_mut(lead).unwrap().target = Some(foe);
-    order_wingmen(&mut w, lead, WingOrder::AttackMyTarget);
+    order_wingmen(&mut w, lead, WingOrder::AttackMyTarget, None);
     w.step();
     assert_eq!(w.get(wing).unwrap().target, Some(foe));
     // Leader dies: the wingman engages on its own.
@@ -690,7 +690,7 @@ fn evasive_ends_and_retreat_jumps_out() {
     let lead =
         w.spawn(w.rules.ship_id("fighter").unwrap(), FactionId(0), "lead", Vec3::ZERO, Quat::IDENTITY, Pilot::External);
     let wing = spawn_ai(&mut w, "fighter", 0, Vec3::new(-60.0, 0.0, 30.0), Behaviour::Wingman, Some(lead));
-    order_wingmen(&mut w, lead, WingOrder::Evasive);
+    order_wingmen(&mut w, lead, WingOrder::Evasive, None);
     for _ in 0..((w.rules.flight.ai.evasive_time + 1.0) / super::super::TICK) as usize {
         w.step();
     }
@@ -698,17 +698,17 @@ fn evasive_ends_and_retreat_jumps_out() {
         Pilot::Ai(s) => assert_eq!(s.order, WingOrder::Formation, "back in formation"),
         _ => unreachable!(),
     }
-    let status = wing_status(&w, lead);
+    let status = wing_status(&w, lead, None);
     assert_eq!(status.len(), 1);
     assert_eq!(status, vec!["FIGHTER: HULL 100% SHIELDS 100% IN FORMATION"]);
-    order_wingmen(&mut w, lead, WingOrder::Retreat);
+    order_wingmen(&mut w, lead, WingOrder::Retreat, None);
     let mut gone = false;
     for _ in 0..(15.0 / super::super::TICK) as usize {
         w.step();
         gone |= w.ships[wing.index as usize].departed;
     }
     assert!(gone, "the wingman jumped out");
-    assert!(wing_status(&w, lead).is_empty());
+    assert!(wing_status(&w, lead, None).is_empty());
 }
 
 /// Hits on a target crossing in front of a shooter flying behaviour `b`.
@@ -1059,7 +1059,7 @@ fn covering_wingmen_go_for_whoever_is_after_the_leader() {
     let wing = spawn_ai(&mut w, "fighter", 0, Vec3::new(-60.0, 0.0, 30.0), Behaviour::Wingman, Some(lead));
     let near = spawn_ai(&mut w, "raider", 1, Vec3::new(0.0, 0.0, -700.0), Behaviour::Idle, None);
     let hunter = spawn_ai(&mut w, "raider", 1, Vec3::new(0.0, 0.0, 1500.0), Behaviour::Idle, None);
-    order_wingmen(&mut w, lead, WingOrder::Cover);
+    order_wingmen(&mut w, lead, WingOrder::Cover, None);
     w.step();
     assert_eq!(w.get(wing).unwrap().target, None, "nobody is after the leader");
     // (Set again before each step: an idle pilot keeps no target of its own.)

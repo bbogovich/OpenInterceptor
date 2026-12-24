@@ -328,7 +328,11 @@ fn ship() -> Ty {
         f("model_scale", Ty::Num, "model units to metres"),
         f("playable", Ty::Bool, "the player may fly it"),
         f("cockpit", name(), "cockpit id for the player's view"),
-        f("voice", name(), "the radio voice set its pilot speaks with (voices.<id>)"),
+        f(
+            "voice",
+            Ty::Either(Box::new(name()), Box::new(names())),
+            "the radio voice set its pilot speaks with (voices.<id>), or several that the craft of a battle take in turn",
+        ),
         f("crew_label", Ty::Text, "who flies it, shown on the target screen under its picture"),
         f("hit_points", Ty::Num, "hull points"),
         f("armor", Ty::Num, "armour points (absorbed after shields)"),
@@ -1204,6 +1208,21 @@ fn flight() -> Ty {
             "the sight and missile-lock ring of the head-up display",
         ),
         f(
+            "taunts",
+            Ty::Struct(vec![
+                f(
+                    "texts",
+                    Ty::List(Box::new(Ty::Text)),
+                    "what the player can call out, up to ten; the voice line is taunt1, taunt2...",
+                ),
+                f("answer_chance", Ty::Qty(Unit::Fraction), "the chance that the nearest enemy answers (50%)"),
+                f("answer_delay", time(), "the least time before it does (4s)"),
+                f("answer_spread", time(), "up to this much later, at random (4s)"),
+                f("quiet", time(), "no further answer for this long (15s)"),
+            ]),
+            "taunts on the radio; they change nothing in the battle",
+        ),
+        f(
             "bolt_frame",
             Ty::Enum(&["world", "ship"]),
             "world: shots fly straight once fired (physics); ship: they turn with the nose for bolt_carry",
@@ -1551,7 +1570,7 @@ pub fn rules_sections() -> Vec<Field> {
         f(
             "voices",
             dict(Ty::Dict(Box::new(Ty::Either(Box::new(Ty::List(Box::new(Ty::Asset))), Box::new(Ty::Asset))))),
-            "radio voice sets: line (acknowledge, status, down, engaging, kill): clip or clips; name: the speaker; face: a picture or Smacker clip for the comms panel",
+            "radio voice sets: line (acknowledge, status, down, engaging, kill, taunt1..., answer): clip or clips; name: the speaker; answers: texts shown with an answer to a taunt; face: a picture or Smacker clip for the comms panel",
         ),
         f("environments", dict(super::environment::environment_schema()), "battle environments by id"),
         f("formations", dict(super::formation::formation_schema()), "formations wingmen (and cutscenes) fly in"),

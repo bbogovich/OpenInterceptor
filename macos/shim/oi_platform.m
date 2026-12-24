@@ -1,9 +1,10 @@
 // macOS platform shim for OpenInterceptor.
 //
 // Compiled by build.rs only when targeting macOS (xcrun clang + ar, no extra crates) and
-// called from src/platform/macos.rs. It exposes one tiny C function that reads a game
+// called from src/platform/macos.rs. It exposes two C functions: one reads a game
 // controller through GameController.framework (Xbox, PlayStation, Switch Pro and MFi
-// pads with an extended-gamepad profile) and reports it in XInput's layout.
+// pads with an extended-gamepad profile) and reports it in XInput's layout; the other keeps
+// the window out of sight for scripted runs.
 //
 // Adapted from the Looking Glass macOS port's lg_platform.m (MIT licence).
 
@@ -86,4 +87,47 @@ int32_t oi_pad_state(uint32_t index, OiPad *out) {
         *out = s;
         return 1;
     }
+}
+
+// --- Background runs (--background) ------------------------------------------------------
+//
+// The window library brings its window to the front and activates the app without asking.
+// For scripted runs that would interrupt whoever is using the computer, so these
+// methods are replaced before it starts. A window has to be ordered in for macOS to draw
+// it: it goes behind all others, fully transparent, and lets the mouse through.
+
+#import <AppKit/AppKit.h>
+#import <objc/runtime.h>
+
+static void oi_ignore(id self, SEL cmd, BOOL flag) {}
+
+static BOOL oi_no(id self, SEL cmd) { return NO; }
+
+static BOOL oi_keep_policy(id self, SEL cmd, NSInteger policy) { return YES; }
+
+static void oi_order_back(id self, SEL cmd, id sender) {
+    NSWindow *window = self;
+    window.alphaValue = 0.0;
+    window.ignoresMouseEvents = YES;
+    [window orderBack:nil];
+}
+
+// The library stops drawing a window that cannot be seen; tell it that this one can.
+static NSUInteger oi_visible(id self, SEL cmd) { return NSWindowOcclusionStateVisible; }
+
+static void oi_replace(Class c, SEL name, IMP with) {
+    Method m = class_getInstanceMethod(c, name);
+    if (m) method_setImplementation(m, with);
+}
+
+void oi_background(void) {
+    // Prohibited: no Dock icon, no menu bar, and macOS never makes it the active app. (An
+    // accessory app is still activated when a program in front starts it.)
+    [[NSApplication sharedApplication] setActivationPolicy:NSApplicationActivationPolicyProhibited];
+    oi_replace([NSApplication class], @selector(setActivationPolicy:), (IMP)oi_keep_policy);
+    oi_replace([NSApplication class], @selector(activateIgnoringOtherApps:), (IMP)oi_ignore);
+    oi_replace([NSWindow class], @selector(canBecomeKeyWindow), (IMP)oi_no);
+    oi_replace([NSWindow class], @selector(orderFront:), (IMP)oi_order_back);
+    oi_replace([NSWindow class], @selector(makeKeyAndOrderFront:), (IMP)oi_order_back);
+    oi_replace([NSWindow class], @selector(occlusionState), (IMP)oi_visible);
 }

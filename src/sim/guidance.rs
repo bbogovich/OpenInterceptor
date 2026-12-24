@@ -33,7 +33,7 @@ use glam::Vec3;
 /// Drops the countdown lines of a bomb that was stopped in flight.
 pub(super) fn silence(w: &mut World, m: &Missile) {
     if w.rules.missile(m.class).fuse > 0.0 {
-        w.timed_lines.retain(|(_, ship, ..)| *ship != m.owner);
+        w.timed_lines.retain(|l| l.ship != m.owner || !l.wingmen);
     }
 }
 
@@ -88,7 +88,13 @@ pub fn launch(w: &mut World, mut m: Missile) {
             m.life = class.fuse;
             let now = w.time;
             for (at, line, text) in &class.warnings {
-                w.timed_lines.push((now + *at as f64, m.owner, line.clone(), text.clone()));
+                w.timed_lines.push(super::radio::TimedLine {
+                    at: now + *at as f64,
+                    ship: m.owner,
+                    line: line.clone(),
+                    text: text.clone(),
+                    wingmen: true,
+                });
             }
             w.missiles.push(m);
         }

@@ -8,7 +8,7 @@
 
 use super::{
     cockpit_fov, craft_image, draw_anchored, draw_centered, draw_debrief, draw_help, shows_own_ship, view_pose,
-    FlightSession, WING_MENU,
+    FlightSession,
 };
 use crate::app::AppContext;
 use crate::content::rules::GaugeValue;
@@ -160,16 +160,26 @@ impl FlightSession {
             draw_centered("SHIP DESTROYED", screen.y * 0.4, 40.0, RED);
             draw_centered("Enter: try again    Esc: menu", screen.y * 0.4 + 40.0, 22.0, WHITE);
         }
-        if let Some(sel) = self.wing_menu {
-            let (w, h) = (300.0, 34.0 + WING_MENU.len() as f32 * 26.0);
+        if let Some(menu) = &self.radio_menu {
+            let ink = Color::new(0.35, 1.0, 0.45, 0.9);
+            let rows = menu.rows(&self.world, self.player, self.radio_silence);
+            let title = menu.title(&self.world);
+            let line = |r: &super::radio_menu::Row| format!("{}  {}", r.digit, r.label);
+            // Wide enough for the longest row (a taunt is a sentence).
+            let widest = rows.iter().map(|r| measure_text(&line(r), None, 20, 1.0).width).fold(0.0, f32::max);
+            let w = (widest + 32.0).max(300.0).min(screen.x - 20.0);
+            let h = 34.0 + rows.len().max(1) as f32 * 26.0;
             let (x, y) = (screen.x * 0.5 - w * 0.5, screen.y * 0.18);
             draw_rectangle(x, y, w, h, Color::new(0.0, 0.06, 0.02, 0.85));
             draw_rectangle_lines(x, y, w, h, 1.5, Color::new(0.35, 1.0, 0.45, 0.8));
-            draw_text("WINGMEN", x + 12.0, y + 24.0, 22.0, Color::new(0.35, 1.0, 0.45, 1.0));
-            for (i, (label, _)) in WING_MENU.iter().enumerate() {
-                let ly = y + 50.0 + i as f32 * 26.0;
-                let c = if i == sel { WHITE } else { Color::new(0.35, 1.0, 0.45, 0.9) };
-                draw_text(&format!("{}  {label}", i + 1), x + 16.0, ly, 20.0, c);
+            draw_text(&title, x + 12.0, y + 24.0, 22.0, Color::new(0.35, 1.0, 0.45, 1.0));
+            if rows.is_empty() {
+                let none = if menu.page == super::radio_menu::Page::Taunts { "No taunts" } else { "No wingmen" };
+                draw_text(none, x + 16.0, y + 50.0, 20.0, ink);
+            }
+            for (i, r) in rows.iter().enumerate() {
+                let c = if i == menu.row { WHITE } else { ink };
+                draw_text(&line(r), x + 16.0, y + 50.0 + i as f32 * 26.0, 20.0, c);
             }
         }
         if self.paused {

@@ -140,7 +140,7 @@
           "model_scale": {"description": "model units to metres", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "playable": {"description": "the player may fly it", "type": "boolean"},
           "cockpit": {"description": "cockpit id for the player's view", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
-          "voice": {"description": "the radio voice set its pilot speaks with (voices.<id>)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+          "voice": {"description": "the radio voice set its pilot speaks with (voices.<id>), or several that the craft of a battle take in turn", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
           "crew_label": {"description": "who flies it, shown on the target screen under its picture", "type": "string"},
           "hit_points": {"description": "hull points", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "armor": {"description": "armour points (absorbed after shields)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -285,7 +285,7 @@
           "model_scale": {"description": "model units to metres", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "playable": {"description": "the player may fly it", "type": "boolean"},
           "cockpit": {"description": "cockpit id for the player's view", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
-          "voice": {"description": "the radio voice set its pilot speaks with (voices.<id>)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+          "voice": {"description": "the radio voice set its pilot speaks with (voices.<id>), or several that the craft of a battle take in turn", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
           "crew_label": {"description": "who flies it, shown on the target screen under its picture", "type": "string"},
           "hit_points": {"description": "hull points", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "armor": {"description": "armour points (absorbed after shields)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -854,7 +854,7 @@
           "delete": {"type": "boolean"},
           "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
         }}},
-    "voices": {"description": "radio voice sets: line (acknowledge, status, down, engaging, kill): clip or clips; name: the speaker; face: a picture or Smacker clip for the comms panel", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": {"anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "string"}]}}},
+    "voices": {"description": "radio voice sets: line (acknowledge, status, down, engaging, kill, taunt1..., answer): clip or clips; name: the speaker; answers: texts shown with an answer to a taunt; face: a picture or Smacker clip for the comms panel", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": {"anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "string"}]}}},
     "environments": {"description": "battle environments by id", "type": "object", "additionalProperties": {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
           "physics": {"description": "space (the flight model unchanged) or atmosphere", "enum": ["space", "atmosphere"]},
           "arena": {"description": "arena radius for battles here (a pocket is small)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1929,6 +1929,13 @@
             "aim": {"description": "the sight's triangles and the lead reticle", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
             "color": {"description": "the ring, and what lights while the lock builds", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
             "locked": {"description": "the ring once locked", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
+          }},
+        "taunts": {"description": "taunts on the radio; they change nothing in the battle", "type": "object", "additionalProperties": false, "properties": {
+            "texts": {"description": "what the player can call out, up to ten; the voice line is taunt1, taunt2...", "type": "array", "items": {"type": "string"}},
+            "answer_chance": {"description": "the chance that the nearest enemy answers (50%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "answer_delay": {"description": "the least time before it does (4s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "answer_spread": {"description": "up to this much later, at random (4s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "quiet": {"description": "no further answer for this long (15s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
           }},
         "bolt_frame": {"description": "world: shots fly straight once fired (physics); ship: they turn with the nose for bolt_carry", "enum": ["world", "ship"]},
         "bolt_carry": {"description": "with bolt_frame: ship, how long a shot stays in the ship's frame", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},

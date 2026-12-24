@@ -17,6 +17,15 @@ mod macos;
 
 use crate::input::gamepad::PadState;
 
+/// Keeps the game's window out of sight, out of the Dock and away from the keyboard and
+/// mouse, for scripted runs (`--background`). Call it before the window is opened. Returns
+/// false where the platform has no way to do so (all but macOS).
+pub fn run_in_background() -> bool {
+    #[cfg(target_os = "macos")]
+    macos::run_in_background();
+    cfg!(target_os = "macos")
+}
+
 /// Reads the first connected game controller. Holds whatever per-device state the
 /// platform needs between frames (on Linux, the open device and its last values).
 #[derive(Default)]

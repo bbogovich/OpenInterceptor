@@ -74,7 +74,7 @@ use campaign::Battle;
 use classes::ClassRefs;
 pub use flight::{
     AiSpeed, Attackers, BoltFrame, CollisionRules, ConsoleTheme, Drive, FlightModel, FlightRules, Lighting, LinkModes,
-    PilotGrades, SightLook, ThemeLayer, Turning, CONSOLE_COLORS,
+    PilotGrades, SightLook, TauntRules, ThemeLayer, Turning, CONSOLE_COLORS,
 };
 #[cfg(test)]
 use globals::cue_file; // the unit tests check it
@@ -329,8 +329,9 @@ pub struct ShipClass {
     pub silhouette: Option<(String, usize)>,
     /// Who is flying it, as the target screen names them under its picture (`crew_label:`).
     pub crew_label: Option<String>,
-    /// The radio voice set its pilot speaks with (`voice: <voices id>`; R-MSN-007).
-    pub voice: Option<String>,
+    /// The radio voice sets its pilots speak with (`voice: <voices id>`, or a list that the
+    /// craft of a battle take in turn; R-MSN-007).
+    pub voices: Vec<String>,
     // --- Durability ------------------------------------------------------------
     /// Hull points: when they reach zero the ship is destroyed.
     pub hull: f32,
@@ -813,8 +814,10 @@ pub struct Faction {
 
 /// The radio lines a pilot's voice can say, with their clips (indices into
 /// [`Ruleset::voice_clips`]). Lines: `acknowledge` (an order), `status` (a status
-/// report), `down` (a wingman lost), `engaging`, `kill` (any others a mod adds are kept).
-/// Two keys are not lines: `name`, the speaker shown on the comms panel, and `face`, a
+/// report), `down` (a wingman lost), `taunt1`…, `answer` (to a taunt), and the finer
+/// `fire_at_will`, `status_ok`… of [`crate::app::flight`] (any others a mod adds are kept).
+/// Three keys are not lines: `answers`, the words for the message display when a taunt is
+/// answered; `name`, the speaker shown on the comms panel; and `face`, a
 /// picture or a looping Smacker clip shown there while the voice speaks (Stage 6.6).
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct VoiceSet {
@@ -822,6 +825,8 @@ pub struct VoiceSet {
     pub lines: Vec<(String, Vec<u32>)>,
     pub name: Option<String>,
     pub face: Option<String>,
+    /// Words an enemy with this voice may answer a taunt with (`answers:`).
+    pub answers: Vec<String>,
     pub pack: usize,
 }
 

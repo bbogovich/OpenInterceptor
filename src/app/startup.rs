@@ -35,7 +35,8 @@ pub(super) async fn create_context(options: &Options) -> Result<AppContext, Stri
         notices.push(problem);
     }
     let settings_now = crate::cli::user_data_dir().map(|d| crate::settings::Settings::load(&d)).unwrap_or_default();
-    sounds.effects_volume = settings_now.effects_volume;
+    let loudness = if options.background { 0.0 } else { 1.0 };
+    sounds.effects_volume = settings_now.effects_volume * loudness;
     // (Loaded before `content` moves into the context.)
     let skin = ui::Ui::load(&content);
     Ok(AppContext {
@@ -56,7 +57,7 @@ pub(super) async fn create_context(options: &Options) -> Result<AppContext, Stri
         console_idle_tick: 0,
         campaign: None,
         battle_report: None,
-        music: crate::audio::MusicPlayer::new(settings_now.music_volume),
+        music: crate::audio::MusicPlayer::new(settings_now.music_volume * loudness),
         ui: skin,
         input: Default::default(),
         clicks: widgets::Clicks::new(options.clicks.clone()),
@@ -82,6 +83,9 @@ pub(super) async fn first_screen(ctx: &mut AppContext, options: &Options) -> Scr
             Ok(mut s) => {
                 if let Some(v) = options.view {
                     s.view = v;
+                }
+                if let Some(what) = &options.radio {
+                    s.testbed_radio(what);
                 }
                 Screen::Flight(Box::new(s))
             }

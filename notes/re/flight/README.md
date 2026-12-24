@@ -1322,3 +1322,29 @@ head and tail in metres, +0x54 the RGB colour of the far-off line. The beam type
 Bit 0 of the u16 at 0x26 marks an animated texture: u32 frame count at 0x2028, u32 milliseconds per frame at
 0x202C, then the frames of width x height bytes from 0x2038, with no smaller copies. The renderer picks frame
 (time / ms + an offset per object) mod count (*x* `0x1000a4bd`).
+
+## 22. The radio: orders, reports and taunts (2026-12-23, CD build; verified unless marked)
+
+* **Messages** go through `0x4035c2(from, message, …)`. Nothing is sent while the player's ship has the
+  radio-silence flag (+0x40, bit 0x4000), taunts included. A byte table at `0x404568` and a jump table at
+  `0x404418` give each message its voice wave; where several are listed, one is drawn at random. The files:
+  `notes/re/unknowns-2026-11.md` §11.4.
+* **The menu** (`0x5bbc3e`): recipients 1.. and, with more than one, 0 = all (`0x5bc54e`); orders 1 fire at will,
+  2 attack target, 3 ignore target, 4 evasive, 5 retreat, 6 radio silence, 7 status, 8 tractor target (only if the
+  recipient has a tractor, `0x5c33e3`). *Cover me* is not on it, only on a key.
+
+| Order | Routine | Message | Waves |
+|---|---|---|---|
+| fire at will | `0x40140e` | 0x00 | 1, 4 |
+| attack my target | `0x40148f` | 0x02 | 1, 2, 3, 4 |
+| ignore my target | `0x401513` | 0x03 | 7, 4, 1 |
+| evasive | `0x401597` | 0x06 | 8, 1, 4 |
+| retreat | `0x401618` | 0x08 | 9, 10, 1 |
+
+* **Status** (`0x4017fa`): hull whole, shields full 0x09 (wave 11); one of them not 0x0b (13); hull hurt and shields
+  not full, or hull below half with full shields 0x0c (14); below half and shields not full 0x0d (15).
+* **Taunts** are messages 0x24-0x2d, wave = message + 3 (39-48), in the player's own voice; Shift+1 to 5 send the
+  first five (`0x603c9c`). No words for them were found. The nearest enemy then answers if a roll passes 50
+  (`0x60051a`, about half the time, derived), after 4,000 ms plus a random part below 4,000 ms, with message 0x22.
+* **The answer** (`0x401f49`): one of seven clips `at_<race>-<n>.wav`, not within 15 s of the last answer, with a
+  clip `at_<race>-<1-3>.smk` from `mfdanim.mps`. Which race flies which craft: not traced.

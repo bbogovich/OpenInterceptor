@@ -37,7 +37,7 @@ fn macos_shim() {
     run(Command::new("xcrun").args(["ar", "crs"]).arg(out.join("liboi_platform.a")).arg(&object));
     println!("cargo:rustc-link-search=native={}", out.display());
     println!("cargo:rustc-link-lib=static=oi_platform");
-    for framework in ["GameController", "Foundation"] {
+    for framework in ["GameController", "Foundation", "AppKit"] {
         println!("cargo:rustc-link-lib=framework={framework}");
     }
 }

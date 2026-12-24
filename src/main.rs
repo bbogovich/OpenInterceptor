@@ -306,5 +306,8 @@ fn main() {
     // Full screen: asked for, or remembered in the settings unless --windowed.
     let remembered = cli::user_data_dir().is_some_and(|d| openinterceptor::settings::Settings::load(&d).fullscreen);
     let conf = window_conf(options.fullscreen || (remembered && !options.windowed));
+    if options.background && !openinterceptor::platform::run_in_background() {
+        eprintln!("--background: this system shows the window all the same");
+    }
     macroquad::Window::from_config(conf, app::run(options));
 }

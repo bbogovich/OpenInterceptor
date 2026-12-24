@@ -506,6 +506,24 @@ def radio_status():
     return squelch(0.05, 5) + beeps([1175, 1175, 1568], 0.05, 0.03, wave_fn=sine, level=0.45) + squelch(0.05, 6)
 
 
+def radio_taunt():
+    """The player's taunt: squelch and a cheeky rising three-tone whistle."""
+    return squelch(0.05, 9) + beeps([1047, 1319, 1976], 0.08, 0.02, wave_fn=sine, level=0.45) + squelch(0.05, 10)
+
+
+def radio_answer():
+    """An enemy answers a taunt: a rough, low, falling growl between two squelches."""
+    T = 0.7
+    p = Phase()
+    q = Phase()
+    out = []
+    for i in range(n_samples(T)):
+        t = i / RATE
+        tone = sine(p.step(240 - 90 * t / T)) * (0.6 + 0.4 * sine(q.step(23)))
+        out.append(tone * 0.5 * env_ad(t, 0.02, T))
+    return squelch(0.06, 11, level=0.5) + out + squelch(0.1, 12, level=0.5)
+
+
 def radio_down():
     """A wingman lost: squelch, a falling tone, and a long crackle as the channel dies."""
     T = 0.6
@@ -532,6 +550,7 @@ SOUNDS = [
     ("tractor", tractor), ("cloak", cloak), ("system_damage", system_damage), ("ui_click", ui_click),
     ("theremin_sting", theremin_sting), ("saucer_hum", saucer_hum),
     ("radio_ack", radio_ack), ("radio_status", radio_status), ("radio_down", radio_down),
+    ("radio_taunt", radio_taunt), ("radio_answer", radio_answer),
     ("mission_win", mission_win), ("mission_fail", mission_fail),
 ]
 

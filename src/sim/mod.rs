@@ -33,6 +33,7 @@ pub mod flight;
 pub mod guidance;
 pub mod hazards;
 pub mod psi;
+pub mod radio;
 pub mod stations;
 pub mod systems;
 pub mod tactics;
@@ -872,9 +873,10 @@ pub struct World {
     /// The ship whose hyperdrive does not take it out of the battle: when its countdown ends
     /// it stays, and [`SimEvent::JumpHeld`] tells the mission.
     pub jump_held: Option<ShipId>,
-    /// Radio lines due at a world time (a Nova's `warnings`): `(time, speaker, voice line,
-    /// text)`.
-    pub timed_lines: Vec<(f64, ShipId, Option<String>, String)>,
+    /// Radio lines due at a world time: a Nova's `warnings`, a taunt and its answer.
+    pub timed_lines: Vec<radio::TimedLine>,
+    /// When an enemy last had an answer to a taunt on its way (see [`radio::taunt`]).
+    pub taunt_answered: f64,
     /// Doppelganger decoys that keep drawing hostile pilots (`retarget_every`):
     /// `(launcher, decoy, next retarget time, interval band)`.
     pub decoy_pulls: Vec<(ShipId, ShipId, f64, [f32; 2])>,
@@ -909,6 +911,7 @@ impl World {
             battle_over_at: None,
             jump_held: None,
             timed_lines: Vec::new(),
+            taunt_answered: f64::NEG_INFINITY,
             decoy_pulls: Vec::new(),
             ships: Vec::new(),
             generations: Vec::new(),
@@ -1092,8 +1095,10 @@ impl World {
             simple_physics: false,
             scenery: false,
             voice: {
-                let v = self.rules.ship(class).voice.as_deref();
-                v.and_then(|v| self.rules.voices.iter().position(|s| s.id == v)).map(|i| i as u16)
+                // Several voices: one after the other, so a flight does not sound like one pilot.
+                let list = &self.rules.ship(class).voices;
+                let v = (!list.is_empty()).then(|| &list[self.ships.len() % list.len()]);
+                v.and_then(|v| self.rules.voices.iter().position(|s| s.id == *v)).map(|i| i as u16)
             },
             // The original's power block starts at half throttle (`flight.start_throttle`).
             throttle: self.rules.flight.start_throttle,
@@ -1434,11 +1439,11 @@ impl World {
         if !self.timed_lines.is_empty() {
             let now = self.time;
             let (due, later): (Vec<_>, Vec<_>) =
-                std::mem::take(&mut self.timed_lines).into_iter().partition(|l| l.0 <= now);
+                std::mem::take(&mut self.timed_lines).into_iter().partition(|l| l.at <= now);
             self.timed_lines = later;
-            for (_, ship, line, text) in due {
+            for radio::TimedLine { ship, line, text, wingmen, .. } in due {
                 if let Some(line) = line {
-                    self.events.push(SimEvent::RadioLine { ship, line, wingmen: true });
+                    self.events.push(SimEvent::RadioLine { ship, line, wingmen });
                 }
                 if !text.is_empty() {
                     self.events.push(SimEvent::Radio { ship, text });

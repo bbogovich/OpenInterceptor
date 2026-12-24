@@ -5,6 +5,19 @@ flight:
   radar_colors: {neutral: [0.35, 0.55, 1.0], missile: [1.0, 0.9, 0.2]}
   # The missile-lock ring round the sight.
   sight: {dashes: 0, ticks: 8, radius: 45, color: [0.35, 0.75, 0.45]}
+  # Taunts on the radio; what the enemy answers is in its voice set (voices.yaml).
+  taunts:
+    texts:
+      - "Your Emperor flies a desk, and so should you!"
+      - "Is that a rocket or a tea kettle?"
+      - "Tell the Dominion the Guard says good morning!"
+      - "I have seen comets with better aim!"
+      - "Turn round, friend. The other side of the galaxy is that way!"
+      - "They will name a crater after you!"
+      - "Does your mother know you borrowed that saucer?"
+      - "One of us is having a bad day, and it is not me!"
+      - "You could not hit a planet from orbit!"
+      - "Smile! This will be in the newsreels!"
   model: newtonian
   arena_radius: 30000
   boost: 120

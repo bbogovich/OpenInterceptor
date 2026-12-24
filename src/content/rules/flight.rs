@@ -42,6 +42,8 @@ pub struct FlightRules {
     pub radar_colors: RadarColors,
     /// The sight and missile-lock ring of the head-up display (`flight: {sight: {…}}`).
     pub sight: SightLook,
+    /// Taunts on the radio (`flight: {taunts: {…}}`).
+    pub taunts: TauntRules,
     /// How a fired bolt moves: `flight: {bolt_frame: world | ship}` (see [`BoltFrame`]).
     pub bolt_frame: BoltFrame,
     /// With `bolt_frame: ship`, seconds a bolt stays in the firing ship's frame
@@ -416,6 +418,43 @@ impl ConsoleTheme {
     }
 }
 
+/// What the player can call out to the enemy, and how the nearest one answers
+/// (`flight: {taunts: {…}}`; see [`crate::sim::radio::taunt`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct TauntRules {
+    /// The taunts, in menu order; the voice line of each is `taunt1`, `taunt2`…
+    pub texts: Vec<String>,
+    /// The chance of an answer, 0..1.
+    pub answer_chance: f32,
+    /// Seconds until the answer: at least this, plus up to `answer_spread` at random.
+    pub answer_delay: f32,
+    pub answer_spread: f32,
+    /// Seconds after an answer in which there is no other.
+    pub quiet: f32,
+}
+
+impl Default for TauntRules {
+    /// The original's numbers, and no taunts.
+    fn default() -> Self {
+        TauntRules { texts: Vec::new(), answer_chance: 0.5, answer_delay: 4.0, answer_spread: 4.0, quiet: 15.0 }
+    }
+}
+
+/// Reads `flight.taunts`.
+fn taunts(g: Get) -> TauntRules {
+    let d = TauntRules::default();
+    let time = |k: &str, v: f32| g.qty(k, Unit::Time).unwrap_or(v).max(0.0);
+    let mut texts = g.list("texts");
+    texts.truncate(10); // the menu has ten digits
+    TauntRules {
+        texts,
+        answer_chance: g.qty("answer_chance", Unit::Fraction).unwrap_or(d.answer_chance).clamp(0.0, 1.0),
+        answer_delay: time("answer_delay", d.answer_delay),
+        answer_spread: time("answer_spread", d.answer_spread),
+        quiet: time("quiet", d.quiet),
+    }
+}
+
 /// The missile-lock ring round the sight (`flight: {sight: {…}}`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SightLook {
@@ -504,6 +543,7 @@ pub(super) fn flight_rules(node: Option<&Node>, errors: &mut Vec<String>) -> Fli
             }
         },
         sight: fl.and_then(|g| g.node("sight")).map(|n| sight(Get(n))).unwrap_or_default(),
+        taunts: fl.and_then(|g| g.node("taunts")).map(|n| taunts(Get(n))).unwrap_or_default(),
         bolt_frame: match fl.and_then(|g| g.str("bolt_frame")).map(str::to_ascii_lowercase).as_deref() {
             None | Some("world") => BoltFrame::World,
             Some("ship") => BoltFrame::Ship,

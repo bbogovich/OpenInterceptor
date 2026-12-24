@@ -153,6 +153,12 @@ mod tests {
         "s",
         "h",
         "j",
+        "leftbracket",
+        "key1",
+        "key2",
+        "key3",
+        "key4",
+        "key5",
         "rightbracket",
         "l",
     ];
@@ -180,6 +186,9 @@ mod tests {
             KeyCode::Space,
             KeyCode::Semicolon,
             KeyCode::Apostrophe,
+            KeyCode::LeftBracket,
+            KeyCode::Key1,
+            KeyCode::Key5,
             KeyCode::RightBracket,
             KeyCode::F10,
         ];

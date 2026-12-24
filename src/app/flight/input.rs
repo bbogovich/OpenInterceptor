@@ -9,7 +9,8 @@
 //! fields, so the `impl` block here works on [`FlightSession`] as if it were written
 //! in the parent file.
 
-use super::{apply_command, radio, wingman_voice, FlightSession, LayoutEditor, WING_MENU};
+use super::radio_menu::{Choice, Page, RadioMenu};
+use super::{apply_command, apply_order, order_answer, radio, FlightSession, LayoutEditor};
 use crate::app::{AppContext, Next};
 use crate::input::{Command, RawInput, View};
 use crate::sim::Controls;
@@ -56,38 +57,58 @@ impl FlightSession {
         }
     }
 
-    /// The wingman menu, while open, takes its keys out of `controls` and `commands`
-    /// and adds the chosen order.
-    pub(super) fn wing_menu_input(&mut self, raw: &RawInput, controls: &mut Controls, commands: &mut Vec<Command>) {
-        // --- Wingman menu: digits (or the d-pad and A) choose, the menu key closes ----
-        if let Some(sel) = self.wing_menu {
-            let pressed = |k: &str| raw.pressed.contains(k);
-            let n = WING_MENU.len();
-            let mut choice = (1..=n).find(|d| pressed(&format!("key{d}")) || pressed(&format!("kp{d}")));
-            let mut highlight = sel;
-            if raw.pad_pressed(crate::input::gamepad::Button::DpadDown) {
-                highlight = (sel + 1) % n;
-            }
-            if raw.pad_pressed(crate::input::gamepad::Button::DpadUp) {
-                highlight = (sel + n - 1) % n;
-            }
-            if raw.pad_pressed(crate::input::gamepad::Button::A) {
-                choice = Some(sel + 1);
-            }
-            let close = raw.pad_pressed(crate::input::gamepad::Button::B) || commands.contains(&Command::WingMenu);
-            self.wing_menu = Some(highlight);
-            // While the menu is open the d-pad and A belong to it, not to the throttle,
-            // the MFD or the afterburner.
-            controls.throttle_delta = 0.0;
-            controls.afterburner = false;
-            commands.retain(|c| !matches!(c, Command::MfdNext | Command::MfdPrev | Command::WingMenu));
-            if let Some(k) = choice {
-                commands.push(WING_MENU[k - 1].1);
-                self.wing_menu = None;
-            } else if close {
-                self.wing_menu = None;
-            }
+    /// The radio menu, while open, takes its keys out of `controls` and `commands` and
+    /// carries out what is chosen.
+    pub(super) fn radio_menu_input(
+        &mut self,
+        ctx: &mut AppContext,
+        raw: &RawInput,
+        controls: &mut Controls,
+        commands: &mut Vec<Command>,
+    ) {
+        use crate::input::gamepad::Button as B;
+        let Some(mut menu) = self.radio_menu else { return };
+        let rows = menu.rows(&self.world, self.player, self.radio_silence);
+        let pressed = |k: String| raw.pressed.contains(k.as_str());
+        let mut choice = rows.iter().find(|r| pressed(format!("key{}", r.digit)) || pressed(format!("kp{}", r.digit)));
+        // The pad: up and down move, A chooses, left and right change between the lists.
+        let n = rows.len().max(1);
+        menu.row = menu.row.min(n - 1); // a wingman may have been lost since
+        if raw.pad_pressed(B::DpadDown) {
+            menu.row = (menu.row + 1) % n;
         }
+        if raw.pad_pressed(B::DpadUp) {
+            menu.row = (menu.row + n - 1) % n;
+        }
+        if raw.pad_pressed(B::A) {
+            choice = rows.get(menu.row);
+        }
+        if raw.pad_pressed(B::DpadLeft) || raw.pad_pressed(B::DpadRight) {
+            menu = RadioMenu::open(if menu.page == Page::Taunts { Page::Recipient } else { Page::Taunts });
+        }
+        // B goes back from the orders to the wingmen; the menu's own key closes it.
+        let back = raw.pad_pressed(B::B);
+        let own = if menu.page == Page::Taunts { Command::TauntMenu } else { Command::WingMenu };
+        let close = commands.contains(&own) || (back && !matches!(menu.page, Page::Orders(_)));
+        // While the menu is open the d-pad and A belong to it, not to the throttle, the MFD
+        // or the afterburner.
+        controls.throttle_delta = 0.0;
+        controls.afterburner = false;
+        commands.retain(|c| !matches!(c, Command::MfdNext | Command::MfdPrev) && *c != own);
+        self.radio_menu = match choice.map(|r| r.choice) {
+            Some(Choice::To(who)) => Some(RadioMenu::open(Page::Orders(who))),
+            Some(Choice::Send(cmd, who)) => {
+                match cmd {
+                    // Not for one wingman: these go the way of their keys.
+                    Command::Taunt(_) | Command::RadioSilence => commands.push(cmd),
+                    _ => self.give_order(ctx, cmd, who),
+                }
+                None
+            }
+            None if close => None,
+            None if back => Some(RadioMenu::open(Page::Recipient)),
+            None => Some(menu),
+        };
     }
 
     /// What the mission says about `result` (its `debrief:`); empty when it says nothing.
@@ -263,9 +284,15 @@ impl FlightSession {
     fn battle_commands(&mut self, ctx: &mut AppContext, commands: &[Command]) {
         for cmd in commands {
             match cmd {
-                Command::Menu if self.wing_menu.is_some() => self.wing_menu = None,
+                Command::Menu if self.radio_menu.is_some() => self.radio_menu = None,
                 Command::Menu => self.menu_open = true,
-                Command::WingMenu => self.wing_menu = Some(0),
+                Command::WingMenu => self.radio_menu = Some(RadioMenu::open(Page::Recipient)),
+                Command::TauntMenu => self.radio_menu = Some(RadioMenu::open(Page::Taunts)),
+                // Radio silence binds the player too, as in the original.
+                Command::Taunt(_) if self.radio_silence => self.messages.push(self.world.time, "RADIO SILENCE"),
+                Command::Taunt(k) => {
+                    crate::sim::radio::taunt(&mut self.world, self.player, usize::from(*k));
+                }
                 Command::RepeatMessage => {
                     if let Some(m) = self.messages.last().map(str::to_string) {
                         self.messages.push(self.world.time, m);
@@ -285,41 +312,62 @@ impl FlightSession {
                     self.radio_silence = !self.radio_silence;
                     let text = if self.radio_silence { "RADIO SILENCE ON" } else { "RADIO SILENCE OFF" };
                     self.messages.push(self.world.time, text);
+                    // The first words after a silence are a wingman's.
+                    if !self.radio_silence {
+                        self.speak_answer(ctx, Command::WingFireAtWill, None);
+                    }
                 }
                 Command::MouseFlight => {
                     self.mouse_flight = !self.mouse_flight;
                     set_cursor_grab(self.mouse_flight);
                 }
-                other => self.give_order(ctx, *other),
+                other => self.give_order(ctx, *other, None),
             }
         }
     }
 
     /// A command the simulation carries out (targeting, wingman orders…), with the sound,
-    /// the wingman's answer and the messages that go with it.
-    fn give_order(&mut self, ctx: &mut AppContext, cmd: Command) {
-        let lines = apply_command(&mut self.world, self.player, cmd);
+    /// the wingman's answer and the messages that go with it. `who`: the wingman meant.
+    fn give_order(&mut self, ctx: &mut AppContext, cmd: Command, who: Option<crate::sim::ShipId>) {
+        let lines = match apply_order(&mut self.world, self.player, cmd, who) {
+            Some(lines) => lines,
+            None => apply_command(&mut self.world, self.player, cmd),
+        };
         if !lines.is_empty() {
             ctx.sounds.play(&crate::audio::SoundKey::Named("target"), 0.5);
         }
-        // A wingman answers on the radio (R-MSN-007).
-        let line = match cmd {
-            Command::WingStatus => Some("status"),
-            Command::WingFireAtWill
-            | Command::WingAttackMyTarget
-            | Command::WingFormation
-            | Command::WingEvasive
-            | Command::WingCover
-            | Command::WingRetreat => Some("acknowledge"),
-            _ => None,
-        };
-        let pick = (self.world.time * 7.0) as usize;
-        let line = line.filter(|_| !self.radio_silence);
-        if let Some(clip) = line.and_then(|l| wingman_voice(&self.world, self.player, None, l, pick)) {
-            radio(ctx, &mut self.comms, &self.world, clip, None);
-        }
+        self.speak_answer(ctx, cmd, who);
         for text in lines {
             self.messages.push(self.world.time, text);
         }
+    }
+
+    /// A wingman answers order `cmd` on the radio (R-MSN-007), unless there is silence.
+    fn speak_answer(&mut self, ctx: &mut AppContext, cmd: Command, who: Option<crate::sim::ShipId>) {
+        let pick = (self.world.time * 7.0) as usize;
+        if let Some(clip) = order_answer(&self.world, self.player, cmd, who, pick).filter(|_| !self.radio_silence) {
+            radio(ctx, &mut self.comms, &self.world, clip, None);
+        }
+    }
+
+    /// `--radio` (testbed): opens the radio menu, or calls out a taunt, as the keys do.
+    pub fn testbed_radio(&mut self, what: &str) {
+        let wing = crate::sim::ai::wingmen(&self.world, self.player);
+        self.radio_menu = match what {
+            "recipient" => Some(RadioMenu::open(Page::Recipient)),
+            "orders" => Some(RadioMenu::open(Page::Orders(wing.first().copied()))),
+            "taunts" => Some(RadioMenu::open(Page::Taunts)),
+            _ => {
+                // Said again until the dice give an answer, so that it can be looked at.
+                for _ in 0..50 {
+                    self.world.timed_lines.clear();
+                    crate::sim::radio::taunt(&mut self.world, self.player, 0);
+                    if self.world.timed_lines.len() > 1 {
+                        break;
+                    }
+                }
+                None
+            }
+        };
     }
 }

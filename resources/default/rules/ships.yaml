@@ -121,6 +121,7 @@ ships:
     name: "@ship.scout_saucer.name"
     description: "@ship.scout_saucer.desc"
     model_set: scout_saucer
+    voice: dominion_pilot
     faction: dominion
     hit_points: 320
     shields: 240
@@ -146,6 +147,7 @@ ships:
     name: "@ship.raider_saucer.name"
     description: "@ship.raider_saucer.desc"
     model_set: raider_saucer
+    voice: dominion_pilot
     faction: dominion
     hit_points: 520
     shields: 400
@@ -178,6 +180,7 @@ ships:
     name: "@ship.dreadnought.name"
     description: "@ship.dreadnought.desc"
     model_set: dreadnought
+    voice: dominion_pilot
     faction: dominion
     kind: capital
     hit_points: 9000
@@ -228,6 +231,7 @@ ships:
     name: "@ship.grappler.name"
     description: "@ship.grappler.desc"
     model_set: grappler
+    voice: dominion_pilot
     faction: dominion
     kind: capital
     hit_points: 2400
@@ -345,6 +349,7 @@ ships:
     name: "@ship.hotrod.name"
     description: "@ship.hotrod.desc"
     model_set: hotrod
+    voice: raider_pilot
     faction: raiders
     hit_points: 360
     shields: 160

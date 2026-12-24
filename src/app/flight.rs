@@ -24,6 +24,7 @@
 
 mod draw;
 mod input;
+pub mod radio_menu;
 mod squadron;
 mod ticks;
 
@@ -115,21 +116,6 @@ pub fn shows_own_ship(view: View) -> bool {
     matches!(view, View::Chase | View::ChaseManual)
 }
 
-/// The wingman menu's entries, in the original's order: `(label, command)`.
-pub const WING_MENU: [(&str, Command); 7] = [
-    ("Fire at will", Command::WingFireAtWill),
-    ("Attack my target", Command::WingAttackMyTarget),
-    ("Ignore my target", Command::WingFormation),
-    ("Evasive!", Command::WingEvasive),
-    ("Cover me", Command::WingCover),
-    ("Retreat!", Command::WingRetreat),
-    ("Status report", Command::WingStatus),
-];
-
-/// Applies a targeting or wingman command to the world. Returns lines for the message
-/// line (a status report has one per wingman).
-/// A clip of `line` from the voice of one of the player's wingmen (`except` excluded),
-/// for the radio: the first wingman with a voice set that has the line. `pick` chooses
 /// Whether the debrief is due: `delay` seconds after the result was decided at
 /// `ended_at` (a result with no recorded time shows at once).
 pub fn debrief_due(ended_at: Option<f64>, now: f64, delay: f32) -> bool {
@@ -197,16 +183,55 @@ pub fn apply_loadout(world: &mut World, player: ShipId, loadout: &crate::campaig
     }
 }
 
+/// A clip of `line` from the voice of one of the player's wingmen (`except` excluded),
+/// for the radio: the first wingman with a voice set that has the line. `pick` chooses
 /// among its clips.
 pub fn wingman_voice(world: &World, player: ShipId, except: Option<ShipId>, line: &str, pick: usize) -> Option<u32> {
-    world.ships.iter().enumerate().find_map(|(i, s)| {
-        let id = world.id_of(i);
-        let ours = s.alive
-            && Some(id) != except
-            && matches!(&s.pilot, crate::sim::Pilot::Ai(a) if a.behaviour == crate::sim::ai::Behaviour::Wingman && a.leader == Some(player));
-        let clips = world.rules.voices.get(s.voice? as usize)?.clips(line);
-        (ours && !clips.is_empty()).then(|| clips[pick % clips.len()])
-    })
+    ai::wingmen(world, player)
+        .into_iter()
+        .filter(|id| Some(*id) != except)
+        .find_map(|id| clip_of(world, id, line, pick))
+}
+
+/// A clip of `line` in `ship`'s own voice, if it has one.
+fn clip_of(world: &World, ship: ShipId, line: &str, pick: usize) -> Option<u32> {
+    let clips = world.rules.voices.get(world.ships[ship.index as usize].voice? as usize)?.clips(line);
+    (!clips.is_empty()).then(|| clips[pick % clips.len()])
+}
+
+/// The clip that answers order `cmd`: from `who`, or from the first wingman with something
+/// to say.
+fn order_answer(world: &World, player: ShipId, cmd: Command, who: Option<ShipId>, pick: usize) -> Option<u32> {
+    let mut wing = ai::wingmen(world, player).into_iter().filter(|id| who.is_none_or(|x| x == *id));
+    wing.find_map(|id| radio_menu::answer_lines(world, id, cmd)?.iter().find_map(|line| clip_of(world, id, line, pick)))
+}
+
+/// Gives a wingman order, to `who` or to all; `None` if `cmd` is not one. Returns the lines
+/// for the message display (a status report has one per wingman).
+pub fn apply_order(world: &mut World, player: ShipId, cmd: Command, who: Option<ShipId>) -> Option<Vec<String>> {
+    use ai::WingOrder as O;
+    let (order, text) = match cmd {
+        Command::WingFireAtWill => (O::FireAtWill, "FIRE AT WILL"),
+        Command::WingAttackMyTarget => (O::AttackMyTarget, "ATTACK MY TARGET"),
+        Command::WingFormation => (O::Formation, "IGNORE MY TARGET"),
+        Command::WingEvasive => (O::Evasive, "EVASIVE!"),
+        Command::WingRetreat => (O::Retreat, "RETREAT!"),
+        Command::WingCover => (O::Cover, "COVER ME"),
+        Command::WingTractor => (O::Tractor, "TRACTOR MY TARGET"),
+        Command::WingStatus => {
+            let lines = ai::wing_status(world, player, who);
+            return Some(if lines.is_empty() { vec!["NO WINGMEN".into()] } else { lines });
+        }
+        _ => return None,
+    };
+    let to = match who {
+        Some(id) => world.ships[id.index as usize].name.to_uppercase(),
+        None => "WINGMEN".into(),
+    };
+    Some(vec![match ai::order_wingmen(world, player, order, who) {
+        0 => "NO WINGMEN".into(),
+        _ => format!("{to}: {text}"),
+    }])
 }
 
 /// Carries out one of the player's commands; returns the lines to show on the message display.
@@ -218,14 +243,6 @@ pub fn apply_command(world: &mut World, player: ShipId, cmd: Command) -> Vec<Str
         Command::NearestEnemy => targeting::nearest_hostile(world, player),
         Command::NearestAttacker => targeting::nearest_attacker(world, player),
         Command::TargetInSights => targeting::in_sights(world, player, 15.0),
-        Command::WingFireAtWill => return order(world, player, ai::WingOrder::FireAtWill, "WINGMEN: FIRE AT WILL"),
-        Command::WingAttackMyTarget => {
-            return order(world, player, ai::WingOrder::AttackMyTarget, "WINGMEN: ATTACK MY TARGET")
-        }
-        Command::WingFormation => return order(world, player, ai::WingOrder::Formation, "WINGMEN: IGNORE MY TARGET"),
-        Command::WingEvasive => return order(world, player, ai::WingOrder::Evasive, "WINGMEN: EVASIVE!"),
-        Command::WingRetreat => return order(world, player, ai::WingOrder::Retreat, "WINGMEN: RETREAT!"),
-        Command::WingCover => return order(world, player, ai::WingOrder::Cover, "WINGMEN: COVER ME"),
         Command::ToggleModules => {
             let Some(s) = world.get_mut(player) else { return Vec::new() };
             s.skip_modules = !s.skip_modules;
@@ -239,11 +256,7 @@ pub fn apply_command(world: &mut World, player: ShipId, cmd: Command) -> Vec<Str
                 None => "NO WINGMEN".into(),
             }]
         }
-        Command::WingStatus => {
-            let lines = ai::wing_status(world, player);
-            return if lines.is_empty() { vec!["NO WINGMEN".into()] } else { lines };
-        }
-        _ => return Vec::new(),
+        _ => return apply_order(world, player, cmd, None).unwrap_or_default(),
     };
     let Some(s) = world.get_mut(player) else { return Vec::new() };
     if new_target != s.target {
@@ -256,13 +269,6 @@ pub fn apply_command(world: &mut World, player: ShipId, cmd: Command) -> Vec<Str
             format!("TARGET: {}", name.to_uppercase())
         }
         None => "NO TARGET".into(),
-    }]
-}
-
-fn order(world: &mut World, player: ShipId, o: ai::WingOrder, text: &str) -> Vec<String> {
-    vec![match ai::order_wingmen(world, player, o) {
-        0 => "NO WINGMEN".into(),
-        _ => text.into(),
     }]
 }
 
@@ -418,8 +424,8 @@ pub struct FlightSession {
     portrait: Option<Portrait>,
     scenario_id: String,
     ship_choice: Option<String>,
-    /// The wingman menu, while open: the highlighted entry.
-    wing_menu: Option<usize>,
+    /// The radio menu (wingmen, orders, taunts), while open.
+    radio_menu: Option<radio_menu::RadioMenu>,
     /// The controls menu, while open over the battle (from the pause menu).
     controls: Option<super::controls::ControlsMenu>,
     /// Prizes captured by the player's tractor beam when jumping out (names, shown).
@@ -726,7 +732,7 @@ impl FlightSession {
             portrait,
             scenario_id: scenario.id,
             ship_choice: ship.map(str::to_string),
-            wing_menu: None,
+            radio_menu: None,
             radio_silence: false,
             controls: None,
             captured: Vec::new(),
@@ -785,7 +791,7 @@ impl FlightSession {
         let alive = self.world.get(self.player).is_some();
         let departed = self.world.ships[self.player.index as usize].departed;
 
-        self.wing_menu_input(&raw, &mut controls, &mut commands);
+        self.radio_menu_input(ctx, &raw, &mut controls, &mut commands);
         if let Some(next) = self.testbed_result(ctx) {
             return next;
         }
@@ -1443,6 +1449,7 @@ mod tests {
         rules.voices = vec![VoiceSet {
             name: None,
             face: None,
+            answers: Vec::new(),
             pack: 0,
             id: "v".into(),
             lines: vec![("acknowledge".into(), vec![4, 5]), ("down".into(), vec![9])],
@@ -1495,7 +1502,20 @@ mod tests {
         assert!(apply_command(&mut w, me, Command::NextTarget)[0].starts_with("TARGET:"));
         assert!(!apply_command(&mut w, me, Command::PrevTarget).is_empty());
         assert!(!apply_command(&mut w, me, Command::TargetInSights).is_empty());
-        assert_eq!(WING_MENU[6].1, Command::WingStatus);
+        // An order to one wingman reaches only that one.
+        let second = w.spawn(
+            f,
+            FactionId(0),
+            "two",
+            Vec3::X * 90.0,
+            Quat::IDENTITY,
+            Pilot::Ai(ai::AiState::new(ai::Behaviour::Wingman, Some(me), Vec3::X * 90.0)),
+        );
+        let said = apply_order(&mut w, me, Command::WingFireAtWill, Some(second));
+        assert_eq!(said, Some(vec!["TWO: FIRE AT WILL".to_string()]));
+        let orders: Vec<_> = ai::wing_status(&w, me, None);
+        assert!(orders[0].ends_with("COVERING YOU") && orders[1].ends_with("ENGAGING"), "{orders:?}");
+        assert_eq!(apply_order(&mut w, me, Command::Pause, None), None);
     }
 
     #[test]

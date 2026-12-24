@@ -49,6 +49,8 @@ OPTIONS:
                         picture of the nearest star that has one; for screenshots)
     --map-box <BOX>     With --strategy (testbed): open a box of the map: alert, orders,
                         arrival, object or new_base
+    --radio <WHAT>      (Testbed) Start a battle with the radio menu open: recipient, orders
+                        or taunts; or with a taunt called out: taunt
     --map-demo          With --strategy (testbed): put the rival's first base and
                         outpost next to yours, reveal them, send a freighter with a
                         purchase and start an off-screen battle nearby (screenshots)
@@ -94,6 +96,8 @@ OPTIONS:
     --extract <DIR>     Convert the original data to OBJ/PNG/WAV at override paths
                         (personal modding use only), then exit
     --list              List packs, playable ships and scenarios, then exit
+    --background        Run out of sight and silent, for scripted screenshots: the window does
+                        not appear or take the keyboard (macOS; implies --windowed)
     --windowed          Start in a window instead of full screen (default)
     --fullscreen        Start full screen
     --help              Show this help
@@ -137,6 +141,8 @@ pub struct Options {
     pub map_demo: bool,
     /// `--battle-result <r>`: campaign battles end by themselves with this result (testbed).
     pub battle_result: Option<String>,
+    /// `--radio <what>`: a battle starts with the radio menu open, or a taunt (testbed).
+    pub radio: Option<String>,
     /// `--seed <n>`: the new campaign's, or the `--soak` battle's, random seed (testbed).
     pub seed: Option<u64>,
     /// `--map-level <n>`: the CSD's zoom level at start (testbed).
@@ -172,6 +178,8 @@ pub struct Options {
     pub extract: Option<PathBuf>,
     pub list: bool,
     pub fullscreen: bool,
+    /// `--background`: the window stays out of sight and the game silent.
+    pub background: bool,
     /// `--windowed` given: overrides the settings' full screen.
     pub windowed: bool,
     pub help: bool,
@@ -212,6 +220,13 @@ pub fn parse(args: &[String], env_data: Option<String>) -> Result<Options, Strin
             "--map-level" => {
                 let v = value("--map-level")?;
                 o.map_level = Some(v.parse().map_err(|_| format!("--map-level: expected a number, not '{v}'"))?);
+            }
+            "--radio" => {
+                let v = value("--radio")?;
+                if !["recipient", "orders", "taunts", "taunt"].contains(&v.as_str()) {
+                    return Err(format!("--radio: expected recipient, orders, taunts or taunt, not '{v}'"));
+                }
+                o.radio = Some(v);
             }
             "--keys" => {
                 let v = value("--keys")?;
@@ -300,6 +315,11 @@ pub fn parse(args: &[String], env_data: Option<String>) -> Result<Options, Strin
             "--extract" => o.extract = Some(PathBuf::from(value("--extract")?)),
             "--list" => o.list = true,
             "--fullscreen" => o.fullscreen = true,
+            "--background" => {
+                o.background = true;
+                o.windowed = true;
+                o.fullscreen = false;
+            }
             "--windowed" => {
                 o.fullscreen = false;
                 o.windowed = true;
@@ -425,6 +445,10 @@ mod tests {
         assert!(parse(&args("--keys jump"), None).is_err());
         assert_eq!(parse(&args("--strategy --map-box alert"), None).unwrap().map_box.as_deref(), Some("alert"));
         assert!(parse(&args("--strategy --map-demo"), None).unwrap().map_demo);
+        assert_eq!(parse(&args("--radio taunts"), None).unwrap().radio.as_deref(), Some("taunts"));
+        assert!(parse(&args("--radio loud"), None).is_err());
+        let o = parse(&args("--background"), None).unwrap();
+        assert!(o.background && o.windowed && !o.fullscreen);
         assert_eq!(parse(&args("--strategy --seed 7"), None).unwrap().seed, Some(7));
         assert!(parse(&args("--strategy --seed x"), None).is_err());
         assert_eq!(parse(&args("--battle-result lose"), None).unwrap().battle_result.as_deref(), Some("lose"));

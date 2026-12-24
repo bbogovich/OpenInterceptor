@@ -51,7 +51,7 @@ a warning.
 | A module is put on a hardpoint by clicking it (p. 65) | Taken from a list | not traced |
 | Reports and UFOpaedia open a sliding panel of icons first (p. 52, 84) | They open at once | WrappersDLL 5057, 5052 |
 | Cockpit display: target, tracking, alien picture, damage, beam, missile, missile camera, radio (p. 86-101) | Five pages | in part |
-| Orders to one wingman; taunts (p. 100-103) | Orders to all, with *Cover me* and *Radio silence* since 0.22.82; no taunts | in part |
+| Orders to one wingman; taunts (p. 102-104) | Since 0.22.84 | flight README §22 |
 | Simulator with its own pilots, records and mission kinds (p. 29-31) | One page of settings | in part |
 | Injured pilots are sent to the medical module; health in the dossier (p. 71-78) | They heal by themselves | not traced |
 | Months in debt, and shooting friends, have consequences (p. 33, 43) | No | not traced |
@@ -61,5 +61,5 @@ a warning.
 | Choose which pilot to fly as (p. 58-60) | On the briefing, by clicking a ship (0.22.81) | not traced |
 | Wingmen retreat when the player's ship is lost | The mission ends | not traced |
 
-The default keys follow the key chart (p. 124) since 0.22.82. Not built: the default display key (Esc), letterbox
-and the taunt keys. Esc opens our menu.
+The default keys follow the key chart (p. 124) since 0.22.82. Not built: the default display key (Esc) and
+letterbox. Esc opens our menu.

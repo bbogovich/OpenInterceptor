@@ -2,7 +2,7 @@
 //!
 //! This is the project's only `unsafe` code. Calling a C function is `unsafe` in Rust
 //! because the compiler cannot check what the foreign code does with the pointers it
-//! receives. We keep that promise small and documented: one function, one plain struct.
+//! receives. We keep that promise small and documented: two functions, one plain struct.
 //!
 //! `#[repr(C)]` makes Rust lay the struct out exactly as C would, field by field, so
 //! both sides agree on where each field lives in memory.
@@ -25,6 +25,15 @@ struct OiPad {
 extern "C" {
     /// Fills `out` and returns 1 when controller `index` is connected; otherwise 0.
     fn oi_pad_state(index: u32, out: *mut OiPad) -> i32;
+    /// Keeps the window about to be opened out of sight. Call it on the main thread.
+    fn oi_background();
+}
+
+/// See [`super::run_in_background`].
+pub fn run_in_background() {
+    // SAFETY: takes and returns nothing; `main` calls it once, on the main thread, before
+    // the window library starts, as AppKit requires.
+    unsafe { oi_background() }
 }
 
 /// The `index`-th controller, or `None`.

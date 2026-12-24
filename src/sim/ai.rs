@@ -91,6 +91,8 @@ pub enum WingOrder {
     Cover,
     /// Leave the battle: run from the nearest hostile and jump to hyperspace.
     Retreat,
+    /// Take the leader's target in the tractor beam and hold it.
+    Tractor,
 }
 
 /// How often behaviour transitions are checked.
@@ -849,6 +851,12 @@ fn wingman(w: &World, me: ShipId, state: &mut AiState) -> (Controls, Option<Ship
     // Orders that turn the wingman into an attacker.
     let engage = match state.order {
         WingOrder::Formation | WingOrder::Evasive | WingOrder::Retreat => None,
+        WingOrder::Tractor => {
+            if let Some(t) = ship.towing.or(leader.target).filter(|t| *t != me && w.get(*t).is_some()) {
+                return (pull(w, ship, t), Some(t));
+            }
+            None
+        }
         WingOrder::Cover => state.leader.and_then(|l| targeting::nearest_attacker(w, l)),
         WingOrder::AttackMyTarget => {
             leader.target.filter(|t| w.get(*t).is_some_and(|s| w.rules.hostile(ship.faction, s.faction)))
@@ -1578,6 +1586,13 @@ fn tow(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> (Controls, Option
     let Some(prize) = nearest_prize(w, me, p.range.max(5000.0)) else {
         return (Controls::default(), None);
     };
+    let _ = st;
+    (pull(w, ship, prize), Some(prize))
+}
+
+/// Controls that bring `ship` within reach of its tractor beam to `prize` and switch the
+/// beam on; it then stays there, holding it.
+fn pull(w: &World, ship: &Ship, prize: ShipId) -> Controls {
     let reach = ship.system(SystemKind::Tractor).map(|(_, s)| w.rules.system(s.id).range).unwrap_or(0.0);
     let to = w.ships[prize.index as usize].position;
     let dist = to.distance(ship.position);
@@ -1585,9 +1600,8 @@ fn tow(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> (Controls, Option
     let max = top_speed(w, ship);
     let mut c =
         Controls { pitch, yaw, roll, hold_speed: Some((dist - reach * 0.4).clamp(0.0, max)), ..Default::default() };
-    c.requests.tractor = dist <= reach * 0.9 && ship.target == Some(prize);
-    let _ = st;
-    (c, Some(prize))
+    c.requests.tractor = ship.towing.is_none() && dist <= reach * 0.9 && ship.target == Some(prize);
+    c
 }
 
 /// Escort: formation on the leader (a tug) at `st.offset`; any hostile within `range`
@@ -1741,16 +1755,27 @@ pub(super) fn retreat(w: &World, me: ShipId, jump: bool) -> Controls {
     c
 }
 
-/// Gives every wingman led by `leader` a new order.
-pub fn order_wingmen(w: &mut World, leader: ShipId, order: WingOrder) -> usize {
+/// The wingmen `leader` still has, in ship order.
+pub fn wingmen(w: &World, leader: ShipId) -> Vec<ShipId> {
+    let led = |s: &Ship| {
+        s.alive && matches!(&s.pilot, Pilot::Ai(a) if a.behaviour == Behaviour::Wingman && a.leader == Some(leader))
+    };
+    (0..w.ships.len()).filter(|i| led(&w.ships[*i])).map(|i| w.id_of(i)).collect()
+}
+
+/// Gives the wingmen led by `leader` a new order: all of them, or only `who`. Returns how
+/// many got it; a tractor order goes only to craft with a working tractor beam.
+pub fn order_wingmen(w: &mut World, leader: ShipId, order: WingOrder, who: Option<ShipId>) -> usize {
     let mut n = 0;
-    for s in w.ships.iter_mut().filter(|s| s.alive) {
+    for id in wingmen(w, leader).into_iter().filter(|id| who.is_none_or(|x| x == *id)) {
+        let s = &mut w.ships[id.index as usize];
+        if order == WingOrder::Tractor && s.efficiency(SystemKind::Tractor) <= 0.0 {
+            continue;
+        }
         if let Pilot::Ai(state) = &mut s.pilot {
-            if state.behaviour == Behaviour::Wingman && state.leader == Some(leader) {
-                state.order = order;
-                state.order_time = 0.0;
-                n += 1;
-            }
+            state.order = order;
+            state.order_time = 0.0;
+            n += 1;
         }
     }
     n
@@ -1819,14 +1844,23 @@ fn choose_gun(w: &World, ship: &Ship, st: &mut AiState, dist: f32) -> Option<usi
     pick.filter(|_| next_random(&mut st.rng) < wits)
 }
 
-/// One status line per wingman of `leader`: name, hull, shields and current order.
-pub fn wing_status(w: &World, leader: ShipId) -> Vec<String> {
+/// How badly off a craft is, 0 (sound) to 3: a point for a scratched hull, two for less
+/// than half of it, and one for shields that are not full. The original's status report
+/// picks its words this way (`0x4017fa`, verified).
+pub fn condition_level(w: &World, id: ShipId) -> usize {
+    let s = &w.ships[id.index as usize];
+    let c = w.rules.ship(s.class);
+    let hull = if s.hull < 0.5 * c.hull { 2 } else { usize::from(s.hull < c.hull) };
+    hull + usize::from(s.shield_fore + s.shield_aft < 2.0 * s.shield_max)
+}
+
+/// One status line per wingman of `leader` (or for `who` alone): name, hull, shields and
+/// current order.
+pub fn wing_status(w: &World, leader: ShipId, who: Option<ShipId>) -> Vec<String> {
     let mut out = Vec::new();
-    for s in w.ships.iter().filter(|s| s.alive) {
+    for id in wingmen(w, leader).into_iter().filter(|id| who.is_none_or(|x| x == *id)) {
+        let s = &w.ships[id.index as usize];
         let Pilot::Ai(state) = &s.pilot else { continue };
-        if state.behaviour != Behaviour::Wingman || state.leader != Some(leader) {
-            continue;
-        }
         let c = w.rules.ship(s.class);
         let pct = |v: f32, max: f32| if max > 0.0 { (100.0 * v / max).round().clamp(0.0, 100.0) } else { 0.0 };
         let order = match state.order {
@@ -1836,6 +1870,7 @@ pub fn wing_status(w: &World, leader: ShipId) -> Vec<String> {
             WingOrder::Cover => "COVERING YOU",
             WingOrder::Evasive => "EVADING",
             WingOrder::Retreat => "RETREATING",
+            WingOrder::Tractor => "HOLDING YOUR TARGET",
         };
         out.push(format!(
             "{}: HULL {:.0}% SHIELDS {:.0}% {}{}",

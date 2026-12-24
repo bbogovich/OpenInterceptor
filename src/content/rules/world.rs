@@ -47,7 +47,7 @@ pub(super) fn voice_sets(
             .as_map()
             .unwrap_or(&[])
             .iter()
-            .filter(|(line, _)| line != "name" && line != "face")
+            .filter(|(line, _)| !matches!(line.as_str(), "name" | "face" | "answers"))
             .map(|(line, v)| {
                 let refs: Vec<String> = match (v.as_seq(), v.as_str()) {
                     (Some(s), _) => s.iter().filter_map(|x| x.as_str().map(str::to_string)).collect(),
@@ -71,6 +71,7 @@ pub(super) fn voice_sets(
             lines,
             name: g.str("name").map(str::to_string),
             face: g.str("face").map(str::to_string),
+            answers: g.list("answers"),
             pack: e.pack,
         });
     }
@@ -104,7 +105,7 @@ pub(super) fn link_chatter(
 /// Every voice a ship class names must be a voice set.
 pub(super) fn check_ship_voices(ships: &[ShipClass], voices: &[VoiceSet], errors: &mut Vec<String>) {
     for s in ships {
-        if let Some(v) = s.voice.as_ref().filter(|v| !voices.iter().any(|x: &VoiceSet| &x.id == *v)) {
+        for v in s.voices.iter().filter(|v| !voices.iter().any(|x: &VoiceSet| &x.id == *v)) {
             errors.push(format!("ships.{}: unknown voice '{v}'", s.id));
         }
     }
