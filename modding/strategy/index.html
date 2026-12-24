@@ -9009,6 +9009,12 @@ them home. See <a href="../capital-ships/">Capital ships, colony ships and priso
 <td>none</td>
 <td>It does not fly: it is at one system without a base of the player's for this long, then gone (app 0.22.70).</td>
 </tr>
+<tr>
+<td><code>jams</code></td>
+<td><code>{radius, share}</code></td>
+<td>none</td>
+<td>App 0.22.85: while the contact is within <code>radius</code> map units of a base, the base loses <code>share</code> (default all) of its research rate, seen or not. Several do not add up: the strongest counts. With <code>stays</code>, it appears at a system from which it reaches a base, if there is one. The research screen's <code>alarm</code> frames show while any base is jammed. <code>default</code>: the Dominion static buoy, 2,800 units, 50%.</td>
+</tr>
 </tbody>
 </table>
 <p>On a free-travel map a launched raid appears well outside the map, in a random direction, and
@@ -10664,6 +10670,18 @@ rules, the reserved names and examples are under
 <td>fraction</td>
 <td>35 %</td>
 <td>Chance that each vessel of an ambushed convoy is lost when the ambush is auto-resolved (no <code>ambush_mission</code>, or the player lets it fight through).</td>
+</tr>
+<tr>
+<td><code>escort_fee</code></td>
+<td>number</td>
+<td>none</td>
+<td>App 0.22.85: what hired escorts cost for each convoy. With it the supply list has a switch, <em>Hire escorts</em>: while it is on, each convoy that leaves pays the fee, or goes without if the money is short. Without the key none are for hire.</td>
+</tr>
+<tr>
+<td><code>escort_guard</code></td>
+<td>fraction</td>
+<td>50 %</td>
+<td>The part of an auto-resolved ambush's losses that hired escorts prevent (app 0.22.85).</td>
 </tr>
 <tr>
 <td><code>survey_attack_chance</code></td>
