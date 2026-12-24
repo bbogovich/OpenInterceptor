@@ -2457,6 +2457,10 @@
           "speed": {"description": "map units per hour", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "strikes": {"description": "attacks what it reaches unopposed (default yes); no: a courier or supply run", "type": "boolean"},
           "stays": {"description": "does not fly: it is at one system for this long (a hidden base)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+          "jams": {"description": "disturbs the research of bases near it until it is beaten or leaves", "type": "object", "additionalProperties": false, "properties": {
+              "radius": {"description": "how near a base it must be, in map units", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "share": {"description": "the part of the base's research lost (default all)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+            }},
           "salvage_items": {"description": "artefacts a won battle may recover", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
                 "item": {"description": "the artefact item", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                 "goodies": {"description": "the goodies table giving its chance", "type": "string", "pattern": "^[a-z0-9_.-]+$"}

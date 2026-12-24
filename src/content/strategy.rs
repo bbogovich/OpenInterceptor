@@ -936,12 +936,24 @@ pub struct Raid {
     /// It does not fly: it is at one system for this many hours (`stays: 20d`), such as a
     /// hidden outpost the player has learnt of.
     pub stays: Option<f32>,
+    /// It disturbs the research of bases near it (`jams`).
+    pub jams: Option<Jams>,
     /// Artefacts a won battle may recover: `(item, goodies table)` — each
     /// rolled once with the table's chance at the campaign's difficulty (RQ-S-03).
     pub salvage_items: Vec<(String, String)>,
     /// What each launch of this raid may be (`kinds:`, e.g. the original's seven probe
     /// types): one is picked per contact, and a won battle reports it as `kind(<kind>)`.
     pub kinds: Vec<String>,
+}
+
+/// `raids.<id>.jams`: while such a contact is within `radius` of a base, the base loses
+/// `share` of its research rate (1: all of it).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Jams {
+    /// Map units.
+    pub radius: f32,
+    /// 0 to 1.
+    pub share: f32,
 }
 
 /// `incomes.<id>` and `expenses.<id>`: an amount every so often.

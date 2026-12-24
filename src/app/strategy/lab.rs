@@ -31,7 +31,7 @@ pub(super) struct Lab {
     links: Vec<Link>,
     /// The first downlink on show.
     first_link: usize,
-    /// Some base's downlink is down: animations with an `alarm` show it.
+    /// Some base's downlink is down or jammed: animations with an `alarm` show it.
     pub alarm: bool,
 }
 
@@ -72,7 +72,8 @@ impl StrategyScreen {
             .bases
             .iter()
             .flat_map(|b| &b.modules)
-            .any(|m| m.wrecked && Some(def.modules[m.module].group.as_str()) == group);
+            .any(|m| m.wrecked && Some(def.modules[m.module].group.as_str()) == group)
+            || (0..self.campaign.bases.len()).any(|b| self.campaign.jammed(def, b) > 0.0);
     }
 
     /// `topic(…)` and `links(…)`.

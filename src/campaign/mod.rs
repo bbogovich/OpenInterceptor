@@ -1626,7 +1626,23 @@ impl Campaign {
 
     /// The research units a base does an hour (`research_model.rate`).
     pub fn research_rate(&mut self, def: &StrategyDef, base: usize) -> f32 {
-        self.eval(def, &def.research_model.rate, Some(base)).max(0.0)
+        let rate = self.eval(def, &def.research_model.rate, Some(base)).max(0.0);
+        rate * (1.0 - self.jammed(def, base))
+    }
+
+    /// The share of a base's research lost to enemy contacts near it (`raids.<id>.jams`).
+    /// Several do not add up: the strongest counts. Seen or not, they disturb it.
+    pub fn jammed(&self, def: &StrategyDef, base: usize) -> f32 {
+        if base >= self.bases.len() {
+            return 0.0;
+        }
+        let at = self.base_pos(base);
+        self.contacts
+            .iter()
+            .filter_map(|c| def.raids[c.raid].jams.map(|j| (c, j)))
+            .filter(|(c, j)| distance(c.pos, at) <= j.radius)
+            .map(|(_, j)| j.share)
+            .fold(0.0, f32::max)
     }
 
     /// Sets a base researching a topic. Switching away may lose the old topic's
@@ -2056,6 +2072,16 @@ impl Campaign {
         let away: Vec<usize> = (0..self.systems.len())
             .filter(|s| raid.stays.is_some() && !self.systems[*s].hidden && !self.bases.iter().any(|b| b.system == *s))
             .collect();
+        // One that jams looks for a system from which it reaches a base, if there is one.
+        let near: Vec<usize> = away
+            .iter()
+            .copied()
+            .filter(|&s| {
+                let pos = self.systems[s].pos;
+                raid.jams.is_some_and(|j| (0..self.bases.len()).any(|b| distance(pos, self.base_pos(b)) <= j.radius))
+            })
+            .collect();
+        let away = if near.is_empty() { away } else { near };
         let (target_base, dest) = match raid.target {
             _ if !away.is_empty() => {
                 let k = ((self.roll() * away.len() as f32) as usize).min(away.len() - 1);

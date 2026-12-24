@@ -118,6 +118,13 @@ pub(super) fn raids(src: &Source, errors: &mut Vec<String>) -> Vec<Raid> {
             react_on_detect: g.qty("react_on_detect", Unit::Fraction).unwrap_or(0.0).clamp(0.0, 1.0),
             strikes: g.bool("strikes").unwrap_or(true),
             stays: hours(g, "stays").filter(|h| *h > 0.0),
+            jams: g.node("jams").map(|n| {
+                let j = Get(n);
+                Jams {
+                    radius: j.num("radius").unwrap_or(0.0).max(0.0),
+                    share: j.qty("share", Unit::Fraction).unwrap_or(1.0).clamp(0.0, 1.0),
+                }
+            }),
             kinds: g.list("kinds"),
             salvage_items: g
                 .node("salvage_items")

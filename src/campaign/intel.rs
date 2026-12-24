@@ -192,6 +192,27 @@ mod tests {
     }
 
     #[test]
+    fn a_jammer_cuts_the_research_of_bases_in_its_radius_until_it_is_gone() {
+        let (mut d, mut c) = campaign("");
+        let yard = d.raids.iter().position(|r| r.id == "yard").unwrap();
+        let clear = c.research_rate(&d, 0);
+        assert!(clear > 0.0);
+        act(&mut c, &d, "track(yard)");
+        assert_eq!(c.jammed(&d, 0), 0.0, "an ordinary contact disturbs nothing");
+        let far = distance(c.contacts[0].pos, c.base_pos(0));
+        let jams = |radius, share| Some(crate::content::strategy::Jams { radius, share });
+        d.raids[yard].jams = jams(far - 1.0, 0.5);
+        assert_eq!(c.research_rate(&d, 0), clear, "out of reach");
+        d.raids[yard].jams = jams(far + 1.0, 0.5);
+        assert_eq!(c.research_rate(&d, 0), clear * 0.5);
+        // A second one of the same strength makes it no worse.
+        act(&mut c, &d, "track(yard)");
+        assert_eq!(c.jammed(&d, 0), 0.5);
+        c.contacts.clear();
+        assert_eq!(c.research_rate(&d, 0), clear);
+    }
+
+    #[test]
     fn a_won_mission_brings_its_intelligence_home() {
         let (d, mut c) = campaign("intelligence: {papers: [{do: [\"track(run)\"]}]}\n");
         c.mission_result(&d, "win", &["intel(papers)".into()], 0);

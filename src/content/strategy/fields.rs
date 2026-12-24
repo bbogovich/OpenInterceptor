@@ -442,6 +442,14 @@ fn flow_fields() -> Vec<Field> {
                 f("strikes", Ty::Bool, "attacks what it reaches unopposed (default yes); no: a courier or supply run"),
                 f("stays", Ty::Qty(Unit::Time), "does not fly: it is at one system for this long (a hidden base)"),
                 f(
+                    "jams",
+                    Ty::Struct(vec![
+                        f("radius", Ty::Num, "how near a base it must be, in map units"),
+                        f("share", Ty::Qty(Unit::Fraction), "the part of the base's research lost (default all)"),
+                    ]),
+                    "disturbs the research of bases near it until it is beaten or leaves",
+                ),
+                f(
                     "salvage_items",
                     Ty::List(Box::new(Ty::Struct(vec![
                         f("item", Ty::Name, "the artefact item"),
