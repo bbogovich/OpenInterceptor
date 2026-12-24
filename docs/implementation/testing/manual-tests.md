@@ -2900,3 +2900,12 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 | Preconditions | App 0.22.86 or later. |
 | Steps | 1. X-COM: *Add module*; press the right and left arrows. 2. Choose a module, drag the base round, and click a yellow point. 3. Click a red point. 4. Press the tick. 5. Click the new module on the view; answer *No*, then again with *Yes*. 6. Save and load. 7. Repeat 2 and 5 in the default campaign (*Build*, then *Modules*). |
 | Expected | 1: the arrows turn pages of eight modules. 2: the module is paid for and stands on that point; dragging builds nothing. 3: refused, nothing is paid. 4: the panel closes and nothing is built. 5: it is dismantled only after *Yes*, and the others stay where they were. 6: every module is where it was. |
+
+### MT-6-95 — A jammer probe in the X-COM campaign
+
+| | |
+|---|---|
+| Scenario | X-COM, a base with two downlinks doing research |
+| Preconditions | App 0.22.87 or later. |
+| Steps | 1. Play on until the animation on the Research screen turns red. 2. Find the alien probe near the base and shoot it down. |
+| Expected | 1: that base's research slows by one downlink; the other goes on. 2: the animation is amber again and the research as fast as before. |
