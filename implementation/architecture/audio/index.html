@@ -6682,8 +6682,9 @@ indices), then each mission chatter line's <code>voice:</code>. <code>SoundBank:
 <code>SoundKey::Voice(i)</code>, beside the named sounds. The audio layer does not decide <em>when</em> a voice
 speaks: the flight screen (<code>app::flight</code>) does —</p>
 <ul>
-<li>a wing order plays <code>acknowledge</code> and a status request <code>status</code>, from the first living wingman
-  of the player whose ship has a voice set with that line (<code>flight::wingman_voice</code>; the clip is
+<li>a wing order plays the line for that order, or <code>acknowledge</code>, and a status request the line for
+  the speaker's damage, or <code>status</code> (<code>radio_menu::answer_lines</code>), from the wingman spoken to or
+  the first living one with such a line (<code>flight::order_answer</code>; the clip is
   picked from the line's list by the battle time);</li>
 <li>when one of the player's wingmen is destroyed, <em>another</em> wingman says <code>down</code>;</li>
 <li>chatter clips are queued by the mission (<code>MissionRun::voices</code>) as their lines are said, and

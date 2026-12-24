@@ -3572,6 +3572,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#running-out-of-sight" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Running out of sight
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -6597,6 +6608,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#running-out-of-sight" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Running out of sight
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -6699,6 +6721,14 @@ compile time which implementation is built. Plan: Stage 1 (gamepads); Stage 7 (p
 <li>The only <code>unsafe</code> block in the project is the FFI call in <code>src/platform/macos.rs</code>, with a
   <code>// SAFETY:</code> comment stating why it is sound.</li>
 </ul>
+<h2 id="running-out-of-sight">Running out of sight<a class="headerlink" href="#running-out-of-sight" title="Permanent link">&para;</a></h2>
+<p><code>platform::run_in_background</code> (app 0.22.84, <code>--background</code>, macOS) lets scripted runs take their
+screenshots without disturbing whoever is using the computer. The window library brings its window
+to the front by itself, so the shim (<code>oi_background</code>) replaces the AppKit methods it calls, before
+the window is opened: the app may never be activated and has no Dock icon, and the window is ordered
+behind all others, fully transparent, deaf to the mouse. It still has to be ordered in, or macOS
+would not draw it. <code>main</code> calls it before <code>macroquad::Window::from_config</code>; start-up sets the volume
+to zero. Elsewhere it returns <code>false</code> and the window shows.</p>
 
 
 

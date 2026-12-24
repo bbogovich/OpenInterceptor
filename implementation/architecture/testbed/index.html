@@ -6797,11 +6797,14 @@ and hyperspace messages, and <code>--screenshot</code>; Stage 3 the missions, th
   by wheel or <code>+</code>/<code>-</code>, and <strong>S</strong>, which <code>save_layout</code> writes as an addon
   <code>&lt;user data&gt;/mods/&lt;campaign&gt;-cockpit-&lt;id&gt;/</code> (<code>pack.yaml</code> + <code>rules/cockpit-layout.yaml</code>).
   See <a href="../../../modding/cockpits/#the-cockpit-layout-editor-f12">Cockpits</a>.</li>
-<li><strong>Wingman comms menu</strong> (<code>]</code>, pad LB + left stick click): the six <code>WING_MENU</code> entries
-  (fire at will, attack my target, ignore my target, evasive, retreat, status report),
-  chosen with digits 1–6 or the d-pad and A; B or <code>]</code> closes it. While open, the d-pad and A
-  belong to the menu, not to throttle, MFD and afterburner. A status report puts one line
-  per wingman on the message line.</li>
+<li><strong>Radio menu</strong> (<code>flight::radio_menu</code>, app 0.22.84; <code>]</code>, pad LB + left stick click):
+  <code>RadioMenu</code> is the open list: the recipient (1 – 9, 0 for all), then the nine <code>ORDERS</code>;
+  or the taunts (<code>[</code>). It returns rows and what each choice leads to; <code>radio_menu_input</code>
+  reads digits, or the d-pad and A (left and right change between the lists), and B goes
+  back. While open, the d-pad and A belong to the menu, not to throttle, MFD and
+  afterburner. <code>flight::apply_order(world, player, command, who)</code> carries out an order,
+  for one wingman or for all. <code>sim::radio::taunt</code> schedules a taunt and its answer as
+  <code>TimedLine</code>s on the battle's clock.</li>
 <li><strong>Messages</strong> (<code>event_messages</code>): system damage and repair ("… DAMAGED: HALF EFFICIENCY",
   "… INOPERATIVE: REPAIRS UNDERWAY", "… BACK ON-LINE", "… REPAIRED", "… DESTROYED"),
   "ENGINES AND THRUSTERS OUT: SHIP DISABLED", "TARGET DISABLED", "… JUMPED OUT",
@@ -7183,8 +7186,8 @@ the <code>default</code> campaign; <code>rocket-vs-saucer</code> takes its place
 <td>Targeting/wing-order commands and pilot messages (pure).</td>
 </tr>
 <tr>
-<td><code>flight::WING_MENU</code></td>
-<td>The wingman menu entries <code>(label, Command)</code>, in the original's order.</td>
+<td><code>flight::radio_menu::ORDERS</code></td>
+<td>The orders <code>(label, Command)</code>, in the original's sequence.</td>
 </tr>
 <tr>
 <td><code>flight::cockpit_fov(design_aspect, aspect)</code></td>

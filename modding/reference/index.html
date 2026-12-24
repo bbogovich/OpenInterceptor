@@ -9446,6 +9446,12 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 <td>Radar blip and target-marker colours by relation to the player: <code>friendly</code> (own faction, default green), <code>hostile</code> (either side hostile, red), <code>neutral</code> (yellow), <code>objective</code> (objects with <code>protect: true</code>, cyan), <code>missile</code> (app 0.22.81, yellow). Each is <code>[r, g, b]</code>, 0..1.</td>
 </tr>
 <tr>
+<td><code>taunts</code></td>
+<td>map</td>
+<td>none</td>
+<td>App 0.22.84: <code>texts</code> (up to ten), <code>answer_chance</code> (50%), <code>answer_delay</code> (4s), <code>answer_spread</code> (4s), <code>quiet</code> (15s) (<a href="../voices/#taunts">Taunts</a>).</td>
+</tr>
+<tr>
 <td><code>sight</code></td>
 <td>map</td>
 <td>see <a href="../cockpits/#the-sight-the-radar-and-the-targets-crew">Cockpits</a></td>
@@ -10145,6 +10151,7 @@ each weapon. Any sound reference may be <code>cue:&lt;Name&gt;</code>, a cue of 
 <h3 id="voices"><code>voices</code><a class="headerlink" href="#voices" title="Permanent link">&para;</a></h3>
 <p>Radio voice sets (app 0.6.2; guide: <a href="../voices/">Radio voices</a>). A definition section:
 <code>voices: {&lt;set id&gt;: {&lt;line&gt;: clip or [clips]}}</code>. Ships choose one with <code>voice: &lt;set id&gt;</code>. Since
+app 0.22.84 <code>answers</code> (texts shown with an answer to a taunt) and since
 app 0.13.1 two more keys, which are not lines: <code>name</code> (text, the speaker shown on the comms
 panel; default the id) and <code>face</code> (asset: a picture or a <code>.smk</code> clip, also
 <code>original:&lt;pack&gt;.mps#&lt;member&gt;</code>) (<a href="../voices/#faces-on-the-comms-panel">Faces on the comms panel</a>).</p>
@@ -10158,7 +10165,19 @@ panel; default the id) and <code>face</code> (asset: a picture or a <code>.smk</
 <tbody>
 <tr>
 <td><code>acknowledge</code></td>
-<td>A wingman answers a wing order (fire at will, attack my target, ignore my target, evasive, retreat).</td>
+<td>A wingman answers a wing order for which its voice has no line of its own.</td>
+</tr>
+<tr>
+<td><code>fire_at_will</code>, <code>attack_my_target</code>, <code>ignore_my_target</code>, <code>evasive</code>, <code>retreat</code>, <code>tractor</code>, <code>cover_me</code></td>
+<td>A wingman answers that order (app 0.22.84).</td>
+</tr>
+<tr>
+<td><code>status_ok</code>, <code>status_light</code>, <code>status_heavy</code>, <code>status_critical</code></td>
+<td>A wingman reports, by its damage; else <code>status</code> (app 0.22.84).</td>
+</tr>
+<tr>
+<td><code>taunt1</code> … <code>taunt10</code>, <code>answer</code></td>
+<td>The player's <a href="../voices/#taunts">taunts</a>, and an enemy's answer (app 0.22.84).</td>
 </tr>
 <tr>
 <td><code>status</code></td>
