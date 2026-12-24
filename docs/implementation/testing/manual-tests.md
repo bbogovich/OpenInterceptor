@@ -2882,3 +2882,12 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 | Preconditions | App 0.22.84 or later. |
 | Steps | 1. `]`, 1, 1; then `]`, 2, 7. 2. `]`, 0, 5. 3. Damage a wingman's shields and hull and ask for reports. 4. `[` and a number; Shift+1 a few times, 20 s apart. 5. Shift+U, then an order and a taunt; Shift+U again. 6. Fly a craft whose wingman has a tractor beam and order it to tractor a disabled target. 7. Do 1 and 4 with a gamepad. |
 | Expected | 1: only the first attacks; the second reports. 2: all jump out. 3: the words fit the damage (X-COM). 4: the taunt is heard and shown, and about every second time an enemy answers within 8 s; in X-COM under a moving alien face. 5: silence; the taunt is refused; then a wingman answers. 6: it closes in and holds the target. 7: the d-pad and A choose, left and right change the list. |
+
+### MT-6-93 — A jammed laboratory and hired escorts
+
+| | |
+|---|---|
+| Scenario | The default campaign, from day 18, with a base doing research and a mine sending convoys |
+| Preconditions | App 0.22.85 or later. |
+| Steps | 1. Play on until a *Dominion static buoy* is found; look at the laboratory. 2. Shoot the buoy down; look again. 3. *Supply*: press *Hire escorts*; let a convoy leave. 4. When a convoy is ambushed, let it fight. 5. Save, load, and look at *Supply*. |
+| Expected | 1: the atom is red and the research takes twice as long. 2: both are normal again. 3: 15,000 is paid for each convoy. 4: fewer vessels are lost than without escorts (over several ambushes). 5: the switch is as it was. |
