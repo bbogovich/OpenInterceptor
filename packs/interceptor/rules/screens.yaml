@@ -167,9 +167,9 @@ screens:
       # The side panel's three 42 x 32 buttons (VERIFIED, unknowns-2026-11.md §14.2; idle row N,
       # pressed N + 1): 402 previous at (387, 247) rows 1377 / 1378, 401 next at (580, 247) rows
       # 1379 / 1380, and 400 close panel at (484, 247) rows 1381 / 1382, which in every mode closes
-      # the side panel (its buttons hidden, sndSlideSide, placement cleared). The original's panel
-      # shows one module at a time and has no scroll arrows; here previous / next step the
-      # list's selection (DERIVED) and a double click builds. The panel is reopened by 202,
+      # the side panel (its buttons hidden, sndSlideSide, placement cleared). Previous / next
+      # page through the module pictures (the manual); a double click on one builds it on the
+      # first point free (an addition, for keys and gamepads). The panel is reopened by 202,
       # "add module", at (504, 324) (VERIFIED position; sprite rows 1343 / 1344 DERIVED from the
       # side buttons' numbering, 28104 -> 1345), and starts closed (the manual).
       # The panel's plate (SpritesDLL 3020, at (346, 36)), its 4 x 2 module pictures (table
@@ -183,10 +183,11 @@ screens:
       # The treasury over the view while a module is chosen (its text VERIFIED, 0x48305e: 180 x 20,
       # only in that mode).
       treasury: {kind: value, value: funds, rect: [90, 75, 180, 20], font: value, align: centre, at: [180, 85], format: "@orig.S_GREP_6", fill: [0, 0, 0.39, 0.75], line: [0.35, 0.35, 0.55], panel: side}
-      # 400 on the panel, the round tick, builds the chosen module.
-      previous: {kind: button, centre: [387, 247], images: {sprite: "original:sprite#1377", states: 2}, action: list(prev), panel: side}
-      close_panel: {kind: button, centre: [484, 247], images: {sprite: "original:sprite#1381", states: 2}, action: list(act), sound: ui_slide, panel: side, tip: "@orig.S_BASE_ADDTOBASE"}
-      next: {kind: button, centre: [580, 247], images: {sprite: "original:sprite#1379", states: 2}, action: list(next), panel: side}
+      # The arrows turn the panel's page of eight; the chosen module goes where the view is
+      # clicked (free points in yellow, those in use in red); 400, the tick, closes the panel.
+      previous: {kind: button, centre: [387, 247], images: {sprite: "original:sprite#1377", states: 2}, action: list(page_up), panel: side}
+      close_panel: {kind: button, centre: [484, 247], images: {sprite: "original:sprite#1381", states: 2}, action: toggle(side), sound: ui_slide, panel: side, tip: "@orig.S_BASE_ADDTOBASE"}
+      next: {kind: button, centre: [580, 247], images: {sprite: "original:sprite#1379", states: 2}, action: list(page_down), panel: side}
       # 200, build a new base: the map opens and the next system clicked is its site.
       # 700 and 701: 150 x 20 text buttons (VERIFIED); here narrower, side by side at the
       # head of the info pane, where the module list leaves room (DERIVED).

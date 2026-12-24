@@ -167,7 +167,10 @@ impl Campaign {
             name: name.clone(),
             base_type,
             system,
-            modules: modules.into_iter().map(|module| ModuleInst { module, ready_at, wrecked: false }).collect(),
+            modules: modules
+                .into_iter()
+                .map(|module| ModuleInst { module, ready_at, wrecked: false, slot: None })
+                .collect(),
             parts: Vec::new(),
             research: None,
             jobs: Vec::new(),
@@ -330,7 +333,7 @@ impl Campaign {
         }
         self.money -= m.cost as f64;
         let ready_at = start + m.build_time as f64;
-        self.bases[base].parts.push(ModuleInst { module, ready_at, wrecked: false });
+        self.bases[base].parts.push(ModuleInst { module, ready_at, wrecked: false, slot: None });
         Ok(())
     }
 
@@ -359,7 +362,8 @@ impl Campaign {
         }
         self.bases[base].parts.remove(part);
         let text = format!("{}: {} fitted", self.bases[ship].name, m.name);
-        self.bases[ship].modules.push(p);
+        // (Where it stood belongs to the base that made it.)
+        self.bases[ship].modules.push(ModuleInst { slot: None, ..p });
         self.log(text);
         Ok(())
     }
@@ -422,14 +426,14 @@ impl Campaign {
         let mut modules = Vec::new();
         if let Some(v) = &bt.view {
             // A module without a class of its own (`none`) is inside the hull and takes no point.
-            let mut slots = v.slots.iter();
+            let places = v.places(&def.modules, &base.modules);
             for (k, m) in base.modules.iter().enumerate().filter(|(_, m)| m.working(self.hours)) {
                 let md = &def.modules[m.module];
                 let class = [&md.id, &md.group, "default"]
                     .iter()
                     .find_map(|key| v.modules.iter().find(|(x, _)| x == key).map(|(_, c)| c.clone()));
                 if let Some(class) = class.filter(|c| c != "none") {
-                    let Some(slot) = slots.next() else { break };
+                    let Some(slot) = places[k].and_then(|s| v.slots.get(s)) else { continue };
                     modules.push((slot.clone(), class, k));
                 }
             }
@@ -753,7 +757,7 @@ mod tests {
         let (def, mut c) = navy();
         let b = carrier(&def, &mut c);
         let gun = def.module("gun").unwrap();
-        c.bases[b].modules.push(ModuleInst { module: gun, ready_at: 0.0, wrecked: false });
+        c.bases[b].modules.push(ModuleInst { module: gun, ready_at: 0.0, wrecked: false, slot: None });
         c.station_craft(&def, 0, b).unwrap();
         let fleet = c.craft.len();
         let mut events = Vec::new();
@@ -831,12 +835,16 @@ mod tests {
     fn a_battle_shows_the_modules_on_their_points() {
         let (def, mut c) = navy();
         let b = carrier(&def, &mut c);
-        let m = |id: &str, wrecked| ModuleInst { module: def.module(id).unwrap(), ready_at: 0.0, wrecked };
+        let m = |id: &str, wrecked| ModuleInst { module: def.module(id).unwrap(), ready_at: 0.0, wrecked, slot: None };
         c.bases[b].modules = vec![m("depot", false), m("gun", true), m("gun", false)];
         c.bases[b].hull = 50.0;
         let s = c.ship_in_battle(&def, b).unwrap();
         assert_eq!((s.class.as_str(), s.hull), ("big_ship", 0.5));
-        assert_eq!(s.modules, [("a".to_string(), "turret".to_string(), 2)], "no wreck, and nothing for the depot");
+        assert_eq!(
+            s.modules,
+            [("b".to_string(), "turret".to_string(), 2)],
+            "the wreck is gone but keeps its point; nothing for the depot"
+        );
         assert!(c.ship_in_battle(&def, 0).is_none(), "a base is no ship");
     }
 

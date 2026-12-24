@@ -260,7 +260,7 @@ fn bases_price_from_the_template_repair_and_technicians_manufacture() {
     assert_eq!(c.bases[0].hull, 1000.0);
     c.bases[0].hull = 400.0;
     let works = d.module("works").unwrap();
-    c.bases[0].modules.push(ModuleInst { module: works, ready_at: 0.0, wrecked: false });
+    c.bases[0].modules.push(ModuleInst { module: works, ready_at: 0.0, wrecked: false, slot: None });
     c.advance(&d, 2.5);
     assert_eq!(c.bases[0].hull, 1000.0, "150 minutes with the boost");
     // RQ-S-09: two outposts with two OPPs each are 60 technicians; a 500-hour item at
@@ -1286,4 +1286,28 @@ fn the_squadron_brings_its_own_damage_home_and_a_lost_craft_is_gone() {
     assert_eq!(names, [first.name.as_str(), "Three"], "the lost one is gone, the others moved down");
     let expected = d.craft_damage.is_some().then_some([0.5, 1.0, 1.0, 1.0, 1.0]);
     assert_eq!(c.craft[1].condition, expected);
+}
+
+#[test]
+fn a_module_stands_where_it_was_put() {
+    let view = "\n    view: {class: hub, slots: [a, b, c], takes: {c: [production]}, modules: {default: pod}}";
+    let (mut d, mut c) = sample();
+    assert!(c.build_module_at(&d, 0, 0, 0).is_err(), "a base type without a view has no points");
+    let g = crate::formats::yaml::parse(&format!("x:{view}\n")).unwrap();
+    d.base_types[c.bases[0].base_type].view = crate::content::strategy::BaseView::of(g.get("x").unwrap());
+    let (lab, works) = (d.module("lab").unwrap(), d.module("works").unwrap());
+    c.bases[0].modules.clear();
+    // Older saves name no point: the first ones free.
+    c.build_module(&d, 0, lab).unwrap();
+    assert_eq!(c.module_places(&d, 0), [Some(0)]);
+    assert!(c.build_module_at(&d, 0, lab, 2).unwrap_err().contains("does not fit"));
+    assert!(c.build_module_at(&d, 0, works, 0).unwrap_err().contains("already"));
+    assert!(c.build_module_at(&d, 0, works, 9).is_err());
+    c.build_module_at(&d, 0, works, 2).unwrap();
+    assert_eq!(c.module_places(&d, 0), [Some(0), Some(2)]);
+    // Taking the first away leaves the other where it is, and a save remembers it.
+    c.dismantle_module(&d, 0, 0).unwrap();
+    assert_eq!(c.module_places(&d, 0), [Some(2)]);
+    let back = save::read(&save::write(&c, &d, "x", &[]), &d, &[]).unwrap();
+    assert_eq!(back.bases[0].modules, c.bases[0].modules);
 }

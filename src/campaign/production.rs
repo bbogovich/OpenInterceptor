@@ -212,7 +212,12 @@ mod tests {
             let hull = Product::Hull(0);
             c.bases[0].jobs.clear();
             let works = d.module("works").unwrap();
-            c.bases[0].modules.push(crate::campaign::ModuleInst { module: works, ready_at: 0.0, wrecked: false });
+            c.bases[0].modules.push(crate::campaign::ModuleInst {
+                module: works,
+                ready_at: 0.0,
+                wrecked: false,
+                slot: None,
+            });
             c.manufacture(&d, 0, hull, 1).unwrap();
             c.manufacture(&d, 0, hull, 1).unwrap();
             c.run_production(&d, 0.01);

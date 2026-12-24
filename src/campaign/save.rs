@@ -836,11 +836,13 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
     Ok(campaign)
 }
 
-/// Modules as `[module, ready_at]`, with a third number 1 for a wreck.
+/// Modules as `[module, ready_at]`, with a third number 1 for a wreck, and a fourth, its
+/// attachment point, when it has one.
 fn module_list(modules: &[super::ModuleInst]) -> Node {
-    let one = |m: &super::ModuleInst| match m.wrecked {
-        true => nums(&[m.module as f64, m.ready_at, 1.0]),
-        false => nums(&[m.module as f64, m.ready_at]),
+    let one = |m: &super::ModuleInst| match (m.wrecked, m.slot) {
+        (w, Some(s)) => nums(&[m.module as f64, m.ready_at, w as u8 as f64, s as f64]),
+        (true, None) => nums(&[m.module as f64, m.ready_at, 1.0]),
+        (false, None) => nums(&[m.module as f64, m.ready_at]),
     };
     seq(modules.iter().map(one).collect())
 }

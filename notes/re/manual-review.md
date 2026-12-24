@@ -37,12 +37,12 @@ a warning.
 
 | Manual | Pack today | Program |
 |---|---|---|
-| An alien jammer probe interrupts research | No effect | not traced |
-| A freighter's escort of corporate pilots can be hired when an order is sent (p. 68) | No; the player may fly the escort when it is ambushed | not traced |
+| An alien jammer probe interrupts research | No effect (the engine has `raids.<id>.jams` since 0.22.85) | who sets the downlink's flag is not traced; `0x48d24b` / `0x48d2ae` only switch screen buttons |
+| A freighter's escort of corporate pilots can be hired when an order is sent (p. 68) | No (the engine has `logistics.escort_fee` since 0.22.85); the player may fly the escort when it is ambushed | not traced |
 | Cancelling an order keeps the finished units (p. 69) | Not compared | not traced |
 | A saved ship configuration can be ordered like a stock ship | Saved fits are put on ships that are there | not traced |
 | A right click on an item opens its UFOpaedia page | No | not traced |
-| A click on a module in the base's view dismantles it | From the list of modules | not traced |
+| A click on a module in the base's view dismantles it, and one on a free point places a new one | Yes, or from the list (0.22.86); which point takes which kind of module is not modelled | not traced |
 | Help Wizards and the screen tour (p. 46-47) | Tips under the cursor only | not traced |
 | Ten save slots, the last the automatic save, written before each mission (p. 111) | Since 0.22.83 (DEV-112); no names for them | `0x465af4` |
 | Keys: D match speed, W cycle beam, M cycle missile, E ECM, B tractor, C cloak, I base modules as targets (p. 124) | Since 0.22.82 | `0x606cd8`, `0x4fff7b` |

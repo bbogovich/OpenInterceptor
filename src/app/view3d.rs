@@ -40,7 +40,28 @@ pub enum Subject {
     Class(ShipClassId),
     /// A base: its hub, and modules as `(attachment point, class, tint)`.
     /// `dim`: the hub is darkened, so that the tinted modules stand out.
-    Base { hub: ShipClassId, modules: Vec<(String, ShipClassId, [f32; 3])>, dim: bool },
+    /// `spots`: the attachment points to look for, each with the light it is marked in
+    /// (`None`: found, so that it can be clicked, but not marked).
+    Base {
+        hub: ShipClassId,
+        modules: Vec<(String, ShipClassId, [f32; 3])>,
+        dim: bool,
+        spots: Vec<(usize, String, Option<[f32; 3]>)>,
+    },
+}
+
+/// An attachment point as a view shows it: which (an index into the base type's
+/// `view.slots`), and where in the window.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Spot {
+    pub slot: usize,
+    pub at: [f32; 2],
+}
+
+/// The spot nearest to `to`, no further than `reach` pixels from it.
+pub fn spot_at(spots: &[Spot], to: [f32; 2], reach: f32) -> Option<usize> {
+    let d = |s: &Spot| (s.at[0] - to[0]).hypot(s.at[1] - to[1]);
+    spots.iter().filter(|s| d(s) <= reach).min_by(|a, b| d(a).total_cmp(&d(b))).map(|s| s.slot)
 }
 
 /// One view to draw this frame.
@@ -101,9 +122,9 @@ fn tint_of(overlay: Overlay, m: &ModuleInst, now: f64, defends: bool) -> [f32; 3
     }
 }
 
-/// The base as its view shows it: each module's class on the hub's next free attachment
-/// point, in the order they were built. A module without a class for it takes no point;
-/// modules past the last point are left out. `None`: the base type has no `view:`.
+/// The base as its view shows it: each module's class on its attachment point
+/// ([`crate::content::strategy::BaseView::places`]). While a module is being `placed`, the points free for
+/// it are marked in yellow and those in use in red. `None`: the base type has no `view:`.
 pub fn base_subject(
     rules: &Ruleset,
     base_type: &BaseType,
@@ -111,16 +132,29 @@ pub fn base_subject(
     modules: &[ModuleInst],
     now: f64,
     overlay: Overlay,
+    placed: Option<&ModuleDef>,
 ) -> Option<Subject> {
     let view = base_type.view.as_ref()?;
     let hub = rules.ship_id(&view.class)?;
-    let shown = modules.iter().filter_map(|m| {
+    let places = view.places(defs, modules);
+    let shown = modules.iter().zip(&places).filter_map(|(m, place)| {
         let def = &defs[m.module];
         let class = rules.ship_id(view.class_of(def)?)?;
-        Some((class, tint_of(overlay, m, now, view.defences.contains(&def.group))))
+        let tint = tint_of(overlay, m, now, view.defences.contains(&def.group));
+        Some((view.slots.get((*place)?)?.clone(), class, tint))
     });
-    let modules = view.slots.iter().zip(shown).map(|(s, (class, tint))| (s.clone(), class, tint)).collect();
-    Some(Subject::Base { hub, modules, dim: overlay != Overlay::Normal })
+    let modules = shown.collect();
+    let spots = view.slots.iter().enumerate().filter_map(|(i, name)| {
+        let used = places.contains(&Some(i));
+        let mark = match placed {
+            Some(_) if used => Some([1.0, 0.1, 0.05]),
+            Some(m) if view.takes(i, m) => Some([1.0, 0.9, 0.1]),
+            _ if used => None,
+            _ => return None,
+        };
+        Some((i, name.clone(), mark))
+    });
+    Some(Subject::Base { hub, modules, dim: overlay != Overlay::Normal, spots: spots.collect() })
 }
 
 /// A turning picture of one class in a texture of its own, for the cockpit's target
@@ -185,8 +219,10 @@ impl Portrait {
     }
 }
 
-/// Draws the views. Leaves macroquad's own camera and material set.
-pub fn draw(renderer: &mut Renderer, content: &Content, views: &[View], window_h: f32, dpi: f32) {
+/// Draws the views, and returns where the base's attachment points are seen (those on the
+/// side facing the camera). Leaves macroquad's own camera and material set.
+pub fn draw(renderer: &mut Renderer, content: &Content, views: &[View], window_h: f32, dpi: f32) -> Vec<Spot> {
+    let mut seen = Vec::new();
     // A module is a speck on a big station, or half sunk into it: what a mode points out also
     // gets a dot on top of the view.
     let mut marks: Vec<([f32; 2], Vec3)> = Vec::new();
@@ -207,14 +243,24 @@ pub fn draw(renderer: &mut Renderer, content: &Content, views: &[View], window_h
         let dim = matches!(v.subject, Subject::Base { dim: true, .. });
         let shade = if dim { Vec3::splat(-0.3) } else { Vec3::ZERO };
         renderer.draw_model_lod(&cam, &model, Vec3::ZERO, Quat::IDENTITY, shade, Some(0));
-        if let Subject::Base { modules, .. } = &v.subject {
+        if let Subject::Base { modules, spots, .. } = &v.subject {
+            let points = &model.model.attachments;
+            let find = |slot: &str| match slot.parse::<usize>() {
+                Ok(i) => points.get(i),
+                Err(_) => points.iter().find(|a| a.name.as_deref() == Some(slot)),
+            };
+            for (slot, name, mark) in spots {
+                let Some(p) = find(name) else { continue };
+                // One on the far side is hidden by the hub: turn the base to reach it.
+                if p.forward.dot(pos - p.position) <= 0.0 {
+                    continue;
+                }
+                let Some(at) = project(rot.inverse() * (p.position - pos), FOV, v.rect) else { continue };
+                seen.push(Spot { slot: *slot, at });
+                marks.extend(mark.map(|c| (at, Vec3::from(c))));
+            }
             for (slot, class, tint) in modules {
-                let points = &model.model.attachments;
-                let point = match slot.parse::<usize>() {
-                    Ok(i) => points.get(i),
-                    Err(_) => points.iter().find(|a| a.name.as_deref() == Some(slot.as_str())),
-                };
-                let Some(point) = point else { continue };
+                let Some(point) = find(slot) else { continue };
                 let Some(m) = class_model(renderer, content, *class) else { continue };
                 // Mounted as the battle mounts them (`World::spawn_modules`): -Z outwards.
                 let turn = Quat::from_rotation_arc(Vec3::NEG_Z, point.forward.normalize_or(Vec3::NEG_Z));
@@ -238,6 +284,7 @@ pub fn draw(renderer: &mut Renderer, content: &Content, views: &[View], window_h
         draw_circle(x, y, r, Color::new(c.x, c.y, c.z, 0.9));
         draw_circle_lines(x, y, r + 1.0, 1.5, Color::new(0.0, 0.0, 0.0, 0.8));
     }
+    seen
 }
 
 /// The undamaged model of a class.
@@ -261,7 +308,7 @@ mod tests {
 
     #[test]
     fn an_overlay_tints_what_it_points_out() {
-        let m = |ready_at: f64, wrecked: bool| ModuleInst { module: 0, ready_at, wrecked };
+        let m = |ready_at: f64, wrecked: bool| ModuleInst { module: 0, ready_at, wrecked, slot: None };
         let lit = |o, m: &ModuleInst, d| tint_of(o, m, 10.0, d) != [0.0; 3];
         let (done, building, wreck) = (m(0.0, false), m(20.0, false), m(0.0, true));
         assert!(!lit(Overlay::Normal, &done, true) && lit(Overlay::Normal, &building, false));
@@ -270,6 +317,14 @@ mod tests {
         assert!(lit(Overlay::Damage, &wreck, false) && lit(Overlay::Damage, &done, false));
         assert_ne!(tint_of(Overlay::Damage, &wreck, 10.0, false), tint_of(Overlay::Damage, &done, 10.0, false));
         assert_ne!(tint_of(Overlay::Damage, &wreck, 10.0, false), tint_of(Overlay::Damage, &building, 10.0, false));
+    }
+
+    #[test]
+    fn a_click_finds_the_nearest_spot_in_reach() {
+        let spots = [Spot { slot: 4, at: [10.0, 10.0] }, Spot { slot: 7, at: [20.0, 10.0] }];
+        assert_eq!(spot_at(&spots, [16.0, 10.0], 8.0), Some(7));
+        assert_eq!(spot_at(&spots, [11.0, 12.0], 8.0), Some(4));
+        assert_eq!(spot_at(&spots, [60.0, 10.0], 8.0), None);
     }
 
     #[test]

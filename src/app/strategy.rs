@@ -239,6 +239,8 @@ enum Act {
     NewBase(usize, usize), // base type, system
     Research(usize),
     Build(usize),
+    /// Build module type `.0` on attachment point `.1` of the current base.
+    BuildAt(usize, usize),
     Buy(Product, u32),
     Make(Product, u32),
     /// Sell one of an item from the current base.
@@ -341,7 +343,7 @@ impl Row {
         let label = match act {
             Act::None => return Row { text, ..Default::default() },
             Act::SelectBase(_) => "Select",
-            Act::NewBase(..) | Act::Build(_) | Act::BuildFacility(..) => "Build",
+            Act::NewBase(..) | Act::Build(_) | Act::BuildAt(..) | Act::BuildFacility(..) => "Build",
             Act::Research(_) => "Research",
             Act::Buy(..) => "Buy 1",
             Act::Make(..) => "Make 1",
@@ -596,6 +598,12 @@ pub struct StrategyScreen {
     art: bool,
     /// The 3D views the open screen shows this frame (`kind: model`), drawn after its art.
     views: Vec<view3d::View>,
+    /// Where the base's attachment points were drawn last frame, to be clicked.
+    spots: Vec<view3d::Spot>,
+    /// The open screen offers modules to build: a click on the base's view places one.
+    placing_module: bool,
+    /// Where the button went down on a view (a click that has not become a drag).
+    view_press: Option<Vec2>,
     /// How each view a hand has turned stands, by (screen, widget) index, and the view being dragged with the mouse's last place.
     turns: std::collections::HashMap<(usize, usize), Turn>,
     turning: Option<((usize, usize), Vec2)>,
@@ -946,6 +954,9 @@ impl StrategyScreen {
             prompt_up: false,
             art: false,
             views: Vec::new(),
+            spots: Vec::new(),
+            placing_module: false,
+            view_press: None,
             turns: Default::default(),
             turning: None,
             focus: None,
@@ -1298,6 +1309,7 @@ impl StrategyScreen {
             Act::NewBase(t, s) => c.build_base(def, t, s, &format!("{} Station", c.systems[s].name)),
             Act::Research(t) => c.start_research(def, base, t),
             Act::Build(m) => c.build_module(def, base, m),
+            Act::BuildAt(m, slot) => c.build_module_at(def, base, m, slot),
             Act::Buy(p, n) => c.buy(def, base, p, n),
             Act::Make(p, n) => c.manufacture(def, base, p, n),
             Act::Sell(i) => c.sell(def, base, i, 1),
@@ -1801,7 +1813,8 @@ impl StrategyScreen {
         if set_mode {
             // (`renderer` and `content` are separate fields, so one can be borrowed mutably
             // while the other is read.)
-            view3d::draw(&mut ctx.renderer, &ctx.content, &self.views, screen_height(), screen_dpi_scale());
+            self.spots =
+                view3d::draw(&mut ctx.renderer, &ctx.content, &self.views, screen_height(), screen_dpi_scale());
         }
         let ui = &ctx.ui;
         if let Some((t, until)) = &self.flash {
@@ -2290,7 +2303,15 @@ impl StrategyScreen {
         let base = c.bases.get(self.base)?;
         let base_type = &def.base_types[base.base_type];
         if source == "base" {
-            return view3d::base_subject(rules, base_type, &def.modules, &base.modules, c.hours, self.overlay);
+            return view3d::base_subject(
+                rules,
+                base_type,
+                &def.modules,
+                &base.modules,
+                c.hours,
+                self.overlay,
+                self.module_placed(def),
+            );
         }
         let hull = |h: usize| def.hulls[h].id.as_str();
         if source == "craft" {

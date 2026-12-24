@@ -67,6 +67,9 @@ pub struct ModuleInst {
     /// Wrecked by a raid: it does nothing and costs no upkeep until repaired
     /// ([`Campaign::repair_module`]) or dismantled, but still fills its slot.
     pub wrecked: bool,
+    /// The attachment point the player chose for it: an index into its base type's
+    /// `view.slots`. `None`: the first one free ([`Campaign::module_places`]).
+    pub slot: Option<usize>,
 }
 
 impl ModuleInst {
@@ -765,7 +768,7 @@ impl Campaign {
                 .template_modules(def, bt)
                 .into_iter()
                 .chain(b.modules.iter().filter_map(|m| def.module(m)))
-                .map(|module| ModuleInst { module, ready_at: 0.0, wrecked: false })
+                .map(|module| ModuleInst { module, ready_at: 0.0, wrecked: false, slot: None })
                 .collect();
             c.bases.push(Base {
                 name: b.name.clone(),
@@ -1185,7 +1188,10 @@ impl Campaign {
                 return Err(format!("{} holds stock that would have nowhere to go", md.name));
             }
         }
+        // Taking one away must not move the others along.
+        let places = self.module_places(def, base);
         let b = &mut self.bases[base];
+        b.modules.iter_mut().zip(places).for_each(|(m, p)| m.slot = p);
         let gone = b.modules.remove(m);
         let md = &def.modules[gone.module];
         // A wreck is cleared for nothing.
@@ -1665,6 +1671,45 @@ impl Campaign {
         Ok(())
     }
 
+    /// The attachment point (an index into `view.slots`) of each module of a base, in the
+    /// order of its modules.
+    pub fn module_places(&self, def: &StrategyDef, base: usize) -> Vec<Option<usize>> {
+        let b = &self.bases[base];
+        def.base_types[b.base_type]
+            .view
+            .as_ref()
+            .map_or(vec![None; b.modules.len()], |v| v.places(&def.modules, &b.modules))
+    }
+
+    /// Orders a module built on attachment point `slot` of a base (an index into its type's
+    /// `view.slots`), which must be free and made for such a module.
+    pub fn build_module_at(
+        &mut self,
+        def: &StrategyDef,
+        base: usize,
+        module: usize,
+        slot: usize,
+    ) -> Result<(), String> {
+        let b = self.bases.get(base).ok_or("no such base")?;
+        let m = &def.modules[module];
+        let view = def.base_types[b.base_type].view.as_ref().ok_or("this base has no attachment points")?;
+        if slot >= view.slots.len() || !view.takes(slot, m) {
+            return Err(format!("{} does not fit there", m.name));
+        }
+        let places = self.module_places(def, base);
+        if places.contains(&Some(slot)) {
+            return Err("there is a module there already".into());
+        }
+        self.build_module(def, base, module)?;
+        // The others stay where they are seen, whatever is built or removed from now on.
+        let modules = &mut self.bases[base].modules;
+        modules.iter_mut().zip(places).for_each(|(m, p)| m.slot = p);
+        if let Some(new) = modules.last_mut() {
+            new.slot = Some(slot);
+        }
+        Ok(())
+    }
+
     /// Orders a module built at a base (paid now; ready after its build time).
     pub fn build_module(&mut self, def: &StrategyDef, base: usize, module: usize) -> Result<(), String> {
         let m = &def.modules[module];
@@ -1689,7 +1734,12 @@ impl Campaign {
         }
         self.money -= m.cost as f64;
         let start = self.hours.max(self.bases[base].ready_at);
-        self.bases[base].modules.push(ModuleInst { module, ready_at: start + m.build_time as f64, wrecked: false });
+        self.bases[base].modules.push(ModuleInst {
+            module,
+            ready_at: start + m.build_time as f64,
+            wrecked: false,
+            slot: None,
+        });
         Ok(())
     }
 
@@ -1729,7 +1779,7 @@ impl Campaign {
         let modules = self
             .template_modules(def, base_type)
             .into_iter()
-            .map(|module| ModuleInst { module, ready_at, wrecked: false })
+            .map(|module| ModuleInst { module, ready_at, wrecked: false, slot: None })
             .collect();
         self.bases.push(Base {
             name: name.to_string(),

@@ -823,6 +823,8 @@ pub struct BaseView {
     /// The hub's attachment points in the order modules fill them (an index, or an OBJ
     /// model's `slot_<name>` name). Modules past the last point are not shown.
     pub slots: Vec<String>,
+    /// Attachment point → the module ids or groups it takes. One not listed takes any.
+    pub takes: Vec<(String, Vec<String>)>,
     /// Module id, module group or `default` → the class that stands for it.
     pub modules: Vec<(String, String)>,
     /// The module groups that defend the base (pointed out by `overlay(defences)`).
@@ -830,11 +832,19 @@ pub struct BaseView {
 }
 
 impl BaseView {
+    /// Reads the `view:` of a base type's mapping.
+    pub fn of(base_type: &Node) -> Option<BaseView> {
+        BaseView::parse(Get(base_type))
+    }
+
     fn parse(g: Get) -> Option<BaseView> {
         let v = Get(g.node("view")?);
         Some(BaseView {
             class: v.str("class")?.to_string(),
             slots: v.list("slots"),
+            takes: v
+                .node("takes")
+                .map_or(vec![], |t| v.map("takes").iter().map(|(k, _)| (k.clone(), Get(t).list(k))).collect()),
             defences: v.list("defences"),
             modules: v
                 .map("modules")
@@ -842,6 +852,37 @@ impl BaseView {
                 .filter_map(|(k, n)| n.as_str().map(|c| (k.clone(), c.to_string())))
                 .collect(),
         })
+    }
+
+    /// Whether attachment point `slot` (an index into `slots`) is made for a module.
+    pub fn takes(&self, slot: usize, m: &ModuleDef) -> bool {
+        let Some(name) = self.slots.get(slot) else { return false };
+        let only = self.takes.iter().find(|(s, _)| s == name);
+        only.is_none_or(|(_, kinds)| kinds.iter().any(|k| *k == m.id || *k == m.group))
+    }
+
+    /// Where each module of a base stands, as indices into `slots`: where it was put, else the
+    /// first point free that takes it. A module without a class to show, or left over when the
+    /// points run out, has none.
+    pub fn places(&self, defs: &[ModuleDef], modules: &[crate::campaign::ModuleInst]) -> Vec<Option<usize>> {
+        let mut used = vec![false; self.slots.len()];
+        let mut out = vec![None; modules.len()];
+        // Those with a point of their own first, so nobody else is given it.
+        for (k, m) in modules.iter().enumerate() {
+            if let Some(s) = m.slot.filter(|&s| s < used.len() && !used[s]) {
+                (used[s], out[k]) = (true, Some(s));
+            }
+        }
+        for (k, m) in modules.iter().enumerate() {
+            let def = &defs[m.module];
+            if out[k].is_some() || self.class_of(def).is_none_or(|c| c == "none") {
+                continue;
+            }
+            if let Some(s) = (0..used.len()).find(|&s| !used[s] && self.takes(s, def)) {
+                (used[s], out[k]) = (true, Some(s));
+            }
+        }
+        out
     }
 
     /// The class standing for a module: by its id, else its group, else `default`.

@@ -123,6 +123,11 @@ impl StrategyScreen {
             if screen.items.iter().any(|w| w.kind == WidgetKind::Stations) {
                 self.update_lab(def);
             }
+            if top {
+                let offers = |w: &WidgetDef| w.kind == WidgetKind::List && w.source.as_deref() == Some("construct");
+                self.placing_module =
+                    screen.items.iter().any(|w| offers(w) && w.panel.as_deref().is_none_or(|p| self.panel_shown(p)));
+            }
             self.draw_backdrop(ctx, screen, &layout);
             ctx.ui.focus.layer(id);
             let opened_now = self.dropdown.is_none();
@@ -242,6 +247,29 @@ impl StrategyScreen {
         }
     }
 
+    /// The module about to be placed: the one chosen on a screen that offers them.
+    pub(super) fn module_placed<'a>(&self, def: &'a StrategyDef) -> Option<&'a crate::content::strategy::ModuleDef> {
+        match self.focus {
+            Some(Act::Build(m)) if self.placing_module => def.modules.get(m),
+            _ => None,
+        }
+    }
+
+    /// A click on the base's view: builds the chosen module on the attachment point there,
+    /// or, with none being placed, asks whether to dismantle the module that stands there.
+    fn click_base(&mut self, def: &StrategyDef, at: Vec2, reach: f32) {
+        let Some(slot) = view3d::spot_at(&self.spots, at.into(), reach) else { return };
+        if let (Some(Act::Build(m)), true) = (self.focus, self.placing_module) {
+            self.act(def, Act::BuildAt(m, slot));
+            return;
+        }
+        let there = self.campaign.module_places(def, self.base).iter().position(|p| *p == Some(slot));
+        if let Some(m) = there {
+            let name = &def.modules[self.campaign.bases[self.base].modules[m].module].name;
+            self.confirm = Some((format!("Dismantle {name}?"), Act::Dismantle(m)));
+        }
+    }
+
     /// A 3D view of what the widget's source names, turned by hand or by its spin.
     fn model_widget(&mut self, on: &Shown, wi: usize, wd: &WidgetDef, r: [f32; 4]) {
         let Shown { ctx, def, input, si, top, .. } = *on;
@@ -256,6 +284,10 @@ impl StrategyScreen {
             let spin = (get_time() * wd.spin.to_radians() as f64) % std::f64::consts::TAU;
             let fresh = Turn { yaw: spin as f32, pitch: 0.0, zoom: 1.0 };
             let tilt = |v: f32| v.clamp(-1.5 - own, 1.5 - own);
+            // It holds still while a module is placed, so its points can be aimed at.
+            if self.placing_module && wd.source.as_deref() == Some("base") {
+                self.turns.entry(key).or_insert(fresh);
+            }
             if input.pan != Vec2::ZERO && widgets::contains(r, input.mouse) {
                 let t = self.turns.entry(key).or_insert(fresh);
                 (t.yaw, t.pitch) = (t.yaw - input.pan.x * 0.005, tilt(t.pitch + input.pan.y * 0.005));
@@ -275,6 +307,14 @@ impl StrategyScreen {
             }
             if input.clicked_in(r) {
                 self.turning = Some((key, input.mouse));
+                self.view_press = Some(input.mouse);
+            }
+            // The button came up where it went down: a click, not a turn.
+            if !input.down {
+                let press = self.view_press.take().filter(|p| p.distance(input.mouse) < 4.0);
+                if let (Some(at), Some("base"), true) = (press, wd.source.as_deref(), top) {
+                    self.click_base(def, at, r[3] / 20.0);
+                }
             }
             if let Some((k, last)) = self.turning.filter(|(k, _)| *k == key) {
                 if input.down {
