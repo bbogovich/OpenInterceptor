@@ -975,7 +975,8 @@ base; without it nothing is drawn.
 | Key | Meaning |
 |---|---|
 | `class` | The hub's object class. |
-| `slots` | The hub's attachment points in the order modules fill them: indices, or an OBJ model's `slot_<name>` names. Modules past the last are not shown. |
+| `slots` | The hub's attachment points in the order modules fill them: indices, or an OBJ model's `slot_<name>` names. Modules past the last are not shown. The player may choose another free one (app 0.22.86, below). |
+| `takes` | App 0.22.86: attachment point → the module ids or groups it accepts, e.g. `{turret1: [defence]}`. A point not listed accepts any module. |
 | `modules` | Module id, module group or `default` → the class that stands for it, looked up in that order. |
 | `defences` | The module groups that `overlay(defences)` points out (app 0.22.52). |
 
@@ -987,6 +988,13 @@ view:
   defences: [defence]
   modules: {defence: guard_turret, default: guard_shield_generator}
 ```
+
+**Choosing the point** (app 0.22.86). While a screen shows a list with `source: construct`, its `model`
+widget with `source: base` holds still and marks the points facing the viewer: yellow where the
+selected module can go, red where one stands. A click on a yellow point builds the module there.
+Without such a list, a click on a module's point asks whether to dismantle it. The list's own *Build*
+action still takes the first free point. A module keeps its point when others are removed or wrecked,
+in the view, in saves and, for a capital ship, in battle.
 
 ## How a campaign plays the data
 

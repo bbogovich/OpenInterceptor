@@ -2891,3 +2891,12 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 | Preconditions | App 0.22.85 or later. |
 | Steps | 1. Play on until a *Dominion static buoy* is found; look at the laboratory. 2. Shoot the buoy down; look again. 3. *Supply*: press *Hire escorts*; let a convoy leave. 4. When a convoy is ambushed, let it fight. 5. Save, load, and look at *Supply*. |
 | Expected | 1: the atom is red and the research takes twice as long. 2: both are normal again. 3: 15,000 is paid for each convoy. 4: fewer vessels are lost than without escorts (over several ambushes). 5: the switch is as it was. |
+
+### MT-6-94 — Choosing where a base module goes
+
+| | |
+|---|---|
+| Scenario | Both campaigns, the Bases screen |
+| Preconditions | App 0.22.86 or later. |
+| Steps | 1. X-COM: *Add module*; press the right and left arrows. 2. Choose a module, drag the base round, and click a yellow point. 3. Click a red point. 4. Press the tick. 5. Click the new module on the view; answer *No*, then again with *Yes*. 6. Save and load. 7. Repeat 2 and 5 in the default campaign (*Build*, then *Modules*). |
+| Expected | 1: the arrows turn pages of eight modules. 2: the module is paid for and stands on that point; dragging builds nothing. 3: refused, nothing is paid. 4: the panel closes and nothing is built. 5: it is dismantled only after *Yes*, and the others stay where they were. 6: every module is where it was. |
