@@ -245,81 +245,80 @@ def accordion(name, a, b, r, mat, bumps=3, segments=6):
 # Interplanetary Guard rockets
 # ---------------------------------------------------------------------------------------
 
-def teardrop(z_nose, z_tail, r_max, nose_mat="chrome", band_at=0.42, tail_r=None):
-    """Profile of a retro-rocket body: a rounded chrome nose swelling to a fat belly
-    (widest `band_at` of the way back), then tapering to the tail - the bulbous "bullet with
-    fins" of the 1930s serials. A chrome band rings the widest point."""
+def bullet(z_nose, z_tail, r_max, nose_mat="chrome", band_at=0.7, tail_r=None):
+    """Profile of a rocket body between a bullet and the rocketships of the 1930s serials: a
+    long rounded chrome nose, a sleek body that widens a little all the way back to a chrome
+    band `band_at` of the way along, then a taper to the tail between the fins."""
     length = z_tail - z_nose
-    tail_r = r_max * 0.55 if tail_r is None else tail_r
-    z_base = z_nose + length * 0.16
-    prof = ogive(z_nose, z_base, r_max * 0.62, 4, nose_mat)
+    tail_r = r_max * 0.6 if tail_r is None else tail_r
+    shoulder = 0.8                     # the body's radius behind the nose, as a share of r_max
+    z_base = z_nose + length * 0.27
+    prof = ogive(z_nose, z_base, r_max * shoulder, 6, nose_mat, power=0.8)
     z_w = z_nose + length * band_at
     pts = []
-    for k in range(1, 5):  # nose base to the belly: a smooth swell
+    for k in range(1, 5):  # behind the nose to the band: a slow, even widening
         f = k / 4
-        z = z_base + (z_w - z_base) * f
-        pts.append((z, r_max * (0.62 + 0.38 * math.sin(f * math.pi / 2)), "hull"))
-    pts += [(z_w + 0.08, r_max * 1.04, "chrome"), (z_w + 0.4, r_max * 1.04, "chrome"), (z_w + 0.48, r_max, "hull")]
-    for k in range(1, 5):  # belly to the tail: an even taper
+        pts.append((z_base + (z_w - z_base) * f, r_max * (shoulder + (1 - shoulder) * math.sin(f * math.pi / 2)), "hull"))
+    pts += [(z_w + 0.08, r_max * 1.03, "chrome"), (z_w + 0.36, r_max * 1.03, "chrome"), (z_w + 0.44, r_max, "hull")]
+    for k in range(1, 5):  # the band to the tail: rounding off, then an even taper
         f = k / 4
-        z = z_w + 0.48 + (z_tail - z_w - 0.48) * f
-        r = r_max + (tail_r - r_max) * (f ** 1.6)
-        pts.append((z, r, "chrome" if k == 4 else "hull"))
+        z = z_w + 0.44 + (z_tail - z_w - 0.44) * f
+        pts.append((z, r_max + (tail_r - r_max) * (f ** 1.5), "chrome" if k == 4 else "hull"))
     return prof + pts
 
 
 def comet():
-    """Light fighter, ~11 m: a fat teardrop hull, widest well aft, with a chrome nose and
-    band, bubble canopy, three thick curved tail fins tied by a ring, and two wing-stub ray
+    """Light fighter, ~11 m: a sleek bullet of a hull, widest well aft, with a chrome nose
+    and band, bubble canopy, three thick curved tail fins tied by a ring, and two wing-stub ray
     guns."""
     m = Model("comet", GUARD, FIGHTER)
-    R = 2.15
-    prof = teardrop(-5.6, 4.5, R, band_at=0.6, tail_r=1.15)
+    R = 1.68
+    prof = bullet(-5.6, 4.5, R, tail_r=0.98)
     m.add(lathe("hull", prof, "hull", 20, uv=(0, 1, 0, 1)))
-    m.add(bell("bell", 4.4, 1.2, 0.7, 1.15))
-    m.add(ellipsoid("canopy", (0, radius_at(prof, -2.0) * 0.86, -2.0), (0.62, 0.56, 1.2), "glass"))
+    m.add(bell("bell", 4.4, 1.2, 0.65, 1.05))
+    m.add(ellipsoid("canopy", (0, radius_at(prof, -2.0) * 0.82, -2.0), (0.58, 0.53, 1.18), "glass"))
     tip = R + 1.9
     for a in (0, 120, 240):
-        m.add(curved_fin(f"fin{a}", a, (R * 0.7, 0.4, 4.3), (tip, 4.9, 6.0), "red", 0.62, 0.2))
+        m.add(curved_fin(f"fin{a}", a, (R * 0.7, 0.4, 4.3), (tip, 4.9, 6.0), "red", 0.44, 0.14))
     m.add(sphere("fin_tip", 0.24, "teal", 8, 4).transformed(IDENTITY, (0, tip + 0.05, 5.5)))
     m.add(fin_ring(radius_at(prof, 3.0), tip, 3.0))
     r = radius_at(prof, -1.2)
-    stub = prism("stub", [(r * 0.8, -2.5), (r * 0.8, -0.2), (r + 0.85, -0.7), (r + 0.85, -2.1)], [0.5, 0.5, 0.2, 0.2],
+    stub = prism("stub", [(r * 0.8, -2.5), (r * 0.8, -0.2), (r + 0.85, -0.7), (r + 0.85, -2.1)], [0.4, 0.4, 0.16, 0.16],
                  "red", origin=(0, -0.3, 0), s_axis=(1, 0, 0), t_axis=(0, 0, 1))
     m.add_mirrored_x(stub)
-    for p in gun("gun", (r + 0.85, -0.3, -0.5), (r + 0.85, -0.3, -3.4), 0.12):
+    for p in gun("gun", (r + 0.85, -0.3, -0.5), (r + 0.85, -0.3, -3.4), 0.11):
         m.add_mirrored_x(p)
     return m
 
 
 def meteor():
-    """Medium fighter, ~14 m: a fat teardrop hull, widest well aft, flanked by twin booster
+    """Medium fighter, ~14 m: a sleek bullet of a hull, widest well aft, flanked by twin booster
     pods on pylons that are broad and thick at the body and taper towards the boosters; a
     ring ties the pylons, the top fin and the two belly fins together."""
     m = Model("meteor", GUARD, FIGHTER)
-    R = 2.5
-    prof = teardrop(-7.0, 5.3, R, band_at=0.6, tail_r=1.35)
-    m.add(lathe("hull", prof, "hull", 18, uv=(0, 1, 0, 1)))
-    m.add(bell("bell", 5.2, 1.4, 0.85, 1.3))
-    m.add(ellipsoid("canopy", (0, radius_at(prof, -3.0) * 0.87, -3.0), (0.72, 0.64, 1.4), "glass"))
+    R = 2.02
+    prof = bullet(-7.0, 5.3, R, tail_r=1.17)
+    m.add(lathe("hull", prof, "hull", 16, uv=(0, 1, 0, 1)))
+    m.add(bell("bell", 5.2, 1.4, 0.78, 1.2))
+    m.add(ellipsoid("canopy", (0, radius_at(prof, -3.0) * 0.83, -3.0), (0.67, 0.6, 1.35), "glass"))
     tip = R + 1.9
-    m.add(curved_fin("fin_top", 0, (R * 0.72, 1.2, 5.1), (tip, 5.5, 6.7), "red", 0.72, 0.24))
+    m.add(curved_fin("fin_top", 0, (R * 0.72, 1.2, 5.1), (tip, 5.5, 6.7), "red", 0.51, 0.17))
     for a in (145, 215):
-        m.add(curved_fin(f"fin{a}", a, (R * 0.72, 1.8, 5.0), (R + 1.2, 5.2, 6.2), "red", 0.6, 0.22, steps=4))
+        m.add(curved_fin(f"fin{a}", a, (R * 0.72, 1.8, 5.0), (R + 1.2, 5.2, 6.2), "red", 0.43, 0.15, steps=4))
     m.add(fin_ring(radius_at(prof, 3.4), tip, 3.4, width=0.18))
     # One booster, built at the origin then moved out to the right; mirrored for the left.
-    bprof = ogive(-2.2, -0.9, 0.6, 3, "teal") + [(-0.9, 0.64, "hull"), (3.6, 0.64, "hull"), (4.0, 0.5, "chrome")]
+    bprof = ogive(-2.2, -0.9, 0.55, 3, "teal") + [(-0.9, 0.59, "hull"), (3.6, 0.59, "hull"), (4.0, 0.46, "chrome")]
     pod = [lathe("booster", bprof, "hull", 12, uv=(0.1, 0.9, 0, 1)),
-           bell("booster_bell", 3.9, 0.8, 0.4, 0.6, 12),
-           curved_fin("booster_fin", 90, (0.42, 1.6, 3.8), (1.5, 4.0, 4.7), "red", 0.34, 0.14, steps=3),
-           curved_fin("booster_fin_lo", 180, (0.42, 1.6, 3.8), (1.3, 3.9, 4.6), "red", 0.34, 0.14, steps=3)]
-    bx = R + 1.45
+           bell("booster_bell", 3.9, 0.8, 0.37, 0.56, 12),
+           curved_fin("booster_fin", 90, (0.42, 1.6, 3.8), (1.5, 4.0, 4.7), "red", 0.26, 0.1, steps=3),
+           curved_fin("booster_fin_lo", 180, (0.42, 1.6, 3.8), (1.3, 3.9, 4.6), "red", 0.26, 0.1, steps=3)]
+    bx = R + 1.4
     off = (bx, -0.45, 0.6)
     for p in pod:
         m.add_mirrored_x(p.transformed(IDENTITY, off))
     # Pylon: a long, thick root along the hull narrowing to a short, thin joint at the pod.
     root, joint = R * 0.8, bx - 0.5
-    pylon = prism("pylon", [(root, -1.8), (root, 4.0), (joint, 3.0), (joint, 0.2)], [0.9, 0.9, 0.36, 0.36], "chrome",
+    pylon = prism("pylon", [(root, -1.8), (root, 4.0), (joint, 3.0), (joint, 0.2)], [0.76, 0.76, 0.28, 0.28], "chrome",
                   origin=(0, -0.4, 0), s_axis=(1, 0, 0), t_axis=(0, 0, 1))
     m.add_mirrored_x(pylon)
     y = -radius_at(prof, -2.6) * 0.95
@@ -329,25 +328,25 @@ def meteor():
 
 
 def thunderbolt():
-    """Heavy fighter, ~18 m: a big fat teardrop, widest well aft, with four thick curved fins
+    """Heavy fighter, ~18 m: a big sleek bullet, widest well aft, with four thick curved fins
     in an X, each ending in a gun pod and tied by a ring, a twin-seat canopy and a chin
     turret."""
     m = Model("thunderbolt", GUARD, FIGHTER)
-    R = 3.2
-    prof = teardrop(-9.0, 6.0, R, band_at=0.6, tail_r=1.8)
+    R = 2.68
+    prof = bullet(-9.0, 6.0, R, tail_r=1.56)
     m.add(lathe("hull", prof, "hull", 18, uv=(0, 1, 0, 1)))
-    m.add(bell("bell", 5.9, 2.0, 1.2, 1.8, 16))
-    m.add(ellipsoid("canopy", (0, radius_at(prof, -3.8) * 0.87, -3.8), (0.9, 0.82, 2.1), "glass"))
+    m.add(bell("bell", 5.9, 2.0, 1.12, 1.65, 16))
+    m.add(ellipsoid("canopy", (0, radius_at(prof, -3.8) * 0.83, -3.8), (0.85, 0.77, 2.05), "glass"))
     tip = R + 2.6
     for a in (45, 135, 225, 315):
-        m.add(curved_fin(f"fin{a}", a, (R * 0.72, 0.4, 5.7), (tip, 6.6, 8.8), "red", 0.95, 0.34))
+        m.add(curved_fin(f"fin{a}", a, (R * 0.72, 0.4, 5.7), (tip, 6.6, 8.8), "red", 0.68, 0.24))
         r = math.radians(a)
-        pod = lathe("finpod", ogive(-2.3, -1.5, 0.36, 2, "teal") + [(-1.5, 0.38, "chrome"), (2.0, 0.38, "chrome"),
-                                                                      (2.3, 0.24, "teal")], "chrome", 8)
+        pod = lathe("finpod", ogive(-2.3, -1.5, 0.33, 2, "teal") + [(-1.5, 0.35, "chrome"), (2.0, 0.35, "chrome"),
+                                                                      (2.3, 0.22, "teal")], "chrome", 8)
         m.add(pod.transformed(IDENTITY, (tip * math.sin(r), tip * math.cos(r), 7.6)))
     m.add(fin_ring(radius_at(prof, 4.2), tip, 4.2, width=0.24, segments=28))
     y = -radius_at(prof, -4.3)
-    m.add(sphere("turret", 0.8, "chrome", 10, 5).transformed(IDENTITY, (0, y * 0.93, -4.3)))
+    m.add(sphere("turret", 0.75, "chrome", 10, 5).transformed(IDENTITY, (0, y * 0.93, -4.3)))
     for x in (-0.3, 0.3):
         for p in gun("chin", (x, y * 1.0, -4.4), (x, y * 1.0, -7.2), 0.13):
             m.add(p)
@@ -679,23 +678,23 @@ def prospector_hauler():
 
 
 def hotrod():
-    """Black Comet raider, ~10 m: a stubby, fat-tailed hot-rod rocket with flame paint,
+    """Black Comet raider, ~10 m: a stubby hot-rod rocket with flame paint,
     chrome side pipes, thick curved tail fins tied by a ring, and an oversized exhaust."""
     m = Model("hotrod", RAIDER, FIGHTER)
-    prof = ogive(-5.0, -3.4, 0.85, 4, "chrome") + [(-3.4, 0.92, "hull"), (-1.5, 1.32, "hull"), (0.2, 1.56, "hull"),
-                                                 (1.4, 1.6, "hull"), (2.9, 1.32, "chrome"), (3.2, 1.2, "chrome")]
+    prof = ogive(-5.0, -2.8, 0.9, 5, "chrome", power=0.8) + [(-2.8, 0.95, "hull"), (-1.0, 1.08, "hull"), (0.6, 1.18, "hull"),
+                                                 (1.8, 1.2, "hull"), (2.8, 1.08, "chrome"), (3.2, 0.96, "chrome")]
     m.add(lathe("hull", prof, "hull", 18, uv=(0, 1, 0, 1)))
-    m.add(bell("bell", 3.0, 2.0, 1.0, 1.8, 18, "chrome", "dark", "exhaust"))
-    m.add(ellipsoid("canopy", (0, radius_at(prof, -1.2) * 0.84, -1.2), (0.6, 0.56, 1.1), "glass"))
-    tip = 3.0
-    m.add(curved_fin("fin_top", 0, (1.05, 0.0, 2.8), (tip, 3.6, 4.7), "flame", 0.5, 0.18))
+    m.add(bell("bell", 3.0, 2.0, 0.9, 1.68, 18, "chrome", "dark", "exhaust"))
+    m.add(ellipsoid("canopy", (0, radius_at(prof, -1.2) * 0.8, -1.2), (0.55, 0.52, 1.05), "glass"))
+    tip = 2.7
+    m.add(curved_fin("fin_top", 0, (0.88, 0.0, 2.8), (tip, 3.6, 4.7), "flame", 0.34, 0.12))
     for a in (125, 235):
-        m.add(curved_fin(f"fin{a}", a, (1.05, 0.2, 2.9), (tip - 0.3, 3.8, 4.8), "black", 0.5, 0.18))
+        m.add(curved_fin(f"fin{a}", a, (0.88, 0.2, 2.9), (tip - 0.3, 3.8, 4.8), "black", 0.34, 0.12))
     m.add(fin_ring(radius_at(prof, 2.4), tip, 2.4, width=0.13, segments=20))
     for k, y in enumerate((-0.15, -0.5)):  # side exhaust pipes
-        pipe = cylinder_between("pipe", (1.15, y, -2.2 + k * 0.4), (1.75, y - 0.1, 2.6), 0.15, "chrome", 6)
-        end = bell("pipe_tip", 0, 0.5, 0.15, 0.25, 6, "chrome", "dark", "exhaust").transformed(
-            IDENTITY, (1.75, y - 0.1, 2.55))
+        pipe = cylinder_between("pipe", (0.95, y, -2.3 + k * 0.4), (1.45, y - 0.1, 2.6), 0.135, "chrome", 6)
+        end = bell("pipe_tip", 0, 0.5, 0.135, 0.22, 6, "chrome", "dark", "exhaust").transformed(
+            IDENTITY, (1.45, y - 0.1, 2.55))
         m.add_mirrored_x(pipe)
         m.add_mirrored_x(end)
     y = -radius_at(prof, -2.0) * 0.98
@@ -1241,15 +1240,17 @@ def carrier():
 
 
 def destroyer():
-    """Guard destroyer, ~170 m: a long spindle with a ram nose, a conning tower and four
+    """Guard destroyer, ~170 m: a long spindle with a ram nose, a bridge tower and four
     fins that carry engine pods."""
     m = Model("destroyer", dict(GUARD, **SLOT), CAPITAL)
     body = ogive(-88, -44, 11, 6, "chrome") + [
         (-44, 12, "red"), (-40, 12, "hull"), (10, 14, "hull"), (10, 15, "chrome"), (13, 15, "chrome"), (13, 14, "hull"),
         (52, 11, "hull"), (62, 8.5, "chrome")]
     m.add(lathe("body", body, "hull", 20, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=3))
-    m.add(box("tower", -3.5, 3.5, 12, 20, -8, 8, "cream"))
-    m.add(ellipsoid("bridge", (0, 21.5, -2), (5, 3, 8), "glass", 14, 6))
+    # The carrier's bridge at a smaller size: a red deck on a cream tower, windows forward.
+    m.add(box("tower", -4.5, 4.5, 11, 22, -5, 12, "cream"))
+    m.add(ellipsoid("bridge", (0, 24, 2), (7, 3.4, 10), "red", 16, 8))
+    m.add(ellipsoid("windows", (0, 24.7, -4.6), (5.2, 2.1, 4.8), "glass", 14, 6))
     for a in (45, 135, 225, 315):
         r = math.radians(a)
         m.add(fin(f"fin{a}", a, [(11, 24), (11, 54), (25, 66), (25, 50)], "red", 1.8, 0.8))
@@ -1264,13 +1265,16 @@ def destroyer():
 
 
 def frigate():
-    """Guard frigate, ~110 m: a stout rocket with a canopy bridge and three fins."""
+    """Guard frigate, ~110 m: a stout rocket with a bridge tower and three fins."""
     m = Model("frigate", dict(GUARD, **SLOT), CAPITAL)
     body = ogive(-56, -26, 9, 6, "chrome") + [
         (-26, 9.6, "red"), (-23, 9.6, "hull"), (12, 10.4, "hull"), (12, 11, "chrome"), (14, 11, "chrome"),
         (14, 10.2, "hull"), (36, 7.5, "hull"), (42, 6.2, "chrome")]
     m.add(lathe("body", body, "hull", 18, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=2))
-    m.add(ellipsoid("bridge", (0, 9.4, -16), (4, 3.6, 8), "glass", 14, 6))
+    # A bridge tower like the carrier's, so that it is not taken for a large fighter.
+    m.add(box("tower", -3.2, 3.2, 8, 16, -19, -7, "cream"))
+    m.add(ellipsoid("bridge", (0, 17.6, -13.5), (5, 2.5, 7.2), "red", 16, 8))
+    m.add(ellipsoid("windows", (0, 18.1, -18.2), (3.7, 1.6, 3.5), "glass", 14, 6))
     for a in (0, 120, 240):
         m.add(fin(f"fin{a}", a, [(8, 14), (8, 38), (21, 52), (21, 40)], "red", 1.4, 0.6))
     m.add(bell("bell", 40, 12, 3.4, 6.2, 14))

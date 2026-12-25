@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=../../../schemas/scenario.schema.json
+# Stage 2 testbed: how wingmen help to disable a ship (`flight: {wing: {help_disable: …}}`).
+id: capture-trial
+order: 15
+title: "@scenario.capture-trial.title"
+description: "@scenario.capture-trial.desc"
+player: thunderbolt_magnet
+player_position: [0, 0, 0]
+sun: [-0.4, 0.45, -0.8]
+starfield_seed: 45
+
+objects:
+  wing1:
+    class: thunderbolt_magnet
+    ai: wingman
+    leader: player
+    position: [-60, 0, 40]
+    offset: [-60, 0, 40]
+  wing2:
+    class: meteor
+    ai: wingman
+    leader: player
+    position: [60, 0, 40]
+    offset: [60, 0, 40]
+  prize:
+    class: raider_saucer
+    ai: enemy
+    position: [0, 100, -4000]
+    speed: 200

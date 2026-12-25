@@ -47,6 +47,8 @@ pub struct FlightRules {
     /// What wingmen do until told otherwise, and again after evading (`flight: {wing_order:
     /// fire_at_will}`).
     pub wing_order: WingStart,
+    /// How wingmen choose and treat their targets (`flight: {wing: {…}}`).
+    pub wing: WingRules,
     /// Taunts on the radio (`flight: {taunts: {…}}`).
     pub taunts: TauntRules,
     /// How a fired bolt moves: `flight: {bolt_frame: world | ship}` (see [`BoltFrame`]).
@@ -465,10 +467,11 @@ fn taunts(g: Get) -> TauntRules {
 /// and this layer may not depend on the simulation above it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum WingStart {
-    /// Hold formation and shoot at nothing until ordered (the original's).
-    #[default]
+    /// Hold formation and shoot at nothing until ordered.
     Formation,
-    /// Engage enemies near the leader, and fly in formation while there are none.
+    /// Engage enemies near the leader, and fly in formation while there are none (the
+    /// original's too).
+    #[default]
     FireAtWill,
     /// Attack whoever attacks the leader.
     Cover,
@@ -489,6 +492,73 @@ impl WingStart {
             "attack_my_target" => Some(WingStart::AttackMyTarget),
             _ => None,
         }
+    }
+}
+
+/// What wingmen do about the leader's own target when nobody has told them to attack it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum LeadersTarget {
+    /// Take it only when there is nothing else to fight.
+    #[default]
+    Last,
+    /// Treat it like any other.
+    Any,
+    /// Leave it to the leader (the original's).
+    Never,
+}
+
+/// A wingman's judgement: `flight: {wing: {…}}` (used by `sim::wing`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WingRules {
+    pub leaders_target: LeadersTarget,
+    /// Leave helpless ships that can be captured alone.
+    pub spare_disabled: bool,
+    /// Join in when the leader disables a ship: with disabling beams, or else only until the
+    /// shields are down.
+    pub help_disable: bool,
+    /// "Down" for that purpose: this share of the shield bank.
+    pub hold_shields: f32,
+    /// No shot with a friend in the way; no missile that would catch one or be wasted.
+    pub careful: bool,
+    /// Heavy missiles for big targets, nimble ones for craft.
+    pub match_missiles: bool,
+    /// "Ignore my target": fight the others instead of forming up.
+    pub ignore_fights: bool,
+}
+
+impl Default for WingRules {
+    fn default() -> Self {
+        WingRules {
+            leaders_target: LeadersTarget::Last,
+            spare_disabled: true,
+            help_disable: true,
+            hold_shields: 0.15,
+            careful: true,
+            match_missiles: true,
+            ignore_fights: false,
+        }
+    }
+}
+
+fn wing(g: Get, errors: &mut Vec<String>) -> WingRules {
+    let d = WingRules::default();
+    let on = |key: &str, d: bool| g.bool(key).unwrap_or(d);
+    WingRules {
+        leaders_target: match g.str("leaders_target") {
+            None | Some("last") => LeadersTarget::Last,
+            Some("any") => LeadersTarget::Any,
+            Some("never") => LeadersTarget::Never,
+            Some(s) => {
+                errors.push(format!("flight.wing: unknown leaders_target '{s}' (last, any or never)"));
+                d.leaders_target
+            }
+        },
+        spare_disabled: on("spare_disabled", d.spare_disabled),
+        help_disable: on("help_disable", d.help_disable),
+        hold_shields: g.qty("hold_shields", Unit::Fraction).unwrap_or(d.hold_shields).clamp(0.0, 1.0),
+        careful: on("careful", d.careful),
+        match_missiles: on("match_missiles", d.match_missiles),
+        ignore_fights: on("ignore_fights", d.ignore_fights),
     }
 }
 
@@ -565,6 +635,7 @@ pub(super) fn flight_rules(node: Option<&Node>, errors: &mut Vec<String>) -> Fli
     FlightRules {
         model,
         wing_order,
+        wing: fl.and_then(|g| g.node("wing")).map(|n| wing(Get(n), errors)).unwrap_or_default(),
         arena_radius: fl.and_then(|g| g.qty("arena_radius", Unit::Distance)).unwrap_or(60_000.0).max(0.0),
         afterburner_boost: fl.and_then(|g| g.num("boost")).unwrap_or(150.0),
         afterburner_cost: fl.and_then(|g| g.num("cost")).unwrap_or(50.0),

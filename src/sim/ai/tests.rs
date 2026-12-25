@@ -690,6 +690,7 @@ fn evasive_ends_and_retreat_jumps_out() {
     let lead =
         w.spawn(w.rules.ship_id("fighter").unwrap(), FactionId(0), "lead", Vec3::ZERO, Quat::IDENTITY, Pilot::External);
     let wing = spawn_ai(&mut w, "fighter", 0, Vec3::new(-60.0, 0.0, 30.0), Behaviour::Wingman, Some(lead));
+    std::sync::Arc::make_mut(&mut w.rules).flight.wing_order = crate::content::rules::WingStart::Formation;
     order_wingmen(&mut w, lead, WingOrder::Evasive, None);
     for _ in 0..((w.rules.flight.ai.evasive_time + 1.0) / super::super::TICK) as usize {
         w.step();

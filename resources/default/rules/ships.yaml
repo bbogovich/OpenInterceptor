@@ -89,6 +89,12 @@ ships:
     systems+: [ecm, damage_control, tractor, cloak]
     behaviour: guard_pilot
     engine_color: [1.0, 0.55, 0.15]
+  # The Thunderbolt as fitted out to take saucers whole (the `capture-trial` testbed).
+  thunderbolt_magnet:
+    inherit: thunderbolt
+    playable: false
+    beams: [magnet_ray, magnet_ray, magnet_ray, magnet_ray]
+    missiles: {seeker: 0, atomic_torpedo: 0, cluster_rocket: 0}   # a rocket would hole the prize
   victory:
     voice: guard_pilot
     name: "@ship.victory.name"

@@ -7,6 +7,7 @@ text:
   beam.heat_ray.name: "Heat ray"
   beam.disintegrator.name: "Disintegrator"
   beam.ion_ray.name: "Ion ray"
+  beam.magnet_ray.name: "Magnet ray"
   beam.paralyzer_ray.name: "Paralyzer ray"
   beam.death_ray.name: "Death ray"
   beam.hypno_ray.name: "Hypno ray"

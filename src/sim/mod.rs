@@ -38,6 +38,7 @@ pub mod stations;
 pub mod systems;
 pub mod tactics;
 pub mod targeting;
+pub mod wing;
 
 use crate::content::equipment::{Efficiency, SystemId, SystemKind};
 use crate::content::rules::{FactionId, MissileId, Ruleset, ShipClassId};
@@ -94,6 +95,8 @@ pub struct Controls {
     pub cycle_beam: bool,
     /// AI pilots: select this beam mount (`skill.choose_guns`).
     pub select_beam: Option<usize>,
+    /// Wingmen: change to this missile rack (`flight.wing.match_missiles`).
+    pub select_rack: Option<usize>,
     /// Select the next missile type (edge-triggered).
     pub cycle_missile: bool,
     /// Power and equipment switches (all edge-triggered).
@@ -412,6 +415,9 @@ pub struct Ship {
     pub controls: Controls,
     pub pilot: Pilot,
     pub target: Option<ShipId>,
+    /// The hostile it is putting out of action with disabling beams (`effect: systems`), for
+    /// its wingmen to join in ([`wing::note_shot`]).
+    pub disabling: Option<ShipId>,
     pub link_mode: LinkMode,
     /// Seconds until each beam mount may fire again.
     pub beam_cooldown: Vec<f32>,
@@ -1122,6 +1128,7 @@ impl World {
             pilot,
             target: None,
             link_mode,
+            disabling: None,
             beam_cooldown: vec![0.0; c.beams.len()],
             next_mount: 0,
             beam_hp: c.beams.iter().map(|b| self.rules.beam(*b).hit_points).collect(),

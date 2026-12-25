@@ -16,6 +16,13 @@ flight:
     answer_delay: 4s
     answer_spread: 4s
     quiet: 15s
+  # Wingmen fight unasked, as in the original: every 3 s an idle one takes the nearest enemy
+  # at any distance, "ignore my target" sends them at the others, and a helpless ship is left
+  # alone (flight README §23, VERIFIED). OUR DIFFERENCES: with nothing else left they join in
+  # on the player's target (the original: never), and they help to disable it.
+  wing_order: fire_at_will
+  wing: {leaders_target: last, ignore_fights: true}
+  ai: {engage_radius: 1000km}   # no limit
   # Two ships that meet at over 20 m/s each take half the closing speed, at most 60, through
   # the ordinary shield, armour and hull chain (README §15, VERIFIED).
   collision: {damage: 0.5, damage_above: 20, damage_max: 60}

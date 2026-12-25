@@ -85,6 +85,21 @@ pub fn preferred_among(
         .map(|(id, d, _)| (id, d))
 }
 
+/// Every hostile `me` may pick by itself, with its distance divided by the weights of the
+/// preferences it matches.
+pub(super) fn weighted_hostiles(w: &World, me: ShipId, prefer: &[(Selector, f32)]) -> Vec<(ShipId, f32)> {
+    let Some(my_faction) = w.get(me).map(|s| s.faction) else { return Vec::new() };
+    others(w, me)
+        .into_iter()
+        .filter(|(id, _)| fair_game(w, my_faction, &w.ships[id.index as usize]))
+        .map(|(id, d)| {
+            let s = &w.ships[id.index as usize];
+            let weight: f32 = prefer.iter().filter(|(sel, _)| matches(w, s, sel)).map(|(_, k)| k).product();
+            (id, d / weight)
+        })
+        .collect()
+}
+
 /// A hostile that faction `me` may pick automatically: not an objective `me` protects.
 /// (Cycling with T still reaches it, so the player can select it deliberately.)
 fn fair_game(w: &World, me: FactionId, s: &super::Ship) -> bool {

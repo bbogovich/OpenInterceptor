@@ -71,6 +71,10 @@ pub struct SoakReport {
     /// say whether somebody misses or never shoots at all.
     pub enemy_shots: usize,
     pub friend_shots: usize,
+    /// Missiles the player's friends launched.
+    pub friend_missiles: usize,
+    /// Hostile ships shot helpless.
+    pub disabled: usize,
     /// How spread out the fight was for the player, sampled twice a second.
     pub spread: Spread,
 }
@@ -141,6 +145,10 @@ impl SoakReport {
                 SimEvent::Hit { ship, .. } if !hostile(*ship) => self.friends_hit += 1,
                 SimEvent::BeamFired { ship, .. } if hostile(*ship) => self.enemy_shots += 1,
                 SimEvent::BeamFired { ship, .. } if *ship != player => self.friend_shots += 1,
+                SimEvent::MissileLaunched { ship, .. } if *ship != player && !hostile(*ship) => {
+                    self.friend_missiles += 1
+                }
+                SimEvent::Disabled { ship, .. } if hostile(*ship) => self.disabled += 1,
                 SimEvent::Destroyed { ship, .. } if *ship == player => self.destroyed_at = Some(now),
                 SimEvent::Destroyed { ship, .. } if hostile(*ship) => self.kills += 1,
                 _ => {}
@@ -159,8 +167,14 @@ impl SoakReport {
             out.push_str(&format!(" (the first at {t:.1} s)"));
         }
         out.push_str(&format!(
-            "; {} hits on friends; {}/{} enemies destroyed; shots: enemies {}, friends {}",
-            self.friends_hit, self.kills, self.enemies, self.enemy_shots, self.friend_shots
+            "; {} hits on friends; {}/{} enemies destroyed, {} disabled; shots: enemies {}, friends {} and {} missiles",
+            self.friends_hit,
+            self.kills,
+            self.enemies,
+            self.disabled,
+            self.enemy_shots,
+            self.friend_shots,
+            self.friend_missiles
         ));
         out.push_str(&format!("; {}", self.spread.summary()));
         out
@@ -357,6 +371,8 @@ pub fn run(
         enemy_shots: 0,
         friend_shots: 0,
         spread: Spread::default(),
+        disabled: 0,
+        friend_missiles: 0,
     };
     let ticks = (seconds / TICK) as usize;
     for k in 0..ticks {
@@ -419,6 +435,17 @@ mod tests {
             let (half, most) = (Spread::quantile(&r.spread.nearest, 0.5), Spread::quantile(&r.spread.nearest, 0.9));
             assert!(half < 1200.0 && most < 2500.0, "{sc}: {}", r.summary());
         }
+    }
+
+    /// Wingmen help to disable a ship and do not destroy it: in `capture-trial` one of them
+    /// has only ordinary guns and rockets, and the saucer lives through every battle.
+    #[test]
+    fn wingmen_leave_the_prize_of_the_capture_trial_whole() {
+        let c = content("cadet");
+        let runs: Vec<_> =
+            (1..=3).map(|s| run(&c, "capture-trial", None, 90.0, SoakPilot::Ai, Some(s)).unwrap()).collect();
+        assert!(runs.iter().all(|r| r.kills == 0), "destroyed: {runs:?}");
+        assert!(runs.iter().any(|r| r.disabled > 0), "never disabled: {runs:?}");
     }
 
     /// The balance promise for defence missions: at the easiest level the defended

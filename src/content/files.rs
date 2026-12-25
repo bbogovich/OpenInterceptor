@@ -1212,7 +1212,32 @@ fn flight() -> Ty {
         f(
             "wing_order",
             Ty::Enum(&super::rules::WingStart::NAMES),
-            "what wingmen do until ordered otherwise, and again after evading (formation)",
+            "what wingmen do until ordered otherwise, and again after evading (fire_at_will)",
+        ),
+        f(
+            "wing",
+            Ty::Struct(vec![
+                f(
+                    "leaders_target",
+                    Ty::Enum(&["last", "any", "never"]),
+                    "the leader's own target: last = when nothing else is left (last)",
+                ),
+                f("spare_disabled", Ty::Bool, "leave helpless ships that can be captured alone (yes)"),
+                f(
+                    "help_disable",
+                    Ty::Bool,
+                    "help the leader disable a ship: disabling beams, else only until its shields are down (yes)",
+                ),
+                f("hold_shields", Ty::Qty(Unit::Fraction), "that counts as down: a share of the shield bank (15%)"),
+                f(
+                    "careful",
+                    Ty::Bool,
+                    "no shot with a friend in the way, no missile that would catch one or be wasted (yes)",
+                ),
+                f("match_missiles", Ty::Bool, "heavy missiles for big targets, nimble ones for craft (yes)"),
+                f("ignore_fights", Ty::Bool, "'ignore my target': fight the others instead of forming up (no)"),
+            ]),
+            "how wingmen choose and treat their targets",
         ),
         f(
             "taunts",

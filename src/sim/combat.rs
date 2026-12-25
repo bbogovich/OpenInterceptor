@@ -358,6 +358,9 @@ fn fire_beams(w: &mut World, i: usize, id: ShipId, dt: f32) {
         });
     }
     w.events.push(SimEvent::BeamFired { ship: id, position: pos });
+    // Its wingmen take their cue from what it fires.
+    let disabling = group.iter().all(|&(k, _)| rules.beam(class.beams[k]).damage_mode == DamageMode::Systems);
+    super::wing::note_shot(w, id, disabling);
 }
 
 /// How often beam mount `k` of `ship` fires: 1, 0.5 or 0 by its hit points
@@ -393,6 +396,10 @@ fn handle_missile_controls(w: &mut World, i: usize, id: ShipId, dt: f32) {
     s.missile_cooldown -= dt;
     if s.controls.cycle_missile && !s.missiles.is_empty() {
         s.selected_rack = (s.selected_rack + 1) % s.missiles.len();
+        s.lock = Default::default();
+    }
+    if let Some(r) = s.controls.select_rack.filter(|r| *r < s.missiles.len() && *r != s.selected_rack) {
+        s.selected_rack = r;
         s.lock = Default::default();
     }
     // Skip empty (or wrecked) racks automatically.
@@ -475,6 +482,7 @@ fn handle_missile_controls(w: &mut World, i: usize, id: ShipId, dt: f32) {
     drop_cloak(s, id, &mut w.events);
     super::guidance::launch(w, m);
     w.events.push(SimEvent::MissileLaunched { ship: id, position: pos });
+    super::wing::note_shot(w, id, false);
 }
 
 /// Firing gives a cloaked ship away: the cloak switches off.

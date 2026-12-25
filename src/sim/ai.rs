@@ -78,12 +78,14 @@ pub enum Behaviour {
 /// An order a leader gives its wingmen (the original's wingman menu).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WingOrder {
-    /// Hold formation, ignoring the leader's target ("ignore my target"; the default unless
-    /// the pack sets `flight.wing_order`).
+    /// Hold formation and shoot at nobody.
     Formation,
+    /// Leave the leader's present target alone and fight the others (the original's "ignore
+    /// my target"). It becomes [`WingOrder::FireAtWill`] with [`AiState::ignoring`] set.
+    Ignore,
     /// Attack the leader's current target.
     AttackMyTarget,
-    /// Engage any hostile near the leader.
+    /// Engage hostiles near the leader ([`super::wing::pick`]).
     FireAtWill,
     /// Break formation and jink unpredictably near the leader for [`EVASIVE_TIME`]
     /// seconds, then form up again.
@@ -122,6 +124,12 @@ pub struct AiState {
     /// Formation slot relative to the leader, in the leader's frame.
     pub offset: Vec3,
     pub order: WingOrder,
+    /// Wingmen: the hostile to leave alone ("ignore my target").
+    pub ignoring: Option<ShipId>,
+    /// Wingmen: a helpless ship the leader has ordered destroyed all the same.
+    pub cleared: Option<ShipId>,
+    /// Wingmen: the one beam mount to fight with (a disabling beam, [`super::wing::plan`]).
+    pub gun: Option<usize>,
     /// Seconds the current order has been in force.
     pub order_time: f32,
     /// Current state index in the behaviour, and seconds spent in it.
@@ -211,6 +219,9 @@ impl AiState {
             leader,
             offset,
             order: WingOrder::Formation,
+            ignoring: None,
+            cleared: None,
+            gun: None,
             order_time: 0.0,
             state: usize::MAX, // "not started": the behaviour's Start state is entered first
             state_time: 0.0,
@@ -843,11 +854,11 @@ fn wingman(w: &World, me: ShipId, state: &mut AiState) -> (Controls, Option<Ship
     let def = behaviour_of(w, ship, state);
     let params = def.and_then(|d| d.state_with(Manoeuvre::Attack)).map(|s| s.params).unwrap_or_default();
     let skill = def.map(|d| d.skill).unwrap_or_default();
+    let prefer = def.map_or(&[][..], |d| &d.prefer[..]);
     let Some(leader) = state.leader.and_then(|l| w.get(l)) else {
         // Leader gone: fend for yourself.
-        let t = targeting::nearest_hostile(w, me);
-        return match t {
-            Some(t) => (attack(w, me, t, state, &params, &skill), Some(t)),
+        return match super::wing::pick(w, me, None, state, prefer) {
+            Some(t) => (wing_attack(w, me, t, state, &params, &skill), Some(t)),
             None => (Controls::default(), None),
         };
     };
@@ -865,22 +876,28 @@ fn wingman(w: &World, me: ShipId, state: &mut AiState) -> (Controls, Option<Ship
     }
     // Orders that turn the wingman into an attacker.
     let engage = match state.order {
-        WingOrder::Formation | WingOrder::Evasive | WingOrder::Retreat => None,
+        WingOrder::Formation | WingOrder::Ignore | WingOrder::Evasive | WingOrder::Retreat => None,
         WingOrder::Tractor => {
             if let Some(t) = ship.towing.or(leader.target).filter(|t| *t != me && w.get(*t).is_some()) {
                 return (pull(w, ship, t), Some(t));
             }
             None
         }
-        WingOrder::Cover => state.leader.and_then(|l| targeting::nearest_attacker(w, l)),
-        WingOrder::AttackMyTarget => {
-            leader.target.filter(|t| w.get(*t).is_some_and(|s| w.rules.hostile(ship.faction, s.faction)))
+        WingOrder::Cover => {
+            state.leader.and_then(|l| targeting::nearest_attacker(w, l)).filter(|t| !super::wing::spared(w, state, *t))
         }
-        WingOrder::FireAtWill => targeting::nearest_hostile(w, me)
-            .filter(|t| w.ships[t.index as usize].position.distance(leader.position) < w.rules.flight.ai.engage_radius),
+        WingOrder::AttackMyTarget => {
+            let hostile = |t: &ShipId| w.get(*t).is_some_and(|s| w.rules.hostile(ship.faction, s.faction));
+            let his = leader.target.filter(hostile).filter(|t| !super::wing::spared(w, state, *t));
+            // With that one gone, back to what the campaign has wingmen do.
+            let standing: WingOrder = w.rules.flight.wing_order.into();
+            let own = his.is_none() && standing == WingOrder::FireAtWill;
+            his.or_else(|| own.then(|| super::wing::pick(w, me, state.leader, state, prefer)).flatten())
+        }
+        WingOrder::FireAtWill => super::wing::pick(w, me, state.leader, state, prefer),
     };
     if let Some(t) = engage {
-        return (attack(w, me, t, state, &params, &skill), Some(t));
+        return (wing_attack(w, me, t, state, &params, &skill), Some(t));
     }
     let slot = formation_slot(w, ship, leader, state.offset);
     // Something about to hit us (often the leader itself): get clear first.
@@ -888,6 +905,20 @@ fn wingman(w: &World, me: ShipId, state: &mut AiState) -> (Controls, Option<Ship
         return (c, None);
     }
     (fly_to_slot(w, ship, leader, slot), None)
+}
+
+/// [`attack`] with a wingman's judgement ([`super::wing`]): it helps to disable what its
+/// leader is disabling, and minds its friends.
+fn wing_attack(w: &World, me: ShipId, t: ShipId, st: &mut AiState, p: &Params, skill: &Skill) -> Controls {
+    use super::wing::{plan, restrain, Plan};
+    let ship = w.get(me).expect("think only visits live ships");
+    let plan = plan(w, ship, t, st.leader);
+    // The gun decides how far ahead to aim and from how far away to shoot.
+    st.gun = if let Plan::Disable(k) = plan { Some(k) } else { None };
+    let held = (st.missile_timer, st.last_missile);
+    let mut c = attack(w, me, t, st, p, skill);
+    restrain(w, ship, t, st, plan, held, &mut c);
+    c
 }
 
 /// Controls that bring `ship` to `slot` in `leader`'s formation and hold it there:
@@ -1254,8 +1285,12 @@ pub(super) fn attack(w: &World, me: ShipId, target: ShipId, st: &mut AiState, p:
     let Some(t) = w.get(target) else { return Controls::default() };
     let skill = &pilot_skill(w, ship, st, skill);
     let class = w.rules.ship(ship.class);
-    let bolt_speed = class.beams.first().map(|b| w.rules.beam(*b).speed).unwrap_or(2000.0);
-    let reach = class.beams.first().map(|b| w.rules.beam(*b).range).unwrap_or(2000.0);
+    // It aims and judges the range by the gun in hand: a pilot who chooses guns has selected
+    // one (the original's lead uses that beam's speed, flight README §5.1); others fire the
+    // first and all that go with it.
+    let in_hand = st.gun.unwrap_or(if skill.choose_guns { ship.next_mount } else { 0 });
+    let gun = class.beams.get(in_hand).or(class.beams.first()).map(|b| w.rules.beam(*b));
+    let (bolt_speed, reach) = gun.map_or((2000.0, 2000.0), |b| (b.speed, b.range));
     let dist = ship.position.distance(t.position);
     let top = top_speed(w, ship);
     let mut c = Controls::default();
@@ -1782,14 +1817,19 @@ pub fn wingmen(w: &World, leader: ShipId) -> Vec<ShipId> {
 /// many got it; a tractor order goes only to craft with a working tractor beam.
 pub fn order_wingmen(w: &mut World, leader: ShipId, order: WingOrder, who: Option<ShipId>) -> usize {
     let mut n = 0;
+    let target = w.get(leader).and_then(|l| l.target);
+    let helpless = target.filter(|t| w.get(*t).is_some_and(|s| s.disabled));
     for id in wingmen(w, leader).into_iter().filter(|id| who.is_none_or(|x| x == *id)) {
         let s = &mut w.ships[id.index as usize];
         if order == WingOrder::Tractor && s.efficiency(SystemKind::Tractor) <= 0.0 {
             continue;
         }
         if let Pilot::Ai(state) = &mut s.pilot {
-            state.order = order;
+            state.order = if order == WingOrder::Ignore { WingOrder::FireAtWill } else { order };
+            state.ignoring = target.filter(|_| order == WingOrder::Ignore);
+            state.cleared = helpless.filter(|_| order == WingOrder::AttackMyTarget);
             state.order_time = 0.0;
+            state.retarget_clock = 0.0;
             n += 1;
         }
     }
@@ -1881,7 +1921,7 @@ pub fn wing_status(w: &World, leader: ShipId, who: Option<ShipId>) -> Vec<String
         let order = match state.order {
             WingOrder::Formation => "IN FORMATION",
             WingOrder::AttackMyTarget => "ATTACKING YOUR TARGET",
-            WingOrder::FireAtWill => "ENGAGING",
+            WingOrder::FireAtWill | WingOrder::Ignore => "ENGAGING",
             WingOrder::Cover => "COVERING YOU",
             WingOrder::Evasive => "EVADING",
             WingOrder::Retreat => "RETREATING",

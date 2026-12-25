@@ -216,6 +216,8 @@ pub fn apply_order(world: &mut World, player: ShipId, cmd: Command, who: Option<
     let (order, text) = match cmd {
         Command::WingFireAtWill => (O::FireAtWill, "FIRE AT WILL"),
         Command::WingAttackMyTarget => (O::AttackMyTarget, "ATTACK MY TARGET"),
+        // In the original they then fight the others; elsewhere they form up as well.
+        Command::WingFormation if world.rules.flight.wing.ignore_fights => (O::Ignore, "IGNORE MY TARGET"),
         Command::WingFormation => (O::Formation, "IGNORE MY TARGET"),
         Command::WingEvasive => (O::Evasive, "EVASIVE!"),
         Command::WingRetreat => (O::Retreat, "RETREAT!"),

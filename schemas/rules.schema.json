@@ -1932,7 +1932,16 @@
             "color": {"description": "the ring, and what lights while the lock builds", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
             "locked": {"description": "the ring once locked", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
           }},
-        "wing_order": {"description": "what wingmen do until ordered otherwise, and again after evading (formation)", "enum": ["formation", "fire_at_will", "cover", "attack_my_target"]},
+        "wing_order": {"description": "what wingmen do until ordered otherwise, and again after evading (fire_at_will)", "enum": ["formation", "fire_at_will", "cover", "attack_my_target"]},
+        "wing": {"description": "how wingmen choose and treat their targets", "type": "object", "additionalProperties": false, "properties": {
+            "leaders_target": {"description": "the leader's own target: last = when nothing else is left (last)", "enum": ["last", "any", "never"]},
+            "spare_disabled": {"description": "leave helpless ships that can be captured alone (yes)", "type": "boolean"},
+            "help_disable": {"description": "help the leader disable a ship: disabling beams, else only until its shields are down (yes)", "type": "boolean"},
+            "hold_shields": {"description": "that counts as down: a share of the shield bank (15%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "careful": {"description": "no shot with a friend in the way, no missile that would catch one or be wasted (yes)", "type": "boolean"},
+            "match_missiles": {"description": "heavy missiles for big targets, nimble ones for craft (yes)", "type": "boolean"},
+            "ignore_fights": {"description": "'ignore my target': fight the others instead of forming up (no)", "type": "boolean"}
+          }},
         "taunts": {"description": "taunts on the radio; they change nothing in the battle", "type": "object", "additionalProperties": false, "properties": {
             "texts": {"description": "what the player can call out, up to ten; the voice line is taunt1, taunt2...", "type": "array", "items": {"type": "string"}},
             "answer_chance": {"description": "the chance that the nearest enemy answers (50%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},

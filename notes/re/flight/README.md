@@ -1348,3 +1348,22 @@ Bit 0 of the u16 at 0x26 marks an animated texture: u32 frame count at 0x2028, u
   (`0x60051a`, about half the time, derived), after 4,000 ms plus a random part below 4,000 ms, with message 0x22.
 * **The answer** (`0x401f49`): one of seven clips `at_<race>-<n>.wav`, not within 15 s of the last answer, with a
   clip `at_<race>-<1-3>.smk` from `mfdanim.mps`. Which race flies which craft: not traced.
+
+## 23. The player's wingmen (2026-12-25, CD build; verified unless marked)
+
+One controller (`0x6a3e0c`, created at `0x5a05df`, tick `0x581173`) steers all of the player's wingmen.
+
+* **Every 3,000 ms** (+0x110) each wingman without a target gets one from `0x58070f(wingman, 0, player's target)` and
+  attacks it (`0x586691`), unless it is ordered to cover the player. The search takes the **nearest** ship (`0x7028d8`)
+  or mission object (`0x702920`), with **no limit of distance**, leaving out the player's target and the ignored one
+  (+0x104). So wingmen fight without any order; they do not wait in formation.
+* A wingman found on the player's target, without an explicit order (+0x108), is moved to another: always below level
+  2, else with a chance of 75 - 5 x level %.
+* **Every 5,000 ms** (+0x114) a wingman with no target and nobody to attack flies in formation on the player (1,000 m
+  near, 3,000 m far).
+* The target test `0x570f62(x, 0)` refuses ships with run-time flag 0x8 (**disabled**), 0x1 or 0x100: a disabled ship is
+  never chosen. Nothing was found that reacts to the player firing a Tachyon Pulser.
+* **Orders** (`0x580d68`, table `0x580f26`): 0 fire at will clears the ignored target; 1 attack my target keeps the
+  target of that moment (+0x108); 2 cover me (`0x5858bd`); 3 ignore my target marks it ignored and drops it, and the
+  wingman goes on fighting others; 4 drop the target; 7 retreat (`0x586b63(1)`), also given when the player is dead or
+  jumped out over 4 s ago.

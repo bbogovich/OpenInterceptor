@@ -14,6 +14,7 @@ research:
   rocketry: {name: Rocketry, shows: comet, size: 100, description: "The Guard's own rocket engineering."}
   heat_rays: {name: Heat rays, shows: thunderbolt, size: 1800, requires: research(rocketry), unlocks: [items.heat_ray], description: "A beam of focused heat. It goes through saucer plate like a poker through butter."}
   ion_rays: {name: Ion rays, shows: dominion_outpost, size: 3600, requires: research(heat_rays), unlocks: [items.ion_ray], description: "Charged atoms in a tight blue bolt: longer in reach than the heat ray, and harder in the hit."}
+  magnet_rays: {name: Magnet rays, shows: raider_saucer, size: 3000, requires: research(ion_rays), unlocks: [items.magnet_ray], description: "It burns out a saucer's works and leaves the hull whole, for the tractor ray to bring home. Fit it on every beam mount: a second kind of gun would hole the prize."}
   saucer_hulls: {name: Saucer hull analysis, shows: scout_saucer, size: 2400, requires: salvaged(saucer_raid) or salvaged(scout_probe), unlocks: [items.atomic_torpedo], description: "The wrecks give up their first secret: where a saucer's seams are, and how an atomic torpedo may find them."}
   saucer_propulsion: {name: Saucer propulsion, shows: meteor, size: 5000, requires: research(saucer_hulls), unlocks: [hulls.meteor], description: "No flame, no propellant, only a hum. Our engineers cannot copy it whole, but the Meteor flies on what they understood."}
   # An artefact-gated topic: offered once a Dominion power cell is recovered from a won
