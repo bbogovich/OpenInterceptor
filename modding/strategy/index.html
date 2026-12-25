@@ -10093,7 +10093,7 @@ base; without it nothing is drawn.</p>
 </tr>
 <tr>
 <td><code>takes</code></td>
-<td>App 0.22.86: attachment point → the module ids or groups it accepts, e.g. <code>{turret1: [defence]}</code>. A point not listed accepts any module.</td>
+<td>App 0.22.86: attachment point → the module ids or groups it accepts, e.g. <code>{turret1: [defence]}</code>. A point not listed accepts any module. Where a base type lists any (app 0.22.88), a module is only built, or fitted to a capital ship, while a point that accepts it is free; without <code>takes</code> modules past the last point are built and not shown. <code>interceptor</code> (<strong>verified</strong>, <code>0x420aaf</code>): points 0–14 take turrets, 15–26 the ordinary modules, 27–29 downlinks alone and 30–32 hangars.</td>
 </tr>
 <tr>
 <td><code>modules</code></td>
@@ -10113,11 +10113,17 @@ base; without it nothing is drawn.</p>
 <span class="w">  </span><span class="nt">modules</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">defence</span><span class="p">:</span><span class="w"> </span><span class="nv">guard_turret</span><span class="p p-Indicator">,</span><span class="nt"> default</span><span class="p">:</span><span class="w"> </span><span class="nv">guard_shield_generator</span><span class="p p-Indicator">}</span>
 </code></pre></div>
 <p><strong>Choosing the point</strong> (app 0.22.86). While a screen shows a list with <code>source: construct</code>, its <code>model</code>
-widget with <code>source: base</code> holds still and marks the points facing the viewer: yellow where the
-selected module can go, red where one stands. A click on a yellow point builds the module there.
+widget with <code>source: base</code> holds still and marks the points the hub does not hide: yellow where the
+selected module can go, red where one stands. A free point that does not accept it is not marked; turn
+the base to see the points behind the hub. (Before app 0.22.88 a point's own facing decided whether it
+was shown, which is wrong for models whose points face inwards.) A click on a yellow point builds the module there.
 Without such a list, a click on a module's point asks whether to dismantle it. The list's own <em>Build</em>
 action still takes the first free point. A module keeps its point when others are removed or wrecked,
-in the view, in saves and, for a capital ship, in battle.</p>
+in the view, in saves and, for a capital ship, in battle. One that a save has on a point that does not
+accept it moves to the first free one that does (app 0.22.88).</p>
+<p>A module is drawn with its nose (−Z) along its point's facing. An original model's points also say which
+way is up, so that modules on the underside of a station hang from it; an OBJ model's <code>slot_&lt;name&gt;</code> gives
+the facing only, and the module stands as upright as that allows.</p>
 <h2 id="how-a-campaign-plays-the-data">How a campaign plays the data<a class="headerlink" href="#how-a-campaign-plays-the-data" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Time</strong> passes an hour at a time (smaller at the end of a jump). Each hour: construction
