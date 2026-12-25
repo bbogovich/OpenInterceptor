@@ -7533,16 +7533,20 @@ class's behaviour (its first <code>attack</code> state):</p>
 </thead>
 <tbody>
 <tr>
-<td><code>Formation</code> (default; "ignore my target")</td>
+<td><code>Formation</code> ("next formation"; also "ignore my target" without <code>wing.ignore_fights</code>)</td>
 <td>Hold the formation slot.</td>
 </tr>
 <tr>
 <td><code>AttackMyTarget</code></td>
-<td>Attack the leader's current target if it is hostile.</td>
+<td>Attack the leader's current target if it is hostile; without one, back to <code>flight.wing_order</code>.</td>
 </tr>
 <tr>
-<td><code>FireAtWill</code></td>
-<td>Engage the nearest hostile near the leader.</td>
+<td><code>Ignore</code></td>
+<td>Becomes <code>FireAtWill</code> with the leader's target of that moment left out (<code>AiState::ignoring</code>).</td>
+</tr>
+<tr>
+<td><code>FireAtWill</code> (default)</td>
+<td>Engage hostiles near the leader (<code>wing::pick</code>, below).</td>
 </tr>
 <tr>
 <td><code>Evasive</code></td>
@@ -7554,6 +7558,12 @@ class's behaviour (its first <code>attack</code> state):</p>
 </tr>
 </tbody>
 </table>
+<p><strong>Judgement (<code>sim::wing</code>, app 0.22.95).</strong> <code>wing::pick</code> chooses whom a wingman attacks unasked: armed before
+unarmed, the leader's target and disabled ships last or never, then the distance times one plus the pilots already
+on it; the present target counts as 40 % nearer. <code>ai::wing_attack</code> wraps <code>attack</code>: <code>wing::plan</code> says how to go about
+it (<code>Destroy</code>, <code>Disable(mount)</code>, <code>Strip</code>), and <code>wing::restrain</code> edits the controls <code>attack</code> returned — mount, rack,
+and whether to hold beams or missile. The cue comes from <code>Ship::disabling</code>, which <code>wing::note_shot</code> sets when the
+leader's shot is all <code>effect: systems</code>. Keys: <a href="../../../modding/reference/#flightwing"><code>flight.wing</code></a>.</p>
 <p><code>wing_status(world, leader)</code> returns one line per wingman: name, hull and shield percentages,
 current order, and <code>DISABLED</code> if so.</p>
 <h3 id="tactics-whom-a-pilot-goes-for-simtactics-app-02270">Tactics: whom a pilot goes for (<code>sim::tactics</code>, app 0.22.70)<a class="headerlink" href="#tactics-whom-a-pilot-goes-for-simtactics-app-02270" title="Permanent link">&para;</a></h3>

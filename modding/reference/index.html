@@ -5178,6 +5178,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#flightwing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flight.wing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#formations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7218,6 +7229,17 @@
         
       </ul>
     </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#flightwing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flight.wing
+      
+    </span>
+  </a>
   
 </li>
         
@@ -9430,8 +9452,14 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 <tr>
 <td><code>wing_order</code></td>
 <td><code>formation</code> / <code>fire_at_will</code> / <code>cover</code> / <code>attack_my_target</code></td>
-<td><code>formation</code></td>
-<td>App 0.22.94: what wingmen do until ordered otherwise, and again after evading. <code>default</code>: <code>fire_at_will</code>; <code>interceptor</code>: <code>formation</code>, as in the original.</td>
+<td><code>fire_at_will</code></td>
+<td>App 0.22.94: what wingmen do until ordered otherwise, and again after evading. Both campaigns: <code>fire_at_will</code>, as in the original (app 0.22.95; before that the default was <code>formation</code>).</td>
+</tr>
+<tr>
+<td><code>wing</code></td>
+<td>map</td>
+<td>see <a href="#flightwing">below</a></td>
+<td>App 0.22.95: how wingmen choose and treat their targets.</td>
 </tr>
 <tr>
 <td><code>finish_own</code></td>
@@ -9657,7 +9685,7 @@ optional and none may be below zero.</p>
 <td><code>engage_radius</code></td>
 <td>distance</td>
 <td>3km</td>
-<td>A wingman firing at will takes enemies this near its leader.</td>
+<td>A wingman firing at will takes enemies this near its leader. <code>interceptor</code>: 1000km, no limit, as in the original (app 0.22.95).</td>
 </tr>
 <tr>
 <td><code>hunt_radius</code></td>
@@ -9885,6 +9913,68 @@ optional and none may be below zero.</p>
 </tr>
 </tbody>
 </table>
+<h3 id="flightwing"><code>flight.wing</code><a class="headerlink" href="#flightwing" title="Permanent link">&para;</a></h3>
+<p>A wingman's judgement (app 0.22.95): what it does without being told.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">flight</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">wing</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">leaders_target</span><span class="p">:</span><span class="w"> </span><span class="nv">last</span><span class="p p-Indicator">,</span><span class="nt"> help_disable</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> hold_shields</span><span class="p">:</span><span class="w"> </span><span class="nv">15%</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>leaders_target</code></td>
+<td><code>last</code> / <code>any</code> / <code>never</code></td>
+<td><code>last</code></td>
+<td>The leader's own target: taken when nothing else is left, like any other, or never (the original). An <em>attack my target</em> order overrides it.</td>
+</tr>
+<tr>
+<td><code>spare_disabled</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td>Leave helpless ships that can be captured (<code>capturable</code>) alone. <em>Attack my target</em>, given while the ship is already helpless, overrides it.</td>
+</tr>
+<tr>
+<td><code>help_disable</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td>While the leader fires a disabling beam (<code>effect: systems</code>) at a ship, wingmen on the same ship use theirs; those without one shoot only until its shields are down. No missiles. It ends when the leader launches a missile, or fires ordinary beams with the shields already down.</td>
+</tr>
+<tr>
+<td><code>hold_shields</code></td>
+<td>percentage</td>
+<td>15%</td>
+<td>What counts as down: this share of the shield bank facing the wingman.</td>
+</tr>
+<tr>
+<td><code>careful</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td>No beams with a friend in the line of fire. No missile that would catch a friend in its burst, or at a target that is helpless, unarmed or already doomed by missiles on their way.</td>
+</tr>
+<tr>
+<td><code>match_missiles</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td>The heaviest warhead for stations and big ships, the most agile missile for craft. Bombs and decoys are never chosen.</td>
+</tr>
+<tr>
+<td><code>ignore_fights</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td><em>Ignore my target</em> sends wingmen at the others, as in the original (<code>interceptor</code>: <code>true</code>); otherwise they form up as well.</td>
+</tr>
+</tbody>
+</table>
+<p>Among the rest a wingman takes what can shoot before what cannot, the nearest first (weighted by its class's
+<code>prefer</code>), and rather one no other pilot is on. It looks round every <code>ai.retarget_every</code> seconds and never picks
+cargo containers.</p>
 <h3 id="formations"><code>formations</code><a class="headerlink" href="#formations" title="Permanent link">&para;</a></h3>
 <p>Named shapes for groups of craft (MD1, app 0.6.6): wingmen in battle now, cutscene formations
 later. A definition section: <code>formations: {&lt;id&gt;: {…}}</code>. Both campaigns ship <code>vee</code>, <code>line_abreast</code>,
