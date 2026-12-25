@@ -976,7 +976,7 @@ base; without it nothing is drawn.
 |---|---|
 | `class` | The hub's object class. |
 | `slots` | The hub's attachment points in the order modules fill them: indices, or an OBJ model's `slot_<name>` names. Modules past the last are not shown. The player may choose another free one (app 0.22.86, below). |
-| `takes` | App 0.22.86: attachment point → the module ids or groups it accepts, e.g. `{turret1: [defence]}`. A point not listed accepts any module. |
+| `takes` | App 0.22.86: attachment point → the module ids or groups it accepts, e.g. `{turret1: [defence]}`. A point not listed accepts any module. Where a base type lists any (app 0.22.88), a module is only built, or fitted to a capital ship, while a point that accepts it is free; without `takes` modules past the last point are built and not shown. `interceptor` (**verified**, `0x420aaf`): points 0–14 take turrets, 15–26 the ordinary modules, 27–29 downlinks alone and 30–32 hangars. |
 | `modules` | Module id, module group or `default` → the class that stands for it, looked up in that order. |
 | `defences` | The module groups that `overlay(defences)` points out (app 0.22.52). |
 
@@ -990,11 +990,18 @@ view:
 ```
 
 **Choosing the point** (app 0.22.86). While a screen shows a list with `source: construct`, its `model`
-widget with `source: base` holds still and marks the points facing the viewer: yellow where the
-selected module can go, red where one stands. A click on a yellow point builds the module there.
+widget with `source: base` holds still and marks the points the hub does not hide: yellow where the
+selected module can go, red where one stands. A free point that does not accept it is not marked; turn
+the base to see the points behind the hub. (Before app 0.22.88 a point's own facing decided whether it
+was shown, which is wrong for models whose points face inwards.) A click on a yellow point builds the module there.
 Without such a list, a click on a module's point asks whether to dismantle it. The list's own *Build*
 action still takes the first free point. A module keeps its point when others are removed or wrecked,
-in the view, in saves and, for a capital ship, in battle.
+in the view, in saves and, for a capital ship, in battle. One that a save has on a point that does not
+accept it moves to the first free one that does (app 0.22.88).
+
+A module is drawn with its nose (−Z) along its point's facing. An original model's points also say which
+way is up, so that modules on the underside of a station hang from it; an OBJ model's `slot_<name>` gives
+the facing only, and the module stands as upright as that allows.
 
 ## How a campaign plays the data
 

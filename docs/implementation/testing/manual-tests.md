@@ -2909,3 +2909,12 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 | Preconditions | App 0.22.87 or later. |
 | Steps | 1. Play on until the animation on the Research screen turns red. 2. Find the alien probe near the base and shoot it down. |
 | Expected | 1: that base's research slows by one downlink; the other goes on. 2: the animation is amber again and the research as fast as before. |
+
+### MT-6-96 — Which points take a base module
+
+| | |
+|---|---|
+| Scenario | Both campaigns, the Bases screen |
+| Preconditions | App 0.22.88 or later. |
+| Steps | 1. X-COM: *Add module*, choose the hangar, and turn the base all the way round, then to its underside. 2. The same with a downlink, the personnel module and a laser turret. 3. Build hangars until none is free, and try once more. 4. Close the panel and look at the underside from near by. 5. Load a save from 0.22.87 or earlier that has modules. 6. Default campaign: choose a module and turn the base. |
+| Expected | 1: yellow points only under the hub; a point shows while it is on the near side and goes as the hub or ring covers it, never the other way round. 2: downlinks on the three points of the lower hub, personnel on the ring, turrets on their own points; no point is yellow for two of these kinds. 3: refused, nothing is paid. 4: the modules there hang outwards. 5: every module is there, on a point of its kind. 6: every free point is yellow while it is on the near side. |
