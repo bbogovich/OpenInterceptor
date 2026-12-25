@@ -19,7 +19,8 @@
 //! click and acted on by a double click or the buttons under the list.
 //!
 //! **Keys**: Space pause, 1–4 speed, Tab / Shift+Tab change panel, Up/Down choose a row,
-//! Enter act on it, Left/Right change the current base, F5 save, Esc save and leave.
+//! Enter act on it, Left/Right change the current base, F5 save, F10 the game
+//! menu (save to a slot, load, leave), Esc save and leave.
 //!
 //! **Prompts.** When something needs a decision — an interception reaching its contact,
 //! an ambushed convoy, a story choice or mission offer, the ending, a notice — the clock
@@ -2175,6 +2176,11 @@ impl StrategyScreen {
             if is_key_pressed(key) && speed < def.clock.speeds.len() {
                 self.speed = speed;
             }
+        }
+        // The game menu, from any strategy screen.
+        if is_key_pressed(KeyCode::F10) {
+            self.game_menu = true;
+            return Some(Next::Stay);
         }
         if is_key_pressed(KeyCode::F5) {
             match self.save(ctx) {

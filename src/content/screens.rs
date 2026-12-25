@@ -179,6 +179,8 @@ pub enum UiAction {
     /// Sets the campaign clock's speed: an index into `clock.speeds` (0 = the first).
     Speed(usize),
     Save,
+    /// `game_menu`: the box with Save game, Load game and Main menu.
+    GameMenu,
     Menu,
     /// Opens the testbed's single-screen layout.
     Testbed,
@@ -349,6 +351,7 @@ impl UiAction {
                 .map(UiAction::Speed)
                 .map_err(|_| format!("speed({arg}): expected a speed number (0 = the first)")),
             "save" => Ok(UiAction::Save),
+            "game_menu" => Ok(UiAction::GameMenu),
             "menu" => Ok(UiAction::Menu),
             "testbed" => Ok(UiAction::Testbed),
             "traffic" => Ok(UiAction::Traffic),
@@ -1549,6 +1552,7 @@ mod tests {
         assert!(UiAction::parse("list(up)").is_err());
         assert_eq!(UiAction::parse("hide(side)"), Ok(UiAction::Hide("side".into())));
         assert_eq!(UiAction::parse("menu"), Ok(UiAction::Menu));
+        assert_eq!(UiAction::parse("game_menu"), Ok(UiAction::GameMenu));
         let ck = yaml::parse("clock: pause\nhistory: 29\nwidgets: {}").unwrap();
         let ckl = ScreenLayout::parse("bases", Get(&ck), l.clone(), &[], 0).unwrap();
         assert_eq!((ckl.clock_runs, ckl.history), (Some(false), Some(29)));

@@ -89,6 +89,8 @@ screens:
       ufopedia: {kind: button, centre: [609, 226], images: {sprite: "original:sprite#374", states: 1}, action: open(ufopedia), sound: ui_beep22, tip: "@orig.S_CSD_DATABANK"}
       # Launch a probe (600) and launch a mission (601): centres and sprites VERIFIED (rows
       # 385 / 386 and 383 / 384).
+      # Ours: the original has its Game menu in a menu bar over every strategy screen.
+      game: {kind: button, rect: [404, 8, 84, 18], label: "GAME MENU", font: readout, at: [446, 17], align: centre, action: game_menu, sound: ui_beep22, tip: "Save, load or leave the game (F10)"}
       launch_probe: {kind: button, centre: [460, 385], images: {sprite: "original:sprite#385", states: 2}, action: open(probe), sound: ui_beep22, tip: "@orig.S_CSD_LAUNCHPROBE"}
       launch_mission: {kind: button, centre: [460, 429], images: {sprite: "original:sprite#383", states: 2}, action: mission(choose), sound: ui_beep22, tip: "@orig.S_CSD_LAUNCHMISSION"}
       # The time dial (TimeDial 0x4cca65, VERIFIED): six 20x20 holes centred on these

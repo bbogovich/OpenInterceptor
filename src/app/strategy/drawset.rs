@@ -883,6 +883,7 @@ impl StrategyScreen {
             }
             Some(UiAction::Speed(n)) => self.speed = n.min(def.clock.speeds.len().saturating_sub(1)),
             Some(UiAction::Save) => self.saving = Some(Default::default()),
+            Some(UiAction::GameMenu) => self.game_menu = true,
             Some(UiAction::Menu) => {
                 let _ = self.save(ctx);
                 next = Some(Next::Menu);

@@ -1867,6 +1867,9 @@ impl Campaign {
             Product::Hull(h) => (format!("hulls.{}", def.hulls[h].id), def.hulls[h].cost),
             Product::Pilot(_) => return Err("pilots are hired, not bought".into()),
         };
+        if !Self::sold_ready(def, product) {
+            return Err("this is made to order: see Manufacture".into());
+        }
         if !self.available(def, &what) {
             return Err("not available yet".into());
         }
@@ -1904,6 +1907,17 @@ impl Campaign {
         }
         self.money += def.items[item].sell_price as f64 * count as f64;
         Ok(())
+    }
+
+    /// Whether a product is sold ready made. With `manufacture.exclusive` whatever takes work
+    /// to make has to be ordered from the works instead.
+    pub fn sold_ready(def: &StrategyDef, product: Product) -> bool {
+        let work = match product {
+            Product::Item(i) => def.items[i].prod_time,
+            Product::Hull(h) => def.hulls[h].prod_time,
+            Product::Pilot(_) => return false,
+        };
+        work <= 0.0 || !def.manufacture.as_ref().is_some_and(|m| m.exclusive)
     }
 
     /// Queues manufacture at a base (the cost is paid as each unit starts).

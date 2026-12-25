@@ -2296,7 +2296,8 @@
     "speed_by_mass": {"description": "[mass bound, map units a second] bands, rising", "type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}},
     "manufacture": {"description": "production by outpost technicians", "type": "object", "additionalProperties": false, "properties": {
         "per_outpost": {"description": "technicians an outpost gives (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
-        "per_opp": {"description": "technicians each of its OPPs adds (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+        "per_opp": {"description": "technicians each of its OPPs adds (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "exclusive": {"description": "goods and craft with a prod_time are only made, never bought (default false)", "type": "boolean"}
       }},
     "factory_fit": {"description": "slot kind: the items new ships are fitted with, best first; the last is what a ship carries with nothing fitted", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
     "salvage_fits": {"description": "what a destroyed enemy of each class may yield", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {

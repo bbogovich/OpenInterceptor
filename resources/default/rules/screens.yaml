@@ -57,6 +57,7 @@ screens:
                      name: {font: body, colour: [0.94, 0.90, 0.78], y: 20}, owner: {font: body, colour: [0.87, 0.71, 0.35], y: -24},
                      nobody: {font: body, colour: [0.6, 0.62, 0.7], y: -24, text: Unsettled}}}
       pan_ball: {kind: pan, centre: [30, 308], rect: [0, 0, 44, 44], pan: {frames: textures/ui_ball_0.png, count: 17, speed: 200, reach: 20}, tip: Steer the map}
+      game: {kind: button, rect: [272, 312, 60, 16], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: GAME, font: body, action: game_menu, tip: "Save, load or leave the game (F10)"}
       contacts: {kind: list, source: contacts, rect: [354, 54, 252, 60], font: body, style: compact, bar: [0.62, 0.20, 0.12], detail: [354, 118, 266, 24], buttons: [354, 143, 268, 14],
                  up: {rect: [610, 54, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [610, 98, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
       messages: {kind: list, source: messages, rect: [354, 180, 252, 56], font: body, style: compact, bar: [0.62, 0.20, 0.12], up: {rect: [610, 180, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [610, 222, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}

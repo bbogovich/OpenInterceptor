@@ -520,6 +520,25 @@ fn modules_bases_purchases_and_manufacture() {
     assert!(c.build_base(&d, 0, 1, "Again").is_err(), "one base per system");
 }
 
+/// With `manufacture.exclusive` what takes work to make is ordered from the works only.
+#[test]
+fn goods_that_are_made_are_not_sold_ready() {
+    let text = SAMPLE.replace("sell_price: 500}", "sell_price: 500, prod_time: 50}");
+    let (d, _) = build(&(text.clone() + "manufacture: {exclusive: true}\n"));
+    let d = d.unwrap();
+    let mut c = Campaign::new(&d, 0, 5);
+    let laser = Product::Item(d.item("laser").unwrap());
+    let money = c.money;
+    assert!(c.buy(&d, 0, laser, 1).unwrap_err().contains("made to order"));
+    assert_eq!(c.money, money, "nothing is charged");
+    c.manufacture(&d, 0, laser, 1).unwrap();
+    assert!(c.buy(&d, 0, Product::Hull(0), 1).is_err(), "the rocket takes work too");
+    // By default they can be had either way.
+    let (d, _) = build(&(text + "manufacture: {per_opp: 10}\n"));
+    let d = d.unwrap();
+    Campaign::new(&d, 0, 5).buy(&d, 0, laser, 1).unwrap();
+}
+
 #[test]
 fn craft_are_fitted_from_the_store_and_fly_their_loadout() {
     let (d, mut c) = sample();

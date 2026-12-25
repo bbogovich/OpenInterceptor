@@ -981,6 +981,8 @@ pub struct Priorities {
 pub struct ManufactureRules {
     pub per_outpost: f32,
     pub per_opp: f32,
+    /// What takes work to make (`prod_time`) is only made, never bought ready.
+    pub exclusive: bool,
 }
 
 /// What a raid heads for.
@@ -1500,7 +1502,9 @@ flags: [raids]
             )
             .replace(
                 "  laser: {kind: beam, cost: 1000, sell_price: 500}",
-                "  laser: {kind: beam, cost: 1000, sell_price: 500, tech_required: 8}",
+                "  laser: {kind: beam, cost: 1000, sell_price: 500, tech_required: 8}
+  relic: {kind: beam, cost: 1, tech_required: 99}
+  trinket: {kind: beam, cost: 1, tech_required: -1}",
             )
             + "tech_ids: {7: basics, 8: plasma}\n";
         let (d, errors) = build(&text);
@@ -1512,6 +1516,8 @@ flags: [raids]
         c.known[d.topic("basics").unwrap()] = false;
         assert!(!c.researchable(&d).contains(&plasma));
         assert!(!c.available(&d, "items.laser"), "TechRequired 8 = plasma, not yet known");
+        assert!(!c.available(&d, "items.relic"), "no such topic: never");
+        assert!(c.available(&d, "items.trinket"), "-1: no topic asked for");
     }
 
     #[test]

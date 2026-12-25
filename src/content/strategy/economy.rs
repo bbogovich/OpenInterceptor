@@ -48,6 +48,7 @@ pub(super) fn manufacture(src: &Source) -> Option<ManufactureRules> {
         ManufactureRules {
             per_outpost: g.num("per_outpost").unwrap_or(10.0),
             per_opp: g.num("per_opp").unwrap_or(10.0),
+            exclusive: g.bool("exclusive").unwrap_or(false),
         }
     })
 }

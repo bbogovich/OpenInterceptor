@@ -37,8 +37,10 @@ pub(super) struct Source<'a> {
     pub(super) schema: script::Schema,
     /// The original's numeric tech ids (`Prereq1..3`, `TechRequired`, read from its own
     /// files by inheritance) become readable research ids through the mod's
-    /// `tech_ids: {<number>: <research id>}` table. Ids it does not list (the
-    /// original's alien craft, 75 and up) are left out of the condition.
+    /// `tech_ids: {<number>: <research id>}` table. A topic's prerequisite
+    /// that the table does not list (the original's 127: opened by an event) is left out of
+    /// the condition; goods that ask for an unlisted topic can never be had, as in the
+    /// original (its mines ask for placeholders in its topic list). Negative: no topic.
     tech_ids: Vec<(i64, String)>,
 }
 
@@ -74,7 +76,10 @@ impl<'a> Source<'a> {
         let parts: Vec<String> = keys
             .iter()
             .filter_map(|k| g.str(k)?.trim().parse::<i64>().ok())
-            .filter_map(|n| self.tech_ids.iter().find(|(i, _)| *i == n).map(|(_, id)| format!("research({id})")))
+            .filter_map(|n| match self.tech_ids.iter().find(|(i, _)| *i == n) {
+                Some((_, id)) => Some(format!("research({id})")),
+                None => (n >= 0 && keys == TECH).then(|| "false".to_string()),
+            })
             .collect();
         (!parts.is_empty()).then(|| parts.join(" and "))
     }

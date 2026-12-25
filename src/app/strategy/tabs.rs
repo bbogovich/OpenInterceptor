@@ -104,7 +104,8 @@ pub(super) fn market(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<Ro
     let mut rows = Vec::new();
     // (`order` rows: the management screens' form takes their quantities.)
     for (i, it) in def.items.iter().enumerate() {
-        if it.cost > 0.0 && c.available(def, &format!("items.{}", it.id)) {
+        if it.cost > 0.0 && Campaign::sold_ready(def, Product::Item(i)) && c.available(def, &format!("items.{}", it.id))
+        {
             rows.push(
                 Row::new(
                     format!("{} - {} (have {})", it.name, money(it.cost as f64), c.stock_of(i)),
@@ -123,7 +124,7 @@ pub(super) fn market(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<Ro
         }
     }
     for (h, hu) in def.hulls.iter().enumerate() {
-        if c.available(def, &format!("hulls.{}", hu.id)) {
+        if Campaign::sold_ready(def, Product::Hull(h)) && c.available(def, &format!("hulls.{}", hu.id)) {
             rows.push(
                 Row::new(
                     format!("{} (craft) - {}", crate::content::label(&hu.id), money(hu.cost as f64)),
@@ -153,6 +154,9 @@ pub(super) fn factory(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<R
         }
     };
     rows.push(Row::new(head, Act::None));
+    // The third column: the work, or the price where no other list tells it.
+    let priced = def.manufacture.as_ref().is_some_and(|m| m.exclusive);
+    let third = |work: f32, cost: f32| if priced { money(cost as f64) } else { format!("{work:.0}") };
     for (i, it) in def.items.iter().enumerate() {
         if it.prod_time > 0.0 && c.available(def, &format!("items.{}", it.id)) {
             rows.push(
@@ -162,7 +166,7 @@ pub(super) fn factory(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<R
                     .cells(vec![
                         it.name.clone(),
                         format!("{}", it.size),
-                        format!("{:.0}", it.prod_time),
+                        third(it.prod_time, it.cost),
                         c.stock_at(base, i).to_string(),
                     ]),
             );
@@ -179,7 +183,7 @@ pub(super) fn factory(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<R
                 .cells(vec![
                     format!("{} (craft)", crate::content::label(&hu.id)),
                     String::new(),
-                    format!("{:.0}", hu.prod_time),
+                    third(hu.prod_time, hu.cost),
                 ]),
             );
         }

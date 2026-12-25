@@ -1154,7 +1154,8 @@ Arrows (548,42) and (548,67) scroll a row (`0x543adb`, `0x543b5e`). The door pla
 Places are design pixels on 640 x 480. `spr:` is a row of the sprite table (`0x69bc18`), other numbers are resource ids.
 
 **Star map.** Backdrop SpritesDLL 570 (`0x439b9b`); over the whole map it travels 192 px (x) and 117 px (y). The text of the object under the cursor:
-`0x441f7c`, `0x43ef74`. Pan ball 1800-1816 (`0x5156ad`), tips `S_CSD_PANCONTROL`, `S_CSD_VIEW`. The selection ring is spr:891.
+`0x441f7c`, `0x43ef74`. Pan ball 1800-1816 (`0x5156ad`), tips `S_CSD_PANCONTROL`, `S_CSD_VIEW`. The selection ring is spr:891. The three lines stay while the chosen object is out of the window (VERIFIED: `0x43af2f` lists every
+star before the window test at `0x43b012`, and `0x43a0cc` asks only whether something is chosen).
 Placing a new base: disc SpritesDLL 1005, one for each base, 130 px radius, opaque, colour about (18,31,1).
 The red boxes are one kit, spr:190-198 = WrappersDLL 6591-6599, at (362,104) alert, (330,12) orders, (370,187) new base. Object information is the
 kit of style 1 (spr:163). Lines of text are 13 px apart.

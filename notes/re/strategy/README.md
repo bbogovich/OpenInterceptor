@@ -396,7 +396,11 @@ measured in pictures of the running game (DERIVED).
 
 ### Hulls on sale and what a new ship carries (VERIFIED 2026-12-24)
 
-* **On sale:** the buy list (`0x5685cf`) asks for topic 69 (Tri-Titanium Construction) for the Firestar and 9
+* **Two lists:** Manufacture (`0x5684fe`) has what has a `ProdTime` and is not `ALIEN_EXCLUSIVE` (3), and asks for
+  `TechRequired`, `TechRequired2` (`0x4067d5`) and `TechItem`; Purchase (`0x568c5e`) has only what has `ProdTime` 0,
+  so nothing that must be researched, and of the ships only the Lightning. The number -1 asks for nothing (`0x40682a`);
+  the mines' 21, 32 and 41 are placeholders in the INI's list and the jump drive's 127 is no topic, so none is offered.
+* **On sale:** the Manufacture list (`0x5685cf`) asks for topic 69 (Tri-Titanium Construction) for the Firestar and 9
   (Alien Hull Alloys) for the Avenger, by number. The hulls' `TechRequired` (`0x73b85c`) is written by the
   loader and read nowhere; the Firestar's 79 is a database entry (set at `0x4d5092`), not a research topic.
 * **Fitted at creation** (`0x4094d2`, X-COM branch `0x409e42`): engine, armour, shield and sensor the best known.

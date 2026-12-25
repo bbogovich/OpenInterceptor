@@ -246,6 +246,8 @@ items:
   engine_type3: {strategic_factor: 1.4, endurance: 48h}
   sensor_targeting_system2: {sensors: 2000}
   sensor_targeting_system3: {sensors: 3000}
+  # The aliens' own (Side ALIEN_EXCLUSIVE): on neither of the original's lists (VERIFIED, 0x568ae7).
+  intel_jammer_probe: {requires: "false"}
   # Artefacts: recovered by salvage only (no price, so never in the market).
   aereon_corpse: {name: Aereon corpse, kind: artefact}
   ethereal_corpse: {name: Ethereal corpse, kind: artefact}
@@ -402,7 +404,8 @@ speed_by_mass: [[7001, 0.1875], [15001, 0.165], [25001, 0.15], [50001, 0.135], [
 # Manufacturing by the outposts' technicians (RQ-S-09, README §2.5, VERIFIED): 10 per outpost
 # and 10 per OPP; a job gains a work unit (the INI's ProdTime is in technician-hours) per
 # technician-hour.
-manufacture: {per_outpost: 10, per_opp: 10}
+# exclusive (VERIFIED, 0x5684fe and 0x568c5e): Purchase lists what has ProdTime 0, Manufacture the rest.
+manufacture: {per_outpost: 10, per_opp: 10, exclusive: true}
 
 # The corporate outposts pay the player (RQ-S-04/05/06; strategy README §2.2 - §2.3, VERIFIED):
 # round(ExchangeRate x sum of OPP yields x funding) a month once 0.95 x 28 days old; funding

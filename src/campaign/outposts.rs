@@ -127,7 +127,8 @@ impl Campaign {
     /// The technicians the outposts give (RQ-S-09, README §2.5): `per_outpost` + `per_opp`
     /// × its OPPs each (every OPP works: the engine has no OPP damage yet).
     pub fn technicians(&self, rules: &crate::content::strategy::ManufactureRules) -> f32 {
-        self.outposts.iter().map(|o| rules.per_outpost + rules.per_opp * o.opps.len() as f32).sum()
+        // (Folded from 0: the sum of no floats at all is -0, which would be shown so.)
+        self.outposts.iter().fold(0.0, |n, o| n + rules.per_outpost + rules.per_opp * o.opps.len() as f32)
     }
 
     /// The outposts' freighters (RQ-S-21, unknowns §2.1 – §2.2): each one idle at its

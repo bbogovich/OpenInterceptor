@@ -3,8 +3,8 @@
 //! The list of the player's save slots over the strategy screens: drawn with the campaign's
 //! own screen (`campaign.save_screen`, whose `info` widget holds the rows, as the menu's load
 //! page does), or as a plain panel. A slot in use asks before it is written over. The same
-//! list loads a game, with the menu's load page. Both open from the game menu (Esc on the
-//! first strategy screen), which stands in for the *Game* menu of the original's menu bar.
+//! list loads a game, with the menu's load page. Both open from the game menu (F10, a
+//! button with `action: game_menu`, or Esc on the first strategy screen), which stands in for the *Game* menu of the original's menu bar.
 
 use super::*;
 use crate::app::pages::{draw_rows, Facts, Look, Page};

@@ -207,6 +207,7 @@ fn supply_fields() -> Vec<Field> {
             Ty::Struct(vec![
                 f("per_outpost", Ty::Num, "technicians an outpost gives (10)"),
                 f("per_opp", Ty::Num, "technicians each of its OPPs adds (10)"),
+                f("exclusive", Ty::Bool, "goods and craft with a prod_time are only made, never bought (default false)"),
             ]),
             "production by outpost technicians",
         ),
