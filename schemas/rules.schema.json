@@ -972,7 +972,7 @@
                   "rows3": {"description": "the kit for three or four rows (original:sprite#250)", "type": "string"}
                 }},
               "styles": {"description": "the style (0-3) per prompt kind (a notice kind, a prompt name, or default)", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
-              "report_boxes": {"description": "the boxes of the reports (weekly, monthly, module_built, research_complete) and of notice kinds", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
+              "report_boxes": {"description": "the boxes of the reports (weekly, monthly, module_built, research_complete, cargo_delivered) and of notice kinds", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
                     "design": {"description": "the size of the screen it is laid out on (the dialog's design)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                     "rect": {"description": "the frame, [x, y, width, height] in design pixels", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                     "frame": {"description": "its frame kit, 0-3 as in styles (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -2298,6 +2298,7 @@
         "per_outpost": {"description": "technicians an outpost gives (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "per_opp": {"description": "technicians each of its OPPs adds (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
       }},
+    "factory_fit": {"description": "slot kind: the items new ships are fitted with, best first; the last is what a ship carries with nothing fitted", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
     "salvage_fits": {"description": "what a destroyed enemy of each class may yield", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
             "item": {"description": "an item the class carries", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
             "goodies": {"description": "the goodies table giving its chance", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
@@ -2344,6 +2345,7 @@
           "requires": {"description": "available when this holds", "type": "string"},
           "rounds": {"description": "missiles: rounds one missile slot holds", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "protection": {"description": "shield: points per facing; armor: armour points", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+          "thrust": {"description": "an engine's thrust in battle, kN (the class's own)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "mass": {"description": "mass it adds when fitted (speed_by_mass)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "strategic_factor": {"description": "an engine's strategic speed factor", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "endurance": {"description": "an engine: how long a craft flies with it (launch.endurance)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -2362,6 +2364,7 @@
           "slots": {"description": "slot kind: count", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
           "sockets": {"description": "ring layouts for a list's sockets: per socket none or '<slot kind> <number>'", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
           "standard": {"description": "slot kind: the items its hard points carry while nothing of that kind is fitted (shown, not stored)", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
+          "factory": {"description": "slot kind: per hard point of a new ship, which of the available factory_fit items it gets (1 the best, 2 the next, 0 none)", "type": "object", "additionalProperties": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}}},
           "transport": {"description": "carries people: own crew, goes along on rescues, never the player's craft (no)", "type": "boolean"},
           "components": {"description": "logistics: components a main base builds one from", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
           "requires": {"description": "available when this holds", "type": "string"},
@@ -2421,6 +2424,7 @@
               "slots": {"description": "its attachment points, in the order modules fill them", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
               "takes": {"description": "attachment point: the module ids or groups it takes (one not listed takes any); with it, a module is only built where one is free for it", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
               "defences": {"description": "the module groups that defend the base (overlay(defences))", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "defence_marks": {"description": "module group: the colour overlay(defences) points it out in, 0..1; with it, only the groups named here (default: all of defences, in red)", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}},
               "modules": {"description": "module id, group or default: the class standing for it", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}
             }},
           "capital": {"description": "it is a capital ship: a base that moves, bought from a limited offer", "type": "object", "additionalProperties": false, "properties": {
@@ -2670,6 +2674,14 @@
                   "separator": {"description": "outposts: drawn above and below the change", "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
                   "bands": {"description": "rating: [least score, text] rows, best first; [text] is the rest", "type": "array", "items": {"type": "array", "items": {"type": "string"}}}
                 }}}
+          }},
+        "cargo": {"description": "a freighter's load has reached a base (without it: a plain notice)", "type": "object", "additionalProperties": false, "properties": {
+            "title": {"description": "the title", "type": "string"},
+            "text": {"description": "a sentence in its own pane (%s the outpost, %s the base)", "type": "string"},
+            "text_direct": {"description": "the same for goods no outpost's freighter brought (%s the base)", "type": "string"},
+            "item": {"description": "the line under an item's name (%d how many)", "type": "string"},
+            "pilot": {"description": "the line under a pilot's name", "type": "string"},
+            "ship": {"description": "the line under a ship's name", "type": "string"}
           }},
         "advice": {"description": "the advisor of the weekly report", "type": "object", "additionalProperties": false, "properties": {
             "heading": {"description": "the heading over a tip", "type": "string"},

@@ -29,6 +29,18 @@ pub enum ReportKind {
     Modules,
     /// A finished research topic.
     Research,
+    /// A freighter's load taken in at a base.
+    Cargo,
+}
+
+/// Something a freighter brought: what, how much, to which base, and the system of the
+/// outpost it came from.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) struct Landed {
+    pub base: usize,
+    pub from: Option<usize>,
+    pub product: Product,
+    pub count: u32,
 }
 
 impl ReportKind {
@@ -40,6 +52,7 @@ impl ReportKind {
             ReportKind::Monthly => ("monthly", NoticeKind::Report),
             ReportKind::Modules => ("module_built", NoticeKind::ModuleBuilt),
             ReportKind::Research => ("research_complete", NoticeKind::ResearchComplete),
+            ReportKind::Cargo => ("cargo_delivered", NoticeKind::Delivery),
         }
     }
 }
@@ -274,6 +287,52 @@ impl Campaign {
         })
     }
 
+    /// What a product is called: a pilot by name.
+    pub(super) fn product_name(&self, def: &StrategyDef, product: Product) -> String {
+        match product {
+            Product::Item(i) => def.items[i].name.clone(),
+            Product::Hull(h) => def.hulls[h].name.clone(),
+            Product::Pilot(p) => self.pilots.get(p).map_or_else(String::new, |x| x.name.clone()),
+        }
+    }
+
+    /// The report of a freighter's `load` (all of it for one base, from one outpost).
+    pub(super) fn cargo_report(&self, def: &StrategyDef, load: &[Landed]) -> Option<Report> {
+        let r = def.reports.as_ref()?.cargo.as_ref()?;
+        let first = load.first()?;
+        let base = &self.bases[first.base].name;
+        let text = match first.from.and_then(|s| Some((s, self.systems.get(s)?))) {
+            Some((s, system)) => {
+                let owner = self.outpost_owner(def, s);
+                let outpost = match owner.is_empty() || owner == system.name {
+                    true => system.name.clone(),
+                    false => format!("{owner} ({})", system.name),
+                };
+                fill(&r.text, &[&outpost, base])
+            }
+            None => fill(&r.text_direct, &[base]),
+        };
+        let mut rows = Vec::new();
+        for l in load {
+            let name = self.product_name(def, l.product);
+            let (name, line) = match l.product {
+                Product::Item(_) => (name, &r.item),
+                Product::Pilot(_) => (name, &r.pilot),
+                Product::Hull(_) if l.count > 1 => (format!("{} x {name}", l.count), &r.ship),
+                Product::Hull(_) => (name, &r.ship),
+            };
+            rows.extend([Row::Strong(name), Row::Text(fill(line, &[&l.count.to_string()]))]);
+        }
+        Some(Report {
+            kind: ReportKind::Cargo,
+            title: r.title.clone(),
+            subtitle: String::new(),
+            text,
+            rows,
+            topic: None,
+        })
+    }
+
     /// The report of a finished research topic.
     pub(super) fn research_report(&self, def: &StrategyDef, topic: usize) -> Option<Report> {
         let r = def.reports.as_ref()?.research.as_ref()?;
@@ -289,7 +348,8 @@ impl Campaign {
 
     /// A report as it would be written now, without the campaign remembering it (to try a
     /// pack's words): `weekly`, `news` (a weekly one with an article), `monthly`, `modules`
-    /// (every module in place) or `research` (the first topic known, else the first).
+    /// (every module in place), `research` (the first topic known, else the first) or `cargo`
+    /// (an item, a ship and a pilot).
     pub fn sample_report(&self, def: &StrategyDef, name: &str) -> Option<Report> {
         let all = def.reports.as_ref()?;
         let mut c = self.clone();
@@ -313,6 +373,20 @@ impl Campaign {
                 let names = |b: &Base| b.modules.iter().map(|m| def.modules[m.module].name.clone()).collect();
                 let built: Vec<(String, Vec<String>)> = c.bases.iter().map(|b| (b.name.clone(), names(b))).collect();
                 c.modules_report(def, &built)
+            }
+            "cargo" => {
+                let from = c.outposts.first().map(|o| o.system);
+                let some = |n: usize, product: Product| (n > 0).then_some(product);
+                let load = [
+                    (some(def.items.len(), Product::Item(0)), 5),
+                    (some(def.hulls.len(), Product::Hull(0)), 1),
+                    (some(c.pilots.len(), Product::Pilot(0)), 1),
+                ];
+                let load: Vec<Landed> = load
+                    .into_iter()
+                    .filter_map(|(p, count)| Some(Landed { base: 0, from, product: p?, count }))
+                    .collect();
+                c.cargo_report(def, &load)
             }
             "research" if !def.research.is_empty() => {
                 // One with a page of its own in the databank, when none is known yet.
@@ -550,6 +624,7 @@ mod tests {
         "outposts: {exchange_rate: 100, yield_table: [[100], [100], [100]], owners: [Acme, Bolt], min_age: 1d}
 reports:
   date: \"{dd} {month} {year}\"
+  cargo: {text: \"From %s to %s\", text_direct: Arrived at %s, item: \"%d stored\", ship: In its bay}
   money: \"$%s\"
   weekly:
     title: Week to %s
@@ -716,12 +791,59 @@ reports:
     fn a_sample_leaves_the_campaign_as_it_is() {
         let (d, c) = sample();
         let before = c.clone();
-        for name in ["weekly", "news", "monthly", "modules", "research"] {
+        for name in ["weekly", "news", "monthly", "modules", "research", "cargo"] {
             assert!(c.sample_report(&d, name).is_some(), "{name}");
         }
         assert!(says(&c.sample_report(&d, "news").unwrap(), "News"));
         assert!(c.sample_report(&d, "gossip").is_none());
         assert_eq!(c, before);
+    }
+
+    #[test]
+    fn a_delivery_is_announced_load_by_load() {
+        let (d, mut c) = sample();
+        let laser = Product::Item(d.item("laser").unwrap());
+        let rocket = Product::Hull(d.hull("rocket").unwrap());
+        c.hours = 10.0;
+        let load = |product, count, from| Delivery {
+            product,
+            base: 0,
+            count,
+            arrive_at: 10.0,
+            held: false,
+            from_parts: false,
+            from,
+        };
+        // One freighter with two lots of the same thing and a ship, and goods without one.
+        c.deliveries = vec![
+            load(laser, 2, Some(1)),
+            load(laser, 1, Some(1)),
+            load(rocket, 1, Some(1)),
+            load(laser, 4, None),
+            Delivery { held: true, ..load(laser, 1, Some(1)) },
+        ];
+        let told = |c: &mut Campaign, d: &StrategyDef| {
+            let mut events = Vec::new();
+            c.receive_deliveries(d, 10.0, &mut events);
+            events
+        };
+        let mut plain = c.clone();
+        let events = told(&mut c, &d);
+        let reports: Vec<&Report> =
+            events.iter().filter_map(|e| if let Event::Report(r) = e { Some(r) } else { None }).collect();
+        assert_eq!(reports.len(), 2, "{events:?}");
+        let (system, base) = (&c.systems[1].name, &c.bases[0].name);
+        assert!(reports[0].text.contains(system) && reports[0].text.ends_with(&format!("to {base}")));
+        assert!(says(reports[0], "3 stored") && says(reports[0], "In its bay"), "{:?}", reports[0].rows);
+        assert_eq!(reports[0].rows.len(), 4, "the held one was announced before");
+        assert_eq!(reports[1].text, format!("Arrived at {base}"));
+        assert!(says(reports[1], "4 stored"));
+        // Without the report in the pack, a plain notice tells it.
+        let mut d = d;
+        d.reports.as_mut().unwrap().cargo = None;
+        let events = told(&mut plain, &d);
+        assert!(events.iter().all(|e| matches!(e, Event::Notice(t, NoticeKind::Delivery) if t.ends_with("arrived"))));
+        assert_eq!(events.len(), 2);
     }
 
     #[test]

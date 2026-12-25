@@ -229,11 +229,12 @@ screens:
       base_arrow: {kind: image, pos: [614, 0], image: "original:SpritesDLL.dll#948"}
       base: {kind: dropdown, rect: [331, 4, 306, 18], font: body, at: [332, 12], tip: "@orig.S_BASE_SELECTBASE"}
       # The docked-ships ListBox [17,397,517,457] (VERIFIED).
-      # A compact list box (3 rows) with this screen's own header S_ES_SHIPLISTHEADER, in a
-      # strip above the rows' box (DERIVED: where the exe draws the header is not recovered).
+      # A compact list box with this screen's own header S_ES_SHIPLISTHEADER, which the exe draws
+      # as the first line inside the box (0x51d541, VERIFIED): on the art's green strip, y 394 -
+      # 414. The box is a little taller here, so that three rows fit the art (DERIVED).
       # Arrows 204/205 top-left (518,413)/(518,434), sprites 60/63: 27500/27501, 27503/27504,
       # disabled 27502/27505 (VERIFIED).
-      ships: {kind: list, source: ships, rect: [17, 382, 500, 76], font: body, style: compact, header: 16, title_font: readout, columns: "@orig.S_ES_SHIPLISTHEADER",
+      ships: {kind: list, source: ships, rect: [17, 394, 500, 68], font: body, style: compact, header: 18, title_font: readout, columns: "@orig.S_ES_SHIPLISTHEADER",
               up: {rect: [518, 413, 24, 24], images: ["original:SpritesDLL.dll#27500", "original:SpritesDLL.dll#27501", "original:SpritesDLL.dll#27502"]},
               down: {rect: [518, 434, 24, 24], images: ["original:SpritesDLL.dll#27503", "original:SpritesDLL.dll#27504", "original:SpritesDLL.dll#27505"]}}
       # The ring's nine sockets (centres VERIFIED, 0x535566): the chosen ship's hard points of
@@ -320,7 +321,7 @@ screens:
       tab_pilot: {selected: true}
       ship: {kind: value, value: craft, rect: [104, 310, 194, 16], font: highlight, align: centre}
       ship_pilot: {kind: value, value: craft_pilot, rect: [104, 325, 194, 16], font: body, align: centre}
-      pilots: {kind: list, source: pilots, rect: [17, 382, 500, 76], font: body, style: compact, header: 16, title_font: readout, columns: "@orig.S_ES_PILOTLISTHEADER", detail: [440, 98, 190, 226],
+      pilots: {kind: list, source: pilots, rect: [17, 394, 500, 68], font: body, style: compact, header: 18, title_font: readout, columns: "@orig.S_ES_PILOTLISTHEADER", detail: [440, 98, 190, 226],
               up: {rect: [518, 413, 24, 24], images: ["original:SpritesDLL.dll#27500", "original:SpritesDLL.dll#27501", "original:SpritesDLL.dll#27502"]},
               down: {rect: [518, 434, 24, 24], images: ["original:SpritesDLL.dll#27503", "original:SpritesDLL.dll#27504", "original:SpritesDLL.dll#27505"]}}
       # 500 - 504 (centres and sprites VERIFIED; which does what DERIVED from the pictures and
@@ -476,7 +477,10 @@ screens:
                {title: "@orig.S_RES_STATUS", value: topic_status}, {title: "@orig.S_RES_FILESIZE", value: topic_size},
                {title: "@orig.S_RES_AMOUNT", value: topic_done}, {title: "@orig.S_RES_COMPLETION", value: topic_days, step: 12},
                {value: topic_hours, step: 12}, {value: topic_minutes}]}}
-      about: {kind: value, value: topic_text, rect: [26, 228, 252, 80], align: centre, font: value}
+      # A long text has arrows of its own beside it (ours: 204 / 205 below step through the bases).
+      about: {kind: text, value: topic_text, rect: [24, 228, 236, 82], font: value,
+              up: {rect: [261, 226, 24, 24], images: ["original:WrappersDLL.dll#6911", "original:WrappersDLL.dll#6912", "original:WrappersDLL.dll#6913"]},
+              down: {rect: [261, 288, 24, 24], images: ["original:WrappersDLL.dll#6914", "original:WrappersDLL.dll#6915", "original:WrappersDLL.dll#6916"]}}
       # The bases: 250x25 from [330,49], one every 34 px (VERIFIED, 0x4684a8), on the art's eight
       # slots. Row 1081 marks the current one, rows 1082-1091 uncover the others in turn and stay
       # on empty slots, rows 1079 / 1080 are the lamp, 1073 / 1074 stop a download (VERIFIED).

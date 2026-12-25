@@ -156,18 +156,25 @@ pub fn wrap(text: &str, width: f32, measure: &dyn Fn(&str) -> f32) -> Vec<String
 pub struct ListView {
     pub first: usize,
     pub selected: usize,
+    /// The selection the view was last moved to show. The view follows the selection only when
+    /// it changes: otherwise every scroll would be undone by the next frame.
+    shown: Option<usize>,
 }
 
 impl ListView {
-    /// Keeps the selection inside `n` rows and the view showing it, `visible` rows tall.
+    /// Keeps the selection inside `n` rows and, when it has changed, brings it into the view of
+    /// `visible` rows. Called every frame.
     pub fn fit(&mut self, n: usize, visible: usize) {
         let visible = visible.max(1);
         self.selected = self.selected.min(n.saturating_sub(1));
-        if self.selected < self.first {
-            self.first = self.selected;
-        }
-        if self.selected >= self.first + visible {
-            self.first = self.selected + 1 - visible;
+        if self.shown != Some(self.selected) {
+            self.shown = Some(self.selected);
+            if self.selected < self.first {
+                self.first = self.selected;
+            }
+            if self.selected >= self.first + visible {
+                self.first = self.selected + 1 - visible;
+            }
         }
         self.first = self.first.min(n.saturating_sub(visible));
     }
@@ -184,6 +191,8 @@ impl ListView {
             return;
         }
         self.selected = (self.selected as isize + by).clamp(0, n as isize - 1) as usize;
+        // A key press shows the selection even if it could not move.
+        self.shown = None;
         self.fit(n, visible);
     }
 }
@@ -310,6 +319,25 @@ mod tests {
         assert_eq!(wrap("a\nb", 80.0, &m), vec!["a", "b"], "newlines kept");
         assert_eq!(wrap("abcdefghijkl", 50.0, &m), vec!["abcde", "fghij", "kl"], "a giant word is cut");
         assert_eq!(wrap("", 50.0, &m), vec![""]);
+    }
+
+    #[test]
+    fn a_scrolled_list_stays_scrolled_until_the_selection_moves() {
+        // Six rows, three in view, the first selected; `fit` runs every frame.
+        let mut v = ListView::default();
+        v.fit(6, 3);
+        v.scroll(2, 6, 3);
+        v.fit(6, 3);
+        assert_eq!((v.first, v.selected), (2, 0), "not pulled back");
+        v.step(1, 6, 3);
+        assert_eq!((v.first, v.selected), (1, 1), "a key brings the selection back into view");
+        v.scroll(9, 6, 3);
+        v.selected = 0;
+        v.fit(6, 3);
+        assert_eq!(v.first, 0, "so does choosing another row");
+        v.scroll(3, 6, 3);
+        v.fit(4, 3);
+        assert_eq!(v.first, 1, "never past the end");
     }
 
     #[test]

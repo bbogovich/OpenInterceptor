@@ -18,7 +18,7 @@
 //! ```
 //!
 //! The names are those of the reports (`weekly`, `monthly`, `module_built`,
-//! `research_complete`) and of the notice kinds (`transmission` ...). A report whose box a
+//! `research_complete`, `cargo_delivered`) and of the notice kinds (`transmission` ...). A report whose box a
 //! skin does not have is shown in [`ReportBox::plain`]; a notice then in the ordinary prompt.
 
 use super::colour;

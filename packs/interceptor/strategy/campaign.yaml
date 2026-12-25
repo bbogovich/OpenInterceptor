@@ -147,9 +147,9 @@ goodies:
 # alien class is captured or disabled, the probes by the probe's type (§15.3: of the seven,
 # only the sensor, intel jammer and comm jammer probes give a topic; the alien_probe raid's
 # `kinds` stand for the type, one per contact, all as likely: DERIVED), the Doomsday pieces from the convoys that
-# carry them (the n-th won convoy carrying piece n: DERIVED). Still open as before: the mines
-# (the flight layer does not report destroyed mines yet), Poltergeist and the Drone (unknown,
-# §15.3).
+# carry them (the n-th won convoy carrying piece n: DERIVED), the mines when one of their kind
+# is destroyed in battle (0x4d9141, VERIFIED; no battle of this pack has beam mines yet). Nothing in
+# the original's normal play opens Poltergeist, nor the Drone behind it (§15.3): never offered.
 research:
   phase_cannon: {requires_item: phase_cannon}
   plasma_pulse_cannon: {requires_item: plasma_cannon}
@@ -169,6 +169,11 @@ research:
   alien_sensor_probe: {unlock_on: ["kind(sensor_probe)"]}
   alien_intel_jammer_probe: {unlock_on: ["kind(intel_jammer_probe)"]}
   alien_comm_jammer_probe: {unlock_on: ["kind(comm_jammer_probe)"]}
+  alien_beam_mine: {unlock_on: ["destroyed(alien_beam_mine)"]}
+  alien_explosive_mine: {unlock_on: ["destroyed(alien_explosive_mine)"]}
+  alien_missile_mine: {unlock_on: ["destroyed(alien_missile_mine)"]}
+  poltergeist_examination: {hidden: true}
+  alien_drone: {hidden: true}
   alien_structural_component_piece_1: {unlock_on: ["won(doomsday_convoy#1)"]}
   alien_weapon_component_piece_2: {unlock_on: ["won(doomsday_convoy#2)"]}
   alien_drive_component_piece_3: {unlock_on: ["won(doomsday_convoy#3)"]}
@@ -181,6 +186,17 @@ research:
   # Nova Bomb's five extra prerequisites, which the exe adds to its INI ones (VERIFIED, §4.2).
   nova_bomb: {requires_all: [synthetic_elerium, fusion_missile, advanced_autonomous_targeting_system, enveloping_fusion_torpedo, alien_drive_component_piece_3]}
 
+# The best equipment first, as the original looks for it when a ship is delivered (VERIFIED,
+# 0x408c68 beams, 0x408ee5 missiles, 0x409e42 the rest). The psi blaster, tachyon pulser and Nova
+# bomb never come fitted.
+factory_fit:
+  beam: [phase_cannon, tracking_tracer_cannon, tracer_cannon, gatling_laser, plasma_cannon, heavy_laser, laser_cannon]
+  missile: [enveloping_torpedo, cloaking_torpedo, sidestep, doppelganger, parallax_torpedo, permeator, fusion, elerium_torpedo, xwinder]
+  shield: [shield_type3, shield_type2, shield_type1]
+  armor: [armor_type3, armor_type2, armor_type1]
+  engine: [engine_type3, engine_type2, engine_type1]
+  sensor: [sensor_targeting_system3, sensor_targeting_system2, sensor_targeting_system1]
+
 hulls:
   # One shield and one armour slot beside the original's mount counts (DERIVED).
   # Strategic speed by mass (RQ-S-22, unknowns §2.3, VERIFIED): the hulls' base masses; with
@@ -188,15 +204,21 @@ hulls:
   # Which socket of Equip Ships' ring each hard point has, bottom left clockwise (VERIFIED,
   # 0x690a98). The ring has fewer special sockets than the INI's SpecialSystemMounts, which also
   # counts engine, targeting system and the like (DERIVED).
+  # What the works sell (VERIFIED, 0x5685dc): the Firestar after Tri-Titanium Construction, the
+  # Avenger after Alien Hull Alloys. The INI's TechRequired of a hull is read but never used.
+  # What a new one carries (VERIFIED, 0x409e42): the best equipment researched, and on the
+  # inner mounts the next best; the Avenger's third missile mount comes empty.
   lightning: {inherit: original:GameSettings.ini/Ship_IntType1, name: "@orig.S_S3_INT1", speed: 3000, mass: 6700, slots: {shield: 1, armor: 1, engine: 1, sensor: 1, special: 2},
-    sockets: {weapons: [none, missile 1, beam 1, none, none, none, beam 2, missile 2, none], systems: [none, none, special 1, armor 1, engine 1, sensor 1, shield 1, special 2, none]}, 
-    standard: {beam: [laser_cannon, laser_cannon], missile: [xwinder_missile_launcher, sidestep_missile_launcher], shield: [shield_type1], armor: [armor_type1], engine: [engine_type1], sensor: [sensor_targeting_system1]}}
+    sockets: {weapons: [none, missile 1, beam 1, none, none, none, beam 2, missile 2, none], systems: [none, none, special 1, armor 1, engine 1, sensor 1, shield 1, special 2, none]},
+    factory: {beam: [1, 1], missile: [1, 1], shield: [1], armor: [1], engine: [1], sensor: [1]}}
   firestar: {inherit: original:GameSettings.ini/Ship_IntType2, name: "@orig.S_S3_INT2", speed: 3600, mass: 12700, slots: {shield: 1, armor: 1, engine: 1, sensor: 1, special: 2},
-    sockets: {weapons: [none, missile 1, beam 3, beam 1, missile 3, beam 2, beam 4, missile 2, none], systems: [none, none, special 1, armor 1, engine 1, sensor 1, shield 1, special 2, none]}, 
-    standard: {beam: [gatling_laser, gatling_laser, laser_cannon, laser_cannon], missile: [xwinder_missile_launcher, permeator_missile_launcher, sidestep_missile_launcher], shield: [shield_type1], armor: [armor_type2], engine: [engine_type2], sensor: [sensor_targeting_system1]}}
+    sockets: {weapons: [none, missile 1, beam 3, beam 1, missile 3, beam 2, beam 4, missile 2, none], systems: [none, none, special 1, armor 1, engine 1, sensor 1, shield 1, special 2, none]},
+    requires: research(tri_titanium_construction),
+    factory: {beam: [1, 1, 2, 2], missile: [1, 1, 2], shield: [1], armor: [1], engine: [1], sensor: [1]}}
   avenger: {inherit: original:GameSettings.ini/Ship_IntType3, name: "@orig.S_S3_INT3", speed: 4200, mass: 22700, slots: {shield: 1, armor: 1, engine: 1, sensor: 1, special: 3},
-    sockets: {weapons: [missile 2, beam 2, missile 1, beam 1, missile 3, beam 4, missile 4, beam 3, missile 5], systems: [none, special 1, special 2, armor 1, engine 1, sensor 1, shield 1, special 3, none]}, 
-    standard: {beam: [heavy_laser, heavy_laser, laser_cannon, laser_cannon], missile: [xwinder_missile_launcher, permeator_missile_launcher, sidestep_missile_launcher, fusion_missile_launcher, parallax_torpedo_launcher], shield: [shield_type3], armor: [armor_type2], engine: [engine_type3], sensor: [sensor_targeting_system1]}}
+    sockets: {weapons: [missile 2, beam 2, missile 1, beam 1, missile 3, beam 4, missile 4, beam 3, missile 5], systems: [none, special 1, special 2, armor 1, engine 1, sensor 1, shield 1, special 3, none]},
+    requires: research(alien_hull_alloys),
+    factory: {beam: [1, 2, 2, 1], missile: [1, 2, 0, 1, 2], shield: [1], armor: [1], engine: [1], sensor: [1]}}
 
 # Missile racks: rounds per missile slot, the launchers' Rounds (VERIFIED,
 # GameSettings.ini *Launcher; flight README §5.2: Rounds fills the mount).
@@ -338,6 +360,8 @@ base_types:
         '31': [hangar]
         '32': [hangar]
       defences: [beam_defense, missile_defense, shield, ecm]
+      # The defences view boxes the turrets alone: beams red, missiles blue (0x47ddd9, VERIFIED).
+      defence_marks: {beam_defense: [1, 0.05, 0.05], missile_defense: [0.15, 0.35, 1]}
       modules: {beam_defense: xcom_beam_defense, missile_defense: xcom_beam_defense, shield: xcom_shield_generator, default: xcom_hangar}
     # A new base (RQ-S-08, strategy README §3.1, VERIFIED): 0.75 x (the hub, M_XCOMCentralHub
     # 1,500 thousand, + the best shield, downlink and sensor + hangar, personnel, cargo,

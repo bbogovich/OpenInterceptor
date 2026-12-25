@@ -28,6 +28,30 @@ impl StrategyScreen {
         self.probing.is_some() || self.targeting.is_some()
     }
 
+    /// What the map waits to be told, shown for as long as it waits: a line that fades would
+    /// leave a mission that seems to have been launched and was not.
+    pub(super) fn waiting_for(&self) -> Option<String> {
+        if let Some(craft) = &self.targeting {
+            return Some(format!("Click a target or patrol region for {} (Esc: cancel)", self.craft_names(craft)));
+        }
+        if self.probing.is_some() {
+            return Some("Click the probe's destination on the map (Esc: cancel)".into());
+        }
+        self.redirecting.map(|_| "Click the new target, or a region to patrol (Esc: cancel)".into())
+    }
+
+    /// `ANN-1, BO-2 and 3 more`: the ships of a mission, for a line of text.
+    fn craft_names(&self, craft: &[usize]) -> String {
+        let names: Vec<&str> =
+            craft.iter().filter_map(|k| self.campaign.craft.get(*k)).map(|c| c.name.as_str()).collect();
+        match names.as_slice() {
+            [] => "nobody".into(),
+            [one] => one.to_string(),
+            [a, b] => format!("{a} and {b}"),
+            [a, b, rest @ ..] => format!("{a}, {b} and {} more", rest.len()),
+        }
+    }
+
     /// Shows the map, on its widest level, with nothing over it.
     fn show_map(&mut self, def: &StrategyDef) {
         self.history = None;
@@ -42,7 +66,7 @@ impl StrategyScreen {
                 Ok(()) => {
                     self.show_map(def);
                     self.probing = Some(kind);
-                    self.say("Click the probe's destination on the map (Esc: cancel)");
+                    self.flash = None;
                 }
                 Err(e) => self.say(e),
             },
@@ -78,7 +102,7 @@ impl StrategyScreen {
     pub(super) fn choose_target(&mut self, def: &StrategyDef, craft: Vec<usize>) {
         self.show_map(def);
         self.targeting = Some(craft);
-        self.say("Click the target, or a region to patrol (Esc: cancel)");
+        self.flash = None; // (what it waits for is on the screen: `waiting_for`)
     }
 
     /// Forgets a question put to the map. Returns whether there was one.
@@ -117,7 +141,7 @@ impl StrategyScreen {
             // Anywhere else the squadron can patrol (a click on a star means its place).
             _ => {
                 let (to, place) = self.place_at(at, sel);
-                self.confirm = Some((format!("Patrol {place}?"), Act::Patrol(to)));
+                self.confirm = Some((format!("Send {} to patrol {place}?", self.craft_names(&craft)), Act::Patrol(to)));
                 return true;
             }
         };

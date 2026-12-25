@@ -25,8 +25,8 @@ use crate::sim::collision::segment_triangle;
 use glam::{Quat, Vec3};
 use macroquad::camera::Camera;
 use macroquad::prelude::{
-    clear_background, draw_circle, draw_circle_lines, gl_use_default_material, render_target_ex, set_camera,
-    set_default_camera, Color, RenderTarget, RenderTargetParams, Texture2D,
+    clear_background, draw_affine_parallelepiped, draw_circle_lines, draw_line_3d, gl_use_default_material,
+    render_target_ex, set_camera, set_default_camera, Color, RenderTarget, RenderTargetParams, Texture2D,
 };
 use macroquad::texture::{FilterMode, RenderPass};
 
@@ -34,21 +34,35 @@ use macroquad::texture::{FilterMode, RenderPass};
 /// stand rather than objects passing close by.
 const FOV: f32 = 0.6;
 
+/// The colours of the boxes on a base.
+const RED: [f32; 3] = [1.0, 0.1, 0.05];
+const YELLOW: [f32; 3] = [1.0, 0.9, 0.1];
+
+/// Half the side of such a box, as a share of the hub's radius. (The original's are smaller,
+/// 1/80, and easily missed.)
+const BOX: f32 = 0.022;
+
 /// What a view shows.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Subject {
     /// One ship or object class.
     Class(ShipClassId),
-    /// A base: its hub, and modules as `(attachment point, class, tint)`.
-    /// `dim`: the hub is darkened, so that the tinted modules stand out.
+    /// A base: its hub, and what stands on it.
     /// `spots`: the attachment points to look for, each with the light it is marked in
     /// (`None`: found, so that it can be clicked, but not marked).
-    Base {
-        hub: ShipClassId,
-        modules: Vec<(String, ShipClassId, [f32; 3])>,
-        dim: bool,
-        spots: Vec<(usize, String, Option<[f32; 3]>)>,
-    },
+    Base { hub: ShipClassId, modules: Vec<Mounted>, spots: Vec<(usize, String, Option<[f32; 3]>)> },
+}
+
+/// A module as a view shows it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Mounted {
+    /// The hub's attachment point it stands on.
+    pub slot: String,
+    pub class: ShipClassId,
+    /// Light added to it: one still being built, or wrecked, is amber.
+    pub tint: [f32; 3],
+    /// The colour of the box that points it out, if the view does.
+    pub mark: Option<[f32; 3]>,
 }
 
 /// An attachment point as a view shows it: which (an index into the base type's
@@ -123,18 +137,16 @@ fn hidden(mut hull: impl Iterator<Item = [Vec3; 3]>, eye: Vec3, point: Vec3, sun
     hull.any(|t| segment_triangle(eye, end, &t).is_some())
 }
 
-/// The light added to a module, by what the view points out: normally only one still being
-/// built (or wrecked) is amber; the defences in red; with the damage, what is sound in green and
-/// what is wrecked in red (as the original's manual has it).
-fn tint_of(overlay: Overlay, m: &ModuleInst, now: f64, defends: bool) -> [f32; 3] {
-    const AMBER: [f32; 3] = [0.35, 0.18, 0.0];
+/// The box that points a module out: in the defences view the working defences, each in its
+/// group's colour (`defence`; `None`: no defence); in the damage view what is sound in green,
+/// what is wrecked in red and what is still being built in yellow.
+fn mark_of(overlay: Overlay, m: &ModuleInst, now: f64, defence: Option<[f32; 3]>) -> Option<[f32; 3]> {
     match overlay {
-        Overlay::Defences if defends && m.working(now) => [0.55, 0.0, 0.0],
-        Overlay::Defences => [0.0; 3],
-        Overlay::Damage if m.wrecked => [0.55, 0.0, 0.0],
-        Overlay::Damage if m.working(now) => [0.0, 0.4, 0.05],
-        _ if m.working(now) => [0.0; 3],
-        _ => AMBER,
+        Overlay::Normal => None,
+        Overlay::Defences => defence.filter(|_| m.working(now)),
+        Overlay::Damage if m.wrecked => Some(RED),
+        Overlay::Damage if m.working(now) => Some([0.1, 0.9, 0.15]),
+        Overlay::Damage => Some(YELLOW),
     }
 }
 
@@ -156,21 +168,26 @@ pub fn base_subject(
     let shown = modules.iter().zip(&places).filter_map(|(m, place)| {
         let def = &defs[m.module];
         let class = rules.ship_id(view.class_of(def)?)?;
-        let tint = tint_of(overlay, m, now, view.defences.contains(&def.group));
-        Some((view.slots.get((*place)?)?.clone(), class, tint))
+        let defence = view.defence_mark(&def.group).map(|c| c.unwrap_or(RED));
+        Some(Mounted {
+            slot: view.slots.get((*place)?)?.clone(),
+            class,
+            tint: if m.working(now) { [0.0; 3] } else { [0.35, 0.18, 0.0] },
+            mark: mark_of(overlay, m, now, defence),
+        })
     });
     let modules = shown.collect();
     let spots = view.slots.iter().enumerate().filter_map(|(i, name)| {
         let used = places.contains(&Some(i));
         let mark = match placed {
-            Some(_) if used => Some([1.0, 0.1, 0.05]),
-            Some(m) if view.takes(i, m) => Some([1.0, 0.9, 0.1]),
+            Some(_) if used => Some(RED),
+            Some(m) if view.takes(i, m) => Some(YELLOW),
             _ if used => None,
             _ => return None,
         };
         Some((i, name.clone(), mark))
     });
-    Some(Subject::Base { hub, modules, dim: overlay != Overlay::Normal, spots: spots.collect() })
+    Some(Subject::Base { hub, modules, spots: spots.collect() })
 }
 
 /// A turning picture of one class in a texture of its own, for the cockpit's target
@@ -239,9 +256,8 @@ impl Portrait {
 /// does not hide). Leaves macroquad's own camera and material set.
 pub fn draw(renderer: &mut Renderer, content: &Content, views: &[View], window_h: f32, dpi: f32) -> Vec<Spot> {
     let mut seen = Vec::new();
-    // A module is a speck on a big station, or half sunk into it: what a mode points out also
-    // gets a dot on top of the view.
-    let mut marks: Vec<([f32; 2], Vec3)> = Vec::new();
+    // Rings round the places of modules pointed out behind the hub, drawn on top of the view.
+    let mut rings: Vec<([f32; 2], [f32; 3])> = Vec::new();
     for v in views {
         let hub = match &v.subject {
             Subject::Class(c) | Subject::Base { hub: c, .. } => *c,
@@ -256,50 +272,71 @@ pub fn draw(renderer: &mut Renderer, content: &Content, views: &[View], window_h
         // The light comes from over the viewer's left shoulder and turns with the camera,
         // so the side being looked at is never dark.
         renderer.begin_solid(&cam, rot * Vec3::new(-0.5, 0.6, 0.8));
-        let dim = matches!(v.subject, Subject::Base { dim: true, .. });
-        let shade = if dim { Vec3::splat(-0.3) } else { Vec3::ZERO };
-        renderer.draw_model_lod(&cam, &model, Vec3::ZERO, Quat::IDENTITY, shade, Some(0));
+        renderer.draw_model_lod(&cam, &model, Vec3::ZERO, Quat::IDENTITY, Vec3::ZERO, Some(0));
+        // A module is a speck on a big station, or half sunk into it: a box points it out.
+        let mut boxes: Vec<(Vec3, Quat, [f32; 3])> = Vec::new();
         if let Subject::Base { modules, spots, .. } = &v.subject {
             let points = &model.model.attachments;
             let find = |slot: &str| match slot.parse::<usize>() {
                 Ok(i) => points.get(i),
                 Err(_) => points.iter().find(|a| a.name.as_deref() == Some(slot)),
             };
+            let behind = |p: Vec3| hidden(model.model.lods[0].triangles(), pos, p, model.radius * SUNK);
             for (slot, name, mark) in spots {
                 let Some(p) = find(name) else { continue };
                 let Some(at) = project(rot.inverse() * (p.position - pos), FOV, v.rect) else { continue };
                 // One behind the hub cannot be reached: the player turns the base to it.
-                if hidden(model.model.lods[0].triangles(), pos, p.position, model.radius * SUNK) {
+                if behind(p.position) {
                     continue;
                 }
                 seen.push(Spot { slot: *slot, at });
-                marks.extend(mark.map(|c| (at, Vec3::from(c))));
+                boxes.extend(mark.map(|c| (p.position, p.turn(), c)));
             }
-            for (slot, class, tint) in modules {
-                let Some(point) = find(slot) else { continue };
-                let Some(m) = class_model(renderer, content, *class) else { continue };
+            for module in modules {
+                let Some(point) = find(&module.slot) else { continue };
                 let turn = point.turn();
-                let tint = Vec3::from(*tint);
-                if dim && tint != Vec3::ZERO {
-                    let eye = rot.inverse() * (point.position - pos);
-                    marks.extend(project(eye, FOV, v.rect).map(|at| (at, tint)));
+                match module.mark {
+                    Some(c) if behind(point.position) => {
+                        let at = project(rot.inverse() * (point.position - pos), FOV, v.rect);
+                        rings.extend(at.map(|at| (at, c)));
+                    }
+                    Some(c) => boxes.push((point.position, turn, c)),
+                    None => {}
                 }
-                let tint = if tint == Vec3::ZERO { shade } else { tint };
-                renderer.draw_model_lod(&cam, &m, point.position, turn, tint, Some(0));
+                let Some(m) = class_model(renderer, content, module.class) else { continue };
+                renderer.draw_model_lod(&cam, &m, point.position, turn, module.tint.into(), Some(0));
             }
         }
         gl_use_default_material();
+        if !boxes.is_empty() {
+            set_camera(&cam);
+            boxes.iter().for_each(|(at, turn, c)| draw_box(*at - pos, *turn, model.radius * BOX, *c));
+        }
     }
     if !views.is_empty() {
         set_default_camera();
     }
-    for ([x, y], tint) in marks {
-        let c = tint / tint.max_element().max(0.01);
-        let r = window_h / 160.0;
-        draw_circle(x, y, r, Color::new(c.x, c.y, c.z, 0.9));
-        draw_circle_lines(x, y, r + 1.0, 1.5, Color::new(0.0, 0.0, 0.0, 0.8));
+    for ([x, y], [r, g, b]) in rings {
+        let size = window_h / 110.0;
+        draw_circle_lines(x, y, size, size * 0.4, Color::new(r, g, b, 0.75));
     }
     seen
+}
+
+/// A solid box of one colour with light edges, `half` a side from its middle to a face. `at` is
+/// counted from the camera, as the renderer's matrices want it.
+fn draw_box(at: Vec3, turn: Quat, half: f32, [r, g, b]: [f32; 3]) {
+    let axes = [Vec3::X, Vec3::Y, Vec3::Z].map(|a| turn * a * half);
+    let corner = |k: usize| (0..3).fold(at, |p, i| if k >> i & 1 == 1 { p + axes[i] } else { p - axes[i] });
+    let [x, y, z] = axes.map(|a| a * 2.0);
+    draw_affine_parallelepiped(corner(0), x, y, z, None, Color::new(r, g, b, 1.0));
+    let edge = Color::new(0.5 + r * 0.5, 0.5 + g * 0.5, 0.5 + b * 0.5, 1.0);
+    // Two corners share an edge when their numbers differ in one bit.
+    for k in 0..8 {
+        for bit in (0..3).map(|i| 1 << i).filter(|b| k & b == 0) {
+            draw_line_3d(corner(k), corner(k | bit), edge);
+        }
+    }
 }
 
 /// The undamaged model of a class.
@@ -322,16 +359,18 @@ mod tests {
     }
 
     #[test]
-    fn an_overlay_tints_what_it_points_out() {
+    fn an_overlay_marks_what_it_points_out() {
         let m = |ready_at: f64, wrecked: bool| ModuleInst { module: 0, ready_at, wrecked, slot: None };
-        let lit = |o, m: &ModuleInst, d| tint_of(o, m, 10.0, d) != [0.0; 3];
         let (done, building, wreck) = (m(0.0, false), m(20.0, false), m(0.0, true));
-        assert!(!lit(Overlay::Normal, &done, true) && lit(Overlay::Normal, &building, false));
-        assert!(lit(Overlay::Defences, &done, true) && !lit(Overlay::Defences, &done, false));
-        assert!(!lit(Overlay::Defences, &wreck, true), "a wreck defends nothing");
-        assert!(lit(Overlay::Damage, &wreck, false) && lit(Overlay::Damage, &done, false));
-        assert_ne!(tint_of(Overlay::Damage, &wreck, 10.0, false), tint_of(Overlay::Damage, &done, 10.0, false));
-        assert_ne!(tint_of(Overlay::Damage, &wreck, 10.0, false), tint_of(Overlay::Damage, &building, 10.0, false));
+        let blue = Some([0.0, 0.0, 1.0]);
+        let mark = |o, m: &ModuleInst| mark_of(o, m, 10.0, blue);
+        assert_eq!(mark(Overlay::Normal, &done), None);
+        assert_eq!(mark(Overlay::Defences, &done), blue, "in the colour of its group");
+        assert_eq!(mark_of(Overlay::Defences, &done, 10.0, None), None, "no defence");
+        assert_eq!(mark(Overlay::Defences, &wreck), None, "a wreck defends nothing");
+        assert_eq!(mark(Overlay::Defences, &building), None);
+        let damage = [&done, &building, &wreck].map(|m| mark(Overlay::Damage, m).unwrap());
+        assert!(damage[0] != damage[1] && damage[1] != damage[2] && damage[0] != damage[2]);
     }
 
     #[test]

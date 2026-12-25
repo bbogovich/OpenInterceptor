@@ -363,6 +363,8 @@ pub(super) fn delivery(d: &Node, def: &StrategyDef, bases: usize) -> Result<Deli
         arrive_at: field(d, "arrive_at"),
         held: d.bool("held").unwrap_or(false),
         from_parts: d.bool("from_parts").unwrap_or(false),
+        // (Missing in saves from before app 0.22.89.)
+        from: d.num("from").filter(|s| *s >= 0.0).map(|s| s as usize),
     })
 }
 

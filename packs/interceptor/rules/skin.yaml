@@ -102,6 +102,17 @@ skins:
           text: {rect: [358, 96, 212, 94], raise: 2, step: 14}
           links: [[368, 212, 192, 20]]
           over: ufopedia
+        # Client 400 x 300 in the middle (0x4baf90, VERIFIED). The original has a turning freighter
+        # at the left of the sentence, [130, 140, 113, 100]; here the sentence has the whole width.
+        cargo_delivered:
+          rect: [50, 38, 540, 405]
+          frame: 2
+          dim: 0
+          title: {rect: [106, 85, 424, 33], font: title, raise: 8, fill: [0.392, 0.392, 0, 0.25], line: [0.392, 0.392, 0.392]}
+          text: {rect: [130, 140, 380, 100], raise: 2, step: 14, fill: [0.392, 0.392, 0, 0.5], line: [0.392, 0.392, 0.392], shadow: 8}
+          list: {rect: [140, 255, 360, 125], fill: [0.04, 0.04, 0.04, 0.5], line: [0.392, 0.392, 0.392], shadow: 8, raise: 2, step: 13, pad: 10}
+          scroll: [0, 0, 0, 1]
+          buttons: [[140, 410, 179, 14], [321, 410, 179, 14]]
         transmission:
           rect: [3, 53, 490, 355]
           frame: 2

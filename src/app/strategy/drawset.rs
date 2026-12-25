@@ -67,6 +67,18 @@ fn button_picture(wd: &WidgetDef, inside: bool, pressed_inside: bool, lit: bool)
     }
 }
 
+/// Whether input `i` only scrolls a text of widget `wd`: a press on one of the text's arrows,
+/// or the wheel over the text beside a list.
+fn reads(wd: &WidgetDef, i: &Input, layout: &crate::hud::Layout) -> bool {
+    match wd.action {
+        Some(UiAction::List(ListOp::TextUp | ListOp::TextDown)) => true,
+        _ => {
+            let text = wd.list.detail.filter(|_| wd.kind == WidgetKind::List);
+            !i.clicked && !i.down && text.is_some_and(|d| widgets::contains(layout.rect(d), i.mouse))
+        }
+    }
+}
+
 impl StrategyScreen {
     /// The campaign's original-style screens (Stage 6.9): the open screen and any
     /// dialogs over it, each a background and widgets in its design space, scaled to
@@ -139,6 +151,9 @@ impl StrategyScreen {
                 if wd.panel.as_ref().is_some_and(|p| !self.panel_shown(p)) {
                     continue;
                 }
+                // Under a report that opened this screen, its text can still be read on.
+                let reader = self.reading.filter(|i| top && reads(wd, i, &layout));
+                let on = Shown { input: reader.unwrap_or(on.input), ..on };
                 self.draw_widget(&on, wi, wd, &mut map_rect, &mut action, &mut hovered_tip);
             }
             if top {
@@ -899,7 +914,11 @@ impl StrategyScreen {
             Some(UiAction::Order(crate::content::screens::OrderOp::Submit)) => self.submit_order(def),
             Some(UiAction::Order(crate::content::screens::OrderOp::Cancel)) => self.cancel_order(),
             Some(UiAction::Base(by)) => {
-                self.base = self.campaign.next_workplace(def, self.base, by);
+                let next = self.campaign.next_workplace(def, self.base, by);
+                if next == self.base {
+                    self.say("There is no other base to show");
+                }
+                self.base = next;
             }
             Some(UiAction::BaseName) => self.ask_name(naming::Naming::Base(self.base)),
             Some(UiAction::BaseGone) => {

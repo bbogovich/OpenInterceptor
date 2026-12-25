@@ -18,6 +18,11 @@ pub(super) fn items(src: &Source, scale: f32, sell_scale: f32, errors: &mut Vec<
             requires: src.cond(src.req_text(g, &TECH).as_deref(), &format!("items.{id}.requires"), errors),
             rounds: g.num("rounds").unwrap_or(1.0).max(1.0) as u32,
             protection: protection_of(g.str("kind").unwrap_or("goods"), g).unwrap_or(0.0),
+            // An engine's `Special` is its thrust in kN (the original's own comment says so).
+            thrust: g
+                .num("thrust")
+                .or_else(|| g.num("special").filter(|_| g.str("kind") == Some("engine")))
+                .unwrap_or(0.0),
             mass: g.num("mass").unwrap_or(0.0),
             strategic_factor: g.num("strategic_factor").unwrap_or(1.0),
             endurance: hours(g, "endurance").unwrap_or(0.0),
@@ -73,12 +78,57 @@ pub(super) fn hulls(src: &Source, scale: f32, errors: &mut Vec<String>) -> Vec<H
                     .node("standard")
                     .map(|n| g.map("standard").iter().map(|(k, _)| (k.clone(), Get(n).list(k))).collect())
                     .unwrap_or_default(),
+                factory: g
+                    .node("factory")
+                    .map(|n| {
+                        let ranks = |k: &str| Get(n).nums(k).unwrap_or_default().iter().map(|x| *x as u32).collect();
+                        g.map("factory").iter().map(|(k, _)| (k.clone(), ranks(k))).collect()
+                    })
+                    .unwrap_or_default(),
                 requires: src.cond(src.req_text(g, &TECH).as_deref(), &format!("hulls.{id}.requires"), errors),
                 mass: g.num("mass").unwrap_or(0.0),
                 transport: g.bool("transport").unwrap_or(false),
             }
         })
         .collect()
+}
+
+/// `factory_fit: {<slot kind>: [<item>, …]}`, best first, and a check of the hulls' `factory:`
+/// against it.
+pub(super) fn factory_fit(
+    src: &Source,
+    items: &[Item],
+    hulls: &[Hull],
+    errors: &mut Vec<String>,
+) -> Vec<(String, Vec<usize>)> {
+    let node = src.global("factory_fit");
+    let mut out: Vec<(String, Vec<usize>)> = Vec::new();
+    for (kind, list) in node.as_ref().and_then(|n| n.as_map()).unwrap_or(&[]) {
+        let mut found = Vec::new();
+        for name in list.as_seq().unwrap_or(&[]).iter().filter_map(|n| n.as_str()) {
+            match items.iter().position(|i| i.id == name) {
+                // A hard point only takes its own kind.
+                Some(i) if items[i].kind == *kind => found.push(i),
+                Some(i) => errors.push(format!("factory_fit.{kind}: '{name}' is a {}", items[i].kind)),
+                None => errors.push(format!("factory_fit.{kind}: no item '{name}'")),
+            }
+        }
+        if !found.is_empty() {
+            out.push((kind.clone(), found));
+        }
+    }
+    for h in hulls {
+        for (kind, ranks) in &h.factory {
+            let points = h.slots.iter().find(|(k, _)| k == kind).map_or(0, |(_, n)| *n as usize);
+            if ranks.len() > points {
+                errors.push(format!("hulls.{}.factory.{kind}: {} entries for {points} hard points", h.id, ranks.len()));
+            }
+            if !out.iter().any(|(k, _)| k == kind) {
+                errors.push(format!("hulls.{}.factory.{kind}: factory_fit names no {kind}", h.id));
+            }
+        }
+    }
+    out
 }
 
 /// Every `base_modules:` definition. `module_days` is `economy.module_time: days`.

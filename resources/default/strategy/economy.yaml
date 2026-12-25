@@ -50,11 +50,17 @@ items:
   steel_plating: {name: Steel plating, kind: armor, protection: 180, cost: 30000, sell_price: 15000, prod_time: 250}
   saucer_alloy: {name: Saucer-alloy plating, kind: armor, protection: 380, cost: 110000, sell_price: 55000, prod_time: 800}
 
+# What new ships are fitted with, best first: each hull's `factory` picks, per hard point, the
+# best (1) or next best (2) of what is researched when it is delivered.
+factory_fit:
+  beam: [disintegrator, ion_ray, heat_ray, blaster]
+  missile: [cluster_rocket, atomic_torpedo, seeker]
+
 hulls:
-  comet: {cost: 450000, prod_time: 6000, upkeep: 9000, speed: 700, slots: {beam: 2, missile: 2, special: 1, shield: 1, armor: 1}}
-  meteor: {cost: 700000, prod_time: 9000, upkeep: 14000, speed: 800, slots: {beam: 2, missile: 3, special: 2, shield: 1, armor: 1}}
-  thunderbolt: {cost: 1100000, prod_time: 14000, upkeep: 20000, speed: 750, slots: {beam: 3, missile: 4, special: 2, shield: 1, armor: 1}}
-  victory: {cost: 1900000, prod_time: 22000, upkeep: 30000, speed: 900, slots: {beam: 4, missile: 4, special: 3, shield: 1, armor: 1}}
+  comet: {cost: 450000, prod_time: 6000, upkeep: 9000, speed: 700, slots: {beam: 2, missile: 2, special: 1, shield: 1, armor: 1}, factory: {beam: [1, 1]}}
+  meteor: {cost: 700000, prod_time: 9000, upkeep: 14000, speed: 800, slots: {beam: 4, missile: 3, special: 2, shield: 1, armor: 1}, factory: {beam: [1, 1, 2, 2]}}
+  thunderbolt: {cost: 1100000, prod_time: 14000, upkeep: 20000, speed: 750, slots: {beam: 4, missile: 4, special: 2, shield: 1, armor: 1}, factory: {beam: [1, 1, 2, 2], missile: [1, 1, 2, 2]}}
+  victory: {cost: 1900000, prod_time: 22000, upkeep: 30000, speed: 900, slots: {beam: 6, missile: 4, special: 3, shield: 1, armor: 1}, factory: {beam: [1, 1, 1, 1, 2, 2], missile: [1, 1, 2, 2]}}
   # Carries people, not guns: it goes along on a rescue with its own crew (`transport`).
   rescue_transport: {cost: 650000, prod_time: 9000, upkeep: 10000, speed: 700, transport: yes}
 

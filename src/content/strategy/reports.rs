@@ -120,6 +120,20 @@ pub struct ReportDef {
     pub sections: Vec<Section>,
 }
 
+/// `cargo`: what a freighter brought to a base.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct CargoDef {
+    pub title: String,
+    /// A sentence in a pane of its own; `%s` the outpost, `%s` the base.
+    pub text: String,
+    /// The same for goods no outpost's freighter brought; `%s` the base.
+    pub text_direct: String,
+    /// The line under an item's name (`%d` how many), a pilot's and a ship's.
+    pub item: String,
+    pub pilot: String,
+    pub ship: String,
+}
+
 /// What a tip's `%s` stand for (`about`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum About {
@@ -173,6 +187,7 @@ pub struct ReportsDef {
     pub monthly: Option<ReportDef>,
     pub modules: Option<ReportDef>,
     pub research: Option<ReportDef>,
+    pub cargo: Option<CargoDef>,
     /// The heading over the advice, and the advice: the first tip that applies is given.
     pub advice_heading: String,
     pub tips: Vec<Tip>,
@@ -218,6 +233,14 @@ pub(super) fn parse(src: &Source, errors: &mut Vec<String>) -> Option<ReportsDef
     };
     let (weekly, monthly, modules, research) =
         (report("weekly"), report("monthly"), report("modules"), report("research"));
+    let cargo = g.node("cargo").map(Get).map(|c| CargoDef {
+        title: text(c, "title", "Cargo delivered"),
+        text: text(c, "text", "A freighter from %s has arrived at %s"),
+        text_direct: text(c, "text_direct", "Cargo has arrived at %s"),
+        item: text(c, "item", "%d delivered"),
+        pilot: text(c, "pilot", "Arrived safely"),
+        ship: text(c, "ship", "Arrived safely"),
+    });
     let advice = g.node("advice").map(Get);
     let news = g.node("news").map(Get);
     let mut tips = Vec::new();
@@ -284,6 +307,7 @@ pub(super) fn parse(src: &Source, errors: &mut Vec<String>) -> Option<ReportsDef
         monthly,
         modules,
         research,
+        cargo,
         advice_heading: advice.map_or_else(String::new, |a| text(a, "heading", "")),
         tips,
         news_heading: news.map_or_else(String::new, |n| text(n, "heading", "")),
@@ -355,6 +379,16 @@ impl ReportsDef {
             ("modules", &mut self.modules),
             ("research", &mut self.research),
         ];
+        if let Some(c) = &mut self.cargo {
+            out.extend([
+                ("cargo.title".into(), &mut c.title),
+                ("cargo.text".into(), &mut c.text),
+                ("cargo.text_direct".into(), &mut c.text_direct),
+                ("cargo.item".into(), &mut c.item),
+                ("cargo.pilot".into(), &mut c.pilot),
+                ("cargo.ship".into(), &mut c.ship),
+            ]);
+        }
         for (key, r) in reports {
             let Some(r) = r else { continue };
             for (k, t) in [("title", &mut r.title), ("subtitle", &mut r.subtitle), ("text", &mut r.text)] {
@@ -432,6 +466,18 @@ impl ReportsDef {
             f("monthly", report("the title (%s the date)"), "the report at the end of each month"),
             f("modules", report("the title"), "base modules that came on line (its rows are the bases and modules)"),
             f("research", report("the title"), "a research topic is finished"),
+            f(
+                "cargo",
+                Ty::Struct(vec![
+                    f("title", Ty::Text, "the title"),
+                    f("text", Ty::Text, "a sentence in its own pane (%s the outpost, %s the base)"),
+                    f("text_direct", Ty::Text, "the same for goods no outpost's freighter brought (%s the base)"),
+                    f("item", Ty::Text, "the line under an item's name (%d how many)"),
+                    f("pilot", Ty::Text, "the line under a pilot's name"),
+                    f("ship", Ty::Text, "the line under a ship's name"),
+                ]),
+                "a freighter's load has reached a base (without it: a plain notice)",
+            ),
             f(
                 "advice",
                 Ty::Struct(vec![

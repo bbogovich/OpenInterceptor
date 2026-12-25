@@ -180,6 +180,12 @@ position's (`0x65f6f0`; the aliens' `0x65f778` is the same): 0 for 0-14 (turrets
 3D scene, so the hull hides those behind it. A new module without a position goes on a random free one
 that takes it when bases are set up (`0x420c84`).
 
+**View modes** (verified; the mode is the screen's +0x1210). Normal (0) shows the station plain. Defences (1,
+`0x47ddd9`) looks at positions 0-14 only and boxes each turret there: `xsel-red` for the beam turrets (types
+0x19-0x1f), `xsel-blue` for the others (missiles). Damage (2, `0x47df3d`) boxes every module by its hit points:
+`xsel-green` above two thirds, `xsel-ydam` above one third, else `xsel-dam`. The station's light is the same in
+all three. The boxes (`invis-box`, `invis-box2`) are 20 units wide on a station of radius 799.
+
 ### 3.4 Outposts (`0x428e92`, verified)
 
 A 50-entry rebuild queue (time, kind, outpost, OPP): kind 1 brings an outpost back on line with full
@@ -374,6 +380,12 @@ Comp_PriorityMessage. The text button (225 x 20, 25 above the client's foot) ope
 **Research complete** (0x4bc4ad, 0x4bc5fb). Opens the UFOpaedia on the topic and lies over it: client
 260 x 192 at (348, 50), style 3, one text button (research), no capsules.
 
+**Cargo delivered** (0x4bad60, builder 0x4baf90, drawing 0x4bb654), one for each freighter that unloads.
+Client 400 x 300 centred on (320, 240), style 2, two buttons (OK, slow). A title band RGB (100, 100, 0); a
+sentence with the outpost and the base in a pane of that colour at level 50; left of it a turning freighter;
+below, 360 x 125, the load: each thing's name, then how many were delivered (kind 3), or that the pilot
+(2) or ship (1) arrived, and what was returned for lack of room.
+
 **Drawing.** Title band 0x4bec32: from the client's corner (5, 5), 15 narrower, 32 high, level 25;
 RGB (100, 0, 0) for the weekly and module boxes, (100, 100, 0) for the monthly and transmission ones.
 Pane 0x4beb6c (rect, colour, level): outline RGB (100, 100, 100), an 8-pixel shadow at level 75. The rows
@@ -381,3 +393,17 @@ stand 13 apart; the scroll column is the right 23 pixels; its arrows are sprites
 0x3f-0x41. The frame is built from the pieces' trimmed sizes (0x4c9a20; 0x56f462 and 0x56f51b give
 the trimmed width and height, 0x56f2f2 and 0x56f3ab the full ones). The frames' final outlines were
 measured in pictures of the running game (DERIVED).
+
+### Hulls on sale and what a new ship carries (VERIFIED 2026-12-24)
+
+* **On sale:** the buy list (`0x5685cf`) asks for topic 69 (Tri-Titanium Construction) for the Firestar and 9
+  (Alien Hull Alloys) for the Avenger, by number. The hulls' `TechRequired` (`0x73b85c`) is written by the
+  loader and read nowhere; the Firestar's 79 is a database entry (set at `0x4d5092`), not a research topic.
+* **Fitted at creation** (`0x4094d2`, X-COM branch `0x409e42`): engine, armour, shield and sensor the best known.
+  Beams (`0x408c68`): phase, tracking tracer (with topic 1), tracer, gatling, plasma, heavy, laser. Missiles
+  (`0x408ee5`): enveloping, cloaking (with 29), sidestep, doppelganger, parallax, permeator (29), fusion (29),
+  elerium, XWinder. The "next best" are `0x408d6e` and `0x40905f`.
+* **Mounts:** Lightning all best. Firestar beams 1, 2 best, 3, 4 next; missiles 1, 2 best, 3 next. Avenger beams
+  1, 4 best, 2, 3 next; missiles 1, 4 best, 2, 5 next, 3 empty.
+* **OpenInterceptor differs:** an item needs only its own topic, not the targeting system beside it; and a mount
+  kind with nothing fitted carries laser cannons or XWinders rather than nothing.

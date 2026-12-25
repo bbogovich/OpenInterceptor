@@ -23,7 +23,7 @@
 //! language's [`Context`] trait for this battle.
 
 use crate::content::mission::{Arrival, MissionDef, RoleDef};
-use crate::content::rules::MissileId;
+use crate::content::rules::{MissileId, ShipKind};
 use crate::content::scenario::{Placement, Scenario};
 use crate::script::action::{Action, Scope};
 use crate::script::battle::id;
@@ -114,6 +114,9 @@ pub struct MissionRun {
     kills: u32,
     /// The classes of the enemy craft destroyed so far.
     destroyed: Vec<String>,
+    /// Enemy mines destroyed: they belong to no role and are no kills, but a campaign may learn
+    /// from them (`unlock_on: [destroyed(<class>)]`).
+    mines: Vec<String>,
     /// And those of the player's side.
     lost: Vec<String>,
     losses: u32,
@@ -384,6 +387,7 @@ impl MissionRun {
             rng: def.starfield_seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1,
             kills: 0,
             destroyed: Vec::new(),
+            mines: Vec::new(),
             lost: Vec::new(),
             losses: 0,
             jump_ready: false,
@@ -647,6 +651,14 @@ impl MissionRun {
         // 1. Losses. Captures come from this tick's events; destroyed and retreated
         //    are read from each member's state, so damage dealt outside a tick counts too.
         for e in &w.events {
+            if let SimEvent::Destroyed { ship, .. } = e {
+                let s = &w.ships[ship.index as usize];
+                let class = w.rules.ship(s.class);
+                let counted = self.roles.iter().any(|r| r.members.contains(ship));
+                if class.kind == ShipKind::Mine && w.rules.hostile(me, s.faction) && !counted {
+                    self.mines.push(class.id.clone());
+                }
+            }
             if let SimEvent::Captured { prize, .. } = e {
                 if let Some(r) = self.roles.iter_mut().find(|r| r.members.contains(prize)) {
                     r.captured += 1;
@@ -820,7 +832,7 @@ impl MissionRun {
                 kills: self.kills,
                 losses: self.losses,
                 seconds: time,
-                destroyed: self.destroyed.clone(),
+                destroyed: self.destroyed.iter().chain(&self.mines).cloned().collect(),
                 lost: self.lost.clone(),
                 saved: if result_won { self.saved(w) } else { Vec::new() },
             });
@@ -860,6 +872,26 @@ mod tests {
         w.spawn(class, w.ships[0].faction, "late", Vec3::X * 5000.0, Quat::IDENTITY, Pilot::External);
         m.update(&mut w);
         assert_eq!((m.roles[0].retreated, m.roles[0].destroyed, m.kills()), (1, 0, 0));
+    }
+
+    #[test]
+    fn a_destroyed_enemy_mine_is_reported_but_is_no_kill() {
+        let (mut w, mut m) = mission(
+            "player: {class: fighter}\nroles:\n  foe: {class: raider, ai: idle, at: {distance: 9km}}\nobjectives: {win: destroyed_all(foe)}\n",
+        );
+        let mine = w.rules.ships.iter().position(|c| c.id == "mine").unwrap();
+        let mine = crate::content::rules::ShipClassId(mine as _);
+        let red = w.rules.ship(mine).faction;
+        let id = w.spawn(mine, red, "mine", Vec3::X * 7000.0, Quat::IDENTITY, Pilot::External);
+        w.events.clear();
+        kill(&mut w, id);
+        m.update(&mut w);
+        w.events.clear();
+        assert_eq!(m.kills(), 0);
+        kill(&mut w, m.roles[0].members[0]);
+        m.update(&mut w);
+        let d = m.debrief.as_ref().unwrap();
+        assert_eq!((d.kills, d.destroyed.clone()), (1, vec!["raider".to_string(), "mine".into()]));
     }
 
     #[test]

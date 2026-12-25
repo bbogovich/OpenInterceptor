@@ -25,6 +25,36 @@ impl Campaign {
         self.craft[k].fit.iter().map(|(_, i)| def.items[*i].sensors).fold(def.flights.sensors, f32::max)
     }
 
+    /// The squadrons that are out: their craft, leader first, and where they are.
+    pub fn squadrons_out(&self) -> Vec<(Vec<usize>, [f32; 2])> {
+        let mut out: Vec<(Vec<usize>, [f32; 2])> = Vec::new();
+        for (k, cr) in self.craft.iter().enumerate() {
+            let Some((id, pos)) = cr.away else { continue };
+            // Together are those from one base, on one errand, at one place.
+            let same = |(list, at): &&mut (Vec<usize>, [f32; 2])| {
+                let lead = &self.craft[list[0]];
+                *at == pos && lead.base == cr.base && lead.away.is_some_and(|(other, _)| other == id)
+            };
+            match out.iter_mut().find(same) {
+                Some((list, _)) => list.push(k),
+                None => out.push((vec![k], pos)),
+            }
+        }
+        out
+    }
+
+    /// The points craft `k` still flies through: the systems on its lanes, then its target
+    /// (the contact, the post it watches, or home). Empty in its hangar.
+    pub fn way_ahead(&self, k: usize) -> Vec<[f32; 2]> {
+        let Some((cr, (id, _))) = self.craft.get(k).and_then(|c| Some((c, c.away?))) else { return Vec::new() };
+        let contact = self.contacts.iter().find(|x| x.id == id).map(|x| x.pos);
+        let end = match cr.patrol.filter(|_| id != u32::MAX) {
+            Some(post) => post,
+            None => contact.unwrap_or_else(|| self.base_pos(cr.base)),
+        };
+        cr.route.iter().copied().chain(std::iter::once(end)).collect()
+    }
+
     /// Whether a craft that is out sees the point `at`.
     pub(super) fn craft_see(&self, def: &StrategyDef, at: [f32; 2]) -> bool {
         (0..self.craft.len())
@@ -219,5 +249,23 @@ mod tests {
         let (d, mut c) = flying(", orders_need: nothing_like_it");
         c.patrol(&d, &[0], [home[0] + 5000.0, home[1]]).unwrap();
         assert!(c.recall(&d, 0).unwrap_err().contains("needs a working"));
+    }
+
+    /// What the map draws: craft on one errand are one squadron with one way ahead, to its
+    /// post and, once ordered home, to its base.
+    #[test]
+    fn a_squadron_is_one_mark_with_its_way_ahead() {
+        let (d, mut c) = flying("");
+        assert!(c.squadrons_out().is_empty() && c.way_ahead(0).is_empty(), "all in their hangar");
+        let home = c.base_pos(c.craft[0].base);
+        let post = [home[0] + 2000.0, home[1]];
+        c.patrol(&d, &[0, 1], post).unwrap();
+        assert_eq!(c.squadrons_out(), [(vec![0, 1], home)], "still over the base");
+        assert_eq!(c.way_ahead(0).last(), Some(&post));
+        for cr in &mut c.craft[..2] {
+            cr.away = Some((u32::MAX, post));
+            cr.route.clear();
+        }
+        assert_eq!(c.way_ahead(0), [home], "homeward");
     }
 }

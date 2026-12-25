@@ -30,6 +30,13 @@ reports:
 
   modules: {title: Ready for Service, text: The construction gangs report their work done. These halls are open.}
   research: {title: "Eureka!", text: "The professors have finished their work: %s."}
+  cargo:
+    title: Freight Received
+    text: "The freighter from %s has docked and unloaded at %s."
+    text_direct: "Freight has been unloaded at %s."
+    item: "%d taken into store"
+    pilot: Reported for duty
+    ship: Rolled into its hangar
 
   # The first tip that applies is given, so the pressing ones stand first.
   advice:

@@ -211,6 +211,11 @@ fn supply_fields() -> Vec<Field> {
             "production by outpost technicians",
         ),
         f(
+            "factory_fit",
+            dict(Ty::List(Box::new(Ty::Name))),
+            "slot kind: the items new ships are fitted with, best first; the last is what a ship carries with nothing fitted",
+        ),
+        f(
             "salvage_fits",
             dict(Ty::List(Box::new(Ty::Struct(vec![
                 f("item", Ty::Name, "an item the class carries"),
@@ -318,6 +323,7 @@ fn hardware_fields() -> Vec<Field> {
                 f("requires", expr(), "available when this holds"),
                 f("rounds", Ty::Num, "missiles: rounds one missile slot holds"),
                 f("protection", Ty::Num, "shield: points per facing; armor: armour points"),
+                f("thrust", Ty::Num, "an engine's thrust in battle, kN (the class's own)"),
                 f("mass", Ty::Num, "mass it adds when fitted (speed_by_mass)"),
                 f("strategic_factor", Ty::Num, "an engine's strategic speed factor"),
                 f("endurance", Ty::Qty(Unit::Time), "an engine: how long a craft flies with it (launch.endurance)"),
@@ -337,6 +343,7 @@ fn hardware_fields() -> Vec<Field> {
                 f("slots", nums(), "slot kind: count"),
                 f("sockets", dict(Ty::List(Box::new(Ty::Text))), "ring layouts for a list's sockets: per socket none or '<slot kind> <number>'"),
                 f("standard", dict(Ty::List(Box::new(Ty::Name))), "slot kind: the items its hard points carry while nothing of that kind is fitted (shown, not stored)"),
+                f("factory", dict(Ty::List(Box::new(Ty::Num))), "slot kind: per hard point of a new ship, which of the available factory_fit items it gets (1 the best, 2 the next, 0 none)"),
                 f("transport", Ty::Bool, "carries people: own crew, goes along on rescues, never the player's craft (no)"),
                 f("components", nums(), "logistics: components a main base builds one from"),
                 f("requires", expr(), "available when this holds"),
@@ -405,6 +412,7 @@ fn hardware_fields() -> Vec<Field> {
                         f("slots", Ty::List(Box::new(Ty::Name)), "its attachment points, in the order modules fill them"),
                         f("takes", dict(Ty::List(Box::new(Ty::Name))), "attachment point: the module ids or groups it takes (one not listed takes any); with it, a module is only built where one is free for it"),
                         f("defences", Ty::List(Box::new(Ty::Name)), "the module groups that defend the base (overlay(defences))"),
+                        f("defence_marks", dict(Ty::Numbers(3)), "module group: the colour overlay(defences) points it out in, 0..1; with it, only the groups named here (default: all of defences, in red)"),
                         f("modules", dict(Ty::Name), "module id, group or default: the class standing for it"),
                     ]),
                     "how a screen's 3D view (kind: model) shows a base",

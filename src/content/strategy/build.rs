@@ -50,6 +50,7 @@ impl StrategyDef {
         // 4. Items, hulls, modules, base types.
         let items = hardware::items(&src, scale, sell_scale, errors);
         let hulls = hardware::hulls(&src, scale, errors);
+        let factory_fit = hardware::factory_fit(&src, &items, &hulls, errors);
         let modules = hardware::modules(&src, scale, module_days, errors);
         let base_types = hardware::base_types(&src, errors);
         let shipments = economy::shipments(&src);
@@ -93,6 +94,7 @@ impl StrategyDef {
             base_types,
             raids,
             goodies,
+            factory_fit,
             salvage_fits,
             incomes,
             expenses,

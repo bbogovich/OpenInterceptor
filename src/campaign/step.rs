@@ -6,6 +6,7 @@
 //! **Their order matters:** the campaign is seeded and deterministic, so moving a call
 //! changes which random number each part gets.
 
+use super::reports::Landed;
 use super::*;
 
 impl Campaign {
@@ -141,26 +142,25 @@ impl Campaign {
     }
 
     /// Takes in the deliveries that are due: some are lost, and some wait for room.
-    fn receive_deliveries(&mut self, def: &StrategyDef, now: f64, events: &mut Vec<Event>) {
+    pub(super) fn receive_deliveries(&mut self, def: &StrategyDef, now: f64, events: &mut Vec<Event>) {
         // Deliveries.
         let (arrived, waiting): (Vec<Delivery>, Vec<Delivery>) =
             std::mem::take(&mut self.deliveries).into_iter().partition(|d| d.arrive_at <= now);
         self.deliveries = waiting;
+        // What is taken in now, for the announcement. (What had to wait for room was announced
+        // then, and only goes into the log when it is stored.)
+        let mut landed: Vec<Landed> = Vec::new();
         for mut d in arrived {
             // A delivery may be lost on the way (`economy.delivery_loss`), paid for all
             // the same. (Rolled once: a delivery held for room has already arrived.)
             if !d.held && def.delivery_loss > 0.0 && self.roll() < def.delivery_loss {
-                let what = match d.product {
-                    Product::Item(i) => def.items[i].name.clone(),
-                    Product::Hull(h) => def.hulls[h].name.clone(),
-                    Product::Pilot(p) => {
-                        // A pilot lost on the way is lost for good.
-                        if let Some(x) = self.pilots.get_mut(p) {
-                            x.state = PilotState::Dead;
-                        }
-                        self.pilots.get(p).map_or_else(String::new, |x| x.name.clone())
+                let what = self.product_name(def, d.product);
+                // A pilot lost on the way is lost for good.
+                if let Product::Pilot(p) = d.product {
+                    if let Some(x) = self.pilots.get_mut(p) {
+                        x.state = PilotState::Dead;
                     }
-                };
+                }
                 self.notice(
                     format!("A delivery of {} x {what} to {} was lost", d.count, self.bases[d.base].name),
                     NoticeKind::Delivery,
@@ -180,6 +180,9 @@ impl Campaign {
                 if fits < d.count {
                     if fits > 0 {
                         self.receive(def, d.base, d.product, fits);
+                        if !d.held {
+                            landed.push(Landed { base: d.base, from: d.from, product: d.product, count: fits });
+                        }
                     }
                     d.count -= fits;
                     d.arrive_at = now + 1.0;
@@ -229,6 +232,44 @@ impl Campaign {
                 }
             }
             self.receive(def, d.base, d.product, d.count);
+            if !d.held {
+                landed.push(Landed { base: d.base, from: d.from, product: d.product, count: d.count });
+            }
+        }
+        self.announce_cargo(def, &landed, events);
+    }
+
+    /// Announces what arrived, freighter by freighter: in the campaign's report
+    /// (`reports.cargo`), else in a plain notice.
+    fn announce_cargo(&self, def: &StrategyDef, landed: &[Landed], events: &mut Vec<Event>) {
+        let mut loads: Vec<Vec<Landed>> = Vec::new();
+        for l in landed {
+            let same = |x: &&mut Vec<Landed>| x[0].base == l.base && x[0].from == l.from;
+            let Some(load) = loads.iter_mut().find(same) else {
+                loads.push(vec![*l]);
+                continue;
+            };
+            // The works send their output one by one: the same thing is one line.
+            match load.iter_mut().find(|x| x.product == l.product) {
+                Some(x) => x.count += l.count,
+                None => load.push(*l),
+            }
+        }
+        for load in loads {
+            events.push(match self.cargo_report(def, &load) {
+                Some(r) => Event::Report(r),
+                None => {
+                    let what: Vec<String> = load
+                        .iter()
+                        .map(|l| match l.product {
+                            Product::Pilot(_) => self.product_name(def, l.product),
+                            _ => format!("{} x {}", l.count, self.product_name(def, l.product)),
+                        })
+                        .collect();
+                    let t = format!("{}: {} arrived", self.bases[load[0].base].name, what.join(", "));
+                    Event::Notice(t, NoticeKind::Delivery)
+                }
+            });
         }
     }
 

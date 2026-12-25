@@ -119,6 +119,7 @@ impl Campaign {
             arrive_at: if def.shipments.is_some() { QUEUED } else { self.hours + def.delivery as f64 },
             held: false,
             from_parts: false,
+            from: None,
         });
         Ok(())
     }

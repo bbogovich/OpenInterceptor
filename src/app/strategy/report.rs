@@ -44,6 +44,18 @@ impl Reports {
         !self.queue.is_empty()
     }
 
+    /// Whether the front box lies over a screen it opened and the mouse is on that screen, not
+    /// on the box.
+    pub(super) fn lets_read(&self, ui: &crate::app::ui::Ui, mouse: Vec2) -> bool {
+        let Some((w, dialog)) = self.queue.front().filter(|_| self.open).zip(ui.skin.dialog.as_ref()) else {
+            return false;
+        };
+        let Some((_, b)) = dialog.report_boxes.iter().find(|(n, _)| n == w.look) else { return false };
+        let size = vec2(screen_width(), screen_height());
+        let layout = crate::hud::Layout::new(size, Vec2::from(b.design.unwrap_or(dialog.design)));
+        b.over.is_some() && !widgets::contains(layout.rect(b.rect.map(|v| v as f32)), mouse)
+    }
+
     /// Adds a report. Modules that come on line while such a report still waits join it.
     pub(super) fn add(&mut self, r: Report) {
         let (look, kind) = r.kind.look();
@@ -106,7 +118,9 @@ impl StrategyScreen {
                 self.reports.add(r);
             }
             None => {
-                eprintln!("--screen: the campaign has no report '{name}' (weekly, news, monthly, modules, research)")
+                eprintln!(
+                    "--screen: the campaign has no report '{name}' (weekly, news, monthly, modules, research, cargo)"
+                )
             }
         }
     }

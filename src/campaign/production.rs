@@ -132,6 +132,7 @@ impl Campaign {
                     arrive_at: QUEUED,
                     held: false,
                     from_parts,
+                    from: None,
                 });
             } else {
                 self.receive(def, b, product, 1);

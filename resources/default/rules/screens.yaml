@@ -344,7 +344,9 @@ screens:
              facts: {first: 9, step: 12, across: 74, lines: [
                {title: "STATUS", value: topic_status}, {title: "SIZE", value: topic_size}, {title: "DONE", value: topic_done},
                {title: "TIME LEFT", value: topic_days}, {value: topic_hours}]}}
-      about: {kind: text, value: topic_text, rect: [250, 258, 246, 60], font: body}
+      about: {kind: text, value: topic_text, rect: [250, 258, 232, 60], font: body,
+              up: {rect: [486, 258, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]},
+              down: {rect: [486, 304, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
       previous: {kind: button, rect: [506, 262, 54, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: "PREV", font: body, action: topic(prev), tip: "The topic before"}
       next: {kind: button, rect: [564, 262, 54, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: "NEXT", font: body, action: topic(next), tip: "The topic after"}
       assign: {kind: button, rect: [506, 290, 112, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: RESEARCH, font: body, action: topic(assign), tip: "Set the chosen base to work on this topic"}

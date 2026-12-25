@@ -149,6 +149,9 @@ pub fn apply_loadout(world: &mut World, player: ShipId, loadout: &crate::campaig
     if let Some(a) = loadout.armor {
         rules.ships[class.0 as usize].armor = a;
     }
+    if let Some(t) = loadout.thrust {
+        rules.ships[class.0 as usize].thrust = t;
+    }
     let beam_ids: Vec<_> = beams
         .iter()
         .filter_map(|b| rules.beams.iter().position(|x| &x.id == b))
@@ -1426,6 +1429,7 @@ mod tests {
             missiles: vec![(missile, 7), ("nope".into(), 3)],
             shields: Some(321.0),
             armor: Some(55.0),
+            thrust: None,
         };
         apply_loadout(&mut w, me, &l);
         let s = w.get(me).unwrap();

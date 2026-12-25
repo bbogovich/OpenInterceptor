@@ -61,6 +61,14 @@ skins:
           rule: [0.86, 0.70, 0.34, 0.45]
           scroll: [0.05, 0.06, 0.14, 1]
           buttons: [[182, 280, 132, 20], [326, 280, 132, 20]]
+        cargo_delivered:
+          design: [640, 360]
+          rect: [160, 44, 320, 272]
+          title: {rect: [182, 58, 276, 26], colour: [1, 0.82, 0.36], fill: [0.85, 0.20, 0.15, 0.30], line: [0.86, 0.70, 0.34, 0.7]}
+          text: {rect: [182, 90, 276, 44], step: 13}
+          list: {rect: [182, 138, 276, 134], fill: [0.02, 0.03, 0.09, 0.8], line: [0.86, 0.70, 0.34, 0.7], step: 13}
+          scroll: [0.05, 0.06, 0.14, 1]
+          buttons: [[182, 280, 132, 20], [326, 280, 132, 20]]
         # Over the archive's page of the discovery.
         research_complete:
           design: [640, 360]

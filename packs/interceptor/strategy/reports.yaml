@@ -37,6 +37,13 @@ reports:
 
   modules: {title: "@orig.S_MB_HMODULEBUILT", text: "@orig.S_MODULEBUILT"}
   research: {title: "@orig.S_RD_RESEARCHCOMPLETE", text: "@orig.S_RD_TOPICDOWNLOADED"}
+  # One box for each freighter that unloads (0x4baf90, VERIFIED).
+  cargo:
+    title: "@orig.S_CARGODEL_DELIVERED"
+    text: "@orig.S_CARGODEL_CAPTION"
+    item: "@orig.S_CARGODELIVER"
+    pilot: "@orig.S_PILOTDELIVER"
+    ship: "@orig.S_SHIPDELIVER"
 
   # The first rule that holds gives its text. Named after the original's texts.
   advice:

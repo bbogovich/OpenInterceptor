@@ -410,6 +410,9 @@ pub struct Item {
     pub rounds: u32,
     /// A shield or armour: the protection it gives when fitted ([`protection_of`]).
     pub protection: f32,
+    /// An engine's thrust in battle, kN (`thrust:`, else the original's `Special`; 0: the
+    /// class's own).
+    pub thrust: f32,
     /// Mass it adds to a craft when fitted (RQ-S-22).
     pub mass: f32,
     /// A fitted engine's speed factor on the strategic map (the original: × 1.15, × 1.4).
@@ -718,6 +721,10 @@ pub struct Hull {
     /// of its hard points (`standard: {beam: [laser_cannon, laser_cannon]}`), for the screens
     /// to show.
     pub standard: Vec<(String, Vec<String>)>,
+    /// What the works mount on a new one, by slot kind: for each hard point which of the
+    /// equipment available then it takes from `factory_fit` (`factory: {beam: [1, 1, 2, 2]}`:
+    /// 1 the best, 2 the next best, 0 nothing). Kinds left out keep the class's own.
+    pub factory: Vec<(String, Vec<u32>)>,
     pub requires: Option<Expr>,
     /// Mass, for `speed_by_mass` (RQ-S-22); 0 = use `speed`.
     pub mass: f32,
@@ -830,6 +837,9 @@ pub struct BaseView {
     pub modules: Vec<(String, String)>,
     /// The module groups that defend the base (pointed out by `overlay(defences)`).
     pub defences: Vec<String>,
+    /// Module group → the colour it is pointed out in there. With any, only the groups named here
+    /// are pointed out; without, all of `defences`.
+    pub defence_marks: Vec<(String, [f32; 3])>,
 }
 
 impl BaseView {
@@ -847,12 +857,27 @@ impl BaseView {
                 .node("takes")
                 .map_or(vec![], |t| v.map("takes").iter().map(|(k, _)| (k.clone(), Get(t).list(k))).collect()),
             defences: v.list("defences"),
+            defence_marks: v
+                .node("defence_marks")
+                .map_or(vec![], |t| v.map("defence_marks").iter().map(|(k, _)| (k.clone(), Get(t).nums(k))).collect())
+                .into_iter()
+                .filter_map(|(k, c)| Some((k, c?.try_into().ok()?)))
+                .collect(),
             modules: v
                 .map("modules")
                 .iter()
                 .filter_map(|(k, n)| n.as_str().map(|c| (k.clone(), c.to_string())))
                 .collect(),
         })
+    }
+
+    /// Whether the defences view points out a module group (`Some`), and in which colour (`None`:
+    /// the usual one).
+    pub fn defence_mark(&self, group: &str) -> Option<Option<[f32; 3]>> {
+        if self.defence_marks.is_empty() {
+            return self.defences.iter().any(|g| g == group).then_some(None);
+        }
+        self.defence_marks.iter().find(|(g, _)| g == group).map(|(_, c)| Some(*c))
     }
 
     /// Whether attachment point `slot` (an index into `slots`) is made for a module.
@@ -1159,6 +1184,10 @@ pub struct StrategyDef {
     pub modules: Vec<ModuleDef>,
     pub base_types: Vec<BaseType>,
     pub raids: Vec<Raid>,
+    /// What new ships are fitted with, by slot kind: indices into `items`, best first
+    /// (`factory_fit: {beam: [phase_cannon, …, laser_cannon]}`). The last of a kind is the
+    /// basic issue: what a ship carries while nothing of the kind is fitted.
+    pub factory_fit: Vec<(String, Vec<usize>)>,
     /// Salvage by destroyed class (`salvage_fits: {<class>: [{item, goodies}]}`, §15.2):
     /// what a destroyed enemy of that class may yield.
     pub salvage_fits: Vec<(String, Vec<(String, String)>)>,
@@ -1251,6 +1280,12 @@ impl StrategyDef {
     pub fn topic(&self, id: &str) -> Option<usize> {
         self.research.iter().position(|t| t.id == id)
     }
+    /// The plainest item of a slot kind in `factory_fit`: what a ship carries for nothing
+    /// while no such item is fitted.
+    pub fn basic_issue(&self, kind: &str) -> Option<usize> {
+        self.factory_fit.iter().find(|(k, _)| k == kind)?.1.last().copied()
+    }
+
     /// The index of the item `id`.
     pub fn item(&self, id: &str) -> Option<usize> {
         self.items.iter().position(|t| t.id == id)

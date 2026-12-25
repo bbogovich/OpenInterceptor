@@ -153,6 +153,7 @@ impl Campaign {
             };
             let trip = distance(self.systems[self.outposts[o].system].pos, to) as f64 / rules.speed as f64;
             let arrive = now + trip + rules.unload as f64;
+            let from = self.outposts[o].system;
             let mut room = rules.capacity;
             let mut k = first;
             while k < self.deliveries.len() && room > 0.0 {
@@ -168,12 +169,14 @@ impl Campaign {
                             break;
                         }
                         self.deliveries[k].arrive_at = arrive;
+                        self.deliveries[k].from = Some(from);
                         room -= 1.0;
                     }
                     Product::Hull(_) => {
                         // A ship takes the whole freighter, and only an empty one.
                         if room == rules.capacity {
                             self.deliveries[k].arrive_at = arrive;
+                            self.deliveries[k].from = Some(from);
                             room = 0.0;
                         }
                         break;
@@ -192,6 +195,7 @@ impl Campaign {
                             self.deliveries.insert(k + 1, rest);
                         }
                         self.deliveries[k].arrive_at = arrive;
+                        self.deliveries[k].from = Some(from);
                         room -= fits as f32 * size;
                     }
                 }
@@ -456,7 +460,10 @@ mod tests {
         c.advance(&d, 2.5);
         assert_eq!(c.stock_of(laser), stock + 2, "the first two arrived");
         // Later trips bring the rest, then the hull alone.
-        c.advance(&d, 48.0);
+        // (The clock stops at every arrival, for its announcement.)
+        while c.hours < 52.0 {
+            c.advance(&d, 52.0 - c.hours);
+        }
         assert_eq!(c.stock_of(laser), stock + 5);
         assert!(c.deliveries.is_empty(), "{:?}", c.deliveries);
     }

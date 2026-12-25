@@ -97,11 +97,15 @@ pub(super) fn fitted(cr: &crate::campaign::Craft, kind: &str, n: usize) -> Optio
     cr.fit.iter().filter(|(k, _)| k == kind).map(|(_, i)| *i).nth(n)
 }
 
-/// What hard point `n` of slot `kind` carries: the item fitted, or the class's standard one
-/// while the craft has nothing of that kind.
+/// What hard point `n` of slot `kind` carries: the item fitted, or while the craft has
+/// nothing of that kind the basic issue (`factory_fit`), else the class's standard one.
 fn carried(def: &StrategyDef, cr: &crate::campaign::Craft, kind: &str, n: usize) -> Option<usize> {
     if cr.fit.iter().any(|(k, _)| k == kind) {
         return fitted(cr, kind, n);
+    }
+    if let Some((_, ranks)) = def.hulls[cr.hull].factory.iter().find(|(k, _)| k == kind) {
+        let points = ranks.iter().filter(|r| **r > 0).count();
+        return def.basic_issue(kind).filter(|_| n < points);
     }
     let (_, items) = def.hulls[cr.hull].standard.iter().find(|(k, _)| k == kind)?;
     let id = items.get(n)?;

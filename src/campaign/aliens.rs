@@ -1003,6 +1003,7 @@ mod tests {
             arrive_at: c.hours,
             held: false,
             from_parts: true,
+            from: None,
         });
         c.advance(&d, 1.0);
         assert!(c.money <= money && c.deliveries.iter().any(|x| x.from_parts && x.held), "{:?}", c.deliveries);

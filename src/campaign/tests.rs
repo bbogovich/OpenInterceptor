@@ -536,6 +536,43 @@ fn craft_are_fitted_from_the_store_and_fly_their_loadout() {
     assert_eq!(c.craft[0].fit.len(), 2);
 }
 
+/// A new ship carries the best equipment researched so far, the next best on its inner
+/// mounts, and nothing that is still to be researched, not even with its guns taken out.
+#[test]
+fn a_new_ship_carries_only_what_is_researched() {
+    let text = SAMPLE.replace(
+        "  laser: {kind: beam, cost: 1000, sell_price: 500}",
+        "  laser: {kind: beam, cost: 1000, sell_price: 500}
+  ray: {kind: beam, cost: 9000, requires: day >= 9}",
+    ) + "factory_fit: {beam: [ray, laser]}
+";
+    let text = text.replacen("  rocket: {", "  rocket: {factory: {beam: [1, 2]}, ", 1);
+    let (d, errors) = build(&text);
+    assert!(errors.is_empty(), "{errors:?}");
+    let d = d.unwrap();
+    let mut c = Campaign::new(&d, 0, 5);
+    let rocket = d.hull("rocket").unwrap();
+    assert_eq!(c.loadout(&d, 0).beams, ["laser", "laser"], "no rays yet");
+    c.hours = 24.0 * 9.0;
+    c.add_craft(&d, rocket, 0);
+    let new = c.craft.len() - 1;
+    assert_eq!(c.loadout(&d, new).beams, ["ray", "laser"], "the best, then the next best");
+    assert_eq!(c.loadout(&d, 0).beams, ["laser", "laser"], "older ships keep theirs");
+    // Stripped, it flies the basic issue; its own equipment is in the store.
+    c.clear_fit(&d, new).unwrap();
+    assert_eq!(c.loadout(&d, new).beams, ["laser", "laser"]);
+    assert_eq!(c.stock_of(d.item("ray").unwrap()), 1);
+    // Mistakes are load errors.
+    for (from, to, what) in [
+        ("[ray, laser]", "[ray, lazer]", "no item 'lazer'"),
+        ("beam: [1, 2]", "beam: [1, 2, 1]", "3 entries for 2 hard points"),
+        ("beam: [1, 2]", "missile: []", "factory_fit names no missile"),
+    ] {
+        let (_, errors) = build(&text.replace(from, to));
+        assert!(errors.iter().any(|e| e.contains(what)), "{what}: {errors:?}");
+    }
+}
+
 #[test]
 fn money_flows_monthly_with_costs() {
     let (d, mut c) = sample();
@@ -1295,6 +1332,11 @@ fn a_module_stands_where_it_was_put() {
     assert!(c.build_module_at(&d, 0, 0, 0).is_err(), "a base type without a view has no points");
     let g = crate::formats::yaml::parse(&format!("x:{view}\n")).unwrap();
     d.base_types[c.bases[0].base_type].view = crate::content::strategy::BaseView::of(g.get("x").unwrap());
+    let g = crate::formats::yaml::parse("x: {view: {class: hub, defences: [gun, shield]}}\n").unwrap();
+    let mut v = crate::content::strategy::BaseView::of(g.get("x").unwrap()).unwrap();
+    assert_eq!((v.defence_mark("shield"), v.defence_mark("lab")), (Some(None), None), "in the usual colour");
+    v.defence_marks = vec![("gun".into(), [0.0, 0.0, 1.0])];
+    assert_eq!((v.defence_mark("gun"), v.defence_mark("shield")), (Some(Some([0.0, 0.0, 1.0])), None));
     let (lab, works) = (d.module("lab").unwrap(), d.module("works").unwrap());
     c.bases[0].modules.clear();
     // Older saves name no point: the first ones free.

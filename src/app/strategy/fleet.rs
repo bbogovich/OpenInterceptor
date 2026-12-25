@@ -402,6 +402,49 @@ impl StrategyScreen {
         }
     }
 
+    /// The player's squadrons on their way: the icon of an X-COM plan, a faint line back to
+    /// their base and a brighter one along the way ahead. On the minimap, a point and the lines.
+    pub(super) fn draw_squadrons(
+        &self,
+        at: &dyn Fn([f32; 2]) -> Vec2,
+        inside: &dyn Fn(Vec2) -> bool,
+        line: &dyn Fn(Vec2, Vec2, f32, Color),
+        k: f32,
+    ) {
+        let c = &self.campaign;
+        let blue = Color::new(0.45, 0.8, 1.0, 1.0);
+        for (craft, pos) in c.squadrons_out() {
+            let (lead, p) = (craft[0], at(pos));
+            let home = c.base_pos(c.craft[lead].base);
+            let ahead = c.way_ahead(lead);
+            // On the way home both lines would lie on each other.
+            if ahead.last() != Some(&home) {
+                line(at(home), p, 1.0, Color { a: 0.3, ..blue });
+            }
+            let mut from = p;
+            for q in &ahead {
+                line(from, at(*q), 1.5, Color { a: 0.7, ..blue });
+                from = at(*q);
+            }
+            if !inside(p) {
+                continue;
+            }
+            match self.marker_tex[3].as_ref().filter(|_| !self.minimap) {
+                Some(t) => {
+                    let (w, h) = (t.width() * k, t.height() * k);
+                    let params = DrawTextureParams { dest_size: Some(vec2(w, h)), ..Default::default() };
+                    // A ring sets it off from the base's icon, which it leaves slowly.
+                    draw_circle_lines(p.x, p.y, 6.0 * k, 1.5 * k, blue);
+                    draw_texture_ex(t, p.x - w / 2.0, p.y - h / 2.0, WHITE, params);
+                }
+                None => draw_circle(p.x, p.y, if self.minimap { 1.5 * k } else { 3.5 * k }, blue),
+            }
+            if !self.minimap && craft.iter().any(|x| self.sel == Some(Sel::Craft(*x))) {
+                draw_circle_lines(p.x, p.y, 10.0 * k, 2.0, YELLOW);
+            }
+        }
+    }
+
     /// The capital ships on the map: an icon (`markers: {ship: …}`, else a small hull) beside
     /// the star they lie at, or on their way with the rest of it as a line.
     pub(super) fn draw_ships(
@@ -540,5 +583,34 @@ mod tests {
         let name = s.campaign.bases[b].name.clone();
         press(&mut s, def, Tab::Fleet, &name, "Escort duty");
         assert_eq!(s.campaign.bases[b].ship.as_ref().unwrap().duty, Duty::Escort);
+    }
+
+    /// Choosing the rival's outpost chooses its star too, so that zooming in opens the system
+    /// the outpost is in and not the one looked at before.
+    #[test]
+    fn a_rivals_outpost_stands_for_its_system() {
+        let (_, mut s) = screen();
+        s.campaign.aliens.outposts.clear();
+        assert_eq!(s.system_of(Sel::Alien(AlienPlace::Outpost(0))), None, "gone");
+        s.campaign.aliens.outposts.push(crate::campaign::aliens::AlienOutpost { system: 1, founded: 0.0, opps: 0 });
+        assert_eq!(s.system_of(Sel::Alien(AlienPlace::Outpost(0))), Some(1));
+        assert_eq!(s.system_of(Sel::System(2)), Some(2));
+        assert_eq!(s.system_of(Sel::Craft(0)), None);
+    }
+
+    /// Ships chosen for a mission without a target are named for as long as the map waits for
+    /// one, and again in the question before they leave.
+    #[test]
+    fn a_mission_without_a_target_says_who_waits() {
+        let (content, mut s) = screen();
+        let def = content.rules.strategy.as_ref().unwrap();
+        let name = s.campaign.craft[0].name.clone();
+        assert_eq!(s.waiting_for(), None);
+        s.targeting = Some(vec![0]);
+        assert!(s.waiting_for().unwrap().contains(&name));
+        assert!(s.answer_on_map(def, [0.0, 0.0], Some(Sel::System(0))));
+        assert!(s.confirm.as_ref().unwrap().0.contains(&name), "{:?}", s.confirm);
+        assert!(s.targeting.is_some(), "it waits on until the answer is yes");
+        assert!(s.stop_asking() && s.waiting_for().is_none());
     }
 }

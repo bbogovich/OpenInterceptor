@@ -554,6 +554,12 @@ pub struct StrategyScreen {
     sel: Option<Sel>,
     /// The last row clicked and when (a second click soon after acts on it).
     last_click: (usize, f64),
+    /// The mouse, while a report lies over the screen it opened (the entry of a finished
+    /// topic): it may scroll the text there and nothing else.
+    reading: Option<Input>,
+    /// Where and when the map was last clicked, to tell a double click: the first one may
+    /// have moved the map, so the second is not over the same star any more.
+    map_click: (Vec2, f64),
     /// The testbed's Debug panel is shown (Ctrl+D).
     debug: bool,
     /// The save-slot prompt is up.
@@ -935,6 +941,8 @@ impl StrategyScreen {
             drag: None,
             sel: None,
             last_click: (usize::MAX, 0.0),
+            reading: None,
+            map_click: (Vec2::ZERO, f64::MIN),
             debug: false,
             saving: None,
             game_menu: false,
@@ -1516,6 +1524,34 @@ impl StrategyScreen {
         best.map(|(_, s)| s)
     }
 
+    /// The star system something chosen on the map lies in: a star itself, or the rival's place
+    /// at one. (Zooming in opens this system.)
+    fn system_of(&self, sel: Sel) -> Option<usize> {
+        match sel {
+            Sel::System(s) => Some(s),
+            Sel::Alien(AlienPlace::Base(k)) => self.campaign.aliens.bases.get(k).map(|b| b.system),
+            Sel::Alien(AlienPlace::Outpost(k)) => self.campaign.aliens.outposts.get(k).map(|o| o.system),
+            _ => None,
+        }
+    }
+
+    /// A double click on the map: the player's base opens its screen, any other star its
+    /// closest view. Returns whether there was something to open.
+    fn look_closer(&mut self, def: &StrategyDef, sel: Sel) -> bool {
+        let Some(s) = self.system_of(sel) else { return false };
+        let own = self.campaign.bases.iter().position(|b| b.system == s && b.ship.is_none());
+        if let (Some(b), Some(_)) = (own, &self.history) {
+            self.act(def, Act::OpenBase(b));
+            return true;
+        }
+        let Some(level) = self.picture_level().filter(|_| !self.inside_one() && self.can_open(def, s)) else {
+            return false;
+        };
+        self.centre_map(self.campaign.systems[s].pos);
+        (self.system, self.level) = (Some(s), level);
+        true
+    }
+
     /// Shows the point `at` (map units) in the middle of the map.
     fn centre_map(&mut self, at: [f32; 2]) {
         if !self.levels.0.is_empty() {
@@ -1804,10 +1840,19 @@ impl StrategyScreen {
         // While a prompt is up, the screen underneath takes no input.
         let over_box = self.over_site_box(&ctx.ui, input.mouse);
         let live = if prompting || over_box { Input::default() } else { input };
+        self.reading = self.reports.lets_read(&ctx.ui, input.mouse).then_some(Input {
+            mouse: input.mouse,
+            clicked: input.clicked,
+            released: input.released,
+            down: input.down,
+            wheel: input.wheel,
+            ..Input::default()
+        });
         clear_background(ctx.ui.colour("background"));
         // The campaign's original-style screens (Stage 6.9), or the testbed's single
         // screen (also the fallback, and Ctrl+T's switch).
         let set_mode = ctx.content.rules.strategy_screen.is_some() && !self.testbed;
+        let waited = self.waiting_for().is_some();
         let (map, k, mut next) =
             if set_mode { self.draw_set(ctx, def, &live) } else { self.draw_grid(ctx, def, &live) };
         if set_mode {
@@ -1816,8 +1861,16 @@ impl StrategyScreen {
             self.spots =
                 view3d::draw(&mut ctx.renderer, &ctx.content, &self.views, screen_height(), screen_dpi_scale());
         }
+        // Leaving the map takes back a question put to it: the answer must not surprise the
+        // player when they come back much later. (`waited`: not in the frame that asks it.)
+        if waited && map[2] <= 0.0 && self.stop_asking() {
+            self.say("Order cancelled: nothing was launched");
+        }
         let ui = &ctx.ui;
-        if let Some((t, until)) = &self.flash {
+        // A passing message first; then what the map waits for, for as long as it does.
+        let passing = self.flash.clone().filter(|(_, until)| get_time() < *until);
+        let shown = passing.or_else(|| Some((self.waiting_for()?, f64::MAX)));
+        if let Some((t, until)) = &shown {
             // On the campaign's own screens, in the skin's font and panel.
             if get_time() < *until && set_mode && caption::strip(ui, t) {
             } else if get_time() < *until && map[2] > 0.0 {
@@ -1867,7 +1920,14 @@ impl StrategyScreen {
                     self.zoom_freely(def, map, input.mouse, input.wheel);
                 }
                 if input.clicked {
-                    let found = self.pick(def, input.mouse, s, origin, 22.0);
+                    let now = get_time();
+                    let double = now - self.map_click.1 < 0.4 && input.mouse.distance(self.map_click.0) < 8.0;
+                    self.map_click = (input.mouse, if double { f64::MIN } else { now });
+                    // The second click of two means what the first chose.
+                    let found = match self.sel.filter(|_| double) {
+                        Some(sel) => Some(sel),
+                        None => self.pick(def, input.mouse, s, origin, 22.0),
+                    };
                     // Inside one system (the last fixed level) empty space means that system.
                     let inside_one = self.inside_one();
                     let found = found.or(self.system.filter(|_| inside_one).map(Sel::System));
@@ -1888,10 +1948,14 @@ impl StrategyScreen {
                         let site = self.placing && matches!(sel, Sel::System(_));
                         let again = self.sel == Some(sel);
                         self.sel = Some(sel);
+                        let plain = self.sailing.is_none() && !self.placing;
+                        if double && again && plain && set_mode && self.look_closer(def, sel) {
+                            return Next::Stay;
+                        }
                         if self.sailing.is_some() {
                             self.sail_to(def, sel);
                         } else if set_mode && (again || site) {
-                            if let Sel::System(s) = sel {
+                            if let Some(s) = self.system_of(sel) {
                                 self.system = Some(s);
                             }
                             self.price_bases(def);
@@ -1906,7 +1970,7 @@ impl StrategyScreen {
                                 self.act(def, a);
                             }
                         }
-                        if let Sel::System(sys) = sel {
+                        if let Some(sys) = self.system_of(sel) {
                             self.system = Some(sys);
                             // Fixed levels: the system is centred. Its picture (level 2) is
                             // the wheel's or the view knob's next step.
@@ -2962,6 +3026,11 @@ impl StrategyScreen {
         for p in &c.probes.list {
             other(p.name.to_uppercase(), p.pos, rgb(0, 160, 160));
         }
+        for (craft, pos) in c.squadrons_out() {
+            let name = c.craft[craft[0]].name.to_uppercase();
+            let more = if craft.len() > 1 { format!(" +{}", craft.len() - 1) } else { String::new() };
+            other(name + &more, pos, rgb(0, 120, 0));
+        }
         for f in &self.flights {
             other("FREIGHTER".into(), f.pos, rgb(0, 120, 0));
         }
@@ -3719,14 +3788,7 @@ impl StrategyScreen {
                 }
             }
         }
-        for cr in &c.craft {
-            if let Some((_, pos)) = cr.away {
-                let p = at(pos);
-                if inside(p) {
-                    draw_circle(p.x, p.y, 3.5, SKYBLUE);
-                }
-            }
-        }
+        self.draw_squadrons(&at, &inside, &clip_line, k);
         if self.traffic && !self.minimap {
             self.draw_traffic(ui, def, r, &at, k);
         }

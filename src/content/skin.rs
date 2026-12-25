@@ -769,7 +769,7 @@ pub fn schema() -> Ty {
                 f(
                     "report_boxes",
                     Ty::Dict(Box::new(ReportBox::schema())),
-                    "the boxes of the reports (weekly, monthly, module_built, research_complete) and of notice kinds",
+                    "the boxes of the reports (weekly, monthly, module_built, research_complete, cargo_delivered) and of notice kinds",
                 ),
                 f(
                     "heading",

@@ -615,6 +615,8 @@ pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRe
                         ("arrive_at", n(d.arrive_at)),
                         ("held", s(d.held)),
                         ("from_parts", s(d.from_parts)),
+                        // (-1: not loaded by an outpost's freighter.)
+                        ("from", n(d.from.map_or(-1.0, |s| s as f64))),
                     ])
                 })
                 .collect()),
@@ -1363,6 +1365,7 @@ mod tests {
             arrive_at: c.hours + 1.0,
             held: true,
             from_parts: false,
+            from: Some(1),
         });
         let packs = [
             PackRef { id: "default".into(), version: "0.6.7".into() },

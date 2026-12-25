@@ -265,6 +265,8 @@ pub struct Delivery {
     pub held: bool,
     /// Built from components, not bought: sent back, there is no money to refund.
     pub from_parts: bool,
+    /// The system of the outpost whose freighter carries it, once loaded.
+    pub from: Option<usize>,
 }
 
 /// What a message is about, for the reports that pick theirs from the log.
@@ -366,6 +368,8 @@ pub struct Loadout {
     pub shields: Option<f32>,
     /// Armour points from fitted armour (`None`: the class's own).
     pub armor: Option<f32>,
+    /// Thrust of a fitted engine, kN (`None`: the class's own).
+    pub thrust: Option<f32>,
 }
 
 /// One campaign in progress.
@@ -901,17 +905,39 @@ impl Campaign {
 
     fn add_craft(&mut self, def: &StrategyDef, hull: usize, base: usize) {
         let n = self.craft.iter().filter(|c| c.hull == hull).count() + 1;
+        let fit = self.factory_fit(def, hull);
         self.craft.push(Craft {
             route: Vec::new(),
             name: format!("{}-{n}", def.hulls[hull].id.to_uppercase()),
             hull,
             base,
-            fit: Vec::new(),
+            fit,
             away: None,
             fuel: None,
             patrol: None,
             condition: None,
         });
+    }
+
+    /// What the works mount on a new `hull`: on each hard point of its `factory` list the
+    /// best, second best … equipment the campaign has now, never anything still to be
+    /// researched. With fewer kinds available than asked for, the plainest is taken.
+    fn factory_fit(&mut self, def: &StrategyDef, hull: usize) -> Vec<(String, usize)> {
+        let mut fit = Vec::new();
+        for (kind, ranks) in &def.hulls[hull].factory {
+            let Some((_, ladder)) = def.factory_fit.iter().find(|(k, _)| k == kind) else { continue };
+            let have: Vec<usize> = ladder
+                .iter()
+                .copied()
+                .filter(|&i| self.available(def, &format!("items.{}", def.items[i].id)))
+                .collect();
+            for rank in ranks.iter().filter(|r| **r > 0) {
+                if let Some(&i) = have.get(*rank as usize - 1).or(have.last()) {
+                    fit.push((kind.clone(), i));
+                }
+            }
+        }
+        fit
     }
 
     /// A name nobody bears, while there are any: put together from the rules' parts, or
@@ -1866,6 +1892,7 @@ impl Campaign {
             arrive_at: if def.shipments.is_some() { QUEUED } else { self.hours + def.delivery as f64 },
             held: false,
             from_parts: false,
+            from: None,
         });
         Ok(())
     }
@@ -1932,6 +1959,7 @@ impl Campaign {
                 arrive_at: QUEUED,
                 held: false,
                 from_parts: false,
+                from: None,
             });
             return Ok(());
         }
@@ -3006,8 +3034,18 @@ impl Campaign {
     /// armour. Empty parts leave the class's own (its weapons, its `shields`/`armor`).
     pub fn loadout(&self, def: &StrategyDef, k: usize) -> Loadout {
         let mut l = Loadout::default();
-        for (slot, i) in &self.craft[k].fit {
-            let it = &def.items[*i];
+        let cr = &self.craft[k];
+        // Where nothing of a kind is fitted, the basic issue flies: the class's own weapons
+        // may be ones the campaign has yet to research.
+        let basic =
+            def.hulls[cr.hull].factory.iter().filter(|(kind, _)| !cr.fit.iter().any(|(k, _)| k == kind)).flat_map(
+                |(kind, ranks)| {
+                    let points = ranks.iter().filter(|r| **r > 0).count();
+                    def.basic_issue(kind).into_iter().flat_map(move |i| std::iter::repeat_n((kind, i), points))
+                },
+            );
+        for (slot, i) in cr.fit.iter().map(|(kind, i)| (kind, *i)).chain(basic) {
+            let it = &def.items[i];
             match slot.as_str() {
                 "beam" => l.beams.push(it.id.clone()),
                 "missile" => match l.missiles.iter_mut().find(|(id, _)| *id == it.id) {
@@ -3016,6 +3054,7 @@ impl Campaign {
                 },
                 // One shield per craft: the strongest fitted. Armour plates add up.
                 "shield" if it.protection > 0.0 => l.shields = Some(l.shields.unwrap_or(0.0).max(it.protection)),
+                "engine" if it.thrust > 0.0 => l.thrust = Some(l.thrust.unwrap_or(0.0).max(it.thrust)),
                 "armor" if it.protection > 0.0 => l.armor = Some(l.armor.unwrap_or(0.0) + it.protection),
                 _ => {}
             }
