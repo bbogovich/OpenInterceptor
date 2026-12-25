@@ -170,6 +170,16 @@ finished. Module build time = ProdTime **days** (derived from the INI values and
 the countdown is in seconds). Per-base module limits and dismantling rules were **not traced** (the
 Bases screen callback `0x47f1d9` holds them).
 
+**Positions** (verified). A base has 33 positions (record +0x40, a module pointer each). Position n is
+attachment point n of the hub's mesh (`0x41e6d9`; XBASE7 has exactly 33). `0x420aaf` decides whether a
+module may stand on one: its INI `SizeClass` (module table `0x73dc38`, 68 bytes each, +0x38) must equal the
+position's (`0x65f6f0`; the aliens' `0x65f778` is the same): 0 for 0-14 (turrets), 1 for 15-29, 2 for 30-32
+(hangars). Besides, the downlinks (types 5-7) go on 27-29 only and nothing else does (alien bases: types
+0x28-0x2a on 23-25). While a module is placed, `0x47e090` marks the free positions that take it with
+`xsel-yel` and the used ones with `xsel-bad`; the other free ones get no mark. The marks are objects in the
+3D scene, so the hull hides those behind it. A new module without a position goes on a random free one
+that takes it when bases are set up (`0x420c84`).
+
 ### 3.4 Outposts (`0x428e92`, verified)
 
 A 50-entry rebuild queue (time, kind, outpost, OPP): kind 1 brings an outpost back on line with full

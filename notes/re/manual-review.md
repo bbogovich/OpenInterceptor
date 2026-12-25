@@ -42,13 +42,13 @@ a warning.
 | Cancelling an order keeps the finished units (p. 69) | Not compared | not traced |
 | A saved ship configuration can be ordered like a stock ship | Saved fits are put on ships that are there | not traced |
 | A right click on an item opens its UFOpaedia page | No | not traced |
-| A click on a module in the base's view dismantles it, and one on a free point places a new one | Yes, or from the list (0.22.86); which point takes which kind of module is not modelled | not traced |
+| A click on a module in the base's view dismantles it, and one on a free point places a new one | Yes, or from the list (0.22.86); each point takes its own kind of module (0.22.88) | `0x47e090` marks the points, `0x420aaf` decides (strategy README §3.3) |
 | Help Wizards and the screen tour (p. 46-47) | Tips under the cursor only | not traced |
 | Ten save slots, the last the automatic save, written before each mission (p. 111) | Since 0.22.83 (DEV-112); no names for them | `0x465af4` |
 | Keys: D match speed, W cycle beam, M cycle missile, E ECM, B tractor, C cloak, I base modules as targets (p. 124) | Since 0.22.82 | `0x606cd8`, `0x4fff7b` |
 | A pull-down menu bar over every strategy screen (p. 21-23) | None | `0x4a7f26` |
 | Base information with inventory and ship pages (p. 78-79) | Since 0.22.83; the store is one list, not one for each cargo module | texts, buttons 200-202 |
-| A module is put on a hardpoint by clicking it (p. 65) | Taken from a list | not traced |
+| A module is put on a hardpoint by clicking it (p. 65) | Since 0.22.86; free points that take it yellow, those in use red | `0x47e090`, `0x47e2bc` |
 | Reports and UFOpaedia open a sliding panel of icons first (p. 52, 84) | They open at once | WrappersDLL 5057, 5052 |
 | Cockpit display: target, tracking, alien picture, damage, beam, missile, missile camera, radio (p. 86-101) | Five pages | in part |
 | Orders to one wingman; taunts (p. 102-104) | Since 0.22.84 | flight README §22 |

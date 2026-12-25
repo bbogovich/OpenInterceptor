@@ -2419,7 +2419,7 @@
           "view": {"description": "how a screen's 3D view (kind: model) shows a base", "type": "object", "additionalProperties": false, "properties": {
               "class": {"description": "the hub's object class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
               "slots": {"description": "its attachment points, in the order modules fill them", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
-              "takes": {"description": "attachment point: the module ids or groups it takes (one not listed takes any)", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
+              "takes": {"description": "attachment point: the module ids or groups it takes (one not listed takes any); with it, a module is only built where one is free for it", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
               "defences": {"description": "the module groups that defend the base (overlay(defences))", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
               "modules": {"description": "module id, group or default: the class standing for it", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}
             }},

@@ -403,7 +403,7 @@ fn hardware_fields() -> Vec<Field> {
                     Ty::Struct(vec![
                         f("class", Ty::Name, "the hub's object class"),
                         f("slots", Ty::List(Box::new(Ty::Name)), "its attachment points, in the order modules fill them"),
-                        f("takes", dict(Ty::List(Box::new(Ty::Name))), "attachment point: the module ids or groups it takes (one not listed takes any)"),
+                        f("takes", dict(Ty::List(Box::new(Ty::Name))), "attachment point: the module ids or groups it takes (one not listed takes any); with it, a module is only built where one is free for it"),
                         f("defences", Ty::List(Box::new(Ty::Name)), "the module groups that defend the base (overlay(defences))"),
                         f("modules", dict(Ty::Name), "module id, group or default: the class standing for it"),
                     ]),

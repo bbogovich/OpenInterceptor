@@ -296,11 +296,47 @@ base_types:
   xcom:
     name: X-COM base
     # The Bases screen's 3D view (screens.yaml, bases.view): the hub with a class standing
-    # for each module, on the attachment points in order (which point and which mesh holds
-    # what is DERIVED, as in rules/modules.yaml).
+    # for each module, on the attachment points in order (which mesh holds what is DERIVED, as
+    # in rules/modules.yaml). Position n of the program is the hub's attachment point n; what
+    # each takes is VERIFIED (0x420aaf): the module's SizeClass must be the position's (table
+    # 0x65f6f0: 0-14 turrets, 15-29 modules, 30-32 hangars), and 27-29 are the downlinks' alone.
     view:
       class: xcom_base
-      slots: ['3', '4', '5', '0', '1', '2', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23']
+      slots: ['3', '4', '5', '0', '1', '2', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30', '31', '32']
+      takes:
+        '0': [beam_defense, missile_defense]
+        '1': [beam_defense, missile_defense]
+        '2': [beam_defense, missile_defense]
+        '3': [beam_defense, missile_defense]
+        '4': [beam_defense, missile_defense]
+        '5': [beam_defense, missile_defense]
+        '6': [beam_defense, missile_defense]
+        '7': [beam_defense, missile_defense]
+        '8': [beam_defense, missile_defense]
+        '9': [beam_defense, missile_defense]
+        '10': [beam_defense, missile_defense]
+        '11': [beam_defense, missile_defense]
+        '12': [beam_defense, missile_defense]
+        '13': [beam_defense, missile_defense]
+        '14': [beam_defense, missile_defense]
+        '15': [personnel, cargo, probe, shield, sensor, ecm, training, special, comms, medical]
+        '16': [personnel, cargo, probe, shield, sensor, ecm, training, special, comms, medical]
+        '17': [personnel, cargo, probe, shield, sensor, ecm, training, special, comms, medical]
+        '18': [personnel, cargo, probe, shield, sensor, ecm, training, special, comms, medical]
+        '19': [personnel, cargo, probe, shield, sensor, ecm, training, special, comms, medical]
+        '20': [personnel, cargo, probe, shield, sensor, ecm, training, special, comms, medical]
+        '21': [personnel, cargo, probe, shield, sensor, ecm, training, special, comms, medical]
+        '22': [personnel, cargo, probe, shield, sensor, ecm, training, special, comms, medical]
+        '23': [personnel, cargo, probe, shield, sensor, ecm, training, special, comms, medical]
+        '24': [personnel, cargo, probe, shield, sensor, ecm, training, special, comms, medical]
+        '25': [personnel, cargo, probe, shield, sensor, ecm, training, special, comms, medical]
+        '26': [personnel, cargo, probe, shield, sensor, ecm, training, special, comms, medical]
+        '27': [downlink]
+        '28': [downlink]
+        '29': [downlink]
+        '30': [hangar]
+        '31': [hangar]
+        '32': [hangar]
       defences: [beam_defense, missile_defense, shield, ecm]
       modules: {beam_defense: xcom_beam_defense, missile_defense: xcom_beam_defense, shield: xcom_shield_generator, default: xcom_hangar}
     # A new base (RQ-S-08, strategy README §3.1, VERIFIED): 0.75 x (the hub, M_XCOMCentralHub
@@ -316,7 +352,7 @@ base_types:
     # zoom level DERIVED) and 30,000 units (5 ly) of the map's centre (VERIFIED).
     placement: base_distance(system) <= 5850 and centre_distance(system) <= 30000
     sensor_range: 0                 # the hub sees nothing itself (README §3.2, VERIFIED)
-    limits: {shield: 1, sensor: 1, comms: 1, hangar: 3, downlink: 3, beam_defense: 10, missile_defense: 10}   # DERIVED (the exe's limits are not traced)
+    limits: {shield: 1, sensor: 1, comms: 1, hangar: 3, downlink: 3, beam_defense: 10, missile_defense: 10}   # hangar and downlink: as many as there are points for them (VERIFIED); the others DERIVED
     # The new base gets the priced template ("best" = the costliest available: DERIVED,
     # the exe picks by research).
     template: [shield, downlink, sensor, hangar, personnel, cargo, communications, probe_launch, beam_defense, beam_defense]

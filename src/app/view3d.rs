@@ -21,6 +21,7 @@ use crate::content::Content;
 use crate::render::camera::SpaceCamera;
 use crate::render::gpu::GpuModel;
 use crate::render::Renderer;
+use crate::sim::collision::segment_triangle;
 use glam::{Quat, Vec3};
 use macroquad::camera::Camera;
 use macroquad::prelude::{
@@ -105,6 +106,21 @@ fn project(eye: Vec3, fov_y: f32, rect: [f32; 4]) -> Option<[f32; 2]> {
     let at = [rect[0] + rect[2] * 0.5 + eye.x * to_pixels, rect[1] + rect[3] * 0.5 - eye.y * to_pixels];
     let inside = (0..2).all(|i| at[i] >= rect[i] && at[i] <= rect[i] + rect[i + 2]);
     inside.then_some(at)
+}
+
+/// How far inside the hull an attachment point may lie and still count as on its surface,
+/// as a share of the model's radius.
+const SUNK: f32 = 0.02;
+
+/// Whether the hull hides `point` from a camera at `eye`: one of its triangles lies between
+/// them, more than `sunk` metres before the point.
+///
+/// The point's own facing cannot tell: it says how a module is turned, and on the original's
+/// station some points of the same ring face the hub and others face away from it.
+fn hidden(mut hull: impl Iterator<Item = [Vec3; 3]>, eye: Vec3, point: Vec3, sunk: f32) -> bool {
+    // Stopping short of the point leaves out the surface it stands on.
+    let end = point + (eye - point).normalize_or_zero() * sunk;
+    hull.any(|t| segment_triangle(eye, end, &t).is_some())
 }
 
 /// The light added to a module, by what the view points out: normally only one still being
@@ -219,8 +235,8 @@ impl Portrait {
     }
 }
 
-/// Draws the views, and returns where the base's attachment points are seen (those on the
-/// side facing the camera). Leaves macroquad's own camera and material set.
+/// Draws the views, and returns where the base's attachment points are seen (those the hub
+/// does not hide). Leaves macroquad's own camera and material set.
 pub fn draw(renderer: &mut Renderer, content: &Content, views: &[View], window_h: f32, dpi: f32) -> Vec<Spot> {
     let mut seen = Vec::new();
     // A module is a speck on a big station, or half sunk into it: what a mode points out also
@@ -251,19 +267,18 @@ pub fn draw(renderer: &mut Renderer, content: &Content, views: &[View], window_h
             };
             for (slot, name, mark) in spots {
                 let Some(p) = find(name) else { continue };
-                // One on the far side is hidden by the hub: turn the base to reach it.
-                if p.forward.dot(pos - p.position) <= 0.0 {
+                let Some(at) = project(rot.inverse() * (p.position - pos), FOV, v.rect) else { continue };
+                // One behind the hub cannot be reached: the player turns the base to it.
+                if hidden(model.model.lods[0].triangles(), pos, p.position, model.radius * SUNK) {
                     continue;
                 }
-                let Some(at) = project(rot.inverse() * (p.position - pos), FOV, v.rect) else { continue };
                 seen.push(Spot { slot: *slot, at });
                 marks.extend(mark.map(|c| (at, Vec3::from(c))));
             }
             for (slot, class, tint) in modules {
                 let Some(point) = find(slot) else { continue };
                 let Some(m) = class_model(renderer, content, *class) else { continue };
-                // Mounted as the battle mounts them (`World::spawn_modules`): -Z outwards.
-                let turn = Quat::from_rotation_arc(Vec3::NEG_Z, point.forward.normalize_or(Vec3::NEG_Z));
+                let turn = point.turn();
                 let tint = Vec3::from(*tint);
                 if dim && tint != Vec3::ZERO {
                     let eye = rot.inverse() * (point.position - pos);
@@ -325,6 +340,18 @@ mod tests {
         assert_eq!(spot_at(&spots, [16.0, 10.0], 8.0), Some(7));
         assert_eq!(spot_at(&spots, [11.0, 12.0], 8.0), Some(4));
         assert_eq!(spot_at(&spots, [60.0, 10.0], 8.0), None);
+    }
+
+    #[test]
+    fn the_hull_hides_the_points_behind_it() {
+        // A wall across the Z axis, one metre in front of the origin.
+        let wall = [[Vec3::new(-9.0, -9.0, 1.0), Vec3::new(9.0, -9.0, 1.0), Vec3::new(0.0, 9.0, 1.0)]];
+        let seen = |eye: Vec3, point: Vec3, sunk| !hidden(wall.iter().copied(), eye, point, sunk);
+        assert!(!seen(Vec3::Z * 50.0, Vec3::ZERO, 0.1), "behind the wall");
+        assert!(seen(Vec3::Z * -50.0, Vec3::ZERO, 0.1), "from the other side nothing is between");
+        assert!(seen(Vec3::Z * 50.0, Vec3::Z, 0.1), "a point on the wall is not hidden by it");
+        assert!(seen(Vec3::Z * 50.0, Vec3::ZERO, 2.0), "nor is one sunk a little into it");
+        assert!(seen(Vec3::Z * 50.0, Vec3::new(30.0, 0.0, 0.0), 0.1), "beside the wall");
     }
 
     #[test]

@@ -27,7 +27,7 @@
 
 use crate::formats::obj::ObjMesh;
 use crate::formats::xmsh::{XmshMesh, POLY_OVERLAY, POLY_TRANSLUCENT};
-use glam::{Vec2, Vec3};
+use glam::{Mat3, Quat, Vec2, Vec3};
 
 /// One vertex as the renderer consumes it.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -129,6 +129,22 @@ pub struct Attachment {
     pub name: Option<String>,
     pub position: Vec3,
     pub forward: Vec3,
+    /// Which way is up for what is mounted here, where the model says (the original's do: on
+    /// the underside of a station it is down). `None`: as upright as `forward` allows.
+    pub up: Option<Vec3>,
+}
+
+impl Attachment {
+    /// How a model mounted here is turned: its nose (-Z) along `forward`, its +Y along `up`.
+    pub fn turn(&self) -> Quat {
+        let forward = self.forward.normalize_or(Vec3::NEG_Z);
+        // `up` made square to `forward`; none is left when they are parallel.
+        let up = self.up.and_then(|u| (u - forward * u.dot(forward)).try_normalize());
+        match up {
+            Some(up) => Quat::from_mat3(&Mat3::from_cols(forward.cross(up), up, -forward)),
+            None => Quat::from_rotation_arc(Vec3::NEG_Z, forward),
+        }
+    }
 }
 
 /// A loaded model, ready for rendering and collision.
@@ -233,7 +249,7 @@ impl Model {
             lods.push(out);
         }
         // Manipulators: the first three floats are the position, then a 3x3 rotation
-        // whose third row is the facing axis (layout derived from the data).
+        // whose second row is the up axis and third the facing axis (layout derived from the data).
         let attachments = mesh.lods[0]
             .manipulators
             .iter()
@@ -241,6 +257,7 @@ impl Model {
                 name: None,
                 position: from_d3d([m.matrix[0], m.matrix[1], m.matrix[2]]),
                 forward: from_d3d([m.matrix[9], m.matrix[10], m.matrix[11]]).normalize_or_zero(),
+                up: from_d3d([m.matrix[6], m.matrix[7], m.matrix[8]]).try_normalize(),
             })
             .collect();
         let b = mesh.bbox;
@@ -333,6 +350,7 @@ impl Model {
                     name: Some(name.clone()),
                     position: Vec3::from(*c) * scale,
                     forward: Vec3::from(*n).normalize_or(Vec3::NEG_Z),
+                    up: None,
                 })
                 .collect(),
         }
@@ -432,6 +450,19 @@ mod tests {
             &[(0, &[1, 2, 3, 4]), (0xffff_ffff, &[1, 2, 3])],
         );
         xmsh::parse(&data).unwrap()
+    }
+
+    #[test]
+    fn what_is_mounted_stands_as_its_point_says() {
+        let at = |forward, up| Attachment { name: None, position: Vec3::ZERO, forward, up }.turn();
+        let near = |a: Vec3, b: Vec3| assert!((a - b).length() < 1e-5, "{a} is not {b}");
+        // Under a station: the nose sideways, the roof down.
+        let under = at(Vec3::X, Some(Vec3::NEG_Y));
+        near(under * Vec3::NEG_Z, Vec3::X);
+        near(under * Vec3::Y, Vec3::NEG_Y);
+        // Without an up, or with a useless one, only the nose is certain.
+        near(at(Vec3::X, None) * Vec3::NEG_Z, Vec3::X);
+        near(at(Vec3::Y, Some(Vec3::Y)) * Vec3::NEG_Z, Vec3::Y);
     }
 
     #[test]

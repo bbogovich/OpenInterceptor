@@ -1310,4 +1310,18 @@ fn a_module_stands_where_it_was_put() {
     assert_eq!(c.module_places(&d, 0), [Some(2)]);
     let back = save::read(&save::write(&c, &d, "x", &[]), &d, &[]).unwrap();
     assert_eq!(back.bases[0].modules, c.bases[0].modules);
+    // Point c is made for works alone: with a and b in use a third lab finds no room.
+    c.bases[0].modules.clear();
+    d.base_types[c.bases[0].base_type].limits.clear();
+    c.build_module(&d, 0, lab).unwrap();
+    c.build_module(&d, 0, lab).unwrap();
+    let money = c.money;
+    assert!(c.build_module(&d, 0, lab).unwrap_err().contains("no free attachment point"));
+    assert_eq!(c.money, money, "and nothing is paid");
+    c.build_module(&d, 0, works).unwrap();
+    assert_eq!(c.module_places(&d, 0), [Some(0), Some(1), Some(2)]);
+    // A lab that a save has on point c moves to one that takes it.
+    c.bases[0].modules.truncate(1);
+    c.bases[0].modules[0].slot = Some(2);
+    assert_eq!(c.module_places(&d, 0), [Some(0)]);
 }

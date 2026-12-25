@@ -359,6 +359,9 @@ impl Campaign {
             let wreck = same.into_iter().find(|&k| to.modules[k].wrecked);
             let k = wreck.ok_or_else(|| format!("{} has no {} slot free ({limit})", to.name, m.group))?;
             self.bases[ship].modules.remove(k);
+        } else if def.base_types[to.base_type].view.as_ref().is_some_and(|v| !v.has_room(&def.modules, &to.modules, m))
+        {
+            return Err(format!("{} has no free attachment point for {}", to.name, m.name));
         }
         self.bases[base].parts.remove(part);
         let text = format!("{}: {} fitted", self.bases[ship].name, m.name);

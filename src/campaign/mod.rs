@@ -1760,6 +1760,9 @@ impl Campaign {
                 ));
             }
         }
+        if bt.view.as_ref().is_some_and(|v| !v.has_room(&def.modules, &self.bases[base].modules, m)) {
+            return Err(format!("{} has no free attachment point for {}", self.bases[base].name, m.name));
+        }
         if self.money < m.cost as f64 {
             return Err(format!("{} costs {:.0}; there is {:.0}", m.name, m.cost, self.money));
         }
