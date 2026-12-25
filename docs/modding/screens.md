@@ -297,6 +297,7 @@ quantity of each row is set there, and nothing happens until a button runs `orde
 | `mission(launch)`, `mission(cancel)` | Since app 0.22.57: in the [launch dialog](#the-launch-dialog), sends the chosen craft, or nobody. |
 | `topic(prev)`, `topic(next)`, `topic(assign)` | Since app 0.22.81: the topic a [research screen](#the-research-screen-app-02281) shows, and the current base set to work on it. |
 | `links(up)`, `links(down)` | Since app 0.22.81: scrolls that screen's list of downlinks. |
+| `mission(lead)` | Since app 0.22.98: in the launch dialog, the player flies the next of the chosen craft. |
 | `mission(choose)` | Since app 0.22.79: opens the launch dialog without a target; after `mission(launch)` the target is clicked on the map. |
 | `title(<item>)` | Since app 0.22.54: an item of the [main menu](#the-main-menu-as-a-screen): `continue`, `new`, `load`, `battles`, `simulator`, `options`, `intro`, `credits` or `quit`. |
 | `option(<row>)`, `option_back(<row>)` | Since app 0.22.56: steps a row of the [options or of the simulator](#the-options-and-the-simulator) on, or back. |
@@ -342,7 +343,9 @@ launch: {max_craft: 4}      # the most one mission takes; without it there is no
 Its list, `source: launch`, has the craft of the current base with the columns name, pilot and state.
 A click on a row takes the craft or leaves it out; those taken have the bar. The dialog opens with as
 many ready craft chosen as the mission takes. `mission(launch)` sends them, and `mission(cancel)` or
-`back` closes the dialog. Without a `launch_screen` all ready craft fly, up to the same limit.
+`back` closes the dialog. The player flies the first craft chosen (for a mission with `needs`, the first that carries
+it): its state reads *You fly*, the value `you_fly` names it, and `mission(lead)` gives the player the next one.
+Without a `launch_screen` all ready craft fly, up to the same limit.
 `openinterceptor --strategy --screen launch` shows it.
 
 A squadron already on the map has its own menu (click it twice): *Return to base*, and *Select new
@@ -465,6 +468,7 @@ To look at them without playing: `--screen load`, `--credits`, and
 | `craft`, `craft_pilot` | The chosen craft and its pilot (app 0.22.51). |
 | `category` | The databank's heading (app 0.22.52). |
 | `mission`, `briefing` | The name of the battle about to be flown, and its briefing (app 0.22.53). |
+| `you_fly` | In the launch dialog: the craft the player will fly (app 0.22.98). |
 | `target`, `chosen` | In the launch dialog: what the mission is against, and how many craft are chosen, `2 of 5` (app 0.22.57). |
 | `result`, `debriefing` | How the last battle ended, and its report (app 0.22.53). |
 | `debriefing_story` | App 0.22.81: the report's story alone, without the counting (the [table](#briefing-and-debriefing-displays-app-02281) has that). |
@@ -905,6 +909,33 @@ Two habits in it are worth copying:
   (`textures/ui_*.png`). The rectangles of the dark glasses are at its top; move one there and its
   widgets here. `make_all.py` runs it with the other generators.
 
+### Change the art in a drawing program
+
+Every `ui_*.png` that `screens.py` paints has a vector twin of the same name in
+`resources/default/art/ui/` (app 0.22.98): `ui_bridge.svg` for `ui_bridge.png`. The game reads only the
+PNG; the SVG is the source to edit. These steps are for Affinity; Inkscape and Illustrator open the files too.
+
+1. **Open** the SVG. The document is exactly as large in pixels as the PNG. Parts are named groups
+   (`fascia`, `glass`, `corner-panel`, `rocket`…), colours are plain fills and gradients, and nothing is a bitmap.
+2. **Change** it. Keep the document's size. The text, lists and lamps on a screen are not in the picture: the
+   game draws them at the rectangles in `rules/screens.yaml`. One unit there is two pixels of a full screen's PNG,
+   so if you move a glass, move its widgets too.
+3. **Save the SVG** over the old one (export as SVG), so that the next change starts from it.
+4. **Export a PNG** at 100 % size over `resources/default/textures/<same name>.png`, 8 bits a channel, with transparency.
+   The arrows, the ball, the pointer and the other pictures that are not rectangles need the transparency.
+5. Look at it with `openinterceptor --campaign default --strategy --screen bridge`.
+
+**Your version is safe from the generator.** A generated SVG starts with a checksum. Once a drawing program has
+saved the file, it no longer matches, and `make_all.py` leaves that SVG and its PNG alone and lists them as
+*left as edited by hand*. Delete the SVG to get the generated picture back. If you change only the PNG,
+`make_all.py` writes over it.
+
+In a mod of your own, put the PNG at the same path in your pack, or name your own file in `screens.yaml`; the
+SVG need not ship with it.
+
+Not everything has a twin: planets, stars, rocks, the ships' paint and the fonts are computed pixel by pixel. X-COM's
+screens come from the player's own data as bitmaps, so there is no vector source for them.
+
 ### The order of the focus
 
 With the keyboard or a gamepad the player moves a frame, the *focus*, from control to control. It
@@ -940,10 +971,12 @@ that shows one star system. A separate widget moves the view. All four are in th
 
 ```yaml
 # resources/default/rules/screens.yaml (shortened)
-map: {kind: map, shape: round, rect: [32, 46, 268, 268],
+map: {kind: map, shape: round, rect: [59, 85, 230, 230],
       backdrop: {image: textures/ui_starfield.png, travel: [200], scale: 2},
-      details: {font: body, size: [170, 40], gap: 26, line_height: 12, names: {own: The Guard, rival: The Dominion}}}
-pan_ball: {kind: pan, centre: [30, 308], rect: [0, 0, 44, 44],
+      details: {font: body, lines: ["{object}", "{class}", "{owner}"], places: [[15, 51, 138], [15, 69, 128], [15, 87, 86]],
+                names: {own: The Guard, rival: The Dominion}}}
+minimap: {kind: map, source: minimap, shape: round, rect: [259, 39, 70, 70], colour: [0.87, 0.71, 0.35]}
+pan_ball: {kind: pan, centre: [36, 302], rect: [0, 0, 44, 44],
            pan: {frames: textures/ui_ball_0.png, count: 17, speed: 200, reach: 20}, tip: Steer the map}
 ```
 
@@ -965,6 +998,7 @@ One bright letter runs along each line.
 | `colour`, `bright` | `[0, 0.78, 0]`, `[0, 1, 0]` | The text, and the running letter. |
 | `lines` | `Object: {object}`, `Class: {class}`, `Owner: {owner}` | Text or `@key`, with `{object}`, `{class}`, `{owner}`. |
 | `names` | plain English | The words for kinds of object and owners: `star`, `installation`, `base`, `own`, `rival_installation`, `rival_base`, `rival_outpost`, `rival`, `squadron`, `rival_squadron`, `freighter`, `survey`, `probe`, `ship`, `colony`, `settlers`, `nobody`. |
+| `places` | none | `[left, foot, width]` of each line in design pixels (app 0.22.98): the lines then stand on a plate beside the map, cut with "..." at their width, and only the names of what the player points at are among the stars. The headings on the default campaign's plate are `text` widgets. |
 | `size`, `gap`, `line_height` | `[180, 44]`, 30, 13 | The box, its distance from the map's middle, and the line pitch. |
 
 **`pan`** is the ball's widget. Pressed off its middle, it rolls that way and the view moves, faster
@@ -984,8 +1018,8 @@ turning the wheel in over a star opens it once the zoom reaches `open_at`; turni
 
 ```yaml
 # resources/default/rules/screens.yaml (shortened)
-system: {open_at: 3, star: 56, star_ticks: 12,
-         orbits: [[34, 26], [54, 43], [74, 60], [94, 77], [114, 94]], number_font: small, speed: [2, 6],
+system: {open_at: 3, star: 48, star_ticks: 12,
+         orbits: [[29, 22], [46, 37], [64, 52], [81, 66], [98, 81]], number_font: small, speed: [2, 6],
          planets: {images: [textures/ui_planet_0_0.png, textures/ui_planet_1_0.png], frames: 8, ticks: 30,
                    sizes: [12, 15, 18], weights: [3, 4, 2]},
          belts: {image: textures/ui_rock_0.png, frames: 6, ticks: 9, sizes: [6, 3, 4], count: 48, turn: 240},
@@ -1116,7 +1150,7 @@ this screen are the `lab_*` [words](strategy.md#words).
 ## Briefing and debriefing displays (app 0.22.81)
 
 A `map` with `source: battle` shows every ship with a caption, typed letter by letter, and a box
-about the chosen ship's pilot. Click a ship to choose it. `muster` lays it out. A `list` with
+about the chosen ship's pilot and equipment. Click a ship to choose it; the player's own glows. `muster` lays it out. A `list` with
 `source: debriefing` is the table of what counted; `ledger` lays it out, and
 [`debrief`](strategy.md#debrief) says what counts.
 
@@ -1127,7 +1161,7 @@ forces: {kind: map, source: battle, rect: [52, 78, 536, 154], font: body,
                   ours: {from: [92, 108], limit: 214, step: 54, gap: 18, shift: 32},
                   theirs: {from: [396, 106], limit: 570, step: 54},
                   words: {dominion: SAUCER}, badges: {raiders: textures/ui_badge_raider.png},
-                  box: {rect: [382, 189, 204, 42], lines: ["{rank} {pilot}", "{ship}", "Missions: %d   Kills: %d"]}}}
+                  box: {rect: [382, 189, 204, 42], yours: YOU FLY THIS CRAFT, take: FLY THIS CRAFT, lines: ["{rank} {pilot}", "{ship}", "Missions: %d   Kills: %d"]}}}
 table: {kind: list, source: debriefing, rect: [54, 84, 516, 142], font: body,
         ledger: {top: 92, step: 12, left: 60, rows: 70, count: 390, points: 476, won: Victory, lost: No victory}}
 ```
@@ -1141,7 +1175,7 @@ table: {kind: list, source: debriefing, rect: [54, 84, 516, 142], font: body,
 | `fresh` | none | The colour of the letter just written. |
 | `words`, `badges` | none | By class or faction id: what a ship is called; a small picture on it. |
 | `badge_at`, `badge_size` | `[8, 6]`, own size | The badge's place from the ship's middle, and its size. |
-| `box` | none | `rect`, `first`, `step` (11), `lines` with `{rank}`, `{pilot}`, `{ship}`, `{class}`, `{number}`; two `%d` are missions flown and kills. |
+| `box` | none | `rect`, `first`, `step` (11), `lines` with `{rank}`, `{pilot}`, `{ship}`, `{class}`, `{number}`; two `%d` are missions flown and kills. App 0.22.98: `yours`, a text over the box when the player flies this ship, and `take`, the button there on another one, which gives it to the player (without it the craft cannot be changed here); and further cards, as long as `lines`, with the weapons and the other equipment, turned by the two arrows in the box's right side. |
 
 | Key of `ledger` | Default | Meaning |
 |---|---|---|

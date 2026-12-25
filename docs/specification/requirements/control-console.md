@@ -282,6 +282,10 @@ The centre display MUST toggle between the target viewport and a 3D map view of 
 
 The console protocol SHOULD be carried over a USB serial link so a physical panel (Arduino) with lights and buttons can act as a console.
 
+The panel MAY be a dashboard the player builds from Arduino or ESP32 boards, with any mix of displays, buttons, other
+physical controls and LED indicators (user request, 2026-12-25). Which control or light stands for which action or status SHOULD be
+data the player writes, as a joystick's profile is.
+
 *Rationale:* User request (F-CON-007), longer term.
 
 - Implements: [F-CON-007](../../definition/control-console.md#f-con-007-physical-control-panel)
@@ -290,7 +294,8 @@ The console protocol SHOULD be carried over a USB serial link so a physical pane
 - See: [Console protocol](../console-protocol.md)
 
 !!! question "Open"
-    Framing, the message subset a microcontroller handles, and pairing over serial.
+    Framing, the message subset a microcontroller handles, and pairing over serial; whether an ESP32 may connect over
+    Wi-Fi like the tablet; what a small display is sent.
 
 ### R-CON-018 Function-group tiles
 

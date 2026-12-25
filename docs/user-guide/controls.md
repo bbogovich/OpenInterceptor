@@ -127,6 +127,56 @@ Every screen works with a gamepad (app 0.22.73). In the pause menu **B** resumes
 controls and **Back** leaves; in the debrief **A** goes on and **B** leaves. In the simulator, the model
 viewer and the asset browser the d-pad moves and **B** goes back.
 
+## Joysticks
+
+*App 0.22.97.* Plug a joystick in, before or while the game runs; it needs no driver. A joystick, a gamepad,
+the keyboard and the mouse all work at the same time, and so do several joysticks.
+
+The **Logitech Extreme 3D Pro** (and Force 3D Pro) has a profile of its own:
+
+| Control | In a battle | On the campaign's screens |
+|---|---|---|
+| Stick | Nose up and down, turn | |
+| Twist | Roll | |
+| Throttle dial | Throttle, 0 – 100 % | |
+| Trigger (1) | Fire beams | Press |
+| Thumb button (2) | Fire a missile | Back |
+| 3, 4 | Tractor beam, ECM | Map farther, previous control |
+| 5, 6 | Next beam type, next missile type | Map closer, next control |
+| 7, 8 | Power to beams, power to shields | Supply traffic, look up |
+| 9, 10 | Beam charge, shield charge | |
+| 11 | Shield balance | |
+| 12 | Afterburner (hold) | |
+| Hat forward / back | Target in sights / nearest enemy | Up / down |
+| Hat right / left | Next / previous target | Right / left |
+
+Any other joystick starts with the same buttons and hat, and with the axes it has: the twist rolls, and its
+throttle lever or slider sets the throttle.
+
+- **The throttle** follows the lever when you move it. In between, the keys and *match target speed* may change
+  it. A battle starts at the lever's setting if you have used the joystick since you last pressed a gamepad button.
+- **Changing it**: the Controls menu shows the options and two columns for each joystick that is plugged in, and
+  none for one that is not. The green line at the bottom names what you press or move, to find out
+  which button is which. *All its controls* gives the joystick its first settings back.
+- **Each model keeps its own controls**, in `controllers/<vendor>-<product>.yaml` in the
+  [user data folder](settings.md); the file is written when you change something. Delete it to start over.
+
+```yaml
+name: "Logitech Extreme 3D Pro"
+devices: ["046d:c215"]        # USB vendor and product number
+axes: {pitch: Y, turn: X, roll: Rz, throttle: -Slider}   # a minus reverses the axis
+dead_zone: 0.1
+labels: {Button1: Trigger}    # names shown in the menu
+buttons:                      # the actions of bindings.yaml
+  fire_beams: [Button1]
+  cloak: [Button2+HatUp]      # hold the first, press the second
+```
+
+Axes are `X`, `Y`, `Z`, `Rx`, `Ry`, `Rz`, `Slider` and `Dial`; controls are `Button1` – `Button64`, `HatUp`,
+`HatRight`, `HatDown` and `HatLeft`. What a file leaves out keeps its first setting. The hat's corners do nothing.
+
+On Linux the joystick's `/dev/input/js*` must be readable by you. Windows is not supported yet.
+
 ## Mouse flight
 
 Press **C** to fly with the mouse: the cursor's offset from the centre steers (cursor down

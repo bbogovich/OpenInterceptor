@@ -3116,3 +3116,57 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 | Preconditions | App 0.22.96 or later. |
 | Steps | Right-click: goods and craft in the shop; modules in the base's list and, after *add module*, on the module pictures; fitted equipment and the icons beside it on Equip Ships (X-COM), the hangar's lists (default). Close each page. Repeat one with the I key and with X on a gamepad. Pan the star map with the right button. |
 | Expected | The UFOpaedia (Archive) opens at the page about that thing, and closing it returns to the same screen. Nothing is bought, built or fitted. The map still pans. |
+
+### MT-6-119 — Flying with a joystick
+
+| | |
+|---|---|
+| Scenario | Either campaign, any mission; Logitech Extreme 3D Pro |
+| Preconditions | App 0.22.97 or later; the joystick plugged in. |
+| Steps | Start the mission with the trigger. Pull back, push right, twist each way. Move the throttle dial from end to end. Fire with the trigger and the thumb button. Try the hat's four directions and buttons 3 – 12. Match a target's speed, then move the dial. |
+| Expected | Back raises the nose, right turns right, the twist rolls the same way. The dial forward is 100 %, back 0 %. Nothing fires from the press that started the mission. Each control does what [Joysticks](../../user-guide/controls.md#joysticks) says. The matched speed holds until the dial moves. |
+
+### MT-6-120 — A joystick and a gamepad together
+
+| | |
+|---|---|
+| Scenario | Any mission |
+| Preconditions | App 0.22.97 or later; both plugged in. |
+| Steps | Steer with one and shoot with the other, then the other way round. Unplug and replug the joystick during the battle. |
+| Expected | Both work at once. The craft flies on while the joystick is out, and it works again when it is back. |
+
+### MT-6-121 — Joystick controls in the menu
+
+| | |
+|---|---|
+| Scenario | Controls menu, from the launcher or the pause menu |
+| Preconditions | App 0.22.97 or later. |
+| Steps | Open the menu without a joystick, then plug it in. Press each button and watch the green line. Give *Cloak* another button; reverse the roll; leave, restart the game and look again. Choose *All its controls*. Move through the campaign's screens with the hat, trigger and thumb button. |
+| Expected | The joystick's options and columns appear when it is plugged in. The green line names what is pressed. The changes are kept, and *All its controls* undoes them. |
+
+### MT-6-122 — The craft you fly, and what it carries
+
+| | |
+|---|---|
+| Scenario | Both campaigns, two or more craft with different equipment at a base |
+| Preconditions | App 0.22.98 or later. |
+| Steps | Open the launch dialog against a contact, press *Fly another* until the last craft is yours, and launch. On the briefing click each ship and turn its cards with the arrows, past the last and back past the first. Press *Fly this craft* on another ship; launch. Repeat for a defence, with the keys or a gamepad, and with a save made while the squadron is on its way. |
+| Expected | The list marks your craft, and it is the one that glows on the briefing. Clicking a ship only shows it; the button moves the glow to it. The cards list what the hangar fitted, and the page stays when the ship changes. You fly the glowing ship. |
+
+### MT-6-123 — The bridge's four corners
+
+| | |
+|---|---|
+| Scenario | Default campaign, bridge |
+| Preconditions | App 0.22.98 or later. |
+| Steps | Choose a star, a base, a probe and an enemy, and point at other stars meanwhile. Pan and zoom until the chosen one is out of sight. Zoom in to a system. Click and drag on the minimap. Hold the ball in several directions. Press the button with three bars. |
+| Expected | The upper left plate says what is chosen, and only names of what you point at appear on the map. The minimap moves the view and marks it. The ball and the button sit in the middle of their fins; the button opens the game menu. In X-COM the lines are still over the map. |
+
+### MT-6-124 — A screen's art in Affinity
+
+| | |
+|---|---|
+| Scenario | [Change the art in a drawing program](../../modding/screens.md#change-the-art-in-a-drawing-program) |
+| Preconditions | App 0.22.98 or later; Affinity. |
+| Steps | Follow the steps with `ui_bridge.svg`: change a colour, save the SVG, export the PNG. Run `python3 tools/default_assets/make_all.py`. Delete the SVG and run it again. |
+| Expected | The picture opens as shapes in named groups and looks like the PNG. The game shows the change. The first run keeps your files and names them; the second brings the generated ones back. |

@@ -88,6 +88,10 @@ Requirements for these features: [Controls & control console requirements](../sp
 
 **What.** Longer term, a physical panel with lights and buttons (an Arduino over USB) works as a control console.
 
+Extended by the user on 2026-12-25: a **fully custom controller**. A player builds a dashboard of their own from
+Arduino or ESP32 boards, with displays that show status, physical buttons and controls, and assorted LED status
+indicators. It is used beside a joystick, a gamepad and the keyboard. A future requirement; nothing is built yet.
+
 **Why.** Immersion for players who build their own cockpit.
 
 - **Status:** planned

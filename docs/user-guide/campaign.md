@@ -269,10 +269,12 @@ score drops.
 Since app 0.22.81, on the campaign's own screens:
 
 - A picture of the sky lies behind the stars and slides less than they do.
-- Lines on the map say what the chosen object is, its class and its owner.
-- Drag on the minimap to move the view. It shows stars as points and marks the view with
+- Lines on the map say what the chosen object is, its class and its owner. In the default campaign they
+  stand on a plate at the map's upper left instead (app 0.22.98), so the only names among the stars are
+  of what you point at.
+- Drag on the minimap (default campaign: at the map's upper right, app 0.22.98) to move the view. It shows stars as points and marks the view with
   cross-hairs. The enemy's squadrons are red.
-- The ball at the map's corner moves the view. Press it off its middle: it rolls that way, faster
+- The ball below the map moves the view. Press it off its middle: it rolls that way, faster
   the farther out.
 - Turn the wheel in over a star (in X-COM: pick the closest level) to see its **system**: planets and
   asteroid belts going round it, the outpost and its platforms, and whoever is there. A system with
@@ -329,7 +331,7 @@ scroll.
 ## Briefing and debriefing
 
 Since app 0.22.81 the briefing draws every ship in its place and types a caption for each. Click a
-ship to read about its pilot. **Launch** flies; the other button calls it off.
+ship to read about its pilot and equipment. **Launch** flies; the other button calls it off.
 
 The debriefing is a table: what was destroyed, captured, lost and brought home, with the number and
 points of each. Under it are the pilots' fates, the result and score, the time and a rating. The
@@ -425,12 +427,24 @@ The clock stops with **Construction under attack**:
 Since app 0.20.0 the defence shows the facility that was actually struck, in the stage it has
 reached.
 
+### Which craft is yours
+
+*App 0.22.98.* You fly one of the craft sent, and the others are your wingmen. The launch dialog marks yours with
+**You fly** in the list and names it below; **Fly another** gives you the next of the chosen craft. At first it is the
+first in the list. The choice holds on the way to the target, too, and is saved with the game.
+
+On the briefing your craft **glows**. Click any of your ships to open its box. The arrows at the box's right side turn
+from the pilot to the weapons and the other equipment, a few lines at a time, and the box stays at the same page when
+you click another ship, so loadouts can be compared. Looking changes nothing: to change craft, press **Fly this craft**
+over the box. With the keys or a gamepad, move to a ship, an arrow or the button and press. On a mission that needs a
+certain missile, only a craft that carries it can be yours.
+
 ### Who flies a defence
 
 *App 0.22.93.* For a convoy, a survey ship, a colony ship or a construction site the launch dialog
 opens with all ready craft of the current base chosen, up to the campaign's limit (of another base
-when this one has none ready). Click a row to leave a craft out or take it in. You fly the first one
-and the others are your wingmen, with their own equipment, damage and pilots; a craft shot down is
+when this one has none ready). Click a row to leave a craft out or take it in. You fly one of them
+([Which craft is yours](#which-craft-is-yours)) and the others are your wingmen, with their own equipment, damage and pilots; a craft shot down is
 lost. If yours is, the convoy or survey ship is on its own, as if you had left early. **Stand down**, or Esc, goes back to the question.
 
 ### Survey ship attacked
@@ -580,7 +594,7 @@ says so (not in the default campaign) — paid for all the same.
 
 ## Saves
 
-- **F10** on any campaign screen, the **Game** button on the map (both app 0.22.90), or **Esc** on the first campaign screen (also Back on a gamepad, or the red lamp on the default campaign's
+- **F10** on any campaign screen, the **Game Menu** button on X-COM's map or the round button with three bars on the default campaign's (F10 and the buttons: app 0.22.90), or **Esc** on the first campaign screen (also Back on a gamepad, or the red lamp on the default campaign's
   bridge) opens the **game menu** (app 0.22.83): save, load, or go to the main menu.
 - Nine **slots** of your own and one **automatic save**. Each row shows the date in the campaign, the level and
   the money. Saving over a game asks first, and so does loading: what you did since your last save is lost.

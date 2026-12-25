@@ -12,7 +12,8 @@ means the default.
 | macOS | `~/Library/Application Support/OpenInterceptor/` |
 | Linux | `$XDG_DATA_HOME/openinterceptor/` (default `~/.local/share/openinterceptor/`) |
 
-It holds `settings.yaml`, `bindings.yaml` (your keys, see [Controls](controls.md)), `mods/`
+It holds `settings.yaml`, `bindings.yaml` (your keys, see [Controls](controls.md)), `controllers/`
+(your [joysticks'](controls.md#joysticks) controls), `mods/`
 (your mods) and optionally `original/` (a copy of your original data: an installed copy or
 the CD).
 

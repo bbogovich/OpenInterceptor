@@ -224,7 +224,8 @@ menu (Esc, then `K`). The model is `input::editor::Editor`; the screen is `app::
 
 - Rows are the actions, grouped as in the tables above, followed by the device settings: stick
   dead zone, pull back to dive, stick layout, mouse flight range and mouse invert.
-- Each action has four cells: **Key**, **Alt key**, **Gamepad**, **Alt gamepad**.
+- Each action has two cells for the keyboard (**Key**, **Alt key**), two for a gamepad and two for each joystick
+  plugged in ([Joysticks](../../user-guide/controls.md#joysticks)); the options are those of the same devices.
 - **Enter** (pad **A**) on a key cell waits for a key — Shift may be held for a chord; on a pad
   cell it waits for a button, or for a modifier held and a second button pressed (a chord).
   Esc cancels; a capture gives up after 8 seconds. On a setting, Enter (or Left/Right) changes it.

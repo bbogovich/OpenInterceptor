@@ -97,9 +97,8 @@ flowchart LR
 ```
 
 `Editor` holds a working copy of the `Bindings` and the list of `Row`s: a `Header` per `Group`,
-an `Action` row per action, then a `Setting` row per device option (dead zone, invert pitch,
-stick layout, mouse range, mouse invert). Each action row has four cells (`COLUMNS`): two key
-slots and two pad slots. `activate` starts a `Capture`:
+an `Action` row per action, and a `Setting` row per device option (dead zone, invert pitch,
+stick layout, mouse range, mouse invert). Each action row has two cells per device. `activate` starts a `Capture`:
 
 - `Capture::Key` — `capture_key(key, shift)` binds the next key with Shift as a chord; a lone
   Shift is ignored (waiting for its key), Escape cancels.
@@ -112,6 +111,34 @@ slots and two pad slots. `activate` starts a `Capture`:
 `clear`, `reset_selected` and `reset_all` restore defaults. The screen is a component with a
 `frame` method so the launcher and the in-flight pause menu (`K`) can both host it; it gives up
 a capture after 8 s (`CAPTURE_TIMEOUT`).
+
+Since app 0.22.97 the rows and columns depend on what is plugged in (`Connected`): `Editor::connect` lays them out
+again when that changes. A column is a `Slot` (`Key`, `Pad` or `Stick`, with first or second place), and
+`Setting::Stick` is an option of a joystick's profile.
+
+### Joysticks (app 0.22.97)
+
+A gamepad has one known layout; joysticks differ, so each **model** has a `stick::Profile`: which axis steers what,
+and which `StickChord`s (numbered buttons and hat directions) give each action. Built-in profiles are YAML files in
+`src/input/profiles/`, compiled in; the player's file in `controllers/` is read over them.
+
+```mermaid
+flowchart LR
+    P["platform: StickState<br/>buttons, hat, axes"] --> D["Devices::read<br/>StickFrame: now, before, in use"]
+    F["built-in profile<br/>+ controllers/046d-c215.yaml"] --> B["Bindings.sticks"]
+    D --> T["Frame: held and pressed actions<br/>steering is added"]
+    B --> T
+    T --> C["Controls, Commands"]
+    D --> L["Lever"] --> R["RawInput.remote_throttle"] --> C
+```
+
+- **Everything adds up**: an action is held if a key, the pad, a joystick or the console holds it, and the steering of
+  all devices is summed and clamped. So a joystick and a gamepad work together.
+- **`Lever`** gives a throttle only when the lever has moved (or once at the start, if the joystick is in use).
+  A lever's position is a state, not a press: taken every frame it would overrule the keys and *match speed*.
+- **Menus** ask `RawInput::pad_pressed`, which also answers for the joystick controls that do the same on the screens.
+
+To add a model, write a file in `src/input/profiles/` and list it in `stick::BUILT_IN`.
 
 ### Keys held when a battle starts (app 0.4.10)
 
@@ -139,8 +166,9 @@ test `keys_held_when_a_battle_starts_are_ignored_until_released`).
 | `View` | `Cockpit`, `Forward`, `Left`, `Right`, `RearLeft`, `RearRight`, `Chase`, `ChaseManual`; `View::parse` for `--view`. |
 | `ChaseInput` | Chase-camera yaw/pitch/zoom/reset this frame. |
 | `gamepad::PadState`, `gamepad::Button` | XInput-layout controller state and button names. |
+| `stick::Profile`, `Model`, `StickInfo`, `StickState`, `StickFrame`, `StickChord`, `Lever` | Joysticks (above). |
 | `THROTTLE_STEP` | 0.1 (10 % per press, as in the original). |
-| `editor::Editor`, `Row`, `Setting`, `Capture`, `COLUMNS` | The controls menu's model (above). |
+| `editor::Editor`, `Row`, `Setting`, `Capture`, `Connected`, `Slot`, `StickSetting` | The controls menu's model (above). |
 | `app::controls::ControlsMenu` | The controls menu screen component. |
 
 ## API Reference
@@ -151,10 +179,12 @@ test `keys_held_when_a_battle_starts_are_ignored_until_released`).
 - `KeyChord::parse("Shift+F")`, `PadChord::parse("LeftShoulder+A")`, `input::canonical(name)`,
   `input::dead(v, dz)`, `input::info(Action) -> &ActionInfo`,
   `input::help_rows(&Bindings) -> Vec<(Group, Vec<(&str, String)>)>`.
-- `Editor::new(&Bindings)`, `row`, `move_row`, `move_column`, `activate`, `cancel`,
+- `Editor::new(&Bindings, &Connected)`, `connect`, `capture_stick`, `assign_stick`, `row`, `move_row`, `move_column`, `activate`, `cancel`,
   `capture_key(key, shift)`, `capture_pad(&now, &previous)`, `assign_key`, `assign_pad`,
   `clear`, `reset_selected`, `reset_all`, `adjust(delta)`, `cell(action, column)`,
   `setting_text`; `editor::pretty_key`, `editor::pretty_pad`.
+- `Profile::built_in(&StickInfo)`, `Profile::from_yaml(&doc, &base)`, `to_yaml_text`; `Bindings::profile(model)`,
+  `lever(&raw)`.
 - `ControlsMenu::new(&AppContext)`, `menu.frame(&mut AppContext) -> bool` (true when left).
 - `Button::parse(name)`, `button.name()`, `PadState::button/set/axis_lx/…`.
 

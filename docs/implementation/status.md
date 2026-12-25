@@ -963,3 +963,22 @@ simulated battles; not flown by a person yet (MT-6-115 – 117).
 item, as in the original's manual; the I key and the pad's X do the same. The default campaign's archive gained an entry
 for each craft, item and module that is there from the start. Checked by unit tests and screenshots, with the key
 in place of the right button (MT-6-118).
+
+**Joysticks** (app 0.22.97; branch `input/joystick-profiles`). A profile for each model, with a built-in one for the
+Logitech Extreme 3D Pro and a general one; they work beside a gamepad, and the Controls menu shows what is plugged in.
+macOS reads the joystick without a driver. Checked by unit tests and with the real stick connected on the Controls
+screen; not flown yet (MT-6-119 – 121). The Linux reader is tested by its unit tests only.
+
+**Which craft the player flies** (app 0.22.98; same branch). The launch dialog shows it and can change it (`you_fly`,
+`mission(lead)`). Interceptions, attacks and patrols used to ignore the choice; the leader is now kept (`Craft::leads`).
+On the briefing it glows, the box has cards with weapons and equipment (`Campaign::carried`), and a button in it changes
+craft; before, a click on a ship did so without a word. Checked by unit tests and screenshots (MT-6-122).
+
+**The bridge's corners** (app 0.22.98; default campaign). The lines about the chosen object moved from the map to a
+plate at the upper left (`details.places`), a minimap fills the upper right, and the ball and a round menu
+button stand in the middle of the lower fins. The map is a seventh smaller for it. X-COM is unchanged. Checked by a unit
+test and screenshots (MT-6-123).
+
+**Vector sources for the screens' art** (app 0.22.98). `tools/default_assets/vector.py` writes an SVG beside each picture
+`screens.py` paints, in `resources/default/art/ui/`; files a person has saved are never overwritten. Compared with the PNGs
+through macOS's own SVG renderer; not opened in Affinity yet (MT-6-124).
