@@ -128,6 +128,7 @@ pub enum Action {
     MapCloser,
     MapFarther,
     SupplyTraffic,
+    LookUp,
 }
 
 /// Groups for the controls menu and the docs.
@@ -300,6 +301,7 @@ pub const ACTIONS: &[ActionInfo] = &[
     a("map_closer", A::MapCloser, "PageUp", "RightTrigger", G::Screens, "Map closer", "Brings the star map a step closer."),
     a("map_farther", A::MapFarther, "PageDown", "LeftTrigger", G::Screens, "Map farther", "Takes the star map a step farther away."),
     a("supply_traffic", A::SupplyTraffic, "V", "Y", G::Screens, "Supply traffic", "Shows or hides the supply ships' routes on the star map."),
+    a("look_up", A::LookUp, "I", "X", G::Screens, "Look it up", "Opens the encyclopaedia at the thing in the frame, as a right click does."),
 ];
 
 /// The actions of a battle: all but the campaign screens'. The keys help and the tablet
@@ -957,6 +959,7 @@ pub struct ScreenInput {
     pub closer: bool,
     pub farther: bool,
     pub traffic: bool,
+    pub look_up: bool,
 }
 
 impl Bindings {
@@ -983,6 +986,7 @@ impl Bindings {
             closer: f.held(A::MapCloser),
             farther: f.held(A::MapFarther),
             traffic: f.pressed(A::SupplyTraffic),
+            look_up: f.pressed(A::LookUp),
         }
     }
 

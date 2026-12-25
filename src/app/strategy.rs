@@ -232,6 +232,14 @@ pub enum Sel {
     Alien(AlienPlace),
 }
 
+/// A page of the databank: an encyclopaedia entry, or a research topic (which shows the entry
+/// about it, or its own text).
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Page {
+    Entry(usize),
+    Topic(usize),
+}
+
 /// What Enter does on a row.
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Act {
@@ -749,8 +757,10 @@ pub struct StrategyScreen {
     banner_kind: NoticeKind,
     /// The reports and boxed notices to be read.
     reports: report::Reports,
-    /// The topic the databank is to turn to when it is drawn next.
-    entry_about: Option<usize>,
+    /// What the databank is to turn to when it is drawn next.
+    entry_about: Option<Page>,
+    /// The thing right-clicked this frame (`items.x`): its page opens once all is drawn.
+    look_up: Option<String>,
     /// An interception waiting for the player's choice.
     battle: Option<u32>,
     /// An ambushed convoy waiting for the player's choice.
@@ -1050,6 +1060,7 @@ impl StrategyScreen {
             banner_kind: NoticeKind::Other,
             reports: Default::default(),
             entry_about: None,
+            look_up: None,
             battle: None,
             convoy: None,
             strike: None,
@@ -1931,6 +1942,7 @@ impl StrategyScreen {
         let waited = self.waiting_for().is_some();
         let (map, k, mut next) =
             if set_mode { self.draw_set(ctx, def, &live) } else { self.draw_grid(ctx, def, &live) };
+        self.open_looked_up(ctx, def);
         if set_mode {
             // (`renderer` and `content` are separate fields, so one can be borrowed mutably
             // while the other is read.)
@@ -2820,6 +2832,10 @@ impl StrategyScreen {
             if ui.focus.row(sr, i == self.list.selected, more) {
                 self.list.selected = i;
             }
+            if input.looked_up_in(sr) {
+                self.look_up = self.thing(def, row);
+                self.list.selected = i;
+            }
             if input.clicked_in(sr) {
                 // A second click on the same row soon after acts on it.
                 let now = get_time();
@@ -2989,6 +3005,10 @@ impl StrategyScreen {
             }
             let more = [i == self.list.first && i > 0, i + 1 == self.list.first + visible && i + 1 < rows.len()];
             if ui.focus.row(rect, on, more) {
+                self.list.selected = i;
+            }
+            if input.looked_up_in(rect) {
+                self.look_up = self.thing(def, row);
                 self.list.selected = i;
             }
             if input.clicked_in(rect) {

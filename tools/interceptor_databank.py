@@ -20,6 +20,53 @@ COUNTS, OPENS, PICTURES = 0x71BE00, 0x71A4D8, 0x71ABC0
 PER_CATEGORY = 42
 NONE = 0xFFFFFFFF
 
+# What each entry describes in our rules, so that a right click on it opens the entry. DERIVED
+# by comparing the entries' titles with the items'; the entries of the alien station pods and
+# of places have none.
+ABOUT = {
+    100: "hulls.lightning", 101: "hulls.firestar", 102: "hulls.avenger",
+    200: "items.laser_cannon", 201: "items.heavy_laser", 202: "items.gatling_laser", 203: "items.tracer_cannon",
+    204: "items.tracking_tracer_cannon", 205: "items.phase_cannon", 206: "items.plasma_cannon",
+    207: "items.psi_blaster", 208: "items.tachyon_pulser",
+    209: "items.xwinder", 210: "items.xwinder_missile_launcher",
+    211: "items.fusion", 212: "items.fusion_missile_launcher",
+    213: "items.permeator", 214: "items.permeator_missile_launcher",
+    215: "items.doppelganger", 216: "items.doppelganger_missile_launcher",
+    217: "items.nova_bomb", 218: "items.nova_bomb_launcher",
+    219: "items.elerium_torpedo", 220: "items.elerium_torpedo_launcher",
+    221: "items.enveloping_torpedo", 222: "items.enveloping_fusion_torpedo_launcher",
+    223: "items.sidestep", 224: "items.sidestep_missile_launcher",
+    225: "items.cloaking_torpedo", 226: "items.passive_cloaking_torpedo_launcher",
+    227: "items.parallax_torpedo", 228: "items.parallax_torpedo_launcher",
+    400: "items.armor_type1", 401: "items.armor_type2", 402: "items.armor_type3",
+    403: "items.shield_type1", 404: "items.shield_type2", 405: "items.shield_type3", 406: "items.shield_type4",
+    407: "items.ship_damage_control_computer",
+    408: "items.engine_type1", 409: "items.engine_type2", 410: "items.engine_type3",
+    411: "items.vector_control_thrusters", 412: "items.dimension_jump_drive",
+    413: "items.sensor_targeting_system1", 414: "items.sensor_targeting_system2",
+    415: "items.sensor_targeting_system3", 416: "items.cloaking_device",
+    417: "items.ecmpod_type1", 418: "items.ecmpod_type2", 419: "items.tractor_beam",
+    501: "modules.hangar", 502: "modules.personnel", 503: "modules.cargo", 504: "modules.probe_launch",
+    505: "modules.downlink_type1", 506: "modules.downlink_type2", 507: "modules.downlink_type3",
+    508: "modules.shield_generator_type1", 509: "modules.shield_generator_type2",
+    510: "modules.shield_generator_type3",
+    512: "modules.sensor_type1", 513: "modules.sensor_type2", 514: "modules.sensor_type3",
+    515: "modules.ecmtype1", 516: "modules.ecmtype2", 517: "modules.training",
+    518: "modules.advanced_damage_control", 519: "modules.missile_defense_*", 520: "modules.beam_defense_*",
+    521: "modules.communications", 522: "modules.medical", 523: "modules.tractor",
+    900: "items.sensor_probe", 901: "items.hunter_probe", 902: "items.intel_jammer_probe",
+    904: "items.explosive_mine", 905: "items.beam_mine", 906: "items.missile_mine",
+}
+
+
+def about(n, refs):
+    """The `about:` list of entry `n`; a name ending in * stands for all that begin so."""
+    name = ABOUT.get(int(n))
+    if not name or not name.endswith("*"):
+        return [name] if name else []
+    section, start = name[:-1].split(".")
+    return [f"{section}.{x}" for x in re.findall(rf"^  ({start}\w*):", refs, re.M)]
+
 
 def file_offset(exe, va):
     """Where a virtual address is in the file, from the PE section table."""
@@ -72,6 +119,8 @@ def main():
                       f'category: "@orig.DATABANK_CATEGORY{c + 1}"']
             if 5000 < picture < 6000:
                 fields.append(f'picture: "original:WrappersDLL.dll#{picture}"')
+            if about(n, refs):
+                fields.append(f"about: [{', '.join(about(n, refs))}]")
             if opens != NONE:
                 fields.append(f"topic: {topics[opens]}")
             lines.append(f"  databank_{n}: {{{', '.join(fields)}}}")

@@ -138,7 +138,7 @@ impl StrategyScreen {
             if let (Some(screen), true, Some(h)) = (&b.over, own_screens, self.history.as_mut()) {
                 if ctx.content.rules.screens.iter().any(|s| &s.id == screen) {
                     h.push(screen);
-                    self.entry_about = w.topic;
+                    self.entry_about = w.topic.map(Page::Topic);
                 }
             }
         }

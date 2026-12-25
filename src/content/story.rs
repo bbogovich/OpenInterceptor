@@ -35,7 +35,7 @@
 //! campaign_end:
 //!   victory: [{when: "flag(engine_destroyed)", ending: engine_destroyed}]
 //!   defeat: [{when: "bases == 0", ending: last_base}]
-//! encyclopaedia: {dominion: {title: The Umbral Dominion, text: …, unlock: "day >= 0"}}
+//! encyclopaedia: {dominion: {title: The Umbral Dominion, text: …, unlock: "day >= 0", about: [items.x]}}
 //! ```
 //!
 //! Every condition uses the campaign context ([`crate::script::campaign`]), with the
@@ -245,6 +245,9 @@ pub struct Entry {
     /// The research topic it is about: it is listed once that topic is known, and the
     /// research screen shows its picture.
     pub topic: Option<String>,
+    /// The items, craft and modules it describes (`items.x`, `hulls.x`, `modules.x`): a right
+    /// click on one of them opens it.
+    pub about: Vec<String>,
 }
 
 /// The story layer.
@@ -622,6 +625,7 @@ fn encyclopaedia(rd: &Reader, errors: &mut Vec<String>) -> Vec<Entry> {
             picture: g.str("picture").map(str::to_string),
             shows: g.str("shows").map(str::to_string),
             topic: g.str("topic").map(str::to_string),
+            about: g.list("about"),
         })
         .collect()
 }
@@ -815,6 +819,11 @@ pub fn sections() -> Vec<super::schema::Field> {
                 f("picture", Ty::Asset, "a picture shown with it"),
                 f("shows", Ty::Name, "the ship or object class a screen's 3D view shows for it"),
                 f("topic", Ty::Name, "the research topic it is about (also gives the research screen its picture)"),
+                f(
+                    "about",
+                    Ty::List(Box::new(Ty::Text)),
+                    "items.x, hulls.x, modules.x: a right click on one opens this entry",
+                ),
             ])),
             "encyclopaedia entries",
         ),

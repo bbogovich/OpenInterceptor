@@ -270,6 +270,9 @@ impl StrategyScreen {
                 if input.clicked_in(sr) && open(j) {
                     self.socket = j;
                 }
+                if let (true, Some(Some(Some(item)))) = (input.looked_up_in(sr), points.get(j)) {
+                    self.look_up = Some(format!("items.{}", def.items[*item].id));
+                }
                 let image = match points.get(j) {
                     None | Some(None) => style.slot_unusable.clone(),
                     Some(Some(Some(item))) => icon_of(style, &def.items[*item]),
@@ -349,6 +352,9 @@ impl StrategyScreen {
                 shown = Some(i);
             }
             ctx.ui.focus.spot_at(sr, i == self.list.selected);
+            if input.looked_up_in(sr) {
+                self.look_up = self.thing(def, row);
+            }
             if input.clicked_in(sr) {
                 let now = get_time();
                 let again = self.last_click.0 == i && now - self.last_click.1 < 0.4;

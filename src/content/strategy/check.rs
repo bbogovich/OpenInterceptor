@@ -68,6 +68,19 @@ impl StrategyDef {
                 }
             }
         }
+        for e in &self.story.encyclopaedia {
+            for u in &e.about {
+                let ok = match u.split_once('.') {
+                    Some(("items", x)) => self.item(x).is_some(),
+                    Some(("hulls", x)) => self.hull(x).is_some(),
+                    Some(("modules", x)) => self.module(x).is_some(),
+                    _ => false,
+                };
+                if !ok {
+                    bad(format!("encyclopaedia.{}.about", e.id), "item, hull or module", u);
+                }
+            }
+        }
         for t in &self.research {
             for u in &t.unlocks {
                 let ok = match u.split_once('.') {

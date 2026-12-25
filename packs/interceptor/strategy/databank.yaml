@@ -6,9 +6,9 @@
 # research topic (what sets it is unknown): 704 (74), 706 (77), 707 (79), 708 (75), 800 (80), 801 (82), 802 (83), 803 (84), 804 (85), 805 (86), 806 (87), 807 (88), 808 (89), 809 (90), 811 (92), 812 (93), 813 (94), 814 (95), 815 (96), 816 (97), 817 (98), 818 (99), 819 (100), 820 (101).
 
 encyclopaedia:
-  databank_100: {title: "@orig.DATABANK_ITEM100", text: "@orig.DATABANK_TEXT100", category: "@orig.DATABANK_CATEGORY1", picture: "original:WrappersDLL.dll#5200"}
-  databank_101: {title: "@orig.DATABANK_ITEM101", text: "@orig.DATABANK_TEXT101", category: "@orig.DATABANK_CATEGORY1", picture: "original:WrappersDLL.dll#5201", topic: tri_titanium_construction}
-  databank_102: {title: "@orig.DATABANK_ITEM102", text: "@orig.DATABANK_TEXT102", category: "@orig.DATABANK_CATEGORY1", picture: "original:WrappersDLL.dll#5202", topic: alien_hull_alloys}
+  databank_100: {title: "@orig.DATABANK_ITEM100", text: "@orig.DATABANK_TEXT100", category: "@orig.DATABANK_CATEGORY1", picture: "original:WrappersDLL.dll#5200", about: [hulls.lightning]}
+  databank_101: {title: "@orig.DATABANK_ITEM101", text: "@orig.DATABANK_TEXT101", category: "@orig.DATABANK_CATEGORY1", picture: "original:WrappersDLL.dll#5201", about: [hulls.firestar], topic: tri_titanium_construction}
+  databank_102: {title: "@orig.DATABANK_ITEM102", text: "@orig.DATABANK_TEXT102", category: "@orig.DATABANK_CATEGORY1", picture: "original:WrappersDLL.dll#5202", about: [hulls.avenger], topic: alien_hull_alloys}
   databank_103: {title: "@orig.DATABANK_ITEM103", text: "@orig.DATABANK_TEXT103", category: "@orig.DATABANK_CATEGORY1", picture: "original:WrappersDLL.dll#5203"}
   databank_104: {title: "@orig.DATABANK_ITEM104", text: "@orig.DATABANK_TEXT104", category: "@orig.DATABANK_CATEGORY1", picture: "original:WrappersDLL.dll#5204"}
   databank_105: {title: "@orig.DATABANK_ITEM105", text: "@orig.DATABANK_TEXT105", category: "@orig.DATABANK_CATEGORY1", picture: "original:WrappersDLL.dll#5205"}
@@ -16,35 +16,35 @@ encyclopaedia:
   databank_107: {title: "@orig.DATABANK_ITEM107", text: "@orig.DATABANK_TEXT107", category: "@orig.DATABANK_CATEGORY1", picture: "original:WrappersDLL.dll#5207"}
   databank_108: {title: "@orig.DATABANK_ITEM108", text: "@orig.DATABANK_TEXT108", category: "@orig.DATABANK_CATEGORY1", picture: "original:WrappersDLL.dll#5208"}
   databank_109: {title: "@orig.DATABANK_ITEM109", text: "@orig.DATABANK_TEXT109", category: "@orig.DATABANK_CATEGORY1", picture: "original:WrappersDLL.dll#5209"}
-  databank_200: {title: "@orig.DATABANK_ITEM200", text: "@orig.DATABANK_TEXT200", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5210"}
-  databank_201: {title: "@orig.DATABANK_ITEM201", text: "@orig.DATABANK_TEXT201", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5211", topic: heavy_lasers}
-  databank_202: {title: "@orig.DATABANK_ITEM202", text: "@orig.DATABANK_TEXT202", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5212", topic: gatling_lasers}
-  databank_203: {title: "@orig.DATABANK_ITEM203", text: "@orig.DATABANK_TEXT203", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5213", topic: tracer_cannon}
-  databank_204: {title: "@orig.DATABANK_ITEM204", text: "@orig.DATABANK_TEXT204", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5214", topic: tracking_tracer_cannon}
-  databank_205: {title: "@orig.DATABANK_ITEM205", text: "@orig.DATABANK_TEXT205", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5215", topic: phase_cannon}
-  databank_206: {title: "@orig.DATABANK_ITEM206", text: "@orig.DATABANK_TEXT206", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5216", topic: plasma_pulse_cannon}
-  databank_207: {title: "@orig.DATABANK_ITEM207", text: "@orig.DATABANK_TEXT207", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5217", topic: psi_blaster}
-  databank_208: {title: "@orig.DATABANK_ITEM208", text: "@orig.DATABANK_TEXT208", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5218", topic: tachyon_pulser}
-  databank_209: {title: "@orig.DATABANK_ITEM209", text: "@orig.DATABANK_TEXT209", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5219"}
-  databank_210: {title: "@orig.DATABANK_ITEM210", text: "@orig.DATABANK_TEXT210", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5220"}
-  databank_211: {title: "@orig.DATABANK_ITEM211", text: "@orig.DATABANK_TEXT211", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5221", topic: fusion_missile}
-  databank_212: {title: "@orig.DATABANK_ITEM212", text: "@orig.DATABANK_TEXT212", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5222", topic: fusion_missile}
-  databank_213: {title: "@orig.DATABANK_ITEM213", text: "@orig.DATABANK_TEXT213", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5223", topic: permeator_missile}
-  databank_214: {title: "@orig.DATABANK_ITEM214", text: "@orig.DATABANK_TEXT214", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5224", topic: permeator_missile}
-  databank_215: {title: "@orig.DATABANK_ITEM215", text: "@orig.DATABANK_TEXT215", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5225", topic: doppelganger_missile}
-  databank_216: {title: "@orig.DATABANK_ITEM216", text: "@orig.DATABANK_TEXT216", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5226", topic: doppelganger_missile}
-  databank_217: {title: "@orig.DATABANK_ITEM217", text: "@orig.DATABANK_TEXT217", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5227", topic: nova_bomb}
-  databank_218: {title: "@orig.DATABANK_ITEM218", text: "@orig.DATABANK_TEXT218", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5228", topic: nova_bomb}
-  databank_219: {title: "@orig.DATABANK_ITEM219", text: "@orig.DATABANK_TEXT219", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5229", topic: elerium_torpedo}
-  databank_220: {title: "@orig.DATABANK_ITEM220", text: "@orig.DATABANK_TEXT220", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5230", topic: elerium_torpedo}
-  databank_221: {title: "@orig.DATABANK_ITEM221", text: "@orig.DATABANK_TEXT221", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5231", topic: enveloping_fusion_torpedo}
-  databank_222: {title: "@orig.DATABANK_ITEM222", text: "@orig.DATABANK_TEXT222", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5232", topic: enveloping_fusion_torpedo}
-  databank_223: {title: "@orig.DATABANK_ITEM223", text: "@orig.DATABANK_TEXT223", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5233", topic: sidestep_missile}
-  databank_224: {title: "@orig.DATABANK_ITEM224", text: "@orig.DATABANK_TEXT224", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5234", topic: sidestep_missile}
-  databank_225: {title: "@orig.DATABANK_ITEM225", text: "@orig.DATABANK_TEXT225", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5235", topic: passive_cloaking_torpedo}
-  databank_226: {title: "@orig.DATABANK_ITEM226", text: "@orig.DATABANK_TEXT226", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5236", topic: passive_cloaking_torpedo}
-  databank_227: {title: "@orig.DATABANK_ITEM227", text: "@orig.DATABANK_TEXT227", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5237", topic: parallax_torpedo}
-  databank_228: {title: "@orig.DATABANK_ITEM228", text: "@orig.DATABANK_TEXT228", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5238", topic: parallax_torpedo}
+  databank_200: {title: "@orig.DATABANK_ITEM200", text: "@orig.DATABANK_TEXT200", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5210", about: [items.laser_cannon]}
+  databank_201: {title: "@orig.DATABANK_ITEM201", text: "@orig.DATABANK_TEXT201", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5211", about: [items.heavy_laser], topic: heavy_lasers}
+  databank_202: {title: "@orig.DATABANK_ITEM202", text: "@orig.DATABANK_TEXT202", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5212", about: [items.gatling_laser], topic: gatling_lasers}
+  databank_203: {title: "@orig.DATABANK_ITEM203", text: "@orig.DATABANK_TEXT203", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5213", about: [items.tracer_cannon], topic: tracer_cannon}
+  databank_204: {title: "@orig.DATABANK_ITEM204", text: "@orig.DATABANK_TEXT204", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5214", about: [items.tracking_tracer_cannon], topic: tracking_tracer_cannon}
+  databank_205: {title: "@orig.DATABANK_ITEM205", text: "@orig.DATABANK_TEXT205", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5215", about: [items.phase_cannon], topic: phase_cannon}
+  databank_206: {title: "@orig.DATABANK_ITEM206", text: "@orig.DATABANK_TEXT206", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5216", about: [items.plasma_cannon], topic: plasma_pulse_cannon}
+  databank_207: {title: "@orig.DATABANK_ITEM207", text: "@orig.DATABANK_TEXT207", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5217", about: [items.psi_blaster], topic: psi_blaster}
+  databank_208: {title: "@orig.DATABANK_ITEM208", text: "@orig.DATABANK_TEXT208", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5218", about: [items.tachyon_pulser], topic: tachyon_pulser}
+  databank_209: {title: "@orig.DATABANK_ITEM209", text: "@orig.DATABANK_TEXT209", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5219", about: [items.xwinder]}
+  databank_210: {title: "@orig.DATABANK_ITEM210", text: "@orig.DATABANK_TEXT210", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5220", about: [items.xwinder_missile_launcher]}
+  databank_211: {title: "@orig.DATABANK_ITEM211", text: "@orig.DATABANK_TEXT211", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5221", about: [items.fusion], topic: fusion_missile}
+  databank_212: {title: "@orig.DATABANK_ITEM212", text: "@orig.DATABANK_TEXT212", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5222", about: [items.fusion_missile_launcher], topic: fusion_missile}
+  databank_213: {title: "@orig.DATABANK_ITEM213", text: "@orig.DATABANK_TEXT213", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5223", about: [items.permeator], topic: permeator_missile}
+  databank_214: {title: "@orig.DATABANK_ITEM214", text: "@orig.DATABANK_TEXT214", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5224", about: [items.permeator_missile_launcher], topic: permeator_missile}
+  databank_215: {title: "@orig.DATABANK_ITEM215", text: "@orig.DATABANK_TEXT215", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5225", about: [items.doppelganger], topic: doppelganger_missile}
+  databank_216: {title: "@orig.DATABANK_ITEM216", text: "@orig.DATABANK_TEXT216", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5226", about: [items.doppelganger_missile_launcher], topic: doppelganger_missile}
+  databank_217: {title: "@orig.DATABANK_ITEM217", text: "@orig.DATABANK_TEXT217", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5227", about: [items.nova_bomb], topic: nova_bomb}
+  databank_218: {title: "@orig.DATABANK_ITEM218", text: "@orig.DATABANK_TEXT218", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5228", about: [items.nova_bomb_launcher], topic: nova_bomb}
+  databank_219: {title: "@orig.DATABANK_ITEM219", text: "@orig.DATABANK_TEXT219", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5229", about: [items.elerium_torpedo], topic: elerium_torpedo}
+  databank_220: {title: "@orig.DATABANK_ITEM220", text: "@orig.DATABANK_TEXT220", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5230", about: [items.elerium_torpedo_launcher], topic: elerium_torpedo}
+  databank_221: {title: "@orig.DATABANK_ITEM221", text: "@orig.DATABANK_TEXT221", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5231", about: [items.enveloping_torpedo], topic: enveloping_fusion_torpedo}
+  databank_222: {title: "@orig.DATABANK_ITEM222", text: "@orig.DATABANK_TEXT222", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5232", about: [items.enveloping_fusion_torpedo_launcher], topic: enveloping_fusion_torpedo}
+  databank_223: {title: "@orig.DATABANK_ITEM223", text: "@orig.DATABANK_TEXT223", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5233", about: [items.sidestep], topic: sidestep_missile}
+  databank_224: {title: "@orig.DATABANK_ITEM224", text: "@orig.DATABANK_TEXT224", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5234", about: [items.sidestep_missile_launcher], topic: sidestep_missile}
+  databank_225: {title: "@orig.DATABANK_ITEM225", text: "@orig.DATABANK_TEXT225", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5235", about: [items.cloaking_torpedo], topic: passive_cloaking_torpedo}
+  databank_226: {title: "@orig.DATABANK_ITEM226", text: "@orig.DATABANK_TEXT226", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5236", about: [items.passive_cloaking_torpedo_launcher], topic: passive_cloaking_torpedo}
+  databank_227: {title: "@orig.DATABANK_ITEM227", text: "@orig.DATABANK_TEXT227", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5237", about: [items.parallax_torpedo], topic: parallax_torpedo}
+  databank_228: {title: "@orig.DATABANK_ITEM228", text: "@orig.DATABANK_TEXT228", category: "@orig.DATABANK_CATEGORY2", picture: "original:WrappersDLL.dll#5238", about: [items.parallax_torpedo_launcher], topic: parallax_torpedo}
   databank_300: {title: "@orig.DATABANK_ITEM300", text: "@orig.DATABANK_TEXT300", category: "@orig.DATABANK_CATEGORY3", picture: "original:WrappersDLL.dll#5331", topic: advanced_lasers}
   databank_301: {title: "@orig.DATABANK_ITEM301", text: "@orig.DATABANK_TEXT301", category: "@orig.DATABANK_CATEGORY3", picture: "original:WrappersDLL.dll#5332", topic: alien_hull_alloys}
   databank_302: {title: "@orig.DATABANK_ITEM302", text: "@orig.DATABANK_TEXT302", category: "@orig.DATABANK_CATEGORY3", picture: "original:WrappersDLL.dll#5333", topic: cold_fusion}
@@ -65,49 +65,49 @@ encyclopaedia:
   databank_317: {title: "@orig.DATABANK_ITEM317", text: "@orig.DATABANK_TEXT317", category: "@orig.DATABANK_CATEGORY3", picture: "original:WrappersDLL.dll#5348"}
   databank_318: {title: "@orig.DATABANK_ITEM318", text: "@orig.DATABANK_TEXT318", category: "@orig.DATABANK_CATEGORY3", picture: "original:WrappersDLL.dll#5349"}
   databank_319: {title: "@orig.DATABANK_ITEM319", text: "@orig.DATABANK_TEXT319", category: "@orig.DATABANK_CATEGORY3", picture: "original:WrappersDLL.dll#5350"}
-  databank_400: {title: "@orig.DATABANK_ITEM400", text: "@orig.DATABANK_TEXT400", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5239"}
-  databank_401: {title: "@orig.DATABANK_ITEM401", text: "@orig.DATABANK_TEXT401", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5240", topic: tri_titanium_armor_type_2}
-  databank_402: {title: "@orig.DATABANK_ITEM402", text: "@orig.DATABANK_TEXT402", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5241", topic: trans_dermal_armor_type_3}
-  databank_403: {title: "@orig.DATABANK_ITEM403", text: "@orig.DATABANK_TEXT403", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5242"}
-  databank_404: {title: "@orig.DATABANK_ITEM404", text: "@orig.DATABANK_TEXT404", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5243", topic: electroplasmic_shields_type_2}
-  databank_405: {title: "@orig.DATABANK_ITEM405", text: "@orig.DATABANK_TEXT405", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5244", topic: trans_dimensional_shields_type_3}
-  databank_406: {title: "@orig.DATABANK_ITEM406", text: "@orig.DATABANK_TEXT406", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5245", topic: accumulator_shields}
-  databank_407: {title: "@orig.DATABANK_ITEM407", text: "@orig.DATABANK_TEXT407", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5246", topic: ship_damage_control_computer}
-  databank_408: {title: "@orig.DATABANK_ITEM408", text: "@orig.DATABANK_TEXT408", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5247"}
-  databank_409: {title: "@orig.DATABANK_ITEM409", text: "@orig.DATABANK_TEXT409", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5248", topic: gravity_induction_drive_type_2}
-  databank_410: {title: "@orig.DATABANK_ITEM410", text: "@orig.DATABANK_TEXT410", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5249", topic: graviton_pulse_drive_type_3}
-  databank_411: {title: "@orig.DATABANK_ITEM411", text: "@orig.DATABANK_TEXT411", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5250", topic: vector_control_thrusters}
-  databank_412: {title: "@orig.DATABANK_ITEM412", text: "@orig.DATABANK_TEXT412", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5251", topic: dimension_jump_drive}
-  databank_413: {title: "@orig.DATABANK_ITEM413", text: "@orig.DATABANK_TEXT413", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5252"}
-  databank_414: {title: "@orig.DATABANK_ITEM414", text: "@orig.DATABANK_TEXT414", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5253", topic: emissions_targeting_system_type_2}
-  databank_415: {title: "@orig.DATABANK_ITEM415", text: "@orig.DATABANK_TEXT415", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5254", topic: advanced_autonomous_targeting_system}
-  databank_416: {title: "@orig.DATABANK_ITEM416", text: "@orig.DATABANK_TEXT416", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5255", topic: cloaking_device}
-  databank_417: {title: "@orig.DATABANK_ITEM417", text: "@orig.DATABANK_TEXT417", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5256", topic: ecm}
-  databank_418: {title: "@orig.DATABANK_ITEM418", text: "@orig.DATABANK_TEXT418", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5257", topic: advanced_ecm}
-  databank_419: {title: "@orig.DATABANK_ITEM419", text: "@orig.DATABANK_TEXT419", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5258", topic: tractor_beam}
+  databank_400: {title: "@orig.DATABANK_ITEM400", text: "@orig.DATABANK_TEXT400", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5239", about: [items.armor_type1]}
+  databank_401: {title: "@orig.DATABANK_ITEM401", text: "@orig.DATABANK_TEXT401", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5240", about: [items.armor_type2], topic: tri_titanium_armor_type_2}
+  databank_402: {title: "@orig.DATABANK_ITEM402", text: "@orig.DATABANK_TEXT402", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5241", about: [items.armor_type3], topic: trans_dermal_armor_type_3}
+  databank_403: {title: "@orig.DATABANK_ITEM403", text: "@orig.DATABANK_TEXT403", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5242", about: [items.shield_type1]}
+  databank_404: {title: "@orig.DATABANK_ITEM404", text: "@orig.DATABANK_TEXT404", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5243", about: [items.shield_type2], topic: electroplasmic_shields_type_2}
+  databank_405: {title: "@orig.DATABANK_ITEM405", text: "@orig.DATABANK_TEXT405", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5244", about: [items.shield_type3], topic: trans_dimensional_shields_type_3}
+  databank_406: {title: "@orig.DATABANK_ITEM406", text: "@orig.DATABANK_TEXT406", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5245", about: [items.shield_type4], topic: accumulator_shields}
+  databank_407: {title: "@orig.DATABANK_ITEM407", text: "@orig.DATABANK_TEXT407", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5246", about: [items.ship_damage_control_computer], topic: ship_damage_control_computer}
+  databank_408: {title: "@orig.DATABANK_ITEM408", text: "@orig.DATABANK_TEXT408", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5247", about: [items.engine_type1]}
+  databank_409: {title: "@orig.DATABANK_ITEM409", text: "@orig.DATABANK_TEXT409", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5248", about: [items.engine_type2], topic: gravity_induction_drive_type_2}
+  databank_410: {title: "@orig.DATABANK_ITEM410", text: "@orig.DATABANK_TEXT410", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5249", about: [items.engine_type3], topic: graviton_pulse_drive_type_3}
+  databank_411: {title: "@orig.DATABANK_ITEM411", text: "@orig.DATABANK_TEXT411", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5250", about: [items.vector_control_thrusters], topic: vector_control_thrusters}
+  databank_412: {title: "@orig.DATABANK_ITEM412", text: "@orig.DATABANK_TEXT412", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5251", about: [items.dimension_jump_drive], topic: dimension_jump_drive}
+  databank_413: {title: "@orig.DATABANK_ITEM413", text: "@orig.DATABANK_TEXT413", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5252", about: [items.sensor_targeting_system1]}
+  databank_414: {title: "@orig.DATABANK_ITEM414", text: "@orig.DATABANK_TEXT414", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5253", about: [items.sensor_targeting_system2], topic: emissions_targeting_system_type_2}
+  databank_415: {title: "@orig.DATABANK_ITEM415", text: "@orig.DATABANK_TEXT415", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5254", about: [items.sensor_targeting_system3], topic: advanced_autonomous_targeting_system}
+  databank_416: {title: "@orig.DATABANK_ITEM416", text: "@orig.DATABANK_TEXT416", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5255", about: [items.cloaking_device], topic: cloaking_device}
+  databank_417: {title: "@orig.DATABANK_ITEM417", text: "@orig.DATABANK_TEXT417", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5256", about: [items.ecmpod_type1], topic: ecm}
+  databank_418: {title: "@orig.DATABANK_ITEM418", text: "@orig.DATABANK_TEXT418", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5257", about: [items.ecmpod_type2], topic: advanced_ecm}
+  databank_419: {title: "@orig.DATABANK_ITEM419", text: "@orig.DATABANK_TEXT419", category: "@orig.DATABANK_CATEGORY4", picture: "original:WrappersDLL.dll#5258", about: [items.tractor_beam], topic: tractor_beam}
   databank_500: {title: "@orig.DATABANK_ITEM500", text: "@orig.DATABANK_TEXT500", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5263"}
-  databank_501: {title: "@orig.DATABANK_ITEM501", text: "@orig.DATABANK_TEXT501", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5264"}
-  databank_502: {title: "@orig.DATABANK_ITEM502", text: "@orig.DATABANK_TEXT502", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5265"}
-  databank_503: {title: "@orig.DATABANK_ITEM503", text: "@orig.DATABANK_TEXT503", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5266"}
-  databank_504: {title: "@orig.DATABANK_ITEM504", text: "@orig.DATABANK_TEXT504", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5267"}
-  databank_505: {title: "@orig.DATABANK_ITEM505", text: "@orig.DATABANK_TEXT505", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5268"}
-  databank_506: {title: "@orig.DATABANK_ITEM506", text: "@orig.DATABANK_TEXT506", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5269", topic: hyper_dimensional_data_transfer}
-  databank_507: {title: "@orig.DATABANK_ITEM507", text: "@orig.DATABANK_TEXT507", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5270", topic: microbit_compression}
-  databank_508: {title: "@orig.DATABANK_ITEM508", text: "@orig.DATABANK_TEXT508", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5271"}
-  databank_509: {title: "@orig.DATABANK_ITEM509", text: "@orig.DATABANK_TEXT509", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5272", topic: electroplasmic_shields_type_2}
-  databank_510: {title: "@orig.DATABANK_ITEM510", text: "@orig.DATABANK_TEXT510", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5273", topic: trans_dimensional_shields_type_3}
-  databank_512: {title: "@orig.DATABANK_ITEM512", text: "@orig.DATABANK_TEXT512", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5275"}
-  databank_513: {title: "@orig.DATABANK_ITEM513", text: "@orig.DATABANK_TEXT513", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5276", topic: emissions_targeting_system_type_2}
-  databank_514: {title: "@orig.DATABANK_ITEM514", text: "@orig.DATABANK_TEXT514", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5277", topic: advanced_autonomous_targeting_system}
-  databank_515: {title: "@orig.DATABANK_ITEM515", text: "@orig.DATABANK_TEXT515", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5278", topic: ecm}
-  databank_516: {title: "@orig.DATABANK_ITEM516", text: "@orig.DATABANK_TEXT516", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5279", topic: advanced_ecm}
-  databank_517: {title: "@orig.DATABANK_ITEM517", text: "@orig.DATABANK_TEXT517", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5280"}
-  databank_518: {title: "@orig.DATABANK_ITEM518", text: "@orig.DATABANK_TEXT518", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5281", topic: ship_damage_control_computer}
-  databank_519: {title: "@orig.DATABANK_ITEM519", text: "@orig.DATABANK_TEXT519", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5282"}
-  databank_520: {title: "@orig.DATABANK_ITEM520", text: "@orig.DATABANK_TEXT520", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5283"}
-  databank_521: {title: "@orig.DATABANK_ITEM521", text: "@orig.DATABANK_TEXT521", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5284"}
-  databank_522: {title: "@orig.DATABANK_ITEM522", text: "@orig.DATABANK_TEXT522", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5285"}
-  databank_523: {title: "@orig.DATABANK_ITEM523", text: "@orig.DATABANK_TEXT523", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5286", topic: tractor_beam}
+  databank_501: {title: "@orig.DATABANK_ITEM501", text: "@orig.DATABANK_TEXT501", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5264", about: [modules.hangar]}
+  databank_502: {title: "@orig.DATABANK_ITEM502", text: "@orig.DATABANK_TEXT502", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5265", about: [modules.personnel]}
+  databank_503: {title: "@orig.DATABANK_ITEM503", text: "@orig.DATABANK_TEXT503", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5266", about: [modules.cargo]}
+  databank_504: {title: "@orig.DATABANK_ITEM504", text: "@orig.DATABANK_TEXT504", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5267", about: [modules.probe_launch]}
+  databank_505: {title: "@orig.DATABANK_ITEM505", text: "@orig.DATABANK_TEXT505", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5268", about: [modules.downlink_type1]}
+  databank_506: {title: "@orig.DATABANK_ITEM506", text: "@orig.DATABANK_TEXT506", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5269", about: [modules.downlink_type2], topic: hyper_dimensional_data_transfer}
+  databank_507: {title: "@orig.DATABANK_ITEM507", text: "@orig.DATABANK_TEXT507", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5270", about: [modules.downlink_type3], topic: microbit_compression}
+  databank_508: {title: "@orig.DATABANK_ITEM508", text: "@orig.DATABANK_TEXT508", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5271", about: [modules.shield_generator_type1]}
+  databank_509: {title: "@orig.DATABANK_ITEM509", text: "@orig.DATABANK_TEXT509", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5272", about: [modules.shield_generator_type2], topic: electroplasmic_shields_type_2}
+  databank_510: {title: "@orig.DATABANK_ITEM510", text: "@orig.DATABANK_TEXT510", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5273", about: [modules.shield_generator_type3], topic: trans_dimensional_shields_type_3}
+  databank_512: {title: "@orig.DATABANK_ITEM512", text: "@orig.DATABANK_TEXT512", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5275", about: [modules.sensor_type1]}
+  databank_513: {title: "@orig.DATABANK_ITEM513", text: "@orig.DATABANK_TEXT513", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5276", about: [modules.sensor_type2], topic: emissions_targeting_system_type_2}
+  databank_514: {title: "@orig.DATABANK_ITEM514", text: "@orig.DATABANK_TEXT514", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5277", about: [modules.sensor_type3], topic: advanced_autonomous_targeting_system}
+  databank_515: {title: "@orig.DATABANK_ITEM515", text: "@orig.DATABANK_TEXT515", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5278", about: [modules.ecmtype1], topic: ecm}
+  databank_516: {title: "@orig.DATABANK_ITEM516", text: "@orig.DATABANK_TEXT516", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5279", about: [modules.ecmtype2], topic: advanced_ecm}
+  databank_517: {title: "@orig.DATABANK_ITEM517", text: "@orig.DATABANK_TEXT517", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5280", about: [modules.training]}
+  databank_518: {title: "@orig.DATABANK_ITEM518", text: "@orig.DATABANK_TEXT518", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5281", about: [modules.advanced_damage_control], topic: ship_damage_control_computer}
+  databank_519: {title: "@orig.DATABANK_ITEM519", text: "@orig.DATABANK_TEXT519", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5282", about: [modules.missile_defense_xwinder, modules.missile_defense_permeator, modules.missile_defense_elerium_torp, modules.missile_defense_enveloping_torp, modules.missile_defense_sidestep, modules.missile_defense_parallax]}
+  databank_520: {title: "@orig.DATABANK_ITEM520", text: "@orig.DATABANK_TEXT520", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5283", about: [modules.beam_defense_laser, modules.beam_defense_heavy_laser, modules.beam_defense_gatling_laser, modules.beam_defense_tracer_cannon, modules.beam_defense_tracking_tracer, modules.beam_defense_phase, modules.beam_defense_plasma_pulse, modules.beam_defense_tachyon_pulser]}
+  databank_521: {title: "@orig.DATABANK_ITEM521", text: "@orig.DATABANK_TEXT521", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5284", about: [modules.communications]}
+  databank_522: {title: "@orig.DATABANK_ITEM522", text: "@orig.DATABANK_TEXT522", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5285", about: [modules.medical]}
+  databank_523: {title: "@orig.DATABANK_ITEM523", text: "@orig.DATABANK_TEXT523", category: "@orig.DATABANK_CATEGORY5", picture: "original:WrappersDLL.dll#5286", about: [modules.tractor], topic: tractor_beam}
   databank_600: {title: "@orig.DATABANK_ITEM600", text: "@orig.DATABANK_TEXT600", category: "@orig.DATABANK_CATEGORY6", topic: alien_message_1}
   databank_601: {title: "@orig.DATABANK_ITEM601", text: "@orig.DATABANK_TEXT601", category: "@orig.DATABANK_CATEGORY6", topic: alien_message_2}
   databank_602: {title: "@orig.DATABANK_ITEM602", text: "@orig.DATABANK_TEXT602", category: "@orig.DATABANK_CATEGORY6", topic: alien_message_3}
@@ -126,10 +126,10 @@ encyclopaedia:
   databank_702: {title: "@orig.DATABANK_ITEM702", text: "@orig.DATABANK_TEXT702", category: "@orig.DATABANK_CATEGORY7", picture: "original:WrappersDLL.dll#5289", topic: type_3_saucer_examination}
   databank_703: {title: "@orig.DATABANK_ITEM703", text: "@orig.DATABANK_TEXT703", category: "@orig.DATABANK_CATEGORY7", picture: "original:WrappersDLL.dll#5290", topic: shade_examination}
   databank_705: {title: "@orig.DATABANK_ITEM705", text: "@orig.DATABANK_TEXT705", category: "@orig.DATABANK_CATEGORY7", picture: "original:WrappersDLL.dll#5292", topic: alien_drone}
-  databank_900: {title: "@orig.DATABANK_ITEM900", text: "@orig.DATABANK_TEXT900", category: "@orig.DATABANK_CATEGORY9", picture: "original:WrappersDLL.dll#5295"}
-  databank_901: {title: "@orig.DATABANK_ITEM901", text: "@orig.DATABANK_TEXT901", category: "@orig.DATABANK_CATEGORY9", picture: "original:WrappersDLL.dll#5296", topic: hunter_probe}
-  databank_902: {title: "@orig.DATABANK_ITEM902", text: "@orig.DATABANK_TEXT902", category: "@orig.DATABANK_CATEGORY9", picture: "original:WrappersDLL.dll#5297", topic: alien_intel_jammer_probe}
+  databank_900: {title: "@orig.DATABANK_ITEM900", text: "@orig.DATABANK_TEXT900", category: "@orig.DATABANK_CATEGORY9", picture: "original:WrappersDLL.dll#5295", about: [items.sensor_probe]}
+  databank_901: {title: "@orig.DATABANK_ITEM901", text: "@orig.DATABANK_TEXT901", category: "@orig.DATABANK_CATEGORY9", picture: "original:WrappersDLL.dll#5296", about: [items.hunter_probe], topic: hunter_probe}
+  databank_902: {title: "@orig.DATABANK_ITEM902", text: "@orig.DATABANK_TEXT902", category: "@orig.DATABANK_CATEGORY9", picture: "original:WrappersDLL.dll#5297", about: [items.intel_jammer_probe], topic: alien_intel_jammer_probe}
   databank_903: {title: "@orig.DATABANK_ITEM903", text: "@orig.DATABANK_TEXT903", category: "@orig.DATABANK_CATEGORY9", picture: "original:WrappersDLL.dll#5298", topic: alien_sensor_probe}
-  databank_904: {title: "@orig.DATABANK_ITEM904", text: "@orig.DATABANK_TEXT904", category: "@orig.DATABANK_CATEGORY9", picture: "original:WrappersDLL.dll#5299", topic: alien_explosive_mine}
-  databank_905: {title: "@orig.DATABANK_ITEM905", text: "@orig.DATABANK_TEXT905", category: "@orig.DATABANK_CATEGORY9", picture: "original:WrappersDLL.dll#5300", topic: alien_beam_mine}
-  databank_906: {title: "@orig.DATABANK_ITEM906", text: "@orig.DATABANK_TEXT906", category: "@orig.DATABANK_CATEGORY9", picture: "original:WrappersDLL.dll#5301", topic: alien_missile_mine}
+  databank_904: {title: "@orig.DATABANK_ITEM904", text: "@orig.DATABANK_TEXT904", category: "@orig.DATABANK_CATEGORY9", picture: "original:WrappersDLL.dll#5299", about: [items.explosive_mine], topic: alien_explosive_mine}
+  databank_905: {title: "@orig.DATABANK_ITEM905", text: "@orig.DATABANK_TEXT905", category: "@orig.DATABANK_CATEGORY9", picture: "original:WrappersDLL.dll#5300", about: [items.beam_mine], topic: alien_beam_mine}
+  databank_906: {title: "@orig.DATABANK_ITEM906", text: "@orig.DATABANK_TEXT906", category: "@orig.DATABANK_CATEGORY9", picture: "original:WrappersDLL.dll#5301", about: [items.missile_mine], topic: alien_missile_mine}

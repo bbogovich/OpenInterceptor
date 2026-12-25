@@ -82,16 +82,73 @@ impl StrategyScreen {
         out
     }
 
+    /// The item, craft or module a row is about, as the rules name it (`items.blaster`).
+    pub(super) fn thing(&self, def: &StrategyDef, row: &Row) -> Option<String> {
+        let c = &self.campaign;
+        let item = |i: usize| def.items.get(i).map(|x| format!("items.{}", x.id));
+        let module = |m: usize| def.modules.get(m).map(|x| format!("modules.{}", x.id));
+        let craft = |k: usize| c.craft.get(k).and_then(|x| def.hulls.get(x.hull)).map(|h| format!("hulls.{}", h.id));
+        let product = |p: Product| match p {
+            Product::Item(i) => item(i),
+            Product::Hull(h) => def.hulls.get(h).map(|x| format!("hulls.{}", x.id)),
+            Product::Pilot(_) => None,
+        };
+        let by_act = |a: Act| match a {
+            Act::Buy(p, _) | Act::Make(p, _) => product(p),
+            Act::Sell(i) | Act::Fit(i) | Act::Probe(i) => item(i),
+            Act::Build(m) | Act::BuildAt(m, _) => module(m),
+            Act::Dismantle(m) | Act::Repair(m) => {
+                let base = c.bases.get(self.base)?;
+                module(base.modules.get(m)?.module)
+            }
+            Act::FitBest(k) | Act::ClearFit(k) | Act::Pick(k) | Act::AssignPilot(k) => craft(k),
+            _ => None,
+        };
+        let named = row.order.and_then(product).or_else(|| row.about.and_then(by_act));
+        named.or_else(|| row.acts.iter().find_map(|(_, a)| by_act(*a))).or_else(|| row.icon.and_then(item))
+    }
+
+    /// The databank's page about a thing: the entry that says so (`about:`), else the topic
+    /// that unlocked it. `None`: nothing is known of it yet.
+    pub(super) fn page_about(&mut self, def: &StrategyDef, thing: &str) -> Option<Page> {
+        let says = |k: &usize| def.story.encyclopaedia[*k].about.iter().any(|a| a == thing);
+        let entry = self.campaign.open_entries(def).into_iter().find(says).map(Page::Entry);
+        entry.or_else(|| def.unlocked_by(thing).filter(|&t| self.campaign.known[t]).map(Page::Topic))
+    }
+
+    /// Opens the databank at what was right-clicked this frame, if anything was.
+    pub(super) fn open_looked_up(&mut self, ctx: &AppContext, def: &StrategyDef) {
+        let Some(thing) = self.look_up.take() else { return };
+        let Some(page) = self.page_about(def, &thing) else {
+            self.say("There is no entry about that yet");
+            return;
+        };
+        // The campaign's own screen with the databank on it, remembering this one; or the
+        // testbed's panel.
+        let shows = |s: &&crate::content::screens::ScreenLayout| {
+            s.items.iter().any(|w| w.source.as_deref().and_then(tab_of) == Some(Tab::Databank))
+        };
+        let screen = ctx.content.rules.screens.iter().find(shows).map(|s| s.id.clone());
+        match (self.history.as_mut().filter(|_| !self.testbed), screen) {
+            (Some(h), Some(id)) => h.push(&id),
+            _ => self.tab = Tab::Databank,
+        }
+        self.entry_about = Some(page);
+    }
+
     /// The databank under its current heading: each entry's text in the detail box and its
     /// picture beside it.
     fn databank_rows(&mut self, def: &StrategyDef) -> Vec<Row> {
         let headings = self.categories(def);
-        // Called for one topic (`entry_about`): its heading, and below its row.
+        // Called for one page (`entry_about`): its heading, and below its row.
         let about = self.entry_about.take();
-        let entry = about.and_then(|t| {
-            let id = &def.research[t].id;
-            let open = self.campaign.open_entries(def);
-            open.into_iter().find(|&k| def.story.encyclopaedia[k].topic.as_ref() == Some(id))
+        let entry = about.and_then(|page| match page {
+            Page::Entry(k) => Some(k),
+            Page::Topic(t) => {
+                let id = &def.research[t].id;
+                let open = self.campaign.open_entries(def);
+                open.into_iter().find(|&k| def.story.encyclopaedia[k].topic.as_ref() == Some(id))
+            }
         });
         if about.is_some() {
             let e = entry.map(|k| &def.story.encyclopaedia[k]);
@@ -118,8 +175,11 @@ impl StrategyScreen {
                 rows.push(row);
             }
         }
-        if let Some(t) = about {
-            let title = entry.map_or(&def.research[t].name, |k| &def.story.encyclopaedia[k].title);
+        if let Some(page) = about {
+            let title = match (entry, page) {
+                (Some(k), _) | (None, Page::Entry(k)) => &def.story.encyclopaedia[k].title,
+                (None, Page::Topic(t)) => &def.research[t].name,
+            };
             if let Some(k) = rows.iter().position(|r| &r.text == title) {
                 self.list.selected = k;
             }
@@ -416,5 +476,74 @@ impl StrategyScreen {
         if input.clicked {
             self.dropdown = None;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::content::{checkout_dirs, Content, ContentConfig};
+
+    fn screen() -> (Content, StrategyScreen) {
+        let config = ContentConfig { pack_dirs: checkout_dirs(), no_original: true, ..Default::default() };
+        let content = Content::load(&config).unwrap();
+        let def = content.rules.strategy.as_ref().unwrap();
+        let s = StrategyScreen::from_campaign(Campaign::new(def, 0, 1));
+        (content, s)
+    }
+
+    #[test]
+    fn everything_the_default_campaign_sells_or_builds_has_a_page_once_it_is_known() {
+        let (content, mut s) = screen();
+        let def = content.rules.strategy.as_ref().unwrap();
+        let things: Vec<String> = def
+            .items
+            .iter()
+            .map(|x| format!("items.{}", x.id))
+            .chain(def.hulls.iter().map(|x| format!("hulls.{}", x.id)))
+            .chain(def.modules.iter().map(|x| format!("modules.{}", x.id)))
+            .collect();
+        let mut without = Vec::new();
+        for thing in things {
+            // (Salvage is not on sale: its entry opens with the first find.)
+            let salvage = thing.strip_prefix("items.").and_then(|i| def.item(i));
+            let salvage = salvage.is_some_and(|i| def.items[i].kind == "artefact");
+            if !salvage && s.campaign.available(def, &thing) && s.page_about(def, &thing).is_none() {
+                without.push(thing.clone());
+            }
+            if let Some(t) = def.unlocked_by(&thing) {
+                s.campaign.known[t] = false;
+                assert_eq!(s.page_about(def, &thing), None, "{thing} is not known yet");
+                s.campaign.known[t] = true;
+                assert!(s.page_about(def, &thing).is_some(), "{thing} is known now");
+                s.campaign.known[t] = false;
+            }
+        }
+        assert!(without.is_empty(), "offered from the start without a page: {without:?}");
+    }
+
+    #[test]
+    fn a_row_names_the_thing_it_is_about() {
+        let (content, s) = screen();
+        let def = content.rules.strategy.as_ref().unwrap();
+        let blaster = def.item("blaster").unwrap();
+        let row = |act| Row { acts: vec![("x", act)], ..Row::default() };
+        assert_eq!(s.thing(def, &row(Act::Sell(blaster))).as_deref(), Some("items.blaster"));
+        let hangar = def.module("hangar").unwrap();
+        assert_eq!(s.thing(def, &row(Act::Build(hangar))).as_deref(), Some("modules.hangar"));
+        assert_eq!(s.thing(def, &row(Act::Buy(Product::Hull(0), 1))), Some(format!("hulls.{}", def.hulls[0].id)));
+        assert_eq!(s.thing(def, &row(Act::None)), None, "a heading is about nothing");
+    }
+
+    #[test]
+    fn the_databank_turns_to_the_page_asked_for() {
+        let (content, mut s) = screen();
+        let def = content.rules.strategy.as_ref().unwrap();
+        let page = s.page_about(def, "modules.radar").unwrap();
+        s.entry_about = Some(page);
+        let rows = s.databank_rows(def);
+        assert!(rows[s.list.selected].text.contains("Radar dish"), "{}", rows[s.list.selected].text);
+        let modules = s.categories(def).iter().position(|c| c == "Station modules");
+        assert_eq!(Some(s.category), modules);
     }
 }

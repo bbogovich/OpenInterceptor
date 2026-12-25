@@ -49,6 +49,9 @@ pub struct Input {
     pub pan: Vec2,
     /// Shows or hides the supply routes on the map.
     pub traffic: bool,
+    /// The right button went down (or the key for it was pressed): what is under the pointer
+    /// is to be looked up in the encyclopaedia.
+    pub look_up: bool,
 }
 
 impl Input {
@@ -65,6 +68,7 @@ impl Input {
             escape: is_key_pressed(KeyCode::Escape),
             leave: is_key_pressed(KeyCode::Escape),
             moved: mouse_delta_position() != Vec2::ZERO,
+            look_up: is_mouse_button_pressed(MouseButton::Right),
             ..Default::default()
         }
     }
@@ -72,6 +76,11 @@ impl Input {
     /// A click inside `r`.
     pub fn clicked_in(&self, r: Rect4) -> bool {
         self.clicked && contains(r, self.mouse)
+    }
+
+    /// What is in `r` is to be looked up.
+    pub fn looked_up_in(&self, r: Rect4) -> bool {
+        self.look_up && contains(r, self.mouse)
     }
 }
 

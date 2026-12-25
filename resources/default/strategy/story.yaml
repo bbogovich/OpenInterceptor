@@ -150,8 +150,27 @@ campaign_end:
     - {when: "flag(engine_destroyed)", ending: engine_destroyed}
 
 encyclopaedia:
+  # The Guard's own equipment: a right click on a thing opens the entry `about` it. What
+  # research unlocks is described by its topic.
+  comet: {shows: comet, category: Guard craft, title: Comet, about: [hulls.comet], text: "The Guard's light fighter: two ray guns, two rocket racks and a pilot who had better be quick. Every station starts with them, and many a pilot never asks for anything else.", unlock: day >= 0}
+  rescue_transport: {shows: rescue_transport, category: Guard craft, title: Rescue transport, about: [hulls.rescue_transport], text: "Slow, roomy and unarmed. It brings home the pilots whom the Dominion holds, once the fighters have cleared the way.", unlock: day >= 0}
+  blaster: {category: Guard equipment, title: Blaster, about: [items.blaster], text: "The standard ray gun of the service: cheap, reliable and quick to fire. Against a saucer's plate it needs patience.", unlock: day >= 0}
+  seeker: {category: Guard equipment, title: Seeker rocket, about: [items.seeker], text: "Hold the target in the ring until the lamp lights, then let go. The seeker finds its own way from there.", unlock: day >= 0}
+  sky_eye: {category: Guard equipment, title: Sky-Eye probe, about: [items.sky_eye], text: "A camera and a radio in a tin ball. Send one to a star and it reports whatever comes near.", unlock: day >= 0}
+  watch_hound: {category: Guard equipment, title: Watchhound probe, about: [items.watch_hound], text: "The Sky-Eye's big brother, built to listen further and longer. It costs accordingly.", unlock: day >= 0}
+  deflector_screen: {category: Guard equipment, title: Deflector screen, about: [items.deflector_screen], text: "A wall of charged air that turns rays aside until its lamps go out. Left alone, it recovers.", unlock: day >= 0}
+  steel_plating: {category: Guard equipment, title: Steel plating, about: [items.steel_plating], text: "Good inner-world steel, riveted on. What it stops is stopped for good, but what it loses only the workshop can put back.", unlock: day >= 0}
+  power_cell: {category: Guard equipment, title: Dominion power cell, about: [items.dominion_power_cell], text: "Pulled from a wreck, and still humming. The laboratory would like a word with it.", unlock: salvaged(scout_probe) or salvaged(saucer_raid)}
+  hangar: {category: Station modules, title: Hangar, about: [modules.hangar], text: "Berths for three craft, with the mechanics to keep them flying. Whatever is inside when it is hit goes with it.", unlock: day >= 0}
+  quarters: {category: Station modules, title: Crew quarters, about: [modules.quarters], text: "Bunks for six pilots and a kettle that never cools. No bunk, no pilot: the regulations are clear.", unlock: day >= 0}
+  radar: {category: Station modules, title: Radar dish, about: [modules.radar], text: "The station's eyes. Without it a raid is first heard of when the plates begin to rattle.", unlock: day >= 0}
+  laboratory: {category: Station modules, title: Laboratory, about: [modules.laboratory], text: "Where wrecks become weapons. Each one adds to the hours of work that a topic gets in a day.", unlock: day >= 0}
+  workshop: {category: Station modules, title: Workshop, about: [modules.workshop], text: "Lathes, presses and people who know how to use them. It makes what the laboratory has understood.", unlock: day >= 0}
+  cosmium_refinery: {category: Station modules, title: Cosmium refinery, about: [modules.cosmium_refinery], text: "It turns raw crystal into fuel fit for the inner worlds, who pay well and promptly.", unlock: day >= 0}
+  ray_battery: {category: Station modules, title: Ray battery, about: [modules.ray_battery], text: "Heavy ray guns on the station's own hull, for the hour when every fighter is somewhere else.", unlock: day >= 0}
+  supply_depot: {category: Station modules, title: Supply depot, about: [modules.supply_depot], text: "Shelves, crates and a clerk. If it is lost, so is what it held.", unlock: day >= 0}
   guard: {shows: thunderbolt, category: Powers of the void, title: The Interplanetary Guard, text: "Rocket-borne defenders of the frontier colonies, funded by the Solar Senate.", unlock: day >= 0}
   dominion: {shows: raider_saucer, category: Powers of the void, title: The Umbral Dominion, text: "Regent Vexor's saucer legions, ruled from a dark moon at the edge of the map.", unlock: day >= 0}
-  cosmium: {shows: cosmium_asteroid, category: Marvels, title: Cosmium, text: "A glowing crystal found only in the frontier belts: the power of the inner worlds, and the fuel of the Regent's ambitions.", unlock: day >= 0}
+  cosmium: {shows: cosmium_asteroid, category: Marvels, title: Cosmium, about: [items.cosmium], text: "A glowing crystal found only in the frontier belts: the power of the inner worlds, and the fuel of the Regent's ambitions.", unlock: day >= 0}
   eclipse_engine: {shows: dreadnought, category: Marvels, title: The Eclipse Engine, text: "A colossal lens that, fed with enough cosmium, will cast the inner worlds into night. Its shipments can be intercepted.", unlock: flag(regent_revealed)}
   cartel: {shows: cartel_freighter, category: Powers of the void, title: The Nebula Cartel, text: "Smugglers who sell to whoever pays - the Regent included, unless the Guard makes them friends.", unlock: fired(ch07) >= 1}

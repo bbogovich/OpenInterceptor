@@ -76,6 +76,8 @@ pub struct Nav {
     pub zoom: f32,
     /// Shows or hides the supply routes on the map.
     pub traffic: bool,
+    /// Opens the encyclopaedia at the thing in the frame.
+    pub look_up: bool,
     /// `--keys` is playing: a hand on the real mouse does not disturb it.
     pub played: bool,
 }
@@ -157,6 +159,7 @@ impl Keys {
             pan,
             zoom: self.zoom.step(now, (zoom != 0).then_some(zoom)).unwrap_or(0) as f32,
             traffic: ask.traffic,
+            look_up: ask.look_up,
             played: !self.script.is_empty(),
         };
         self.play(&mut nav);
@@ -186,6 +189,7 @@ impl Keys {
                 "pageup" => nav.zoom = 1.0,
                 "pagedown" => nav.zoom = -1.0,
                 "traffic" => nav.traffic = true,
+                "lookup" => nav.look_up = true,
                 "escape" => (nav.back, nav.leave) = (true, true),
                 _ => {}
             }
@@ -193,8 +197,8 @@ impl Keys {
     }
 
     /// The names `--keys` knows.
-    pub const NAMES: [&'static str; 11] =
-        ["up", "down", "left", "right", "tab", "backtab", "enter", "escape", "pageup", "pagedown", "traffic"];
+    pub const NAMES: [&'static str; 12] =
+        ["up", "down", "left", "right", "tab", "backtab", "enter", "escape", "pageup", "pagedown", "traffic", "lookup"];
 }
 
 /// The focus and the spots it moves between; part of `Ui`, which every control can reach.

@@ -44,7 +44,7 @@ OPTIONS:
                         (12 frames each)
     --keys <K,K>        With --strategy (testbed): press these keys one after another
                         (12 frames each): up, down, left, right, tab, backtab, enter,
-                        escape, pageup, pagedown
+                        escape, pageup, pagedown, traffic, lookup
     --map-level <N>     With --strategy (testbed): open the CSD at zoom level N (2: the
                         picture of the nearest star that has one; for screenshots)
     --map-box <BOX>     With --strategy (testbed): open a box of the map: alert, orders,

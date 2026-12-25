@@ -41,7 +41,7 @@ a warning.
 | A freighter's escort of corporate pilots can be hired when an order is sent (p. 68) | No (the engine has `logistics.escort_fee` since 0.22.85); the player may fly the escort when it is ambushed | not traced |
 | Cancelling an order keeps the finished units (p. 69) | Not compared | not traced |
 | A saved ship configuration can be ordered like a stock ship | Saved fits are put on ships that are there | not traced |
-| A right click on an item opens its UFOpaedia page | No | not traced |
+| A right click on an item or module opens its UFOpaedia page (p. 71, 81) | Yes, on every list (0.22.96) | not traced; which entry is about which item is DERIVED from their titles |
 | A click on a module in the base's view dismantles it, and one on a free point places a new one | Yes, or from the list (0.22.86); each point takes its own kind of module (0.22.88) | `0x47e090` marks the points, `0x420aaf` decides (strategy README §3.3) |
 | Help Wizards and the screen tour (p. 46-47) | Tips under the cursor only | not traced |
 | Ten save slots, the last the automatic save, written before each mission (p. 111) | Since 0.22.83 (DEV-112); no names for them | `0x465af4` |

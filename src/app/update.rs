@@ -26,7 +26,7 @@ pub(super) async fn frame(ctx: &mut AppContext, screen: &mut Screen, controls_fr
     if let Screen::Strategy(s) = screen {
         let raw = ctx.devices.read();
         // While a name is typed the letters are text: only the built-in keys, which are no
-        // letters, move the frame (and the one letter among them, supply traffic, is ignored).
+        // letters, move the frame (and the letters among them, supply traffic and look it up, are ignored).
         let typing = s.typing();
         let standard = crate::input::Bindings::default();
         let nav = ctx.keys.read(&raw, if typing { &standard } else { &ctx.bindings }, get_time());
@@ -34,6 +34,7 @@ pub(super) async fn frame(ctx: &mut AppContext, screen: &mut Screen, controls_fr
             ctx.ui.focus.step(&nav, &mut ctx.input);
         }
         ctx.input.traffic = nav.traffic && !typing;
+        ctx.input.look_up |= nav.look_up && !typing;
     }
     match screen {
         Screen::Launcher(l) => l.frame(ctx),
