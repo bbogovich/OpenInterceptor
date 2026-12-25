@@ -7626,6 +7626,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#mt-6-109-the-trackpad-on-the-map" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-109 — The trackpad on the map
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-110-long-captions-and-no-pointer-in-battle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-110 — Long captions, and no pointer in battle
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -14160,6 +14182,28 @@
     <span class="md-ellipsis">
       
         MT-6-108 — Scroll arrows without their black square
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-109-the-trackpad-on-the-map" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-109 — The trackpad on the map
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-110-long-captions-and-no-pointer-in-battle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-110 — Long captions, and no pointer in battle
       
     </span>
   </a>
@@ -24282,6 +24326,60 @@ also a button and the S and F keys are gone: in MT-4-06 sell with <em>Sell 1</em
 <tr>
 <td>Expected</td>
 <td>Only the arrow is drawn, with what lies behind it showing round it; the lines inside the arrow are whole.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="mt-6-109-the-trackpad-on-the-map">MT-6-109 — The trackpad on the map<a class="headerlink" href="#mt-6-109-the-trackpad-on-the-map" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scenario</td>
+<td>The star map of the default campaign, then X-COM's; a Mac with a trackpad, and a mouse with a wheel</td>
+</tr>
+<tr>
+<td>Preconditions</td>
+<td>App 0.22.92 or later.</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>1. Pointer over the map: move two fingers, then pinch both ways. 2. The same with the pointer beside the map. 3. Pinch in over a star, then out. 4. Turn the mouse's wheel over the map. 5. Move two fingers over a long list.</td>
+</tr>
+<tr>
+<td>Expected</td>
+<td>1: the map follows the fingers; the pinch zooms smoothly about the pointer (X-COM: a level at a time). 2: the map stays. 3: the system opens and closes. 4: it zooms, a step a notch. 5: the list scrolls at a readable pace.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="mt-6-110-long-captions-and-no-pointer-in-battle">MT-6-110 — Long captions, and no pointer in battle<a class="headerlink" href="#mt-6-110-long-captions-and-no-pointer-in-battle" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scenario</td>
+<td>Default campaign</td>
+</tr>
+<tr>
+<td>Preconditions</td>
+<td>App 0.22.92 or later.</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>1. Click a star twice and look at <em>Build Manufacturing center</em>. 2. Hold the pointer on it. 3. Start a battle; F12 in the cockpit view; Esc; pause menu, controls.</td>
+</tr>
+<tr>
+<td>Expected</td>
+<td>1: the caption is cut at the button's edges. 2: it runs to its end, waits and starts again. 3: no pointer in the battle; one in the layout editor and the controls menu.</td>
 </tr>
 </tbody>
 </table>
