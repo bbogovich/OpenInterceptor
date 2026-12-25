@@ -170,7 +170,7 @@ impl Page {
                         self.text = s;
                         self.line = 0;
                     }
-                    let wheel = mouse_wheel().1;
+                    let wheel = ctx.input.wheel;
                     if wheel != 0.0 && super::widgets::contains(r, mouse) {
                         self.line = if wheel > 0.0 { self.line.saturating_sub(1) } else { self.line + 1 };
                     }

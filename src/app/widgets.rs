@@ -31,6 +31,11 @@ pub struct Input {
     pub down: bool,
     /// Wheel movement this frame (positive: away from the user).
     pub wheel: f32,
+    /// Two fingers moving on a trackpad, in pixels (`wheel` is then made of their movement,
+    /// for the lists). `None`: no trackpad in use this frame.
+    pub fingers: Option<Vec2>,
+    /// Their spread this frame: 0.1 = a tenth larger.
+    pub pinch: f32,
     pub enter: bool,
     pub escape: bool,
     /// The mouse was moved this frame.
@@ -68,6 +73,46 @@ impl Input {
     pub fn clicked_in(&self, r: Rect4) -> bool {
         self.clicked && contains(r, self.mouse)
     }
+}
+
+/// Turns a trackpad's fine movements into what the screens know: whole steps of the wheel.
+/// Without this every frame of a movement would count as a step, some sixty a second.
+#[derive(Debug, Clone, Default)]
+pub struct Trackpad {
+    /// Movement not yet spent on a step, in pixels.
+    left: f32,
+}
+
+impl Trackpad {
+    /// Pixels of movement for one step of a list.
+    const STEP: f32 = 24.0;
+
+    /// Puts this frame's use of the trackpad into `input`.
+    pub fn apply(&mut self, input: &mut Input, touch: Option<crate::platform::Touch>) {
+        let Some(t) = touch else { return };
+        input.fingers = Some(Vec2::from(t.fingers));
+        input.pinch = t.pinch;
+        // Turning round starts afresh; a long flick is not remembered for more than a moment.
+        if self.left * t.fingers[1] < 0.0 {
+            self.left = 0.0;
+        }
+        self.left = (self.left + t.fingers[1]).clamp(-4.0 * Self::STEP, 4.0 * Self::STEP);
+        input.wheel = 0.0;
+        if self.left.abs() >= Self::STEP {
+            input.wheel = self.left.signum();
+            self.left -= input.wheel * Self::STEP;
+        }
+    }
+}
+
+/// How far a caption too long for its button by `over` pixels has moved after `t` seconds
+/// under the pointer: it waits, runs to its end, waits there and starts again.
+pub fn marquee(over: f32, t: f32) -> f32 {
+    const WAIT: f32 = 0.6;
+    const SPEED: f32 = 50.0;
+    let run = over.max(0.0) / SPEED;
+    let t = t.max(0.0) % (run + 2.0 * WAIT);
+    ((t - WAIT) * SPEED).clamp(0.0, over.max(0.0))
 }
 
 /// Clicks played by themselves, one after another (`--click`): to try a screen's controls
@@ -205,9 +250,8 @@ pub fn button(ui: &Ui, input: &Input, r: Rect4, label: &str, enabled: bool) -> b
     draw_rectangle(r[0], r[1], r[2], r[3], fill);
     draw_rectangle_lines(r[0], r[1], r[2], r[3], 1.5, if enabled { ui.colour("border") } else { ui.colour("dim") });
     let size = (r[3] * 0.55).clamp(11.0, 22.0);
-    let tw = ui.measure(label, size);
     let colour = if enabled { ui.colour("text") } else { ui.colour("dim") };
-    ui.text_in(label, r[0] + (r[2] - tw).max(4.0) * 0.5, r[1] + r[3] * 0.5 + size * 0.35, size, colour);
+    ui.text_fitted(label, r, size, colour, contains(r, input.mouse));
     if enabled {
         ui.focus.spot(r);
     }
@@ -299,6 +343,32 @@ mod tests {
     /// Every character 10 pixels wide.
     fn m(s: &str) -> f32 {
         s.chars().count() as f32 * 10.0
+    }
+
+    #[test]
+    fn a_trackpad_makes_a_step_of_the_wheel_every_so_far() {
+        let touch = |y: f32| Some(crate::platform::Touch { fingers: [0.0, y], pinch: 0.0 });
+        let mut t = Trackpad::default();
+        let mut go = |y: f32| {
+            let mut i = Input { wheel: 7.0, ..Default::default() };
+            t.apply(&mut i, touch(y));
+            i.wheel
+        };
+        assert_eq!([go(10.0), go(10.0), go(10.0)], [0.0, 0.0, 1.0], "a step for 24 pixels");
+        assert_eq!([go(-20.0), go(-5.0)], [0.0, -1.0], "turned round");
+        // A mouse's wheel stays as it is.
+        let mut i = Input { wheel: 7.0, ..Default::default() };
+        t.apply(&mut i, None);
+        assert_eq!((i.wheel, i.fingers), (7.0, None));
+    }
+
+    #[test]
+    fn a_long_caption_runs_to_its_end_and_starts_again() {
+        assert_eq!(marquee(100.0, 0.3), 0.0, "it waits first");
+        assert!((marquee(100.0, 1.6) - 50.0).abs() < 1e-3);
+        assert_eq!(marquee(100.0, 3.0), 100.0, "and at its end");
+        assert_eq!(marquee(100.0, 3.3), 0.0, "again");
+        assert_eq!(marquee(-5.0, 1.0), 0.0, "one that fits stays");
     }
 
     #[test]

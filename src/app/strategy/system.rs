@@ -93,13 +93,48 @@ impl StrategyScreen {
             }
             return;
         }
+        self.zoom_by(def, map, mouse, if wheel > 0.0 { 1.2 } else { 1.0 / 1.2 });
+    }
+
+    /// Two fingers on a trackpad over the map: together they move it, a pinch zooms about the
+    /// cursor. A map of fixed levels, and one showing a single system, take a step for
+    /// every so much of a pinch.
+    pub(super) fn touch_map(&mut self, def: &StrategyDef, map: [f32; 4], input: &super::Input) {
+        /// The spread for one step.
+        const STEP: f32 = 0.25;
+        let Some(fingers) = input.fingers else { return };
+        if !self.inside_one() {
+            self.pan -= fingers / self.map_view(map).0;
+        }
+        if input.pinch == 0.0 {
+            return;
+        }
+        if self.levels.0.is_empty() && !self.inside_one() {
+            self.pinched = 0.0;
+            self.zoom_by(def, map, input.mouse, (1.0 + input.pinch).clamp(0.5, 2.0));
+            return;
+        }
+        // Turning round starts afresh.
+        if self.pinched * input.pinch < 0.0 {
+            self.pinched = 0.0;
+        }
+        self.pinched += input.pinch;
+        if self.pinched.abs() >= STEP {
+            let way = self.pinched.signum();
+            self.pinched = 0.0;
+            self.zoom_step(def, map, input.mouse, way);
+        }
+    }
+
+    /// Zooms a free map by `by` about the cursor, into the star under it from close enough.
+    fn zoom_by(&mut self, def: &StrategyDef, map: [f32; 4], mouse: Vec2, by: f32) {
         // The map point under the cursor stays under it.
         let (s, origin) = self.map_view(map);
         let before = (mouse - origin) / s;
-        self.zoom = (self.zoom * if wheel > 0.0 { 1.2 } else { 1.0 / 1.2 }).clamp(0.5, 12.0);
+        self.zoom = (self.zoom * by).clamp(0.5, 12.0);
         let (s, origin) = self.map_view(map);
         self.pan += before - (mouse - origin) / s;
-        if wheel <= 0.0 || self.open_at.is_none_or(|z| self.zoom < z) {
+        if by <= 1.0 || self.open_at.is_none_or(|z| self.zoom < z) {
             return;
         }
         let (s, origin) = self.map_view(map);

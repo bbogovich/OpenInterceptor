@@ -2,7 +2,7 @@
 //!
 //! This is the project's only `unsafe` code. Calling a C function is `unsafe` in Rust
 //! because the compiler cannot check what the foreign code does with the pointers it
-//! receives. We keep that promise small and documented: two functions, one plain struct.
+//! receives. We keep that promise small and documented: three functions, two plain structs.
 //!
 //! `#[repr(C)]` makes Rust lay the struct out exactly as C would, field by field, so
 //! both sides agree on where each field lives in memory.
@@ -22,7 +22,18 @@ struct OiPad {
     ry: i16,
 }
 
+/// Must match `OiTouch` in `macos/shim/oi_platform.m`.
+#[repr(C)]
+#[derive(Default)]
+struct OiTouch {
+    x: f32,
+    y: f32,
+    pinch: f32,
+}
+
 extern "C" {
+    /// Fills `out` and returns 1 when a trackpad was used since the last call; otherwise 0.
+    fn oi_touch(out: *mut OiTouch) -> i32;
     /// Fills `out` and returns 1 when controller `index` is connected; otherwise 0.
     fn oi_pad_state(index: u32, out: *mut OiPad) -> i32;
     /// Keeps the window about to be opened out of sight. Call it on the main thread.
@@ -34,6 +45,15 @@ pub fn run_in_background() {
     // SAFETY: takes and returns nothing; `main` calls it once, on the main thread, before
     // the window library starts, as AppKit requires.
     unsafe { oi_background() }
+}
+
+/// See [`super::touch`].
+pub fn touch() -> Option<super::Touch> {
+    let mut raw = OiTouch::default();
+    // SAFETY: as for `pad_state`: a valid, writable struct of the shim's layout, not kept
+    // after the call. Input is read on the main thread, as AppKit requires.
+    let used = unsafe { oi_touch(&mut raw) } == 1;
+    used.then_some(super::Touch { fingers: [raw.x, raw.y], pinch: raw.pinch })
 }
 
 /// The `index`-th controller, or `None`.

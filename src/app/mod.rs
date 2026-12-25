@@ -458,15 +458,15 @@ pub async fn run(options: Options) {
             break;
         }
         transitions::switch(&mut ctx, &options, &mut screen, &mut controls_from_menu, next).await;
-        // The mouse steers in mouse flight and has no pointer then; else it is the skin's own,
+        // A battle has no pointer (`FlightSession::has_pointer`); elsewhere it is the skin's own,
         // drawn over everything, or the system's. (A screenshot has it with `--hover` only.)
-        let steering = matches!(&screen, Screen::Flight(f) if f.steers_by_mouse());
+        let hidden = matches!(&screen, Screen::Flight(f) if !f.has_pointer());
         let own = ctx.ui.has_pointer();
-        if system_pointer != !(steering || own) {
+        if system_pointer != !(hidden || own) {
             system_pointer = !system_pointer;
             show_mouse(system_pointer);
         }
-        if own && !steering {
+        if own && !hidden {
             match (options.screenshot.is_some(), options.hover) {
                 (true, None) => {}
                 (true, Some(at)) => ctx.ui.draw_pointer(Vec2::from(at) * screen_height() / 480.0),

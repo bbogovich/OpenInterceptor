@@ -135,9 +135,9 @@ impl ControlsMenu {
         }
     }
 
-    fn mouse(&mut self, _ctx: &AppContext) {
+    fn mouse(&mut self, ctx: &AppContext) {
         let l = Self::layout();
-        let (_, wheel) = mouse_wheel();
+        let wheel = ctx.input.wheel;
         if wheel != 0.0 {
             self.editor.move_row(if wheel > 0.0 { -3 } else { 3 });
         }

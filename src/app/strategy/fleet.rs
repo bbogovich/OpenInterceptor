@@ -599,6 +599,38 @@ mod tests {
         assert_eq!(s.system_of(def, Sel::Craft(0)), None);
     }
 
+    /// Two fingers move the map with them, a pinch zooms about the cursor and leaves the point
+    /// under it alone, and a small pinch does not leave a system's view.
+    #[test]
+    fn two_fingers_move_the_map_and_a_pinch_zooms_it() {
+        let (content, mut s) = screen();
+        let def = content.rules.strategy.as_ref().unwrap();
+        s.levels.0.clear();
+        (s.open_at, s.level) = (Some(3.0), 0);
+        let map = [0.0, 0.0, 400.0, 300.0];
+        let touch = |x: f32, pinch: f32| Input {
+            mouse: vec2(120.0, 80.0),
+            fingers: Some(vec2(x, 0.0)),
+            pinch,
+            ..Default::default()
+        };
+        let before = s.map_view(map);
+        s.touch_map(def, map, &touch(30.0, 0.0));
+        let after = s.map_view(map);
+        assert!((after.1.x - before.1.x - 30.0).abs() < 0.01 && after.0 == before.0, "{before:?} {after:?}");
+        let under = |(k, o): (f32, Vec2)| (vec2(120.0, 80.0) - o) / k;
+        s.touch_map(def, map, &touch(0.0, 0.1));
+        let zoomed = s.map_view(map);
+        assert!((zoomed.0 / after.0 - 1.1).abs() < 1e-3);
+        assert!(under(zoomed).distance(under(after)) < 0.01);
+        // Inside a system: out only after enough of a pinch.
+        (s.system, s.level) = (Some(0), 1);
+        s.touch_map(def, map, &touch(50.0, -0.1));
+        assert!(s.inside_one());
+        s.touch_map(def, map, &touch(0.0, -0.2));
+        assert!(!s.inside_one());
+    }
+
     /// The closest view is of the star the chosen probe is at, not of the system chosen before;
     /// a probe between the stars has none.
     #[test]

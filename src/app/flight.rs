@@ -748,9 +748,10 @@ impl FlightSession {
         })
     }
 
-    /// Whether the mouse flies the ship now (and has no pointer).
-    pub fn steers_by_mouse(&self) -> bool {
-        self.mouse_flight
+    /// Whether there is something to point at: the controls menu or the cockpit's layout
+    /// editor. A battle itself is flown without a pointer.
+    pub fn has_pointer(&self) -> bool {
+        self.controls.is_some() || self.editor.is_some()
     }
 
     /// Where "fly again" goes: the same scenario or mission with the same ship.

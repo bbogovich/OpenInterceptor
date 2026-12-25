@@ -3,13 +3,13 @@
 //! Called by the loop in [`super::run`]: reads the input the menu screens share, lets
 //! the active screen draw itself, and returns what it asks for next.
 
-use super::{skip_pressed, widgets, AppContext, Next, Screen};
+use super::{skip_pressed, AppContext, Next, Screen};
 use macroquad::prelude::get_time;
 
 /// Runs one frame of `screen`. `controls_from_menu` says where the controls screen was
 /// opened from, and so where it returns to.
 pub(super) async fn frame(ctx: &mut AppContext, screen: &mut Screen, controls_from_menu: bool) -> Next {
-    ctx.input = widgets::Input::read();
+    ctx.input = ctx.devices.read_pointer();
     let design = match screen {
         Screen::Menu(m) => Some(m.design()),
         Screen::Simulator(s) => Some(s.design()),

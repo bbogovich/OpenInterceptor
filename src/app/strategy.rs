@@ -549,6 +549,8 @@ pub struct StrategyScreen {
     /// The map's zoom (1 = the whole map fits) and pan (map units from the centre).
     zoom: f32,
     pan: Vec2,
+    /// How far a pinch has come towards its next step (`touch_map`).
+    pinched: f32,
     /// A drag of the map in progress: where the mouse was last frame.
     drag: Option<Vec2>,
     /// What is selected on the map (shown in the info panel).
@@ -942,6 +944,7 @@ impl StrategyScreen {
             list: ListView::default(),
             zoom: 1.0,
             pan: Vec2::ZERO,
+            pinched: 0.0,
             drag: None,
             sel: None,
             last_click: (usize::MAX, 0.0),
@@ -1506,6 +1509,32 @@ impl StrategyScreen {
         (s, origin)
     }
 
+    /// One step of the wheel over the map: in when `way` is positive, else out.
+    fn zoom_step(&mut self, def: &StrategyDef, map: [f32; 4], mouse: Vec2, way: f32) {
+        let n = self.levels.0.len();
+        if n == 0 {
+            return self.zoom_freely(def, map, mouse, way);
+        }
+        // Fixed levels: the wheel steps between them (in place of the CSD's view knob);
+        // from a system's picture it goes back to the closest.
+        self.level = if self.level >= n {
+            if way > 0.0 {
+                n
+            } else {
+                n - 1
+            }
+        } else if way > 0.0 {
+            // Past the closest level: the chosen system's picture.
+            let open = self.star_to_open(def);
+            if self.level + 1 == n && open.is_some() {
+                self.system = open;
+            }
+            (self.level + 1).min(if open.is_some() { n } else { n - 1 })
+        } else {
+            self.level.saturating_sub(1)
+        };
+    }
+
     /// The object nearest `p` (screen) within `reach` pixels.
     /// Whether the player knows of the rival's place in system `sys` (`--map-demo` shows all).
     fn place_known(&self, def: &StrategyDef, sys: usize) -> bool {
@@ -1886,6 +1915,7 @@ impl StrategyScreen {
             released: input.released,
             down: input.down,
             wheel: input.wheel,
+            fingers: input.fingers,
             ..Input::default()
         });
         clear_background(ctx.ui.colour("background"));
@@ -1943,24 +1973,11 @@ impl StrategyScreen {
         }
         if !prompting && !over_box {
             if widgets::contains(map, input.mouse) {
-                if input.wheel != 0.0 && !self.levels.0.is_empty() {
-                    // Fixed levels: the wheel steps between them (in place of the CSD's
-                    // view knob); from a system's picture it goes back to the closest.
-                    let n = self.levels.0.len();
-                    self.level = if self.level >= n {
-                        n - 1
-                    } else if input.wheel > 0.0 {
-                        // Past the closest level: the chosen system's picture.
-                        let open = self.star_to_open(def);
-                        if self.level + 1 == n && open.is_some() {
-                            self.system = open;
-                        }
-                        (self.level + 1).min(if open.is_some() { n } else { n - 1 })
-                    } else {
-                        self.level.saturating_sub(1)
-                    };
+                // A trackpad moves the map and pinches; a wheel, the pad and the keys zoom.
+                if input.fingers.is_some() {
+                    self.touch_map(def, map, &input);
                 } else if input.wheel != 0.0 {
-                    self.zoom_freely(def, map, input.mouse, input.wheel);
+                    self.zoom_step(def, map, input.mouse, input.wheel);
                 }
                 if input.clicked {
                     let now = get_time();

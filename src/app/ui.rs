@@ -55,6 +55,9 @@ pub struct Ui {
     pointer: Vec<Texture2D>,
     /// The keyboard's and gamepad's focus over the controls drawn with this skin.
     pub focus: super::focus::Focus,
+    /// The button under the pointer whose caption runs: its rectangle, since when, and when
+    /// it was last drawn. (A `Cell` can be changed through a shared `&Ui`.)
+    running: std::cell::Cell<([f32; 4], f64, f64)>,
 }
 
 /// The pictures of a skin's mouse pointer. One that cannot be read leaves the system's
@@ -202,7 +205,7 @@ impl Ui {
             })
             .collect();
         let pointer = load_pointer(content, &skin);
-        Ui { skin, font, panel, sheets, images, pointer, focus: Default::default() }
+        Ui { skin, font, panel, sheets, images, pointer, focus: Default::default(), running: Default::default() }
     }
 
     /// Whether the skin draws the mouse pointer itself.
@@ -300,6 +303,32 @@ impl Ui {
                 draw_text(s, x, y, size, colour);
             }
         }
+    }
+
+    /// A line of text centred in `r`; one too long for it is cut at its edges, and runs along
+    /// while `under` (the pointer is on it) says so.
+    pub fn text_fitted(&self, s: &str, r: [f32; 4], size: f32, colour: Color, under: bool) {
+        let (tw, y) = (self.measure(s, size), r[1] + r[3] * 0.5 + size * 0.35);
+        let inner = [r[0] + 4.0, r[1], (r[2] - 8.0).max(1.0), r[3]];
+        if tw <= inner[2] {
+            self.text_in(s, r[0] + (r[2] - tw) * 0.5, y, size, colour);
+            return;
+        }
+        let x = inner[0] - self.run_along(inner, tw - inner[2], under);
+        crate::render::clipped(inner, || self.text_in(s, x, y, size, colour));
+    }
+
+    /// How far the text in `r`, too long by `over` pixels, has run (`widgets::marquee`).
+    pub fn run_along(&self, r: [f32; 4], over: f32, under: bool) -> f32 {
+        if !under {
+            return 0.0;
+        }
+        let now = get_time();
+        let (at, since, last) = self.running.get();
+        // Another button, or this one after the pointer was away: from the start.
+        let since = if at == r && now - last < 0.25 { since } else { now };
+        self.running.set((r, since, now));
+        super::widgets::marquee(over, (now - since) as f32)
     }
 
     /// The width of a line of text.

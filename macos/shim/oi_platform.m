@@ -1,9 +1,10 @@
 // macOS platform shim for OpenInterceptor.
 //
 // Compiled by build.rs only when targeting macOS (xcrun clang + ar, no extra crates) and
-// called from src/platform/macos.rs. It exposes two C functions: one reads a game
+// called from src/platform/macos.rs. It exposes three C functions: one reads a game
 // controller through GameController.framework (Xbox, PlayStation, Switch Pro and MFi
-// pads with an extended-gamepad profile) and reports it in XInput's layout; the other keeps
+// pads with an extended-gamepad profile) and reports it in XInput's layout; one
+// adds up the trackpad's movements; the last keeps
 // the window out of sight for scripted runs.
 //
 // Adapted from the Looking Glass macOS port's lg_platform.m (MIT licence).
@@ -89,6 +90,49 @@ int32_t oi_pad_state(uint32_t index, OiPad *out) {
     }
 }
 
+// --- The trackpad ------------------------------------------------------------------------
+//
+// The window library reports two fingers on a trackpad as a mouse wheel and leaves pinches
+// out. A local event monitor sees this app's own events before the library does; it adds the
+// movements up until the game asks for them, once a frame, and passes every event on.
+
+#import <AppKit/AppKit.h>
+
+// Must match `OiTouch` in src/platform/macos.rs.
+typedef struct {
+    float x;      // two fingers' movement, in points: right and down are positive
+    float y;
+    float pinch;  // the spread's change: 0.1 = a tenth larger
+} OiTouch;
+
+static OiTouch oi_touch_sum;
+static BOOL oi_touched;
+
+// Returns 1 and fills `out` when a trackpad was used since the last call, otherwise 0.
+int32_t oi_touch(OiTouch *out) {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSEventMask mask = NSEventMaskScrollWheel | NSEventMaskMagnify;
+        [NSEvent addLocalMonitorForEventsMatchingMask:mask handler:^NSEvent *(NSEvent *event) {
+            if (event.type == NSEventTypeMagnify) {
+                oi_touch_sum.pinch += event.magnification;
+                oi_touched = YES;
+            } else if (event.phase != NSEventPhaseNone || event.momentumPhase != NSEventPhaseNone) {
+                // Only fingers on a surface have phases; a wheel's notches have none.
+                oi_touch_sum.x += event.scrollingDeltaX;
+                oi_touch_sum.y += event.scrollingDeltaY;
+                oi_touched = YES;
+            }
+            return event;
+        }];
+    });
+    if (out == NULL || !oi_touched) return 0;
+    *out = oi_touch_sum;
+    oi_touch_sum = (OiTouch){0};
+    oi_touched = NO;
+    return 1;
+}
+
 // --- Background runs (--background) ------------------------------------------------------
 //
 // The window library brings its window to the front and activates the app without asking.
@@ -96,7 +140,6 @@ int32_t oi_pad_state(uint32_t index, OiPad *out) {
 // methods are replaced before it starts. A window has to be ordered in for macOS to draw
 // it: it goes behind all others, fully transparent, and lets the mouse through.
 
-#import <AppKit/AppKit.h>
 #import <objc/runtime.h>
 
 static void oi_ignore(id self, SEL cmd, BOOL flag) {}

@@ -18,12 +18,20 @@ pub fn key_name(k: KeyCode) -> String {
 pub struct Devices {
     pads: Gamepads,
     previous_pad: Option<crate::input::gamepad::PadState>,
+    trackpad: super::widgets::Trackpad,
 }
 
 impl Devices {
     /// Finds the connected input devices.
     pub fn new() -> Devices {
-        Devices { pads: Gamepads::new(), previous_pad: None }
+        Devices { pads: Gamepads::new(), previous_pad: None, trackpad: Default::default() }
+    }
+
+    /// The mouse and keys of the menu screens, and the trackpad. Once a frame.
+    pub fn read_pointer(&mut self) -> super::widgets::Input {
+        let mut input = super::widgets::Input::read();
+        self.trackpad.apply(&mut input, crate::platform::touch());
+        input
     }
 
     /// This frame's keys, mouse and gamepads, as plain data.

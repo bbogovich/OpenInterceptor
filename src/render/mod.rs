@@ -1088,6 +1088,15 @@ fn unsafe_gl_context() -> macroquad::window::InternalGlContext<'static> {
     unsafe { get_internal_gl() }
 }
 
+/// Draws with everything outside `r` (logical pixels) cut off.
+pub fn clipped(r: [f32; 4], draw: impl FnOnce()) {
+    // The GPU counts physical pixels: two for each logical one on a Retina display.
+    let px = |v: f32| (v * screen_dpi_scale()).round() as i32;
+    unsafe_gl().scissor(Some((px(r[0]), px(r[1]), px(r[2]), px(r[3]))));
+    draw();
+    unsafe_gl().scissor(None);
+}
+
 /// Makes a texture repeat (tile) outside 0..1 instead of clamping to its edge pixels.
 fn set_repeat(texture: &Texture2D) {
     let gl = unsafe_gl_context();

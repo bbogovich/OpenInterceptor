@@ -185,18 +185,11 @@ pub fn draw_text_button(
         draw_rectangle(l[0], l[1], l[2], l[3].max(1.0), c(style.line));
     }
     match style.font.as_deref().and_then(|f| ui.sheet(f)) {
-        Some(sheet) => caption(ui, sheet, layout, label, p.caption, Align::Centre, c(style.colour), buf),
+        Some(sheet) => fitted(ui, sheet, layout, label, p.caption, r, c(style.colour), inside, buf),
         None => {
             // No sheet font: the skin's TrueType font, centred.
             let size = (screen[3] * 0.55).max(8.0);
-            let tw = ui.measure(label, size);
-            ui.text_in(
-                label,
-                screen[0] + (screen[2] - tw) * 0.5,
-                screen[1] + screen[3] * 0.5 + size * 0.35,
-                size,
-                c(style.colour),
-            );
+            ui.text_fitted(label, screen, size, c(style.colour), inside);
         }
     }
     clicked && inside
@@ -677,6 +670,35 @@ pub fn capsule_button(
     put(caps[k + 2], rp, cw);
     caption_at(ui, sheet, layout, label, capsule_caption(cr, pressed), &mut buf);
     clicked && inside
+}
+
+/// A caption centred at `at` on its button `r`. One too long for the button is cut at the
+/// button's edges, and runs along while the pointer is on it (`under`).
+#[allow(clippy::too_many_arguments)]
+fn fitted(
+    ui: &Ui,
+    sheet: &SheetFace,
+    layout: &Layout,
+    s: &str,
+    at: [i32; 2],
+    r: IRect,
+    tint: Color,
+    under: bool,
+    buf: &mut Vec<Placed>,
+) {
+    /// Kept free at both ends, for the button's own edge.
+    const EDGE: i32 = 5;
+    let w = text::width(&sheet.face(), s, false);
+    // (One that only touches the edge still fits, as the original's own do.)
+    if w <= r[2] {
+        return caption(ui, sheet, layout, s, at, Align::Centre, tint, buf);
+    }
+    let inner = layout.rect([(r[0] + EDGE) as f32, r[1] as f32, (r[2] - 2 * EDGE).max(1) as f32, r[3] as f32]);
+    let over = (w - (r[2] - 2 * EDGE)) as f32;
+    let run = ui.run_along(inner, over, under).round() as i32;
+    crate::render::clipped(inner, || {
+        caption(ui, sheet, layout, s, [r[0] + EDGE - run, at[1]], Align::Left, tint, buf);
+    });
 }
 
 /// A centred caption at an anchor.
