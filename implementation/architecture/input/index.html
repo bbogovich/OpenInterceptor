@@ -3468,6 +3468,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#joysticks-app-02297" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Joysticks (app 0.22.97)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#keys-held-when-a-battle-starts-app-0410" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6605,6 +6616,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#joysticks-app-02297" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Joysticks (app 0.22.97)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#keys-held-when-a-battle-starts-app-0410" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6761,9 +6783,8 @@ is on <a href="../../../reference/original-game/controls/">Controls</a>.</p>
     ED --&gt; PAINT["paint rows, cells, message"]
     CM -- "on leaving" --&gt; AP["ctx.bindings = editor.bindings&lt;br/&gt;write bindings.yaml"]</code></pre>
 <p><code>Editor</code> holds a working copy of the <code>Bindings</code> and the list of <code>Row</code>s: a <code>Header</code> per <code>Group</code>,
-an <code>Action</code> row per action, then a <code>Setting</code> row per device option (dead zone, invert pitch,
-stick layout, mouse range, mouse invert). Each action row has four cells (<code>COLUMNS</code>): two key
-slots and two pad slots. <code>activate</code> starts a <code>Capture</code>:</p>
+an <code>Action</code> row per action, and a <code>Setting</code> row per device option (dead zone, invert pitch,
+stick layout, mouse range, mouse invert). Each action row has two cells per device. <code>activate</code> starts a <code>Capture</code>:</p>
 <ul>
 <li><code>Capture::Key</code> — <code>capture_key(key, shift)</code> binds the next key with Shift as a chord; a lone
   Shift is ignored (waiting for its key), Escape cancels.</li>
@@ -6776,6 +6797,28 @@ slots and two pad slots. <code>activate</code> starts a <code>Capture</code>:</p
 <code>clear</code>, <code>reset_selected</code> and <code>reset_all</code> restore defaults. The screen is a component with a
 <code>frame</code> method so the launcher and the in-flight pause menu (<code>K</code>) can both host it; it gives up
 a capture after 8 s (<code>CAPTURE_TIMEOUT</code>).</p>
+<p>Since app 0.22.97 the rows and columns depend on what is plugged in (<code>Connected</code>): <code>Editor::connect</code> lays them out
+again when that changes. A column is a <code>Slot</code> (<code>Key</code>, <code>Pad</code> or <code>Stick</code>, with first or second place), and
+<code>Setting::Stick</code> is an option of a joystick's profile.</p>
+<h3 id="joysticks-app-02297">Joysticks (app 0.22.97)<a class="headerlink" href="#joysticks-app-02297" title="Permanent link">&para;</a></h3>
+<p>A gamepad has one known layout; joysticks differ, so each <strong>model</strong> has a <code>stick::Profile</code>: which axis steers what,
+and which <code>StickChord</code>s (numbered buttons and hat directions) give each action. Built-in profiles are YAML files in
+<code>src/input/profiles/</code>, compiled in; the player's file in <code>controllers/</code> is read over them.</p>
+<pre class="mermaid"><code>flowchart LR
+    P["platform: StickState&lt;br/&gt;buttons, hat, axes"] --&gt; D["Devices::read&lt;br/&gt;StickFrame: now, before, in use"]
+    F["built-in profile&lt;br/&gt;+ controllers/046d-c215.yaml"] --&gt; B["Bindings.sticks"]
+    D --&gt; T["Frame: held and pressed actions&lt;br/&gt;steering is added"]
+    B --&gt; T
+    T --&gt; C["Controls, Commands"]
+    D --&gt; L["Lever"] --&gt; R["RawInput.remote_throttle"] --&gt; C</code></pre>
+<ul>
+<li><strong>Everything adds up</strong>: an action is held if a key, the pad, a joystick or the console holds it, and the steering of
+  all devices is summed and clamped. So a joystick and a gamepad work together.</li>
+<li><strong><code>Lever</code></strong> gives a throttle only when the lever has moved (or once at the start, if the joystick is in use).
+  A lever's position is a state, not a press: taken every frame it would overrule the keys and <em>match speed</em>.</li>
+<li><strong>Menus</strong> ask <code>RawInput::pad_pressed</code>, which also answers for the joystick controls that do the same on the screens.</li>
+</ul>
+<p>To add a model, write a file in <code>src/input/profiles/</code> and list it in <code>stick::BUILT_IN</code>.</p>
 <h3 id="keys-held-when-a-battle-starts-app-0410">Keys held when a battle starts (app 0.4.10)<a class="headerlink" href="#keys-held-when-a-battle-starts-app-0410" title="Permanent link">&para;</a></h3>
 <p>Enter starts a mission from the launcher, the restart prompt and the debrief, and Enter is
 also a fire key; the pad's A button both starts and acts in flight. <code>input::StartGuard</code>, applied
@@ -6842,11 +6885,15 @@ test <code>keys_held_when_a_battle_starts_are_ignored_until_released</code>).</p
 <td>XInput-layout controller state and button names.</td>
 </tr>
 <tr>
+<td><code>stick::Profile</code>, <code>Model</code>, <code>StickInfo</code>, <code>StickState</code>, <code>StickFrame</code>, <code>StickChord</code>, <code>Lever</code></td>
+<td>Joysticks (above).</td>
+</tr>
+<tr>
 <td><code>THROTTLE_STEP</code></td>
 <td>0.1 (10 % per press, as in the original).</td>
 </tr>
 <tr>
-<td><code>editor::Editor</code>, <code>Row</code>, <code>Setting</code>, <code>Capture</code>, <code>COLUMNS</code></td>
+<td><code>editor::Editor</code>, <code>Row</code>, <code>Setting</code>, <code>Capture</code>, <code>Connected</code>, <code>Slot</code>, <code>StickSetting</code></td>
 <td>The controls menu's model (above).</td>
 </tr>
 <tr>
@@ -6863,10 +6910,12 @@ test <code>keys_held_when_a_battle_starts_are_ignored_until_released</code>).</p
 <li><code>KeyChord::parse("Shift+F")</code>, <code>PadChord::parse("LeftShoulder+A")</code>, <code>input::canonical(name)</code>,
   <code>input::dead(v, dz)</code>, <code>input::info(Action) -&gt; &amp;ActionInfo</code>,
   <code>input::help_rows(&amp;Bindings) -&gt; Vec&lt;(Group, Vec&lt;(&amp;str, String)&gt;)&gt;</code>.</li>
-<li><code>Editor::new(&amp;Bindings)</code>, <code>row</code>, <code>move_row</code>, <code>move_column</code>, <code>activate</code>, <code>cancel</code>,
+<li><code>Editor::new(&amp;Bindings, &amp;Connected)</code>, <code>connect</code>, <code>capture_stick</code>, <code>assign_stick</code>, <code>row</code>, <code>move_row</code>, <code>move_column</code>, <code>activate</code>, <code>cancel</code>,
   <code>capture_key(key, shift)</code>, <code>capture_pad(&amp;now, &amp;previous)</code>, <code>assign_key</code>, <code>assign_pad</code>,
   <code>clear</code>, <code>reset_selected</code>, <code>reset_all</code>, <code>adjust(delta)</code>, <code>cell(action, column)</code>,
   <code>setting_text</code>; <code>editor::pretty_key</code>, <code>editor::pretty_pad</code>.</li>
+<li><code>Profile::built_in(&amp;StickInfo)</code>, <code>Profile::from_yaml(&amp;doc, &amp;base)</code>, <code>to_yaml_text</code>; <code>Bindings::profile(model)</code>,
+  <code>lever(&amp;raw)</code>.</li>
 <li><code>ControlsMenu::new(&amp;AppContext)</code>, <code>menu.frame(&amp;mut AppContext) -&gt; bool</code> (true when left).</li>
 <li><code>Button::parse(name)</code>, <code>button.name()</code>, <code>PadState::button/set/axis_lx/…</code>.</li>
 </ul>

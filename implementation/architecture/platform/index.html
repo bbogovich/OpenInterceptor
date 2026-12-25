@@ -6643,19 +6643,19 @@ compile time which implementation is built. Plan: Stage 1 (gamepads); Stage 7 (p
 <thead>
 <tr>
 <th>Platform</th>
-<th>Gamepads</th>
+<th>Gamepads and joysticks</th>
 <th>Window / GL / audio</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>macOS</td>
-<td>GameController.framework via the Objective-C shim <code>macos/shim/oi_platform.m</code></td>
+<td>GameController.framework and, for joysticks, IOKit's HID manager, via the Objective-C shim <code>macos/shim/oi_platform.m</code></td>
 <td>macroquad (Cocoa, OpenGL, CoreAudio)</td>
 </tr>
 <tr>
 <td>Linux</td>
-<td>kernel joystick API <code>/dev/input/js0</code>, <code>std</code> only (<code>linux.rs</code>)</td>
+<td>kernel joystick API <code>/dev/input/js0</code> – <code>js7</code>, <code>std</code> only (<code>linux.rs</code>)</td>
 <td>macroquad (X11, OpenGL, ALSA)</td>
 </tr>
 <tr>
@@ -6671,12 +6671,24 @@ compile time which implementation is built. Plan: Stage 1 (gamepads); Stage 7 (p
     G --&gt;|macOS| M["macos::pad_state(0)&lt;br/&gt;unsafe extern \"C\" oi_pad_state(index, *mut OiPad)"]
     G --&gt;|Linux| J["linux::JoystickReader::poll&lt;br/&gt;non-blocking read of 8-byte js events"]
     M --&gt; P["input::gamepad::PadState"]
-    J --&gt; P</code></pre>
+    J --&gt; P
+    A --&gt; ST["platform::Gamepads::poll_sticks"]
+    ST --&gt;|macOS| H["macos::Sticks::poll&lt;br/&gt;oi_stick_state(index, *mut OiStick)"]
+    ST --&gt;|Linux| J
+    H --&gt; SS["input::stick::StickState"]
+    J --&gt; SS</code></pre>
 <ul>
 <li><strong>macOS</strong>: <code>build.rs</code> compiles <code>oi_platform.m</code> with <code>xcrun clang</code> and <code>ar</code> (no extra crates)
   and links <code>GameController</code> and <code>Foundation</code>. The shim reports the first controller with an
   extended-gamepad profile (Xbox, PlayStation, Switch Pro, MFi) in XInput layout. Adapted from
   the Looking Glass macOS port's shim (MIT).</li>
+<li><strong>macOS joysticks</strong> (app 0.22.97): GameController ignores plain joysticks, but the system's own HID driver reads
+  them, so no driver is needed. The shim matches HID devices that call themselves a <em>joystick</em> or <em>multi-axis
+  controller</em>, leaves out those GameController supports, and keeps the last value of each button, the hat and eight
+  axes (scaled to -1..1 from the range the device states). The callbacks run on the main thread's run loop. Behind
+  another window a stick reads as at rest. Pads that call themselves a <em>gamepad</em> and are unknown to GameController are not read.</li>
+<li><strong>Linux joysticks</strong>: <code>/sys/class/input/jsN/device/capabilities</code> tells a joystick from a pad (<code>is_joystick</code>) and
+  which axis each number is (<code>axis_map</code>).</li>
 <li><strong>Linux</strong>: the device is opened with <code>O_NONBLOCK</code>; each read applies all pending events
   (<code>apply_event</code>): buttons 0–10 and axes 0–7 in the common xpad layout, stick Y inverted to
   XInput's "up is positive", triggers rescaled to 0–255. If no device exists it retries about
@@ -6704,6 +6716,10 @@ compile time which implementation is built. Plan: Stage 1 (gamepads); Stage 7 (p
 <td>The shim's C function (<code>macos/shim/oi_platform.m</code>).</td>
 </tr>
 <tr>
+<td><code>macos::Sticks</code>, <code>macos::OiStick</code>, <code>oi_stick_state</code></td>
+<td>The same for joysticks.</td>
+</tr>
+<tr>
 <td><code>linux::JoystickReader</code>, <code>linux::apply_event</code></td>
 <td>Linux reader and its tested event mapping.</td>
 </tr>
@@ -6711,15 +6727,15 @@ compile time which implementation is built. Plan: Stage 1 (gamepads); Stage 7 (p
 </table>
 <h2 id="api-reference">API Reference<a class="headerlink" href="#api-reference" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>Gamepads::new()</code>, <code>gamepads.poll()</code>.</li>
+<li><code>Gamepads::new()</code>, <code>gamepads.poll()</code>, <code>gamepads.poll_sticks(&amp;mut Vec&lt;StickState&gt;)</code>, <code>gamepads.sticks()</code> (what is plugged in).</li>
 </ul>
 <h2 id="debugging">Debugging<a class="headerlink" href="#debugging" title="Permanent link">&para;</a></h2>
 <ul>
 <li>macOS: a controller must be paired and show in System Settings → Game Controllers.</li>
 <li>Linux: <code>ls -l /dev/input/js*</code>; your user needs read access. Non-Xbox pads may number axes
   differently — remap buttons in the controls menu or <code>bindings.yaml</code>.</li>
-<li>The only <code>unsafe</code> block in the project is the FFI call in <code>src/platform/macos.rs</code>, with a
-  <code>// SAFETY:</code> comment stating why it is sound.</li>
+<li>Every FFI call in <code>src/platform/macos.rs</code> is an <code>unsafe</code> block with a <code>// SAFETY:</code> comment stating why it is
+  sound.</li>
 </ul>
 <h2 id="running-out-of-sight">Running out of sight<a class="headerlink" href="#running-out-of-sight" title="Permanent link">&para;</a></h2>
 <p><code>platform::run_in_background</code> (app 0.22.84, <code>--background</code>, macOS) lets scripted runs take their

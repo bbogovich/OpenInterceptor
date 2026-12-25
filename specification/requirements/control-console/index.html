@@ -7503,6 +7503,9 @@
 </div>
 <h3 id="r-con-017-serial-transport">R-CON-017 Serial transport<a class="headerlink" href="#r-con-017-serial-transport" title="Permanent link">&para;</a></h3>
 <p>The console protocol SHOULD be carried over a USB serial link so a physical panel (Arduino) with lights and buttons can act as a console.</p>
+<p>The panel MAY be a dashboard the player builds from Arduino or ESP32 boards, with any mix of displays, buttons, other
+physical controls and LED indicators (user request, 2026-12-25). Which control or light stands for which action or status SHOULD be
+data the player writes, as a joystick's profile is.</p>
 <p><em>Rationale:</em> User request (F-CON-007), longer term.</p>
 <ul>
 <li>Implements: <a href="../../../definition/control-console/#f-con-007-physical-control-panel">F-CON-007</a></li>
@@ -7512,7 +7515,8 @@
 </ul>
 <div class="admonition question">
 <p class="admonition-title">Open</p>
-<p>Framing, the message subset a microcontroller handles, and pairing over serial.</p>
+<p>Framing, the message subset a microcontroller handles, and pairing over serial; whether an ESP32 may connect over
+Wi-Fi like the tablet; what a small display is sent.</p>
 </div>
 <h3 id="r-con-018-function-group-tiles">R-CON-018 Function-group tiles<a class="headerlink" href="#r-con-018-function-group-tiles" title="Permanent link">&para;</a></h3>
 <p>The console MUST present one tile per function group, each a status card for its system group. Tapping a tile MUST collapse the other tiles to their headers and open a full-width control strip for that group; tapping the open group's title MUST collapse the strip so all status cards show; tapping another group's title MUST switch the strip to that group.</p>
