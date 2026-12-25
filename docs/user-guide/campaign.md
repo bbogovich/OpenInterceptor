@@ -109,7 +109,10 @@ Five parts (a mod may move them: [Screen layouts](../modding/screens.md)):
   **supply convoys** (gold dots) and
   **survey ships** (sky-blue rings). A legend runs along the bottom.
   - **Wheel**: zoom in and out about the mouse pointer — the point under it stays put.
+  - **Trackpad** (macOS, since app 0.22.92), with the pointer over the map: **two fingers** move
+    the map, a **pinch** zooms. On Linux two fingers still count as the wheel.
   - **Right or middle drag**: pan.
+  - A caption too long for its button is cut at the edges; hold the pointer on it and it runs along.
   - **Hover**: the name of what is under the pointer.
   - **Click**: select the nearest system, contact, convoy, survey ship or craft in flight
     (moving things win when they are as close as a system). Clicking a system with one of your

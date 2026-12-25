@@ -3026,3 +3026,21 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 | Preconditions | App 0.22.91 or later. |
 | Steps | Look at the up and down arrows on each, at rest, pressed, and at the ends of a list. |
 | Expected | Only the arrow is drawn, with what lies behind it showing round it; the lines inside the arrow are whole. |
+
+### MT-6-109 — The trackpad on the map
+
+| | |
+|---|---|
+| Scenario | The star map of the default campaign, then X-COM's; a Mac with a trackpad, and a mouse with a wheel |
+| Preconditions | App 0.22.92 or later. |
+| Steps | 1. Pointer over the map: move two fingers, then pinch both ways. 2. The same with the pointer beside the map. 3. Pinch in over a star, then out. 4. Turn the mouse's wheel over the map. 5. Move two fingers over a long list. |
+| Expected | 1: the map follows the fingers; the pinch zooms smoothly about the pointer (X-COM: a level at a time). 2: the map stays. 3: the system opens and closes. 4: it zooms, a step a notch. 5: the list scrolls at a readable pace. |
+
+### MT-6-110 — Long captions, and no pointer in battle
+
+| | |
+|---|---|
+| Scenario | Default campaign |
+| Preconditions | App 0.22.92 or later. |
+| Steps | 1. Click a star twice and look at *Build Manufacturing center*. 2. Hold the pointer on it. 3. Start a battle; F12 in the cockpit view; Esc; pause menu, controls. |
+| Expected | 1: the caption is cut at the button's edges. 2: it runs to its end, waits and starts again. 3: no pointer in the battle; one in the layout editor and the controls menu. |
