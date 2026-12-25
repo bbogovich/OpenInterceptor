@@ -1138,7 +1138,7 @@
                       "sprite": {"description": "a sprite's base image (original:sprite#N): state k is row N+k", "type": "string"},
                       "states": {"description": "how many states the sprite has (1: nothing drawn when up)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                     }},
-                  "action": {"description": "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next), battle(launch|abort), mission(launch|cancel|choose), period(prev|next), new_base, destination, toggle(<panel>), hide(<panel>), show(<panel>)", "type": "string"},
+                  "action": {"description": "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next), battle(launch|abort), mission(launch|cancel|choose|lead), period(prev|next), new_base, destination, toggle(<panel>), hide(<panel>), show(<panel>)", "type": "string"},
                   "value": {"description": "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, mission, briefing, result, debriefing, debriefing_story, destination, craft, craft_pilot; of what the list has chosen: item, item_price, item_size, item_work, pilot, callsign, pilot_rank, pilot_kills, pilot_salary; and room, hangar_room, quarters_room, order_craft, order_pilots", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                   "source": {"description": "a list: debriefing, bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production, topics, modules, construct, base_info, base_costs", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                   "text": {"description": "fixed text (a text key)", "type": "string"},
@@ -1287,11 +1287,13 @@
                       "badges": {"description": "a small picture on ships of a class or faction", "type": "object", "additionalProperties": {"type": "string"}},
                       "badge_at": {"description": "the badge's top left corner from the ship's middle ([8, 6])", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                       "badge_size": {"description": "the size a badge is drawn at (its own)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
-                      "box": {"description": "the box about the chosen ship's pilot, joined to it by a line", "type": "object", "additionalProperties": false, "properties": {
+                      "box": {"description": "the box about the chosen ship, joined to it by a line: its pilot, then cards with its equipment", "type": "object", "additionalProperties": false, "properties": {
                           "rect": {"description": "x, y, w, h", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                           "first": {"description": "the first line's place in it", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                           "step": {"description": "from one line to the next (11)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
-                          "lines": {"description": "text or @key: {rank}, {pilot}, {ship} (the craft's name), {class}, {number}; two %d are missions and kills", "type": "array", "items": {"type": "string"}}
+                          "lines": {"description": "text or @key: {rank}, {pilot}, {ship} (the craft's name), {class}, {number}; two %d are missions and kills", "type": "array", "items": {"type": "string"}},
+                          "yours": {"description": "text or @key over the box: the player flies this ship", "type": "string"},
+                          "take": {"description": "text or @key of the button there on another ship: the player takes it", "type": "string"}
                         }}
                     }},
                   "ledger": {"description": "a list with source: debriefing: the table's columns and words", "type": "object", "additionalProperties": false, "properties": {
@@ -1391,7 +1393,8 @@
                         }},
                       "size": {"description": "the box the lines stand in (180 x 44)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                       "gap": {"description": "px between the map's middle and the box (30)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
-                      "line_height": {"description": "px from line to line (13)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      "line_height": {"description": "px from line to line (13)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "places": {"description": "[left, foot, width] of each line in design pixels, for a plate beside the map (none: over the map, by size, gap and line_height)", "type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}}
                     }},
                   "system": {"description": "a map's closest level: one star with its planets, belts and installations", "type": "object", "additionalProperties": false, "properties": {
                       "star": {"description": "the star's width, px (default: its portrait's own)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1496,7 +1499,7 @@
                     "sprite": {"description": "a sprite's base image (original:sprite#N): state k is row N+k", "type": "string"},
                     "states": {"description": "how many states the sprite has (1: nothing drawn when up)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                   }},
-                "action": {"description": "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next), battle(launch|abort), mission(launch|cancel|choose), period(prev|next), new_base, destination, toggle(<panel>), hide(<panel>), show(<panel>)", "type": "string"},
+                "action": {"description": "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next), battle(launch|abort), mission(launch|cancel|choose|lead), period(prev|next), new_base, destination, toggle(<panel>), hide(<panel>), show(<panel>)", "type": "string"},
                 "value": {"description": "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, mission, briefing, result, debriefing, debriefing_story, destination, craft, craft_pilot; of what the list has chosen: item, item_price, item_size, item_work, pilot, callsign, pilot_rank, pilot_kills, pilot_salary; and room, hangar_room, quarters_room, order_craft, order_pilots", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                 "source": {"description": "a list: debriefing, bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production, topics, modules, construct, base_info, base_costs", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                 "text": {"description": "fixed text (a text key)", "type": "string"},
@@ -1645,11 +1648,13 @@
                     "badges": {"description": "a small picture on ships of a class or faction", "type": "object", "additionalProperties": {"type": "string"}},
                     "badge_at": {"description": "the badge's top left corner from the ship's middle ([8, 6])", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                     "badge_size": {"description": "the size a badge is drawn at (its own)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
-                    "box": {"description": "the box about the chosen ship's pilot, joined to it by a line", "type": "object", "additionalProperties": false, "properties": {
+                    "box": {"description": "the box about the chosen ship, joined to it by a line: its pilot, then cards with its equipment", "type": "object", "additionalProperties": false, "properties": {
                         "rect": {"description": "x, y, w, h", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                         "first": {"description": "the first line's place in it", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                         "step": {"description": "from one line to the next (11)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
-                        "lines": {"description": "text or @key: {rank}, {pilot}, {ship} (the craft's name), {class}, {number}; two %d are missions and kills", "type": "array", "items": {"type": "string"}}
+                        "lines": {"description": "text or @key: {rank}, {pilot}, {ship} (the craft's name), {class}, {number}; two %d are missions and kills", "type": "array", "items": {"type": "string"}},
+                        "yours": {"description": "text or @key over the box: the player flies this ship", "type": "string"},
+                        "take": {"description": "text or @key of the button there on another ship: the player takes it", "type": "string"}
                       }}
                   }},
                 "ledger": {"description": "a list with source: debriefing: the table's columns and words", "type": "object", "additionalProperties": false, "properties": {
@@ -1749,7 +1754,8 @@
                       }},
                     "size": {"description": "the box the lines stand in (180 x 44)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                     "gap": {"description": "px between the map's middle and the box (30)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
-                    "line_height": {"description": "px from line to line (13)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                    "line_height": {"description": "px from line to line (13)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "places": {"description": "[left, foot, width] of each line in design pixels, for a plate beside the map (none: over the map, by size, gap and line_height)", "type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}}
                   }},
                 "system": {"description": "a map's closest level: one star with its planets, belts and installations", "type": "object", "additionalProperties": false, "properties": {
                     "star": {"description": "the star's width, px (default: its portrait's own)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},

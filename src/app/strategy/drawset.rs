@@ -99,6 +99,15 @@ impl StrategyScreen {
         if self.launch_screen != rules.launch_screen {
             self.launch_screen = rules.launch_screen.clone();
         }
+        // What the leader of a story mission must carry.
+        self.must_carry = match self.launching {
+            Some(Act::Assignment(i)) => {
+                let id = self.campaign.story.assignments.get(i);
+                let m = id.and_then(|id| rules.missions.iter().find(|m| m.id == *id));
+                m.and_then(|m| m.needs.as_ref()).map(|(missile, _)| missile.clone())
+            }
+            _ => None,
+        };
         self.views.clear();
         // The current screen and the dialogs over it, bottom first.
         let open: Vec<String> = history.shown().map(str::to_string).collect();
@@ -219,6 +228,12 @@ impl StrategyScreen {
                     let words = ctx.content.text.resolve(f).unwrap_or_else(|k| k);
                     let bare = if words.contains("$%s") { v.trim_start_matches('$') } else { &v };
                     v = words.replace("%s", bare);
+                }
+                // An object can have a long name: it keeps inside its readout.
+                if let (Some("selection"), Some(sheet)) =
+                    (wd.source.as_deref(), wd.font.as_deref().and_then(|f| ctx.ui.sheet(f)))
+                {
+                    v = caption::ellipsize(&sheet.face(), &v, wd.rect[2] as i32);
                 }
                 let ink = |c: [f32; 4]| Color::new(c[0], c[1], c[2], c[3]);
                 if let Some(c) = wd.fill {
@@ -755,6 +770,10 @@ impl StrategyScreen {
         self.main_view = None;
         if self.inside_one() {
             self.draw_system(ctx, def, wd, r, &layout, screen.pack);
+            // Lines on a plate of their own are in nobody's way here; over the map they would be.
+            if let Some(d) = wd.details.as_ref().filter(|d| !d.places.is_empty()) {
+                self.draw_details(ctx, def, d, &layout, r);
+            }
             // (The system is in the middle of the map under its picture.)
             ctx.ui.focus.spot_at([r[0] + r[2] * 0.3, r[1] + r[3] * 0.3, r[2] * 0.4, r[3] * 0.4], true);
             return;
@@ -909,6 +928,7 @@ impl StrategyScreen {
                 }
             }
             Some(UiAction::MissionChoose) => self.choose_mission(),
+            Some(UiAction::MissionLead) => self.next_leader(def),
             Some(pose @ (UiAction::View(_) | UiAction::Turn(_) | UiAction::Zoom(_))) => self.pose = Some(pose),
             Some(UiAction::OverlayNext) => {
                 self.overlay = match self.overlay {

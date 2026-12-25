@@ -69,6 +69,9 @@ pub struct Details {
     pub size: [f32; 2],
     pub gap: f32,
     pub line_height: f32,
+    /// Where each line stands instead: its left edge, the foot of its letters and its width, in
+    /// design pixels. For a plate beside the map; empty: over the map, as above.
+    pub places: Vec<[f32; 3]>,
 }
 
 /// The words [`Details::names`] can set, with their defaults.
@@ -114,6 +117,10 @@ impl Details {
             },
             gap: g.num("gap").unwrap_or(30.0),
             line_height: g.num("line_height").unwrap_or(13.0),
+            places: match g.node("places").and_then(|n| n.as_seq()) {
+                Some(rows) => rows.iter().filter_map(|n| <[f32; 3]>::try_from(super::numbers(n)?).ok()).collect(),
+                None => Vec::new(),
+            },
         }
     }
 
@@ -137,6 +144,11 @@ impl Details {
             f("size", Ty::Numbers(2), "the box the lines stand in (180 x 44)"),
             f("gap", Ty::Num, "px between the map's middle and the box (30)"),
             f("line_height", Ty::Num, "px from line to line (13)"),
+            f(
+                "places",
+                Ty::List(Box::new(Ty::Numbers(3))),
+                "[left, foot, width] of each line in design pixels, for a plate beside the map (none: over the map, by size, gap and line_height)",
+            ),
         ]
     }
 }
@@ -207,6 +219,13 @@ mod tests {
         // Past the galaxy's edge, or with too much travel, the picture still fills the map.
         let far = Backdrop { travel: vec![9000.0], ..b };
         assert_eq!(far.part([300.0, 300.0], [4.0, 0.0], [600.0, 600.0], 0), [300.0, 0.0, 300.0, 300.0]);
+    }
+
+    #[test]
+    fn lines_about_the_chosen_object_can_stand_beside_the_map() {
+        let parse = |t: &str| Details::parse(Get(&crate::formats::yaml::parse(t).unwrap()));
+        assert_eq!(parse("places: [[17, 53, 134], [17, 74, 116]]").places, [[17.0, 53.0, 134.0], [17.0, 74.0, 116.0]]);
+        assert!(parse("gap: 26").places.is_empty(), "over the map, as in the original");
     }
 
     #[test]

@@ -20,7 +20,7 @@ impl FlightSession {
     /// Reads this frame's devices, with the pad standing in for keys on the screens that
     /// read only keys, and the tablet console's input merged in.
     pub(super) fn read_input(&mut self, ctx: &mut AppContext) -> RawInput {
-        let mut raw = ctx.devices.read();
+        let mut raw = ctx.devices.read(&mut ctx.bindings);
         // The Enter (or pad A) that started this battle must not also fire the guns.
         self.start_guard.filter(&mut raw);
         // The pad in the debrief and the pause menu, which otherwise read only keys.
@@ -33,6 +33,11 @@ impl FlightSession {
             }
         }
         self.console_frame(ctx, &mut raw);
+        // A throttle lever moved during a pause sets the throttle when the battle goes on.
+        let waiting = self.paused || self.menu_open || self.help_open || self.cond.is_some() || self.editor.is_some();
+        if let Some((at, in_use)) = ctx.bindings.lever(&raw).filter(|_| !waiting) {
+            raw.remote_throttle = self.lever.step(Some(at), in_use).or(raw.remote_throttle);
+        }
         raw
     }
 
@@ -94,6 +99,16 @@ impl FlightSession {
         // or the afterburner.
         controls.throttle_delta = 0.0;
         controls.afterburner = false;
+        // A joystick's hat and buttons too, which move through the menu and choose.
+        if raw.sticks.iter().any(|s| s.now.buttons != 0 || s.now.hat.is_some()) {
+            (controls.fire_beams, controls.fire_missile) = (false, false);
+            let targets = [Command::TargetInSights, Command::NearestEnemy, Command::NextTarget, Command::PrevTarget];
+            commands.retain(|c| !targets.contains(c));
+        }
+        if raw.menu_pad.contains(&B::A) {
+            // The trigger that chose must not fire while it is still down.
+            self.start_guard = Default::default();
+        }
         commands.retain(|c| !matches!(c, Command::MfdNext | Command::MfdPrev) && *c != own);
         self.radio_menu = match choice.map(|r| r.choice) {
             Some(Choice::To(who)) => Some(RadioMenu::open(Page::Orders(who))),
@@ -228,6 +243,7 @@ impl FlightSession {
             self.battle_commands(ctx, commands);
             if !alive
                 && (raw.pressed.contains("enter")
+                    || raw.pad_pressed(crate::input::gamepad::Button::A)
                     || raw.pad.is_some_and(|p| p.button(crate::input::gamepad::Button::A)))
             {
                 return Some(self.again());

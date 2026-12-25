@@ -169,7 +169,11 @@ impl Script {
     fn starts(&self) -> [f32; 5] {
         let ships = self.delay + self.title as f32 * self.letter;
         let captions = ships + self.captions.len() as f32 * self.ship;
-        let line = (captions + self.before(self.captions.len())).max(self.chosen_at);
+        // (Chosen by hand: at once, whatever is still being written.)
+        let line = match self.chosen_at > 0.0 {
+            true => self.chosen_at,
+            false => captions + self.before(self.captions.len()),
+        };
         let (text, rest) = match self.lines {
             Some(n) => {
                 let text = line + DRAWN.iter().sum::<f32>() * self.draw;
@@ -237,6 +241,25 @@ impl Script {
         let after = self.title as f32 * self.letter + self.before(self.captions.len());
         self.written(now, self.starts()[3], len, after)
     }
+}
+
+/// The equipment cards of the box: weapons on the first ones, the rest after them, at most
+/// `rows` lines on each. `lists`: names and counts.
+fn equipment_cards(lists: &[Vec<(String, u32)>], rows: usize) -> Vec<Vec<String>> {
+    let line = |(name, n): &(String, u32)| match n {
+        1 => name.to_uppercase(),
+        _ => format!("{n} x {name}").to_uppercase(),
+    };
+    lists.iter().flat_map(|l| l.chunks(rows.max(1))).map(|c| c.iter().map(line).collect()).collect()
+}
+
+/// The width of the strip at the box's right side that holds its arrows.
+const ARROWS: f32 = 16.0;
+
+/// The arrows of the box `r`, design units: forward above, back below.
+fn arrows(r: [f32; 4]) -> [[f32; 4]; 2] {
+    let (x, h) = (r[0] + r[2] - ARROWS, r[3] * 0.5);
+    [[x, r[1], ARROWS, h], [x, r[1] + h, ARROWS, h]]
 }
 
 /// `text` with its number places (`%d`, or `% d` as the original writes one) filled in turn.
@@ -328,7 +351,7 @@ impl StrategyScreen {
     }
 
     /// The briefing's battle display (`kind: map, source: battle`). A click on one of our own
-    /// ships chooses it.
+    /// ships shows it in the box; the button there gives it to the player.
     pub(super) fn draw_muster(
         &mut self,
         ctx: &AppContext,
@@ -368,20 +391,90 @@ impl StrategyScreen {
             b.opened = get_time();
         }
         let now = (get_time() - b.opened) as f32;
-        // A click on one of ours: its pilot in the box, and its craft for the player.
-        if let Some(i) = input.filter(|i| i.released) {
+        // The cards of the box: the pilot, then what the craft carries.
+        let cards = |s: &Self, k: usize| {
+            let rows = m.pilot.as_ref().map_or(1, |p| p.lines.len());
+            let named = |l: Vec<(usize, u32)>| l.into_iter().map(|(i, n)| (def.items[i].name.clone(), n)).collect();
+            let mut all = vec![s.pilot_lines(ctx, def, m, k)];
+            all.extend(equipment_cards(&s.campaign.carried(def, k).map(named), rows));
+            all
+        };
+        let boxed = m.pilot.as_ref().filter(|p| !p.lines.is_empty());
+        let mut deck = b.chosen.map(|k| cards(self, k)).unwrap_or_default();
+        let mut turned = false;
+        if let (Some(p), Some(i), true) = (boxed, input, deck.len() > 1) {
+            for (n, a) in arrows(p.rect).into_iter().enumerate() {
+                let r = layout.rect(a);
+                ui.focus.spot(r);
+                if i.released && widgets::contains(r, i.mouse) {
+                    // Round and round: after the last card comes the first.
+                    b.card = (b.card.min(deck.len() - 1) + if n == 0 { 1 } else { deck.len() - 1 }) % deck.len();
+                    // The box stands already: only its text is written anew.
+                    // (Over 0, which stands for "not by hand".)
+                    b.chosen_at = (now - DRAWN.iter().sum::<f32>() * m.draw).max(0.001);
+                    turned = true;
+                    play_ui(ctx, None, ui.skin.sounds.arrow.as_deref());
+                }
+            }
+        }
+        // Over the box: that this is the player's craft, or the button that makes it so.
+        let mut heading = None;
+        if let (Some(p), Some(k)) = (boxed, b.chosen) {
+            let mine = b.flown == Some(k);
+            if let Some(t) = if mine { &p.yours } else { &p.take } {
+                let t = ctx.content.text.resolve(t).unwrap_or_else(|k| k);
+                let w = Self::line_width(ui, wd, &t, layout) + 10.0;
+                let r = [p.rect[0], p.rect[1] - line - 7.0, w, line + 4.0];
+                let sr = layout.rect(r);
+                if let Some(i) = input.filter(|_| !mine) {
+                    ui.focus.spot(sr);
+                    if i.released && widgets::contains(sr, i.mouse) {
+                        turned = true;
+                        let needs = ctx.content.rules.missions.iter().find(|m| m.id == b.mission);
+                        let needs = needs.and_then(|m| m.needs.as_ref());
+                        let missiles = self.campaign.loadout(def, k).missiles;
+                        match needs.filter(|(id, _)| !missiles.iter().any(|(m, n)| m == id && *n > 0)) {
+                            Some(_) => self.say("It does not carry what this mission needs"),
+                            None => self.take_over(def, &mut b, k),
+                        }
+                        play_ui(ctx, wd.sound.as_deref(), ui.skin.sounds.button.as_deref());
+                    }
+                }
+                heading = Some((t, r, sr, mine));
+            }
+        }
+        // A click on one of ours: the box tells about it.
+        if input.is_some() && boxed.is_some() {
+            for (s, _) in b.spots.iter().zip(&b.ships).filter(|(_, ship)| ship.craft.is_some()) {
+                let [w, h] = s.size;
+                ui.focus.spot(layout.rect([s.at[0] - w * 0.5, s.at[1] - h * 0.5, w, h]));
+            }
+        }
+        if let Some(i) = input.filter(|i| i.released && !turned) {
             let hit = (0..b.ships.len().min(b.spots.len())).find(|&n| {
                 let s = &b.spots[n];
                 let r = layout.rect([s.at[0] - s.size[0] * 0.5, s.at[1] - s.size[1] * 0.5, s.size[0], s.size[1]]);
                 widgets::contains(r, i.mouse)
             });
             if let Some(k) = hit.and_then(|n| b.ships[n].craft).filter(|k| b.chosen != Some(*k)) {
-                self.take_over(def, &mut b, k);
+                b.chosen = Some(k);
                 b.chosen_at = now;
+                deck = cards(self, k);
                 play_ui(ctx, wd.sound.as_deref(), ui.skin.sounds.button.as_deref());
             }
         }
-        let lines = b.chosen.map(|k| self.pilot_lines(ctx, def, m, k)).unwrap_or_default();
+        // The same card of the next ship, so that two can be compared; a shorter deck ends sooner.
+        let turns = deck.len() > 1;
+        let mut lines = match deck.len() {
+            0 => Vec::new(),
+            n => deck.swap_remove(b.card.min(n - 1)),
+        };
+        if let Some(p) = &m.pilot {
+            let room = p.rect[2] - p.first[0] - if turns { ARROWS + 2.0 } else { 2.0 };
+            for l in &mut lines {
+                while Self::line_width(ui, wd, l, layout) > room && l.pop().is_some() {}
+            }
+        }
         let letters = |s: &str| s.chars().count();
         let captions = b.ships.iter().zip(&b.spots).map(|(s, p)| p.caption.map_or(0, |_| letters(&s.caption)));
         let longest = lines.iter().map(|l| letters(l)).max();
@@ -402,6 +495,16 @@ impl StrategyScreen {
         for (n, (ship, spot)) in b.ships.iter().zip(&b.spots).enumerate().take(script.ships(now)) {
             let [w, h] = spot.size;
             let r = layout.rect([spot.at[0] - w * 0.5, spot.at[1] - h * 0.5, w, h]);
+            // A glow behind the player's own: rings of light, one on another, that breathe.
+            if ship.craft.is_some() && ship.craft == b.flown {
+                let c = m.fresh.map_or(colour, |[r, g, b]| Color::new(r, g, b, 1.0));
+                let breath = 0.75 + 0.25 * (get_time() * 3.0).sin() as f32;
+                for step in 1..=14 {
+                    let size = 0.2 + 0.045 * step as f32;
+                    let (x, y) = (r[0] + r[2] * 0.5, r[1] + r[3] * 0.5);
+                    draw_circle(x, y, (r[2] + r[3]) * 0.5 * size, Color::new(c.r, c.g, c.b, 0.035 * breath));
+                }
+            }
             let picture = wd.markers.iter().find(|(c, _)| *c == ship.class).and_then(|(_, i)| image(self, i));
             let paint = |t: &Texture2D, r: [f32; 4]| {
                 let to = DrawTextureParams { dest_size: Some(vec2(r[2], r[3])), ..Default::default() };
@@ -454,6 +557,36 @@ impl StrategyScreen {
             stroke([x, y], [x, y + h], open);
             stroke([x, y + h], [x + w, y + h], close);
             stroke([x + w, y], [x + w, y + h], close);
+            if close >= 1.0 {
+                if let Some((t, r, sr, mine)) = &heading {
+                    let on = !mine && input.is_some_and(|i| widgets::contains(*sr, i.mouse));
+                    let tint = if on { WHITE } else { colour };
+                    if !mine {
+                        draw_rectangle(sr[0], sr[1], sr[2], sr[3], Color::new(0.0, 0.0, 0.0, 0.6));
+                        draw_rectangle_lines(sr[0], sr[1], sr[2], sr[3], layout.scale.max(1.0) * 2.0, tint);
+                    }
+                    let inset = if *mine { 0.0 } else { 5.0 };
+                    // (Like `centred`: a sheet font's middle is a little lower than its own.)
+                    let raise = wd.font.as_deref().and_then(|f| ui.sheet(f)).map_or(0, |s| s.face().centre_raise);
+                    let at = [r[0] + inset, r[1] + r[3] * 0.5 - raise as f32];
+                    self.line_at(ui, wd, t, at, tint, layout);
+                }
+                for (n, a) in arrows(p.rect).into_iter().enumerate().filter(|_| turns) {
+                    let on = input.is_some_and(|i| widgets::contains(layout.rect(a), i.mouse));
+                    let tint = if on { WHITE } else { colour };
+                    // A triangle in the middle of its half, pointing right or left.
+                    let (cx, cy) = (a[0] + a[2] * 0.5, a[1] + a[3] * 0.5);
+                    let d = if n == 0 { 3.5 } else { -3.5 };
+                    let at = |x: f32, y: f32| {
+                        let q = layout.rect([x, y, 0.0, 0.0]);
+                        vec2(q[0], q[1])
+                    };
+                    draw_triangle(at(cx + d, cy), at(cx - d, cy - 4.5), at(cx - d, cy + 4.5), tint);
+                }
+                if turns {
+                    stroke([x + w - ARROWS, y], [x + w - ARROWS, y + h], 1.0);
+                }
+            }
             for (n, l) in lines.iter().enumerate() {
                 let at = [x + p.first[0], y + p.first[1] + n as f32 * p.step];
                 self.write(&pen, l, at, script.line(now, letters(l)));
@@ -496,6 +629,8 @@ mod tests {
             ward: [320.0, 142.0],
             title: Some([319.0, 38.0]),
             pilot: Some(PilotBox {
+                yours: None,
+                take: None,
                 rect: [354.0, 243.0, 210.0, 35.0],
                 first: [5.0, 5.0],
                 step: 11.0,
@@ -503,6 +638,15 @@ mod tests {
             }),
             ..Muster::plain(AREA)
         }
+    }
+
+    #[test]
+    fn the_equipment_is_dealt_onto_cards() {
+        let l = |names: &[(&str, u32)]| names.iter().map(|(n, k)| (n.to_string(), *k)).collect::<Vec<_>>();
+        let weapons = l(&[("Laser", 2), ("Ray", 1), ("Dart", 8), ("Torpedo", 1)]);
+        let cards = equipment_cards(&[weapons, l(&[("Shield", 1)])], 3);
+        assert_eq!(cards, [vec!["2 X LASER", "RAY", "8 X DART"], vec!["TORPEDO"], vec!["SHIELD"]]);
+        assert!(equipment_cards(&[Vec::new(), Vec::new()], 3).is_empty());
     }
 
     #[test]

@@ -1,0 +1,42 @@
+# Logitech Extreme 3D Pro (and the Force 3D Pro, the same stick with force feedback).
+# The player's own copy, saved by the Controls screen, is controllers/046d-c215.yaml in the
+# user data folder. The format is on the docs site: User guide > Controls > Joysticks.
+name: Logitech Extreme 3D Pro
+devices: ["046d:c215", "046d:c286"]
+# A minus sign reverses an axis. Pushing the throttle dial forward gives the lowest number.
+axes: {pitch: Y, turn: X, roll: Rz, throttle: -Slider}
+dead_zone: 0.1
+labels: {Button1: Trigger, Button2: Thumb}
+buttons:
+  fire_beams: [Button1]
+  fire_missile: [Button2]
+  # The four buttons on top of the stick: devices below, weapons above.
+  tractor: [Button3]
+  ecm: [Button4]
+  cycle_beam: [Button5]
+  cycle_missile: [Button6]
+  # The six on the base: energy, shield balance and the afterburner.
+  power_to_beams: [Button7]
+  power_to_shields: [Button8]
+  beam_charge: [Button9]
+  shield_charge: [Button10]
+  shield_balance: [Button11]
+  afterburner: [Button12]
+  # The hat.
+  target_in_sights: [HatUp]
+  nearest_enemy: [HatDown]
+  next_target: [HatRight]
+  prev_target: [HatLeft]
+  # The campaign's screens and the menus.
+  focus_up: [HatUp]
+  focus_down: [HatDown]
+  focus_left: [HatLeft]
+  focus_right: [HatRight]
+  focus_press: [Button1]
+  screen_back: [Button2]
+  map_farther: [Button3]
+  map_closer: [Button5]
+  focus_prev: [Button4]
+  focus_next: [Button6]
+  supply_traffic: [Button7]
+  look_up: [Button8]

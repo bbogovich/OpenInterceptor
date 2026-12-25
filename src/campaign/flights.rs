@@ -141,6 +141,7 @@ impl Campaign {
             let home = self.base_pos(self.craft[k].base);
             self.craft[k].away = Some((id, home));
             self.craft[k].patrol = Some(to);
+            self.craft[k].leads = k == first;
             // On a lane map, along the lanes to the star nearest the point, and on from there.
             self.craft[k].route = match def.map.travel {
                 Travel::Lanes => self.lane_route(def, self.nearest_system(home), self.nearest_system(to)),
@@ -232,6 +233,32 @@ mod tests {
         let back = crate::campaign::save::read(&text, &d, &[]).unwrap();
         assert_eq!(back.craft[0].fuel, Some(7.0));
         assert_eq!(back.craft, c.craft);
+    }
+
+    #[test]
+    fn the_first_craft_chosen_leads_the_squadron() {
+        let (d, mut c) = flying("");
+        let home = c.base_pos(c.craft[0].base);
+        c.patrol(&d, &[1, 0], [home[0] + 5000.0, home[1]]).unwrap();
+        let party = |c: &Campaign| c.battle_party(&d, c.craft[1].away.unwrap().0);
+        assert_eq!(party(&c), [1, 0], "as chosen, not in the campaign's order");
+        c.patrol_from_here(&d, 0, None).unwrap();
+        assert_eq!(party(&c), [1, 0], "a new order does not change it");
+        let text = crate::campaign::save::write(&c, &d, "test", &[]);
+        assert_eq!(party(&crate::campaign::save::read(&text, &d, &[]).unwrap()), [1, 0], "nor does a save");
+    }
+
+    #[test]
+    fn what_a_craft_carries_is_what_it_flies_with() {
+        let (d, c) = flying("");
+        let [weapons, rest] = c.carried(&d, 0);
+        let l = c.loadout(&d, 0);
+        let beams: u32 = weapons.iter().filter(|(i, _)| d.items[*i].kind == "beam").map(|(_, n)| n).sum();
+        assert_eq!(beams as usize, l.beams.len());
+        for (id, rounds) in &l.missiles {
+            assert!(weapons.iter().any(|(i, n)| d.items[*i].id == *id && n == rounds), "{id}");
+        }
+        assert!(rest.iter().all(|(i, _)| !["beam", "missile"].contains(&d.items[*i].kind.as_str())));
     }
 
     #[test]

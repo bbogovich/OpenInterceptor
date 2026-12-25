@@ -231,6 +231,8 @@ pub struct Craft {
     /// Battle damage it carries (`craft_damage`): `[hull, shield fore, aft, armour fore,
     /// aft]` as fractions of the maxima; `None`: whole.
     pub condition: Option<[f32; 5]>,
+    /// Its squadron's leader, which the player flies: the first chosen at the launch.
+    pub leads: bool,
 }
 
 /// An enemy flight on the map.
@@ -915,6 +917,7 @@ impl Campaign {
             away: None,
             fuel: None,
             patrol: None,
+            leads: false,
             condition: None,
         });
     }
@@ -2007,6 +2010,7 @@ impl Campaign {
                 let home_sys = self.nearest_system(home);
                 self.craft[k].away = Some((contact, home));
                 self.craft[k].patrol = None;
+                self.craft[k].leads = sent == 0;
                 // X-COM activity: one mission launched, at its launch point (§14.7).
                 if sent == 0 {
                     self.count_activity(def, home, 1);
@@ -2481,7 +2485,11 @@ impl Campaign {
 
     /// The craft that reached a contact (the first is the player's), with their pilots.
     pub fn battle_party(&self, def: &StrategyDef, contact: u32) -> Vec<usize> {
-        self.sent_to(contact).into_iter().filter(|&k| !self.is_transport(def, k)).collect()
+        let mut party = self.sent_to(contact);
+        party.retain(|&k| !self.is_transport(def, k));
+        // The leader first (`false` sorts before `true`); the others keep their order.
+        party.sort_by_key(|&k| !self.craft[k].leads);
+        party
     }
 
     /// Every craft flying to `contact`, transports too.
@@ -3048,19 +3056,9 @@ impl Campaign {
     /// armour. Empty parts leave the class's own (its weapons, its `shields`/`armor`).
     pub fn loadout(&self, def: &StrategyDef, k: usize) -> Loadout {
         let mut l = Loadout::default();
-        let cr = &self.craft[k];
-        // Where nothing of a kind is fitted, the basic issue flies: the class's own weapons
-        // may be ones the campaign has yet to research.
-        let basic =
-            def.hulls[cr.hull].factory.iter().filter(|(kind, _)| !cr.fit.iter().any(|(k, _)| k == kind)).flat_map(
-                |(kind, ranks)| {
-                    let points = ranks.iter().filter(|r| **r > 0).count();
-                    def.basic_issue(kind).into_iter().flat_map(move |i| std::iter::repeat_n((kind, i), points))
-                },
-            );
-        for (slot, i) in cr.fit.iter().map(|(kind, i)| (kind, *i)).chain(basic) {
+        for (slot, i) in self.equipped(def, k) {
             let it = &def.items[i];
-            match slot.as_str() {
+            match slot {
                 "beam" => l.beams.push(it.id.clone()),
                 "missile" => match l.missiles.iter_mut().find(|(id, _)| *id == it.id) {
                     Some((_, n)) => *n += it.rounds,
@@ -3074,6 +3072,40 @@ impl Campaign {
             }
         }
         l
+    }
+
+    /// What craft `k` flies with, for a list: its weapons, then its other equipment. Each is
+    /// an item and how many: of a missile its rounds, of anything else the pieces fitted.
+    pub fn carried(&self, def: &StrategyDef, k: usize) -> [Vec<(usize, u32)>; 2] {
+        let mut lists = [Vec::new(), Vec::new()];
+        let mut all: Vec<(&str, usize)> = self.equipped(def, k).collect();
+        // Beams, missiles, then the rest as fitted (the sort keeps the order of equals).
+        let rank = |slot: &str| ["beam", "missile"].iter().position(|s| *s == slot).unwrap_or(2);
+        all.sort_by_key(|(slot, _)| rank(slot));
+        for (slot, i) in all {
+            let n = if slot == "missile" { def.items[i].rounds } else { 1 };
+            let list: &mut Vec<(usize, u32)> = &mut lists[usize::from(rank(slot) == 2)];
+            match list.iter_mut().find(|(item, _)| *item == i) {
+                Some((_, count)) => *count += n,
+                None => list.push((i, n)),
+            }
+        }
+        lists
+    }
+
+    /// The slot kind and item of everything craft `k` flies with.
+    fn equipped<'a>(&'a self, def: &'a StrategyDef, k: usize) -> impl Iterator<Item = (&'a str, usize)> {
+        let cr = &self.craft[k];
+        // Where nothing of a kind is fitted, the basic issue flies: the class's own weapons
+        // may be ones the campaign has yet to research.
+        let basic =
+            def.hulls[cr.hull].factory.iter().filter(move |(kind, _)| !cr.fit.iter().any(|(k, _)| k == kind)).flat_map(
+                |(kind, ranks)| {
+                    let points = ranks.iter().filter(|r| **r > 0).count();
+                    def.basic_issue(kind).into_iter().flat_map(move |i| std::iter::repeat_n((kind.as_str(), i), points))
+                },
+            );
+        cr.fit.iter().map(|(kind, i)| (kind.as_str(), *i)).chain(basic)
     }
 
     /// Puts pilot `p` into training, or takes them out.

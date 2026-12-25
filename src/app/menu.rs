@@ -371,9 +371,9 @@ impl MainMenu {
     /// One frame.
     pub fn frame(&mut self, ctx: &mut AppContext) -> Next {
         super::console_idle(ctx, "menu");
-        let raw = ctx.devices.read();
+        let raw = ctx.devices.read(&mut ctx.bindings);
         let pressed = |k: &str| raw.pressed.contains(k);
-        let pad = |b| raw.pad.is_some_and(|p| p.button(b) && !raw.pad_previous.unwrap_or_default().button(b));
+        let pad = |b| raw.pad_pressed(b);
         use crate::input::gamepad::Button;
         let (up, down) = (pressed("up") || pad(Button::DpadUp), pressed("down") || pad(Button::DpadDown));
         let (left, right) = (pressed("left") || pad(Button::DpadLeft), pressed("right") || pad(Button::DpadRight));

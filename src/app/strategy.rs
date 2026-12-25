@@ -709,6 +709,8 @@ pub struct StrategyScreen {
     /// screen; the squadron waiting for a new target (see `launch`).
     launching: Option<Act>,
     picked: Vec<usize>,
+    /// The missile the craft the player flies must carry on the mission being launched.
+    must_carry: Option<String>,
     launch_screen: Option<String>,
     redirecting: Option<usize>,
     /// The capital ship the next star clicked is a destination for.
@@ -1016,6 +1018,7 @@ impl StrategyScreen {
             shows: None,
             launching: None,
             picked: Vec::new(),
+            must_carry: None,
             launch_screen: None,
             redirecting: None,
             sailing: None,
@@ -2545,7 +2548,7 @@ impl StrategyScreen {
                 (None, used) => format!("{used:.0}"),
             },
             "category" => self.category_name.clone(),
-            "target" | "chosen" => self.launch_value(def, name).unwrap_or_default(),
+            "target" | "chosen" | "you_fly" => self.launch_value(def, name).unwrap_or_default(),
             "mission" => self.briefing.as_ref().map(|b| b.title.clone()).unwrap_or_default(),
             "briefing" => self.briefing.as_ref().map(|b| b.text.clone()).unwrap_or_default(),
             "result" => self.debriefing.result.clone(),

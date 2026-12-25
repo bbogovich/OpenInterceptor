@@ -738,7 +738,7 @@ impl StrategyScreen {
                 }
             }
             // The craft of the base a mission leaves from (see `launch`).
-            Tab::Launch => rows = self.launch_rows(),
+            Tab::Launch => rows = self.launch_rows(def),
             Tab::Configs => rows = self.config_rows(def),
             Tab::Probes => rows = self.probe_rows(def),
             // What goes in the chosen hard point.

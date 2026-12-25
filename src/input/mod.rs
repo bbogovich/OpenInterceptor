@@ -13,7 +13,8 @@
 //! ```text
 //!  keyboard ─┐
 //!  mouse ────┼─▶ RawInput ──[Bindings]──▶ Controls (sim) + Vec<Command> (app)
-//!  gamepad ──┘
+//!  gamepad ──┤
+//!  joysticks ┘   (each by the profile of its model: [`stick`])
 //! ```
 //!
 //! ## Chords
@@ -29,6 +30,7 @@
 
 pub mod editor;
 pub mod gamepad;
+pub mod stick;
 
 use crate::formats::ini::Ini;
 use crate::sim::{Controls, Requests};
@@ -336,6 +338,9 @@ pub fn help_rows(b: &Bindings) -> Vec<(Group, Vec<HelpRow>)> {
     for info in flight_actions() {
         let mut keys: Vec<String> = b.keys.get(&info.action).into_iter().flatten().map(KeyChord::text).collect();
         keys.extend(b.pad.get(&info.action).into_iter().flatten().map(|p| format!("pad {}", p.text())));
+        for p in &b.sticks {
+            keys.extend(p.of(info.action).iter().map(|c| format!("stick {}", p.chord_name(c))));
+        }
         let keys = if keys.is_empty() { "unbound".to_string() } else { keys.join(", ") };
         let row = HelpRow { label: info.label, description: info.description, keys };
         // Groups appear in the order their first action appears in the table.
@@ -448,6 +453,9 @@ pub struct Bindings {
     pub stick_layout: StickLayout,
     /// Mouse flight: moving the mouse up the screen lowers the nose instead of raising it.
     pub mouse_invert: bool,
+    /// The profiles of the joysticks connected since the start, one for each model. They
+    /// have files of their own, not `bindings.yaml`.
+    pub sticks: Vec<stick::Profile>,
 }
 
 /// The version of the default keys that `bindings.yaml` records (`options: layout:`).
@@ -513,7 +521,25 @@ impl Bindings {
             pad_invert_pitch: gp.and_then(|s| s.get_bool("invert_pitch")).unwrap_or(false),
             stick_layout: layout,
             mouse_invert: ini.section("mouse").and_then(|s| s.get_bool("invert")).unwrap_or(false),
+            sticks: Vec::new(),
         }
+    }
+
+    /// The profile of a joystick's model.
+    pub fn profile(&self, model: stick::Model) -> Option<&stick::Profile> {
+        self.sticks.iter().find(|p| p.model == model)
+    }
+
+    /// Where this frame's throttle lever stands (0..1), and whether its joystick is in use;
+    /// the first joystick that has one counts.
+    pub fn lever(&self, raw: &RawInput) -> Option<(f32, bool)> {
+        raw.sticks.iter().find_map(|f| Some((self.profile(f.now.model)?.throttle(&f.now)?, f.in_use)))
+    }
+
+    /// Works out which gamepad buttons the joysticks' presses stand for in the menus.
+    pub fn sticks_in_menus(&self, raw: &mut RawInput) {
+        let pressed = raw.sticks.iter().filter_map(|f| Some(self.profile(f.now.model)?.menu_buttons(f)));
+        raw.menu_pad = pressed.flatten().collect();
     }
 
     /// Writes the full bindings as INI text (the earlier format; kept for tests of the
@@ -679,6 +705,11 @@ pub struct RawInput {
     pub pad: Option<PadState>,
     /// The pad as it was last frame, for detecting button presses.
     pub pad_previous: Option<PadState>,
+    /// The joysticks.
+    pub sticks: Vec<stick::StickFrame>,
+    /// Gamepad buttons that joystick controls pressed this frame stand for in the menus
+    /// ([`Bindings::sticks_in_menus`]).
+    pub menu_pad: HashSet<Button>,
     /// Actions held on a remote control surface (the tablet console, later a USB
     /// panel). They count exactly like a held key bound to the action.
     pub remote_held: HashSet<Action>,
@@ -691,12 +722,11 @@ pub struct RawInput {
 }
 
 impl RawInput {
-    /// True if gamepad button `b` went down this frame.
+    /// True if gamepad button `b` went down this frame, or the joystick control that stands
+    /// for it. For menus; a battle goes by the bindings.
     pub fn pad_pressed(&self, b: Button) -> bool {
-        match self.pad {
-            Some(p) => p.button(b) && !self.pad_previous.unwrap_or_default().button(b),
-            None => false,
-        }
+        self.menu_pad.contains(&b)
+            || self.pad.is_some_and(|p| p.button(b) && !self.pad_previous.unwrap_or_default().button(b))
     }
 
     /// Adds the keys that stand for gamepad buttons pressed this frame, so that a screen
@@ -724,6 +754,8 @@ pub struct StartGuard {
     keys: HashSet<String>,
     buttons: u16,
     triggers: (bool, bool),
+    /// Each joystick's buttons.
+    sticks: Vec<u64>,
     mouse: bool,
 }
 
@@ -737,6 +769,7 @@ impl StartGuard {
                 self.buttons = p.buttons;
                 self.triggers = (p.lt > 127, p.rt > 127);
             }
+            self.sticks = raw.sticks.iter().map(|s| s.now.buttons).collect();
             self.mouse = raw.mouse_left;
         }
         // Released inputs leave the guard for good.
@@ -745,6 +778,11 @@ impl StartGuard {
         self.buttons &= pad.buttons;
         self.triggers = (self.triggers.0 && pad.lt > 127, self.triggers.1 && pad.rt > 127);
         self.mouse &= raw.mouse_left;
+        for (guarded, s) in self.sticks.iter_mut().zip(&mut raw.sticks) {
+            *guarded &= s.now.buttons;
+            s.now.buttons &= !*guarded;
+            s.before.buttons &= !*guarded;
+        }
         // Hide what is still guarded.
         for k in &self.keys {
             raw.held.remove(k);
@@ -892,9 +930,24 @@ struct Frame<'a> {
     raw: &'a RawInput,
     shifted: HashSet<&'a str>,
     modifiers: HashSet<Button>,
+    /// What the joysticks hold and what they pressed this frame.
+    sticks: (HashSet<Action>, HashSet<Action>),
 }
 
-impl Frame<'_> {
+impl<'a> Frame<'a> {
+    /// The frame for the actions read together with `with`.
+    fn new(b: &'a Bindings, raw: &'a RawInput, with: Action) -> Frame<'a> {
+        let mut sticks = (HashSet::new(), HashSet::new());
+        for f in &raw.sticks {
+            if let Some(p) = b.profile(f.now.model) {
+                let (held, pressed) = p.actions(f, with);
+                sticks.0.extend(held);
+                sticks.1.extend(pressed);
+            }
+        }
+        Frame { b, raw, shifted: b.shifted_keys(with), modifiers: b.modifiers(with), sticks }
+    }
+
     /// True when a modifier other than `except` is held on the pad.
     fn other_modifier_held(&self, p: &PadState, except: Button) -> bool {
         self.modifiers.iter().any(|m| *m != except && p.button(*m))
@@ -925,7 +978,10 @@ impl Frame<'_> {
                 && if k.shift { self.raw.shift } else { !self.raw.shift || !self.shifted.contains(k.key.as_str()) }
         });
         let pad = self.b.pad.get(&a).map(Vec::as_slice).unwrap_or(&[]);
-        key_held || pad.iter().any(|c| self.pad_chord_held(c)) || self.raw.remote_held.contains(&a)
+        key_held
+            || pad.iter().any(|c| self.pad_chord_held(c))
+            || self.sticks.0.contains(&a)
+            || self.raw.remote_held.contains(&a)
     }
 
     fn pressed(&self, a: Action) -> bool {
@@ -934,7 +990,9 @@ impl Frame<'_> {
         // so `F` and `Shift+F` can do different things.
         let key = keys.iter().any(|k| self.raw.pressed.contains(&k.key) && k.shift == self.raw.shift);
         let pad = self.b.pad.get(&a).map(Vec::as_slice).unwrap_or(&[]);
-        key || pad.iter().any(|c| self.pad_chord_pressed(c)) || self.raw.remote_pressed.contains(&a)
+        key || pad.iter().any(|c| self.pad_chord_pressed(c))
+            || self.sticks.1.contains(&a)
+            || self.raw.remote_pressed.contains(&a)
     }
 
     fn axis(&self, neg: Action, pos: Action) -> f32 {
@@ -965,8 +1023,7 @@ pub struct ScreenInput {
 impl Bindings {
     /// One frame of raw input for the campaign's screens.
     pub fn screens(&self, raw: &RawInput) -> ScreenInput {
-        let (shifted, modifiers) = (self.shifted_keys(A::FocusUp), self.modifiers(A::FocusUp));
-        let f = Frame { b: self, raw, shifted, modifiers };
+        let f = Frame::new(self, raw, A::FocusUp);
         let dirs = [A::FocusUp, A::FocusDown, A::FocusLeft, A::FocusRight];
         // A direction bound without Shift moves the map while Shift is held.
         let pan = dirs.map(|a| raw.shift && self.keys[&a].iter().any(|k| !k.shift && raw.held.contains(&k.key)));
@@ -992,7 +1049,7 @@ impl Bindings {
 
     /// Converts one frame of raw input. `mouse_flight` enables mouse steering.
     pub fn translate(&self, raw: &RawInput, mouse_flight: bool) -> (Controls, Vec<Command>, ChaseInput) {
-        let f = Frame { b: self, raw, shifted: self.shifted_keys(A::Pause), modifiers: self.modifiers(A::Pause) };
+        let f = Frame::new(self, raw, A::Pause);
         let mut c = Controls {
             pitch: f.axis(A::PitchDown, A::PitchUp),
             yaw: f.axis(A::YawLeft, A::YawRight),
@@ -1057,6 +1114,15 @@ impl Bindings {
                 }
             }
             c.slide.y += ry;
+        }
+        // So do the joysticks.
+        for s in &raw.sticks {
+            if let Some(p) = self.profile(s.now.model) {
+                let [pitch, turn, roll] = p.steering(&s.now);
+                c.pitch += pitch;
+                c.yaw += turn;
+                c.roll += roll;
+            }
         }
         // Mouse flight. The original readme maps "Nose Down = Mouse Back, Nose Up =
         // Mouse Up": moving the cursor down the screen lowers the nose (mouse-look

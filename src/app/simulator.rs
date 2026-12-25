@@ -234,7 +234,7 @@ impl Simulator {
     /// One frame: input, then drawing. Returns where to go next.
     pub fn frame(&mut self, ctx: &mut AppContext) -> Next {
         super::console_idle(ctx, "simulator");
-        let mut raw = ctx.devices.read();
+        let mut raw = ctx.devices.read(&mut ctx.bindings);
         {
             use crate::input::gamepad::Button as B;
             raw.pad_as_keys(&[

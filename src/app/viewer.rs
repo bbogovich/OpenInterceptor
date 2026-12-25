@@ -251,7 +251,7 @@ impl ModelViewer {
 
     /// One frame: input, then drawing. Returns what comes next.
     pub fn frame(&mut self, ctx: &mut AppContext) -> Next {
-        let mut raw = ctx.devices.read();
+        let mut raw = ctx.devices.read(&mut ctx.bindings);
         {
             use crate::input::gamepad::Button as B;
             raw.pad_as_keys(&[

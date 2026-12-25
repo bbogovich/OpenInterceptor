@@ -49,6 +49,10 @@ pub struct PilotBox {
     /// The lines (text or `@key`): `{rank}`, `{pilot}`, `{ship}`, `{class}`, `{number}`; the first two `%d` of a line
     /// are the missions flown and the kills.
     pub lines: Vec<String>,
+    /// Written over the box (text or `@key`): that the player flies this ship; and the
+    /// button there on another one, which gives it to the player.
+    pub yours: Option<String>,
+    pub take: Option<String>,
 }
 
 /// `muster:`: a briefing's battle display.
@@ -154,6 +158,8 @@ impl Muster {
                     first: point(&b, "first")?.unwrap_or([5.0, step * 0.5]),
                     step,
                     lines: b.list("lines"),
+                    yours: b.str("yours").map(str::to_string),
+                    take: b.str("take").map(str::to_string),
                 })
             }
         };
@@ -286,8 +292,10 @@ pub fn muster_schema() -> Vec<Field> {
                     Ty::List(Box::new(Ty::Text)),
                     "text or @key: {rank}, {pilot}, {ship} (the craft's name), {class}, {number}; two %d are missions and kills",
                 ),
+                f("yours", Ty::Text, "text or @key over the box: the player flies this ship"),
+                f("take", Ty::Text, "text or @key of the button there on another ship: the player takes it"),
             ]),
-            "the box about the chosen ship's pilot, joined to it by a line",
+            "the box about the chosen ship, joined to it by a line: its pilot, then cards with its equipment",
         ),
     ]
 }

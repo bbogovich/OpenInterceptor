@@ -1,9 +1,10 @@
 //! # Reading the real input devices
 //!
-//! Converts macroquad's keyboard and mouse state, and the platform gamepad, into the
+//! Converts macroquad's keyboard and mouse state, the platform gamepad and the joysticks, into the
 //! device-independent [`RawInput`] the input module works with.
 
-use crate::input::{canonical, RawInput};
+use crate::input::stick::{StickFrame, StickState};
+use crate::input::{canonical, Bindings, RawInput};
 use crate::platform::Gamepads;
 use macroquad::prelude::*;
 
@@ -19,12 +20,47 @@ pub struct Devices {
     pads: Gamepads,
     previous_pad: Option<crate::input::gamepad::PadState>,
     trackpad: super::widgets::Trackpad,
+    /// Each joystick as it was last frame.
+    sticks: Vec<LastStick>,
+}
+
+/// What is remembered of a joystick from frame to frame.
+#[derive(Debug, Clone, Copy)]
+struct LastStick {
+    state: StickState,
+    /// Where its axes stood when it was last laid aside: it is in use once it has moved.
+    rest: [Option<f32>; 8],
+    in_use: bool,
+}
+
+impl LastStick {
+    fn new(state: StickState) -> LastStick {
+        LastStick { state, rest: state.axes, in_use: false }
+    }
+
+    /// Takes in the next frame. `pad`: the player has just pressed a gamepad button instead.
+    fn step(&mut self, now: StickState, pad: bool) -> StickFrame {
+        // (An axis whose place was not known yet, as behind another window, is at rest now.)
+        for (r, a) in self.rest.iter_mut().zip(now.axes) {
+            *r = r.or(a);
+        }
+        let moved = |(r, a): (&Option<f32>, Option<f32>)| r.zip(a).is_some_and(|(r, a)| (r - a).abs() > 0.2);
+        if now.buttons != 0 || now.hat.is_some() {
+            self.in_use = true;
+        } else if pad {
+            (self.in_use, self.rest) = (false, now.axes);
+        } else if self.rest.iter().zip(now.axes).any(moved) {
+            self.in_use = true;
+        }
+        let before = std::mem::replace(&mut self.state, now);
+        StickFrame { now, before, in_use: self.in_use }
+    }
 }
 
 impl Devices {
     /// Finds the connected input devices.
     pub fn new() -> Devices {
-        Devices { pads: Gamepads::new(), previous_pad: None, trackpad: Default::default() }
+        Devices { pads: Gamepads::new(), previous_pad: None, trackpad: Default::default(), sticks: Vec::new() }
     }
 
     /// The mouse and keys of the menu screens, and the trackpad. Once a frame.
@@ -34,13 +70,43 @@ impl Devices {
         input
     }
 
-    /// This frame's keys, mouse and gamepads, as plain data.
-    pub fn read(&mut self) -> RawInput {
+    /// The devices plugged in, for the Controls screen.
+    pub fn connected(&self) -> crate::input::editor::Connected {
+        crate::input::editor::Connected {
+            pad: self.previous_pad.is_some(),
+            sticks: self.pads.sticks().into_iter().cloned().collect(),
+        }
+    }
+
+    /// This frame's joysticks. A model met for the first time gets its profile.
+    fn read_sticks(&mut self, bindings: &mut Bindings, pad: bool) -> Vec<StickFrame> {
+        let mut now = Vec::new();
+        self.pads.poll_sticks(&mut now);
+        for info in self.pads.sticks() {
+            if bindings.profile(info.model).is_none() {
+                bindings.sticks.push(super::load_profile(info));
+            }
+        }
+        // A stick plugged in or taken out: the others may have moved up a place.
+        let same =
+            self.sticks.len() == now.len() && self.sticks.iter().zip(&now).all(|(l, n)| l.state.model == n.model);
+        if !same {
+            self.sticks = now.iter().map(|s| LastStick::new(*s)).collect();
+        }
+        self.sticks.iter_mut().zip(now).map(|(l, n)| l.step(n, pad)).collect()
+    }
+
+    /// This frame's keys, mouse, gamepad and joysticks, as plain data. (`bindings` gains the
+    /// profile of a joystick that is new.)
+    pub fn read(&mut self, bindings: &mut Bindings) -> RawInput {
         let held = get_keys_down().into_iter().map(key_name).collect();
         let pressed = get_keys_pressed().into_iter().map(key_name).collect();
         let (mx, my) = mouse_position();
         let pad = self.pads.poll();
-        let raw = RawInput {
+        let before = self.previous_pad.unwrap_or_default();
+        let pad_used = pad.is_some_and(|p| p.buttons & !before.buttons != 0);
+        let sticks = self.read_sticks(bindings, pad_used);
+        let mut raw = RawInput {
             held,
             pressed,
             shift: is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift),
@@ -49,9 +115,11 @@ impl Devices {
             mouse_right_pressed: is_mouse_button_pressed(MouseButton::Right),
             pad,
             pad_previous: self.previous_pad,
+            sticks,
             // The console's actions are merged in by the flight screen.
             ..Default::default()
         };
+        bindings.sticks_in_menus(&mut raw);
         self.previous_pad = pad;
         // Debug aid (documented on the docs site): OI_DEBUG_KEYS=1 prints the name of
         // every key pressed, which is the name to use in bindings.yaml.
@@ -71,6 +139,26 @@ impl Default for Devices {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_joystick_is_in_use_once_it_is_touched_and_until_the_pad_is() {
+        let model = crate::input::stick::Model { vendor: 1, product: 2 };
+        let mut s = StickState::at_rest(model);
+        let mut last = LastStick::new(s);
+        s.axes[6] = Some(1.0);
+        assert!(!last.step(s, false).in_use, "a lever that was not known has not moved");
+        s.axes[6] = Some(0.9);
+        assert!(!last.step(s, false).in_use, "it trembles");
+        s.axes[6] = Some(0.5);
+        assert!(last.step(s, false).in_use, "moved");
+        assert!(last.step(s, false).in_use, "and it stays in use at rest");
+        assert!(!last.step(s, true).in_use, "the player took the gamepad");
+        assert!(!last.step(s, false).in_use);
+        s.buttons = 1;
+        assert!(last.step(s, false).in_use);
+        let f = last.step(s, false);
+        assert_eq!((f.now.buttons, f.before.buttons), (1, 1));
+    }
 
     #[test]
     fn key_names_match_the_bindings_vocabulary() {

@@ -44,10 +44,13 @@ pub struct Briefing {
     pub title: String,
     pub text: String,
     pub ships: Vec<Ship>,
-    /// The craft whose pilot the box tells about: the one the player flies.
+    /// The craft the box tells about, and the one the player flies.
     pub chosen: Option<usize>,
+    pub flown: Option<usize>,
     /// When it was chosen, seconds after the display opened.
     pub chosen_at: f32,
+    /// The card the box shows: 0 is the pilot, the others are the equipment.
+    pub card: usize,
     /// The ships' places, found when the display is first drawn, and when that was.
     pub spots: Vec<super::muster::Spot>,
     pub opened: f64,
@@ -57,7 +60,19 @@ impl Briefing {
     fn new(next: Option<Next>, m: &MissionDef, text: String, ships: Vec<Ship>) -> Briefing {
         let chosen = ships.iter().find_map(|s| s.craft);
         let (mission, title) = (m.id.clone(), m.name.clone());
-        Briefing { next, mission, title, text, ships, chosen, chosen_at: 0.0, spots: Vec::new(), opened: 0.0 }
+        Briefing {
+            next,
+            mission,
+            title,
+            text,
+            ships,
+            chosen,
+            flown: chosen,
+            chosen_at: 0.0,
+            card: 0,
+            spots: Vec::new(),
+            opened: 0.0,
+        }
     }
 }
 
@@ -395,7 +410,7 @@ impl StrategyScreen {
     /// The player takes craft `k` of the squadron into the battle being briefed; whoever had
     /// been the player's flies along instead.
     pub(super) fn take_over(&mut self, def: &StrategyDef, b: &mut Briefing, k: usize) {
-        b.chosen = Some(k);
+        b.flown = Some(k);
         let Some(pending) = self.flying else { return };
         let Some(Next::CampaignBattle { mission, carry, .. }) = &b.next else { return };
         let (mission, roll) = (mission.clone(), carry.roll);

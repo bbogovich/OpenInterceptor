@@ -1,0 +1,36 @@
+# Any joystick without a profile of its own. Button 1 is the trigger on nearly every stick;
+# an axis list takes the first one the stick has (many report the throttle as Z, others as a
+# slider or a dial).
+name: Joystick
+devices: []
+axes: {pitch: Y, turn: X, roll: Rz, throttle: [-Z, -Slider, -Dial]}
+dead_zone: 0.1
+buttons:
+  fire_beams: [Button1]
+  fire_missile: [Button2]
+  tractor: [Button3]
+  ecm: [Button4]
+  cycle_beam: [Button5]
+  cycle_missile: [Button6]
+  power_to_beams: [Button7]
+  power_to_shields: [Button8]
+  beam_charge: [Button9]
+  shield_charge: [Button10]
+  shield_balance: [Button11]
+  afterburner: [Button12]
+  target_in_sights: [HatUp]
+  nearest_enemy: [HatDown]
+  next_target: [HatRight]
+  prev_target: [HatLeft]
+  focus_up: [HatUp]
+  focus_down: [HatDown]
+  focus_left: [HatLeft]
+  focus_right: [HatRight]
+  focus_press: [Button1]
+  screen_back: [Button2]
+  map_farther: [Button3]
+  map_closer: [Button5]
+  focus_prev: [Button4]
+  focus_next: [Button6]
+  supply_traffic: [Button7]
+  look_up: [Button8]

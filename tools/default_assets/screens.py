@@ -12,12 +12,16 @@ The painter works in *spans* (runs of pixels on one row) rather than pixel by pi
 keeps pure Python fast enough for full-screen images: a shape is a function from a height y
 to the runs it covers there. Each pixel row samples it four times, so that edges are
 smooth; pixels covered by all four are filled in one slice.
+
+Every shape is also written into an SVG (vector.py), the picture's source for a drawing program.
 """
+import functools
 import math
 import os
 import random
 from concurrent.futures import ProcessPoolExecutor
 
+import vector
 from common import PACK, png_bytes
 
 OUT = os.path.join(PACK, "textures")
@@ -40,6 +44,7 @@ def ramp(*stops):
             if t <= t1:
                 return mix(a, b, max(0.0, (t - t0) / (t1 - t0)))
         return stops[-1][1]
+    at.stops = stops  # (for the vector twin's gradient)
     return at
 
 
@@ -57,15 +62,21 @@ class Plate:
     def __init__(self, w, h, k=2):
         self.k, self.w, self.h = k, w * k, h * k
         self.rows = [bytearray(3 * self.w) for _ in range(self.h)]
+        self.drawing = vector.Drawing(w, h, k)
 
     def _blend(self, row, x, colour, a):
         o = 3 * x
         for i in range(3):
             row[o + i] = int(row[o + i] + (colour[i] - row[o + i]) * a + 0.5)
 
-    def shape(self, y0, y1, spans, colour, a=1.0):
+    def shape(self, y0, y1, spans, colour, a=1.0, tag=None):
         """Fills the shape whose runs at height y are `spans(y)`, between y0 and y1. `colour`
-        is a colour, or a function of the position 0..1 down the shape."""
+        is a colour, or a ramp down the shape. `tag`: the shape in SVG (none: its outline is
+        traced)."""
+        tags = [tag] if tag else [f'polygon points="{vector.points(o)}"' for o in vector.outline(y0, y1, spans)]
+        # (The see-through colour is no shape: there the drawing is simply empty.)
+        for t in tags if colour != self.clear else ():
+            self.drawing.add(t, colour, a, y0, y1)
         k = self.k
         for y in range(max(0, int(y0 * k)), min(self.h, math.ceil(y1 * k))):
             c = colour if isinstance(colour, tuple) else colour(min(1.0, max(0.0, ((y + 0.5) / k - y0) / (y1 - y0))))
@@ -103,7 +114,9 @@ class Plate:
             d = max(y + r - sy, sy - (y + h - r), 0.0)
             i = r - math.sqrt(max(0.0, r * r - d * d)) if d > 0 else 0.0
             return ((x + i, x + w - i),)
-        self.shape(y, y + h, spans, colour, a)
+        n = vector.num
+        tag = f'rect x="{n(x)}" y="{n(y)}" width="{n(w)}" height="{n(h)}"' + (f' rx="{n(min(r, w / 2, h / 2))}"' if r else "")
+        self.shape(y, y + h, spans, colour, a, tag)
 
     def step(self, x, y, w, h, s, colour, a=1.0):
         """A rectangle with stepped (ziggurat) corners, the deco panel's outline."""
@@ -111,7 +124,11 @@ class Plate:
             d = min(sy - y, y + h - sy)
             i = s if d < s / 2 else s / 2 if d < s else 0.0
             return ((x + i, x + w - i),)
-        self.shape(y, y + h, spans, colour, a)
+        # The top left corner's steps, then the other three corners as its mirror images.
+        t = [(s, 0), (s, s / 2), (s / 2, s / 2), (s / 2, s), (0, s)] if s else [(0, 0)]
+        pts = [(x + a, y + b) for a, b in t[::-1]] + [(x + w - a, y + b) for a, b in t]
+        pts += [(x + w - a, y + h - b) for a, b in t[::-1]] + [(x + a, y + h - b) for a, b in t]
+        self.shape(y, y + h, spans, colour, a, f'polygon points="{vector.points(pts)}"')
 
     def disc(self, cx, cy, r, colour, a=1.0, inner=0.0):
         """A disc, or a ring with a hole of radius `inner`."""
@@ -122,7 +139,14 @@ class Plate:
                 return ((cx - o, cx + o),)
             i = math.sqrt(inner * inner - d * d)
             return ((cx - o, cx - i), (cx + i, cx + o))
-        self.shape(cy - r, cy + r, spans, colour, a)
+        n = vector.num
+        if inner:
+            # Two circles, each of two half turns; "evenodd" leaves the inner one open.
+            d = " ".join(f"M{n(cx - q)},{n(cy)}a{n(q)},{n(q)} 0 1 0 {n(2 * q)},0a{n(q)},{n(q)} 0 1 0 {n(-2 * q)},0z" for q in (r, inner))
+            tag = f'path fill-rule="evenodd" d="{d}"'
+        else:
+            tag = f'circle cx="{n(cx)}" cy="{n(cy)}" r="{n(r)}"'
+        self.shape(cy - r, cy + r, spans, colour, a, tag)
 
     def poly(self, pts, colour, a=1.0):
         edges = list(zip(pts, pts[1:] + pts[:1]))
@@ -130,12 +154,26 @@ class Plate:
         def spans(sy):
             xs = sorted(x1 + (sy - y1) * (x2 - x1) / (y2 - y1) for (x1, y1), (x2, y2) in edges if (y1 > sy) != (y2 > sy))
             return tuple(zip(xs[::2], xs[1::2]))
-        self.shape(min(p[1] for p in pts), max(p[1] for p in pts), spans, colour, a)
+        self.shape(min(p[1] for p in pts), max(p[1] for p in pts), spans, colour, a,
+                   f'polygon points="{vector.points(pts)}"')
 
     def save(self, name):
+        vector.save(name, self.drawing)
         with open(os.path.join(OUT, name), "wb") as fh:
             fh.write(png_bytes(self.w, self.h, [bytes(r) for r in self.rows], self.clear))
         return name, self.w, self.h
+
+
+def layer(part):
+    """Makes what the function `part` paints on its first argument a named layer of the drawing."""
+    @functools.wraps(part)
+    def painted(p, *args, **kw):
+        p.drawing.open(part.__name__.replace("_", "-"))
+        try:
+            return part(p, *args, **kw)
+        finally:
+            p.drawing.close()
+    return painted
 
 
 # --- The parts ---------------------------------------------------------------------------
@@ -143,16 +181,21 @@ class Plate:
 def hull(focus=(320, 400)):
     """The bare hull: night-blue plating, a sunburst rising from `focus`, seams and rivets."""
     p = Plate(640, 360)
+    plating(p, *focus)
+    return p
+
+
+@layer
+def plating(p, fx, fy):
     p.rect(0, 0, 640, 360, ramp((0, (38, 44, 84)), (0.5, NAVY), (1, (14, 16, 36))))
-    fx, fy = focus
     for i in range(36):
         a0, a1 = math.tau * i / 36, math.tau * (i + 0.5) / 36
         far = 900
         p.poly([(fx, fy), (fx + far * math.cos(a0), fy + far * math.sin(a0)),
                 (fx + far * math.cos(a1), fy + far * math.sin(a1))], (92, 104, 170), 0.10)
-    return p
 
 
+@layer
 def rivets(p, x0, x1, y, step=20):
     x = x0
     while x <= x1:
@@ -161,6 +204,7 @@ def rivets(p, x0, x1, y, step=20):
         x += step
 
 
+@layer
 def fascia(p, title, readouts=True):
     """The strip along the top — a title plate with speed lines, the readouts' glasses, the
     exit knob — and the rail the nine screen buttons sit on along the foot."""
@@ -181,6 +225,7 @@ def fascia(p, title, readouts=True):
     p.rect(0, 333, 640, 1.5, BRASS)
 
 
+@layer
 def glass(p, x, y, w, h, s=6, grid=False):
     """An instrument glass: a stepped gold frame round a dark, faintly lit face."""
     p.step(x - 3, y - 2, w + 6, h + 5, s, NIGHT, 0.55)
@@ -196,6 +241,7 @@ def glass(p, x, y, w, h, s=6, grid=False):
                 p.rect(x + 2, y + 20 * i, w - 4, 0.5, (40, 90, 100), 0.35)
 
 
+@layer
 def knob(p, x, y, r):
     """A red enamel push-button in a chrome collar."""
     p.disc(x + 0.6, y + 1, r + 1, NIGHT, 0.6)
@@ -204,6 +250,7 @@ def knob(p, x, y, r):
     p.disc(x - r * 0.2, y - r * 0.3, r * 0.22, CREAM, 0.6)
 
 
+@layer
 def porthole(p, cx, cy, r):
     """The great round window: chrome collar, gold ring, eight bolts, black glass."""
     p.disc(cx + 2, cy + 4, r + 17, NIGHT, 0.5)
@@ -219,6 +266,7 @@ def porthole(p, cx, cy, r):
         p.rect(x - 2, y - 0.4, 4, 0.8, NIGHT, 0.8)
 
 
+@layer
 def fin(p, x, y, w, h, flip=False):
     """A swept tail fin, red enamel edged with gold, its root at the bottom."""
     d = -1 if flip else 1
@@ -230,6 +278,7 @@ def fin(p, x, y, w, h, flip=False):
     p.poly([(cx + (a - cx) * 0.9, cy + (b - cy) * 0.93) for a, b in out], ENAMEL)
 
 
+@layer
 def rocket(p, x, y, s, flame=True):
     """A rocketship standing on its tail: its nose at (x, y), s tall."""
     def body(sy):
@@ -255,6 +304,7 @@ def rocket(p, x, y, s, flame=True):
     p.rect(x - 0.012 * s, y + 0.62 * s, 0.024 * s, 0.42 * s, ENAMEL)
 
 
+@layer
 def speed_lines(p, x, y, w, n=3, step=5, flip=False):
     for i in range(n):
         l = w * (1 - 0.22 * i)
@@ -275,12 +325,67 @@ GLASSES = {
 }
 
 
+# The bridge's porthole: its middle and the radius of its glass. The map in screens.yaml has the
+# same circle; the four corner plates round it are laid out from it.
+PORT = (174, 200, 115)
+
+
+def plate(p, pts):
+    """A corner plate in the fins' style: red enamel edged with gold, over its shadow."""
+    p.poly([(x + 1.5, y + 2.5) for x, y in pts], NIGHT, 0.5)
+    p.poly(pts, BRASS)
+    cx, cy = sum(x for x, _ in pts) / len(pts), sum(y for _, y in pts) / len(pts)
+    p.poly([(x + (2 if x < cx else -2), y + (2 if y < cy else -2)) for x, y in pts], ENAMEL)
+
+
+@layer
+def corner_fin(p, flip=False):
+    """A lower fin, wide enough at its foot for a round control in its middle."""
+    m = (lambda x: 2 * PORT[0] - x) if flip else (lambda x: x)
+    plate(p, [(m(x), y) for x, y in ((6, 330), (6, 262), (62, 214), (66, 270), (66, 330))])
+
+
+@layer
+def corner_panel(p, flip=False):
+    """An upper corner's plate, swept down round the porthole like a fin hung upside down."""
+    m = (lambda x: 2 * PORT[0] - x) if flip else (lambda x: x)
+    plate(p, [(m(x), y) for x, y in ((6, 29), (166, 29), (158, 84), (62, 150), (46, 186), (6, 148))])
+
+
+@layer
+def object_glass(p):
+    """The dark glass for the lines about the chosen object: its lower right edge follows the
+    porthole's collar."""
+    def face(d):
+        cx, cy, r = PORT
+        r += 17 + d
+        arc = [(cx - r * math.sin(a), cy - r * math.cos(a)) for a in (math.radians(8 + 5 * i) for i in range(12))]
+        arc = [(x, y) for x, y in arc if x > 11 + d and y > 34 + d]
+        return [(11 + d, 34 + d), (arc[0][0], 34 + d), *arc, (11 + d, arc[-1][1])]
+    p.poly(face(0), BRASS)
+    p.poly(face(1.5), NIGHT)
+    p.poly(face(2.5), ramp((0, (16, 26, 42)), (0.35, GLASS), (1, (6, 10, 18))))
+
+
+@layer
+def small_port(p, cx, cy, r):
+    """The minimap's round window."""
+    p.disc(cx + 1, cy + 2, r + 5, NIGHT, 0.5)
+    p.disc(cx, cy, r + 5, CHROME)
+    p.disc(cx, cy, r + 2.5, BRASS)
+    p.disc(cx, cy, r + 1, NIGHT)
+    p.disc(cx, cy, r, (3, 5, 10))
+
+
 def bridge():
-    p = hull((166, 180))
+    p = hull(PORT[:2])
     fascia(p, True)
-    fin(p, 6, 220, 60, 108)
-    fin(p, 326, 220, 60, 108, flip=True)
-    porthole(p, 166, 180, 134)
+    for flip in (False, True):
+        corner_fin(p, flip)
+        corner_panel(p, flip)
+    porthole(p, *PORT)
+    object_glass(p)
+    small_port(p, 294, 74, 35)
     glass(p, 350, 50, 276, 110)
     glass(p, 350, 176, 276, 62)
     # The clock's quadrant.
@@ -324,6 +429,7 @@ def briefing():
     return p
 
 
+@layer
 def lever_plate(p, x, y):
     """The launch lever's place: a plate with hazard stripes, 138 x 80."""
     p.step(x, y, 138, 80, 8, BRASS)
@@ -391,6 +497,7 @@ def title():
     return p
 
 
+@layer
 def towers(p, ranks, lit=True):
     """Two ranks of setback towers along the foot, the near one with lit windows."""
     for rank, (base, c) in enumerate(ranks):
@@ -452,6 +559,7 @@ def credits():
     return p
 
 
+@layer
 def plaque(p, x):
     """An ending's plaque: the heading's plate, the text's glass, the record's strip."""
     p.step(x, 24, 380, 44, 10, BRASS)
@@ -566,6 +674,23 @@ def ball(k):
         p.poly([(x + 4.4 * math.cos(b), y + 4.4 * math.sin(b)), (x + 1.2 * math.cos(b + 0.8), y + 1.2 * math.sin(b + 0.8)),
                 (x + 1.2 * math.cos(b - 0.8), y + 1.2 * math.sin(b - 0.8))], CREAM)
     p.disc(17, 14, 3, CREAM, 0.35)
+    return p
+
+
+def menu_key(look):
+    """The button that opens the game's menu: the steering ball's twin, with a menu's three bars."""
+    p = Plate(44, 44)
+    p.clear = KEY = (1, 2, 3)
+    p.rect(0, 0, 44, 44, KEY)
+    p.disc(22, 22, 20, CHROME)
+    p.disc(22, 22, 17, CHROME if look == "hover" else BRASS)
+    p.disc(22, 22, 15.5, NIGHT)
+    p.disc(22, 22, 14.5, ramp((0, (92, 18, 18)), (1, (168, 40, 32))) if look == "on" else ENAMEL)
+    for y in (15.5, 20.75, 26):
+        p.rect(14, y + 0.8, 16, 2.5, NIGHT, 0.5, r=1.2)
+        p.rect(14, y, 16, 2.5, GOLD if look == "hover" else CREAM, r=1.2)
+    if look != "on":
+        p.disc(16, 12.5, 2.4, CREAM, 0.3)
     return p
 
 
@@ -836,7 +961,10 @@ PICTURES = {"starfield": starfield, "bridge": bridge, "briefing": briefing, "tit
 
 
 def paint(name):
-    """Paints and writes the image `ui_<name>.png`."""
+    """Paints and writes the image `ui_<name>.png` and its vector twin, unless a person has
+    changed them."""
+    if vector.edited(f"ui_{name}.png"):
+        return f"ui_{name}.png", 0, 0
     kind, _, rest = name.partition("_")
     if name in GLASSES:
         p = panel(name)
@@ -846,6 +974,8 @@ def paint(name):
         p = ball(int(rest))
     elif kind in ("atom", "atomred"):
         p = atom(int(rest), (255, 206, 110) if kind == "atom" else (250, 60, 44))
+    elif kind == "menu":
+        p = menu_key(rest)
     elif kind == "lamp":
         p = base_lamp(rest == "1")
     elif kind == "stop":
@@ -882,6 +1012,7 @@ def build_all():
     names += [f"arrow_{k}{on}" for k in ("up", "down", "left", "right") for on in ("", "_on")]
     names += [f"socket_{k}" for k in ("beam", "missile", "armor", "shield", "empty", "none")]
     names += [f"face_{k}" for k in (*range(len(FACES)), "empty", "chosen")]
+    names += [f"menu_{look}" for look in LOOKS]
     names += [f"lamps_{n}" for n in range(6)]
     names += [f"ball_{n}" for n in range(17)]
     names += [f"{k}_{n}" for k in ("atom", "atomred") for n in range(24)]

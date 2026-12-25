@@ -123,7 +123,7 @@ impl AssetBrowser {
     /// One frame. `async` because loading a sound for playback is (macroquad's API);
     /// the app loop simply `.await`s it.
     pub async fn frame(&mut self, ctx: &mut AppContext) -> Next {
-        let mut raw = ctx.devices.read();
+        let mut raw = ctx.devices.read(&mut ctx.bindings);
         {
             use crate::input::gamepad::Button as B;
             raw.pad_as_keys(&[

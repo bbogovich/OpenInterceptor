@@ -208,8 +208,12 @@ impl StrategyScreen {
             }
             let line = fill(&fill(&fill(&line, "object", &object), "class", &class), "owner", &owner).to_uppercase();
             self.glyphs.clear();
-            let y = y0 + (k as f32 + 1.0) * d.line_height;
-            text::draw_text(&sheet.face(), &line, x0 as i32, y as i32, text::Align::Left, false, &mut self.glyphs);
+            // On a plate of its own the line keeps inside its width; over the map it has room.
+            let (x, y, line) = match d.places.get(k) {
+                Some([x, y, w]) => (*x, *y, caption::ellipsize(&sheet.face(), &line, *w as i32)),
+                None => (x0, y0 + (k as f32 + 1.0) * d.line_height, line),
+            };
+            text::draw_text(&sheet.face(), &line, x as i32, y as i32, text::Align::Left, false, &mut self.glyphs);
             on.ui.draw_glyphs(sheet, &self.glyphs, layout, colour(d.colour));
             if let Some(g) = self.glyphs.get(step % self.glyphs.len().max(1)) {
                 on.ui.draw_glyphs(sheet, std::slice::from_ref(g), layout, colour(d.bright));

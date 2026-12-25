@@ -1,17 +1,18 @@
 //! # The controls menu screen
 //!
-//! Lets the player rebind every action to keys and gamepad buttons (including
-//! modifier chords), and change the stick, dead-zone and mouse options. All decisions
+//! Lets the player rebind every action to keys, gamepad buttons and the
+//! controls of each joystick plugged in (including modifier chords), and change the stick, dead-zone and mouse options. All decisions
 //! are made by [`crate::input::editor::Editor`]; this module only feeds it the devices
 //! and paints it. Leaving the menu applies the new bindings at once and saves them to
-//! the user's `bindings.yaml`.
+//! the user's `bindings.yaml`; a joystick's go to a file for its model in `controllers/`.
 //!
 //! The screen is used both from the launcher and from the in-flight pause menu, so it is
 //! a component with a `frame` method rather than a top-level screen of its own.
 
 use super::AppContext;
-use crate::input::editor::{Capture, Editor, Row, COLUMNS};
+use crate::input::editor::{Capture, Editor, Row, Slot};
 use crate::input::gamepad::Button;
+use crate::input::stick::describe;
 use crate::input::{canonical, info};
 use macroquad::prelude::*;
 
@@ -24,18 +25,33 @@ pub struct ControlsMenu {
     /// First visible row.
     scroll: usize,
     capture_started: f64,
+    /// What each joystick reports now, in words: which button is which.
+    live: Vec<String>,
 }
 
 impl ControlsMenu {
     /// Opens the controls screen with the current bindings.
     pub fn new(ctx: &AppContext) -> ControlsMenu {
-        ControlsMenu { editor: Editor::new(&ctx.bindings), scroll: 0, capture_started: 0.0 }
+        ControlsMenu {
+            editor: Editor::new(&ctx.bindings, &ctx.devices.connected()),
+            scroll: 0,
+            capture_started: 0.0,
+            live: Vec::new(),
+        }
     }
 
     /// Runs one frame: input, then drawing. Returns true when the player leaves the menu
     /// (the bindings have then been applied and saved).
     pub fn frame(&mut self, ctx: &mut AppContext) -> bool {
-        let raw = ctx.devices.read();
+        let raw = ctx.devices.read(&mut ctx.bindings);
+        let connected = ctx.devices.connected();
+        if connected != self.editor.connected {
+            self.editor.connect(&connected, &ctx.bindings);
+        }
+        self.live.clear();
+        for s in &raw.sticks {
+            self.live.extend(self.editor.bindings.profile(s.now.model).map(|p| describe(p, &s.now)));
+        }
         let e = &mut self.editor;
         let pad_pressed = |b| raw.pad_pressed(b);
         match e.capture {
@@ -51,6 +67,14 @@ impl ControlsMenu {
                     e.cancel();
                 } else if let Some(now) = raw.pad {
                     e.capture_pad(&now, &raw.pad_previous.unwrap_or_default());
+                }
+            }
+            Some(Capture::Stick { .. }) => {
+                if raw.pressed.contains("escape") {
+                    e.cancel();
+                }
+                for (k, s) in raw.sticks.iter().enumerate() {
+                    e.capture_stick(k, &s.now, &s.before);
                 }
             }
             None => {
@@ -111,6 +135,13 @@ impl ControlsMenu {
     /// Applies the edited bindings to the game and saves them.
     fn leave(&mut self, ctx: &mut AppContext) {
         if self.editor.dirty {
+            let changed = self.editor.bindings.sticks.iter().filter(|p| ctx.bindings.profile(p.model) != Some(*p));
+            for p in changed {
+                match super::save_profile(p) {
+                    Ok(path) => eprintln!("joystick controls saved to {}", path.display()),
+                    Err(err) => eprintln!("joystick controls not saved: {err}"),
+                }
+            }
             ctx.bindings = self.editor.bindings.clone();
             match super::save_bindings(&ctx.bindings) {
                 Ok(path) => eprintln!("controls saved to {}", path.display()),
@@ -120,23 +151,23 @@ impl ControlsMenu {
     }
 
     /// Geometry shared by drawing and mouse hit-testing.
-    fn layout() -> Layout {
+    fn layout(&self) -> Layout {
         let w = screen_width();
         let left = 40.0f32.min(w * 0.03);
         let label_w = (w * 0.34).clamp(220.0, 420.0);
-        let cell_w = ((w - left * 2.0 - label_w) / COLUMNS.len() as f32).max(80.0);
+        let cell_w = ((w - left * 2.0 - label_w) / self.editor.columns.len() as f32).max(80.0);
         Layout {
             left,
             label_w,
             cell_w,
             top: 110.0,
             line: 26.0,
-            visible: ((screen_height() - 190.0) / 26.0).max(5.0) as usize,
+            visible: ((screen_height() - 190.0 - 18.0 * self.live.len() as f32) / 26.0).max(5.0) as usize,
         }
     }
 
     fn mouse(&mut self, ctx: &AppContext) {
-        let l = Self::layout();
+        let l = self.layout();
         let wheel = ctx.input.wheel;
         if wheel != 0.0 {
             self.editor.move_row(if wheel > 0.0 { -3 } else { 3 });
@@ -148,13 +179,13 @@ impl ControlsMenu {
                 return;
             }
             let index = self.scroll + row as usize;
-            if index >= self.editor.rows.len() || matches!(self.editor.rows[index], Row::Header(_)) {
+            if index >= self.editor.rows.len() || self.editor.heading(self.editor.rows[index]).is_some() {
                 return;
             }
             let col = ((x - l.left - l.label_w) / l.cell_w).floor();
             let same = self.editor.selected == index;
             self.editor.selected = index;
-            if col >= 0.0 && (col as usize) < COLUMNS.len() {
+            if col >= 0.0 && (col as usize) < self.editor.columns.len() {
                 let same_cell = same && self.editor.column == col as usize;
                 self.editor.column = col as usize;
                 if same_cell {
@@ -167,7 +198,7 @@ impl ControlsMenu {
     }
 
     fn draw(&mut self) {
-        let l = Self::layout();
+        let l = self.layout();
         let e = &self.editor;
         // Keep the selection on screen.
         if e.selected < self.scroll + 1 {
@@ -192,15 +223,21 @@ impl ControlsMenu {
             GRAY,
         );
         let accent = Color::new(1.0, 0.75, 0.3, 1.0);
-        for (k, name) in COLUMNS.iter().enumerate() {
-            draw_text(name, l.left + l.label_w + l.cell_w * k as f32 + 6.0, l.top - 6.0, 18.0, LIGHTGRAY);
+        for (k, (_, name)) in e.columns.iter().enumerate() {
+            draw_text(
+                fitting(name, l.cell_w - 10.0, 18.0),
+                l.left + l.label_w + l.cell_w * k as f32 + 6.0,
+                l.top - 6.0,
+                18.0,
+                LIGHTGRAY,
+            );
         }
         for (vis, i) in (self.scroll..e.rows.len()).take(l.visible).enumerate() {
             let y = l.top + vis as f32 * l.line;
             let selected = i == e.selected;
             match e.rows[i] {
-                Row::Header(title) => {
-                    draw_text(title, l.left, y + 19.0, 20.0, accent);
+                Row::Header(_) | Row::Stick(_) => {
+                    draw_text(e.heading(e.rows[i]).unwrap_or_default(), l.left, y + 19.0, 20.0, accent);
                     draw_line(
                         l.left,
                         y + l.line - 2.0,
@@ -221,7 +258,7 @@ impl ControlsMenu {
                         );
                     }
                     draw_text(info(a).label, l.left + 12.0, y + 18.0, 18.0, if selected { WHITE } else { LIGHTGRAY });
-                    for c in 0..COLUMNS.len() {
+                    for c in 0..e.columns.len() {
                         let x = l.left + l.label_w + l.cell_w * c as f32;
                         let cell_selected = selected && c == e.column;
                         if cell_selected {
@@ -232,11 +269,15 @@ impl ControlsMenu {
                         }
                         let text = if cell_selected && e.capture.is_some() { "...".to_string() } else { e.cell(a, c) };
                         draw_text(
-                            &text,
+                            fitting(&text, l.cell_w - 12.0, 18.0),
                             x + 8.0,
                             y + 18.0,
                             18.0,
-                            if c < 2 { WHITE } else { Color::new(0.6, 0.9, 1.0, 1.0) },
+                            match e.columns[c].0 {
+                                Slot::Key(_) => WHITE,
+                                Slot::Pad(_) => Color::new(0.6, 0.9, 1.0, 1.0),
+                                Slot::Stick(..) => Color::new(0.7, 1.0, 0.7, 1.0),
+                            },
                         );
                     }
                 }
@@ -263,9 +304,23 @@ impl ControlsMenu {
             let y = l.top + track * self.scroll as f32 / e.rows.len() as f32;
             draw_rectangle(screen_width() - 14.0, y, 6.0, h, Color::new(1.0, 1.0, 1.0, 0.3));
         }
+        for (k, line) in self.live.iter().rev().enumerate() {
+            let y = screen_height() - 52.0 - 18.0 * k as f32;
+            draw_text(line, l.left, y, 17.0, Color::new(0.7, 1.0, 0.7, 1.0));
+        }
         let status_y = screen_height() - 30.0;
         draw_text(&e.message, l.left, status_y, 20.0, if e.capture.is_some() { accent } else { WHITE });
     }
+}
+
+/// As much of `text` as fits into `width` pixels.
+fn fitting(text: &str, width: f32, size: f32) -> &str {
+    let mut end = text.len();
+    while end > 0 && measure_text(&text[..end], None, size as u16, 1.0).width > width {
+        // (A character may take several bytes; the text is cut between characters.)
+        end = text[..end].char_indices().last().map_or(0, |(k, _)| k);
+    }
+    &text[..end]
 }
 
 /// Column and row geometry.

@@ -73,9 +73,8 @@ impl Credits {
     pub fn frame(&mut self, ctx: &mut AppContext) -> bool {
         if is_key_pressed(KeyCode::Escape) || is_key_pressed(KeyCode::Enter) || ctx.input.clicked || {
             use crate::input::gamepad::Button;
-            let raw = ctx.devices.read();
-            let before = raw.pad_previous.unwrap_or_default();
-            let hit = |b| raw.pad.is_some_and(|p| p.button(b) && !before.button(b));
+            let raw = ctx.devices.read(&mut ctx.bindings);
+            let hit = |b| raw.pad_pressed(b);
             hit(Button::A) || hit(Button::B) || hit(Button::Back) || hit(Button::Start)
         } {
             return true;

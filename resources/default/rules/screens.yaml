@@ -41,13 +41,15 @@ screens:
       title: {text: "BRIDGE"}
       nav_bridge: {selected: true}
       # The great porthole: the star map. Click twice on a place for what can be done there.
-      map: {kind: map, shape: round, rect: [32, 46, 268, 268], labels: {font: body, rise: 12, base_rise: 9, box: 30},
+      map: {kind: map, shape: round, rect: [59, 85, 230, 230], labels: {font: body, rise: 12, base_rise: 9, box: 30},
             backdrop: {image: textures/ui_starfield.png, travel: [200], scale: 2},
-            details: {font: body, colour: [0.87, 0.71, 0.35], bright: [1, 0.96, 0.8], size: [170, 40], gap: 26, line_height: 12,
+            details: {font: body, colour: [0.87, 0.71, 0.35], bright: [1, 0.96, 0.8],
+                      # On the plate at the upper left, not over the map: each line's left, foot and width.
+                      lines: ["{object}", "{class}", "{owner}"], places: [[15, 51, 138], [15, 69, 128], [15, 87, 86]],
                       names: {own: The Guard, rival: The Dominion, rival_installation: Dominion installation, rival_squadron: Dominion raiders}},
             # A star from close by: turn the wheel in over it. Which bodies it has: strategy/map.yaml.
-            system: {open_at: 3, star: 56, star_ticks: 12,
-                     orbits: [[34, 26], [54, 43], [74, 60], [94, 77], [114, 94]], orbit_colour: [0.87, 0.71, 0.35],
+            system: {open_at: 3, star: 48, star_ticks: 12,
+                     orbits: [[29, 22], [46, 37], [64, 52], [81, 66], [98, 81]], orbit_colour: [0.87, 0.71, 0.35],
                      number_font: small, speed: [2, 6],
                      planets: {images: [textures/ui_planet_0_0.png, textures/ui_planet_1_0.png, textures/ui_planet_2_0.png, textures/ui_planet_3_0.png, textures/ui_planet_4_0.png],
                                frames: 8, ticks: 30, sizes: [12, 15, 18], weights: [3, 4, 2]},
@@ -56,8 +58,14 @@ screens:
                                      sizes: [10, 6], distance: 13, label: "Platform {n}", fleet: 14},
                      name: {font: body, colour: [0.94, 0.90, 0.78], y: 20}, owner: {font: body, colour: [0.87, 0.71, 0.35], y: -24},
                      nobody: {font: body, colour: [0.6, 0.62, 0.7], y: -24, text: Unsettled}}}
-      pan_ball: {kind: pan, centre: [30, 308], rect: [0, 0, 44, 44], pan: {frames: textures/ui_ball_0.png, count: 17, speed: 200, reach: 20}, tip: Steer the map}
-      game: {kind: button, rect: [272, 312, 60, 16], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: GAME, font: body, action: game_menu, tip: "Save, load or leave the game (F10)"}
+      # The headings of the chosen object's lines (`details` above).
+      about_object: {kind: text, text: OBJECT, rect: [15, 35, 60, 8], font: small, at: [15, 39], colour: [0.94, 0.90, 0.78]}
+      about_class: {kind: text, text: CLASS, rect: [15, 53, 60, 8], font: small, at: [15, 57], colour: [0.94, 0.90, 0.78]}
+      about_owner: {kind: text, text: OWNER, rect: [15, 71, 60, 8], font: small, at: [15, 75], colour: [0.94, 0.90, 0.78]}
+      minimap: {kind: map, source: minimap, shape: round, rect: [259, 39, 70, 70], colour: [0.87, 0.71, 0.35], tip: "The whole map: click or drag to look somewhere else"}
+      # The two round controls, each in the middle of its fin.
+      pan_ball: {kind: pan, centre: [36, 302], rect: [0, 0, 44, 44], pan: {frames: textures/ui_ball_0.png, count: 17, speed: 200, reach: 20}, tip: Steer the map}
+      game: {kind: button, rect: [290, 280, 44, 44], images: {up: textures/ui_menu_up.png, hover: textures/ui_menu_hover.png, down: textures/ui_menu_on.png}, action: game_menu, tip: "Menu: save, load or leave the game (F10)"}
       contacts: {kind: list, source: contacts, rect: [354, 54, 252, 60], font: body, style: compact, bar: [0.62, 0.20, 0.12], detail: [354, 118, 266, 24], buttons: [354, 143, 268, 14],
                  up: {rect: [610, 54, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [610, 98, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
       messages: {kind: list, source: messages, rect: [354, 180, 252, 56], font: body, style: compact, bar: [0.62, 0.20, 0.12], up: {rect: [610, 180, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [610, 222, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
@@ -500,7 +508,7 @@ screens:
           badges: {raiders: textures/ui_badge_raider.png}
           badge_at: [20, 0]
           badge_size: [16, 16]
-          box: {rect: [382, 189, 204, 42], first: [7, 9], step: 12, lines: ["{rank} {pilot}", "{ship}", "Missions: %d   Kills: %d"]}
+          box: {rect: [382, 189, 204, 42], first: [7, 9], step: 12, yours: YOU FLY THIS CRAFT, take: FLY THIS CRAFT, lines: ["{rank} {pilot}", "{ship}", "Missions: %d   Kills: %d"]}
       text: {kind: text, value: briefing, rect: [52, 256, 396, 64], font: body, up: {rect: [454, 256, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [454, 304, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
       launch: {kind: button, rect: [507, 265, 100, 44], images: {up: textures/ui_lever_up.png, hover: textures/ui_lever_hover.png, down: textures/ui_lever_on.png}, label: LAUNCH, font: title, action: battle(launch)}
 
@@ -635,8 +643,11 @@ screens:
               up: {rect: [478, 118, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [478, 220, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
       chosen_title: {kind: text, text: "CHOSEN", rect: [150, 246, 60, 10], font: body}
       chosen: {kind: value, value: chosen, rect: [200, 246, 60, 10], font: body}
-      launch: {kind: button, rect: [186, 268, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: LAUNCH, font: body, action: mission(launch)}
-      cancel: {kind: button, rect: [324, 268, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: "STAND DOWN", font: body, action: mission(cancel)}
+      lead_title: {kind: text, text: "YOU FLY", rect: [290, 246, 60, 10], font: body}
+      lead: {kind: value, value: you_fly, rect: [346, 246, 140, 10], font: body}
+      launch: {kind: button, rect: [142, 268, 112, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: LAUNCH, font: body, action: mission(launch)}
+      change_lead: {kind: button, rect: [264, 268, 112, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: "FLY ANOTHER", font: body, action: mission(lead)}
+      cancel: {kind: button, rect: [386, 268, 112, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: "STAND DOWN", font: body, action: mission(cancel)}
 
   # Which probe goes: a dialog over the bridge; its destination is clicked on the map.
   probe:

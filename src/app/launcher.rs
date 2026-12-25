@@ -134,9 +134,9 @@ impl Launcher {
     /// One frame: input, then drawing. Returns what comes next.
     pub fn frame(&mut self, ctx: &mut AppContext) -> Next {
         super::console_idle(ctx, "launcher");
-        let raw = ctx.devices.read();
+        let raw = ctx.devices.read(&mut ctx.bindings);
         let pressed = |k: &str| raw.pressed.contains(k);
-        let pad_pressed = |b| raw.pad.is_some_and(|p| p.button(b) && !raw.pad_previous.unwrap_or_default().button(b));
+        let pad_pressed = |b| raw.pad_pressed(b);
         use crate::input::gamepad::Button;
         if pressed("up") || pad_pressed(Button::DpadUp) {
             self.menu.move_selection(false);
@@ -284,7 +284,7 @@ impl Launcher {
             let label = match e {
                 Entry::ModelViewer => "Model viewer".to_string(),
                 Entry::AssetBrowser => "Asset browser (textures, images, sounds)".to_string(),
-                Entry::Controls => "Controls (keyboard, gamepad, mouse)".to_string(),
+                Entry::Controls => "Controls (keyboard, gamepad, joystick, mouse)".to_string(),
                 Entry::Simulator => "Simulator (set up a mission and fly it)".to_string(),
                 Entry::NewCampaign => "Campaign: new game".to_string(),
                 Entry::ContinueCampaign => "Campaign: continue".to_string(),
@@ -315,7 +315,7 @@ impl Launcher {
             Entry::ContinueCampaign => "Continue the saved campaign (saved on leaving the map, or with F5).".to_string(),
             Entry::Simulator => "Choose a mission, your ship, the environment, hazards and the size of the enemy force, then fly it.".to_string(),
             Entry::Controls => {
-                "Rebind every action to keys or gamepad buttons (hold LB for the second layer), and set stick and mouse options.".to_string()
+                "Rebind every action to keys, gamepad buttons (hold LB for the second layer) or the controls of the joysticks plugged in, and set stick and mouse options.".to_string()
             }
             Entry::Scenario(k) => content.scenarios[*k].description.clone(),
             Entry::Mission(k) => content.rules.missions[*k].brief(&|_| None),

@@ -320,6 +320,7 @@ pub(super) fn craft(k: &Node, def: &StrategyDef, bases: usize) -> Result<Craft, 
         away,
         route: k.node("route").map(waypoints).unwrap_or_default(),
         fuel: k.num("fuel"),
+        leads: k.bool("leads").unwrap_or(false),
         patrol: k
             .node("patrol")
             .filter(|n| !n.is_null())

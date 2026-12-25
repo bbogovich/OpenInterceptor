@@ -229,6 +229,8 @@ pub enum UiAction {
     Mission(bool),
     /// `mission(choose)`: the launch dialog first, its target afterwards on the map.
     MissionChoose,
+    /// `mission(lead)`: the next of the chosen craft becomes the one the player flies.
+    MissionLead,
     /// `title(<item>)`: an item of the main menu ([`TITLE_ITEMS`]), on the screen
     /// `campaign.menu.screen` names.
     Title(String),
@@ -410,7 +412,8 @@ impl UiAction {
                 "launch" => Ok(UiAction::Mission(true)),
                 "cancel" => Ok(UiAction::Mission(false)),
                 "choose" => Ok(UiAction::MissionChoose),
-                _ => Err(format!("mission({arg}): expected mission(launch|cancel|choose)")),
+                "lead" => Ok(UiAction::MissionLead),
+                _ => Err(format!("mission({arg}): expected mission(launch|cancel|choose|lead)")),
             },
             "title" if TITLE_ITEMS.contains(&arg) => Ok(UiAction::Title(arg.to_string())),
             "title" => Err(format!("title({arg}): expected one of {}", TITLE_ITEMS.join(", "))),
@@ -459,7 +462,7 @@ impl UiAction {
                 _ => Err(format!("craft({arg}): expected craft(best|clear|remove|rename|save|delete)")),
             },
             _ => Err(format!(
-                "'{s}' is not open(<screen>), menu(<screen>), replace(<screen>), back, speed(n), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next), battle(launch|abort), mission(launch|cancel|choose), period(prev|next), new_base, destination, topic(prev|next|assign), links(up|down), toggle(<panel>), hide(<panel>) or show(<panel>)"
+                "'{s}' is not open(<screen>), menu(<screen>), replace(<screen>), back, speed(n), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next), battle(launch|abort), mission(launch|cancel|choose|lead), period(prev|next), new_base, destination, topic(prev|next|assign), links(up|down), toggle(<panel>), hide(<panel>) or show(<panel>)"
             )),
         }
     }
@@ -1321,7 +1324,7 @@ pub fn schema() -> Ty {
                     f(
                         "action",
                         Ty::Text,
-                        "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next), battle(launch|abort), mission(launch|cancel|choose), period(prev|next), new_base, destination, toggle(<panel>), hide(<panel>), show(<panel>)",
+                        "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next), battle(launch|abort), mission(launch|cancel|choose|lead), period(prev|next), new_base, destination, toggle(<panel>), hide(<panel>), show(<panel>)",
                     ),
                     f("value", Ty::Name, "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, mission, briefing, result, debriefing, debriefing_story, destination, craft, craft_pilot; of what the list has chosen: item, item_price, item_size, item_work, pilot, callsign, pilot_rank, pilot_kills, pilot_salary; and room, hangar_room, quarters_room, order_craft, order_pilots"),
                     f("source", Ty::Name, "a list: debriefing, bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production, topics, modules, construct, base_info, base_costs"),

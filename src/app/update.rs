@@ -24,7 +24,7 @@ pub(super) async fn frame(ctx: &mut AppContext, screen: &mut Screen, controls_fr
     // move from control to control. (The menus read those devices themselves.)
     let focus = matches!(screen, Screen::Strategy(s) if s.has_focus(ctx));
     if let Screen::Strategy(s) = screen {
-        let raw = ctx.devices.read();
+        let raw = ctx.devices.read(&mut ctx.bindings);
         // While a name is typed the letters are text: only the built-in keys, which are no
         // letters, move the frame (and the letters among them, supply traffic and look it up, are ignored).
         let typing = s.typing();

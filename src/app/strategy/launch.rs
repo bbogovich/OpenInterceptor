@@ -28,6 +28,18 @@ fn can_fly(c: &Campaign, k: usize) -> bool {
     c.craft[k].away.is_none() && c.pilots.iter().any(|p| p.craft == Some(k) && p.state == PilotState::Ready)
 }
 
+/// Turns `picked` until the next craft that `may` lead stands first, and returns it. The
+/// others keep flying in the same order behind it.
+fn turn_to_next(picked: &mut [usize], may: impl Fn(usize) -> bool) -> Option<usize> {
+    for _ in 0..picked.len() {
+        picked.rotate_left(1);
+        if may(picked[0]) {
+            return Some(picked[0]);
+        }
+    }
+    None
+}
+
 /// Takes `k` into `picked` or leaves it out. An error when the mission is full.
 fn toggle(picked: &mut Vec<usize>, k: usize, most: usize) -> Result<(), String> {
     if let Some(at) = picked.iter().position(|p| *p == k) {
@@ -91,6 +103,34 @@ impl StrategyScreen {
             Err(e) => self.say(e),
         }
         true
+    }
+
+    /// Whether craft `k` can be the player's on the mission being launched: it carries the
+    /// missile the mission needs, if it needs one.
+    fn may_lead(&self, def: &StrategyDef, k: usize) -> bool {
+        let Some(missile) = &self.must_carry else { return true };
+        self.campaign.loadout(def, k).missiles.iter().any(|(id, rounds)| id == missile && *rounds > 0)
+    }
+
+    /// The chosen craft the player will fly.
+    fn leader(&self, def: &StrategyDef) -> Option<usize> {
+        self.picked.iter().copied().find(|&k| self.may_lead(def, k))
+    }
+
+    /// `mission(lead)`: the player takes the next of the chosen craft.
+    pub(super) fn next_leader(&mut self, def: &StrategyDef) {
+        // (Taken out while it is turned: `may_lead` reads the rest of the screen.)
+        let mut picked = std::mem::take(&mut self.picked);
+        let before = picked.iter().copied().find(|&k| self.may_lead(def, k));
+        let now = turn_to_next(&mut picked, |k| self.may_lead(def, k));
+        self.picked = picked;
+        match now {
+            None => self.say("Choose at least one craft"),
+            Some(k) if before == now => {
+                self.say(format!("Of the craft chosen, only {} can lead", self.campaign.craft[k].name))
+            }
+            Some(k) => self.say(format!("You fly {}", self.campaign.craft[k].name)),
+        }
     }
 
     /// `mission(launch)`: sends the chosen craft and closes the dialog.
@@ -257,14 +297,16 @@ impl StrategyScreen {
     }
 
     /// The launch dialog's list: the current base's craft with their pilots and state.
-    pub(super) fn launch_rows(&self) -> Vec<Row> {
+    pub(super) fn launch_rows(&self, def: &StrategyDef) -> Vec<Row> {
         let c = &self.campaign;
+        let leader = self.leader(def);
         let row = |(k, cr): (usize, &crate::campaign::Craft)| {
             let pilot = c.pilots.iter().find(|p| p.craft == Some(k));
             let state = match (cr.away.is_some(), pilot.map(|p| p.state)) {
                 (true, _) => "On a mission".to_string(),
                 (_, None) => "No pilot".into(),
                 (_, Some(PilotState::Ready)) => match cr.condition {
+                    _ if leader == Some(k) => "You fly".into(),
                     Some(d) if d[0] < 0.995 => format!("Hull {:.0} %", d[0] * 100.0),
                     _ => "Ready".into(),
                 },
@@ -313,6 +355,7 @@ impl StrategyScreen {
             },
             "chosen" if def.max_launch > 0 => format!("{} of {}", self.picked.len(), def.max_launch),
             "chosen" => self.picked.len().to_string(),
+            "you_fly" => self.leader(def).map_or("-".into(), |k| c.craft[k].name.clone()),
             _ => return None,
         })
     }
@@ -389,5 +432,16 @@ mod tests {
         assert_eq!(p, [7, 9]);
         toggle(&mut p, 1, 0).unwrap();
         assert_eq!(p.len(), 3, "0: no limit");
+    }
+
+    #[test]
+    fn the_lead_goes_round_those_that_may_have_it() {
+        let mut p = vec![4, 7, 9];
+        let any = |_| true;
+        assert_eq!([(); 3].map(|_| turn_to_next(&mut p, any)), [Some(7), Some(9), Some(4)]);
+        assert_eq!(p, [4, 7, 9]);
+        assert_eq!(turn_to_next(&mut p, |k| k == 9), Some(9));
+        assert_eq!(turn_to_next(&mut p, |k| k == 9), Some(9), "the only one that carries it");
+        assert_eq!((turn_to_next(&mut p, |_| false), turn_to_next(&mut [], any)), (None, None));
     }
 }

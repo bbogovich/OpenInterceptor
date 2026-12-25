@@ -385,6 +385,8 @@ pub struct FlightSession {
     custom: Option<crate::content::mission::MissionDef>,
     /// Hides the keys still held from the menu that started this battle (see StartGuard).
     start_guard: crate::input::StartGuard,
+    /// The joystick's throttle lever.
+    lever: crate::input::stick::Lever,
     /// Hits on the player's craft so far, and how many reached the hull: the console plays
     /// a burst of static when either count rises.
     console_hits: [u32; 2],
@@ -720,6 +722,7 @@ impl FlightSession {
             cond: None,
             console_clock: 0.0,
             start_guard: Default::default(),
+            lever: Default::default(),
             custom: None,
             campaign_battle: false,
             squadron: Vec::new(),

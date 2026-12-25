@@ -17,7 +17,36 @@
 //! ```
 
 use super::gamepad::{Button, PadState};
+use super::stick::{self, AxisChoice, AxisUse, Control, Profile, StickChord, StickInfo, StickState};
 use super::{compete, info, Action, Bindings, Group, KeyChord, PadChord, StickLayout, ACTIONS};
+
+/// The devices plugged in: the menu shows columns and options for these only.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Connected {
+    pub pad: bool,
+    pub sticks: Vec<StickInfo>,
+}
+
+/// An option of a joystick's profile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StickSetting {
+    Axis(AxisUse),
+    DeadZone,
+    /// Enter gives the whole joystick back the controls it started with.
+    Defaults,
+}
+
+impl StickSetting {
+    /// Every option, in screen order.
+    const ALL: [StickSetting; 6] = [
+        StickSetting::Axis(AxisUse::Pitch),
+        StickSetting::Axis(AxisUse::Turn),
+        StickSetting::Axis(AxisUse::Roll),
+        StickSetting::Axis(AxisUse::Throttle),
+        StickSetting::DeadZone,
+        StickSetting::Defaults,
+    ];
+}
 
 /// A device option shown below the actions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -27,12 +56,15 @@ pub enum Setting {
     StickLayout,
     MouseRange,
     MouseInvert,
+    /// An option of the joystick with this place in [`Connected::sticks`].
+    Stick(usize, StickSetting),
 }
 
 impl Setting {
-    /// Every setting, in screen order.
-    pub const ALL: [Setting; 5] =
-        [Setting::DeadZone, Setting::InvertPitch, Setting::StickLayout, Setting::MouseRange, Setting::MouseInvert];
+    /// The gamepad's settings, in screen order.
+    const PAD: [Setting; 3] = [Setting::DeadZone, Setting::InvertPitch, Setting::StickLayout];
+    /// The mouse's.
+    const MOUSE: [Setting; 2] = [Setting::MouseRange, Setting::MouseInvert];
 
     /// The name on the screen.
     pub fn label(self) -> &'static str {
@@ -42,6 +74,9 @@ impl Setting {
             Setting::StickLayout => "Gamepad stick layout",
             Setting::MouseRange => "Mouse flight range (pixels)",
             Setting::MouseInvert => "Mouse flight: up = nose down",
+            Setting::Stick(_, StickSetting::Axis(u)) => u.label(),
+            Setting::Stick(_, StickSetting::DeadZone) => "Dead zone",
+            Setting::Stick(_, StickSetting::Defaults) => "All its controls",
         }
     }
 }
@@ -50,12 +85,20 @@ impl Setting {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Row {
     Header(&'static str),
+    /// The heading of a joystick's options, by its place in [`Connected::sticks`].
+    Stick(usize),
     Action(Action),
     Setting(Setting),
 }
 
-/// Columns: two keyboard slots and two gamepad slots per action.
-pub const COLUMNS: [&str; 4] = ["Key", "Alt key", "Gamepad", "Alt gamepad"];
+/// What a column holds: the first (0) or second (1) binding of each action on a device.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Slot {
+    Key(usize),
+    Pad(usize),
+    /// The joystick's place in [`Connected::sticks`], then as above.
+    Stick(usize, usize),
+}
 
 /// What the menu is waiting for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,6 +107,11 @@ pub enum Capture {
     /// Waiting for a pad button; `first` is the button already down, if any.
     Pad {
         first: Option<Button>,
+    },
+    /// Waiting for a control of a joystick; `first` as above.
+    Stick {
+        index: usize,
+        first: Option<Control>,
     },
 }
 
@@ -75,7 +123,11 @@ pub struct Editor {
     pub rows: Vec<Row>,
     /// Index into `rows`; never a header.
     pub selected: usize,
-    /// Index into [`COLUMNS`] (ignored on setting rows).
+    /// What is plugged in.
+    pub connected: Connected,
+    /// The columns and their headings.
+    pub columns: Vec<(Slot, String)>,
+    /// Index into `columns` (ignored on setting rows).
     pub column: usize,
     pub capture: Option<Capture>,
     /// Feedback for the status line.
@@ -85,9 +137,57 @@ pub struct Editor {
 }
 
 impl Editor {
-    /// Opens the menu on a copy of `bindings`.
-    pub fn new(bindings: &Bindings) -> Editor {
+    /// Opens the menu on a copy of `bindings`, for the devices plugged in.
+    pub fn new(bindings: &Bindings, connected: &Connected) -> Editor {
+        let mut e = Editor {
+            bindings: bindings.clone(),
+            rows: Vec::new(),
+            selected: 1,
+            connected: Connected::default(),
+            columns: Vec::new(),
+            column: 0,
+            capture: None,
+            message: "Enter: change   Delete: clear   D: default   Esc: save and leave".into(),
+            dirty: false,
+        };
+        e.connect(connected, bindings);
+        e
+    }
+
+    /// Lays the menu out for the devices now plugged in, keeping the selection and what the
+    /// player has changed. `bindings` has the profiles of joysticks that are new.
+    pub fn connect(&mut self, connected: &Connected, bindings: &Bindings) {
+        let selected = self.rows.get(self.selected).copied();
+        self.connected = connected.clone();
+        for p in &bindings.sticks {
+            if self.bindings.profile(p.model).is_none() {
+                self.bindings.sticks.push(p.clone());
+            }
+        }
+        self.rows = Editor::rows_for(connected);
+        self.selected = selected.and_then(|s| self.rows.iter().position(|r| *r == s)).unwrap_or(1);
+        let mut columns = vec![(Slot::Key(0), "Key".to_string()), (Slot::Key(1), "Alt key".to_string())];
+        if connected.pad {
+            columns.push((Slot::Pad(0), "Gamepad".into()));
+            columns.push((Slot::Pad(1), "Alt gamepad".into()));
+        }
+        for (k, s) in connected.sticks.iter().enumerate() {
+            let name = self.bindings.profile(s.model).map_or(s.name.clone(), |p| p.name.clone());
+            columns.push((Slot::Stick(k, 0), name));
+            columns.push((Slot::Stick(k, 1), "Alt joystick".into()));
+        }
+        self.columns = columns;
+        self.column = self.column.min(self.columns.len() - 1);
+        self.capture = None;
+    }
+
+    fn rows_for(connected: &Connected) -> Vec<Row> {
         let mut rows = Vec::new();
+        // First what steers: below the long list of actions nobody would look for it.
+        for k in 0..connected.sticks.len() {
+            rows.push(Row::Stick(k));
+            rows.extend(StickSetting::ALL.map(|s| Row::Setting(Setting::Stick(k, s))));
+        }
         let mut group: Option<Group> = None;
         // Groups appear in the order of their first action in the table.
         let mut groups: Vec<Group> = Vec::new();
@@ -105,17 +205,37 @@ impl Editor {
                 rows.push(Row::Action(i.action));
             }
         }
-        rows.push(Row::Header("Devices"));
-        rows.extend(Setting::ALL.map(Row::Setting));
-        Editor {
-            bindings: bindings.clone(),
-            rows,
-            selected: 1,
-            column: 0,
-            capture: None,
-            message: "Enter: change   Delete: clear   D: default   Esc: save and leave".into(),
-            dirty: false,
+        if connected.pad {
+            rows.push(Row::Header("Gamepad"));
+            rows.extend(Setting::PAD.map(Row::Setting));
         }
+        rows.push(Row::Header("Mouse"));
+        rows.extend(Setting::MOUSE.map(Row::Setting));
+        rows
+    }
+
+    /// The text of a heading; `None` for a row that can be selected.
+    pub fn heading(&self, row: Row) -> Option<&str> {
+        match row {
+            Row::Header(title) => Some(title),
+            Row::Stick(k) => Some(self.profile(k).map_or("Joystick", |p| p.name.as_str())),
+            _ => None,
+        }
+    }
+
+    /// The profile of the joystick with this place in [`Connected::sticks`].
+    fn profile(&self, index: usize) -> Option<&Profile> {
+        self.bindings.profile(self.connected.sticks.get(index)?.model)
+    }
+
+    fn profile_mut(&mut self, index: usize) -> Option<&mut Profile> {
+        let model = self.connected.sticks.get(index)?.model;
+        self.bindings.sticks.iter_mut().find(|p| p.model == model)
+    }
+
+    /// What the selected column holds.
+    fn slot(&self) -> Slot {
+        self.columns[self.column].0
     }
 
     /// The selected row.
@@ -130,7 +250,7 @@ impl Editor {
         let step = delta.signum();
         for _ in 0..delta.abs() {
             let mut j = i + step;
-            while (0..n).contains(&j) && matches!(self.rows[j as usize], Row::Header(_)) {
+            while (0..n).contains(&j) && self.heading(self.rows[j as usize]).is_some() {
                 j += step;
             }
             if (0..n).contains(&j) {
@@ -142,26 +262,27 @@ impl Editor {
 
     /// Moves the selected column (wrapping).
     pub fn move_column(&mut self, delta: i32) {
-        self.column = (self.column as i32 + delta).rem_euclid(COLUMNS.len() as i32) as usize;
+        self.column = (self.column as i32 + delta).rem_euclid(self.columns.len() as i32) as usize;
     }
 
     /// Enter on the selection: start capturing for an action cell, or step a setting.
     pub fn activate(&mut self) {
         match self.row() {
             Row::Action(a) => {
-                self.capture = Some(if self.column < 2 { Capture::Key } else { Capture::Pad { first: None } });
-                self.message = format!(
-                    "{}: press a {} (Esc cancels)",
-                    info(a).label,
-                    if self.column < 2 {
-                        "key, Shift allowed"
-                    } else {
-                        "button, or hold a modifier and press a button"
-                    }
-                );
+                let (capture, what) = match self.slot() {
+                    Slot::Key(_) => (Capture::Key, "key, Shift allowed"),
+                    Slot::Pad(_) => (Capture::Pad { first: None }, "button, or hold a modifier and press a button"),
+                    Slot::Stick(index, _) => (
+                        Capture::Stick { index, first: None },
+                        "joystick button or push the hat, or hold one and press another",
+                    ),
+                };
+                self.capture = Some(capture);
+                self.message = format!("{}: press a {what} (Esc cancels)", info(a).label);
             }
+            Row::Setting(Setting::Stick(_, StickSetting::Defaults)) => self.reset_selected(),
             Row::Setting(_) => self.adjust(1),
-            Row::Header(_) => {}
+            Row::Header(_) | Row::Stick(_) => {}
         }
     }
 
@@ -184,15 +305,31 @@ impl Editor {
         if matches!(key, "leftshift" | "rightshift") {
             return; // wait for the key that goes with Shift
         }
-        let Row::Action(a) = self.row() else { return };
+        let (Row::Action(a), Slot::Key(slot)) = (self.row(), self.slot()) else { return };
         self.capture = None;
-        self.assign_key(a, self.column, KeyChord { key: key.to_string(), shift });
+        self.assign_key(a, slot, KeyChord { key: key.to_string(), shift });
+    }
+
+    /// Feeds one frame of a joystick to a capture that waits for it.
+    pub fn capture_stick(&mut self, from: usize, now: &StickState, before: &StickState) {
+        let Some(Capture::Stick { index, mut first }) = self.capture else { return };
+        let (Row::Action(a), Slot::Stick(_, slot)) = (self.row(), self.slot()) else { return };
+        if index != from {
+            return;
+        }
+        match stick::capture(&mut first, now, before) {
+            Some(chord) => {
+                self.capture = None;
+                self.assign_stick(a, index, slot, chord);
+            }
+            None => self.capture = Some(Capture::Stick { index, first }),
+        }
     }
 
     /// Feeds one frame of pad state to a gamepad capture (see the module docs).
     pub fn capture_pad(&mut self, now: &PadState, previous: &PadState) {
         let Some(Capture::Pad { first }) = self.capture else { return };
-        let Row::Action(a) = self.row() else { return };
+        let (Row::Action(a), Slot::Pad(slot)) = (self.row(), self.slot()) else { return };
         let went_down = Button::all().find(|b| now.button(*b) && !previous.button(*b));
         match first {
             None => {
@@ -203,10 +340,10 @@ impl Editor {
             Some(f) => {
                 if let Some(b) = went_down.filter(|b| *b != f && now.button(f)) {
                     self.capture = None;
-                    self.assign_pad(a, self.column - 2, PadChord { modifier: Some(f), button: b });
+                    self.assign_pad(a, slot, PadChord { modifier: Some(f), button: b });
                 } else if !now.button(f) {
                     self.capture = None;
-                    self.assign_pad(a, self.column - 2, PadChord::plain(f));
+                    self.assign_pad(a, slot, PadChord::plain(f));
                 }
             }
         }
@@ -244,15 +381,30 @@ impl Editor {
         self.message = moved_message(&pretty_pad(&chord), info(action).label, &taken);
     }
 
+    /// The same for a control of the joystick with this place in [`Connected::sticks`].
+    pub fn assign_stick(&mut self, action: Action, index: usize, slot: usize, chord: StickChord) {
+        let Some(p) = self.profile_mut(index) else { return };
+        let mut taken = Vec::new();
+        for (a, list) in p.buttons.iter_mut().filter(|(a, _)| compete(**a, action)) {
+            let before = list.len();
+            list.retain(|c| c != &chord);
+            if list.len() != before && *a != action {
+                taken.push(info(*a).label);
+            }
+        }
+        set_slot(p.buttons.entry(action).or_default(), slot, chord);
+        let name = p.chord_name(&chord);
+        self.dirty = true;
+        self.message = moved_message(&name, info(action).label, &taken);
+    }
+
     /// Delete on the selection: removes that cell's binding.
     pub fn clear(&mut self) {
         let Row::Action(a) = self.row() else { return };
-        let removed = if self.column < 2 {
-            let keys = self.bindings.keys.get_mut(&a).expect("every action has a key list");
-            (self.column < keys.len()).then(|| keys.remove(self.column)).is_some()
-        } else {
-            let pads = self.bindings.pad.get_mut(&a).expect("every action has a pad list");
-            (self.column - 2 < pads.len()).then(|| pads.remove(self.column - 2)).is_some()
+        let removed = match self.slot() {
+            Slot::Key(k) => take(self.bindings.keys.get_mut(&a), k),
+            Slot::Pad(k) => take(self.bindings.pad.get_mut(&a), k),
+            Slot::Stick(index, k) => take(self.profile_mut(index).and_then(|p| p.buttons.get_mut(&a)), k),
         };
         if removed {
             self.dirty = true;
@@ -267,6 +419,12 @@ impl Editor {
             Row::Action(a) => {
                 self.bindings.keys.insert(a, d.keys[&a].clone());
                 self.bindings.pad.insert(a, d.pad[&a].clone());
+                for info in &self.connected.sticks {
+                    let own = Profile::built_in(info);
+                    if let Some(p) = self.bindings.sticks.iter_mut().find(|p| p.model == info.model) {
+                        p.buttons.insert(a, own.of(a).to_vec());
+                    }
+                }
                 self.message = format!("{}: default restored", info(a).label);
             }
             Row::Setting(s) => {
@@ -276,17 +434,27 @@ impl Editor {
                     Setting::StickLayout => self.bindings.stick_layout = d.stick_layout,
                     Setting::MouseRange => self.bindings.mouse_range = d.mouse_range,
                     Setting::MouseInvert => self.bindings.mouse_invert = d.mouse_invert,
+                    Setting::Stick(k, s) => {
+                        let Some(own) = self.connected.sticks.get(k).map(Profile::built_in) else { return };
+                        let Some(p) = self.profile_mut(k) else { return };
+                        match s {
+                            StickSetting::Axis(u) => p.axes[u as usize] = own.axes[u as usize],
+                            StickSetting::DeadZone => p.dead_zone = own.dead_zone,
+                            StickSetting::Defaults => *p = own,
+                        }
+                    }
                 }
                 self.message = format!("{}: default restored", s.label());
             }
-            Row::Header(_) => return,
+            Row::Header(_) | Row::Stick(_) => return,
         }
         self.dirty = true;
     }
 
     /// Restores every default.
     pub fn reset_all(&mut self) {
-        self.bindings = Bindings::default();
+        let sticks = self.connected.sticks.iter().map(Profile::built_in).collect();
+        self.bindings = Bindings { sticks, ..Bindings::default() };
         self.dirty = true;
         self.message = "All controls restored to their defaults".into();
     }
@@ -294,6 +462,9 @@ impl Editor {
     /// Steps a setting up (`delta` > 0) or down.
     pub fn adjust(&mut self, delta: i32) {
         let Row::Setting(s) = self.row() else { return };
+        if let Setting::Stick(k, s) = s {
+            return self.adjust_stick(k, s, delta);
+        }
         let b = &mut self.bindings;
         match s {
             Setting::DeadZone => b.dead_zone = ((b.dead_zone + 0.05 * delta as f32) * 100.0).round() / 100.0,
@@ -306,6 +477,7 @@ impl Editor {
                     StickLayout::Aircraft => StickLayout::Space,
                 }
             }
+            Setting::Stick(..) => {} // (above)
         }
         b.dead_zone = b.dead_zone.clamp(0.0, 0.5);
         b.mouse_range = b.mouse_range.clamp(50.0, 800.0);
@@ -313,13 +485,35 @@ impl Editor {
         self.message = format!("{}: {}", s.label(), self.setting_text(s));
     }
 
+    fn adjust_stick(&mut self, index: usize, s: StickSetting, delta: i32) {
+        let Some(axes) = self.connected.sticks.get(index).map(|i| i.axes.clone()) else { return };
+        let Some(p) = self.profile_mut(index) else { return };
+        match s {
+            StickSetting::Axis(u) => {
+                // None, then each axis the stick has, both ways round.
+                let both = |a| [false, true].map(|reversed| Some(AxisChoice { axis: a, reversed }));
+                let choices: Vec<_> = std::iter::once(None).chain(axes.into_iter().flat_map(both)).collect();
+                let at = choices.iter().position(|c| *c == p.axes[u as usize]).unwrap_or(0) as i32;
+                p.axes[u as usize] = choices[(at + delta).rem_euclid(choices.len() as i32) as usize];
+            }
+            StickSetting::DeadZone => {
+                p.dead_zone = (((p.dead_zone + 0.02 * delta as f32) * 100.0).round() / 100.0).clamp(0.0, 0.5);
+            }
+            StickSetting::Defaults => return, // Enter only
+        }
+        self.dirty = true;
+        let s = Setting::Stick(index, s);
+        self.message = format!("{}: {}", s.label(), self.setting_text(s));
+    }
+
     /// The text in an action cell.
     pub fn cell(&self, action: Action, column: usize) -> String {
-        if column < 2 {
-            self.bindings.keys[&action].get(column).map(pretty_key).unwrap_or_default()
-        } else {
-            self.bindings.pad[&action].get(column - 2).map(pretty_pad).unwrap_or_default()
+        match self.columns[column].0 {
+            Slot::Key(k) => self.bindings.keys[&action].get(k).map(pretty_key),
+            Slot::Pad(k) => self.bindings.pad[&action].get(k).map(pretty_pad),
+            Slot::Stick(i, k) => self.profile(i).and_then(|p| Some(p.chord_name(p.of(action).get(k)?))),
         }
+        .unwrap_or_default()
     }
 
     /// The value shown for a setting.
@@ -335,6 +529,16 @@ impl Editor {
             },
             Setting::MouseRange => format!("{:.0}", b.mouse_range),
             Setting::MouseInvert => yes(b.mouse_invert),
+            Setting::Stick(k, s) => match (self.profile(k), s) {
+                (Some(p), StickSetting::Axis(u)) => match p.axes[u as usize] {
+                    Some(c) if c.reversed => format!("{}, reversed", c.axis.label()),
+                    Some(c) => c.axis.label().into(),
+                    None => "none".into(),
+                },
+                (Some(p), StickSetting::DeadZone) => format!("{:.2}", p.dead_zone),
+                (_, StickSetting::Defaults) => "Enter: as they were at first".into(),
+                (None, _) => String::new(),
+            },
         }
     }
 }
@@ -346,6 +550,11 @@ fn set_slot<T>(list: &mut Vec<T>, slot: usize, item: T) {
     } else {
         list.push(item);
     }
+}
+
+/// Removes entry `k` of a list, if there is one.
+fn take<T>(list: Option<&mut Vec<T>>, k: usize) -> bool {
+    list.filter(|l| k < l.len()).map(|l| l.remove(k)).is_some()
 }
 
 fn moved_message(chord: &str, label: &str, taken: &[&str]) -> String {
@@ -424,8 +633,10 @@ pub fn pretty_pad(c: &PadChord) -> String {
 mod tests {
     use super::*;
 
+    const PAD: Connected = Connected { pad: true, sticks: Vec::new() };
+
     fn editor_at(action: Action, column: usize) -> Editor {
-        let mut e = Editor::new(&Bindings::default());
+        let mut e = Editor::new(&Bindings::default(), &PAD);
         e.selected = e.rows.iter().position(|r| *r == Row::Action(action)).unwrap();
         e.column = column;
         e
@@ -433,7 +644,7 @@ mod tests {
 
     #[test]
     fn rows_are_grouped_and_headers_are_skipped() {
-        let mut e = Editor::new(&Bindings::default());
+        let mut e = Editor::new(&Bindings::default(), &PAD);
         assert!(matches!(e.rows[0], Row::Header("Flight")));
         assert_eq!(e.row(), Row::Action(Action::PitchUp));
         e.move_row(-5);
@@ -533,5 +744,50 @@ mod tests {
         assert_eq!(k("semicolon"), ";");
         assert_eq!(k("key1"), "1");
         assert_eq!(pretty_pad(&PadChord::parse("LeftShoulder+DpadUp").unwrap()), "LB + D-pad Up");
+    }
+
+    #[test]
+    fn the_columns_and_options_are_those_of_the_devices_plugged_in() {
+        use crate::input::stick::{Axis, Model};
+        let model = Model { vendor: 0x046d, product: 0xc215 };
+        let axes = vec![Axis::X, Axis::Y, Axis::Rz, Axis::Slider];
+        let info = StickInfo { model, name: "stick".into(), axes };
+        let headings = |e: &Editor| e.columns.iter().map(|(_, n)| n.clone()).collect::<Vec<_>>();
+        let mut e = Editor::new(&Bindings::default(), &Connected::default());
+        assert_eq!(headings(&e), ["Key", "Alt key"]);
+        assert!(!e.rows.contains(&Row::Setting(Setting::DeadZone)), "no gamepad, no options for it");
+        // Both plugged in while the menu is open.
+        e.selected = e.rows.iter().position(|r| *r == Row::Action(Action::Cloak)).unwrap();
+        let met = Bindings { sticks: vec![Profile::built_in(&info)], ..Default::default() };
+        e.connect(&Connected { pad: true, sticks: vec![info] }, &met);
+        assert_eq!(e.row(), Row::Action(Action::Cloak), "the selection stays");
+        let name = "Logitech Extreme 3D Pro";
+        assert_eq!(headings(&e), ["Key", "Alt key", "Gamepad", "Alt gamepad", name, "Alt joystick"]);
+        // Button 5 becomes the cloak's; it was the next beam's.
+        e.column = 4;
+        e.activate();
+        let rest = StickState::at_rest(model);
+        let down = StickState { buttons: 1 << 4, ..rest };
+        e.capture_stick(1, &down, &rest); // another joystick: not this one
+        e.capture_stick(0, &down, &rest);
+        e.capture_stick(0, &rest, &down);
+        assert_eq!((e.cell(Action::Cloak, 4).as_str(), e.capture), ("Button 5", None));
+        assert_eq!(e.cell(Action::CycleBeam, 4), "");
+        assert!(e.message.contains("removed from Next beam type"), "{}", e.message);
+        assert_eq!(e.cell(Action::FireBeams, 4), "Trigger");
+        e.clear();
+        assert_eq!(e.cell(Action::Cloak, 4), "");
+        // The axes, and everything back.
+        let at = |e: &Editor, s| e.rows.iter().position(|r| *r == Row::Setting(Setting::Stick(0, s))).unwrap();
+        e.selected = at(&e, StickSetting::Axis(AxisUse::Roll));
+        assert_eq!(e.setting_text(Setting::Stick(0, StickSetting::Axis(AxisUse::Roll))), "twist (Rz)");
+        e.adjust(1);
+        assert_eq!(e.setting_text(Setting::Stick(0, StickSetting::Axis(AxisUse::Roll))), "twist (Rz), reversed");
+        e.selected = at(&e, StickSetting::Defaults);
+        e.adjust(1);
+        assert_ne!(e.bindings.sticks, met.sticks, "the arrows do not reset it");
+        e.activate();
+        assert_eq!(e.bindings.sticks, met.sticks);
+        assert_eq!(e.heading(Row::Stick(0)), Some(name));
     }
 }

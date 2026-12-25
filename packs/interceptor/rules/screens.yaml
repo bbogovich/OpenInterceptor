@@ -796,8 +796,12 @@ screens:
               up: {pos: [480, 164], images: ["original:WrappersDLL.dll#6911", "original:WrappersDLL.dll#6912", "original:WrappersDLL.dll#6913"]}, down: {pos: [480, 270], images: ["original:WrappersDLL.dll#6914", "original:WrappersDLL.dll#6915", "original:WrappersDLL.dll#6916"]}}
       chosen_title: {kind: text, text: SELECTED, rect: [140, 304, 80, 14], font: caption, at: [142, 308]}
       chosen: {kind: value, value: chosen, rect: [220, 300, 120, 14], font: body, at: [204, 312]}
-      launch: {kind: button, rect: [190, 324, 120, 20], label: "@orig.S_LAUNCH", action: mission(launch)}
-      cancel: {kind: button, rect: [330, 324, 120, 20], label: "@orig.S_CANCEL", action: mission(cancel)}
+      lead_title: {kind: text, text: YOU FLY, rect: [300, 304, 60, 14], font: caption, at: [300, 308]}
+      lead: {kind: value, value: you_fly, rect: [360, 300, 120, 14], font: body, at: [352, 312]}
+      launch: {kind: button, rect: [146, 324, 100, 20], label: "@orig.S_LAUNCH", action: mission(launch)}
+      cancel: {kind: button, rect: [394, 324, 100, 20], label: "@orig.S_CANCEL", action: mission(cancel)}
+      # (Ours: the original does not say here which craft is the player's.)
+      change_lead: {kind: button, rect: [260, 324, 120, 20], label: "FLY ANOTHER", action: mission(lead)}
 
   # Mission briefing (25). Places, times and order VERIFIED (notes/re/unknowns-2026-11.md 22).
   briefing:
@@ -839,7 +843,7 @@ screens:
           # The skull and crossbones on a pirate's silhouette.
           badges: {pirate_lightning: "original:WrappersDLL.dll#6884", pirate_firestar: "original:WrappersDLL.dll#6884", pirate_avenger: "original:WrappersDLL.dll#6884", rogue_freighter: "original:WrappersDLL.dll#6884"}
           badge_at: [12, 5]
-          box: {rect: [354, 243, 210, 35], first: [5, 8], step: 10, lines: ["{rank} {pilot}", "'{class}' {number}", "@orig.S_MISSIONSKILLS"]}
+          box: {rect: [354, 243, 210, 35], first: [5, 8], step: 10, yours: YOU FLY THIS CRAFT, take: FLY THIS CRAFT, lines: ["{rank} {pilot}", "'{class}' {number}", "@orig.S_MISSIONSKILLS"]}
         markers:
           xcom_base: "original:WrappersDLL.dll#6864"
           alien_base: "original:WrappersDLL.dll#6866"

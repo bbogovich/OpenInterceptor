@@ -258,6 +258,34 @@ pub fn save_bindings(b: &Bindings) -> Result<std::path::PathBuf, String> {
     Ok(path)
 }
 
+/// The folder of the player's joystick profiles, in the user data folder.
+const PROFILES: &str = "controllers";
+
+/// The profile of a joystick: the player's own file for its model, over the built-in one.
+fn load_profile(info: &crate::input::stick::StickInfo) -> crate::input::stick::Profile {
+    use crate::input::stick::Profile;
+    let base = Profile::built_in(info);
+    let Some(dir) = crate::cli::user_data_dir() else { return base };
+    let path = dir.join(PROFILES).join(info.model.file_name());
+    let Ok(text) = std::fs::read_to_string(&path) else { return base };
+    match crate::formats::yaml::parse(&text) {
+        Ok(doc) => Profile::from_yaml(&doc, &base),
+        Err(e) => {
+            eprintln!("{}: {e}; using this joystick's default controls", path.display());
+            base
+        }
+    }
+}
+
+/// Saves a joystick's profile, returning the file written.
+pub fn save_profile(p: &crate::input::stick::Profile) -> Result<std::path::PathBuf, String> {
+    let dir = crate::cli::user_data_dir().ok_or("no user data folder on this system")?.join(PROFILES);
+    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let path = dir.join(p.model.file_name());
+    crate::settings::write_whole(&path, p.to_yaml_text().as_bytes()).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(path)
+}
+
 /// Records the chosen campaign and difficulty in `settings.yaml` so the next start uses
 /// them.
 fn remember_choice(id: &str, difficulty: Option<&str>) {
@@ -334,8 +362,8 @@ pub fn remember_layout(ctx: &AppContext, single: bool) {
 /// click, or a gamepad's Start, A or B.
 pub fn skip_pressed(ctx: &mut AppContext) -> bool {
     use crate::input::gamepad::Button;
-    let raw = ctx.devices.read();
-    let pad = |b| raw.pad.is_some_and(|p| p.button(b) && !raw.pad_previous.unwrap_or_default().button(b));
+    let raw = ctx.devices.read(&mut ctx.bindings);
+    let pad = |b| raw.pad_pressed(b);
     is_key_pressed(KeyCode::Escape)
         || is_key_pressed(KeyCode::Enter)
         || is_mouse_button_pressed(MouseButton::Left)

@@ -127,6 +127,10 @@ pub(super) async fn first_screen(ctx: &mut AppContext, options: &Options) -> Scr
                 // `--screen options`, `--screen load`, `--screen simulator`: open there.
                 match options.screen.as_deref().unwrap_or("") {
                     "simulator" => Screen::Simulator(simulator::Simulator::new(ctx)),
+                    "controls" => {
+                        ctx.devices.read(&mut ctx.bindings); // (finds out what is plugged in)
+                        Screen::Controls(super::controls::ControlsMenu::new(ctx))
+                    }
                     page => Screen::Menu(Box::new(menu::MainMenu::new(ctx).on_page(page))),
                 }
             }

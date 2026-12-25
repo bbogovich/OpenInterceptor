@@ -15,6 +15,8 @@ It writes into resources/default/:
                 `beam_*.png` (beams.py),
                 the cockpit header's `hud_*.png` (instruments.py) and the player craft's top-down
                 `silhouette_*.png` for the ship status display (silhouettes.py);
+* `art/ui/`   - the vector twin (SVG) of each of the strategy screens' pictures, their source in a
+                drawing program (vector.py). One that a person has saved is left alone, with its PNG;
 * terrain dressing - ground detail textures and scatter models (rocks, a tree) for the
                 default terrains (terrain.py);
 * `sounds/`   - synthesised effects (WAV, sounds.py).
@@ -43,9 +45,10 @@ import sounds  # noqa: E402
 import systems  # noqa: E402
 import terrain  # noqa: E402
 import textures  # noqa: E402
+import vector  # noqa: E402
 from common import PACK, ValidationError  # noqa: E402
 
-GENERATED = ("models", "textures", "sounds", "music")
+GENERATED = ("models", "textures", "sounds", "music", os.path.join("art", "ui"))
 # Hand-made files of the old sample content that live in the same folders; they are
 # neither generated nor touched here.
 LEGACY = {"dart.obj", "dart.mtl", "dart_cockpit.obj", "dart_cockpit.mtl", "raider.obj", "raider.mtl", "ring.obj",
@@ -97,6 +100,9 @@ def main():
               f"  {pieces}")
     print("cockpit instruments:", rects)
     print(f"textures: {len(tex)}  sounds: {len(snd)}")
+    kept = [t[0] for t in tex if vector.edited(t[0])]
+    if kept:
+        print("left as edited by hand:", ", ".join(kept))
     if "--check" in sys.argv:
         first = digest()
         build()
