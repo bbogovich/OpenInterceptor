@@ -952,3 +952,9 @@ boxes can be reached with the keys and the gamepad (MT-6-90, MT-6-91 not run yet
 chart, and older `bindings.yaml` files are brought up to date. The player chooses the type of beam; unlinked guns take
 turns, and X-COM's computer pilots choose guns by range, all as in the original program. New: *cover me*, radio
 silence, and targeting without station modules. Not flown by a person yet (MT-6-88, MT-6-89).
+
+**Wingmen's judgement** (app 0.22.95; branch `combat/wingman-judgement`). Wingmen fire at will from the start in both
+campaigns, which is also what the original does; an earlier note here said otherwise. They choose targets by threat,
+help to disable a ship without destroying it, and mind friends when they shoot. New in the default campaign: the magnet
+ray and the `capture-trial` scenario; sleeker fighters; bridges for the destroyer and frigate. Checked by unit tests and
+simulated battles; not flown by a person yet (MT-6-115 – 117).

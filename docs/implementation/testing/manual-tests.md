@@ -3080,3 +3080,30 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 | Preconditions | App 0.22.94 or later. |
 | Steps | 1. Look at both radars and the gauges. 2. Fight near a station with many modules. 3. F12, Tab to `radar_front`. 4. Follow step 6 of the 3D cockpit tutorial in Blender with a pane of your own. |
 | Expected | 1: the green rings are round and sit evenly in their bezels. 2: contacts can be told apart; craft lie over the station's marks. 3: the editor says the model's material places it. 4: the instrument lies on the pane as in Blender. |
+
+### MT-6-115 — Wingmen on their own
+
+| | |
+|---|---|
+| Scenario | X-COM: `combat-test` or any interception with wingmen; default campaign: base assault |
+| Preconditions | App 0.22.95 or later. |
+| Steps | 1. Give no order. 2. Take a target and watch the wingmen. 3. Shift+I. 4. Shift+O. 5. Shift+F. |
+| Expected | 1: they attack at once, armed enemies first. 2: they go for the others, and join you when yours is the last. 3: X-COM: they leave yours and fight on; default: they form up. 4: they form up. 5: they attack again. They do not shoot through you. |
+
+### MT-6-116 — Taking a ship whole
+
+| | |
+|---|---|
+| Scenario | Default campaign, `capture-trial`; X-COM with a Tachyon Pulser |
+| Preconditions | App 0.22.95 or later. |
+| Steps | 1. Target the saucer, order *attack my target*, fire the magnet rays. 2. Watch both wingmen until it drifts. 3. Tow it away. 4. Again, but once it drifts order *attack my target*. |
+| Expected | 1: wing 1 fires magnet rays, wing 2 stops shooting when the shields are down. 2: the saucer is disabled, not destroyed, and both leave it alone. 3: captured. 4: they destroy it. |
+
+### MT-6-117 — Sleeker fighters, and the bridges
+
+| | |
+|---|---|
+| Scenario | Default campaign, model viewer: `comet`, `meteor`, `thunderbolt`, `hotrod`, `destroyer`, `frigate`, `carrier` |
+| Preconditions | App 0.22.95 or later. |
+| Steps | Look at each from the side, the front and behind; fly a Comet in the chase view. |
+| Expected | Fighters: a long rounded nose, widest towards the back, tapering between the fins, with the ring. Destroyer and frigate: a red bridge with blue forward windows on a cream tower, like the carrier's. |

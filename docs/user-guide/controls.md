@@ -62,7 +62,7 @@ Your wingmen fly in a **formation** — a vee unless the mission names another. 
 (*Wingmen: next formation*) moves them into the campaign's next formation: both campaigns have
 vee, line abreast, echelon, box and diamond, in that order, and the list wraps. The cockpit
 message says which (*WINGMEN: FORM LINE ABREAST*), or *NO WINGMEN*. The other wing orders —
-Shift+F fire at will, Shift+A attack my target, Shift+I form up (ignore my target), Shift+E
+Shift+F fire at will, Shift+A attack my target, Shift+I ignore my target, Shift+E
 evasive, Shift+R retreat, Shift+S status — are unchanged; when they form up the
 wingmen return to the formation last ordered (app 0.6.6). Formations are pack data
 ([Mod file reference › formations](../modding/reference.md#formations)).
@@ -74,10 +74,18 @@ stick click, then the d-pad and A.
 **Taunts.** `[` opens the list, Shift+1 to Shift+5 call out the first five (app 0.22.84). They only
 annoy the enemy, who may answer. Neither you nor your wingmen speak during radio silence (Shift+U).
 
-**Without an order** (app 0.22.94): in the default campaign wingmen fire at will from the start. They
-attack enemies within 3 km of you and fly in formation while there are none; *form up* calls them
-back until your next order. In X-COM: Interceptor they hold formation until ordered, as in the
-original. After *evasive* they return to this standing order.
+**Without an order** wingmen fire at will from the start, in both campaigns (app 0.22.95). They leave your own
+target to you while there are others, and keep off helpless ships that can be captured. In the default campaign
+they stay within 3 km of you; in X-COM: Interceptor they go after enemies at any distance, as in the original.
+**Shift+O** calls them back into formation. *Ignore my target* (Shift+I) does so too in the default campaign; in
+X-COM they go on fighting the others. After *evasive*, or when the target you sent them at is gone, they fire at
+will again.
+
+**Taking a ship whole** (app 0.22.95). When you fire a disabling beam — the Tachyon Pulser, or the default
+campaign's magnet ray — wingmen on the same target help: with the same kind of beam if they carry one, otherwise
+only until its shields are down. Launch a missile or put ordinary beams into the bare hull, and they take it that
+you want it destroyed. To have a helpless ship destroyed, target it and order *attack my target*. In the default
+campaign fit magnet rays on every beam mount: linked guns of two kinds fire in turn, and the other kind makes holes.
 
 ## Rebinding
 

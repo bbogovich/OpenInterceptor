@@ -556,7 +556,8 @@ Texture names match a model's textures by file name without folder or extension,
 | `collision` | map | see below | How collisions feel: `restitution` (bounciness, 0 = the ships stop together … 1 = a perfect bounce; 0.5), `spin` (how strongly the angle of impact spins a ship; 1), `tumble` (time: the longest a hard hit leaves the pilot with reduced control; 2.5 s). Since app 0.22.68 the damage to each ship is data too: `damage` per m/s of closing speed (0.1), `damage_above` (m/s; slower impacts do none; 10) and `damage_max` (0 = no limit); `interceptor`: 0.5, 20 and 60 (**verified**). Ships pressed together make one impact (sound and damage), not one per tick ([R-FLT-009](../specification/requirements/flight.md#r-flt-009-collisions)). |
 | `formation` | id | `vee` | The formation wingmen fly in when their mission role names none ([`formations`](#formations), app 0.6.6). |
 | `attackers` | `{player, other}` | no limit | App 0.22.70: the most AI pilots on the player, and on any other ship, at a time (`per_level` allowed, at least 1). `interceptor`: 1, 1, 2, 2, 3 on the player (**verified**) and 1 on others (*derived*: its pilots prefer an enemy nobody attacks). |
-| `wing_order` | `formation` / `fire_at_will` / `cover` / `attack_my_target` | `formation` | App 0.22.94: what wingmen do until ordered otherwise, and again after evading. `default`: `fire_at_will`; `interceptor`: `formation`, as in the original. |
+| `wing_order` | `formation` / `fire_at_will` / `cover` / `attack_my_target` | `fire_at_will` | App 0.22.94: what wingmen do until ordered otherwise, and again after evading. Both campaigns: `fire_at_will`, as in the original (app 0.22.95; before that the default was `formation`). |
+| `wing` | map | see [below](#flightwing) | App 0.22.95: how wingmen choose and treat their targets. |
 | `finish_own` | percentage | 0 | App 0.22.72: the chance that an AI craft shot helpless is destroyed by its nearest mate, so that nobody captures or salvages it (`per_level` allowed). `interceptor`: 8.75 % on the first level to 48.75 % on the last (the original's two rolls, **verified**). |
 | `debrief_delay` | time | 30 s | After a mission's result the verdict shows and the computer voice speaks at once; the battle runs on this long before the debrief, with a countdown (Enter shows it now; a retreat shows it at once). `0s` = at once (app 0.7.4). |
 | `formation_gap` | number | 3 | A wingman's formation slot is at least this many × the two ships' combined radii from its leader; tighter slots in scenarios and missions are pushed out ([R-CMB-022](../specification/requirements/combat.md#r-cmb-022-wingmen-keep-their-distance)). |
@@ -650,7 +651,7 @@ flight:
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `engage_radius` | distance | 3km | A wingman firing at will takes enemies this near its leader. |
+| `engage_radius` | distance | 3km | A wingman firing at will takes enemies this near its leader. `interceptor`: 1000km, no limit, as in the original (app 0.22.95). |
 | `hunt_radius` | distance | 8km | How far an attacker looks for prey. |
 | `evasive_time` | time | 10s | How long the evasive order lasts. |
 | `gun_split` | distance | 1500m | App 0.22.82, `skill.choose_guns`: a beam's `ai_near` counts up to here, `ai_far` beyond. |
@@ -694,6 +695,29 @@ flight:
 | `hit_margin` | distance | 0 | App 0.22.94: shots hit a craft without a hull mesh (fighters, drones) this far outside its sphere too, whoever fires (`per_level` allowed). `default`: 2 m, 1 m, 0, 0 by difficulty. |
 | `black_hole_cap` | number | 20 | A black hole's largest pull, as a multiple of its pull at 1 km. |
 | `hazard_clearance` | distance | 300m | Rocks and mines are placed no nearer than this to a craft. |
+
+### `flight.wing` { #flightwing }
+
+A wingman's judgement (app 0.22.95): what it does without being told.
+
+```yaml
+flight:
+  wing: {leaders_target: last, help_disable: true, hold_shields: 15%}
+```
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `leaders_target` | `last` / `any` / `never` | `last` | The leader's own target: taken when nothing else is left, like any other, or never (the original). An *attack my target* order overrides it. |
+| `spare_disabled` | bool | `true` | Leave helpless ships that can be captured (`capturable`) alone. *Attack my target*, given while the ship is already helpless, overrides it. |
+| `help_disable` | bool | `true` | While the leader fires a disabling beam (`effect: systems`) at a ship, wingmen on the same ship use theirs; those without one shoot only until its shields are down. No missiles. It ends when the leader launches a missile, or fires ordinary beams with the shields already down. |
+| `hold_shields` | percentage | 15% | What counts as down: this share of the shield bank facing the wingman. |
+| `careful` | bool | `true` | No beams with a friend in the line of fire. No missile that would catch a friend in its burst, or at a target that is helpless, unarmed or already doomed by missiles on their way. |
+| `match_missiles` | bool | `true` | The heaviest warhead for stations and big ships, the most agile missile for craft. Bombs and decoys are never chosen. |
+| `ignore_fights` | bool | `false` | *Ignore my target* sends wingmen at the others, as in the original (`interceptor`: `true`); otherwise they form up as well. |
+
+Among the rest a wingman takes what can shoot before what cannot, the nearest first (weighted by its class's
+`prefer`), and rather one no other pilot is on. It looks round every `ai.retarget_every` seconds and never picks
+cargo containers.
 
 ### `formations`
 

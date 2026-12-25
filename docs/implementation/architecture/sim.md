@@ -657,11 +657,19 @@ class's behaviour (its first `attack` state):
 
 | Order | Behaviour |
 |---|---|
-| `Formation` (default; "ignore my target") | Hold the formation slot. |
-| `AttackMyTarget` | Attack the leader's current target if it is hostile. |
-| `FireAtWill` | Engage the nearest hostile near the leader. |
+| `Formation` ("next formation"; also "ignore my target" without `wing.ignore_fights`) | Hold the formation slot. |
+| `AttackMyTarget` | Attack the leader's current target if it is hostile; without one, back to `flight.wing_order`. |
+| `Ignore` | Becomes `FireAtWill` with the leader's target of that moment left out (`AiState::ignoring`). |
+| `FireAtWill` (default) | Engage hostiles near the leader (`wing::pick`, below). |
 | `Evasive` | Break formation and weave near the leader for `flight.ai.evasive_time` (10 s), then form up. |
 | `Retreat` | Run from the nearest hostile at full speed (afterburner while energy lasts) and start the hyperdrive. |
+
+**Judgement (`sim::wing`, app 0.22.95).** `wing::pick` chooses whom a wingman attacks unasked: armed before
+unarmed, the leader's target and disabled ships last or never, then the distance times one plus the pilots already
+on it; the present target counts as 40 % nearer. `ai::wing_attack` wraps `attack`: `wing::plan` says how to go about
+it (`Destroy`, `Disable(mount)`, `Strip`), and `wing::restrain` edits the controls `attack` returned — mount, rack,
+and whether to hold beams or missile. The cue comes from `Ship::disabling`, which `wing::note_shot` sets when the
+leader's shot is all `effect: systems`. Keys: [`flight.wing`](../../modding/reference.md#flightwing).
 
 `wing_status(world, leader)` returns one line per wingman: name, hull and shield percentages,
 current order, and `DISABLED` if so.

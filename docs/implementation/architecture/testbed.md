@@ -224,6 +224,7 @@ panel at the bottom: `= value` in green, an error in orange.
 | `dominion-raid` | default | A Dreadnought disc, raider saucers and robot sentinels attack the Guard station; three wingmen. |
 | `black-comet-ambush` | default | Escort a Prospector hauler past a cosmium asteroid while Black Comet hot-rods attack; neutral Senate and Cartel ships nearby. |
 | `systems-trial` | default | The default campaign's systems trial: a crippled raider saucer to tow and capture (Meteor or Thunderbolt), power controls, the Thunderbolt's cloak ("invisibility screen"), a Grappler that tries to drag the prize off. |
+| `capture-trial` | default | App 0.22.95: disable a raider saucer with magnet rays; one wingman has them too, the other only strips the shields. |
 | `duel-<enemy>` | both | You against one enemy type (default: scout saucer, raider saucer, dreadnought, robot sentinel, grappler, hot-rod; interceptor: wraith, spectre, phantasm, shade, harbinger, drone, pirate Lightning, Firestar and Avenger) — how it flies and fights at each difficulty. |
 | `mixed-dogfight` | both | Several factions at once, everyone hostile to someone. |
 | `escort` | interceptor | Escort an X-COM freighter against Wraiths and a Spectre. |

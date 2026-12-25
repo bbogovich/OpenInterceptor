@@ -136,7 +136,7 @@ visible. An unknown selector is a load error ("prefer: 'x' is not player, a ship
 class:<id> or faction:<id>").
 
 **Wingmen** keep the role and orders of [Simulation › AI](../implementation/architecture/sim.md#ai-simai); when
-they engage they fly `attack` with the parameters and skill of their class's behaviour (its
+they engage they pick their target by [`flight.wing`](reference.md#flightwing) and `prefer`, and fly `attack` with the parameters and skill of their class's behaviour (its
 first `attack` state).
 
 **Fallback.** An enemy whose class names no behaviour flies the engine's `builtin_attack`:
