@@ -210,7 +210,7 @@ raises the alarm when one is wrecked. `default`: `links: research`. A topic's `d
 | `requires_all` | list of topic ids | none | App 0.22.50: topics that must **all** be known as well — `research(a) and research(b)` joined to `requires` (and to the translated `prereq*`). `interceptor`: Nova Bomb's five extra prerequisites, which the original's code adds to its INI ones (**verified**). |
 | `level` | number | 0 | App 0.22.50: the original's `Level` (read through inheritance); a finished topic earns `research_model.score_by_level` at its level. |
 | `requires_item` | item id or list | none | App 0.22.25: an **artefact-gated** topic (the original's Prereq 127, RQ-S-03): offered only once one of these items has been *recovered* by salvage (the destroyed ships' [`salvage_fits`](#research-and-research_model), raids' [`salvage_items`](#raids)) and only while one stays in some base's stores. A list (app 0.22.27) accepts any of them — the original takes a launcher or its torpedoes. When none is left (sold, lost) the topic closes, and stays closed until another is recovered. Unknown item: load error. |
-| `unlock_on` | list of events | none | App 0.22.50: an **event-gated** special topic, offered once any of these battle events has happened: `destroyed(<class>)` (an enemy of that class destroyed), `captured(<class>)` (captured or disabled), `won(<raid>)` or `won(<raid>#<n>)` (that raid's n-th won battle), `kind(<kind>)` (a won raid's [`kinds`](#raids) pick, app 0.22.30). It stays open. |
+| `unlock_on` | list of events | none | App 0.22.50: an **event-gated** special topic, offered once any of these battle events has happened: `destroyed(<class>)` (an enemy of that class destroyed; since app 0.22.89 also a mine), `captured(<class>)` (captured or disabled), `won(<raid>)` or `won(<raid>#<n>)` (that raid's n-th won battle), `kind(<kind>)` (a won raid's [`kinds`](#raids) pick, app 0.22.30). It stays open. |
 | `complete_on` | list of events | none | App 0.22.50: the same events finish the topic outright (the original's topics 74 / 75 for captured freighters and AlienType5). |
 | `lab`, `site`, `start_cost` | | none | A **station-only** topic: see [Logistics › research stations](#research-stations-and-station-only-topics) (app 0.9.0). |
 
@@ -242,8 +242,9 @@ probes by the probe's type (`kind(sensor_probe | intel_jammer_probe | comm_jamme
 original's seven types the other four give nothing; the `alien_probe` raid's `kinds` stand for
 them, one per contact, all as likely: *derived*),
 the Doomsday pieces on `won(doomsday_convoy#1 | #2 | #3)` (the n-th convoy carrying piece n:
-*derived*). Still open as before: the mines (the flight layer does not report destroyed mines
-yet), Poltergeist and the Drone (no source known). Topics 74 and 75 are not in this pack's tree.
+*derived*), and since app 0.22.89 the mines on `destroyed(<mine class>)` (**verified**, `0x4d9141`; no
+battle of the pack has beam mines yet, so that topic stays closed). Poltergeist, and the Drone behind it,
+are `hidden`: nothing in the original's normal play opens them (*derived* by elimination). Topics 74 and 75 are not in this pack's tree.
 
 `salvage_fits: {<ship class>: [{item, goodies}]}` (app 0.22.27) — what a destroyed enemy of that
 class may yield: after a **won** battle each enemy destroyed (reported by the battle as
@@ -266,6 +267,7 @@ weapon it carries at any level: *derived*).
 | `size` | number | 1 | Storage space: what one takes of a base's store at a base type with hub [`storage`](#base_modules-and-base_types) (app 0.16.10; since 0.16.15 the base type decides). |
 | `rounds` | number | 1 | Missiles: the rounds one missile slot holds; fitting a slot takes this many from the store (app 0.7.2). `interceptor` (app 0.22.19): each `*Launcher`'s `Rounds` — X-Winder 5, Permeator 3, Sidestep 4, Fusion 2, Elerium 4, Enveloping 3, Parallax 3, Passive Cloaking 2, Doppelganger 1, Nova 1 (**verified**). |
 | `protection` | number | 0 | A `shield`: shield points per facing; an `armor`: armour points (app 0.15.0). An item that inherits the original's equipment and sets none takes the original's `Special` (shields) or `HitPoints` (armour) — *derived*. In battle a craft flies with the **strongest** fitted shield and the **sum** of its fitted armour, in place of its class's `shields` / `armor`; with none fitted it keeps the class's own (which `fitted:` on the [ship class](reference.md#ships-and-objects) may supply). |
+| `thrust` | number | 0 | App 0.22.89: an engine's thrust in battle, kN, when fitted (also read from the original engines' `Special`). 0: the ship class's own. |
 | `mass` | number | 0 | App 0.22.50: mass it adds to a craft when fitted (a missile's per round), for [`speed_by_mass`](#shipments-and-speed_by_mass). `interceptor`: shields 250 (**verified**), armour 150 / 300 / 450 (*derived*). |
 | `strategic_factor` | number | 1 | App 0.22.50: a fitted engine's factor on the craft's map speed (the best one counts). `interceptor`: Engine Type 2 × 1.15, Type 3 × 1.4 (**verified**). |
 | `endurance` | time | none | App 0.22.80: an engine: how long a craft flies with it, instead of [`launch.endurance`](#launch) (the longest counts). `interceptor`: Engine Type 2 36 h, Type 3 48 h (**verified**). |
@@ -303,6 +305,33 @@ hulls:
 | `name` | the id as words | What the screens call the hull (text or `@key`). |
 | `sockets` | none | Layouts for a list's sockets ([`socket_layout`](screens.md#trade-crew-and-fitting-screens-app-02281)): per socket `none` or `<slot kind> <number>`, numbered from 1. |
 | `standard` | none | Per slot kind, the items shown while nothing of that kind is fitted. They are only shown, not stored. |
+| `factory` | none | App 0.22.89: what a new ship comes with. Per slot kind, one number for each hard point: 1 the best of [`factory_fit`](#factory_fit) that is available when the ship is delivered, 2 the next best, 0 nothing. With fewer items available than asked for, the plainest is taken. |
+
+### `factory_fit`
+
+`factory_fit: {<slot kind>: [<item>, …]}` (app 0.22.89) — the equipment new ships are fitted with, **best
+first**. Together with a hull's `factory` it keeps a ship from bringing weapons that nobody has
+researched yet:
+
+```yaml
+factory_fit:
+  beam: [disintegrator, ion_ray, heat_ray, blaster]
+hulls:
+  meteor: {slots: {beam: 4}, factory: {beam: [1, 1, 2, 2]}}
+```
+
+A Meteor delivered after *Heat rays* has two heat rays and two blasters; before it, four blasters.
+
+- An item counts as available when its `requires` holds and the topic that `unlocks` it is known.
+- **The last item of each list is the basic issue**: a ship with `factory` for that kind carries it, for
+  nothing, while nothing of the kind is fitted. Name one that needs no research.
+- What the works fitted belongs to the ship: taken out, it goes into the base's store.
+- A kind that a hull's `factory` leaves out keeps the ship class's own weapons, as before.
+- An unknown item, an item of another kind, or more numbers than hard points is a load error.
+
+`interceptor` follows the original (**verified**, `0x409e42`): the best equipment researched, and on the
+inner mounts the next best. There the Firestar needs *Tri-Titanium Construction* and the Avenger *Alien
+Hull Alloys* (**verified**, `0x5685dc`); the INI's own `TechRequired` of a hull is never used.
 
 ### `base_modules` and `base_types`
 
@@ -814,6 +843,7 @@ reports:
 | `months` | Jan … Dec | Twelve names. |
 | `money` | `%s` | How an amount is written. |
 | `weekly`, `monthly`, `modules`, `research` | none | `title` (`%s` is the date), `subtitle` (`%s` month, `%d` year), `text` (research: `%s` the topic), `sections`. A report left out is not given. |
+| `cargo` | none | App 0.22.89: a freighter's load has reached a base (one report for each freighter). `title`, `text` (`%s` the outpost, `%s` the base), `text_direct` (`%s` the base: goods no outpost's freighter brought), and the line under each name: `item` (`%d` how many), `pilot`, `ship`. Without it a plain `delivery` notice tells what arrived. |
 
 Each section has `show`, and may have `heading`, `when` (a condition), `strong`, and `gap` (empty
 rows after it, 1). Its words may be one text or a list of texts put together.
@@ -979,6 +1009,7 @@ base; without it nothing is drawn.
 | `takes` | App 0.22.86: attachment point → the module ids or groups it accepts, e.g. `{turret1: [defence]}`. A point not listed accepts any module. Where a base type lists any (app 0.22.88), a module is only built, or fitted to a capital ship, while a point that accepts it is free; without `takes` modules past the last point are built and not shown. `interceptor` (**verified**, `0x420aaf`): points 0–14 take turrets, 15–26 the ordinary modules, 27–29 downlinks alone and 30–32 hangars. |
 | `modules` | Module id, module group or `default` → the class that stands for it, looked up in that order. |
 | `defences` | The module groups that `overlay(defences)` points out (app 0.22.52). |
+| `defence_marks` | App 0.22.89: module group → `[r, g, b]` (0 to 1), the colour that view points it out in; groups not named are then left out. Without it all of `defences` are red. `interceptor`: beam turrets red, missile turrets blue (**verified**, `0x47ddd9`). |
 
 ```yaml
 # resources/default/strategy/economy.yaml

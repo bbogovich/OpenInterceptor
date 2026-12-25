@@ -429,7 +429,7 @@ dialog:
 ## Report boxes (app 0.22.81)
 
 `dialog.report_boxes` lays out the boxes of the [reports](strategy.md#reports): `weekly`, `monthly`,
-`module_built`, `research_complete`. A notice kind such as `transmission` can have one too. A report
+`module_built`, `research_complete`, and `cargo_delivered` (app 0.22.89). A notice kind such as `transmission` can have one too. A report
 without a box of its own uses a plain layout; a notice without one stays an ordinary prompt.
 
 ```yaml

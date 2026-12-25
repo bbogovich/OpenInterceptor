@@ -239,9 +239,11 @@ A `model` widget (app 0.22.51) draws a class's own model, lit, in its rectangle:
 | `pitch` | 20 | The angle it is seen from, degrees above its horizon. |
 | `zoom` | 1 | At 1 it always fits its rectangle as it turns; more is larger. |
 
-Something without a class draws nothing. `overlay(defences)` tints the base's defence modules and
-`overlay(damage)` marks sound modules green and those damaged or still being built red (app 0.22.79);
-`overlay(normal)` shows it plain. The first two darken the hub and put a dot on each module they point out.
+Something without a class draws nothing. `overlay(defences)` points out the base's working
+defences, each group in its [`defence_marks`](strategy.md#the-bases-3d-view) colour, and
+`overlay(damage)` sound modules in green, wrecked ones in red and those still being built in yellow;
+`overlay(normal)` shows it plain. Since app 0.22.89 each is boxed in its colour, and one behind the hub
+gets a ring instead (before, the hub was darkened and a dot put on each).
 
 An `image` widget with `source: selected` (app 0.22.52) shows the selected row's picture: a databank
 entry's [`picture`](story.md#encyclopaedia), or on a research list that of the entry about the topic.
@@ -1158,7 +1160,7 @@ Related widget keys:
 | `up`, `down` | `text` with `value:` | Scroll arrows, shown only while there is more that way. |
 
 **Testing tools.** `--strategy --map-box <alert|orders|arrival|object|new_base>` opens a box of the map
-on a staged contact. `--strategy --screen report:<weekly|news|monthly|modules|research>` shows a
+on a staged contact. `--strategy --screen report:<weekly|news|monthly|modules|research|cargo>` shows a
 [report](strategy.md#reports) as it would be written now. `--map-demo` and `--map-level <n>` stage
 the map's objects and open it at a zoom level.
 

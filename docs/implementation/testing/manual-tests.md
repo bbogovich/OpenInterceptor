@@ -2714,7 +2714,7 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 |---|---|
 | Preconditions | App 0.22.79 or later; X-COM, `--strategy --screen bases`. |
 | Steps | 1. Press the dial's five keys, + and −. 2. Hold each arrow of the rotate pad; drag the view. 3. Choose *Defenses* and *Damage*, with the slots and with the switch beside them. 4. Press *Add module*, close the panel, press the exit key. |
-| Expected | 1. Five views; the zoom changes. 2. The station turns the way the arrow points and stays. 3. The station darkens; dots mark defences in red, sound modules in green and damaged ones in red. 4. The panel comes and goes; exit returns to the map. |
+| Expected | 1. Five views; the zoom changes. 2. The station turns the way the arrow points and stays. 3. Boxes mark the turrets (beams red, missiles blue), then sound modules in green and damaged ones in red; one behind the station has a ring instead (since 0.22.89; dots on a darkened station before). 4. The panel comes and goes; exit returns to the map. |
 
 ### MT-6-74 — Sending probes
 
@@ -2918,3 +2918,75 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 | Preconditions | App 0.22.88 or later. |
 | Steps | 1. X-COM: *Add module*, choose the hangar, and turn the base all the way round, then to its underside. 2. The same with a downlink, the personnel module and a laser turret. 3. Build hangars until none is free, and try once more. 4. Close the panel and look at the underside from near by. 5. Load a save from 0.22.87 or earlier that has modules. 6. Default campaign: choose a module and turn the base. |
 | Expected | 1: yellow points only under the hub; a point shows while it is on the near side and goes as the hub or ring covers it, never the other way round. 2: downlinks on the three points of the lower hub, personnel on the ring, turrets on their own points; no point is yellow for two of these kinds. 3: refused, nothing is paid. 4: the modules there hang outwards. 5: every module is there, on a point of its kind. 6: every free point is yellow while it is on the near side. |
+
+### MT-6-97 — The defences view, and the lists on Equip Ships
+
+| | |
+|---|---|
+| Scenario | Both campaigns, the Bases screen; X-COM, Equip Ships |
+| Preconditions | App 0.22.89 or later. A base with a beam turret and a missile turret, and one still being built. |
+| Steps | 1. Switch between *Normal*, *Defenses* and *Damage*, turning the base. 2. Open *Equip Ships*, then its configurations and its pilots. |
+| Expected | 1: normal is plain; defenses boxes the finished beam turrets in red and missile turrets in blue, nothing else; damage boxes every module, the unfinished one in yellow. The station's own light never changes, and a box turns into a ring as it goes behind the station. 2: each list's headings stand in the green strip, and the first row begins under it. |
+
+### MT-6-98 — Deliveries are announced
+
+| | |
+|---|---|
+| Scenario | Both campaigns |
+| Preconditions | App 0.22.89 or later. |
+| Steps | 1. Order two kinds of item, hire a pilot and buy a ship. Let the clock run. 2. Order more than the store has room for. |
+| Expected | 1: when a freighter has unloaded, a box names its outpost and the base and lists what it brought, each with its result; a ship comes in a box of its own (it fills a freighter). The first button keeps the clock's speed, the second slows it. 2: the box lists what was stored, and a notice says what waits for room. |
+
+### MT-6-99 — Special topics wait for their find
+
+| | |
+|---|---|
+| Scenario | X-COM, a new campaign; then an attack on an alien base at Experienced or above |
+| Preconditions | App 0.22.89 or later. |
+| Steps | 1. Page through the research screen's topics. 2. Destroy an explosive mine at an alien base, finish the battle and look again. |
+| Expected | 1: Advanced Lasers, Solar Fusion, Synthetic Elerium and Tractor Beam, nothing else. 2: Alien Explosive Mine is offered too. Poltergeist and Drone never are. |
+
+### MT-6-100 — Lists scroll without moving the selection
+
+| | |
+|---|---|
+| Scenario | X-COM, a base with six ships, Equip Ships |
+| Preconditions | App 0.22.89 or later. |
+| Steps | 1. Scroll the ship list with its arrows, held and clicked, and with the wheel. 2. Click a ship. 3. Press Down. |
+| Expected | 1: the list moves a row at a time to its end and stays there; the chosen ship does not change. 2: that ship is chosen. 3: the next one is, and it is in view. |
+
+### MT-6-101 — A new ship brings only what is researched
+
+| | |
+|---|---|
+| Scenario | X-COM, a new campaign; then the default campaign |
+| Preconditions | App 0.22.89 or later. |
+| Steps | 1. Open the purchase screen. 2. Buy a Lightning, let it arrive and look at it in Equip Ships. 3. Research Tri-Titanium Construction and buy a Firestar. 4. Research Gatling Lasers and buy another. 5. Load an older save that has a Firestar whose equipment was never changed. |
+| Expected | 1: neither Firestar nor Avenger is on sale. 2: laser cannons, XWinder missiles, and the first shield, armour and engine. 3: the same on the Firestar. 4: two gatling lasers and two laser cannons; the first Firestar keeps what it has. 5: it carries basic equipment, nothing unresearched. |
+
+### MT-6-102 — The rival's outpost on the map
+
+| | |
+|---|---|
+| Scenario | X-COM, a probe that has found an alien outpost |
+| Preconditions | App 0.22.89 or later. |
+| Steps | 1. Click the star once, then zoom in to the closest view. 2. Zoom out and double-click the star. 3. Double-click your own base, then an empty star. 4. Click the outpost twice, slowly. |
+| Expected | 1 and 2: the system of the outpost opens, with the outpost beside its planet. 3: the base screen; the star's system. 4: the box about the outpost, with the attack. |
+
+### MT-6-103 — Launched ships can be found, and a mission waits visibly
+
+| | |
+|---|---|
+| Scenario | X-COM and the default campaign |
+| Preconditions | App 0.22.89 or later, two ready ships. |
+| Steps | 1. Launch a mission without a target and choose two ships. 2. Wait ten seconds. 3. Click a star, answer No, then click it again and answer Yes. 4. Let time run; look at the minimap. 5. Hover over the squadron. 6. Choose ships again, then open another screen instead of clicking the map. |
+| Expected | 1 and 2: a line asks for a target for the ships it names; it stays. 3: the question names the ships; No keeps waiting. 4: a ringed icon leaves the base, with a faint line back to it and a brighter one to its goal, on the minimap too. 5: its name. 6: the order is cancelled, and a line says so. |
+
+### MT-6-104 — A long research text can be read
+
+| | |
+|---|---|
+| Scenario | X-COM, Research, Gatling Lasers; the default laboratory |
+| Preconditions | App 0.22.89 or later. |
+| Steps | 1. Use the arrows beside the description, clicked and held, and the wheel over it. 2. With one base, click the arrows beside the downlinks. 3. Let a download finish; while the box about it is up, scroll the UFOpaedia entry behind it with its arrows and the wheel, and click elsewhere on that screen. |
+| Expected | 1: the text scrolls to its end; an arrow is there only while there is more that way. 2: a line says that there is no other base. 3: the entry scrolls; nothing else on the screen reacts until the box is answered. |
