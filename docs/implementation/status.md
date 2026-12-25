@@ -958,3 +958,8 @@ campaigns, which is also what the original does; an earlier note here said other
 help to disable a ship without destroying it, and mind friends when they shoot. New in the default campaign: the magnet
 ray and the `capture-trial` scenario; sleeker fighters; bridges for the destroyer and frigate. Checked by unit tests and
 simulated battles; not flown by a person yet (MT-6-115 – 117).
+
+**A right click opens the UFOpaedia** (app 0.22.96; branch `strategy/right-click-pages`). On any list, icon or fitted
+item, as in the original's manual; the I key and the pad's X do the same. The default campaign's archive gained an entry
+for each craft, item and module that is there from the start. Checked by unit tests and screenshots, with the key
+in place of the right button (MT-6-118).

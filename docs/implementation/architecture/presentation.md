@@ -305,6 +305,14 @@ convoys with the way ahead and the hours left. `StrategyScreen::draw_traffic` dr
 view is on. `map_widget` leaves what it showed in `main_view`, and `minimap_widget` outlines it.
 `clip_segment` cuts every line on the map at the edge of its window, round or not.
 
+### Looking a thing up
+
+A right click (`Input::look_up`, also set by the *Look it up* key) is tested by the lists, icon grids and sockets while
+they draw. `StrategyScreen::thing` names what a row is about (`items.x`), and the frame's end opens it
+(`open_looked_up`), so no screen changes while it is being drawn. `page_about` finds the page: an entry's `about`, else
+the topic that unlocks the thing. `entry_about: Option<Page>` tells the databank which row to turn to; reports use it
+too. (App 0.22.96, `app::strategy::facts`.)
+
 ### The screens of app 0.22.81
 
 The pack types live in `content`, the drawing in `app`. Each `app` file is a child module of the

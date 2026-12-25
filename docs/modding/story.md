@@ -23,7 +23,7 @@ in `<pack>/strategy/story.yaml`:
 
 | File | What it holds |
 |---|---|
-| `resources/default/strategy/story.yaml` | The default campaign's twelve-chapter serial, side events, the Eclipse Engine plan, relations, the Dominion's strategist, four endings, five encyclopaedia entries (app 0.10.1) |
+| `resources/default/strategy/story.yaml` | The default campaign's twelve-chapter serial, side events, the Eclipse Engine plan, relations, the Dominion's strategist, four endings, the encyclopaedia (app 0.10.1), with an entry for each thing that is there from the start (app 0.22.96) |
 | `packs/interceptor/strategy/story.yaml` | The X-COM Doomsday arc, the Doomsday plan, two side missions, the alien strategist, three endings (app 0.10.2) |
 
 `events`, `arcs`, `plans`, `endings` and `encyclopaedia` are **definition sections**: they
@@ -293,8 +293,26 @@ condition holds are listed on the strategy screen's **Archive** tab and in a `da
 | `picture` | none | An image shown by an `image` widget with `source: selected`. |
 | `shows` | none | A ship or object class shown by a [`model` widget](screens.md#3d-views) with `source: selected` (app 0.22.55). |
 | `topic` | none | The research topic it is about. Without an `unlock`, the entry opens when that topic is known; it replaces the topic's own row, and the research screen shows its picture. |
+| `about` | none | A list of the things it describes: `items.x`, `hulls.x`, `modules.x`. A right click on one of them opens this entry (app 0.22.96). |
 
 A known topic that no entry is about is listed under `General` with its own description.
+
+### A right click opens the page
+
+Since app 0.22.96 a right click on an item, craft or module, in any list, icon grid or socket, opens the
+screen that has a `databank` list, turned to the page about it. The page is the first of:
+
+1. an open entry that names the thing in `about`;
+2. the research topic that `unlocks` the thing, once it is known, shown by the entry with that `topic` or by the
+   topic's own description.
+
+Without either, a short message says that there is no entry yet. So a new weapon that research unlocks needs nothing
+more than its topic's `description`; what is there from the start needs an entry:
+
+```yaml
+encyclopaedia:
+  blaster: {category: Guard equipment, title: Blaster, about: [items.blaster], text: "The standard ray gun…", unlock: day >= 0}
+```
 
 ## Actions
 
@@ -465,6 +483,7 @@ Not built yet: setting flags and plan progress directly (fire an event that does
 | `events.x.arc: unknown arc 'y'` / `arcs.x.steps: unknown event 'y'` | An arc or step that is not defined. |
 | `events.x.do: unknown action 'y' (known: …)` (also `.choices`, `plans.x.warnings`, `plans.x.complete`) | An action that is not an event action, or a wrong argument. |
 | `events.x.when: …` (also `plans.x.start_when`, `encyclopaedia.x.unlock`, `campaign_end.victory`) | A condition that does not parse, or names something not defined. |
+| `encyclopaedia.x.about: …` | A name that is no item, hull or module. |
 | `plans.x.raid: unknown raid 'y'` | A plan shipping as a raid that is not defined. |
 | `campaign_end.victory: unknown ending 'y'` (or `defeat`) | An end condition naming an ending that is not defined. |
 | `save: the story's events or arcs do not match the loaded rules (was a mod changed?)` (or `plans`) | Continuing a save after events, arcs or plans were added or removed. |

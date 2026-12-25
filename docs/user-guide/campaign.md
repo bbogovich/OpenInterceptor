@@ -176,6 +176,7 @@ typed the standard keys apply. The sticks are fixed.
 | Shift + arrows | Right stick | Move the map, or turn a 3D view that has the focus |
 | Page Up / Page Down | RT / LT | Map closer / away (the cursor or the focus is on the map) |
 | V | Y | Supply traffic: show or hide the supply ships' routes, with the time to each arrival. The default campaign's bridge has a button for it. |
+| I | X | Look it up: open the encyclopaedia at the item, craft or module in the frame, as a right click does (app 0.22.96) |
 
 Moving the mouse hides the frame; the next key shows it where it was. These keys cannot be rebound yet.
 A name can only be typed on a keyboard. The other keys:
@@ -196,6 +197,13 @@ A name can only be typed on a keyboard. The other keys:
 
 Since app 0.16.0 there are no hidden keys: selling (formerly **S**) and fitting (formerly **F**)
 are the *Sell 1* and *Fit best* buttons.
+
+## Looking things up
+
+Right-click an item, craft or module to read its page in the UFOpaedia (the *Archive* in the default campaign):
+in the shop and the workshop, among a base's modules and the modules to build, and on a craft's fitted equipment and
+what could go there. Closing the page brings you back. What you have not learned about yet has no page.
+(App 0.22.96.)
 
 ## The lists
 

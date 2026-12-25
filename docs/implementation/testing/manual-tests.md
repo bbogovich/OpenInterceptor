@@ -3107,3 +3107,12 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 | Preconditions | App 0.22.95 or later. |
 | Steps | Look at each from the side, the front and behind; fly a Comet in the chase view. |
 | Expected | Fighters: a long rounded nose, widest towards the back, tapering between the fins, with the ring. Destroyer and frigate: a red bridge with blue forward windows on a cream tower, like the carrier's. |
+
+### MT-6-118 — A right click opens the page about a thing
+
+| | |
+|---|---|
+| Scenario | Both campaigns, a new game |
+| Preconditions | App 0.22.96 or later. |
+| Steps | Right-click: goods and craft in the shop; modules in the base's list and, after *add module*, on the module pictures; fitted equipment and the icons beside it on Equip Ships (X-COM), the hangar's lists (default). Close each page. Repeat one with the I key and with X on a gamepad. Pan the star map with the right button. |
+| Expected | The UFOpaedia (Archive) opens at the page about that thing, and closing it returns to the same screen. Nothing is bought, built or fitted. The map still pans. |
