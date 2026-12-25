@@ -4933,6 +4933,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#factory_fit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        factory_fit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#base_modules-and-base_types" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7259,6 +7270,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#factory_fit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        factory_fit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#base_modules-and-base_types" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8409,7 +8431,7 @@ raises the alarm when one is wrecked. <code>default</code>: <code>links: researc
 <td><code>unlock_on</code></td>
 <td>list of events</td>
 <td>none</td>
-<td>App 0.22.50: an <strong>event-gated</strong> special topic, offered once any of these battle events has happened: <code>destroyed(&lt;class&gt;)</code> (an enemy of that class destroyed), <code>captured(&lt;class&gt;)</code> (captured or disabled), <code>won(&lt;raid&gt;)</code> or <code>won(&lt;raid&gt;#&lt;n&gt;)</code> (that raid's n-th won battle), <code>kind(&lt;kind&gt;)</code> (a won raid's <a href="#raids"><code>kinds</code></a> pick, app 0.22.30). It stays open.</td>
+<td>App 0.22.50: an <strong>event-gated</strong> special topic, offered once any of these battle events has happened: <code>destroyed(&lt;class&gt;)</code> (an enemy of that class destroyed; since app 0.22.89 also a mine), <code>captured(&lt;class&gt;)</code> (captured or disabled), <code>won(&lt;raid&gt;)</code> or <code>won(&lt;raid&gt;#&lt;n&gt;)</code> (that raid's n-th won battle), <code>kind(&lt;kind&gt;)</code> (a won raid's <a href="#raids"><code>kinds</code></a> pick, app 0.22.30). It stays open.</td>
 </tr>
 <tr>
 <td><code>complete_on</code></td>
@@ -8503,8 +8525,9 @@ probes by the probe's type (<code>kind(sensor_probe | intel_jammer_probe | comm_
 original's seven types the other four give nothing; the <code>alien_probe</code> raid's <code>kinds</code> stand for
 them, one per contact, all as likely: <em>derived</em>),
 the Doomsday pieces on <code>won(doomsday_convoy#1 | #2 | #3)</code> (the n-th convoy carrying piece n:
-<em>derived</em>). Still open as before: the mines (the flight layer does not report destroyed mines
-yet), Poltergeist and the Drone (no source known). Topics 74 and 75 are not in this pack's tree.</p>
+<em>derived</em>), and since app 0.22.89 the mines on <code>destroyed(&lt;mine class&gt;)</code> (<strong>verified</strong>, <code>0x4d9141</code>; no
+battle of the pack has beam mines yet, so that topic stays closed). Poltergeist, and the Drone behind it,
+are <code>hidden</code>: nothing in the original's normal play opens them (<em>derived</em> by elimination). Topics 74 and 75 are not in this pack's tree.</p>
 <p><code>salvage_fits: {&lt;ship class&gt;: [{item, goodies}]}</code> (app 0.22.27) — what a destroyed enemy of that
 class may yield: after a <strong>won</strong> battle each enemy destroyed (reported by the battle as
 <code>destroyed(&lt;class&gt;)</code>) rolls each item of its class with the goodies chance, into the home base
@@ -8570,6 +8593,12 @@ weapon it carries at any level: <em>derived</em>).</p>
 <td>number</td>
 <td>0</td>
 <td>A <code>shield</code>: shield points per facing; an <code>armor</code>: armour points (app 0.15.0). An item that inherits the original's equipment and sets none takes the original's <code>Special</code> (shields) or <code>HitPoints</code> (armour) — <em>derived</em>. In battle a craft flies with the <strong>strongest</strong> fitted shield and the <strong>sum</strong> of its fitted armour, in place of its class's <code>shields</code> / <code>armor</code>; with none fitted it keeps the class's own (which <code>fitted:</code> on the <a href="../reference/#ships-and-objects">ship class</a> may supply).</td>
+</tr>
+<tr>
+<td><code>thrust</code></td>
+<td>number</td>
+<td>0</td>
+<td>App 0.22.89: an engine's thrust in battle, kN, when fitted (also read from the original engines' <code>Special</code>). 0: the ship class's own.</td>
 </tr>
 <tr>
 <td><code>mass</code></td>
@@ -8703,8 +8732,34 @@ examples are made up:</p>
 <td>none</td>
 <td>Per slot kind, the items shown while nothing of that kind is fitted. They are only shown, not stored.</td>
 </tr>
+<tr>
+<td><code>factory</code></td>
+<td>none</td>
+<td>App 0.22.89: what a new ship comes with. Per slot kind, one number for each hard point: 1 the best of <a href="#factory_fit"><code>factory_fit</code></a> that is available when the ship is delivered, 2 the next best, 0 nothing. With fewer items available than asked for, the plainest is taken.</td>
+</tr>
 </tbody>
 </table>
+<h3 id="factory_fit"><code>factory_fit</code><a class="headerlink" href="#factory_fit" title="Permanent link">&para;</a></h3>
+<p><code>factory_fit: {&lt;slot kind&gt;: [&lt;item&gt;, …]}</code> (app 0.22.89) — the equipment new ships are fitted with, <strong>best
+first</strong>. Together with a hull's <code>factory</code> it keeps a ship from bringing weapons that nobody has
+researched yet:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">factory_fit</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">beam</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">disintegrator</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">ion_ray</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">heat_ray</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">blaster</span><span class="p p-Indicator">]</span>
+<span class="nt">hulls</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">meteor</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">slots</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">beam</span><span class="p">:</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">},</span><span class="nt"> factory</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">beam</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">]}}</span>
+</code></pre></div>
+<p>A Meteor delivered after <em>Heat rays</em> has two heat rays and two blasters; before it, four blasters.</p>
+<ul>
+<li>An item counts as available when its <code>requires</code> holds and the topic that <code>unlocks</code> it is known.</li>
+<li><strong>The last item of each list is the basic issue</strong>: a ship with <code>factory</code> for that kind carries it, for
+  nothing, while nothing of the kind is fitted. Name one that needs no research.</li>
+<li>What the works fitted belongs to the ship: taken out, it goes into the base's store.</li>
+<li>A kind that a hull's <code>factory</code> leaves out keeps the ship class's own weapons, as before.</li>
+<li>An unknown item, an item of another kind, or more numbers than hard points is a load error.</li>
+</ul>
+<p><code>interceptor</code> follows the original (<strong>verified</strong>, <code>0x409e42</code>): the best equipment researched, and on the
+inner mounts the next best. There the Firestar needs <em>Tri-Titanium Construction</em> and the Avenger <em>Alien
+Hull Alloys</em> (<strong>verified</strong>, <code>0x5685dc</code>); the INI's own <code>TechRequired</code> of a hull is never used.</p>
 <h3 id="base_modules-and-base_types"><code>base_modules</code> and <code>base_types</code><a class="headerlink" href="#base_modules-and-base_types" title="Permanent link">&para;</a></h3>
 <p><code>base_modules: {&lt;id&gt;: …}</code> — what a base is built from.</p>
 <table>
@@ -9045,7 +9100,7 @@ does not pass, × 3600 an hour, × its fitted engines' best <code>strategic_fact
 original's seven bands, 0.1875 … 0.0375 (<strong>verified</strong>, unknowns §2.3), and raids' speeds set from
 their fleets' slowest ship × 0.85 (the original's random 0.75 – 0.95: <em>derived</em>).</p>
 <h3 id="manufacture"><code>manufacture</code><a class="headerlink" href="#manufacture" title="Permanent link">&para;</a></h3>
-<p><code>manufacture: {per_outpost, per_opp}</code> (app 0.22.29, RQ-S-09) — production by the
+<p><code>manufacture: {per_outpost, per_opp, exclusive}</code> (app 0.22.29, RQ-S-09) — production by the
 <a href="#outposts">outposts</a>' technicians instead of the bases' <code>production_rate</code>: the capacity is
 <code>per_outpost</code> + <code>per_opp</code> × its OPPs technicians for each outpost (default 10 and 10), and a job
 gains one work unit per technician-hour, so an item's <code>prod_time</code> is in technician-hours. The
@@ -9054,6 +9109,10 @@ what a base leaves over goes on to the next. <code>interceptor</code> has it (RE
 outposts with two OPPs are 60 technicians, and a 500-hour item takes 8.3 hours); how
 the jobs share it is set by <a href="#production_priorities"><code>production_priorities</code></a>. <code>default</code>
 keeps its workshops.</p>
+<p><code>exclusive: true</code> (app 0.22.90; default <code>false</code>) — items and hulls with a <code>prod_time</code> are <strong>only made,
+never bought</strong>: the market does not list them, and the works list shows their price in its third column
+instead of the work. <code>interceptor</code> has it (<strong>verified</strong>: its Purchase list holds what has <code>ProdTime</code> 0, its
+Manufacture list the rest). Without it such goods can be had either way, as in <code>default</code>.</p>
 <h3 id="production_priorities"><code>production_priorities</code><a class="headerlink" href="#production_priorities" title="Permanent link">&para;</a></h3>
 <p>App 0.22.80. How the jobs of a queue share the workers. Without it the first job takes them all.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">production_priorities</span><span class="p">:</span>
@@ -9708,6 +9767,11 @@ before. A report is a <code>title</code> and a list of <code>sections</code>, sh
 <td>none</td>
 <td><code>title</code> (<code>%s</code> is the date), <code>subtitle</code> (<code>%s</code> month, <code>%d</code> year), <code>text</code> (research: <code>%s</code> the topic), <code>sections</code>. A report left out is not given.</td>
 </tr>
+<tr>
+<td><code>cargo</code></td>
+<td>none</td>
+<td>App 0.22.89: a freighter's load has reached a base (one report for each freighter). <code>title</code>, <code>text</code> (<code>%s</code> the outpost, <code>%s</code> the base), <code>text_direct</code> (<code>%s</code> the base: goods no outpost's freighter brought), and the line under each name: <code>item</code> (<code>%d</code> how many), <code>pilot</code>, <code>ship</code>. Without it a plain <code>delivery</code> notice tells what arrived.</td>
+</tr>
 </tbody>
 </table>
 <p>Each section has <code>show</code>, and may have <code>heading</code>, <code>when</code> (a condition), <code>strong</code>, and <code>gap</code> (empty
@@ -10066,8 +10130,11 @@ prerequisites by <strong>number</strong>. A topic's <code>prereq1</code> – <co
 <code>research(&lt;id&gt;)</code> conditions joined with <code>and</code>. Rules:</p>
 <ul>
 <li>A written <code>requires:</code> always wins; the numbers are used only when there is none.</li>
-<li>A number the table does not list is <strong>left out</strong> of the condition (the original's ids for
-  alien craft and installations, 75 and up, are not research topics).</li>
+<li>For a <strong>topic</strong>, a number the table does not list is <strong>left out</strong> of the condition (the original's
+  127 stands for topics an event opens).</li>
+<li>For an <strong>item, hull or module</strong>, a number the table does not list (since app 0.22.90) means it can
+  <strong>never</strong> be bought or made: the original's mines and jump drive ask for topics that do not exist.
+  A negative number asks for nothing.</li>
 <li>Without a <code>tech_ids</code> table the numeric keys are ignored.</li>
 <li>The research ids are checked like any other name: a table entry naming an unknown topic is a
   load error once a condition uses it.</li>
@@ -10102,6 +10169,10 @@ base; without it nothing is drawn.</p>
 <tr>
 <td><code>defences</code></td>
 <td>The module groups that <code>overlay(defences)</code> points out (app 0.22.52).</td>
+</tr>
+<tr>
+<td><code>defence_marks</code></td>
+<td>App 0.22.89: module group → <code>[r, g, b]</code> (0 to 1), the colour that view points it out in; groups not named are then left out. Without it all of <code>defences</code> are red. <code>interceptor</code>: beam turrets red, missile turrets blue (<strong>verified</strong>, <code>0x47ddd9</code>).</td>
 </tr>
 </tbody>
 </table>

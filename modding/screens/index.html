@@ -8043,9 +8043,11 @@ and kept; one that cannot be loaded is reported on standard error once
 </tr>
 </tbody>
 </table>
-<p>Something without a class draws nothing. <code>overlay(defences)</code> tints the base's defence modules and
-<code>overlay(damage)</code> marks sound modules green and those damaged or still being built red (app 0.22.79);
-<code>overlay(normal)</code> shows it plain. The first two darken the hub and put a dot on each module they point out.</p>
+<p>Something without a class draws nothing. <code>overlay(defences)</code> points out the base's working
+defences, each group in its <a href="../strategy/#the-bases-3d-view"><code>defence_marks</code></a> colour, and
+<code>overlay(damage)</code> sound modules in green, wrecked ones in red and those still being built in yellow;
+<code>overlay(normal)</code> shows it plain. Since app 0.22.89 each is boxed in its colour, and one behind the hub
+gets a ring instead (before, the hub was darkened and a dot put on each).</p>
 <p>An <code>image</code> widget with <code>source: selected</code> (app 0.22.52) shows the selected row's picture: a databank
 entry's <a href="../story/#encyclopaedia"><code>picture</code></a>, or on a research list that of the entry about the topic.</p>
 <h4 id="order-forms-and-icon-grids">Order forms and icon grids<a class="headerlink" href="#order-forms-and-icon-grids" title="Permanent link">&para;</a></h4>
@@ -8124,6 +8126,10 @@ quantity of each row is set there, and nothing happens until a button runs <code
 <tr>
 <td><code>save</code></td>
 <td>The save prompt, as the testbed layout's <em>Save</em>.</td>
+</tr>
+<tr>
+<td><code>game_menu</code></td>
+<td>Since app 0.22.90: opens the box with <em>Save game</em>, <em>Load game</em> and <em>Main menu</em>, as F10 does on any strategy screen. Put a button with it on your first screen, so that players find it.</td>
 </tr>
 <tr>
 <td><code>menu</code></td>
@@ -9541,7 +9547,7 @@ about the chosen ship's pilot. Click a ship to choose it. <code>muster</code> la
 </tbody>
 </table>
 <p><strong>Testing tools.</strong> <code>--strategy --map-box &lt;alert|orders|arrival|object|new_base&gt;</code> opens a box of the map
-on a staged contact. <code>--strategy --screen report:&lt;weekly|news|monthly|modules|research&gt;</code> shows a
+on a staged contact. <code>--strategy --screen report:&lt;weekly|news|monthly|modules|research|cargo&gt;</code> shows a
 <a href="../strategy/#reports">report</a> as it would be written now. <code>--map-demo</code> and <code>--map-level &lt;n&gt;</code> stage
 the map's objects and open it at a zoom level.</p>
 <h2 id="capital-ships-on-the-screens">Capital ships on the screens<a class="headerlink" href="#capital-ships-on-the-screens" title="Permanent link">&para;</a></h2>
