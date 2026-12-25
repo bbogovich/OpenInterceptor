@@ -390,8 +390,8 @@ decide where to survey and what to build.
 **Convoys can be ambushed** on the way. Since app 0.9.2 the clock stops with the **Convoy
 ambushed** prompt, and the convoy waits:
 
-- **Fly the escort** — fly its escort, *Convoy ambush*, with the first ready craft that has a pilot (from
-  any base). Two cargo clippers, each with twelve cargo pods, make for their jump point about ten
+- **Fly the escort** — fly its escort, *Convoy ambush*, with the craft you choose in
+  the launch dialog (since app 0.22.93; [below](#who-flies-a-defence)). Two cargo clippers, each with twelve cargo pods, make for their jump point about ten
   minutes away. Dominion grappler tugs come every couple of minutes, each with a squadron of
   saucers flying formation on it; a tug tears a pod off with its tractor beam, hauls it clear
   and jumps away with it, or takes a whole clipper once raiders have crippled it. Kill the tugs
@@ -409,7 +409,7 @@ What is missing is simply ordered again.
 may strike it — in the default campaign a 12 % chance a day, at most three strikes per system.
 The clock stops with **Construction under attack**:
 
-- **Fly the defence** — fly *Construction defence* with the first ready craft: win, and the
+- **Fly the defence** — fly *Construction defence* with the craft you choose: win, and the
   strike is beaten off; lose, and the site is destroyed.
 - **Let it be** — the strike sets the work back by a quarter of its build time. This is also what
   happens when no craft is ready.
@@ -417,13 +417,21 @@ The clock stops with **Construction under attack**:
 Since app 0.20.0 the defence shows the facility that was actually struck, in the stage it has
 reached.
 
+### Who flies a defence
+
+*App 0.22.93.* For a convoy, a survey ship, a colony ship or a construction site the launch dialog
+opens with all ready craft of the current base chosen, up to the campaign's limit (of another base
+when this one has none ready). Click a row to leave a craft out or take it in. You fly the first one
+and the others are your wingmen, with their own equipment, damage and pilots; a craft shot down is
+lost. If yours is, the convoy or survey ship is on its own, as if you had left early. **Stand down**, or Esc, goes back to the question.
+
 ### Survey ship attacked
 
 *App 0.20.0.* A survey ship may be attacked at the system it went to survey (a 25 % chance in the
 default campaign). It stops there, and the clock stops with **Survey ship attacked** — *The
 survey ship at &lt;system&gt; is under attack. Fly its escort, or let it try to get away alone.*:
 
-- **Fly the escort** — fly the *Convoy ambush* battle with the first ready craft, but the convoy
+- **Fly the escort** — fly the *Convoy ambush* battle with the craft you choose, but the convoy
   is **the survey ship alone**: a light hull with a sensor dish and two sample containers,
   making for its jump point. Grappler tugs try to tear the containers off. If the ship jumps out
   with a container aboard (or the battle ends in a draw), it got away and its report comes in;

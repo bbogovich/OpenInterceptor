@@ -329,7 +329,8 @@ first raid.
 ### The launch dialog
 
 Since app 0.22.57 `campaign.launch_screen` names a dialog that opens when the player orders an
-interception or an attack, to choose the craft:
+interception or an attack, to choose the craft (since app 0.22.93 also when they fly to the
+defence of a convoy, a survey ship, a colony ship or a construction site):
 
 ```yaml
 # campaign/campaign.yaml

@@ -3044,3 +3044,12 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 | Preconditions | App 0.22.92 or later. |
 | Steps | 1. Click a star twice and look at *Build Manufacturing center*. 2. Hold the pointer on it. 3. Start a battle; F12 in the cockpit view; Esc; pause menu, controls. |
 | Expected | 1: the caption is cut at the button's edges. 2: it runs to its end, waits and starts again. 3: no pointer in the battle; one in the layout editor and the controls menu. |
+
+### MT-6-111 — Choosing who defends
+
+| | |
+|---|---|
+| Scenario | Default campaign, three ready craft; an attacked survey ship (or convoy, colony ship, construction site) |
+| Preconditions | App 0.22.93 or later. |
+| Steps | 1. *Fly the escort*. 2. *Stand down*. 3. *Fly the escort* again; leave one craft out; *Launch*. 4. Fly it. 5. Read the debriefing and the hangar. |
+| Expected | 1: the launch dialog names what is defended, all three chosen. 2: the question is back. 3: the briefing lists the two chosen. 4: the second flies as wingman. 5: damage and losses are on the craft that flew. |
