@@ -3008,3 +3008,21 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 | Preconditions | App 0.22.90 or later. |
 | Steps | 1. Click the game button on the map, *Save game*, an empty slot. 2. On another strategy screen press F10 and save over that slot. 3. F10, *Load game*, the slot. |
 | Expected | 1: a line says which slot was written. 2: it asks before it writes over it. 3: it asks, then the game is as it was saved. |
+
+### MT-6-107 — Zooming in on a probe
+
+| | |
+|---|---|
+| Scenario | X-COM, the star map, a probe on station at a star without a base |
+| Preconditions | App 0.22.91 or later. |
+| Steps | 1. Click your base, then the probe, and pick the closest zoom level with the knob; again with the wheel. 2. Double-click the probe. 3. Choose a probe still on its way between the stars and look at the knob. |
+| Expected | 1 and 2: the system the probe is at, not the base. 3: the closest level is not to be had (its lamp says so). |
+
+### MT-6-108 — Scroll arrows without their black square
+
+| | |
+|---|---|
+| Scenario | X-COM: Launch Mission, the UFOpaedia, a weekly report with more rows than fit |
+| Preconditions | App 0.22.91 or later. |
+| Steps | Look at the up and down arrows on each, at rest, pressed, and at the ends of a list. |
+| Expected | Only the arrow is drawn, with what lies behind it showing round it; the lines inside the arrow are whole. |
