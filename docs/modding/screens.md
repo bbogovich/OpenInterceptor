@@ -272,6 +272,7 @@ quantity of each row is set there, and nothing happens until a button runs `orde
 | `back` | Closes the top dialog, else returns to the last remembered screen. |
 | `speed(<n>)` | Sets the clock to speed `n` of the campaign's [`clock.speeds`](strategy.md#clock), 0 = the first (by default 0 paused, 1 – 4 the four speeds; `interceptor`: 0 – 5, the dial's six). A number past the last picks the last. |
 | `save` | The save prompt, as the testbed layout's *Save*. |
+| `game_menu` | Since app 0.22.90: opens the box with *Save game*, *Load game* and *Main menu*, as F10 does on any strategy screen. Put a button with it on your first screen, so that players find it. |
 | `menu` | Saves and returns to the main menu. |
 | `testbed` | Switches to the testbed layout. |
 | `traffic` | Shows or hides the supply ships' routes on the map (app 0.22.76); the button is lit while they show. The *Supply traffic* key (V) does the same on every screen with a map. |

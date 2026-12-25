@@ -185,6 +185,7 @@ A name can only be typed on a keyboard. The other keys:
 | 1 – 5 | While a choice is offered: pick that option |
 | Enter / Esc | In a prompt: the first / the last button |
 | F5 | Save (the automatic save) |
+| F10 | The game menu: save to a slot, load, main menu (app 0.22.90) |
 | Ctrl+M, Ctrl+K, Ctrl+B, Ctrl+J | Testbed cheats ([below](#testbed-cheats-and-tools)) |
 | Ctrl+D | Show or hide the testbed's *Debug* list (app 0.16.13) |
 | Ctrl+T | Switch between the campaign's screen set and the testbed screen (app 0.17.0) |
@@ -560,7 +561,7 @@ says so (not in the default campaign) — paid for all the same.
 
 ## Saves
 
-- **Esc** on the first campaign screen (also Back on a gamepad, or the red lamp on the default campaign's
+- **F10** on any campaign screen, the **Game** button on the map (both app 0.22.90), or **Esc** on the first campaign screen (also Back on a gamepad, or the red lamp on the default campaign's
   bridge) opens the **game menu** (app 0.22.83): save, load, or go to the main menu.
 - Nine **slots** of your own and one **automatic save**. Each row shows the date in the campaign, the level and
   the money. Saving over a game asks first, and so does loading: what you did since your last save is lost.

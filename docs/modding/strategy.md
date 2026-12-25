@@ -484,7 +484,7 @@ their fleets' slowest ship × 0.85 (the original's random 0.75 – 0.95: *derive
 
 ### `manufacture`
 
-`manufacture: {per_outpost, per_opp}` (app 0.22.29, RQ-S-09) — production by the
+`manufacture: {per_outpost, per_opp, exclusive}` (app 0.22.29, RQ-S-09) — production by the
 [outposts](#outposts)' technicians instead of the bases' `production_rate`: the capacity is
 `per_outpost` + `per_opp` × its OPPs technicians for each outpost (default 10 and 10), and a job
 gains one work unit per technician-hour, so an item's `prod_time` is in technician-hours. The
@@ -493,6 +493,11 @@ what a base leaves over goes on to the next. `interceptor` has it (README §2.5,
 outposts with two OPPs are 60 technicians, and a 500-hour item takes 8.3 hours); how
 the jobs share it is set by [`production_priorities`](#production_priorities). `default`
 keeps its workshops.
+
+`exclusive: true` (app 0.22.90; default `false`) — items and hulls with a `prod_time` are **only made,
+never bought**: the market does not list them, and the works list shows their price in its third column
+instead of the work. `interceptor` has it (**verified**: its Purchase list holds what has `ProdTime` 0, its
+Manufacture list the rest). Without it such goods can be had either way, as in `default`.
 
 ### `production_priorities`
 
@@ -991,8 +996,11 @@ prerequisites by **number**. A topic's `prereq1` – `prereq3`, and an item's, h
 `research(<id>)` conditions joined with `and`. Rules:
 
 - A written `requires:` always wins; the numbers are used only when there is none.
-- A number the table does not list is **left out** of the condition (the original's ids for
-  alien craft and installations, 75 and up, are not research topics).
+- For a **topic**, a number the table does not list is **left out** of the condition (the original's
+  127 stands for topics an event opens).
+- For an **item, hull or module**, a number the table does not list (since app 0.22.90) means it can
+  **never** be bought or made: the original's mines and jump drive ask for topics that do not exist.
+  A negative number asks for nothing.
 - Without a `tech_ids` table the numeric keys are ignored.
 - The research ids are checked like any other name: a table entry naming an unknown topic is a
   load error once a condition uses it.

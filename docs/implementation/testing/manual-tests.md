@@ -2990,3 +2990,21 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 | Preconditions | App 0.22.89 or later. |
 | Steps | 1. Use the arrows beside the description, clicked and held, and the wheel over it. 2. With one base, click the arrows beside the downlinks. 3. Let a download finish; while the box about it is up, scroll the UFOpaedia entry behind it with its arrows and the wheel, and click elsewhere on that screen. |
 | Expected | 1: the text scrolls to its end; an arrow is there only while there is more that way. 2: a line says that there is no other base. 3: the entry scrolls; nothing else on the screen reacts until the box is answered. |
+
+### MT-6-105 — What is bought and what is made
+
+| | |
+|---|---|
+| Scenario | X-COM, Equipment & Personnel, at the start and after Advanced and Heavy Lasers |
+| Preconditions | App 0.22.90 or later. |
+| Steps | 1. Scroll Purchase to its end, at both times. 2. Look at Manufacture, at both times, and order a Heavy Laser. |
+| Expected | 1: the same goods both times: Lightning, Laser Cannon, XWinder and launcher, Shield, Armor, Engine and Targeting type 1, Sensor Probe. 2: empty at first; then the researched weapons with their price. Never mines, the jump drive or the jammer probe. |
+
+### MT-6-106 — Saving to a slot
+
+| | |
+|---|---|
+| Scenario | Both campaigns |
+| Preconditions | App 0.22.90 or later. |
+| Steps | 1. Click the game button on the map, *Save game*, an empty slot. 2. On another strategy screen press F10 and save over that slot. 3. F10, *Load game*, the slot. |
+| Expected | 1: a line says which slot was written. 2: it asks before it writes over it. 3: it asks, then the game is as it was saved. |
