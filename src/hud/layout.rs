@@ -16,6 +16,7 @@
 //! Everything here is pure maths on plain values, so it is unit-tested.
 
 use crate::content::rules::Anchor;
+use crate::model::InstrumentSurface;
 use glam::{Vec2, Vec3};
 
 /// The four corners of an anchored instrument — top-left, top-right, bottom-right,
@@ -40,6 +41,90 @@ pub fn anchor_point(corners: &[Vec3; 4], u: f32, v: f32) -> Vec3 {
     let top = corners[0].lerp(corners[1], u);
     let bottom = corners[3].lerp(corners[2], u);
     top.lerp(bottom, v)
+}
+
+/// Where an instrument's picture goes in a 3D cockpit: a mesh in the camera's frame whose
+/// points carry the picture's coordinates (0..1, v down).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Patch {
+    pub points: Vec<(Vec3, Vec2)>,
+    /// Three per triangle, into `points`.
+    pub indices: Vec<u16>,
+}
+
+impl Patch {
+    /// An anchor's rectangle, as a grid of `n` × `n` cells so that the picture follows the
+    /// perspective closely (two triangles alone would bend straight lines at the diagonal).
+    pub fn from_anchor(a: &Anchor, offset: Vec3, n: u16) -> Patch {
+        let corners = anchor_corners(a, offset);
+        let mut patch = Patch::default();
+        for j in 0..=n {
+            for i in 0..=n {
+                let uv = Vec2::new(i as f32 / n as f32, j as f32 / n as f32);
+                patch.points.push((anchor_point(&corners, uv.x, uv.y), uv));
+            }
+        }
+        for j in 0..n {
+            for i in 0..n {
+                let k = j * (n + 1) + i;
+                patch.indices.extend([k, k + 1, k + n + 1, k + 1, k + n + 2, k + n + 1]);
+            }
+        }
+        patch
+    }
+
+    /// The faces a model reserves for the instrument, those that face the eye (the back of a
+    /// solid pane shows nothing). A few large triangles are split up, for the same reason as
+    /// the anchor's grid; a round scope of many small ones needs little of that.
+    pub fn from_surface(s: &InstrumentSurface, offset: Vec3) -> Patch {
+        let mut patch = Patch::default();
+        let front: Vec<[(Vec3, Vec2); 3]> = s
+            .triangles
+            .iter()
+            .map(|t| t.map(|(p, uv)| (p + offset, uv)))
+            .filter(|[a, b, c]| (b.0 - a.0).cross(c.0 - a.0).dot(a.0) < 0.0)
+            .collect();
+        let n: u16 = match front.len() {
+            0..=4 => 6,
+            5..=40 => 3,
+            _ => 1,
+        };
+        for [a, b, c] in front {
+            let first = patch.points.len() as u16;
+            // Row j has j + 1 points, from the edge a–b to the edge a–c.
+            for j in 0..=n {
+                for i in 0..=j {
+                    let (v, w) = ((j - i) as f32 / n as f32, i as f32 / n as f32);
+                    let u = 1.0 - v - w;
+                    patch.points.push((a.0 * u + b.0 * v + c.0 * w, a.1 * u + b.1 * v + c.1 * w));
+                }
+            }
+            let at = |j: u16, i: u16| first + j * (j + 1) / 2 + i;
+            for j in 0..n {
+                for i in 0..=j {
+                    patch.indices.extend([at(j, i), at(j + 1, i), at(j + 1, i + 1)]);
+                    if i < j {
+                        patch.indices.extend([at(j, i), at(j + 1, i + 1), at(j, i + 1)]);
+                    }
+                }
+            }
+        }
+        patch
+    }
+
+    /// How large the whole picture (0..1 both ways) is on screen, in pixels, when the points
+    /// lie at `screen`; `None` when the texture coordinates span nothing.
+    pub fn picture_size(&self, screen: &[Vec2]) -> Option<Vec2> {
+        let span = |points: &mut dyn Iterator<Item = Vec2>| {
+            let (mut lo, mut hi) = (Vec2::INFINITY, Vec2::NEG_INFINITY);
+            for p in points {
+                (lo, hi) = (lo.min(p), hi.max(p));
+            }
+            hi - lo
+        };
+        let uv = span(&mut self.points.iter().map(|p| p.1));
+        (uv.min_element() > 1e-3).then(|| span(&mut screen.iter().copied()) / uv)
+    }
 }
 
 /// The direction (camera frame) of the ray from the eye through screen pixel `cursor`.
@@ -178,6 +263,26 @@ mod tests {
 
     fn upright() -> Anchor {
         Anchor { at: [0.0, 0.0, -1.0], normal: [0.0, 0.0, 1.0], size: [0.4, 0.2] }
+    }
+
+    #[test]
+    fn a_surface_keeps_its_texture_coordinates_and_drops_its_back() {
+        let (a, b, c) = (Vec3::new(-1.0, -1.0, -2.0), Vec3::new(1.0, -1.0, -2.0), Vec3::new(-1.0, 1.0, -2.0));
+        let front = [(a, Vec2::new(0.0, 1.0)), (b, Vec2::ONE), (c, Vec2::ZERO)];
+        let back = [front[0], front[2], front[1]];
+        let s = InstrumentSurface { name: "mfd".into(), triangles: vec![front, back] };
+        let p = Patch::from_surface(&s, Vec3::ZERO);
+        assert_eq!(p.indices.len(), 6 * 6 * 3, "one triangle in 36 parts; the back is left out");
+        for (at, uv) in &p.points {
+            // The map of this triangle: u = (x + 1) / 2, v = (1 − y) / 2.
+            assert!((uv.x - (at.x + 1.0) * 0.5).abs() < 1e-5 && (uv.y - (1.0 - at.y) * 0.5).abs() < 1e-5);
+        }
+        // On a screen 100 pixels a metre the whole picture is 200 pixels wide and high.
+        let screen: Vec<Vec2> = p.points.iter().map(|(p, _)| Vec2::new(p.x, -p.y) * 100.0).collect();
+        assert!((p.picture_size(&screen).unwrap() - Vec2::splat(200.0)).length() < 1e-2);
+        let flat = InstrumentSurface { name: "mfd".into(), triangles: vec![front.map(|(p, _)| (p, Vec2::ZERO))] };
+        let flat = Patch::from_surface(&flat, Vec3::ZERO);
+        assert_eq!(flat.picture_size(&vec![Vec2::ZERO; flat.points.len()]), None, "no UV map: not drawn");
     }
 
     #[test]

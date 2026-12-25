@@ -7,7 +7,7 @@
 //! A child module of `flight` (see [`FlightSession`]'s fields there).
 
 use super::{
-    cockpit_fov, craft_image, draw_anchored, draw_centered, draw_debrief, draw_help, shows_own_ship, view_pose,
+    cockpit_fov, craft_image, draw_centered, draw_debrief, draw_help, draw_patches, shows_own_ship, view_pose,
     FlightSession,
 };
 use crate::app::AppContext;
@@ -83,8 +83,11 @@ impl FlightSession {
             _ => None,
         };
         // A 3D cockpit's anchored instruments are drawn on its surface instead.
-        let anchored: std::collections::HashSet<String> =
-            if in_cockpit && !with_art { self.anchors.keys().cloned().collect() } else { Default::default() };
+        let anchored: std::collections::HashSet<String> = if in_cockpit && !with_art {
+            self.anchors.keys().chain(self.surfaces.keys()).cloned().collect()
+        } else {
+            Default::default()
+        };
         let frame = HudFrame {
             world: &self.world,
             player: self.player,
@@ -118,7 +121,15 @@ impl FlightSession {
         };
         if alive && !anchored.is_empty() {
             let offset = self.cockpit_model.as_ref().map(|(_, o)| *o).unwrap_or_default();
-            draw_anchored(&frame, &self.anchors, &mut self.instrument_targets, cam, offset, screen);
+            let grids: Vec<(&String, layout::Patch)> = self
+                .anchors
+                .iter()
+                .filter(|(name, _)| !self.surfaces.contains_key(*name))
+                .map(|(name, a)| (name, layout::Patch::from_anchor(a, offset, 6)))
+                .collect();
+            let patches: Vec<(&str, &layout::Patch)> =
+                self.surfaces.iter().chain(grids.iter().map(|(n, p)| (*n, p))).map(|(n, p)| (n.as_str(), p)).collect();
+            draw_patches(&frame, &patches, &mut self.instrument_targets, cam, screen);
         }
         hud::draw::draw_targeting(&frame);
         if let (true, Some(tex)) = (with_art, &self.cockpit) {

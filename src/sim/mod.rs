@@ -1517,6 +1517,8 @@ impl World {
         }
         if let Pilot::Ai(state) = &mut pilot {
             state.pilot = p.pilot;
+            // The order wingmen start with is the campaign's to say.
+            state.order = rules.flight.wing_order.into();
         }
         // Checked before anything enters: an error must not leave half a placement behind.
         for name in &p.destroyed_systems {

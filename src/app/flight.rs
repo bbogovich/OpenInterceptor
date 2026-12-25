@@ -439,6 +439,8 @@ pub struct FlightSession {
     cockpit_id: Option<String>,
     /// A 3D cockpit's instruments placed on its surface (drawn in perspective).
     anchors: HashMap<String, Anchor>,
+    /// Its instruments on faces of the model itself (`instrument_<name>` materials).
+    surfaces: HashMap<String, layout::Patch>,
     /// One texture per anchored instrument, drawn into each frame.
     instrument_targets: HashMap<String, RenderTarget>,
     /// The cockpit layout editor, while open (F12).
@@ -664,6 +666,14 @@ impl FlightSession {
             (Some(c), Some(_), None) => c.anchors.clone(),
             _ => HashMap::new(),
         };
+        // Faces the model reserves for instruments: they win over an anchor of that name.
+        let surfaces: HashMap<String, layout::Patch> = match (&cockpit_model, &cockpit) {
+            (Some((m, offset)), None) => {
+                let of = |s: &crate::model::InstrumentSurface| layout::Patch::from_surface(s, *offset);
+                m.model.instruments.iter().map(|s| (s.name.clone(), of(s))).collect()
+            }
+            _ => HashMap::new(),
+        };
         let (instruments, design) = match cockpit_def.filter(|_| has_cockpit) {
             Some(c) => (c.instruments.clone(), Vec2::from(c.design)),
             None => (hud::default_instruments(), hud::DESIGN),
@@ -742,6 +752,7 @@ impl FlightSession {
             captured_ids: Vec::new(),
             cockpit_id,
             anchors,
+            surfaces,
             instrument_targets: HashMap::new(),
             editor: None,
             mission,
@@ -969,7 +980,9 @@ impl FlightSession {
         } else {
             1.0
         };
-        if let Some(a) = self.anchors.get(&name).copied() {
+        if self.surfaces.contains_key(&name) {
+            ed.message = format!("{name}: placed by the model's material; move it in your 3D program");
+        } else if let Some(a) = self.anchors.get(&name).copied() {
             // 3D: click the dashboard to place; size with the wheel.
             if is_mouse_button_pressed(MouseButton::Left) {
                 if let Some((model, offset)) = &self.cockpit_model {
@@ -1058,42 +1071,40 @@ fn save_layout(
     Ok(path)
 }
 
-/// Draws each anchored instrument into its own texture, then maps the texture onto the
-/// instrument's rectangle on the cockpit's surface, in perspective. The rectangle is
-/// split into a grid so the texture follows the perspective closely (a single quad of
-/// two triangles would bend straight lines at the diagonal).
-fn draw_anchored(
+/// Draws each instrument of a 3D cockpit into its own texture, then maps the texture onto
+/// the cockpit's surface, in perspective: `patches` say where ([`layout::Patch`]).
+fn draw_patches(
     frame: &HudFrame,
-    anchors: &HashMap<String, Anchor>,
+    patches: &[(&str, &layout::Patch)],
     targets: &mut HashMap<String, RenderTarget>,
     cam: &SpaceCamera,
-    offset: Vec3,
     screen: Vec2,
 ) {
     let Some(me) = frame.world.get(frame.player) else { return };
     // Texture pixels per screen pixel: drawing at twice the on-screen size keeps lines
     // and text crisp after the texture is mapped (and filtered) onto the dashboard.
     const DENSITY: f32 = 2.0;
-    for (name, a) in anchors {
-        let corners = layout::anchor_corners(a, offset);
-        let on_screen = |p: Vec3| cam.project(cam.position + cam.rotation * p, screen);
-        let (Some(tl), Some(tr), Some(bl)) = (on_screen(corners[0]), on_screen(corners[1]), on_screen(corners[3]))
-        else {
-            continue;
-        };
-        let w = ((tr - tl).length() * DENSITY).clamp(32.0, 2048.0).round();
-        let h = ((bl - tl).length() * DENSITY).clamp(16.0, 2048.0).round();
+    let mut placed: Vec<(&str, &layout::Patch, Vec<Vec2>)> = Vec::with_capacity(patches.len());
+    for (name, patch) in patches {
+        // Collecting `Option`s into an `Option<Vec>` stops at the first `None`: a patch
+        // partly behind the eye is left out.
+        let points: Option<Vec<Vec2>> =
+            patch.points.iter().map(|(p, _)| cam.project(cam.position + cam.rotation * *p, screen)).collect();
+        let Some(points) = points else { continue };
+        let Some(size) = patch.picture_size(&points) else { continue };
+        let w = (size.x * DENSITY).clamp(32.0, 2048.0).round();
+        let h = (size.y * DENSITY).clamp(16.0, 2048.0).round();
         // Recreate the texture only when its size changes noticeably (window resizes).
-        let stale = targets.get(name).is_none_or(|rt| {
+        let stale = targets.get(*name).is_none_or(|rt| {
             let (tw, th) = (rt.texture.width(), rt.texture.height());
             (tw - w).abs() > tw * 0.2 || (th - h).abs() > th * 0.2
         });
         if stale {
             let rt = render_target(w as u32, h as u32);
             rt.texture.set_filter(FilterMode::Linear);
-            targets.insert(name.clone(), rt);
+            targets.insert(name.to_string(), rt);
         }
-        let rt = targets[name].clone();
+        let rt = targets[*name].clone();
         let (w, h) = (rt.texture.width(), rt.texture.height());
         let mut camera = Camera2D::from_display_rect(Rect::new(0.0, 0.0, w, h));
         camera.render_target = Some(rt);
@@ -1101,30 +1112,18 @@ fn draw_anchored(
         clear_background(Color::new(0.0, 0.0, 0.0, 0.0));
         let inner = HudFrame { layout: Layout::new(Vec2::new(w, h), Vec2::new(w, h)), text_scale: DENSITY, ..*frame };
         hud::draw::draw_instrument(&inner, me, name, [0.0, 0.0, w, h]);
+        placed.push((name, patch, points));
     }
     set_default_camera();
-    for (name, a) in anchors {
-        let Some(rt) = targets.get(name) else { continue };
-        let corners = layout::anchor_corners(a, offset);
-        const GRID: u16 = 6;
-        let mut vertices = Vec::new();
-        for j in 0..=GRID {
-            for i in 0..=GRID {
-                let (u, v) = (i as f32 / GRID as f32, j as f32 / GRID as f32);
-                let p = layout::anchor_point(&corners, u, v);
-                let Some(sp) = cam.project(cam.position + cam.rotation * p, screen) else { return };
-                // Render targets come out upside down: sample with v flipped.
-                vertices.push(macroquad::models::Vertex::new(sp.x, sp.y, 0.0, u, 1.0 - v, WHITE));
-            }
-        }
-        let mut indices = Vec::new();
-        for j in 0..GRID {
-            for i in 0..GRID {
-                let k = j * (GRID + 1) + i;
-                indices.extend([k, k + 1, k + GRID + 1, k + 1, k + GRID + 2, k + GRID + 1]);
-            }
-        }
-        draw_mesh(&macroquad::models::Mesh { vertices, indices, texture: Some(rt.texture.clone()) });
+    for (name, patch, points) in placed {
+        let vertices = points
+            .iter()
+            .zip(&patch.points)
+            // Render targets come out upside down: sample with v flipped.
+            .map(|(p, (_, uv))| macroquad::models::Vertex::new(p.x, p.y, 0.0, uv.x, 1.0 - uv.y, WHITE))
+            .collect();
+        let texture = Some(targets[name].texture.clone());
+        draw_mesh(&macroquad::models::Mesh { vertices, indices: patch.indices.clone(), texture });
     }
 }
 

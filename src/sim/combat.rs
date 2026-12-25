@@ -21,7 +21,7 @@
 //! the functions here borrow fields, or collect "what should happen" into a small list
 //! first and apply it afterwards (see `hits` in [`move_bolts`]).
 
-use super::collision::segment_shape;
+use super::collision::{segment_shape, segment_sphere};
 use super::{Bolt, LinkMode, Missile, Ship, ShipId, SimEvent, World};
 use crate::content::equipment::ArmorMode;
 use crate::content::equipment::SystemKind;
@@ -487,12 +487,24 @@ fn drop_cloak(s: &mut super::Ship, id: ShipId, events: &mut Vec<SimEvent>) {
 }
 
 /// First ship (other than `owner`) hit by the segment `a → b`: `(slot, fraction)`.
+///
+/// A small craft is hit in a sphere round it, `flight.physics.hit_margin` larger than its
+/// model: a fighter is a speck at the distance shots are fired from, and the margin is how a
+/// campaign makes that forgiving, for the player and against the player alike. Large objects
+/// are hit where their hull is.
 pub fn first_hit(w: &World, a: Vec3, b: Vec3, owner: ShipId) -> Option<(usize, f32)> {
     (0..w.ships.len())
         .filter(|&j| w.ships[j].alive && w.id_of(j) != owner)
         .filter_map(|j| {
             let s = &w.ships[j];
-            segment_shape(a, b, &w.shapes[s.class.0 as usize], s.position, s.rotation).map(|t| (j, t))
+            let shape = &w.shapes[s.class.0 as usize];
+            match shape.mesh {
+                None if s.mount.is_none() => {
+                    segment_sphere(a, b, s.position, shape.radius + w.rules.flight.physics.hit_margin)
+                }
+                _ => segment_shape(a, b, shape, s.position, s.rotation),
+            }
+            .map(|t| (j, t))
         })
         .min_by(|x, y| x.1.total_cmp(&y.1))
 }

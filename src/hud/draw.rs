@@ -290,20 +290,29 @@ pub fn draw_instrument(f: &HudFrame, me: &crate::sim::Ship, name: &str, r: [f32;
                 draw_circle_lines(c.x, c.y, radius, f.text_scale, HUD_DIM);
                 draw_circle_lines(c.x, c.y, radius * 0.5, f.text_scale, HUD_DIM);
             }
-            let blip = (radius * 0.04).max(1.8);
-            for id in f.world.live_ids() {
+            let blip = (radius * rules.flight.radar_blip).max(1.0 * f.text_scale);
+            // Two rounds: stations and what is mounted on them first, craft on top, so that a
+            // fighter in front of an outpost is not lost among its modules.
+            for (craft, id) in
+                [false, true].into_iter().flat_map(|c| f.world.live_ids().into_iter().map(move |i| (c, i)))
+            {
                 if id == f.player {
                     continue;
                 }
                 let s = &f.world.ships[id.index as usize];
-                if !crate::sim::systems::on_radar(f.world, me, s) {
+                let fixed = s.mount.is_some() || rules.ship(s.class).kind.is_static();
+                if fixed == craft || !crate::sim::systems::on_radar(f.world, me, s) {
                     continue;
                 }
                 let local = me.rotation.inverse() * (s.position - me.position);
                 if let Some(p) = radar_point(local, front) {
                     let at = c + p * radius * 0.92;
                     let color = col(super::contact_color(rules, me.faction, s));
-                    let size = if rules.ship(s.class).kind.is_static() { blip * 1.7 } else { blip };
+                    let size = match (s.mount.is_some(), fixed) {
+                        (true, _) => blip * 0.7,
+                        (false, true) => blip * 1.7,
+                        _ => blip,
+                    };
                     draw_rectangle(at.x - size, at.y - size, size * 2.0, size * 2.0, color);
                     // An objective to protect also gets a ring, so it reads without colour.
                     if s.protected_by == Some(me.faction) {
@@ -1001,6 +1010,13 @@ fn tick_points(centre: Vec2, radius: f32, i: u32, n: u32, scale: f32) -> [Vec2; 
     [centre + out * (radius - 1.0 * scale), base - side, base + side]
 }
 
+/// The lock ring's radius on screen for a cone that appears `cone` pixels wide (its radius),
+/// kept between the look's smallest and largest radius (design pixels, times `scale`).
+fn ring_radius(cone: f32, look: &crate::content::rules::SightLook, scale: f32) -> f32 {
+    let most = if look.max_radius > 0.0 { look.max_radius.max(look.radius) } else { f32::INFINITY };
+    cone.clamp(look.radius * scale, most * scale)
+}
+
 /// The missile-lock ring (the lock-on zone of the chosen missile) with a thin circle just
 /// inside it. Its dashes light up round the circle as the lock builds; a full ring in the
 /// "locked" colour is a lock. The target's distance stands at the lower right inside.
@@ -1013,7 +1029,8 @@ fn draw_lock_ring(f: &HudFrame, me: &crate::sim::Ship, centre: Vec2, screen: Vec
         let zone = crate::sim::combat::lock_zone(f.world, me, mid);
         // The cone as it appears on screen, never smaller than the pack's minimum.
         let cone = zone.cone.clamp(0.0, 60.0).to_radians().tan();
-        radius = radius.max(cone / (f.camera.fov_y * 0.5).tan() * screen.y * 0.5);
+        // … nor larger than its maximum: a wide cone would cover the view and the console.
+        radius = ring_radius(cone / (f.camera.fov_y * 0.5).tan() * screen.y * 0.5, &look, scale);
         let [cr, cg, cb] = if me.lock.locked { look.locked } else { look.color };
         let shade = |alpha: f32| Color::new(cr, cg, cb, alpha);
         let thick = (1.5 * scale).max(1.5);
@@ -1102,6 +1119,17 @@ pub fn draw_caption(s: &str, corner_right: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_lock_ring_stays_between_its_smallest_and_largest_size() {
+        let mut look = crate::content::rules::SightLook { radius: 45.0, max_radius: 0.0, ..Default::default() };
+        assert_eq!(ring_radius(10.0, &look, 2.0), 90.0, "a narrow cone stays readable");
+        assert_eq!(ring_radius(300.0, &look, 2.0), 300.0, "no limit set");
+        look.max_radius = 48.0;
+        assert_eq!(ring_radius(300.0, &look, 2.0), 96.0);
+        look.max_radius = 20.0;
+        assert_eq!(ring_radius(300.0, &look, 1.0), 45.0, "never below the smallest");
+    }
 
     #[test]
     fn band_arcs_centre_each_half_and_follow_the_tilt() {

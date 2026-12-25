@@ -1183,6 +1183,7 @@ fn flight() -> Ty {
         f("cost", Ty::Num, "afterburner energy per second"),
         f("lock_angle", Ty::Qty(Unit::Angle), "missile lock cone half-angle"),
         f("radar_range", dist(), "radar range"),
+        f("radar_blip", Ty::Qty(Unit::Fraction), "a contact's size on the scope, as a share of the scope's (4%)"),
         f("hyperspace_time", time(), "hyperdrive countdown"),
         f(
             "radar_colors",
@@ -1201,11 +1202,17 @@ fn flight() -> Ty {
                 f("dashes", Ty::Num, "dashes in the missile-lock ring; 0 is a solid ring (24)"),
                 f("ticks", Ty::Num, "triangles round the ring, pointing in; they light as the lock builds (0)"),
                 f("radius", Ty::Num, "the ring's smallest radius, design px; it is otherwise the lock cone (45)"),
+                f("max_radius", Ty::Num, "its largest radius, design px, for a wide cone; 0 = no limit (0)"),
                 f("aim", rgb(), "the sight's triangles and the lead reticle"),
                 f("color", rgb(), "the ring, and what lights while the lock builds"),
                 f("locked", rgb(), "the ring once locked"),
             ]),
             "the sight and missile-lock ring of the head-up display",
+        ),
+        f(
+            "wing_order",
+            Ty::Enum(&super::rules::WingStart::NAMES),
+            "what wingmen do until ordered otherwise, and again after evading (formation)",
         ),
         f(
             "taunts",

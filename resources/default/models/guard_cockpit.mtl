@@ -5,13 +5,31 @@ newmtl brass
 Kd 0.880 0.680 0.300
 newmtl chrome
 Kd 0.900 0.920 0.960
+newmtl instrument_gauge2
+Kd 0.020 0.050 0.040
+newmtl instrument_gauge4
+Kd 0.020 0.050 0.040
+newmtl instrument_message
+Kd 0.020 0.050 0.040
+newmtl instrument_mfd
+Kd 0.020 0.050 0.040
+newmtl instrument_power
+Kd 0.020 0.050 0.040
+newmtl instrument_radar_front
+Kd 0.020 0.050 0.040
+newmtl instrument_radar_rear
+Kd 0.020 0.050 0.040
+newmtl instrument_ship_status
+Kd 0.020 0.050 0.040
+newmtl instrument_speed
+Kd 0.020 0.050 0.040
+newmtl instrument_systems
+Kd 0.020 0.050 0.040
 newmtl ivory
 Kd 0.930 0.880 0.740
 newmtl lacquer
 Kd 0.740 0.100 0.070
 newmtl lamp
 Kd 1.000 0.750 0.300
-newmtl screen
-Kd 0.020 0.050 0.040
 newmtl shine
 Kd 1.000 1.000 1.000

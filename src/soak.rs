@@ -50,7 +50,7 @@ impl SoakPilot {
 }
 
 /// What a soak run found.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct SoakReport {
     /// Seconds until the player was destroyed, if it was.
     pub destroyed_at: Option<f32>,
@@ -67,6 +67,10 @@ pub struct SoakReport {
     /// Hits on the player's friends (wingmen, a defended station or freighter): a
     /// scenario whose enemies go for those shows its fight here, not in `hits_taken`.
     pub friends_hit: usize,
+    /// Shots the enemies fired, and shots the player's friends fired: next to the hits they
+    /// say whether somebody misses or never shoots at all.
+    pub enemy_shots: usize,
+    pub friend_shots: usize,
     /// How spread out the fight was for the player, sampled twice a second.
     pub spread: Spread,
 }
@@ -124,6 +128,26 @@ impl Spread {
 }
 
 impl SoakReport {
+    /// Counts what happened in the tick that ended at `now`.
+    fn count(&mut self, w: &World, player: crate::sim::ShipId, now: f32) {
+        let me = w.ships[player.index as usize].faction;
+        let hostile = |id: crate::sim::ShipId| w.rules.hostile(me, w.ships[id.index as usize].faction);
+        for e in &w.events {
+            match e {
+                SimEvent::Hit { ship, .. } if *ship == player => {
+                    self.first_hit.get_or_insert(now);
+                    self.hits_taken += 1
+                }
+                SimEvent::Hit { ship, .. } if !hostile(*ship) => self.friends_hit += 1,
+                SimEvent::BeamFired { ship, .. } if hostile(*ship) => self.enemy_shots += 1,
+                SimEvent::BeamFired { ship, .. } if *ship != player => self.friend_shots += 1,
+                SimEvent::Destroyed { ship, .. } if *ship == player => self.destroyed_at = Some(now),
+                SimEvent::Destroyed { ship, .. } if hostile(*ship) => self.kills += 1,
+                _ => {}
+            }
+        }
+    }
+
     /// One line for the console.
     pub fn summary(&self) -> String {
         let fate = match self.destroyed_at {
@@ -135,8 +159,8 @@ impl SoakReport {
             out.push_str(&format!(" (the first at {t:.1} s)"));
         }
         out.push_str(&format!(
-            "; {} hits on friends; {}/{} enemies destroyed",
-            self.friends_hit, self.kills, self.enemies
+            "; {} hits on friends; {}/{} enemies destroyed; shots: enemies {}, friends {}",
+            self.friends_hit, self.kills, self.enemies, self.enemy_shots, self.friend_shots
         ));
         out.push_str(&format!("; {}", self.spread.summary()));
         out
@@ -218,13 +242,14 @@ pub fn run_mission(
         }
     }
     let ticks = (seconds / TICK) as usize;
-    let mut spread = Spread::default();
+    let mut tally = SoakReport::default();
     for k in 0..ticks {
         drive(&mut w, player, pilot);
         w.step();
         if k % 30 == 0 {
-            spread.sample(&w, player);
+            tally.spread.sample(&w, player);
         }
+        tally.count(&w, player, (k + 1) as f32 * TICK);
         run.update(&mut w);
         if pilot == SoakPilot::Ai {
             second_part(&mut w, &run);
@@ -241,13 +266,9 @@ pub fn run_mission(
     let report = SoakReport {
         destroyed_at: (!s.alive && !s.departed).then_some((w.time - 0.0) as f32),
         seconds: d.as_ref().map(|d| d.seconds).unwrap_or(seconds),
-        hits_taken: 0,
         kills: run.kills() as usize,
-        enemies: 0,
         hull: (s.hull / w.rules.ship(s.class).hull.max(1.0)).clamp(0.0, 1.0),
-        first_hit: None,
-        friends_hit: 0,
-        spread,
+        ..tally
     };
     Ok((report, d.map(|d| d.result)))
 }
@@ -333,6 +354,8 @@ pub fn run(
         hull: 1.0,
         first_hit: None,
         friends_hit: 0,
+        enemy_shots: 0,
+        friend_shots: 0,
         spread: Spread::default(),
     };
     let ticks = (seconds / TICK) as usize;
@@ -342,24 +365,7 @@ pub fn run(
         if k % 30 == 0 {
             report.spread.sample(&w, player);
         }
-        for e in &w.events {
-            match e {
-                SimEvent::Hit { ship, .. } if *ship == player => {
-                    report.first_hit.get_or_insert((k + 1) as f32 * TICK);
-                    report.hits_taken += 1
-                }
-                SimEvent::Hit { ship, .. } if !rules.hostile(me, w.ships[ship.index as usize].faction) => {
-                    report.friends_hit += 1
-                }
-                SimEvent::Destroyed { ship, .. } if *ship == player => {
-                    report.destroyed_at = Some((k + 1) as f32 * TICK);
-                }
-                SimEvent::Destroyed { ship, .. } if rules.hostile(me, w.ships[ship.index as usize].faction) => {
-                    report.kills += 1
-                }
-                _ => {}
-            }
-        }
+        report.count(&w, player, (k + 1) as f32 * TICK);
         if report.destroyed_at.is_some() {
             break;
         }

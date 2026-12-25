@@ -28,7 +28,7 @@ import zlib
 
 from common import (Model, Part, Face, lathe, torus, sphere, cylinder_between, prism, box, frame, icosphere, frame_from_z,
                     Z_TO_Y, IDENTITY, rot_x, scale_m, mat_apply, add, sub, mul, dot, cross, norm, length,
-                    validate_model, write_model, make_debris, PACK)
+                    validate_model, write_model, make_debris, signed_volume, PACK)
 
 # ---------------------------------------------------------------------------------------
 # Material tables. Kd is the diffuse colour; it multiplies the texture, so a textured
@@ -109,7 +109,7 @@ DOMINION_TURRET = dict(DOMINION, hull=((1, 1, 1), "dominion_turret_pod.png"))
 DOMINION_SHIELD = dict(DOMINION, hull=((1, 1, 1), "dominion_shield_pod.png"))
 
 # Triangle budgets: the validator fails a model that grows past these.
-FIGHTER, CAPITAL = 1500, 6000
+FIGHTER, CAPITAL = 2200, 6000
 
 
 # ---------------------------------------------------------------------------------------
@@ -153,6 +153,60 @@ def fin(name, angle_deg, outline, mat, th_root=0.18, th_tip=0.06, root_s=None, c
     return prism(name, outline, th, mat, origin=centre, s_axis=S, t_axis=T)
 
 
+def curved_fin(name, angle_deg, root, tip, mat, th_root, th_tip, bow=0.0, steps=5):
+    """A thick tail fin that curves back like a shark's: a loft of `steps` + 1 lens-shaped
+    sections. `root` and `tip` are (s, z_front, z_back): the distance from the axis and where
+    the leading and trailing edges lie there. The edges run along curves, not straight
+    lines: they leave the hull lying back and turn outward (the square of the way out).
+    `bow` bends the whole fin sideways by that much at half span.
+
+    Each section has six points: the two edges and two on either side, at 30 % and 70 % of
+    the chord, where the section is thickest."""
+    a = math.radians(angle_deg)
+    S, N = (math.sin(a), math.cos(a), 0.0), (math.cos(a), -math.sin(a), 0.0)
+    rings = []
+    for i in range(steps + 1):
+        f = i / steps
+        dist = root[0] + (tip[0] - root[0]) * f
+        # Front edge: swept back early; back edge: late. Together they make the curl.
+        z0 = root[1] + (tip[1] - root[1]) * (1 - (1 - f) ** 1.6)
+        z1 = root[2] + (tip[2] - root[2]) * f ** 1.6
+        th = (th_root + (th_tip - th_root) * f ** 0.8) / 2
+        side = bow * 4 * f * (1 - f)
+        ch = z1 - z0
+        sect = [(0.0, z0), (th, z0 + ch * 0.3), (th, z0 + ch * 0.7), (0.0, z1), (-th, z0 + ch * 0.7),
+                (-th, z0 + ch * 0.3)]
+        rings.append([add(add(mul(S, dist), mul(N, n + side)), (0.0, 0.0, z)) for n, z in sect])
+    faces = []
+    for lo, hi in zip(rings, rings[1:]):
+        for k in range(6):
+            j = (k + 1) % 6
+            # Triangles, because a lofted quad is not quite flat.
+            faces.append(Face(mat, [lo[k], lo[j], hi[j]]))
+            faces.append(Face(mat, [lo[k], hi[j], hi[k]]))
+    for k in range(1, 5):
+        faces.append(Face(mat, [rings[0][0], rings[0][k + 1], rings[0][k]]))
+        faces.append(Face(mat, [rings[-1][0], rings[-1][k], rings[-1][k + 1]]))
+    part = Part(name, faces)
+    return part if signed_volume(part) > 0 else Part(name, [f.reversed() for f in faces])
+
+
+def radius_at(profile, z):
+    """The hull's radius at `z`, read off its lathe profile: where to seat canopies and guns."""
+    for p, q in zip(profile, profile[1:]):
+        if p[0] <= z <= q[0] and q[0] > p[0]:
+            return p[1] + (q[1] - p[1]) * (z - p[0]) / (q[0] - p[0])
+    return profile[-1][1]
+
+
+def fin_ring(R, tip, z, mat="chrome", width=0.16, segments=24):
+    """The ring that ties a craft's fins together, a quarter of the way from the hull's
+    surface (radius `R` at `z`) out to the fin tips at `tip`. Broader along the hull than it
+    is thick, like a barrel hoop."""
+    at = R + (tip - R) * 0.25
+    return torus("fin_ring", at, width, mat, segments, 6).transformed(scale_m(1, 1, 2.4), (0, 0, z))
+
+
 def dome(name, z0, r, h, mat, segments=16, n=5, uv=None):
     """A quarter-ellipse dome rising along +Z from a flat base of radius r."""
     prof = [(z0 + h * math.sin(i / n * math.pi / 2), r * math.cos(i / n * math.pi / 2)) for i in range(n + 1)]
@@ -192,8 +246,8 @@ def accordion(name, a, b, r, mat, bumps=3, segments=6):
 # ---------------------------------------------------------------------------------------
 
 def teardrop(z_nose, z_tail, r_max, nose_mat="chrome", band_at=0.42, tail_r=None):
-    """Profile of a retro-rocket body: a rounded chrome nose swelling quickly to a fat
-    belly (widest about 40 % back), then tapering to the tail - the bulbous "bullet with
+    """Profile of a retro-rocket body: a rounded chrome nose swelling to a fat belly
+    (widest `band_at` of the way back), then tapering to the tail - the bulbous "bullet with
     fins" of the 1930s serials. A chrome band rings the widest point."""
     length = z_tail - z_nose
     tail_r = r_max * 0.55 if tail_r is None else tail_r
@@ -215,74 +269,87 @@ def teardrop(z_nose, z_tail, r_max, nose_mat="chrome", band_at=0.42, tail_r=None
 
 
 def comet():
-    """Light fighter, ~11 m: a bulbous teardrop hull with a chrome nose and band, bubble
-    canopy, three swept tail fins and two wing-stub ray guns."""
+    """Light fighter, ~11 m: a fat teardrop hull, widest well aft, with a chrome nose and
+    band, bubble canopy, three thick curved tail fins tied by a ring, and two wing-stub ray
+    guns."""
     m = Model("comet", GUARD, FIGHTER)
-    R = 1.5
-    m.add(lathe("hull", teardrop(-5.6, 4.5, R), "hull", 18, uv=(0, 1, 0, 1)))
-    m.add(bell("bell", 4.4, 1.2, 0.6, 0.95))
-    m.add(ellipsoid("canopy", (0, R * 0.78, -2.0), (0.55, 0.5, 1.15), "glass"))
-    outline = [(R * 0.7, 0.8), (R * 0.7, 4.2), (R + 1.9, 5.9), (R + 1.9, 5.1)]
+    R = 2.15
+    prof = teardrop(-5.6, 4.5, R, band_at=0.6, tail_r=1.15)
+    m.add(lathe("hull", prof, "hull", 20, uv=(0, 1, 0, 1)))
+    m.add(bell("bell", 4.4, 1.2, 0.7, 1.15))
+    m.add(ellipsoid("canopy", (0, radius_at(prof, -2.0) * 0.86, -2.0), (0.62, 0.56, 1.2), "glass"))
+    tip = R + 1.9
     for a in (0, 120, 240):
-        m.add(fin(f"fin{a}", a, outline, "red", th_root=0.26, th_tip=0.08))
-    m.add(sphere("fin_tip", 0.2, "teal", 8, 4).transformed(IDENTITY, (0, R + 1.95, 5.5)))
-    stub = prism("stub", [(R * 0.85, -2.4), (R * 0.85, -0.4), (R + 0.75, -0.8), (R + 0.75, -2.1)], [0.3, 0.3, 0.12, 0.12],
+        m.add(curved_fin(f"fin{a}", a, (R * 0.7, 0.4, 4.3), (tip, 4.9, 6.0), "red", 0.62, 0.2))
+    m.add(sphere("fin_tip", 0.24, "teal", 8, 4).transformed(IDENTITY, (0, tip + 0.05, 5.5)))
+    m.add(fin_ring(radius_at(prof, 3.0), tip, 3.0))
+    r = radius_at(prof, -1.2)
+    stub = prism("stub", [(r * 0.8, -2.5), (r * 0.8, -0.2), (r + 0.85, -0.7), (r + 0.85, -2.1)], [0.5, 0.5, 0.2, 0.2],
                  "red", origin=(0, -0.3, 0), s_axis=(1, 0, 0), t_axis=(0, 0, 1))
     m.add_mirrored_x(stub)
-    for p in gun("gun", (R + 0.75, -0.3, -0.6), (R + 0.75, -0.3, -3.4), 0.1):
+    for p in gun("gun", (r + 0.85, -0.3, -0.5), (r + 0.85, -0.3, -3.4), 0.12):
         m.add_mirrored_x(p)
     return m
 
 
 def meteor():
-    """Medium fighter, ~14 m: a bulbous teardrop hull flanked by twin booster pods on
-    pylons that are broad and thick at the body and taper towards the boosters."""
+    """Medium fighter, ~14 m: a fat teardrop hull, widest well aft, flanked by twin booster
+    pods on pylons that are broad and thick at the body and taper towards the boosters; a
+    ring ties the pylons, the top fin and the two belly fins together."""
     m = Model("meteor", GUARD, FIGHTER)
-    R = 1.8
-    m.add(lathe("hull", teardrop(-7.0, 5.3, R), "hull", 16, uv=(0, 1, 0, 1)))
-    m.add(bell("bell", 5.2, 1.4, 0.7, 1.1))
-    m.add(ellipsoid("canopy", (0, R * 0.8, -3.0), (0.62, 0.56, 1.3), "glass"))
-    m.add(fin("fin_top", 0, [(R * 0.75, 1.8), (R * 0.75, 5.0), (R + 1.8, 6.6), (R + 1.8, 5.8)], "red",
-              th_root=0.3, th_tip=0.1))
+    R = 2.5
+    prof = teardrop(-7.0, 5.3, R, band_at=0.6, tail_r=1.35)
+    m.add(lathe("hull", prof, "hull", 18, uv=(0, 1, 0, 1)))
+    m.add(bell("bell", 5.2, 1.4, 0.85, 1.3))
+    m.add(ellipsoid("canopy", (0, radius_at(prof, -3.0) * 0.87, -3.0), (0.72, 0.64, 1.4), "glass"))
+    tip = R + 1.9
+    m.add(curved_fin("fin_top", 0, (R * 0.72, 1.2, 5.1), (tip, 5.5, 6.7), "red", 0.72, 0.24))
+    for a in (145, 215):
+        m.add(curved_fin(f"fin{a}", a, (R * 0.72, 1.8, 5.0), (R + 1.2, 5.2, 6.2), "red", 0.6, 0.22, steps=4))
+    m.add(fin_ring(radius_at(prof, 3.4), tip, 3.4, width=0.18))
     # One booster, built at the origin then moved out to the right; mirrored for the left.
-    bprof = ogive(-2.2, -0.9, 0.5, 3, "teal") + [(-0.9, 0.54, "hull"), (3.6, 0.54, "hull"), (4.0, 0.42, "chrome")]
+    bprof = ogive(-2.2, -0.9, 0.6, 3, "teal") + [(-0.9, 0.64, "hull"), (3.6, 0.64, "hull"), (4.0, 0.5, "chrome")]
     pod = [lathe("booster", bprof, "hull", 12, uv=(0.1, 0.9, 0, 1)),
-           bell("booster_bell", 3.9, 0.8, 0.34, 0.52, 12),
-           fin("booster_fin", 90, [(0.36, 1.8), (0.36, 3.8), (1.4, 4.6), (1.4, 4.1)], "red"),
-           fin("booster_fin_lo", 180, [(0.36, 1.8), (0.36, 3.8), (1.2, 4.5), (1.2, 4.0)], "red")]
-    bx = R + 1.35
+           bell("booster_bell", 3.9, 0.8, 0.4, 0.6, 12),
+           curved_fin("booster_fin", 90, (0.42, 1.6, 3.8), (1.5, 4.0, 4.7), "red", 0.34, 0.14, steps=3),
+           curved_fin("booster_fin_lo", 180, (0.42, 1.6, 3.8), (1.3, 3.9, 4.6), "red", 0.34, 0.14, steps=3)]
+    bx = R + 1.45
     off = (bx, -0.45, 0.6)
     for p in pod:
         m.add_mirrored_x(p.transformed(IDENTITY, off))
     # Pylon: a long, thick root along the hull narrowing to a short, thin joint at the pod.
-    root, tip = R * 0.8, bx - 0.45
-    pylon = prism("pylon", [(root, -2.2), (root, 3.0), (tip, 2.0), (tip, 0.2)], [0.62, 0.62, 0.2, 0.2], "chrome",
+    root, joint = R * 0.8, bx - 0.5
+    pylon = prism("pylon", [(root, -1.8), (root, 4.0), (joint, 3.0), (joint, 0.2)], [0.9, 0.9, 0.36, 0.36], "chrome",
                   origin=(0, -0.4, 0), s_axis=(1, 0, 0), t_axis=(0, 0, 1))
     m.add_mirrored_x(pylon)
-    for p in gun("gun", (0.0, -R * 0.92, -2.0), (0.0, -R * 0.92, -4.8), 0.12):
+    y = -radius_at(prof, -2.6) * 0.95
+    for p in gun("gun", (0.0, y, -2.0), (0.0, y, -5.0), 0.14):
         m.add(p)
     return m
 
 
 def thunderbolt():
-    """Heavy fighter, ~18 m: a big bulbous teardrop with four swept fins in an X, each
-    ending in a gun pod, a twin-seat canopy and a chin turret."""
+    """Heavy fighter, ~18 m: a big fat teardrop, widest well aft, with four thick curved fins
+    in an X, each ending in a gun pod and tied by a ring, a twin-seat canopy and a chin
+    turret."""
     m = Model("thunderbolt", GUARD, FIGHTER)
-    R = 2.4
-    m.add(lathe("hull", teardrop(-9.0, 6.0, R), "hull", 16, uv=(0, 1, 0, 1)))
-    m.add(bell("bell", 5.9, 2.0, 1.05, 1.5, 16))
-    m.add(ellipsoid("canopy", (0, R * 0.8, -3.8), (0.8, 0.72, 2.0), "glass"))
-    outline = [(R * 0.7, 0.6), (R * 0.7, 5.6), (R + 2.6, 8.6), (R + 2.6, 7.0)]
+    R = 3.2
+    prof = teardrop(-9.0, 6.0, R, band_at=0.6, tail_r=1.8)
+    m.add(lathe("hull", prof, "hull", 18, uv=(0, 1, 0, 1)))
+    m.add(bell("bell", 5.9, 2.0, 1.2, 1.8, 16))
+    m.add(ellipsoid("canopy", (0, radius_at(prof, -3.8) * 0.87, -3.8), (0.9, 0.82, 2.1), "glass"))
+    tip = R + 2.6
     for a in (45, 135, 225, 315):
-        m.add(fin(f"fin{a}", a, outline, "red", th_root=0.4, th_tip=0.14))
+        m.add(curved_fin(f"fin{a}", a, (R * 0.72, 0.4, 5.7), (tip, 6.6, 8.8), "red", 0.95, 0.34))
         r = math.radians(a)
-        c = ((R + 2.6) * math.sin(r), (R + 2.6) * math.cos(r), 0)
-        pod = lathe("finpod", ogive(-2.3, -1.5, 0.3, 2, "teal") + [(-1.5, 0.32, "chrome"), (2.0, 0.32, "chrome"),
-                                                                     (2.3, 0.2, "teal")], "chrome", 8)
-        m.add(pod.transformed(IDENTITY, (c[0], c[1], 7.4)))
-    m.add(sphere("turret", 0.7, "chrome", 10, 5).transformed(IDENTITY, (0, -R * 0.88, -4.3)))
-    for x in (-0.28, 0.28):
-        for p in gun("chin", (x, -R * 0.95, -4.4), (x, -R * 0.95, -7.0), 0.11):
+        pod = lathe("finpod", ogive(-2.3, -1.5, 0.36, 2, "teal") + [(-1.5, 0.38, "chrome"), (2.0, 0.38, "chrome"),
+                                                                      (2.3, 0.24, "teal")], "chrome", 8)
+        m.add(pod.transformed(IDENTITY, (tip * math.sin(r), tip * math.cos(r), 7.6)))
+    m.add(fin_ring(radius_at(prof, 4.2), tip, 4.2, width=0.24, segments=28))
+    y = -radius_at(prof, -4.3)
+    m.add(sphere("turret", 0.8, "chrome", 10, 5).transformed(IDENTITY, (0, y * 0.93, -4.3)))
+    for x in (-0.3, 0.3):
+        for p in gun("chin", (x, y * 1.0, -4.4), (x, y * 1.0, -7.2), 0.13):
             m.add(p)
     return m
 
@@ -612,24 +679,27 @@ def prospector_hauler():
 
 
 def hotrod():
-    """Black Comet raider, ~10 m: a stubby hot-rod rocket with flame paint, chrome
-    side pipes, tall swept tail fins and an oversized exhaust."""
+    """Black Comet raider, ~10 m: a stubby, fat-tailed hot-rod rocket with flame paint,
+    chrome side pipes, thick curved tail fins tied by a ring, and an oversized exhaust."""
     m = Model("hotrod", RAIDER, FIGHTER)
-    prof = ogive(-5.0, -3.6, 0.6, 4, "chrome") + [(-3.6, 0.66, "hull"), (-1.5, 0.95, "hull"), (1.5, 1.0, "hull"),
-                                                (2.9, 0.92, "chrome"), (3.2, 0.85, "chrome")]
-    m.add(lathe("hull", prof, "hull", 16, uv=(0, 1, 0, 1)))
-    m.add(bell("bell", 3.0, 2.0, 0.8, 1.55, 18, "chrome", "dark", "exhaust"))
-    m.add(ellipsoid("canopy", (0, 0.72, -0.8), (0.5, 0.48, 1.0), "glass"))
-    m.add(fin("fin_top", 0, [(0.7, 0.4), (0.7, 2.6), (2.4, 4.4), (2.4, 3.6)], "flame"))
+    prof = ogive(-5.0, -3.4, 0.85, 4, "chrome") + [(-3.4, 0.92, "hull"), (-1.5, 1.32, "hull"), (0.2, 1.56, "hull"),
+                                                 (1.4, 1.6, "hull"), (2.9, 1.32, "chrome"), (3.2, 1.2, "chrome")]
+    m.add(lathe("hull", prof, "hull", 18, uv=(0, 1, 0, 1)))
+    m.add(bell("bell", 3.0, 2.0, 1.0, 1.8, 18, "chrome", "dark", "exhaust"))
+    m.add(ellipsoid("canopy", (0, radius_at(prof, -1.2) * 0.84, -1.2), (0.6, 0.56, 1.1), "glass"))
+    tip = 3.0
+    m.add(curved_fin("fin_top", 0, (1.05, 0.0, 2.8), (tip, 3.6, 4.7), "flame", 0.5, 0.18))
     for a in (125, 235):
-        m.add(fin(f"fin{a}", a, [(0.7, 0.8), (0.7, 2.7), (2.0, 4.6), (2.0, 3.9)], "black"))
-    for k, y in enumerate((-0.15, -0.45)):  # side exhaust pipes
-        pipe = cylinder_between("pipe", (0.75, y, -2.4 + k * 0.4), (1.15, y - 0.1, 2.6), 0.12, "chrome", 6)
-        tip = bell("pipe_tip", 0, 0.5, 0.12, 0.2, 6, "chrome", "dark", "exhaust").transformed(
-            IDENTITY, (1.15, y - 0.1, 2.55))
+        m.add(curved_fin(f"fin{a}", a, (1.05, 0.2, 2.9), (tip - 0.3, 3.8, 4.8), "black", 0.5, 0.18))
+    m.add(fin_ring(radius_at(prof, 2.4), tip, 2.4, width=0.13, segments=20))
+    for k, y in enumerate((-0.15, -0.5)):  # side exhaust pipes
+        pipe = cylinder_between("pipe", (1.15, y, -2.2 + k * 0.4), (1.75, y - 0.1, 2.6), 0.15, "chrome", 6)
+        end = bell("pipe_tip", 0, 0.5, 0.15, 0.25, 6, "chrome", "dark", "exhaust").transformed(
+            IDENTITY, (1.75, y - 0.1, 2.55))
         m.add_mirrored_x(pipe)
-        m.add_mirrored_x(tip)
-    for p in gun("gun", (0, -0.85, -1.4), (0, -0.85, -4.2), 0.1, "chrome", "flame"):
+        m.add_mirrored_x(end)
+    y = -radius_at(prof, -2.0) * 0.98
+    for p in gun("gun", (0, y, -1.4), (0, y, -4.4), 0.12, "chrome", "flame"):
         m.add(p)
     return m
 
@@ -1510,6 +1580,10 @@ COCKPIT = {
     "teal": ((0.10, 0.66, 0.62), None),
     "lamp": ((1.0, 0.75, 0.3), None),
 }
+# The panes the engine shows an instrument on: the material's name says which one, its UV map
+# where. Its colour is the dark glass behind the instrument.
+COCKPIT.update({f"instrument_{k}": COCKPIT["screen"] for k in (
+    "radar_front", "radar_rear", "mfd", "speed", "gauge2", "ship_status", "gauge4", "power", "systems", "message")})
 
 
 def guard_cockpit():
@@ -1592,8 +1666,7 @@ def guard_cockpit():
     plate("lacquer_l", rrect_px(272, 497, 512, 712, 14), "lacquer", 0.0, 0.002)
     plate("lacquer_r", rrect_px(768, 497, 1008, 712, 14), "lacquer", 0.0, 0.002)
 
-    rects, anchors = {}, {}
-    m.anchors = anchors  # {instrument: (centre, normal, (width, height))}, metres
+    rects = {}
 
     def ring(name, inner_px, outer_px, depth, mat):
         # Back and front outlines are both lifted from the same pixels, so the inner
@@ -1606,12 +1679,38 @@ def guard_cockpit():
         m.add(frame(name, inner, outer, depth, mat, P0, U, V, inner_f, outer_f))
         return inner, inner_f
 
-    def bezel(name, outline, rim, depth=0.02):
+    def bezel(name, outline, rim, depth=0.02, is_round=False):
         """A polished chrome bezel `rim` pixels wide with a raised highlight band, the
         dark glass of the opening, and the measured instrument rectangle."""
         inner, inner_f = ring(name, outline(0), outline(rim), depth, "chrome")
         ring(name + "_shine", outline(rim * 0.38), outline(rim * 0.62), depth + 0.004, "shine")
-        m.add(prism(name + "_glass", inner[::-1], 0.004, "screen", origin=add(P0, mul(n, 0.004)), s_axis=U, t_axis=V))
+        # The pane, lifted at the height of its front (6 mm) so that it fills the opening.
+        pane = [lift(px, py, 0.006) for px, py in outline(0)]
+        glass = prism(name + "_glass", pane[::-1], 0.004, f"instrument_{name}", origin=add(P0, mul(n, 0.004)),
+                      s_axis=U, t_axis=V)
+        # Its UV map is what the pilot sees: 0..1 across the opening on screen (v up). A
+        # round scope takes it at every corner of its rim, so that its rings follow the
+        # bezel. On a screen with bars and text the map must be the same straight one over
+        # the whole pane (u = a + b·s + c·t), or lines would bend from face to face: there
+        # it is the slope at the pane's middle.
+        xs, ys = [p[0] for p in outline(0)], [p[1] for p in outline(0)]
+        ow, oh = max(xs) - min(xs), max(ys) - min(ys)
+        mid = lift((max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2, 0.006)
+        h = 0.001
+        at = lambda s, t: project(plane_point((mid[0] + s, mid[1] + t), 0.006))
+        c0, cs, ct = at(0, 0), at(h, 0), at(0, h)
+        for f in glass.faces:
+            f.uvs = []
+            for p in f.pts:
+                if is_round:
+                    q = project(p)
+                    f.uvs.append(((q[0] - min(xs)) / ow, 1 - (q[1] - min(ys)) / oh))
+                    continue
+                s, t = dot(sub(p, P0), U) - mid[0], dot(sub(p, P0), V) - mid[1]
+                dx = ((cs[0] - c0[0]) * s + (ct[0] - c0[0]) * t) / h
+                dy = ((cs[1] - c0[1]) * s + (ct[1] - c0[1]) * t) / h
+                f.uvs.append((0.5 + dx / ow, 0.5 - dy / oh))
+        m.add(glass)
         # What the pilot sees through is where the front and back edges of the opening
         # overlap, so take the intersection of the two projected extents, shrunk to
         # whole pixels inside it.
@@ -1622,20 +1721,10 @@ def guard_cockpit():
         x0, y0 = math.ceil(max(e[0] for e in ext)), math.ceil(max(e[1] for e in ext))
         x1, y1 = math.floor(min(e[2] for e in ext)), math.floor(min(e[3] for e in ext))
         rects[name] = (x0, y0, x1 - x0, y1 - y0)
-        # The same opening as a rectangle on the model's surface, for engines that draw
-        # instruments in 3D: a plane just in front of the dark glass (whose front is at
-        # 6 mm), behind the bezel's front. The panel's axes are U (world X, horizontal)
-        # and V (world +Y projected onto the tilted panel), so the plane-coordinate
-        # extent of the opening gives its width and height directly.
-        off = 0.007
-        loop = [lift(px, py, off) for px, py in outline(0)]
-        us, vs = [p[0] for p in loop], [p[1] for p in loop]
-        centre = plane_point(((min(us) + max(us)) / 2, (min(vs) + max(vs)) / 2), off)
-        anchors[name] = (centre, n, (max(us) - min(us), max(vs) - min(vs)))
 
     def round_instrument(name, cx, cy, r, rim, k=16):
         # k is a multiple of 4, so the outline touches its extreme left/right/top/bottom.
-        bezel(name, lambda g: circle_px(cx, cy, r + g, k), rim)
+        bezel(name, lambda g: circle_px(cx, cy, r + g, k), rim, is_round=True)
 
     def rect_instrument(name, x0, y0, x1, y1, rad, rim):
         bezel(name, lambda g: rrect_px(x0 - g, y0 - g, x1 + g, y1 + g, rad + g), rim)
@@ -1719,9 +1808,10 @@ def guard_cockpit():
     return m, rects
 
 
-def write_instruments(rects, anchors):
+def write_instruments(rects):
     """Writes guard_cockpit.instruments.yaml: each instrument as a 2D rectangle in the
-    1280x720 design space and as an anchor rectangle on the cockpit model's surface.
+    1280x720 design space, for the views that do not show the model. (On the model its place
+    is the faces with the material `instrument_<name>`.)
     Written by hand (no YAML library) in a fixed order, so the file is deterministic.
     Replaces the older guard_cockpit.instruments.ini, which is removed."""
     folder = os.path.join(PACK, "models")
@@ -1730,21 +1820,11 @@ def write_instruments(rects, anchors):
         os.remove(old)
     order = ["message", "radar_front", "radar_rear", "mfd", "speed", "gauge2", "ship_status", "gauge4", "power", "systems"]
 
-    def num(x):
-        return f"{round(x, 4) + 0.0:g}"  # 4 decimals, no trailing zeros, never "-0"
-
-    def vec(v):
-        return "[" + ", ".join(num(c) for c in v) + "]"
-
     with open(os.path.join(folder, "guard_cockpit.instruments.yaml"), "w", newline="\n") as fh:
         fh.write("# Instrument placement for guard_cockpit.obj, generated by tools/default_assets/models.py.\n")
         fh.write("instruments:          # 2D rectangles in the 1280x720 design space (as before)\n")
         for k in order:
             fh.write(f"  {k}: [{', '.join(str(v) for v in rects[k])}]\n")
-        fh.write("anchors:              # the same instruments as rectangles ON the model's surface\n")
-        for k in order:
-            at, normal, size = anchors[k]
-            fh.write(f"  {k}: {{at: {vec(at)}, normal: {vec(normal)}, size: {vec(size)}}}\n")
 
 
 # ---------------------------------------------------------------------------------------
@@ -1800,7 +1880,7 @@ def build_all(write=True):
     validate_model(cockpit)
     if write:
         write_model(cockpit, folder)
-        write_instruments(rects, cockpit.anchors)
+        write_instruments(rects)
     report.append((cockpit, 0))
     return report, rects
 

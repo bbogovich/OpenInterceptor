@@ -1059,3 +1059,18 @@ fn the_beam_key_selects_the_next_type_and_passes_over_guns_of_the_same() {
     assert_eq!(next_beam_type(&[l, l], 0), None, "only one type");
     assert_eq!(next_beam_type(&[], 0), None);
 }
+
+/// A campaign's `hit_margin` widens the sphere a small craft is hit in: a shot 7 m off a 5 m
+/// craft misses, and hits with a margin of 3 m.
+#[test]
+fn a_hit_margin_makes_near_misses_hit() {
+    let (mut w, me, foe) = duel();
+    let (a, b) = (Vec3::new(7.0, 0.0, 0.0), Vec3::new(7.0, 0.0, -400.0));
+    assert_eq!(first_hit(&w, a, b, me), None);
+    let mut r = (*w.rules).clone();
+    r.flight.physics.hit_margin = 3.0;
+    w.rules = Arc::new(r);
+    assert_eq!(first_hit(&w, a, b, me).map(|(j, _)| w.id_of(j)), Some(foe));
+    // Nine metres off is still a miss.
+    assert_eq!(first_hit(&w, a + Vec3::X * 2.0, b + Vec3::X * 2.0, me), None);
+}

@@ -29,6 +29,8 @@ pub struct FlightRules {
     pub lock_angle: f32,
     /// Sensor range shown on radar, metres.
     pub radar_range: f32,
+    /// How large a contact is on a radar scope, as a share of the scope (0.04 = 4 %).
+    pub radar_blip: f32,
     /// Seconds of hyperdrive countdown before a ship jumps out of the battle.
     pub hyperspace_time: f32,
     /// The throttle every ship starts at (`start_throttle: 50%`; the original's power
@@ -42,6 +44,9 @@ pub struct FlightRules {
     pub radar_colors: RadarColors,
     /// The sight and missile-lock ring of the head-up display (`flight: {sight: {…}}`).
     pub sight: SightLook,
+    /// What wingmen do until told otherwise, and again after evading (`flight: {wing_order:
+    /// fire_at_will}`).
+    pub wing_order: WingStart,
     /// Taunts on the radio (`flight: {taunts: {…}}`).
     pub taunts: TauntRules,
     /// How a fired bolt moves: `flight: {bolt_frame: world | ship}` (see [`BoltFrame`]).
@@ -455,6 +460,38 @@ fn taunts(g: Get) -> TauntRules {
     }
 }
 
+/// The order wingmen enter a battle with (`flight: {wing_order: …}`). The simulation has
+/// more orders (`sim::ai::WingOrder`); these are the ones that make sense as a standing order,
+/// and this layer may not depend on the simulation above it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum WingStart {
+    /// Hold formation and shoot at nothing until ordered (the original's).
+    #[default]
+    Formation,
+    /// Engage enemies near the leader, and fly in formation while there are none.
+    FireAtWill,
+    /// Attack whoever attacks the leader.
+    Cover,
+    /// Attack the leader's target.
+    AttackMyTarget,
+}
+
+impl WingStart {
+    /// The values `parse` reads, for the schema and error messages.
+    pub const NAMES: [&'static str; 4] = ["formation", "fire_at_will", "cover", "attack_my_target"];
+
+    /// Reads one of [`WingStart::NAMES`].
+    pub fn parse(s: &str) -> Option<WingStart> {
+        match s.to_ascii_lowercase().as_str() {
+            "formation" => Some(WingStart::Formation),
+            "fire_at_will" => Some(WingStart::FireAtWill),
+            "cover" => Some(WingStart::Cover),
+            "attack_my_target" => Some(WingStart::AttackMyTarget),
+            _ => None,
+        }
+    }
+}
+
 /// The missile-lock ring round the sight (`flight: {sight: {…}}`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SightLook {
@@ -467,6 +504,9 @@ pub struct SightLook {
     /// The ring's smallest radius in design pixels. The ring is the lock cone as it appears
     /// on screen, but never smaller than this, so that a narrow cone stays readable.
     pub radius: f32,
+    /// The ring's largest radius in design pixels, for a wide lock cone that would fill the
+    /// screen; 0: no limit. A target anywhere in the cone still locks, inside the ring or not.
+    pub max_radius: f32,
     /// The four triangles of the sight and the lead reticle.
     pub aim: [f32; 3],
     /// A lit dash while the lock is building.
@@ -481,6 +521,7 @@ impl Default for SightLook {
             dashes: 24,
             ticks: 0,
             radius: 45.0,
+            max_radius: 0.0,
             aim: [0.35, 1.0, 0.45],
             color: [0.7, 1.0, 0.75],
             locked: [1.0, 0.3, 0.2],
@@ -496,6 +537,7 @@ fn sight(g: Get) -> SightLook {
         dashes: g.num("dashes").map_or(d.dashes, |v| if v < 1.0 { 0 } else { v.clamp(4.0, 96.0) as u32 }),
         ticks: g.num("ticks").map_or(d.ticks, |v| v.clamp(0.0, 32.0) as u32),
         radius: g.num("radius").unwrap_or(d.radius).max(0.0),
+        max_radius: g.num("max_radius").unwrap_or(d.max_radius).max(0.0),
         aim: rgb(g, "aim", d.aim),
         color: rgb(g, "color", d.color),
         locked: rgb(g, "locked", d.locked),
@@ -513,12 +555,21 @@ pub(super) fn flight_rules(node: Option<&Node>, errors: &mut Vec<String>) -> Fli
             FlightModel::Newtonian
         }
     };
+    let wing_order = match fl.and_then(|g| g.str("wing_order")) {
+        None => WingStart::default(),
+        Some(s) => WingStart::parse(s).unwrap_or_else(|| {
+            errors.push(format!("flight: unknown wing_order '{s}' ({})", WingStart::NAMES.join(", ")));
+            WingStart::default()
+        }),
+    };
     FlightRules {
         model,
+        wing_order,
         arena_radius: fl.and_then(|g| g.qty("arena_radius", Unit::Distance)).unwrap_or(60_000.0).max(0.0),
         afterburner_boost: fl.and_then(|g| g.num("boost")).unwrap_or(150.0),
         afterburner_cost: fl.and_then(|g| g.num("cost")).unwrap_or(50.0),
         lock_angle: fl.and_then(|g| g.qty("lock_angle", Unit::Angle)).unwrap_or(10.0),
+        radar_blip: fl.and_then(|g| g.qty("radar_blip", Unit::Fraction)).unwrap_or(0.04).clamp(0.002, 0.25),
         radar_range: fl.and_then(|g| g.qty("radar_range", Unit::Distance)).unwrap_or(6000.0),
         hyperspace_time: fl.and_then(|g| g.qty("hyperspace_time", Unit::Time)).unwrap_or(10.0).max(0.0),
         start_throttle: fl.and_then(|g| g.qty("start_throttle", Unit::Fraction)).unwrap_or(0.0).clamp(0.0, 1.0),

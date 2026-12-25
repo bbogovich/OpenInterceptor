@@ -112,6 +112,19 @@ pub fn run(content: &Content) -> Report {
         match content.load_model(model, c.image_pack, c.model_scale) {
             Ok(m) => {
                 r.models += 1;
+                // Faces reserved for instruments: a known name, and a UV map to place it by.
+                for s in &m.instruments {
+                    let first = s.triangles[0][0].1;
+                    if !crate::hud::draw::INSTRUMENTS.contains(&s.name.as_str()) {
+                        let known = crate::hud::draw::INSTRUMENTS.join(", ");
+                        let wrong = format!("material instrument_{}: no such instrument", s.name);
+                        r.errors.push(format!("cockpit {}: {wrong} ({known})", c.id));
+                    } else if s.triangles.iter().flatten().all(|(_, uv)| uv.distance(first) < 1e-4) {
+                        let name = &s.name;
+                        r.errors
+                            .push(format!("cockpit {}: material instrument_{name}: its faces have no UV map", c.id));
+                    }
+                }
                 for g in m.lods.iter().flat_map(|l| l.groups.iter()) {
                     let Some(t) = &g.texture else { continue };
                     if textures_seen.insert((t.clone(), c.image_pack)) {

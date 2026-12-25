@@ -144,6 +144,7 @@ pub fn terrain_model(def: &TerrainDef, field: &Heightfield, mirror_x: bool) -> M
         bounds_max: Vec3::new(half, def.height[1], half),
         lods: vec![ModelLod { switch_distance: f32::MAX, vertices, groups, faces: Vec::new() }],
         attachments: Vec::new(),
+        instruments: Vec::new(),
     }
 }
 
@@ -225,6 +226,7 @@ pub fn scatter_cells(placements: &[Placement], piece: &Model, size: f32, mirror_
                 bounds_max: hi,
                 lods: vec![ModelLod { switch_distance: f32::MAX, vertices, groups, faces: Vec::new() }],
                 attachments: Vec::new(),
+                instruments: Vec::new(),
             },
         });
     }
@@ -328,6 +330,7 @@ mod tests {
                 faces: Vec::new(),
             }],
             attachments: Vec::new(),
+            instruments: Vec::new(),
         }
     }
 

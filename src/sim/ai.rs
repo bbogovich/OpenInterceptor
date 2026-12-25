@@ -78,7 +78,8 @@ pub enum Behaviour {
 /// An order a leader gives its wingmen (the original's wingman menu).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WingOrder {
-    /// Hold formation, ignoring the leader's target (the default; "ignore my target").
+    /// Hold formation, ignoring the leader's target ("ignore my target"; the default unless
+    /// the pack sets `flight.wing_order`).
     Formation,
     /// Attack the leader's current target.
     AttackMyTarget,
@@ -93,6 +94,20 @@ pub enum WingOrder {
     Retreat,
     /// Take the leader's target in the tractor beam and hold it.
     Tractor,
+}
+
+/// The pack's standing order as an order of the simulation. (Rust: with `From` implemented,
+/// `.into()` converts wherever the target type is known.)
+impl From<crate::content::rules::WingStart> for WingOrder {
+    fn from(s: crate::content::rules::WingStart) -> Self {
+        use crate::content::rules::WingStart as W;
+        match s {
+            W::Formation => WingOrder::Formation,
+            W::FireAtWill => WingOrder::FireAtWill,
+            W::Cover => WingOrder::Cover,
+            W::AttackMyTarget => WingOrder::AttackMyTarget,
+        }
+    }
 }
 
 /// How often behaviour transitions are checked.
@@ -843,7 +858,7 @@ fn wingman(w: &World, me: ShipId, state: &mut AiState) -> (Controls, Option<Ship
             return (evade(w, me, leader.position), None)
         }
         WingOrder::Evasive => {
-            state.order = WingOrder::Formation;
+            state.order = w.rules.flight.wing_order.into();
             state.order_time = 0.0;
         }
         _ => {}

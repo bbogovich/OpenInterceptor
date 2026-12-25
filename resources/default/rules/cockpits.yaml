@@ -27,17 +27,7 @@ cockpits:
       beam: [642, 8, 130, 18]
       beam_charge: [776, 12, 100, 10]
       link: [884, 8, 30, 30]
-    anchors:
-      message: {at: [0, -0.1729, -0.8497], normal: [0, 0.342, 0.9397], size: [0.6449, 0.0351]}
-      radar_front: {at: [-0.5888, -0.3248, -0.7944], normal: [0, 0.342, 0.9397], size: [0.2037, 0.1838]}
-      radar_rear: {at: [0.5888, -0.3248, -0.7944], normal: [0, 0.342, 0.9397], size: [0.2037, 0.1838]}
-      mfd: {at: [0, -0.311, -0.7995], normal: [0, 0.342, 0.9397], size: [0.2445, 0.2218]}
-      speed: {at: [-0.4006, -0.2635, -0.8168], normal: [0, 0.342, 0.9397], size: [0.1047, 0.0998]}
-      gauge2: {at: [-0.2566, -0.2635, -0.8168], normal: [0, 0.342, 0.9397], size: [0.1047, 0.0998]}
-      ship_status: {at: [0.2566, -0.2635, -0.8168], normal: [0, 0.342, 0.9397], size: [0.1047, 0.0998]}
-      gauge4: {at: [0.4006, -0.2635, -0.8168], normal: [0, 0.342, 0.9397], size: [0.1047, 0.0998]}
-      power: {at: [-0.313, -0.3731, -0.7769], normal: [0, 0.342, 0.9397], size: [0.2522, 0.0722]}
-      systems: {at: [0.3139, -0.3607, -0.7814], normal: [0, 0.342, 0.9397], size: [0.2487, 0.0365]}
+    # No anchors: the model's `instrument_<name>` materials say where each instrument is.
     # The dials: gauge2 is the beams' recharge, gauge4 the power left for the engines
     # (gauge1's place is the speedometer's, gauge3's the shield display's).
     gauges: [speed, beam_power, shield_power, engine_power]

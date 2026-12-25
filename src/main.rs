@@ -194,10 +194,10 @@ fn headless(options: &cli::Options) -> Option<i32> {
                             content.rules.difficulty_levels.get(content.rules.difficulty).cloned().unwrap_or_default();
                         let result = result.unwrap_or_else(|| "still running".into());
                         println!(
-                            "soak mission {sc} ({level}, {}): {result} after {:.0} s; {} kills",
+                            "soak mission {sc} ({level}, {}): {result} after {:.0} s; {}",
                             pilot.name(),
                             r.seconds,
-                            r.kills
+                            r.summary()
                         );
                         0
                     }

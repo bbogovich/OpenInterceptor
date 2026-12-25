@@ -3,8 +3,10 @@
 flight:
   # Sensor colours: neutral objects blue, so that missiles can be yellow.
   radar_colors: {neutral: [0.35, 0.55, 1.0], missile: [1.0, 0.9, 0.2]}
+  # Contacts on the scopes, as a share of the scope: small, so that a crowd stays readable.
+  radar_blip: 2%
   # The missile-lock ring round the sight.
-  sight: {dashes: 0, ticks: 8, radius: 45, color: [0.35, 0.75, 0.45]}
+  sight: {dashes: 0, ticks: 8, radius: 45, max_radius: 48, color: [0.35, 0.75, 0.45]}
   # Taunts on the radio; what the enemy answers is in its voice set (voices.yaml).
   taunts:
     texts:
@@ -18,6 +20,10 @@ flight:
       - "One of us is having a bad day, and it is not me!"
       - "You could not hit a planet from orbit!"
       - "Smile! This will be in the newsreels!"
+  # Wingmen fight without being told to; "form up" still calls them back.
+  wing_order: fire_at_will
+  # On the easier levels shots that pass close by a small craft hit it, from either side.
+  physics: {hit_margin: {per_level: [2m, 1m, 0m, 0m]}}
   model: newtonian
   arena_radius: 30000
   boost: 120

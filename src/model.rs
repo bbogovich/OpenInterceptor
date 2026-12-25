@@ -158,6 +158,35 @@ pub struct Model {
     /// Nearest (most detailed) first. Never empty.
     pub lods: Vec<ModelLod>,
     pub attachments: Vec<Attachment>,
+    /// Surfaces a cockpit instrument is shown on (OBJ materials named `instrument_<name>`).
+    pub instruments: Vec<InstrumentSurface>,
+}
+
+/// The faces of a 3D cockpit that show one instrument. Their texture coordinates say which
+/// part of the instrument's picture lies where, so a modeller places a radar on a round,
+/// tilted or curved scope in the 3D program, like any other texture.
+#[derive(Debug, Clone, PartialEq)]
+pub struct InstrumentSurface {
+    /// The instrument, such as `radar_front`.
+    pub name: String,
+    /// Triangles: position (metres) and texture coordinate (v down) of each corner.
+    pub triangles: Vec<[(Vec3, Vec2); 3]>,
+}
+
+/// What the name of an instrument's material begins with.
+pub const INSTRUMENT_MATERIAL: &str = "instrument_";
+
+/// The instrument a material is reserved for: `instrument_radar_front` is `radar_front`.
+/// 3D programs number a second material of the same name (Blender: `….001`); the number is
+/// ignored.
+pub fn instrument_of(material: &str) -> Option<String> {
+    let lower = material.to_ascii_lowercase();
+    let name = lower.strip_prefix(INSTRUMENT_MATERIAL)?;
+    let name = match name.rsplit_once('.') {
+        Some((base, number)) if !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit()) => base,
+        _ => name,
+    };
+    (!name.is_empty()).then(|| name.to_string())
 }
 
 /// Converts a Direct3D (left-handed, +Z forward) point to engine space.
@@ -270,6 +299,7 @@ impl Model {
             bounds_max: max,
             lods,
             attachments,
+            instruments: Vec::new(),
         }
     }
 
@@ -290,6 +320,8 @@ impl Model {
             .chain(std::iter::once(MaterialGroup { texture: None, indices: Vec::new(), overlay: false }))
             .collect();
         let mut faces = Vec::with_capacity(mesh.faces.len());
+        let shows: Vec<Option<String>> = mesh.materials.iter().map(|m| instrument_of(m)).collect();
+        let mut instruments: Vec<InstrumentSurface> = Vec::new();
         for face in &mesh.faces {
             let corners = mesh.face_corners(face);
             let p: Vec<Vec3> =
@@ -322,6 +354,21 @@ impl Model {
             for k in 1..face.count as u32 - 1 {
                 groups[group].indices.extend_from_slice(&[base, base + k, base + k + 1]);
             }
+            // The face is drawn like any other (its colour is the dark glass) and shows its
+            // instrument on top.
+            if let Some(name) = face.material.and_then(|m| shows[m as usize].as_ref()) {
+                let k = instruments.iter().position(|s| &s.name == name).unwrap_or_else(|| {
+                    instruments.push(InstrumentSurface { name: name.clone(), triangles: Vec::new() });
+                    instruments.len() - 1
+                });
+                let corner = |i: u32| {
+                    let v = &vertices[(base + i) as usize];
+                    (v.position, v.uv)
+                };
+                for i in 1..face.count as u32 - 1 {
+                    instruments[k].triangles.push([corner(0), corner(i), corner(i + 1)]);
+                }
+            }
         }
         let mut lod = ModelLod { switch_distance: f32::MAX, vertices, groups, faces };
         lod.drop_empty_groups();
@@ -353,6 +400,7 @@ impl Model {
                     up: None,
                 })
                 .collect(),
+            instruments,
         }
     }
 }
@@ -440,6 +488,23 @@ pub fn assign_overlay_layers(lod: &mut ModelLod, radius: f32, priority: impl Fn(
 mod tests {
     use super::*;
     use crate::formats::{obj, xmsh};
+
+    #[test]
+    fn instrument_materials_are_found_with_their_faces() {
+        assert_eq!(instrument_of("instrument_radar_front").as_deref(), Some("radar_front"));
+        assert_eq!(instrument_of("Instrument_MFD.001").as_deref(), Some("mfd"), "Blender's numbers and capitals");
+        assert_eq!(instrument_of("instrument_"), None);
+        assert_eq!(instrument_of("chrome"), None);
+        let text = "v 0 0 -1\nv 1 0 -1\nv 1 1 -1\nv 0 1 -1\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\n\
+                    usemtl chrome\nf 1/1 2/2 3/3\nusemtl instrument_mfd\nf 1/1 2/2 3/3 4/4\n\
+                    usemtl instrument_mfd.001\nf 1/1 2/2 3/3\n";
+        let m = Model::from_obj("pit", &obj::parse(text).unwrap(), 2.0, &[]);
+        assert_eq!(m.instruments.len(), 1, "one instrument, whatever the materials' numbers");
+        assert_eq!(m.instruments[0].triangles.len(), 3);
+        // In metres after the scale, and with v running down as in every texture.
+        assert_eq!(m.instruments[0].triangles[0][0], (Vec3::new(0.0, 0.0, -2.0), Vec2::new(0.0, 1.0)));
+        assert_eq!(m.lods[0].faces.len(), 3, "the faces are drawn as well: the glass behind the instrument");
+    }
 
     fn xmsh_quad() -> XmshMesh {
         let v = |x: f32, y: f32, z: f32| [x, y, z, 0.0, 0.0, 1.0, x, y];

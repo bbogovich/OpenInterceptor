@@ -1067,3 +1067,49 @@ fn covering_wingmen_go_for_whoever_is_after_the_leader() {
     w.step();
     assert_eq!(w.get(wing).unwrap().target, Some(hunter), "not the nearer {near:?}");
 }
+
+/// The campaign says what wingmen do before anybody orders anything: with
+/// `wing_order: fire_at_will` they engage at once and again after evading; an order still
+/// holds until the next.
+#[test]
+fn wingmen_start_with_the_campaigns_standing_order() {
+    let mut w = world();
+    let mut r = (*w.rules).clone();
+    r.flight.wing_order = crate::content::rules::WingStart::FireAtWill;
+    w.rules = std::sync::Arc::new(r);
+    let f = w.rules.ship_id("fighter").unwrap();
+    let lead = w.spawn(f, FactionId(0), "lead", Vec3::ZERO, Quat::IDENTITY, Pilot::External);
+    let foe = spawn_ai(&mut w, "raider", 1, Vec3::new(0.0, 0.0, -2000.0), Behaviour::Idle, None);
+    let p = crate::content::scenario::Placement {
+        name: "wing".into(),
+        class: "fighter".into(),
+        position: Vec3::new(-60.0, 0.0, 30.0),
+        ai: crate::content::scenario::AiRole::Wingman,
+        faction: None,
+        rotation: Vec3::ZERO,
+        leader: None,
+        offset: Vec3::ZERO,
+        speed: 0.0,
+        destroyed_systems: Vec::new(),
+        hull: 1.0,
+        modules: None,
+        protect: false,
+        state: None,
+        behaviour: None,
+        pilot: None,
+        goal: None,
+    };
+    let wing = w.spawn_placement(&p, lead).unwrap();
+    let Pilot::Ai(state) = &mut w.get_mut(wing).unwrap().pilot else { panic!("an AI pilot") };
+    state.leader = Some(lead);
+    w.step();
+    assert_eq!(w.get(wing).unwrap().target, Some(foe), "nobody had to order it");
+    order_wingmen(&mut w, lead, WingOrder::Formation, None);
+    w.step();
+    assert_eq!(w.get(wing).unwrap().target, None, "form up still calls it back");
+    order_wingmen(&mut w, lead, WingOrder::Evasive, None);
+    for _ in 0..((w.rules.flight.ai.evasive_time + 0.5) / super::super::TICK) as usize {
+        w.step();
+    }
+    assert_eq!(w.get(wing).unwrap().target, Some(foe), "after evading, back to the standing order");
+}

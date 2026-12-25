@@ -120,6 +120,7 @@ tuning! {
         vct_speed: 0.25, SHARE, "sideways thrusters: top slide speed as a share of max_speed, assisted and Simple (25%)";
         vct_thrust: 0.5, SHARE, "sideways thrusters: push as a share of the engine's, newtonian (50%)";
         knock_mass: 10_000.0, NUM, "the ship's mass a weapon's knock is given for, kg (10000)";
+        hit_margin: 0.0, DIST, "shots hit a craft without a hull mesh (fighters, drones) this far outside its sphere too (0m)";
         landing_speed: 25.0, NUM, "a faster touchdown than this is a crash, m/s (25)";
         black_hole_cap: 20.0, NUM, "a black hole's largest pull, as a multiple of its pull at 1 km (20)";
         hazard_clearance: 300.0, DIST, "rocks and mines are placed no nearer than this to a craft (300m)";
@@ -144,6 +145,6 @@ mod tests {
     #[test]
     fn every_value_is_in_the_schema() {
         let names: Vec<&str> = PhysicsTuning::schema().iter().map(|f| f.name).collect();
-        assert!(names.contains(&"simple_levels") && names.len() == 7, "{names:?}");
+        assert!(names.contains(&"simple_levels") && names.len() == 8, "{names:?}");
     }
 }
