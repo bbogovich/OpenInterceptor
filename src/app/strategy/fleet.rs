@@ -631,6 +631,42 @@ mod tests {
         assert!(!s.inside_one());
     }
 
+    /// An attacked survey ship: the launch dialog offers every ready craft of the base, those
+    /// chosen fly together, and leaving the dialog leaves the question open.
+    #[test]
+    fn a_defence_is_flown_by_the_craft_the_player_chooses() {
+        let (content, mut s) = screen();
+        let def = content.rules.strategy.as_ref().unwrap();
+        let ready = launch::ready(&s.campaign, def, s.base);
+        assert!(ready.len() >= 3, "the start has three: {ready:?}");
+        let survey = crate::campaign::logistics::Survey { system: 1, pos: [0.0, 0.0], attacked: true, held: true };
+        s.campaign.logistics.surveys.push(survey);
+        let what = PendingBattle::Survey(0);
+        s.survey = Some(0);
+        s.launch_screen = Some("launch".into());
+        s.history = Some(crate::app::history::History::new("bridge", 9));
+        assert!(s.defend(def, what) && s.defending());
+        assert_eq!(s.picked, ready, "all are chosen to begin with");
+        assert!(s.launch_value(def, "target").unwrap().contains("survey ship"));
+        assert!(s.cancel_mission() && !s.defending());
+        assert!(s.survey == Some(0) && s.departing.is_none(), "still to be answered");
+
+        // Chosen again, one left at home.
+        assert!(s.defend(def, what));
+        s.act(def, Act::Pick(ready[1]));
+        s.launch_mission(def);
+        let (mission, party, pending) = s.departing.take().unwrap();
+        assert_eq!((party.len(), pending), (ready.len() - 1, what));
+        let Some(Next::CampaignBattle { carry, .. }) = s.fly_defence(def, mission, party, pending) else { panic!() };
+        assert_eq!(carry.squadron.len(), ready.len() - 2, "the player's craft and its wingmen");
+        assert!(carry.squadron.iter().all(|m| m.craft != ready[1]));
+        assert!(s.survey.is_none());
+
+        // Nobody can fly: it is settled without the player.
+        s.campaign.pilots.clear();
+        assert!(!s.defend(def, what));
+    }
+
     /// The closest view is of the star the chosen probe is at, not of the system chosen before;
     /// a probe between the stars has none.
     #[test]

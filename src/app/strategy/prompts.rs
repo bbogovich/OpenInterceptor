@@ -63,8 +63,11 @@ impl StrategyScreen {
             self.object_menu(ctx, def, input);
             return Some(Next::Stay);
         }
-        if let Some((mission, party)) = self.departing.take() {
-            return Some(self.fly_story(&ctx.content.rules, def, mission, party).unwrap_or(Next::Stay));
+        if let Some((mission, party, pending)) = self.departing.take() {
+            if pending == PendingBattle::Story {
+                return Some(self.fly_story(&ctx.content.rules, def, mission, party).unwrap_or(Next::Stay));
+            }
+            return Some(self.fly_defence(def, mission, party, pending).unwrap_or(Next::Stay));
         }
         // The first that is up takes the frame: the order here is their priority.
         self.card_prompt(ctx, input)
@@ -72,10 +75,7 @@ impl StrategyScreen {
             .or_else(|| self.ending_screen(ctx, def, input))
             .or_else(|| self.choice_prompt(ctx, def, input))
             .or_else(|| self.offer_prompt(ctx, def, input))
-            .or_else(|| self.convoy_prompt(ctx, def, input))
-            .or_else(|| self.survey_prompt(ctx, def, input))
-            .or_else(|| self.colony_prompt(ctx, def, input))
-            .or_else(|| self.strike_prompt(ctx, def, input))
+            .or_else(|| self.attack_prompt(ctx, def, input))
             .or_else(|| self.save_prompt(ctx, input))
             .or_else(|| self.game_menu_prompt(ctx, input))
             .or_else(|| self.report_prompt(ctx, def, input))
@@ -296,7 +296,7 @@ impl StrategyScreen {
                         let mut party = launch::ready(&self.campaign, def, self.campaign.craft[k].base);
                         party.retain(|&j| j != k);
                         party.insert(0, k);
-                        self.departing = Some((m, party));
+                        self.departing = Some((m, party, PendingBattle::Story));
                     }
                     (None, None) => self.say("No ready craft to fly it."),
                 }
@@ -311,20 +311,28 @@ impl StrategyScreen {
         Some(Next::Stay)
     }
 
+    /// Something of the player's under attack. Silent while the craft for it are chosen: the
+    /// attack still waits, and leaving the launch dialog brings its question back.
+    fn attack_prompt(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) -> Option<Next> {
+        if self.defending() {
+            return None;
+        }
+        self.convoy_prompt(ctx, def, input)
+            .or_else(|| self.survey_prompt(ctx, def, input))
+            .or_else(|| self.colony_prompt(ctx, def, input))
+            .or_else(|| self.strike_prompt(ctx, def, input))
+    }
+
     /// A supply convoy under attack.
     fn convoy_prompt(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) -> Option<Next> {
         let v = self.convoy?;
         let body = "A supply convoy is under attack. Fly its escort, or let it fight through on its own.";
         match ask(ctx, input, "convoy", "Convoy ambushed", body, &["Fly the escort", "Let it fight"]) {
             Some(0) => {
-                self.convoy = None;
-                let mission = def.logistics.as_ref().and_then(|l| l.ambush_mission.clone());
-                match (self.ready_craft(), mission) {
-                    (Some(k), Some(mission)) => return Some(self.fly(def, k, mission, PendingBattle::Convoy(v))),
-                    _ => {
-                        self.campaign.convoy_result(def, v, None);
-                        self.say("No ready craft: the convoy fights through alone.");
-                    }
+                if !self.defend(def, PendingBattle::Convoy(v)) {
+                    self.convoy = None;
+                    self.campaign.convoy_result(def, v, None);
+                    self.say("No ready craft: the convoy fights through alone.");
                 }
             }
             Some(_) => {
@@ -347,13 +355,10 @@ impl StrategyScreen {
         );
         match ask(ctx, input, "colony", "Colony ship attacked", &body, &["Fly to her defence", "Let it be"]) {
             Some(0) => {
-                self.colony = None;
-                match (self.ready_craft(), self.campaign.colony_mission(def, ship)) {
-                    (Some(k), Some(m)) => return Some(self.fly(def, k, m, PendingBattle::Colony(ship))),
-                    _ => {
-                        self.campaign.colony_result(def, ship, None);
-                        self.say("No ready craft: the colony ship is on her own.");
-                    }
+                if !self.defend(def, PendingBattle::Colony(ship)) {
+                    self.colony = None;
+                    self.campaign.colony_result(def, ship, None);
+                    self.say("No ready craft: the colony ship is on her own.");
                 }
             }
             Some(_) => {
@@ -378,14 +383,10 @@ impl StrategyScreen {
         let body = format!("The survey ship at {at} is under attack. Fly its escort, or let it try to get away alone.");
         match ask(ctx, input, "survey", "Survey ship attacked", &body, &["Fly the escort", "Let it be"]) {
             Some(0) => {
-                self.survey = None;
-                let mission = def.logistics.as_ref().and_then(|l| l.survey_mission.clone());
-                match (self.ready_craft(), mission) {
-                    (Some(k), Some(m)) => return Some(self.fly(def, k, m, PendingBattle::Survey(sv))),
-                    _ => {
-                        self.campaign.survey_result(def, sv, None);
-                        self.say("No ready craft: the survey ship is on its own.");
-                    }
+                if !self.defend(def, PendingBattle::Survey(sv)) {
+                    self.survey = None;
+                    self.campaign.survey_result(def, sv, None);
+                    self.say("No ready craft: the survey ship is on its own.");
                 }
             }
             Some(_) => {
@@ -408,21 +409,17 @@ impl StrategyScreen {
                 format!("{} at {}", l.facility_types[fac.ftype].name, self.campaign.systems[fac.system].name)
             })
             .unwrap_or_default();
-        let mission = def.logistics.as_ref().and_then(|l| l.strikes.as_ref()).and_then(|s| s.mission.clone());
         let body = format!("Enemy craft are striking the {what} under construction. Fly its defence, or let the strike set the work back.");
         match ask(ctx, input, "strike", "Construction under attack", &body, &["Fly the defence", "Let it be"]) {
             Some(0) => {
-                self.strike = None;
-                match (self.ready_craft(), mission) {
-                    (Some(k), Some(m)) => return Some(self.fly(def, k, m, PendingBattle::Strike(f))),
-                    (_, None) => {
-                        self.campaign.strike_result(def, f, None);
-                        self.say("This campaign has no defence mission: the strike is settled without you.");
-                    }
-                    (None, Some(_)) => {
-                        self.campaign.strike_result(def, f, None);
-                        self.say("No ready craft: the strike goes unopposed.");
-                    }
+                let why = match self.defence_mission(def, PendingBattle::Strike(f)) {
+                    None => "This campaign has no defence mission: the strike is settled without you.",
+                    Some(_) => "No ready craft: the strike goes unopposed.",
+                };
+                if !self.defend(def, PendingBattle::Strike(f)) {
+                    self.strike = None;
+                    self.campaign.strike_result(def, f, None);
+                    self.say(why);
                 }
             }
             Some(_) => {

@@ -280,6 +280,8 @@ enum Act {
     Intercept(u32),
     /// Fly a mission that waits for the player (an index into `story.assignments`).
     Assignment(usize),
+    /// Fly to the help of something under attack.
+    Defend(PendingBattle),
     Survey(usize),
     /// Switch the standing order for hired convoy escorts on or off.
     HireEscorts(bool),
@@ -373,6 +375,7 @@ impl Row {
             Act::Probe(_) | Act::SendProbe(..) => "Launch",
             Act::OpenBase(_) => "Open",
             Act::PickTarget => "Choose the target",
+            Act::Defend(_) => "Defend",
             Act::Intercept(_) => "Intercept",
             Act::JoinBattle(_) => "Join the battle",
             Act::Attack(_) => "Attack",
@@ -762,9 +765,10 @@ pub struct StrategyScreen {
     choice: Option<usize>,
     /// A story mission offered.
     offer: Option<String>,
-    /// A story mission about to start, with the craft chosen for it.
-    departing: Option<(String, Vec<usize>)>,
-    /// The craft of the story mission being flown, and which mission it is.
+    /// A mission about to start, with the craft chosen for it.
+    departing: Option<(String, Vec<usize>, PendingBattle)>,
+    /// The craft of the mission being flown (an interception's are those sent to the
+    /// contact), and which mission of the story it is.
     party: Vec<usize>,
     story_mission: Option<String>,
     /// The names of the missions that wait (`story.assignments`), for the menus.
@@ -1107,10 +1111,10 @@ impl StrategyScreen {
         let mut mates: Vec<crate::campaign::MateResult> =
             report.squadron.iter().map(|m| (m.craft, m.condition, m.pilot_health)).collect();
         // A battle won or drawn although the player was shot down: the craft is lost all the
-        // same. (A result of `killed` sees to it itself, and a mission of the story has no
-        // contact to find its craft by.)
-        let story = self.flying == Some(PendingBattle::Story);
-        if let Some(k) = lead.filter(|_| report.player_lost && (story || report.result != "killed")) {
+        // same. (An interception's result of `killed` sees to it itself; any other battle has
+        // no contact to find its craft by.)
+        let contact = matches!(self.flying, Some(PendingBattle::Contact(_)));
+        if let Some(k) = lead.filter(|_| report.player_lost && !(contact && report.result == "killed")) {
             mates.push((k, None, None));
         }
         self.campaign.squadron_result(def, &mates);
@@ -1123,17 +1127,17 @@ impl StrategyScreen {
                     Some(format!("Battle result: {} ({} destroyed)", report.result.to_uppercase(), report.kills));
             }
             Some(PendingBattle::Convoy(v)) => {
-                // Won: the cargo still aboard got through; lost: none of it; left early:
-                // the convoy fights on alone.
+                // Won: the cargo still aboard got through; lost: none of it; left early or
+                // shot down: the convoy fights on alone.
                 let share = match report.result.as_str() {
                     "lose" => Some(0.0),
-                    "retreat" => None,
+                    "retreat" | "killed" => None,
                     _ => Some(report.cargo.unwrap_or(1.0)),
                 };
                 self.campaign.convoy_result(def, v, share);
                 // A flown escort is a battle like any other: its outcome's actions
                 // (score, relations, captures) apply too.
-                if share.is_some() {
+                if report.result != "retreat" {
                     self.campaign.mission_result(def, &report.result, &report.actions, report.kills);
                 }
                 self.banner = Some(format!(
@@ -1154,14 +1158,14 @@ impl StrategyScreen {
             }
             Some(PendingBattle::Survey(s)) => {
                 // Won or drawn: the survey ship got away and reports; lost: it is lost;
-                // left early: the attack is settled without the player.
+                // left early or shot down: the attack is settled without the player.
                 let won = match report.result.as_str() {
                     "lose" => Some(false),
-                    "retreat" => None,
+                    "retreat" | "killed" => None,
                     _ => Some(true),
                 };
                 self.campaign.survey_result(def, s, won);
-                if won.is_some() {
+                if report.result != "retreat" {
                     self.campaign.mission_result(def, &report.result, &report.actions, report.kills);
                 }
                 self.banner = Some(format!("Survey ship battle: {}", report.result.to_uppercase()));
@@ -1316,7 +1320,9 @@ impl StrategyScreen {
         let c = &mut self.campaign;
         let r = match act {
             // (The others are `probe_act`'s and the launch dialog's.)
-            Act::None | Act::Probe(_) | Act::SendProbe(..) | Act::OpenBase(_) | Act::PickTarget => Ok(()),
+            Act::None | Act::Probe(_) | Act::SendProbe(..) | Act::OpenBase(_) | Act::PickTarget | Act::Defend(_) => {
+                Ok(())
+            }
             Act::SelectBase(i) => {
                 self.base = i;
                 Ok(())
@@ -1459,14 +1465,13 @@ impl StrategyScreen {
         Next::CampaignBattle { mission, ship: Some(ship), loadout, stances: self.stances(def), stand_in, carry }
     }
 
-    /// Who flies with craft `k`: the others sent to a contact or on a mission of the story, as
+    /// Who flies with craft `k`: the others sent to a contact or chosen for the mission, as
     /// many as one mission takes.
     fn squadron_of(&self, def: &StrategyDef, k: usize, pending: PendingBattle) -> Vec<super::flight::Mate> {
         let c = &self.campaign;
         let party = match pending {
             PendingBattle::Contact(id) => c.battle_party(def, id),
-            PendingBattle::Story => self.party.clone(),
-            _ => Vec::new(),
+            _ => self.party.clone(),
         };
         let most = if def.max_launch == 0 { usize::MAX } else { def.max_launch - 1 };
         let mate = |j: usize| super::flight::Mate {
@@ -1893,10 +1898,11 @@ impl StrategyScreen {
             || self.ending.is_some()
             || self.choice.is_some()
             || self.offer.is_some()
-            || self.convoy.is_some()
-            || self.strike.is_some()
-            || self.survey.is_some()
-            || self.colony.is_some()
+            || (!self.defending()
+                && (self.convoy.is_some()
+                    || self.strike.is_some()
+                    || self.survey.is_some()
+                    || self.colony.is_some()))
             || self.saving.is_some()
             || self.game_menu
             || self.menu_open
@@ -2209,7 +2215,10 @@ impl StrategyScreen {
             self.say("Cancelled");
             return Some(Next::Stay);
         }
-        if input.escape && set && (self.abort() || self.history.as_mut().is_some_and(|h| h.back())) {
+        if input.escape
+            && set
+            && (self.abort() || self.cancel_mission() || self.history.as_mut().is_some_and(|h| h.back()))
+        {
             return Some(Next::Stay);
         }
         if input.traffic {

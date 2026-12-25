@@ -17,6 +17,13 @@ pub(super) fn ready(c: &Campaign, def: &StrategyDef, base: usize) -> Vec<usize> 
     (0..c.craft.len()).filter(|&k| c.craft[k].base == base && can_fly(c, k)).take(most).collect()
 }
 
+/// Those of [`ready`] that can fight: a transport carries people, not weapons.
+fn ready_fighters(c: &Campaign, def: &StrategyDef, base: usize) -> Vec<usize> {
+    let most = if def.max_launch == 0 { usize::MAX } else { def.max_launch };
+    let fights = |k: &usize| c.craft[*k].base == base && can_fly(c, *k) && !c.is_transport(def, *k);
+    (0..c.craft.len()).filter(fights).take(most).collect()
+}
+
 fn can_fly(c: &Campaign, k: usize) -> bool {
     c.craft[k].away.is_none() && c.pilots.iter().any(|p| p.craft == Some(k) && p.state == PilotState::Ready)
 }
@@ -55,6 +62,9 @@ impl StrategyScreen {
                     }
                     Ok(None)
                 }
+            }
+            Act::Pick(k) if self.defending() && self.campaign.is_transport(def, k) => {
+                Err("A transport cannot fight".into())
             }
             Act::Pick(k) if can_fly(&self.campaign, k) => toggle(&mut self.picked, k, def.max_launch).map(|_| None),
             Act::Pick(_) => Err("It cannot fly now".into()),
@@ -97,6 +107,11 @@ impl StrategyScreen {
                 self.depart(i, craft);
                 return;
             }
+            Act::Defend(pending) => {
+                self.cancel_mission();
+                self.departing = self.defence_mission(def, pending).map(|m| (m, craft, pending));
+                return;
+            }
             Act::PickTarget => {
                 self.cancel_mission();
                 self.choose_target(def, craft);
@@ -113,12 +128,66 @@ impl StrategyScreen {
         }
     }
 
+    /// The player flies to the help of something under attack: the launch dialog opens with
+    /// the ready craft of the current base, or of the first base that has any. Without a
+    /// dialog they all go. `false`: nobody can, or the campaign has no mission for it.
+    pub(super) fn defend(&mut self, def: &StrategyDef, pending: PendingBattle) -> bool {
+        let Some(mission) = self.defence_mission(def, pending) else { return false };
+        let c = &self.campaign;
+        let bases = std::iter::once(self.base).chain(0..c.bases.len());
+        let found = bases.map(|b| (b, ready_fighters(c, def, b))).find(|(_, craft)| !craft.is_empty());
+        let Some((base, craft)) = found else { return false };
+        let own_screens = self.history.is_some() && !self.testbed;
+        match (self.launch_screen.clone().filter(|_| own_screens), self.history.as_mut()) {
+            (Some(screen), Some(h)) => {
+                h.open_dialog(&screen);
+                self.base = base;
+                self.picked = craft;
+                self.launching = Some(Act::Defend(pending));
+            }
+            _ => self.departing = Some((mission, craft, pending)),
+        }
+        true
+    }
+
+    /// Whether the launch dialog is choosing the craft for a defence.
+    pub(super) fn defending(&self) -> bool {
+        matches!(self.launching, Some(Act::Defend(_)))
+    }
+
+    /// The mission that defends what `pending` names.
+    pub(super) fn defence_mission(&self, def: &StrategyDef, pending: PendingBattle) -> Option<String> {
+        let l = def.logistics.as_ref();
+        match pending {
+            PendingBattle::Convoy(_) => l?.ambush_mission.clone(),
+            PendingBattle::Survey(_) => l?.survey_mission.clone(),
+            PendingBattle::Strike(_) => l?.strikes.as_ref()?.mission.clone(),
+            PendingBattle::Colony(k) => self.campaign.colony_mission(def, k),
+            PendingBattle::Contact(_) | PendingBattle::Story => None,
+        }
+    }
+
+    /// Flies a defence with `party`; the player takes the first craft.
+    pub(super) fn fly_defence(
+        &mut self,
+        def: &StrategyDef,
+        mission: String,
+        party: Vec<usize>,
+        pending: PendingBattle,
+    ) -> Option<Next> {
+        let lead = party.first().copied()?;
+        // Answered: not asked again while it is flown.
+        (self.convoy, self.survey, self.colony, self.strike) = (None, None, None, None);
+        self.party = party;
+        Some(self.fly(def, lead, mission, pending))
+    }
+
     /// The waiting mission `i` starts with `craft` on the next frame.
     fn depart(&mut self, i: usize, craft: Vec<usize>) {
         if craft.is_empty() {
             self.say("No ready craft with a pilot at this base");
         } else if let Some(m) = self.campaign.story.assignments.get(i) {
-            self.departing = Some((m.clone(), craft));
+            self.departing = Some((m.clone(), craft, PendingBattle::Story));
         }
     }
 
@@ -221,6 +290,23 @@ impl StrategyScreen {
                 }
                 Some(Act::Assignment(i)) => self.assignments.get(i).cloned().unwrap_or_default(),
                 Some(Act::Attack(AlienPlace::Base(_))) => "Attack on an enemy base".into(),
+                Some(Act::Defend(p)) => {
+                    let at = |s: usize| c.systems[s].name.clone();
+                    let l = &c.logistics;
+                    match p {
+                        PendingBattle::Survey(s) => {
+                            l.surveys.get(s).map(|x| format!("Defend the survey ship at {}", at(x.system)))
+                        }
+                        PendingBattle::Strike(f) => {
+                            l.facilities.get(f).map(|x| format!("Defend the construction at {}", at(x.system)))
+                        }
+                        PendingBattle::Colony(k) => {
+                            c.colonies.ships.get(k).map(|x| format!("Defend the colony ship {}", x.name))
+                        }
+                        _ => Some("Escort the supply convoy".into()),
+                    }
+                    .unwrap_or_default()
+                }
                 Some(Act::PickTarget) => "The target is chosen on the map next".into(),
                 Some(Act::Attack(AlienPlace::Outpost(_))) => "Attack on an enemy outpost".into(),
                 _ => String::new(),
