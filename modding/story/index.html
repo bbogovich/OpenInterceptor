@@ -5018,6 +5018,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="encyclopaedia">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-right-click-opens-the-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A right click opens the page
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -6813,6 +6830,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="encyclopaedia">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-right-click-opens-the-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A right click opens the page
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -6926,7 +6960,7 @@ in <code>&lt;pack&gt;/strategy/story.yaml</code>:</p>
 <tbody>
 <tr>
 <td><code>resources/default/strategy/story.yaml</code></td>
-<td>The default campaign's twelve-chapter serial, side events, the Eclipse Engine plan, relations, the Dominion's strategist, four endings, five encyclopaedia entries (app 0.10.1)</td>
+<td>The default campaign's twelve-chapter serial, side events, the Eclipse Engine plan, relations, the Dominion's strategist, four endings, the encyclopaedia (app 0.10.1), with an entry for each thing that is there from the start (app 0.22.96)</td>
 </tr>
 <tr>
 <td><code>packs/interceptor/strategy/story.yaml</code></td>
@@ -7445,9 +7479,27 @@ condition holds are listed on the strategy screen's <strong>Archive</strong> tab
 <td>none</td>
 <td>The research topic it is about. Without an <code>unlock</code>, the entry opens when that topic is known; it replaces the topic's own row, and the research screen shows its picture.</td>
 </tr>
+<tr>
+<td><code>about</code></td>
+<td>none</td>
+<td>A list of the things it describes: <code>items.x</code>, <code>hulls.x</code>, <code>modules.x</code>. A right click on one of them opens this entry (app 0.22.96).</td>
+</tr>
 </tbody>
 </table>
 <p>A known topic that no entry is about is listed under <code>General</code> with its own description.</p>
+<h3 id="a-right-click-opens-the-page">A right click opens the page<a class="headerlink" href="#a-right-click-opens-the-page" title="Permanent link">&para;</a></h3>
+<p>Since app 0.22.96 a right click on an item, craft or module, in any list, icon grid or socket, opens the
+screen that has a <code>databank</code> list, turned to the page about it. The page is the first of:</p>
+<ol>
+<li>an open entry that names the thing in <code>about</code>;</li>
+<li>the research topic that <code>unlocks</code> the thing, once it is known, shown by the entry with that <code>topic</code> or by the
+   topic's own description.</li>
+</ol>
+<p>Without either, a short message says that there is no entry yet. So a new weapon that research unlocks needs nothing
+more than its topic's <code>description</code>; what is there from the start needs an entry:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">encyclopaedia</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">blaster</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">category</span><span class="p">:</span><span class="w"> </span><span class="nv">Guard equipment</span><span class="p p-Indicator">,</span><span class="nt"> title</span><span class="p">:</span><span class="w"> </span><span class="nv">Blaster</span><span class="p p-Indicator">,</span><span class="nt"> about</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">items.blaster</span><span class="p p-Indicator">],</span><span class="nt"> text</span><span class="p">:</span><span class="w"> </span><span class="s">"The</span><span class="nv"> </span><span class="s">standard</span><span class="nv"> </span><span class="s">ray</span><span class="nv"> </span><span class="s">gun…"</span><span class="p p-Indicator">,</span><span class="nt"> unlock</span><span class="p">:</span><span class="w"> </span><span class="nv">day &gt;= 0</span><span class="p p-Indicator">}</span>
+</code></pre></div>
 <h2 id="actions">Actions<a class="headerlink" href="#actions" title="Permanent link">&para;</a></h2>
 <p>Every action list in the story — <code>do</code>, <code>choices[].do</code>, <code>warnings[].do</code>, <code>complete</code> — and the
 strategy layer's <a href="../strategy/#evaluations"><code>evaluations</code></a> <code>do</code> lists are checked when the rules
@@ -7736,6 +7788,10 @@ since app 0.22.27).</p>
 <tr>
 <td><code>events.x.when: …</code> (also <code>plans.x.start_when</code>, <code>encyclopaedia.x.unlock</code>, <code>campaign_end.victory</code>)</td>
 <td>A condition that does not parse, or names something not defined.</td>
+</tr>
+<tr>
+<td><code>encyclopaedia.x.about: …</code></td>
+<td>A name that is no item, hull or module.</td>
 </tr>
 <tr>
 <td><code>plans.x.raid: unknown raid 'y'</code></td>

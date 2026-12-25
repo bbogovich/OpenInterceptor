@@ -3612,6 +3612,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#looking-a-thing-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Looking a thing up
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-screens-of-app-02281" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6930,6 +6941,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#looking-a-thing-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Looking a thing up
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-screens-of-app-02281" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7438,6 +7460,12 @@ pack's own order (<code>focus::ordered</code>), and <code>Ui::focus_image</code>
 convoys with the way ahead and the hours left. <code>StrategyScreen::draw_traffic</code> draws them while the
 view is on. <code>map_widget</code> leaves what it showed in <code>main_view</code>, and <code>minimap_widget</code> outlines it.
 <code>clip_segment</code> cuts every line on the map at the edge of its window, round or not.</p>
+<h3 id="looking-a-thing-up">Looking a thing up<a class="headerlink" href="#looking-a-thing-up" title="Permanent link">&para;</a></h3>
+<p>A right click (<code>Input::look_up</code>, also set by the <em>Look it up</em> key) is tested by the lists, icon grids and sockets while
+they draw. <code>StrategyScreen::thing</code> names what a row is about (<code>items.x</code>), and the frame's end opens it
+(<code>open_looked_up</code>), so no screen changes while it is being drawn. <code>page_about</code> finds the page: an entry's <code>about</code>, else
+the topic that unlocks the thing. <code>entry_about: Option&lt;Page&gt;</code> tells the databank which row to turn to; reports use it
+too. (App 0.22.96, <code>app::strategy::facts</code>.)</p>
 <h3 id="the-screens-of-app-02281">The screens of app 0.22.81<a class="headerlink" href="#the-screens-of-app-02281" title="Permanent link">&para;</a></h3>
 <p>The pack types live in <code>content</code>, the drawing in <code>app</code>. Each <code>app</code> file is a child module of the
 strategy screen (a child module may use its parent's private fields).</p>
