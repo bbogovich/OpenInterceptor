@@ -6744,7 +6744,7 @@ traditional space fighter games can choose <strong>Simple</strong> physics inste
 vee, line abreast, echelon, box and diamond, in that order, and the list wraps. The cockpit
 message says which (<em>WINGMEN: FORM LINE ABREAST</em>), or <em>NO WINGMEN</em>. The other wing orders —
 Shift+F fire at will, Shift+A attack my target, Shift+I form up (ignore my target), Shift+E
-evasive, Shift+R retreat, Shift+S status — are unchanged; after evasive or <em>form up</em> the
+evasive, Shift+R retreat, Shift+S status — are unchanged; when they form up the
 wingmen return to the formation last ordered (app 0.6.6). Formations are pack data
 (<a href="../../modding/reference/#formations">Mod file reference › formations</a>).</p>
 <p><strong>One wingman.</strong> <code>]</code> lists your wingmen: press a number, or 0 for all, then the number of the order.
@@ -6752,6 +6752,10 @@ wingmen return to the formation last ordered (app 0.6.6). Formations are pack da
 stick click, then the d-pad and A.</p>
 <p><strong>Taunts.</strong> <code>[</code> opens the list, Shift+1 to Shift+5 call out the first five (app 0.22.84). They only
 annoy the enemy, who may answer. Neither you nor your wingmen speak during radio silence (Shift+U).</p>
+<p><strong>Without an order</strong> (app 0.22.94): in the default campaign wingmen fire at will from the start. They
+attack enemies within 3 km of you and fly in formation while there are none; <em>form up</em> calls them
+back until your next order. In X-COM: Interceptor they hold formation until ordered, as in the
+original. After <em>evasive</em> they return to this standing order.</p>
 <h2 id="rebinding">Rebinding<a class="headerlink" href="#rebinding" title="Permanent link">&para;</a></h2>
 <p>Open the <strong>controls menu</strong> from the launcher (<em>Controls (keyboard, gamepad, mouse)</em>) or in
 flight from the pause menu (<strong>Esc</strong>, then <strong>K</strong>):</p>

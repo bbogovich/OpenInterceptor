@@ -6628,13 +6628,19 @@ cockpit and the <strong>layout editor</strong> (F12). Stage 6.6 added the <stron
     CK["CockpitDef.instruments + design&lt;br/&gt;(or default_instruments, 640×480)"] --&gt; LY["Layout::new(screen, design)&lt;br/&gt;design space → pixels"]
     L --&gt; D["draw::draw_targeting&lt;br/&gt;draw::draw_cockpit&lt;br/&gt;draw::draw_instruments&lt;br/&gt;(skips anchored ones)"]
     LY --&gt; D
-    AN["CockpitDef.anchors"] --&gt; AC["layout::anchor_corners&lt;br/&gt;(+ model_offset)"]
-    AC --&gt; DA["app::flight::draw_anchored&lt;br/&gt;draw_instrument → RenderTarget&lt;br/&gt;→ grid mapped onto the corners"]
+    IM["Model.instruments&lt;br/&gt;(instrument_&amp;lt;name&amp;gt; materials)"] --&gt; PS["layout::Patch::from_surface"]
+    AN["CockpitDef.anchors"] --&gt; AC["layout::Patch::from_anchor&lt;br/&gt;(+ model_offset)"]
+    AC --&gt; DA["app::flight::draw_patches&lt;br/&gt;draw_instrument → RenderTarget&lt;br/&gt;→ mapped onto the patch"]
+    PS --&gt; DA
     L --&gt; DA</code></pre>
+<p><strong>Instruments on the model (3D cockpits, app 0.22.94).</strong> <code>Model::from_obj</code> collects the faces whose
+material is named <code>instrument_&lt;name&gt;</code> in <code>Model::instruments</code>; <code>Patch::from_surface</code> keeps those that
+face the eye, with their texture coordinates, and <code>draw_patches</code> lays the instrument's texture on
+them. They win over an anchor of the same name.</p>
 <p><strong>Anchored instruments (3D cockpits).</strong> An anchor (<code>at</code>, <code>normal</code>, <code>size</code>, metres from the
 eye) is a rectangle lying on the cockpit model's surface. <code>anchor_corners</code> builds its four
 corners: "up" is world +Y with its component along the normal removed (Gram–Schmidt), "right"
-completes the frame. Each frame, <code>draw_anchored</code> (in <code>app::flight</code>) projects the corners to
+completes the frame. Each frame, <code>draw_patches</code> (in <code>app::flight</code>) projects the corners to
 measure the instrument's on-screen footprint, draws the instrument with
 <code>draw::draw_instrument</code> into a <code>RenderTarget</code> at about twice that size (so lines stay sharp),
 and maps the texture onto the rectangle through a grid of small quads

@@ -5109,6 +5109,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="A 3D cockpit instead of the overlay">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#instruments-on-the-model-the-instrument_name-material" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Instruments on the model: the instrument_&lt;name&gt; material
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#anchors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Anchors
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -6716,6 +6744,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="A 3D cockpit instead of the overlay">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#instruments-on-the-model-the-instrument_name-material" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Instruments on the model: the instrument_&lt;name&gt; material
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#anchors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Anchors
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -7074,7 +7130,7 @@ picture's own). <code>rate</code> is frames a second (10).</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># resources/default/rules/flight.yaml</span>
 <span class="nt">flight</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">radar_colors</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">neutral</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.35</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.55</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1.0</span><span class="p p-Indicator">],</span><span class="nt"> missile</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1.0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.9</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.2</span><span class="p p-Indicator">]}</span>
-<span class="w">  </span><span class="nt">sight</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">dashes</span><span class="p">:</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="nt"> ticks</span><span class="p">:</span><span class="w"> </span><span class="nv">8</span><span class="p p-Indicator">,</span><span class="nt"> radius</span><span class="p">:</span><span class="w"> </span><span class="nv">45</span><span class="p p-Indicator">,</span><span class="nt"> color</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.35</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.75</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.45</span><span class="p p-Indicator">]}</span>
+<span class="w">  </span><span class="nt">sight</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">dashes</span><span class="p">:</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="nt"> ticks</span><span class="p">:</span><span class="w"> </span><span class="nv">8</span><span class="p p-Indicator">,</span><span class="nt"> radius</span><span class="p">:</span><span class="w"> </span><span class="nv">45</span><span class="p p-Indicator">,</span><span class="nt"> max_radius</span><span class="p">:</span><span class="w"> </span><span class="nv">48</span><span class="p p-Indicator">,</span><span class="nt"> color</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.35</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.75</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.45</span><span class="p p-Indicator">]}</span>
 </code></pre></div>
 <table>
 <thead>
@@ -7101,6 +7157,11 @@ picture's own). <code>rate</code> is frames a second (10).</p>
 <td>The ring's smallest radius, design pixels.</td>
 </tr>
 <tr>
+<td><code>sight.max_radius</code></td>
+<td>0</td>
+<td>App 0.22.94: its largest radius, design pixels, for a wide lock cone that would cover the view; 0 = no limit. The cone itself does not change: a target outside the ring can still be inside the cone.</td>
+</tr>
+<tr>
 <td><code>sight.aim</code>, <code>color</code>, <code>locked</code></td>
 <td>green, pale green, red</td>
 <td>The sight, the ring while locking, the ring once locked.</td>
@@ -7119,33 +7180,57 @@ picture's own). <code>rate</code> is frames a second (10).</p>
 (F1). It is drawn after the world with a fresh depth buffer, so the world never pokes
 through it, and with a 5 cm near plane, so struts right in front of the eye are not clipped.
 Model it in metres around the eye at the origin, +Y up, looking along −Z.</p>
-<p>Its instruments can be placed two ways:</p>
+<p>Its instruments can be placed three ways:</p>
 <table>
 <thead>
 <tr>
 <th></th>
-<th>2D rectangle (<code>instruments</code>)</th>
+<th>Reserved material (<code>instrument_&lt;name&gt;</code>, app 0.22.94)</th>
 <th>Anchor (<code>anchors</code>)</th>
+<th>2D rectangle (<code>instruments</code>)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Drawn</td>
+<td>as a texture on the faces that have the material, by their UV map</td>
+<td>as a texture on a flat rectangle on the model's surface</td>
 <td>flat, over the view, at its design-space position</td>
-<td>into a texture, then mapped onto a rectangle <strong>on the model's surface</strong>, in perspective</td>
 </tr>
 <tr>
-<td>Window shape</td>
-<td>depends on the field of view matching the design (below)</td>
-<td>sits in its bezel at any window shape and field of view</td>
+<td>Placed in</td>
+<td>your 3D program</td>
+<td>the rules, or the game (F12)</td>
+<td>the rules, or the game (F12)</td>
 </tr>
 <tr>
-<td>Used for</td>
-<td>2D cockpits; any instrument without an anchor</td>
-<td>3D cockpits with screens or bezels on the dashboard</td>
+<td>Fits</td>
+<td>any shape: round, tilted, off to the side, curved</td>
+<td>flat, upright rectangles</td>
+<td>cockpits without a model</td>
 </tr>
 </tbody>
 </table>
+<p><strong>Recommended for a new 3D cockpit: the reserved material.</strong> When a model has one, it wins over an
+anchor of the same name, and either wins over the 2D rectangle in the cockpit view.</p>
+<h3 id="instruments-on-the-model-the-instrument_name-material">Instruments on the model: the <code>instrument_&lt;name&gt;</code> material<a class="headerlink" href="#instruments-on-the-model-the-instrument_name-material" title="Permanent link">&para;</a></h3>
+<p>Give the faces that should show an instrument a material named <code>instrument_</code> and the
+instrument's name. The engine draws the instrument as a picture and lays it on those faces by
+their UV map, like any texture.</p>
+<ul>
+<li><strong>Names:</strong> <code>radar_front</code>, <code>radar_rear</code>, <code>gauge1</code> – <code>gauge4</code>, <code>mfd</code>, <code>message</code>, <code>power</code>, <code>systems</code>, <code>status</code>, <code>ship_status</code>, <code>speed</code>, <code>enemy_lock</code>, <code>missile</code>, <code>beam</code>, <code>link</code>, <code>beam_charge</code>. Capitals do not matter, and the number Blender adds to a
+  second material of the same name (<code>instrument_mfd.001</code>) is ignored.</li>
+<li><strong>UV map:</strong> 0 to 1 across is the whole instrument, with its top at the top (v = 1) and its left at
+  the left (u = 0). A radar or gauge is the largest circle that fits, so its square of UV space
+  should <em>look</em> square from the pilot's seat.</li>
+<li><strong>Behind the instrument</strong> the faces are drawn as usual: give the material a dark colour for glass.</li>
+<li><strong>Faces must face the pilot.</strong> The backs and sides of a solid pane may have the material too; they
+  show nothing.</li>
+<li>The instrument is drawn over the cockpit, so a control stick in front of it does not cover it.</li>
+<li><code>--check</code> reports an unknown instrument name and faces without a UV map.</li>
+</ul>
+<p>Step by step in Blender: <a href="../3d-cockpit-tutorial/#6-put-the-instruments-on-the-model">the tutorial</a>.</p>
+<h3 id="anchors">Anchors<a class="headerlink" href="#anchors" title="Permanent link">&para;</a></h3>
 <p>An anchor is <code>{at: [x, y, z], normal: [x, y, z], size: [w, h]}</code> in metres from the eye: the
 centre of the instrument on the model, the surface's outward normal, and the instrument's width
 and height on the surface. Its "up" is world up projected onto the surface. An instrument with an
@@ -7156,11 +7241,11 @@ the cockpit's <code>design</code> proportions (a 4:3 window with a 16:9 cockpit)
 cockpit's sides and misplace 2D instruments relative to their bezels, so the field widens until
 the design's full width fits (<code>app::flight::cockpit_fov</code>). Windows as wide as the design or
 wider keep 60°. Measure 2D rectangles for the camera they will be seen with: eye at the origin,
-looking −Z, 60° vertical field, at the <code>design</code> aspect. Anchored instruments do not need this.</p>
+looking −Z, 60° vertical field, at the <code>design</code> aspect. Instruments on the model do not need this.</p>
 <p>The <code>default</code> campaign's Guard rockets fly from one, an art-deco dashboard (original-free,
-generated by <code>tools/default_assets/models.py</code>). The generator writes both placements, measured
-from the bezels it builds, to <code>models/guard_cockpit.instruments.yaml</code>, from which they are copied
-into the rules:</p>
+generated by <code>tools/default_assets/models.py</code>). Its panes have <code>instrument_&lt;name&gt;</code> materials. The
+2D rectangles, measured from the bezels, are written to <code>models/guard_cockpit.instruments.yaml</code>
+and copied into the rules:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">cockpits</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">guard</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">none</span>
@@ -7174,10 +7259,9 @@ into the rules:</p>
 <span class="w">      </span><span class="nt">power</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">292</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">628</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">196</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">64</span><span class="p p-Indicator">]</span>
 <span class="w">      </span><span class="nt">systems</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">792</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">632</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">196</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">32</span><span class="p p-Indicator">]</span>
 <span class="w">      </span><span class="c1"># … radar_rear, gauge1–gauge4</span>
-<span class="w">    </span><span class="nt">anchors</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">message</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">at</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">-0.1729</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">-0.8497</span><span class="p p-Indicator">],</span><span class="nt"> normal</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.342</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.9397</span><span class="p p-Indicator">],</span><span class="nt"> size</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.6449</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.0351</span><span class="p p-Indicator">]}</span>
-<span class="w">      </span><span class="nt">mfd</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">at</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">-0.311</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">-0.7995</span><span class="p p-Indicator">],</span><span class="nt"> normal</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.342</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.9397</span><span class="p p-Indicator">],</span><span class="nt"> size</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.2445</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.2218</span><span class="p p-Indicator">]}</span>
-<span class="w">      </span><span class="c1"># … one per instrument</span>
+<span class="w">    </span><span class="c1"># a model without instrument_&lt;name&gt; materials would add:</span>
+<span class="w">    </span><span class="c1"># anchors:</span>
+<span class="w">    </span><span class="c1">#   mfd: {at: [0, -0.311, -0.7995], normal: [0, 0.342, 0.9397], size: [0.2445, 0.2218]}</span>
 <span class="nt">ships</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">comet</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">cockpit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">guard</span>
@@ -7221,6 +7305,10 @@ pauses while it is open.</p>
 <tr>
 <td>3D (anchored) instrument: click the dashboard</td>
 <td>Place it there: a ray from the eye through the cursor is intersected with the cockpit model; the hit point becomes the anchor's centre and the hit face's normal its facing.</td>
+</tr>
+<tr>
+<td>3D instrument on an <code>instrument_&lt;name&gt;</code> material</td>
+<td>Cannot be moved here: move the faces or their UV map in your 3D program.</td>
 </tr>
 <tr>
 <td>Mouse wheel, <code>+</code> / <code>-</code></td>

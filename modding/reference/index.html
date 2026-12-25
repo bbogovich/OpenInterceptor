@@ -9374,6 +9374,12 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 <td>Mobile contacts beyond it are hidden from the radar.</td>
 </tr>
 <tr>
+<td><code>radar_blip</code></td>
+<td>percentage</td>
+<td>4%</td>
+<td>App 0.22.94: a craft's size on a radar scope, as a share of the scope. Stations are 1.7 times as large, modules mounted on one 0.7 times; craft are drawn on top. <code>default</code>: 2%.</td>
+</tr>
+<tr>
 <td><code>hyperspace_time</code></td>
 <td>time</td>
 <td>10 s</td>
@@ -9422,6 +9428,12 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 <td>App 0.22.70: the most AI pilots on the player, and on any other ship, at a time (<code>per_level</code> allowed, at least 1). <code>interceptor</code>: 1, 1, 2, 2, 3 on the player (<strong>verified</strong>) and 1 on others (<em>derived</em>: its pilots prefer an enemy nobody attacks).</td>
 </tr>
 <tr>
+<td><code>wing_order</code></td>
+<td><code>formation</code> / <code>fire_at_will</code> / <code>cover</code> / <code>attack_my_target</code></td>
+<td><code>formation</code></td>
+<td>App 0.22.94: what wingmen do until ordered otherwise, and again after evading. <code>default</code>: <code>fire_at_will</code>; <code>interceptor</code>: <code>formation</code>, as in the original.</td>
+</tr>
+<tr>
 <td><code>finish_own</code></td>
 <td>percentage</td>
 <td>0</td>
@@ -9455,7 +9467,7 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 <td><code>sight</code></td>
 <td>map</td>
 <td>see <a href="../cockpits/#the-sight-the-radar-and-the-targets-crew">Cockpits</a></td>
-<td>App 0.22.81: the sight and missile-lock ring: <code>dashes</code>, <code>ticks</code>, <code>radius</code>, <code>aim</code>, <code>color</code>, <code>locked</code>.</td>
+<td>App 0.22.81: the sight and missile-lock ring: <code>dashes</code>, <code>ticks</code>, <code>radius</code>, <code>max_radius</code> (0.22.94), <code>aim</code>, <code>color</code>, <code>locked</code>.</td>
 </tr>
 <tr>
 <td><code>drive</code></td>
@@ -9852,6 +9864,12 @@ optional and none may be below zero.</p>
 <td>number</td>
 <td>25</td>
 <td>A faster touchdown than this is a crash, m/s.</td>
+</tr>
+<tr>
+<td><code>hit_margin</code></td>
+<td>distance</td>
+<td>0</td>
+<td>App 0.22.94: shots hit a craft without a hull mesh (fighters, drones) this far outside its sphere too, whoever fires (<code>per_level</code> allowed). <code>default</code>: 2 m, 1 m, 0, 0 by difficulty.</td>
 </tr>
 <tr>
 <td><code>black_hole_cap</code></td>

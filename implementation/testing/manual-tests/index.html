@@ -7659,6 +7659,39 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#mt-6-112-wingmen-fight-and-the-enemy-hits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-112 — Wingmen fight, and the enemy hits
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-113-the-craft-and-the-lock-ring" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-113 — The craft and the lock ring
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-114-radars-on-the-3d-cockpit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-114 — Radars on the 3D cockpit
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -14226,6 +14259,39 @@
     <span class="md-ellipsis">
       
         MT-6-111 — Choosing who defends
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-112-wingmen-fight-and-the-enemy-hits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-112 — Wingmen fight, and the enemy hits
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-113-the-craft-and-the-lock-ring" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-113 — The craft and the lock ring
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-114-radars-on-the-3d-cockpit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-114 — Radars on the 3D cockpit
       
     </span>
   </a>
@@ -24429,6 +24495,87 @@ also a button and the S and F keys are gone: in MT-4-06 sell with <em>Sell 1</em
 <tr>
 <td>Expected</td>
 <td>1: the launch dialog names what is defended, all three chosen. 2: the question is back. 3: the briefing lists the two chosen. 4: the second flies as wingman. 5: damage and losses are on the craft that flew.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="mt-6-112-wingmen-fight-and-the-enemy-hits">MT-6-112 — Wingmen fight, and the enemy hits<a class="headerlink" href="#mt-6-112-wingmen-fight-and-the-enemy-hits" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scenario</td>
+<td>Default campaign, base assault (<code>outpost_raid</code>) at cadet, Simple physics, two wingmen</td>
+</tr>
+<tr>
+<td>Preconditions</td>
+<td>App 0.22.94 or later.</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>1. Fly at the outpost and give no order. 2. Shift+I. 3. Shift+F. 4. Fly straight at the outpost inside 1 km for half a minute. 5. Shoot at a hot-rod in another battle.</td>
+</tr>
+<tr>
+<td>Expected</td>
+<td>1: the wingmen leave formation and shoot once an enemy is within 3 km. 2: they come back. 3: they attack again. 4: some shots hit your shields, without killing you at once. 5: shots that only just miss count as hits.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="mt-6-113-the-craft-and-the-lock-ring">MT-6-113 — The craft and the lock ring<a class="headerlink" href="#mt-6-113-the-craft-and-the-lock-ring" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scenario</td>
+<td>Default campaign; model viewer (<code>--model comet</code>, <code>meteor</code>, <code>thunderbolt</code>, <code>hotrod</code>), then any battle with missiles</td>
+</tr>
+<tr>
+<td>Preconditions</td>
+<td>App 0.22.94 or later.</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>1. Look at each craft from behind and from the side. 2. Chase view (F-keys) of your own craft. 3. Cockpit view with a missile rack selected; lock a target.</td>
+</tr>
+<tr>
+<td>Expected</td>
+<td>1: fat hulls widest well aft, thick curved fins, a ring through the fins. 2: exhaust and guns sit on the hull. 3: the ring just touches the top of the console and lights up as the lock builds.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="mt-6-114-radars-on-the-3d-cockpit">MT-6-114 — Radars on the 3D cockpit<a class="headerlink" href="#mt-6-114-radars-on-the-3d-cockpit" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scenario</td>
+<td>Default campaign, <code>dominion-raid</code> and a base assault, cockpit view, in a 4:3 and a wide window</td>
+</tr>
+<tr>
+<td>Preconditions</td>
+<td>App 0.22.94 or later.</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>1. Look at both radars and the gauges. 2. Fight near a station with many modules. 3. F12, Tab to <code>radar_front</code>. 4. Follow step 6 of the 3D cockpit tutorial in Blender with a pane of your own.</td>
+</tr>
+<tr>
+<td>Expected</td>
+<td>1: the green rings are round and sit evenly in their bezels. 2: contacts can be told apart; craft lie over the station's marks. 3: the editor says the model's material places it. 4: the instrument lies on the pane as in Blender.</td>
 </tr>
 </tbody>
 </table>

@@ -5109,13 +5109,41 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-place-the-instruments-with-f12" class="md-nav__link">
+  <a href="#6-put-the-instruments-on-the-model" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. Place the instruments with F12
+        6. Put the instruments on the model
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="6. Put the instruments on the model">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#in-blender" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In Blender
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#without-a-uv-map-f12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Without a UV map: F12
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -6669,13 +6697,41 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-place-the-instruments-with-f12" class="md-nav__link">
+  <a href="#6-put-the-instruments-on-the-model" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. Place the instruments with F12
+        6. Put the instruments on the model
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="6. Put the instruments on the model">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#in-blender" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In Blender
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#without-a-uv-map-f12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Without a UV map: F12
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -6797,7 +6853,7 @@
 1. Build the dashboard, canopy frame and side panels around the eye.
 2. Assign a material that uses the reference image, and UV-map faces onto the parts of the art you want there: the dashboard, the bezels, the decals. The art is 640×480 (4:3), and UVs run 0–1 across it.
 3. The art's <strong>cyan areas are see-through</strong> in the game, as in the 2D cockpit. Faces mapped onto the canopy's cyan parts become clear glass. Give structural faces areas of solid art.
-4. Leave flat faces where the instruments go (the radar scopes, the MFD, the gauges, the message and status strips). Instruments are drawn onto those faces (step 6).</p>
+4. Leave flat faces where the instruments go (the radar scopes, the MFD, the gauges, the message and status strips). Give each of them a material of its own (step 6).</p>
 <p><strong>In Blender</strong> (recommended): model, assign the reference PNG as the base colour texture, UV unwrap, then <strong>File › Export › Wavefront (.obj)</strong> with:
 - Forward axis −Z, Up axis Y;
 - Materials: Export on;
@@ -6841,16 +6897,84 @@ map_Kd original:CockpitA.dll#12000
 <span class="w">      </span><span class="nt">systems</span><span class="p">:</span><span class="w">     </span><span class="p p-Indicator">{</span><span class="nt">at</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.30</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">-0.45</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">-0.65</span><span class="p p-Indicator">],</span><span class="nt">  normal</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.5</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.87</span><span class="p p-Indicator">],</span><span class="nt">  size</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.18</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.04</span><span class="p p-Indicator">]}</span>
 </code></pre></div>
 <p>Do the same for <code>b</code> and <code>c</code> with their own models if you build them.</p>
-<h2 id="6-place-the-instruments-with-f12">6. Place the instruments with F12<a class="headerlink" href="#6-place-the-instruments-with-f12" title="Permanent link">&para;</a></h2>
+<h2 id="6-put-the-instruments-on-the-model">6. Put the instruments on the model<a class="headerlink" href="#6-put-the-instruments-on-the-model" title="Permanent link">&para;</a></h2>
+<p>A face shows an instrument when its <strong>material has the reserved name</strong> <code>instrument_&lt;name&gt;</code>, and the
+face's <strong>UV map</strong> says how the instrument lies on it (app 0.22.94). All names are listed under
+<a href="../cockpits/#instruments-on-the-model-the-instrument_name-material">Cockpits</a>; the ones most
+cockpits need are <code>instrument_radar_front</code>, <code>instrument_radar_rear</code>, <code>instrument_mfd</code>,
+<code>instrument_message</code>, <code>instrument_power</code>, <code>instrument_systems</code>, <code>instrument_ship_status</code> and
+<code>instrument_speed</code>.</p>
+<h3 id="in-blender">In Blender<a class="headerlink" href="#in-blender" title="Permanent link">&para;</a></h3>
+<p><strong>Set up the pilot's view once</strong></p>
+<ol>
+<li>Add a camera at the location where the eye is, <code>0, 0, 0</code>. In Blender's own axes (Z up) set its
+   rotation to <code>90°, 0°, 0°</code>: it then looks along +Y, which the exporter turns into the game's −Z.</li>
+<li>In the camera's data properties set the sensor fit to <em>Vertical</em> and the vertical field of view
+   to 60°. In the output properties set the resolution to your cockpit's <code>design</code> (1280 × 720).</li>
+<li>Look through it: <em>View › Cameras › Active Camera</em> (numpad 0).</li>
+</ol>
+<p><strong>For each instrument</strong></p>
+<ol>
+<li>In <em>Edit Mode</em> select the face or faces of the screen or scope: only the pane, not its frame.
+   Check that they face the pilot (<em>Overlays › Face Orientation</em>: blue).</li>
+<li>In the <em>Material</em> properties add a slot, make a <strong>new material</strong>, name it exactly, for example
+   <code>instrument_radar_front</code>, and press <strong>Assign</strong>. Give it a dark base colour: that is the glass
+   behind the instrument.</li>
+<li>Make the UV map. Look through the camera (numpad 0), then <strong>UV › Project from View (Bounds)</strong>.
+   This stretches what the pilot sees of the pane over the whole 0–1 square, so a scope that looks
+   round from the seat gets a round radar, whatever angle its panel has.</li>
+<li>Look at the result in the <em>UV Editor</em>: the shape should fill the square, with its top up and its
+   left at the left. For a margin inside the frame, scale the UVs up a little about the centre
+   (<code>S</code>, <code>1.05</code>): what lies outside 0–1 stays empty.</li>
+</ol>
+<p>For a flat, rectangular screen that you see almost straight on, <em>UV › Reset</em> on a single
+four-cornered face works as well; rotate the UVs until the top is up. For a <strong>curved</strong> screen, use
+several faces and <em>Project from View (Bounds)</em> with all of them selected.</p>
+<p>To see where the picture will lie before you start the game, put a temporary test image on the
+material: <em>New image › UV Grid</em>. Remove it before the export, or it is drawn behind the instrument.</p>
+<p><strong>Export</strong> as in step 3, and also tick <em>UV Coordinates</em> and <em>Materials: Export</em>. Open the <code>.obj</code> in a
+text editor if you want to be sure: it must contain lines such as <code>usemtl instrument_radar_front</code>.
+A number that Blender adds (<code>instrument_radar_front.001</code>) does no harm.</p>
+<p><strong>If it does not look right</strong></p>
+<table>
+<thead>
+<tr>
+<th>You see</th>
+<th>Do this</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nothing on the pane</td>
+<td>The faces point away from the pilot (<em>Mesh › Normals › Flip</em>), or the name is misspelt: run <code>--check</code>.</td>
+</tr>
+<tr>
+<td><code>its faces have no UV map</code> from <code>--check</code></td>
+<td>Do step 3 of the list, and export with <em>UV Coordinates</em>.</td>
+</tr>
+<tr>
+<td>Upside down or mirrored</td>
+<td>Rotate the UVs by 180°, or mirror them (<code>S X -1</code>) in the UV Editor.</td>
+</tr>
+<tr>
+<td>An oval or slanted radar</td>
+<td>The UV map was not made through the camera. Do step 3 again from the camera's view.</td>
+</tr>
+<tr>
+<td>Bent lines on a large pane</td>
+<td>The pane is one face with many corners. Add a few edge loops, then project again.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="without-a-uv-map-f12">Without a UV map: F12<a class="headerlink" href="#without-a-uv-map-f12" title="Permanent link">&para;</a></h3>
+<p>An instrument without such a material can be placed in the game, as a flat, upright rectangle:</p>
 <ol>
 <li>Start the game with your data and fly any interceptor scenario in the cockpit view (F1).</li>
 <li>Press <strong>F12</strong> to open the layout editor. The battle pauses.</li>
-<li><strong>Tab</strong> selects an instrument.</li>
-<li><strong>Click the face</strong> where it belongs: a ray from your eye through the cursor finds the face, and the instrument moves onto it, facing out from it.</li>
-<li>The <strong>mouse wheel</strong> or <strong>+</strong>/<strong>−</strong> resizes it. Repeat for each instrument.</li>
+<li><strong>Tab</strong> selects an instrument that has an entry under <code>anchors:</code> in the cockpit's rules.</li>
+<li><strong>Click the face</strong> where it belongs. The <strong>mouse wheel</strong> or <strong>+</strong>/<strong>−</strong> resizes it.</li>
 <li><strong>S</strong> saves a small layout pack to your mods folder. Copy its <code>rules/cockpit-layout.yaml</code> into your mod's <code>rules/</code> to ship the layout with it (<a href="../cockpits/#the-cockpit-layout-editor-f12">Cockpits › F12</a>).</li>
 </ol>
-<p>The Mod Designer (planned, <a href="https://github.com/bbogovich/OpenInterceptor/issues/71">MD8</a>) will let you drag the instruments with a live preview on the faces.</p>
 <h2 id="7-check-it">7. Check it<a class="headerlink" href="#7-check-it" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>openinterceptor<span class="w"> </span>--campaign<span class="w"> </span>interceptor<span class="w"> </span>--check
 </code></pre></div>
@@ -6874,6 +6998,11 @@ map_Kd original:CockpitA.dll#12000
 <td>1.9.1</td>
 <td>2026-11-11</td>
 <td>Page created: the 3D cockpit workflow with original art referenced from materials (app 0.4.13)</td>
+</tr>
+<tr>
+<td>App 0.22.94</td>
+<td>2026-12-25</td>
+<td>Step 6: instruments on faces with an <code>instrument_&lt;name&gt;</code> material, mapped in Blender</td>
 </tr>
 </tbody>
 </table>
