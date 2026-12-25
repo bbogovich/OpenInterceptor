@@ -54,7 +54,7 @@ impl StrategyScreen {
         // A `pos` arrow takes its size from its first image.
         let mut ar = arrow.rect;
         if ar[2] == 0.0 {
-            if let Some(t) = arrow.images.first().and_then(|i| self.image_keyed(ctx, i, pack, true)) {
+            if let Some(t) = arrow.images.first().and_then(|i| self.images.arrow(ctx, i, pack)) {
                 (ar[2], ar[3]) = (t.width(), t.height());
             }
         }
@@ -72,7 +72,7 @@ impl StrategyScreen {
             _ => 0,
         };
         let img = arrow.images.get(state).or(if state == 2 { None } else { arrow.images.first() }).cloned();
-        match img.and_then(|i| self.image_keyed(ctx, &i, pack, true)) {
+        match img.and_then(|i| self.images.arrow(ctx, &i, pack)) {
             Some(tex) => {
                 let size = DrawTextureParams { dest_size: Some(vec2(sr[2], sr[3])), ..Default::default() };
                 draw_texture_ex(&tex, sr[0], sr[1], WHITE, size);

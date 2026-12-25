@@ -197,7 +197,12 @@ impl Page {
                         (_, _, true) => hover.as_ref().or(up.as_ref()),
                         _ => up.as_ref(),
                     };
-                    if let Some(t) = img.and_then(|i| self.images.get(ctx, i, pack, keyed(i))) {
+                    let arrow = matches!(action, UiAction::List(ListOp::TextUp | ListOp::TextDown));
+                    let picture = img.and_then(|i| match arrow {
+                        true => self.images.arrow(ctx, i, pack),
+                        false => self.images.get(ctx, i, pack, keyed(i)),
+                    });
+                    if let Some(t) = picture {
                         draw_widget_image(&t, wd, &layout);
                     }
                     if let Some(l) = &wd.label {

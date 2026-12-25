@@ -501,7 +501,12 @@ impl StrategyScreen {
         let has_images = wd.sprite.is_some() || wd.images.iter().any(Option::is_some) || !wd.frames.is_empty();
         // (A cover's frames are sprites: their corner colour is see-through.)
         let key = |i: &str| !wd.frames.is_empty() && i.starts_with("original:");
-        match image.and_then(|i| self.image_keyed(ctx, &i, screen.pack, key(&i))) {
+        let arrow = matches!(wd.action, Some(UiAction::List(ListOp::TextUp | ListOp::TextDown)));
+        let tex = image.and_then(|i| match arrow {
+            true => self.images.arrow(ctx, &i, screen.pack),
+            false => self.image_keyed(ctx, &i, screen.pack, key(&i)),
+        });
+        match tex {
             Some(tex) => {
                 draw_widget_image(&tex, wd, &layout);
                 // A caption over its picture: centred in the widget's font.

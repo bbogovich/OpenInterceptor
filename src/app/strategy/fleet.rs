@@ -589,13 +589,41 @@ mod tests {
     /// the outpost is in and not the one looked at before.
     #[test]
     fn a_rivals_outpost_stands_for_its_system() {
-        let (_, mut s) = screen();
+        let (content, mut s) = screen();
+        let def = content.rules.strategy.as_ref().unwrap();
         s.campaign.aliens.outposts.clear();
-        assert_eq!(s.system_of(Sel::Alien(AlienPlace::Outpost(0))), None, "gone");
+        assert_eq!(s.system_of(def, Sel::Alien(AlienPlace::Outpost(0))), None, "gone");
         s.campaign.aliens.outposts.push(crate::campaign::aliens::AlienOutpost { system: 1, founded: 0.0, opps: 0 });
-        assert_eq!(s.system_of(Sel::Alien(AlienPlace::Outpost(0))), Some(1));
-        assert_eq!(s.system_of(Sel::System(2)), Some(2));
-        assert_eq!(s.system_of(Sel::Craft(0)), None);
+        assert_eq!(s.system_of(def, Sel::Alien(AlienPlace::Outpost(0))), Some(1));
+        assert_eq!(s.system_of(def, Sel::System(2)), Some(2));
+        assert_eq!(s.system_of(def, Sel::Craft(0)), None);
+    }
+
+    /// The closest view is of the star the chosen probe is at, not of the system chosen before;
+    /// a probe between the stars has none.
+    #[test]
+    fn zooming_in_on_a_probe_opens_the_star_it_is_at() {
+        let (content, mut s) = screen();
+        let def = content.rules.strategy.as_ref().unwrap();
+        let home = s.campaign.bases[0].system;
+        let star = (0..s.campaign.systems.len()).find(|&k| k != home && s.can_open(def, k)).unwrap();
+        let [x, y] = s.campaign.systems[star].pos;
+        s.campaign.probes.list.push(crate::campaign::probes::Probe {
+            name: "P".into(),
+            kind: 0,
+            pos: [x + 0.5, y],
+            dest: [x + 0.5, y],
+            corner: None,
+            caught: false,
+            expires: 1e6,
+        });
+        let probe = Sel::Probe(s.campaign.probes.list.len() - 1);
+        (s.system, s.sel) = (Some(home), Some(probe));
+        assert_eq!(s.star_to_open(def), Some(star));
+        s.campaign.probes.list.last_mut().unwrap().pos = [x + 1e6, y];
+        assert_eq!(s.star_to_open(def), None, "out in space: not the system chosen before");
+        s.sel = Some(Sel::System(star));
+        assert_eq!(s.star_to_open(def), Some(star));
     }
 
     /// Ships chosen for a mission without a target are named for as long as the map waits for

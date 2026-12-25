@@ -42,6 +42,28 @@ pub fn key_corner(img: &mut Image) {
     }
 }
 
+/// Clears the black plate round a scroll arrow: every pure black pixel that hangs together with
+/// the image's transparent rim. The original paints its arrows on such a plate and lays them
+/// over black columns; anywhere else it shows as a black square. Black lines inside the
+/// arrow do not touch the plate, so they stay.
+pub fn clear_plate(img: &mut Image) {
+    let (w, h) = (img.width as usize, img.height as usize);
+    // A flood fill: start at the transparent pixels, and let each cleared one look at its
+    // neighbours in turn. (`todo` is a stack; a recursive function could run out of its own.)
+    let mut todo: Vec<usize> = (0..w * h).filter(|i| img.rgba[i * 4 + 3] == 0).collect();
+    while let Some(i) = todo.pop() {
+        let (x, y) = (i % w, i / w);
+        let beside =
+            [(x > 0).then(|| i - 1), (x + 1 < w).then(|| i + 1), (y > 0).then(|| i - w), (y + 1 < h).then(|| i + w)];
+        for k in beside.into_iter().flatten() {
+            if img.rgba[k * 4..k * 4 + 4] == [0, 0, 0, 255] {
+                img.rgba[k * 4 + 3] = 0;
+                todo.push(k);
+            }
+        }
+    }
+}
+
 /// Fades out the edge of a keyed sprite over `px` pixels: a pixel next to a transparent one
 /// becomes nearly transparent, one `px` steps in is untouched. For art whose edge was painted
 /// to match a plate it is not drawn on.
@@ -290,6 +312,25 @@ mod tests {
         let a = |x: u32| img.rgba[((4 * w + x) * 4 + 3) as usize];
         assert!(a(0) == 0 && a(1) < a(2) && a(2) < a(3) && a(3) < 255, "{} {} {}", a(1), a(2), a(3));
         assert_eq!(a(5), 255);
+    }
+
+    #[test]
+    fn an_arrows_black_plate_goes_and_its_own_black_stays() {
+        // A key-coloured rim, a black plate, and a ring of green round one black pixel.
+        let map = ["kkkkkkk", "k#####k", "k#ggg#k", "k#g#g#k", "k#ggg#k", "k#####k", "kkkkkkk"];
+        let map = map.concat();
+        let rgba = map.chars().flat_map(|c| match c {
+            'k' => [0, 255, 255, 255],
+            'g' => [57, 82, 41, 255],
+            _ => [0, 0, 0, 255],
+        });
+        let mut img = Image { width: 7, height: 7, rgba: rgba.collect() };
+        clear_plate(&mut img);
+        assert!(img.rgba.chunks(4).all(|p| p[3] == 255), "nothing transparent to start from");
+        key_corner(&mut img);
+        clear_plate(&mut img);
+        let seen = img.rgba.chunks(4).filter(|p| p[3] == 255).count();
+        assert_eq!((seen, img.rgba[(3 * 7 + 3) * 4 + 3], img.rgba[(7 + 1) * 4 + 3]), (9, 255, 0));
     }
 
     #[test]

@@ -826,6 +826,9 @@ pub(super) fn money(v: f64) -> String {
     }
 }
 
+/// How near a star, in design pixels, something on the map is at it.
+const AT_STAR: f32 = 12.0;
+
 impl StrategyScreen {
     /// A new campaign at the content's difficulty, from `seed`, or one from the clock.
     pub fn new_campaign(ctx: &AppContext, seed: Option<u64>) -> Option<StrategyScreen> {
@@ -1525,9 +1528,45 @@ impl StrategyScreen {
         best.map(|(_, s)| s)
     }
 
-    /// The star system something chosen on the map lies in: a star itself, or the rival's place
-    /// at one. (Zooming in opens this system.)
-    fn system_of(&self, sel: Sel) -> Option<usize> {
+    /// The star system something chosen on the map lies in: a star itself, the rival's place at
+    /// one, or whatever else is at a star now (a probe on station, a squadron). `None`: it is
+    /// out between the stars.
+    fn system_of(&self, def: &StrategyDef, sel: Sel) -> Option<usize> {
+        if let Some(s) = self.place_of(sel) {
+            return Some(s);
+        }
+        let mut at = None;
+        self.each_object(def, |q, x, _| {
+            if x == sel {
+                at = Some(q);
+            }
+        });
+        let at = at?;
+        // At the star: so near that on the map as it is zoomed now they are one spot. (A probe
+        // is sent to the point clicked, which is rarely the star's exact one.)
+        let unit = self.main_view.map_or(0.0, |(_, half, _)| half[0] / self.map_half.max(1.0));
+        let reach = (AT_STAR * unit).max(1.0);
+        let far = |s: usize| {
+            let p = self.campaign.systems[s].pos;
+            (p[0] - at[0]).hypot(p[1] - at[1])
+        };
+        (0..self.campaign.systems.len())
+            .filter(|&s| !self.campaign.systems[s].hidden && far(s) <= reach)
+            .min_by(|a, b| far(*a).total_cmp(&far(*b)))
+    }
+
+    /// The system the map's closest view shows next: that of what is chosen, never one chosen
+    /// earlier. With nothing chosen, the last one.
+    fn star_to_open(&self, def: &StrategyDef) -> Option<usize> {
+        match self.sel {
+            Some(sel) if !self.inside_one() => self.system_of(def, sel),
+            _ => self.system,
+        }
+        .filter(|&s| self.can_open(def, s))
+    }
+
+    /// The system a star or a rival place is.
+    fn place_of(&self, sel: Sel) -> Option<usize> {
         match sel {
             Sel::System(s) => Some(s),
             Sel::Alien(AlienPlace::Base(k)) => self.campaign.aliens.bases.get(k).map(|b| b.system),
@@ -1539,7 +1578,7 @@ impl StrategyScreen {
     /// A double click on the map: the player's base opens its screen, any other star its
     /// closest view. Returns whether there was something to open.
     fn look_closer(&mut self, def: &StrategyDef, sel: Sel) -> bool {
-        let Some(s) = self.system_of(sel) else { return false };
+        let Some(s) = self.system_of(def, sel) else { return false };
         let own = self.campaign.bases.iter().position(|b| b.system == s && b.ship.is_none());
         if let (Some(b), Some(_)) = (own, &self.history) {
             self.act(def, Act::OpenBase(b));
@@ -1912,8 +1951,11 @@ impl StrategyScreen {
                         n - 1
                     } else if input.wheel > 0.0 {
                         // Past the closest level: the chosen system's picture.
-                        let open = self.system.is_some_and(|s| self.can_open(def, s));
-                        (self.level + 1).min(if open { n } else { n - 1 })
+                        let open = self.star_to_open(def);
+                        if self.level + 1 == n && open.is_some() {
+                            self.system = open;
+                        }
+                        (self.level + 1).min(if open.is_some() { n } else { n - 1 })
                     } else {
                         self.level.saturating_sub(1)
                     };
@@ -1956,7 +1998,7 @@ impl StrategyScreen {
                         if self.sailing.is_some() {
                             self.sail_to(def, sel);
                         } else if set_mode && (again || site) {
-                            if let Some(s) = self.system_of(sel) {
+                            if let Some(s) = self.system_of(def, sel) {
                                 self.system = Some(s);
                             }
                             self.price_bases(def);
@@ -1971,7 +2013,7 @@ impl StrategyScreen {
                                 self.act(def, a);
                             }
                         }
-                        if let Some(sys) = self.system_of(sel) {
+                        if let Some(sys) = self.system_of(def, sel) {
                             self.system = Some(sys);
                             // Fixed levels: the system is centred. Its picture (level 2) is
                             // the wheel's or the view knob's next step.
@@ -3340,7 +3382,8 @@ impl StrategyScreen {
         if n == 0 {
             return;
         }
-        let open_ok = self.system.is_some_and(|s| self.can_open(def, s));
+        let to_open = self.star_to_open(def);
+        let open_ok = to_open.is_some();
         let available = |i: usize| i + 1 < n || open_ok;
         for stop in k.stops.iter().enumerate().filter(|(i, _)| available(*i)).map(|(_, s)| s) {
             ctx.ui.focus.spot(layout.rect([stop[0] - k.reach, stop[1] - k.reach, k.reach * 2.0, k.reach * 2.0]));
@@ -3352,6 +3395,9 @@ impl StrategyScreen {
             let near = |i: usize| (m[0] - k.stops[i][0]).abs() <= k.reach && (m[1] - k.stops[i][1]).abs() <= k.reach;
             if let Some(i) = (0..n).find(|&i| near(i)) {
                 if available(i) {
+                    if i + 1 == n {
+                        self.system = to_open;
+                    }
                     self.level = i;
                     play_ui(ctx, wd.sound.as_deref(), None);
                 }
@@ -3480,6 +3526,12 @@ impl StrategyScreen {
             }
         }
         fleet::demo(&mut self.campaign, def, near.get(2).copied());
+        // A probe on station a little off a star, as one sent there by hand is.
+        if let (Some(&s), Some(p)) = (near.get(1), self.campaign.probes.list.first_mut()) {
+            let [x, y] = self.campaign.systems[s].pos;
+            p.pos = [x + 60.0, y - 40.0];
+            p.dest = p.pos;
+        }
         // The rival's base selected: its info offers Attack (#142).
         if !self.campaign.aliens.bases.is_empty() {
             self.sel = Some(Sel::Alien(AlienPlace::Base(0)));

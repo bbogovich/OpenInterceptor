@@ -185,7 +185,11 @@ impl Ui {
             .chain(skin.focus.iter().map(|(image, _)| image.clone()))
             .chain(skin.text_button.iter().flat_map(|t| t.images.iter().flatten().cloned()))
             .filter_map(|r| match content.load_image(&r, skin.pack, false) {
-                Ok(img) => {
+                Ok(mut img) => {
+                    let arrows = skin.dialog.as_ref().map(|d| d.rows.up.iter().chain(&d.rows.down));
+                    if r.starts_with("original:") && arrows.into_iter().flatten().any(|a| *a == r) {
+                        crate::formats::tga::clear_plate(&mut img);
+                    }
                     let t = Texture2D::from_rgba8(img.width as u16, img.height as u16, &img.rgba);
                     // Interface art: pixel for pixel, no smoothing of keyed edges.
                     t.set_filter(FilterMode::Nearest);
