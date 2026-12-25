@@ -40,6 +40,9 @@ behind the same interfaces, so original and mod assets can be mixed freely.
   its base at the origin and extending along −Z. See [Stations and modules](stations.md).
   Original models' attachment points are their manipulators, addressed by index. OBJ models get
   one engine glow at the back of their bounding box.
+- **Instrument faces.** In a cockpit model, faces with a material named **`instrument_<name>`**
+  (`instrument_radar_front`) show that instrument, placed by their UV map: see
+  [Cockpits](cockpits.md#instruments-on-the-model-the-instrument_name-material).
 - **Looks.** Damage textures, named states, debris pieces and explosions belong to the model
   set, not the model: see [Looks](looks.md). Debris pieces are modelled in the object's own
   space so they reassemble it.

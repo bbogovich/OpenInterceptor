@@ -16,15 +16,22 @@ flowchart LR
     CK["CockpitDef.instruments + design<br/>(or default_instruments, 640×480)"] --> LY["Layout::new(screen, design)<br/>design space → pixels"]
     L --> D["draw::draw_targeting<br/>draw::draw_cockpit<br/>draw::draw_instruments<br/>(skips anchored ones)"]
     LY --> D
-    AN["CockpitDef.anchors"] --> AC["layout::anchor_corners<br/>(+ model_offset)"]
-    AC --> DA["app::flight::draw_anchored<br/>draw_instrument → RenderTarget<br/>→ grid mapped onto the corners"]
+    IM["Model.instruments<br/>(instrument_&lt;name&gt; materials)"] --> PS["layout::Patch::from_surface"]
+    AN["CockpitDef.anchors"] --> AC["layout::Patch::from_anchor<br/>(+ model_offset)"]
+    AC --> DA["app::flight::draw_patches<br/>draw_instrument → RenderTarget<br/>→ mapped onto the patch"]
+    PS --> DA
     L --> DA
 ```
+
+**Instruments on the model (3D cockpits, app 0.22.94).** `Model::from_obj` collects the faces whose
+material is named `instrument_<name>` in `Model::instruments`; `Patch::from_surface` keeps those that
+face the eye, with their texture coordinates, and `draw_patches` lays the instrument's texture on
+them. They win over an anchor of the same name.
 
 **Anchored instruments (3D cockpits).** An anchor (`at`, `normal`, `size`, metres from the
 eye) is a rectangle lying on the cockpit model's surface. `anchor_corners` builds its four
 corners: "up" is world +Y with its component along the normal removed (Gram–Schmidt), "right"
-completes the frame. Each frame, `draw_anchored` (in `app::flight`) projects the corners to
+completes the frame. Each frame, `draw_patches` (in `app::flight`) projects the corners to
 measure the instrument's on-screen footprint, draws the instrument with
 `draw::draw_instrument` into a `RenderTarget` at about twice that size (so lines stay sharp),
 and maps the texture onto the rectangle through a grid of small quads

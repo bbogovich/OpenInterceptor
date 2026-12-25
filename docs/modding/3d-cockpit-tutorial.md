@@ -65,7 +65,7 @@ Then:
 1. Build the dashboard, canopy frame and side panels around the eye.
 2. Assign a material that uses the reference image, and UV-map faces onto the parts of the art you want there: the dashboard, the bezels, the decals. The art is 640×480 (4:3), and UVs run 0–1 across it.
 3. The art's **cyan areas are see-through** in the game, as in the 2D cockpit. Faces mapped onto the canopy's cyan parts become clear glass. Give structural faces areas of solid art.
-4. Leave flat faces where the instruments go (the radar scopes, the MFD, the gauges, the message and status strips). Instruments are drawn onto those faces (step 6).
+4. Leave flat faces where the instruments go (the radar scopes, the MFD, the gauges, the message and status strips). Give each of them a material of its own (step 6).
 
 **In Blender** (recommended): model, assign the reference PNG as the base colour texture, UV unwrap, then **File › Export › Wavefront (.obj)** with:
 - Forward axis −Z, Up axis Y;
@@ -123,16 +123,69 @@ cockpits:
 
 Do the same for `b` and `c` with their own models if you build them.
 
-## 6. Place the instruments with F12
+## 6. Put the instruments on the model
+
+A face shows an instrument when its **material has the reserved name** `instrument_<name>`, and the
+face's **UV map** says how the instrument lies on it (app 0.22.94). All names are listed under
+[Cockpits](cockpits.md#instruments-on-the-model-the-instrument_name-material); the ones most
+cockpits need are `instrument_radar_front`, `instrument_radar_rear`, `instrument_mfd`,
+`instrument_message`, `instrument_power`, `instrument_systems`, `instrument_ship_status` and
+`instrument_speed`.
+
+### In Blender
+
+**Set up the pilot's view once**
+
+1. Add a camera at the location where the eye is, `0, 0, 0`. In Blender's own axes (Z up) set its
+   rotation to `90°, 0°, 0°`: it then looks along +Y, which the exporter turns into the game's −Z.
+2. In the camera's data properties set the sensor fit to *Vertical* and the vertical field of view
+   to 60°. In the output properties set the resolution to your cockpit's `design` (1280 × 720).
+3. Look through it: *View › Cameras › Active Camera* (numpad 0).
+
+**For each instrument**
+
+1. In *Edit Mode* select the face or faces of the screen or scope: only the pane, not its frame.
+   Check that they face the pilot (*Overlays › Face Orientation*: blue).
+2. In the *Material* properties add a slot, make a **new material**, name it exactly, for example
+   `instrument_radar_front`, and press **Assign**. Give it a dark base colour: that is the glass
+   behind the instrument.
+3. Make the UV map. Look through the camera (numpad 0), then **UV › Project from View (Bounds)**.
+   This stretches what the pilot sees of the pane over the whole 0–1 square, so a scope that looks
+   round from the seat gets a round radar, whatever angle its panel has.
+4. Look at the result in the *UV Editor*: the shape should fill the square, with its top up and its
+   left at the left. For a margin inside the frame, scale the UVs up a little about the centre
+   (`S`, `1.05`): what lies outside 0–1 stays empty.
+
+For a flat, rectangular screen that you see almost straight on, *UV › Reset* on a single
+four-cornered face works as well; rotate the UVs until the top is up. For a **curved** screen, use
+several faces and *Project from View (Bounds)* with all of them selected.
+
+To see where the picture will lie before you start the game, put a temporary test image on the
+material: *New image › UV Grid*. Remove it before the export, or it is drawn behind the instrument.
+
+**Export** as in step 3, and also tick *UV Coordinates* and *Materials: Export*. Open the `.obj` in a
+text editor if you want to be sure: it must contain lines such as `usemtl instrument_radar_front`.
+A number that Blender adds (`instrument_radar_front.001`) does no harm.
+
+**If it does not look right**
+
+| You see | Do this |
+|---|---|
+| Nothing on the pane | The faces point away from the pilot (*Mesh › Normals › Flip*), or the name is misspelt: run `--check`. |
+| `its faces have no UV map` from `--check` | Do step 3 of the list, and export with *UV Coordinates*. |
+| Upside down or mirrored | Rotate the UVs by 180°, or mirror them (`S X -1`) in the UV Editor. |
+| An oval or slanted radar | The UV map was not made through the camera. Do step 3 again from the camera's view. |
+| Bent lines on a large pane | The pane is one face with many corners. Add a few edge loops, then project again. |
+
+### Without a UV map: F12
+
+An instrument without such a material can be placed in the game, as a flat, upright rectangle:
 
 1. Start the game with your data and fly any interceptor scenario in the cockpit view (F1).
 2. Press **F12** to open the layout editor. The battle pauses.
-3. **Tab** selects an instrument.
-4. **Click the face** where it belongs: a ray from your eye through the cursor finds the face, and the instrument moves onto it, facing out from it.
-5. The **mouse wheel** or **+**/**−** resizes it. Repeat for each instrument.
-6. **S** saves a small layout pack to your mods folder. Copy its `rules/cockpit-layout.yaml` into your mod's `rules/` to ship the layout with it ([Cockpits › F12](cockpits.md#the-cockpit-layout-editor-f12)).
-
-The Mod Designer (planned, [MD8](https://github.com/bbogovich/OpenInterceptor/issues/71)) will let you drag the instruments with a live preview on the faces.
+3. **Tab** selects an instrument that has an entry under `anchors:` in the cockpit's rules.
+4. **Click the face** where it belongs. The **mouse wheel** or **+**/**−** resizes it.
+5. **S** saves a small layout pack to your mods folder. Copy its `rules/cockpit-layout.yaml` into your mod's `rules/` to ship the layout with it ([Cockpits › F12](cockpits.md#the-cockpit-layout-editor-f12)).
 
 ## 7. Check it
 
@@ -154,3 +207,4 @@ The mod holds your model, your MTL, your own textures and rules, and **no origin
 | Version | Date | Change |
 |---|---|---|
 | 1.9.1 | 2026-11-11 | Page created: the 3D cockpit workflow with original art referenced from materials (app 0.4.13) |
+| App 0.22.94 | 2026-12-25 | Step 6: instruments on faces with an `instrument_<name>` material, mapped in Blender |

@@ -98,7 +98,7 @@ stateDiagram-v2
   group with its current keys, in as many columns as the screen needs. The player's cockpit may have 2D art, a 3D model, or both; the HUD uses the cockpit's
   design space in the cockpit view and the default glass layout in the other views. A 3D
   cockpit on a window narrower than its design widens the field of view (`cockpit_fov`), and
-  its anchored instruments are drawn on the dashboard in perspective (`draw_anchored`).
+  its anchored instruments are drawn on the dashboard in perspective (`draw_patches`: the faces with an `instrument_<name>` material, else the anchors).
   Stage 2 additions:
     - **Cockpit layout editor** (F12 in the cockpit view; the battle pauses): `LayoutEditor`
       holds the selected instrument, the drag in progress and a status message; `edit_layout`

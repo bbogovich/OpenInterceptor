@@ -390,7 +390,7 @@ The launcher's **Simulator** flies any mission with another environment, added h
 larger or smaller enemy force, without editing its file ([User guide › Simulator](../user-guide/simulator.md)).
 
 `--soak <mission id>` plays a mission without a window and prints its result
-(`soak mission defend_station (ranger, ai): lose after 132 s; <n> kills`); see
+(`soak mission defend_station (ranger, ai): lose after 132 s; …`, then hits taken, shots fired by enemies and friends, and kills); see
 [Validating a mod](validating.md). `--soak-pilot` chooses who flies the player's craft:
 `passive` (flies at the nearest enemy, never shoots), `ai` (its class's behaviour) or `idle`
 (sits still and does nothing). The idle pilot measures how long a defended object holds on its

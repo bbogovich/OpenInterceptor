@@ -3053,3 +3053,30 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 | Preconditions | App 0.22.93 or later. |
 | Steps | 1. *Fly the escort*. 2. *Stand down*. 3. *Fly the escort* again; leave one craft out; *Launch*. 4. Fly it. 5. Read the debriefing and the hangar. |
 | Expected | 1: the launch dialog names what is defended, all three chosen. 2: the question is back. 3: the briefing lists the two chosen. 4: the second flies as wingman. 5: damage and losses are on the craft that flew. |
+
+### MT-6-112 — Wingmen fight, and the enemy hits
+
+| | |
+|---|---|
+| Scenario | Default campaign, base assault (`outpost_raid`) at cadet, Simple physics, two wingmen |
+| Preconditions | App 0.22.94 or later. |
+| Steps | 1. Fly at the outpost and give no order. 2. Shift+I. 3. Shift+F. 4. Fly straight at the outpost inside 1 km for half a minute. 5. Shoot at a hot-rod in another battle. |
+| Expected | 1: the wingmen leave formation and shoot once an enemy is within 3 km. 2: they come back. 3: they attack again. 4: some shots hit your shields, without killing you at once. 5: shots that only just miss count as hits. |
+
+### MT-6-113 — The craft and the lock ring
+
+| | |
+|---|---|
+| Scenario | Default campaign; model viewer (`--model comet`, `meteor`, `thunderbolt`, `hotrod`), then any battle with missiles |
+| Preconditions | App 0.22.94 or later. |
+| Steps | 1. Look at each craft from behind and from the side. 2. Chase view (F-keys) of your own craft. 3. Cockpit view with a missile rack selected; lock a target. |
+| Expected | 1: fat hulls widest well aft, thick curved fins, a ring through the fins. 2: exhaust and guns sit on the hull. 3: the ring just touches the top of the console and lights up as the lock builds. |
+
+### MT-6-114 — Radars on the 3D cockpit
+
+| | |
+|---|---|
+| Scenario | Default campaign, `dominion-raid` and a base assault, cockpit view, in a 4:3 and a wide window |
+| Preconditions | App 0.22.94 or later. |
+| Steps | 1. Look at both radars and the gauges. 2. Fight near a station with many modules. 3. F12, Tab to `radar_front`. 4. Follow step 6 of the 3D cockpit tutorial in Blender with a pane of your own. |
+| Expected | 1: the green rings are round and sit evenly in their bezels. 2: contacts can be told apart; craft lie over the station's marks. 3: the editor says the model's material places it. 4: the instrument lies on the pane as in Blender. |
