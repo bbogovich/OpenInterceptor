@@ -40,7 +40,7 @@ logistics:
   survey_attack_chance: 25%
   # An attacked survey ship fights the convoy ambush at the survey site, as the one
   # survey_ship standing in for the clippers; not flown, it is lost half the time.
-  survey_mission: convoy_ambush
+  survey_mission: survey_escort
   survey_class: survey_ship
   survey_loss: 50%
   survey_speed: 900

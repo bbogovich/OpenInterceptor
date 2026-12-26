@@ -261,6 +261,7 @@ mod tests {
                 ready_at: 0.0,
                 wrecked: false,
                 slot: None,
+                upgrade: None,
             });
             c.manufacture(&d, 0, hull, 1).unwrap();
             c.manufacture(&d, 0, hull, 1).unwrap();

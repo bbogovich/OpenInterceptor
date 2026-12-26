@@ -519,7 +519,13 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
             continue;
         }
         if let Some(a) = ev.arc {
-            if s.arcs[a].steps.get(c.story.arc_step[a]) != Some(&e) {
+            let (arc, step) = (&s.arcs[a], c.story.arc_step[a]);
+            if arc.steps.get(step) != Some(&e) {
+                continue;
+            }
+            // Two chapters whose conditions hold at once must not follow on each other's heels.
+            let last = step.checked_sub(1).map(|k| c.story.last_fired[arc.steps[k]]);
+            if last.is_some_and(|at| now - at < arc.gap as f64) {
                 continue;
             }
         }
@@ -757,6 +763,22 @@ encyclopaedia: {e1: {title: Act one, text: It began, unlock: arc(main) >= 1}}
         let more = c.messages.iter().filter(|m| m.text == "News: Tick").count() - ticks;
         assert!((1..=3).contains(&more), "{more}");
         assert_eq!(c.encyclopaedia(&d).len(), 1);
+    }
+
+    /// Two steps whose conditions both hold keep the arc's `gap` between them.
+    #[test]
+    fn steps_of_an_arc_keep_their_distance() {
+        let text = story_sample().replace("steps: [act_one, act_two]}", "steps: [act_one, act_two], gap: 4d}");
+        let d = build(&text).0.unwrap();
+        let mut c = Campaign::new(&d, 0, 4);
+        while c.story.arc_step[0] == 0 {
+            run(&mut c, &d, 1.0);
+        }
+        let first = c.hours;
+        run(&mut c, &d, 90.0);
+        assert_eq!(c.story.arc_step[0], 1, "still within the four days");
+        run(&mut c, &d, 34.0);
+        assert_eq!(c.story.arc_step[0], 2, "from {first} to {}", c.hours);
     }
 
     #[test]

@@ -424,8 +424,9 @@ mod tests {
     /// won that way alone needs another end.
     #[test]
     fn no_default_mission_goes_on_for_ever_when_an_enemy_escapes() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/default/missions/missions.yaml");
-        let text = std::fs::read_to_string(dir).unwrap();
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/default/missions");
+        let read = |name: &str| std::fs::read_to_string(dir.join(name)).unwrap();
+        let text = read("missions.yaml") + &read("chapters.yaml");
         for mission in text.split("\n    objectives:\n").skip(1) {
             let ends = mission.split("\n    outcomes:").next().unwrap();
             let win = ends.lines().find(|l| l.trim_start().starts_with("win:")).unwrap_or("");

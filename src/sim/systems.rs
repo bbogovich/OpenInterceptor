@@ -670,7 +670,7 @@ pub fn is_disabled(s: &Ship, rules: &Ruleset) -> bool {
     });
     // A pilot out cold or dead (`damage.pilot_injury`) flies nothing either.
     let pilot_out = s.pilot_health.is_some_and(|h| h <= 0.0);
-    both_out || engine_failed || pilot_out
+    both_out || engine_failed || pilot_out || s.yielded
 }
 
 /// Runs one tick of the systems (see the module docs).

@@ -422,10 +422,13 @@ impl StrategyScreen {
             if ahead.last() != Some(&home) {
                 line(at(home), p, 1.0, Color { a: 0.3, ..blue });
             }
+            // The line ends where its target is drawn, which may be beside a star.
+            let target = c.craft[lead].away.map_or(Vec2::ZERO, |(id, _)| shift(Sel::Contact(id)));
             let mut from = p;
-            for q in &ahead {
-                line(from, at(*q), 1.5, Color { a: 0.7, ..blue });
-                from = at(*q);
+            for (n, q) in ahead.iter().enumerate() {
+                let to = at(*q) + if n + 1 == ahead.len() { target } else { Vec2::ZERO };
+                line(from, to, 1.5, Color { a: 0.7, ..blue });
+                from = to;
             }
             if !inside(p) {
                 continue;

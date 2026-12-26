@@ -285,6 +285,11 @@ impl StrategyScreen {
         }
     }
 
+    /// Whether the module about to be placed takes an older one's place.
+    pub(super) fn placing_upgrade(&self, def: &StrategyDef) -> bool {
+        matches!(self.focus, Some(Act::Build(m)) if self.campaign.module_to_upgrade(def, self.base, m).is_some())
+    }
+
     /// A click on the base's view: builds the chosen module on the attachment point there,
     /// or, with none being placed, asks whether to dismantle the module that stands there.
     fn click_base(&mut self, def: &StrategyDef, at: Vec2, reach: f32) {

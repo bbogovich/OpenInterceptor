@@ -74,7 +74,8 @@ base_modules:
   hangar: {name: Hangar, group: hangar, cost: 250000, build_time: 10d, maintenance: 8000, effects: {hangar: 3}, on_destroyed: [craft]}
   quarters: {name: Crew quarters, group: quarters, cost: 120000, build_time: 7d, maintenance: 4000, effects: {quarters: 6}, on_destroyed: [pilots]}
   radar: {name: Radar dish, group: sensor, cost: 150000, build_time: 7d, maintenance: 5000, effects: {sensor_range: 2400}}
-  deep_radar: {name: Deep radar array, group: sensor, cost: 400000, build_time: 14d, maintenance: 12000, effects: {sensor_range: 4500}}
+  # Built from a radar dish for the difference (400,000), or from nothing for both.
+  deep_radar: {name: Deep radar array, group: sensor, upgrades: radar, cost: 550000, build_time: 14d, maintenance: 12000, effects: {sensor_range: 4500}}
   laboratory: {name: Laboratory, group: research, cost: 300000, build_time: 12d, maintenance: 12000, effects: {research_rate: 12}}
   workshop: {name: Workshop, group: production, cost: 280000, build_time: 12d, maintenance: 10000, effects: {production_rate: 10}}
   shipyard: {name: Orbital shipyard, group: production, cost: 650000, build_time: 21d, maintenance: 20000, effects: {production_rate: 30}}

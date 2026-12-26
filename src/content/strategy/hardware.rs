@@ -135,7 +135,7 @@ pub(super) fn factory_fit(
 
 /// Every `base_modules:` definition. `module_days` is `economy.module_time: days`.
 pub(super) fn modules(src: &Source, scale: f32, module_days: bool, errors: &mut Vec<String>) -> Vec<ModuleDef> {
-    of(src.defs, "base_modules")
+    let mut modules: Vec<ModuleDef> = of(src.defs, "base_modules")
         .map(|(id, g)| ModuleDef {
             id: id.to_string(),
             name: name_of(g, id),
@@ -144,6 +144,9 @@ pub(super) fn modules(src: &Source, scale: f32, module_days: bool, errors: &mut 
             build_time: hours(g, "build_time")
                 .or_else(|| g.num("prod_time").filter(|_| module_days).map(|d| d * 24.0))
                 .unwrap_or(72.0),
+            upgrades: g.str("upgrades").map(str::to_string),
+            upgrade_cost: g.num("upgrade_cost").map_or(-1.0, |c| c.max(0.0) * scale),
+            upgrade_time: hours(g, "upgrade_time").unwrap_or(-1.0),
             maintenance: g.num("maintenance").unwrap_or(0.0) * scale,
             effects: pairs(g, "effects"),
             requires: src.cond(src.req_text(g, &TECH).as_deref(), &format!("base_modules.{id}.requires"), errors),
@@ -162,7 +165,25 @@ pub(super) fn modules(src: &Source, scale: f32, module_days: bool, errors: &mut 
                 .collect(),
             auto_resolve: crate::content::autoresolve::Weights::parse(g),
         })
-        .collect()
+        .collect();
+    // An upgrade costs, where its keys say nothing, the difference of the two prices, and
+    // takes as long as building it. (Below 0 stands for "not said" until here.)
+    for k in 0..modules.len() {
+        let Some(old) = modules[k].upgrades.clone() else { continue };
+        let Some(cost) = modules.iter().find(|m| m.id == old && m.id != modules[k].id).map(|m| m.cost) else {
+            errors.push(format!("base_modules.{}.upgrades: '{old}' is no other module", modules[k].id));
+            modules[k].upgrades = None;
+            continue;
+        };
+        let m = &mut modules[k];
+        if m.upgrade_cost < 0.0 {
+            m.upgrade_cost = (m.cost - cost).max(0.0);
+        }
+        if m.upgrade_time < 0.0 {
+            m.upgrade_time = m.build_time;
+        }
+    }
+    modules
 }
 
 /// Every `base_types:` definition.

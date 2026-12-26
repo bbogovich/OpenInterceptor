@@ -102,6 +102,29 @@ missions:
       - {when: "time > 540s", line: "@chat.jump_soon"}
     debrief: {win: "@debrief.convoy.win", draw: "@debrief.convoy.draw", lose: "@debrief.convoy.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
+  survey_escort:
+    # An attacked survey ship: the same attack as on a convoy, on one ship with its samples.
+    inherit: convoy_ambush
+    name: "@mission.survey_escort.name"
+    briefing: "@mission.survey_escort.brief"
+    order: 30
+    roles:
+      clippers: {class: survey_ship, count: 1}
+      tugs: {arrive: "time > 120s"}
+      escorts: {arrive: "time > 120s", count: {per_level: [1, 2, 2, 3]}}
+    waves:
+      - {role: tugs, when: "time > 270s and count(tugs) == 0 and alive(clippers)", every: 150s, count: 1, at: {distance: 5km, from: clippers, bearing: random}}
+      - {role: raiders, when: "time > 240s and count(raiders) == 0 and alive(clippers)", every: 150s}
+    objectives:
+      # The ship matters; samples can be taken again.
+      lose: captured_any(clippers) or destroyed_all(clippers)
+      win: count(clippers) == 0
+    chatter:
+      - {when: "time > 2s", line: "@chat.survey_hello"}
+      - {when: arrived(tugs), line: "@chat.survey_grapplers"}
+      - {when: "time > 540s", line: "@chat.survey_jump_soon"}
+    debrief: {win: "@debrief.survey.win", draw: "@debrief.survey.draw", lose: "@debrief.survey.lose"}
+
   construction_defence:
     name: "@mission.construction_defence.name"
     briefing: "@mission.construction_defence.brief"
@@ -140,7 +163,6 @@ missions:
       lose: not player_alive
       win: destroyed_all(scouts)
       draw: arrived(scouts) and count(scouts) == 0
-    timer: {after: 3min, then: draw}
     outcomes:
       win: [score(scouts_intercepted)]
     debrief: {win: "@debrief.scouts.win", draw: "@debrief.scouts.draw", lose: "@debrief.scouts.lose", retreat: "@debrief.retreat"}
@@ -192,14 +214,13 @@ missions:
         at: {distance: 4km, bearing: [0, 0], spread: 1200m}
       escort: {class: scout_saucer, flight: true, goal: {guard: flak, respond: 4km, leash: 5km}, count: 2, arrive: "time > 60s", at: {distance: 6km, bearing: random}}
     objectives:
-      win: destroyed_all(flak)
-    timer: {after: 6min, then: draw}
+      win: arrived(flak) and count(flak) == 0
     outcomes:
       win: [score(flak_destroyed)]
     chatter:
       - {when: "time > 3s", line: "@chat.flak_ahead"}
       - {when: arrived(escort), line: "@chat.saucers_inbound"}
-    debrief: {win: "@debrief.flak.win", draw: "@debrief.flak.draw", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+    debrief: {win: "@debrief.flak.win", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   outpost_raid:
     name: "@mission.outpost_raid.name"
@@ -238,7 +259,6 @@ missions:
     objectives:
       win: destroyed_all(prey)
       draw: arrived(prey) and count(prey) == 0
-    timer: {after: 5min, then: draw}
     outcomes:
       win: [score(scouts_destroyed)]
     debrief: {win: "@debrief.scouts.win", draw: "@debrief.scouts.draw", killed: "@debrief.killed", retreat: "@debrief.retreat"}
@@ -351,7 +371,8 @@ missions:
     objectives:
       lose: destroyed_any(freighters) and inspected(freighters) < 3
       win: inspected(freighters) >= 3 and (count(hotrods) == 0 and arrived(hotrods))
-    timer: {after: 8min, then: draw}
+      # The freighters go their way, but nobody is called off in the middle of a fight.
+      draw: time > 480s and arrived(hotrods) and count(hotrods) == 0
     outcomes:
       win: [score(agent_saved), intel(dominion_files), "relation(prospectors, +5)"]
       lose: ["relation(prospectors, -5)"]
@@ -484,7 +505,8 @@ missions:
     objectives:
       lose: destroyed(colony) or cargo(colony) == 0
       win: arrived(raiders) and count(guards) == 0 and count(tugs) == 0 and count(raiders) == 0
-    timer: {after: 12min, then: draw}
+    # Raiders nobody drives off or shoots down give up at last.
+    timer: {after: 20min, then: draw}
     optional: {everyone_safe: taken(colony) == 0 and modules_lost(colony) == 0}
     outcomes:
       win: [score(colonists_defended), "relation(senate, +8)", salvage]

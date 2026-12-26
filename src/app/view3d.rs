@@ -360,7 +360,7 @@ mod tests {
 
     #[test]
     fn an_overlay_marks_what_it_points_out() {
-        let m = |ready_at: f64, wrecked: bool| ModuleInst { module: 0, ready_at, wrecked, slot: None };
+        let m = |ready_at: f64, wrecked: bool| ModuleInst { module: 0, ready_at, wrecked, slot: None, upgrade: None };
         let (done, building, wreck) = (m(0.0, false), m(20.0, false), m(0.0, true));
         let blue = Some([0.0, 0.0, 1.0]);
         let mark = |o, m: &ModuleInst| mark_of(o, m, 10.0, blue);

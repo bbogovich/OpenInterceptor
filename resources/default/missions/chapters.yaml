@@ -1,0 +1,211 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# The missions of the serial's chapters (strategy/story.yaml). Most inherit an ordinary
+# mission and change its cast, its text and what decides it.
+
+missions:
+  # Chapter 3: one saucer carries the Regent's message. It has to be taken whole: shot down to
+  # half its hull it gives up, and a craft that holds close to it takes the message off.
+  regents_message:
+    inherit: courier_hunt
+    name: "@mission.regents_message.name"
+    briefing: "@mission.regents_message.brief"
+    order: 21
+    starfield_seed: 121
+    roles:
+      courier:
+        class: dominion_messenger
+        yields: {hull: 50%, line: "@chat.message_stopped"}
+        inspect: {range: 300m, time: 4s, disabled: yes, line: "@chat.message_taken"}
+      heralds:
+        class: raider_saucer
+        flight: true
+        goal: {guard: courier, respond: 3km, leash: 4km}
+        count: {per_level: [1, 1, 2, 3]}
+        arrive: "time > 40s and alive(courier)"
+        at: {distance: 3km, from: courier, bearing: random, spread: 150m}
+    objectives:
+      lose: destroyed_all(courier) or retreated_all(courier)
+      win: inspected(courier) >= 1 or captured_any(courier)
+    chatter:
+      - {when: "time > 2s", line: "@chat.message_seen"}
+      - {when: arrived(heralds), line: "@chat.message_heralds"}
+      - {when: "time > 60s and alive(courier)", line: "@chat.courier_running"}
+    debrief: {win: "@debrief.message.win", lose: "@debrief.message.lose"}
+
+  # Chapter 4: a Guard patrol caught in a nebula pocket, radar all but blind.
+  ion_storm:
+    name: "@mission.ion_storm.name"
+    briefing: "@mission.ion_storm.brief"
+    order: 22
+    environment: pocket
+    starfield_seed: 122
+    player: {class: choose}
+    hazards:
+      ion_storm: {sensors: 65%}
+    roles:
+      patrol: {class: comet, faction: guard, ai: enemy, behaviour: guard_pilot, protect: true, count: 2, speed: 80, at: {distance: 1.5km, bearing: [0, 0], spread: 200m}}
+      saucers:
+        class: [scout_saucer, raider_saucer]
+        flight: true
+        goal: {attack: patrol, at_least: 1, respond: 3km, leash: 4km}
+        count: {per_level: [[2, 2], [3, 3], [3, 4], [4, 5]]}
+        at: {distance: 3km, from: patrol, bearing: random, spread: 300m}
+      second:
+        class: raider_saucer
+        flight: true
+        count: {per_level: [1, 2, 2, 3]}
+        arrive: "time > 70s"
+        at: {distance: 4km, bearing: random, spread: 200m}
+    objectives:
+      lose: destroyed_all(patrol)
+      win: count(saucers) == 0 and arrived(second) and count(second) == 0
+    optional: {both_home: count(patrol) == 2}
+    outcomes:
+      win: [score(raiders_destroyed), "relation(guard, +5)"]
+    chatter:
+      - {when: "time > 2s", line: "@chat.storm_hello"}
+      - {when: arrived(second), line: "@chat.storm_second"}
+      - {when: destroyed_any(patrol), line: "@chat.storm_lost"}
+    debrief: {win: "@debrief.storm.win", lose: "@debrief.storm.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  # Chapter 5: clear the guns round the crashed saucer, so that the recovery crew can land.
+  derelict:
+    inherit: ground_strike
+    name: "@mission.derelict.name"
+    briefing: "@mission.derelict.brief"
+    order: 23
+    starfield_seed: 123
+    roles:
+      escort: {class: [scout_saucer, raider_saucer], count: {per_level: [2, 2, 3, 4]}, arrive: "time > 40s"}
+    objectives:
+      win: arrived(flak) and count(flak) == 0 and arrived(escort) and count(escort) == 0
+    chatter:
+      - {when: "time > 3s", line: "@chat.derelict_seen"}
+      - {when: arrived(escort), line: "@chat.saucers_inbound"}
+    debrief: {win: "@debrief.derelict.win"}
+
+  # Chapter 6: robots, not saucers, make for the Senate's station.
+  senate_in_peril:
+    inherit: defend_station
+    name: "@mission.senate_in_peril.name"
+    briefing: "@mission.senate_in_peril.brief"
+    order: 24
+    starfield_seed: 124
+    roles:
+      raiders: {class: robot_sentinel, count: {per_level: [[2, 2], [3, 3], [3, 4], [4, 5]]}}
+      robots: {class: [robot_sentinel, raider_saucer], count: {per_level: [2, 2, 3, 4]}}
+    outcomes:
+      win: [score(station_defended), salvage, "relation(senate, +10)"]
+      lose: [score(station_lost), "relation(senate, -15)"]
+    chatter:
+      - {when: "time > 3s", line: "@chat.senate_hello"}
+      - {when: arrived(robots), line: "@chat.senate_second"}
+      - {when: "hull(station) < 50%", line: "@chat.station_hurt"}
+    debrief: {win: "@debrief.senate.win", lose: "@debrief.senate.lose", killed: "@debrief.killed"}
+
+  # Chapter 7, the raid: the Cartel's freighters, bound for the Dominion.
+  cartel_shipment:
+    inherit: supply_raid
+    name: "@mission.cartel_shipment.name"
+    briefing: "@mission.cartel_shipment.brief"
+    order: 25
+    starfield_seed: 125
+    roles:
+      haulers: {class: cartel_freighter, behaviour: supply_run, speed: 60}
+      guards: {class: [hotrod, scout_saucer]}
+    chatter:
+      - {when: "time > 2s", line: "@chat.cartel_seen"}
+    debrief: {win: "@debrief.cartel.win", draw: "@debrief.cartel.draw", lose: "@debrief.cartel.lose"}
+
+  # Chapter 8: the yard where the Engine's lens is put together.
+  lens_yard:
+    inherit: outpost_raid
+    name: "@mission.lens_yard.name"
+    briefing: "@mission.lens_yard.brief"
+    order: 26
+    starfield_seed: 126
+    roles:
+      relief:
+        class: raider_saucer
+        flight: true
+        goal: {guard: outpost, respond: 4km, leash: 5km}
+        count: {per_level: [1, 2, 2, 3]}
+        arrive: "hull(outpost) < 60% or time > 150s"
+        at: {distance: 4km, from: outpost, bearing: random, spread: 200m}
+    chatter:
+      - {when: "time > 2s", line: "@chat.lens_seen"}
+      - {when: arrived(relief), line: "@chat.lens_relief"}
+    debrief: {win: "@debrief.lens.win"}
+
+  # Chapter 9: a stolen Guard rocket runs for the Dominion's lines.
+  traitor:
+    name: "@mission.traitor.name"
+    briefing: "@mission.traitor.brief"
+    order: 27
+    starfield_seed: 127
+    player: {class: choose}
+    roles:
+      traitor: {class: agent_rocket, faction: dominion, ai: enemy, speed: 150, at: {distance: 4km, bearing: [14, 3]}}
+      welcome:
+        class: [scout_saucer, raider_saucer]
+        flight: true
+        goal: {guard: traitor, respond: 3km, leash: 4km}
+        count: {per_level: [[1, 2], [2, 2], [2, 3], [3, 4]]}
+        arrive: "time > 30s and alive(traitor)"
+        at: {distance: 3km, from: traitor, bearing: random, spread: 200m}
+    objectives:
+      lose: retreated_all(traitor)
+      win: destroyed_all(traitor) or captured_any(traitor)
+    outcomes:
+      win: [score(courier_caught), "relation(guard, +5)"]
+      lose: [score(courier_escaped)]
+    chatter:
+      - {when: "time > 2s", line: "@chat.traitor_seen"}
+      - {when: arrived(welcome), line: "@chat.traitor_welcome"}
+    debrief: {win: "@debrief.traitor.win", lose: "@debrief.traitor.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  # Chapter 10: photograph the works among the craters, under the guns.
+  engine_site:
+    name: "@mission.engine_site.name"
+    briefing: "@mission.engine_site.brief"
+    order: 28
+    environment: moon_surface
+    starfield_seed: 128
+    player: {class: choose, position: [0, 2200, 7000]}
+    roles:
+      works: {class: prison_fort, ai: idle, at: {distance: 6km, bearing: [0, 0]}, inspect: {range: 900m, time: 3s, line: "@chat.site_photographed"}}
+      flak: {class: dominion_flak, ai: enemy, count: {per_level: [2, 3, 4, 5]}, at: {distance: 1.8km, from: works, bearing: [180, 0], spread: 1100m}}
+      patrol: {class: scout_saucer, flight: true, goal: {guard: works, respond: 4km, leash: 5km}, count: {per_level: [1, 2, 2, 3]}, arrive: "time > 45s", at: {distance: 5km, from: works, bearing: random}}
+    objectives:
+      win: inspected(works) >= 1
+    outcomes:
+      win: [score(agent_saved)]
+    chatter:
+      - {when: "time > 3s", line: "@chat.site_seen"}
+      - {when: arrived(patrol), line: "@chat.saucers_inbound"}
+    debrief: {win: "@debrief.site.win", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  # Chapter 11: the colony the Engine is aimed at, and the fleet sent to hold the Guard off.
+  test_beam:
+    inherit: colony_defence
+    name: "@mission.test_beam.name"
+    briefing: "@mission.test_beam.brief"
+    order: 29
+    starfield_seed: 129
+    roles:
+      raiders: {count: {per_level: [[2, 3], [3, 4], [4, 5], [5, 6]]}}
+      robots:
+        class: robot_sentinel
+        goal: {attack: colony, at_least: 1, leash: 4km}
+        count: {per_level: [1, 2, 2, 3]}
+        arrive: "time > 60s"
+        at: {distance: 7km, from: colony, bearing: random, spread: 300m}
+    objectives:
+      win: arrived(raiders) and count(raiders) == 0 and arrived(robots) and count(robots) == 0
+    outcomes:
+      win: [score(colony_defended), "relation(senate, +5)"]
+    chatter:
+      - {when: "time > 3s", line: "@chat.beam_hello"}
+      - {when: arrived(robots), line: "@chat.robots"}
+      - {when: "hull(colony) < 50%", line: "@chat.colony_hurt"}
+    debrief: {win: "@debrief.beam.win", lose: "@debrief.beam.lose"}

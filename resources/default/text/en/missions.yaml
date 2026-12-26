@@ -41,7 +41,6 @@ text:
   debrief.colony.win: "The colony stands. The miners will be buying drinks for a week."
   debrief.colony.lose: "The colony is rubble. The Dominion has a foothold on the surface."
   debrief.flak.win: "Every battery silenced: the hills are open for the landing."
-  debrief.flak.draw: "Some batteries still stand. The landing will have to wait."
   debrief.outpost.win: "The outpost is gone, and the Dominion is blind on this side of the system."
   debrief.pocket.win: "The ambush is broken, and the hot-rods scatter into the nebula."
   debrief.killed: "Your rocket was shot down. The Guard will send another pilot."

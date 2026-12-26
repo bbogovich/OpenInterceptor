@@ -601,7 +601,7 @@ mod tests {
         };
         let run = idle("colony_ship_boarders", 400.0);
         assert_eq!(run.debrief.map(|d| d.result), Some("lose".into()), "nobody stopped them");
-        let run = idle("colony_ship_defence", 740.0);
+        let run = idle("colony_ship_defence", 1210.0);
         let d = run.debrief.expect("the timer ends it");
         assert!(d.prisoners > 0, "{d:?}");
     }

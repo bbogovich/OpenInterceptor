@@ -363,6 +363,9 @@ fn hardware_fields() -> Vec<Field> {
                 f("group", Ty::Name, "limits group"),
                 f("cost", Ty::Num, "build price"),
                 f("build_time", Ty::Qty(Unit::Time), "time to build"),
+                f("upgrades", Ty::Name, "the module a base that has one turns into this; the old one works meanwhile"),
+                f("upgrade_cost", Ty::Num, "price of that (the difference of the two costs)"),
+                f("upgrade_time", Ty::Qty(Unit::Time), "time it takes (build_time)"),
                 f("maintenance", Ty::Num, "per month"),
                 f(
                     "effects",

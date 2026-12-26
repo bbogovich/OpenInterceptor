@@ -221,7 +221,10 @@ mod tests {
         d.raids[yard].jams = Some(crate::content::strategy::Jams { radius: 1e6, share: 0.0, links: 1 });
         c.bases.truncate(1);
         c.bases[0].modules =
-            vec![crate::campaign::ModuleInst { module: lab, ready_at: 0.0, wrecked: false, slot: None }; 2];
+            vec![
+                crate::campaign::ModuleInst { module: lab, ready_at: 0.0, wrecked: false, slot: None, upgrade: None };
+                2
+            ];
         let clear = c.research_rate(&d, 0);
         act(&mut c, &d, "track(yard)");
         assert_eq!(c.jammed_links(&d, 0), [0]);

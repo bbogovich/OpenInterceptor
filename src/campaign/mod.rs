@@ -85,6 +85,8 @@ pub struct ModuleInst {
     /// The attachment point the player chose for it: an index into its base type's
     /// `view.slots`. `None`: the first one free ([`Campaign::module_places`]).
     pub slot: Option<usize>,
+    /// What it is being turned into, and the campaign hour that is done. It works till then.
+    pub upgrade: Option<(usize, f64)>,
 }
 
 impl ModuleInst {
@@ -780,7 +782,7 @@ impl Campaign {
                 .template_modules(def, bt)
                 .into_iter()
                 .chain(b.modules.iter().filter_map(|m| def.module(m)))
-                .map(|module| ModuleInst { module, ready_at: 0.0, wrecked: false, slot: None })
+                .map(|module| ModuleInst { module, ready_at: 0.0, wrecked: false, slot: None, upgrade: None })
                 .collect();
             c.bases.push(Base {
                 name: b.name.clone(),
@@ -1245,7 +1247,8 @@ impl Campaign {
         let gone = b.modules.remove(m);
         let md = &def.modules[gone.module];
         // A wreck is cleared for nothing.
-        let refund = if wreck { 0.0 } else { md.cost as f64 * def.dismantle_refund as f64 };
+        let paid = md.cost + gone.upgrade.map_or(0.0, |(to, _)| def.modules[to].upgrade_cost);
+        let refund = if wreck { 0.0 } else { paid as f64 * def.dismantle_refund as f64 };
         self.money += refund;
         let t = format!("{}: {} dismantled ({refund:.0} back)", self.bases[base].name, md.name);
         self.log(t);
@@ -1357,6 +1360,8 @@ impl Campaign {
     /// now has no room is lost, as its `on_destroyed` says (craft, pilots, stock).
     fn wreck_module(&mut self, def: &StrategyDef, base: usize, m: usize, events: &mut Vec<Event>) {
         self.bases[base].modules[m].wrecked = true;
+        // The work on it is lost too.
+        self.bases[base].modules[m].upgrade = None;
         let md = &def.modules[self.bases[base].modules[m].module];
         let mut lost = Vec::new();
         for loss in &md.on_destroyed {
@@ -1774,6 +1779,10 @@ impl Campaign {
         let b = self.bases.get(base).ok_or("no such base")?;
         let m = &def.modules[module];
         let view = def.base_types[b.base_type].view.as_ref().ok_or("this base has no attachment points")?;
+        // An upgrade stands where the old one does, wherever the player points.
+        if self.module_to_upgrade(def, base, module).is_some() {
+            return self.build_module(def, base, module);
+        }
         if slot >= view.slots.len() || !view.takes(slot, m) {
             return Err(format!("{} does not fit there", m.name));
         }
@@ -1791,7 +1800,24 @@ impl Campaign {
         Ok(())
     }
 
-    /// Orders a module built at a base (paid now; ready after its build time).
+    /// The module at a base that ordering `module` there would turn into it (`upgrades:`).
+    pub fn module_to_upgrade(&self, def: &StrategyDef, base: usize, module: usize) -> Option<usize> {
+        let old = def.modules[module].upgrades.as_ref()?;
+        let fits = |m: &ModuleInst| def.modules[m.module].id == *old && m.working(self.hours) && m.upgrade.is_none();
+        self.bases.get(base)?.modules.iter().position(fits)
+    }
+
+    /// What `module` costs at a base and the hours it takes: from scratch, or as an upgrade.
+    pub fn module_price(&self, def: &StrategyDef, base: usize, module: usize) -> (f32, f32) {
+        let m = &def.modules[module];
+        match self.module_to_upgrade(def, base, module) {
+            Some(_) => (m.upgrade_cost, m.upgrade_time),
+            None => (m.cost, m.build_time),
+        }
+    }
+
+    /// Orders a module built at a base (paid now; ready after its build time). A base with
+    /// the module it `upgrades` has that one turned into it instead.
     pub fn build_module(&mut self, def: &StrategyDef, base: usize, module: usize) -> Result<(), String> {
         let m = &def.modules[module];
         if !self.available(def, &format!("modules.{}", m.id)) {
@@ -1799,6 +1825,22 @@ impl Campaign {
         }
         if self.bases[base].ship.is_some() {
             return Err("a ship builds nothing: order the module at a base and fit it there".into());
+        }
+        if let Some(k) = self.module_to_upgrade(def, base, module) {
+            let (cost, time) = (m.upgrade_cost as f64, m.upgrade_time as f64);
+            if self.money < cost {
+                return Err(format!("{} costs {cost:.0}; there is {:.0}", m.name, self.money));
+            }
+            self.money -= cost;
+            let old = &mut self.bases[base].modules[k];
+            old.upgrade = Some((module, self.hours + time));
+            let was = &def.modules[old.module].name;
+            let t = format!("{}: {was} being upgraded to {}", self.bases[base].name, m.name);
+            self.log(t);
+            return Ok(());
+        }
+        if self.bases[base].modules.iter().any(|x| x.upgrade.is_some_and(|(to, _)| to == module)) {
+            return Err(format!("{} is already being upgraded to {}", self.bases[base].name, m.name));
         }
         let bt = &def.base_types[self.bases[base].base_type];
         if let Some((_, limit)) = bt.limits.iter().find(|(g, _)| *g == m.group) {
@@ -1823,6 +1865,7 @@ impl Campaign {
             ready_at: start + m.build_time as f64,
             wrecked: false,
             slot: None,
+            upgrade: None,
         });
         Ok(())
     }
@@ -1863,7 +1906,7 @@ impl Campaign {
         let modules = self
             .template_modules(def, base_type)
             .into_iter()
-            .map(|module| ModuleInst { module, ready_at, wrecked: false, slot: None })
+            .map(|module| ModuleInst { module, ready_at, wrecked: false, slot: None, upgrade: None })
             .collect();
         self.bases.push(Base {
             name: name.to_string(),
@@ -3205,6 +3248,7 @@ impl Campaign {
             b.ready_at = b.ready_at.min(now);
             for m in &mut b.modules {
                 m.ready_at = m.ready_at.min(now);
+                m.upgrade = m.upgrade.map(|(to, at)| (to, at.min(now)));
             }
         }
         self.log("Cheat: quickbase".into());

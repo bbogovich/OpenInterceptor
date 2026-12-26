@@ -779,7 +779,12 @@
                 "inspect": {"description": "the player can inspect its members: conditions ask inspected(role)", "type": "object", "additionalProperties": false, "properties": {
                     "range": {"description": "how near the player must hold it as the target (400 m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                     "time": {"description": "for how long (2 s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
-                    "line": {"description": "the message when it is done; {name}: the craft", "type": "string"}
+                    "line": {"description": "the message when it is done; {name}: the craft", "type": "string"},
+                    "disabled": {"description": "only a disabled craft can be inspected (no)", "type": "boolean"}
+                  }},
+                "yields": {"description": "a member shot down to this gives up: it is disabled for good", "type": "object", "additionalProperties": false, "properties": {
+                    "hull": {"description": "the hull below which it gives up (50 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "line": {"description": "the message then; {name}: the craft", "type": "string"}
                   }},
                 "flight": {"description": "they fly in formation until the enemy is near (the behaviour's tactics:)", "type": "boolean"},
                 "protect": {"description": "an objective the player must keep alive", "type": "boolean"},
@@ -2431,6 +2436,9 @@
           "group": {"description": "limits group", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "cost": {"description": "build price", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "build_time": {"description": "time to build", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+          "upgrades": {"description": "the module a base that has one turns into this; the old one works meanwhile", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+          "upgrade_cost": {"description": "price of that (the difference of the two costs)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+          "upgrade_time": {"description": "time it takes (build_time)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
           "maintenance": {"description": "per month", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "effects": {"description": "research_rate, production_rate, sensor_range, hangar, quarters (pilots housed), storage (store capacity, item sizes), defence (points: each turns away economy.defence_point of unopposed raids); income is a tag for incomes: formulas (module_count)", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
           "requires": {"description": "available when this holds", "type": "string"},
@@ -3107,6 +3115,7 @@
         }}},
     "arcs": {"description": "story arcs", "type": "object", "additionalProperties": {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
           "steps": {"description": "events in order", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+          "gap": {"description": "least time between a step and the next (0)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
           "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
           "delete": {"type": "boolean"},
           "variants": {"type": "object", "description": "per difficulty level: keys that differ"}

@@ -63,8 +63,10 @@ pub(super) fn build(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<Row
     let mut rows = Vec::new();
     for (m, md) in def.modules.iter().enumerate() {
         if c.available(def, &format!("modules.{}", md.id)) {
+            let (cost, time) = c.module_price(def, base, m);
+            let what = if c.module_to_upgrade(def, base, m).is_some() { "upgrade" } else { md.group.as_str() };
             rows.push(Row::new(
-                format!("{} - {}, {:.0} days ({})", md.name, money(md.cost as f64), md.build_time / 24.0, md.group),
+                format!("{} - {}, {:.0} days ({what})", md.name, money(cost as f64), time / 24.0),
                 Act::Build(m),
             ));
         }
@@ -82,7 +84,13 @@ pub(super) fn build(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<Row
                 );
                 continue;
             }
-            let state = if left > 0.0 { format!("building, {left:.1} days") } else { "working".into() };
+            let state = match m.upgrade {
+                Some((to, at)) => {
+                    format!("working; {} in {:.1} days", def.modules[to].name, (at - c.hours) / 24.0)
+                }
+                None if left > 0.0 => format!("building, {left:.1} days"),
+                None => "working".into(),
+            };
             rows.push(Row::new(format!("   {name}: {state}"), Act::Dismantle(mi)));
         }
         if c.bases.len() > 1 {

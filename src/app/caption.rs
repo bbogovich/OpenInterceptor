@@ -343,7 +343,21 @@ pub fn dialog(
         .as_ref()
         .and_then(|c| (0..6).map(|k| ui.image(&if k == 0 { c.clone() } else { format!("{c}+{k}") })).collect());
     let cap_h = capsule.as_ref().map(|c| c[0].height() as i32);
-    let d = dialog_layout(style, lines.len(), body_sheet.font.line_height as i32, bf.wrap_offset, buttons.len(), cap_h);
+    // A title too long for the box takes more lines, and what is under it moves down.
+    let titles = text::wrap(&title_sheet.face(), title, style.width - 20, false);
+    let title_step = title_sheet.font.line_height as i32;
+    let taller = (titles.len() > 1).then(|| {
+        let body_top = style.body_top + (titles.len() as i32 - 1) * title_step;
+        DialogStyle { body_top, ..style.clone() }
+    });
+    let d = dialog_layout(
+        taller.as_ref().unwrap_or(style),
+        lines.len(),
+        body_sheet.font.line_height as i32,
+        bf.wrap_offset,
+        buttons.len(),
+        cap_h,
+    );
     let pr = layout.rect(d.rect.map(|v| v as f32));
     // The body: the style's fill tiled over it, else the skin's panel.
     match style.fill.as_deref().and_then(|f| ui.image(f)) {
@@ -366,7 +380,10 @@ pub fn dialog(
         draw_frame_piece(ui, piece, d.rect, &layout);
     }
     let mut buf = Vec::new();
-    caption(ui, title_sheet, &layout, title, d.title, Align::Centre, WHITE, &mut buf);
+    for (n, line) in titles.iter().enumerate() {
+        let at = [d.title[0], d.title[1] + n as i32 * title_step];
+        caption(ui, title_sheet, &layout, line.trim_end(), at, Align::Centre, WHITE, &mut buf);
+    }
     buf.clear();
     text::draw_text_rect(&bf, body, d.body, Align::Left, false, &mut buf);
     ui.draw_glyphs(body_sheet, &buf, &layout, WHITE);

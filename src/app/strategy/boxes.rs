@@ -50,13 +50,13 @@ impl StrategyScreen {
             _ => None,
         };
         let module = match self.focus {
-            Some(Act::Build(m)) => def.modules.get(m),
+            Some(Act::Build(m)) => def.modules.get(m).map(|d| (d, c.module_price(def, self.base, m))),
             _ => None,
         };
         let text = match name {
-            "module" => module.map(|m| m.name.clone()),
-            "module_cost" => module.map(|m| money(m.cost as f64)),
-            "module_days" => module.map(|m| format!("{:.0}", m.build_time / 24.0)),
+            "module" => module.map(|(m, _)| m.name.clone()),
+            "module_cost" => module.map(|(_, (cost, _))| money(cost as f64)),
+            "module_days" => module.map(|(_, (_, time))| format!("{:.0}", time / 24.0)),
             "item" => item.map(|i| i.name.clone()).or(hull.map(|h| h.name.clone())),
             "item_price" => item.map(|i| i.cost).or(hull.map(|h| h.cost)).map(|v| format!("${}", money(v as f64))),
             "item_size" => item.map(|i| format!("{}", i.size)).or(hull.map(|_| "1".into())),

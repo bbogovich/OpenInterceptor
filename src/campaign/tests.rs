@@ -260,7 +260,7 @@ fn bases_price_from_the_template_repair_and_technicians_manufacture() {
     assert_eq!(c.bases[0].hull, 1000.0);
     c.bases[0].hull = 400.0;
     let works = d.module("works").unwrap();
-    c.bases[0].modules.push(ModuleInst { module: works, ready_at: 0.0, wrecked: false, slot: None });
+    c.bases[0].modules.push(ModuleInst { module: works, ready_at: 0.0, wrecked: false, slot: None, upgrade: None });
     c.advance(&d, 2.5);
     assert_eq!(c.bases[0].hull, 1000.0, "150 minutes with the boost");
     // RQ-S-09: two outposts with two OPPs each are 60 technicians; a 500-hour item at
@@ -1441,4 +1441,45 @@ fn a_new_craft_takes_a_lost_ones_number() {
     let names: Vec<&str> = c.craft.iter().map(|k| k.name.as_str()).collect();
     let want = [3, 1, 2, 4].map(|n| format!("{class}-{n}"));
     assert_eq!(names, ["Lucky Lady", &want[0], &want[1], &want[2], &want[3]]);
+}
+
+/// `upgrades:` — the old module works until the new one takes its place, at the lower price.
+#[test]
+fn a_module_is_upgraded_in_place_and_works_meanwhile() {
+    let text = crate::content::strategy::tests::SAMPLE.replace(
+        "  radar: {group: sensor, cost: 5000, build_time: 1d, effects: {sensor_range: 2500}}",
+        "  radar: {group: sensor, cost: 5000, build_time: 1d, effects: {sensor_range: 2500}}
+  big_radar: {group: sensor, upgrades: radar, cost: 9000, build_time: 2d, effects: {sensor_range: 6000}}",
+    );
+    let (d, errors) = build(&text);
+    assert!(errors.is_empty(), "{errors:?}");
+    let d = d.unwrap();
+    let mut c = Campaign::new(&d, 0, 42);
+    let (radar, big) = (d.module("radar").unwrap(), d.module("big_radar").unwrap());
+    let k = c.module_to_upgrade(&d, 0, big).expect("the base has a radar");
+    let before = c.sensor_range(&d, 0);
+    assert_eq!(c.module_price(&d, 0, big), (4000.0, 48.0), "the difference of the two prices");
+    c.money = 10_000.0;
+    c.build_module(&d, 0, big).unwrap();
+    assert_eq!(c.money, 6000.0);
+    assert!(c.build_module(&d, 0, big).unwrap_err().contains("already being upgraded"));
+    assert_eq!(c.sensor_range(&d, 0), before, "no gap in the coverage");
+    // A save keeps the work.
+    let packs = [save::PackRef { id: "t".into(), version: "1".into() }];
+    let back = save::read(&save::write(&c, &d, "t", &packs), &d, &packs).unwrap();
+    assert_eq!(back.bases[0].modules, c.bases[0].modules);
+    c.advance(&d, 47.0);
+    assert_eq!(c.bases[0].modules[k].module, radar);
+    c.advance(&d, 2.0);
+    assert_eq!((c.bases[0].modules[k].module, c.bases[0].modules[k].upgrade), (big, None));
+    assert_eq!(c.sensor_range(&d, 0), before + 3500.0);
+    // With no radar to start from it is built whole, at its own price.
+    c.bases[0].modules.remove(k);
+    assert_eq!(c.module_price(&d, 0, big), (9000.0, 48.0));
+    // A wreck loses the work on it too.
+    c.bases[0].modules.push(ModuleInst { module: radar, ready_at: 0.0, wrecked: false, slot: None, upgrade: None });
+    c.build_module(&d, 0, big).unwrap();
+    let last = c.bases[0].modules.len() - 1;
+    c.bases[0].modules[last].wrecked = true;
+    assert!(c.module_to_upgrade(&d, 0, big).is_none(), "a wreck is repaired first");
 }

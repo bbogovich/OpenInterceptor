@@ -883,9 +883,14 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
 }
 
 /// Modules as `[module, ready_at]`, with a third number 1 for a wreck, and a fourth, its
-/// attachment point, when it has one.
+/// attachment point, when it has one (-1: none). One being upgraded has two more: the new
+/// module and the hour it is done.
 fn module_list(modules: &[super::ModuleInst]) -> Node {
     let one = |m: &super::ModuleInst| match (m.wrecked, m.slot) {
+        (w, s) if m.upgrade.is_some() => {
+            let (to, at) = m.upgrade.unwrap_or_default();
+            nums(&[m.module as f64, m.ready_at, w as u8 as f64, s.map_or(-1.0, |s| s as f64), to as f64, at])
+        }
         (w, Some(s)) => nums(&[m.module as f64, m.ready_at, w as u8 as f64, s as f64]),
         (true, None) => nums(&[m.module as f64, m.ready_at, 1.0]),
         (false, None) => nums(&[m.module as f64, m.ready_at]),

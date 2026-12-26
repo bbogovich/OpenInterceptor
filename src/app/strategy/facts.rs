@@ -261,6 +261,8 @@ impl StrategyScreen {
                         "wrecked".to_string()
                     } else if days > 0.0 {
                         format!("{:.0} days to complete", days.ceil())
+                    } else if let Some((_, at)) = m.upgrade {
+                        format!("upgrade, {:.0} days", ((at - c.hours) / 24.0).ceil())
                     } else {
                         "working".into()
                     };
@@ -381,13 +383,24 @@ impl StrategyScreen {
             (Tab::Construct, Some(_)) => {
                 for m in plans {
                     let md = &def.modules[m];
-                    let days = format!("{:.0}", md.build_time / 24.0);
+                    let (cost, time) = self.campaign.module_price(def, self.base, m);
+                    let days = format!("{:.0}", time / 24.0);
+                    let old = self.campaign.module_to_upgrade(def, self.base, m);
+                    let old = old.map(|k| &def.modules[self.campaign.bases[self.base].modules[k].module].name);
+                    let how = old
+                        .map(|n| format!(". Upgrade of the {n}, which works until it is ready."))
+                        .unwrap_or_default();
                     let effects: Vec<String> =
                         md.effects.iter().map(|(k, v)| format!("{} {v}", k.replace('_', " "))).collect();
                     rows.push(
                         Row::new(md.name.clone(), Act::Build(m))
-                            .cells(vec![md.name.clone(), money(md.cost as f64), days])
-                            .detail(format!("{} ({}) {}", md.name, md.group.replace('_', " "), effects.join(", "))),
+                            .cells(vec![md.name.clone(), money(cost as f64), days])
+                            .detail(format!(
+                                "{} ({}) {}{how}",
+                                md.name,
+                                md.group.replace('_', " "),
+                                effects.join(", ")
+                            )),
                     );
                 }
             }

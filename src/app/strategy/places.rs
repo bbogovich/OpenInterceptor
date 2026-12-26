@@ -47,6 +47,11 @@ fn round_star(n: usize, apart: f32) -> Vec2 {
     Vec2::from_angle(angle) * apart * ring
 }
 
+/// Whether two places on the map are one (map units; a star map is thousands across).
+fn same(a: [f32; 2], b: [f32; 2]) -> bool {
+    (a[0] - b[0]).hypot(a[1] - b[1]) < 0.5
+}
+
 /// The parts of `lo..hi` that none of `spans` covers. (`spans` is put in order.)
 fn gaps(lo: f32, hi: f32, spans: &mut [(f32, f32)], mut each: impl FnMut(f32, f32)) {
     spans.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -95,6 +100,7 @@ impl StrategyScreen {
             }
             let star = match sel {
                 Sel::System(_) => None,
+                _ if !self.at_rest(sel) => None,
                 _ => c.systems.iter().position(|x| !x.hidden && (x.pos[0] - q[0]).hypot(x.pos[1] - q[1]) <= near),
             };
             let Some(i) = star else { return consider(q, sel, bias, Vec2::ZERO) };
@@ -103,6 +109,28 @@ impl StrategyScreen {
             let star = c.systems[i].pos;
             consider(star, sel, 0.0, round_star(at[i] - 1, apart));
         });
+    }
+
+    /// Whether something stays where it is. What only passes a star keeps to its course: set
+    /// beside the star for a moment, it and the line to it would jump.
+    fn at_rest(&self, sel: Sel) -> bool {
+        let c = &self.campaign;
+        match sel {
+            Sel::Craft(k) => c.craft[k].away.is_none_or(|(_, pos)| c.way_ahead(k).iter().all(|q| same(*q, pos))),
+            Sel::Contact(id) => {
+                c.contacts.iter().find(|x| x.id == id).is_none_or(|x| x.route.is_empty() && same(x.pos, x.dest))
+            }
+            Sel::Convoy(v) => c.logistics.convoys[v].route.is_empty(),
+            Sel::Survey(i) => {
+                let s = &c.logistics.surveys[i];
+                same(s.pos, c.systems[s.system].pos)
+            }
+            Sel::Colony(i) => c.colonies.ships[i].route.is_empty(),
+            Sel::Probe(i) => same(c.probes.list[i].pos, c.probes.list[i].dest),
+            // (Only ships under way are on the map by themselves.)
+            Sel::Ship(_) => false,
+            _ => true,
+        }
     }
 
     /// The things drawn away from their place, and how far.

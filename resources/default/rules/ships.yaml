@@ -327,6 +327,15 @@ ships:
     beams: []
     behaviour: courier_run
     personalities: {courier_run: 1, saucer_scout: 0, saucer_shy_scout: 0, saucer_bold: 0}   # not a scout's
+  dominion_messenger:
+    # The Regent's own messenger: hull enough to be stopped without being blown up.
+    inherit: dominion_courier
+    name: "@ship.dominion_messenger.name"
+    description: "@ship.dominion_messenger.desc"
+    hit_points: 1800
+    max_speed: 160           # weighed down by it: there is time to stop it with care
+    behaviour: supply_run
+    personalities: {supply_run: 1, courier_run: 0}
   dominion_hauler:
     inherit: cartel_freighter
     name: "@ship.dominion_hauler.name"

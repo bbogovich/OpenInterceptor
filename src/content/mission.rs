@@ -111,6 +111,8 @@ pub struct RoleDef {
     pub goal: Option<GoalDef>,
     /// How the player inspects its members (`inspect: {range: 400m, time: 2s}`).
     pub inspect: Option<InspectDef>,
+    /// When its members give up (`yields: {hull: 50%}`).
+    pub yields: Option<YieldDef>,
     /// They arrive as one flight, in formation until the enemy is near (`flight: true`).
     pub flight: bool,
     /// Behaviours its pilots are drawn from (`personalities: {bold: 3, cautious: 1}`);
@@ -146,6 +148,7 @@ impl RoleDef {
             escort: None,
             goal: None,
             inspect: None,
+            yields: None,
             flight: false,
             personalities: Vec::new(),
             settled: false,
@@ -175,6 +178,17 @@ pub struct InspectDef {
     pub range: f32,
     pub time: f32,
     /// Shown when a member has been inspected; `{name}` is the craft's name.
+    pub line: String,
+    /// Only a disabled craft can be inspected: it has to be stopped first.
+    pub disabled: bool,
+}
+
+/// A craft that gives up instead of fighting to the end: below `hull` (a fraction of its
+/// full hull) it is disabled for good, so any gun can stop it for an `inspect:`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct YieldDef {
+    pub hull: f32,
+    /// Shown when a member gives up; `{name}` is the craft's name.
     pub line: String,
 }
 
@@ -457,6 +471,14 @@ impl MissionDef {
                         range: g.qty("range", Unit::Distance).unwrap_or(400.0),
                         time: g.qty("time", Unit::Time).unwrap_or(2.0),
                         line: g.str("line").unwrap_or("Inspected: {name}").to_string(),
+                        disabled: g.bool("disabled").unwrap_or(false),
+                    }
+                }),
+                yields: r.node("yields").map(|n| {
+                    let g = Get(n);
+                    YieldDef {
+                        hull: g.qty("hull", Unit::Fraction).unwrap_or(0.5).clamp(0.0, 1.0),
+                        line: g.str("line").unwrap_or("{name} has given up").to_string(),
                     }
                 }),
                 flight: r.bool("flight").unwrap_or(false),

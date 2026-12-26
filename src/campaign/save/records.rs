@@ -222,7 +222,11 @@ fn module_list(b: Get, key: &str, def: &StrategyDef) -> Result<Vec<ModuleInst>, 
             ready_at: v.get(1).copied().unwrap_or(0.0),
             wrecked: v.get(2).is_some_and(|w| *w != 0.0),
             // (One past the points there are is placed anew: `BaseView::places`.)
-            slot: v.get(3).map(|s| *s as usize),
+            slot: v.get(3).filter(|s| **s >= 0.0).map(|s| *s as usize),
+            upgrade: match (v.get(4), v.get(5)) {
+                (Some(to), Some(at)) if (*to as usize) < def.modules.len() => Some((*to as usize, *at)),
+                _ => None,
+            },
         });
     }
     Ok(out)

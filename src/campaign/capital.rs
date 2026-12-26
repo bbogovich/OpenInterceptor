@@ -169,7 +169,7 @@ impl Campaign {
             system,
             modules: modules
                 .into_iter()
-                .map(|module| ModuleInst { module, ready_at, wrecked: false, slot: None })
+                .map(|module| ModuleInst { module, ready_at, wrecked: false, slot: None, upgrade: None })
                 .collect(),
             parts: Vec::new(),
             research: None,
@@ -333,7 +333,7 @@ impl Campaign {
         }
         self.money -= m.cost as f64;
         let ready_at = start + m.build_time as f64;
-        self.bases[base].parts.push(ModuleInst { module, ready_at, wrecked: false, slot: None });
+        self.bases[base].parts.push(ModuleInst { module, ready_at, wrecked: false, slot: None, upgrade: None });
         Ok(())
     }
 
@@ -764,7 +764,7 @@ mod tests {
         let (def, mut c) = navy();
         let b = carrier(&def, &mut c);
         let gun = def.module("gun").unwrap();
-        c.bases[b].modules.push(ModuleInst { module: gun, ready_at: 0.0, wrecked: false, slot: None });
+        c.bases[b].modules.push(ModuleInst { module: gun, ready_at: 0.0, wrecked: false, slot: None, upgrade: None });
         c.station_craft(&def, 0, b).unwrap();
         let fleet = c.craft.len();
         let mut events = Vec::new();
@@ -842,7 +842,13 @@ mod tests {
     fn a_battle_shows_the_modules_on_their_points() {
         let (def, mut c) = navy();
         let b = carrier(&def, &mut c);
-        let m = |id: &str, wrecked| ModuleInst { module: def.module(id).unwrap(), ready_at: 0.0, wrecked, slot: None };
+        let m = |id: &str, wrecked| ModuleInst {
+            module: def.module(id).unwrap(),
+            ready_at: 0.0,
+            wrecked,
+            slot: None,
+            upgrade: None,
+        };
         c.bases[b].modules = vec![m("depot", false), m("gun", true), m("gun", false)];
         c.bases[b].hull = 50.0;
         let s = c.ship_in_battle(&def, b).unwrap();

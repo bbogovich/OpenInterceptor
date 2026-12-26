@@ -796,6 +796,8 @@ pub struct StrategyScreen {
     /// contact), and which mission of the story it is.
     party: Vec<usize>,
     story_mission: Option<String>,
+    /// Cards, choices and offers of the story still to be shown, one after the other.
+    told: std::collections::VecDeque<crate::campaign::Event>,
     /// The names of the missions that wait (`story.assignments`), for the menus.
     assignments: Vec<String>,
     /// The campaign's ending, once reached (index into `story.endings`).
@@ -1090,6 +1092,7 @@ impl StrategyScreen {
             departing: None,
             party: Vec::new(),
             story_mission: None,
+            told: Default::default(),
             assignments: Vec::new(),
             ending: None,
             card: None,
@@ -1246,6 +1249,22 @@ impl StrategyScreen {
         }
     }
 
+    /// Puts up the story's next card, choice or offer once the one before is answered (and
+    /// its mission flown). One at a time: a second must never replace the first unseen.
+    fn tell_next(&mut self) {
+        use crate::campaign::Event;
+        let busy = self.card.is_some() || self.choice.is_some() || self.offer.is_some();
+        if busy || self.departing.is_some() || self.flying.is_some() || self.briefing.is_some() {
+            return;
+        }
+        match self.told.pop_front() {
+            Some(Event::Card { title, text }) => self.card = Some((title, text)),
+            Some(Event::Choice { event }) => self.choice = Some(event),
+            Some(Event::Mission { mission }) => self.offer = Some(mission),
+            _ => {}
+        }
+    }
+
     fn say(&mut self, text: impl Into<String>) {
         // (macroquad's clock needs a window, which a unit test has not.)
         let now = if cfg!(test) { 0.0 } else { get_time() };
@@ -1382,9 +1401,7 @@ impl StrategyScreen {
                             self.banner = Some(t);
                             self.banner_kind = k;
                         }
-                        Event::Choice { event } => self.choice = Some(event),
-                        Event::Mission { mission } => self.offer = Some(mission),
-                        Event::Card { title, text } => self.card = Some((title, text)),
+                        Event::Choice { .. } | Event::Mission { .. } | Event::Card { .. } => self.told.push_back(ev),
                         Event::Ending { ending } => self.reach_ending(def, ending),
                         _ => {}
                     }
@@ -1948,6 +1965,7 @@ impl StrategyScreen {
             self.survey = l.surveys.iter().position(|v| v.held && v.raider.is_none());
             self.colony = self.campaign.colonies.ships.iter().position(|v| v.held && v.raider.is_none());
         }
+        self.tell_next();
         let prompting = self.card.is_some()
             || self.battle.is_some()
             || self.ending.is_some()
@@ -2187,13 +2205,9 @@ impl StrategyScreen {
                     }
                     // The prompt comes from the convoy itself (`prompt_held`).
                     Event::Convoy { .. } => self.banner = None,
-                    Event::Choice { event } => {
+                    Event::Choice { .. } | Event::Mission { .. } => {
                         self.banner = None;
-                        self.choice = Some(event);
-                    }
-                    Event::Mission { mission } => {
-                        self.banner = None;
-                        self.offer = Some(mission);
+                        self.told.push_back(e);
                     }
                     Event::Ending { ending } => {
                         self.banner = None;
@@ -2203,7 +2217,7 @@ impl StrategyScreen {
                         // The ending's own film first, then its text.
                         video = video.or_else(|| def.story.endings[ending].video.clone());
                     }
-                    Event::Card { title, text } => self.card = Some((title, text)),
+                    Event::Card { .. } => self.told.push_back(e),
                     Event::Video { reference } => video = Some(reference),
                     Event::Cutscene { id } => cutscene = Some(id),
                     Event::Strike { facility } => {
@@ -2505,7 +2519,8 @@ impl StrategyScreen {
                 &base.modules,
                 c.hours,
                 self.overlay,
-                self.module_placed(def),
+                // (An upgrade needs no free place, so none is offered.)
+                self.module_placed(def).filter(|_| !self.placing_upgrade(def)),
             );
         }
         let hull = |h: usize| def.hulls[h].id.as_str();

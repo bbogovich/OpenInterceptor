@@ -460,6 +460,8 @@ pub struct Ship {
     pub hyperspace: Option<f32>,
     /// Engines and manoeuvring both knocked out: the ship drifts helplessly.
     pub disabled: bool,
+    /// It has given up (a mission role's `yields:`): disabled for good, whatever is repaired.
+    pub yielded: bool,
     /// The pilot's health with `damage.pilot_injury` (`None`: pilots are never hurt). At
     /// 0 the pilot is unconscious and the ship drifts (`disabled`); below 0 dead.
     pub pilot_health: Option<f32>,
@@ -1150,6 +1152,7 @@ impl World {
             towing: None,
             hyperspace: None,
             disabled: false,
+            yielded: false,
             pilot_health: None,
             mind: None,
             departed: false,

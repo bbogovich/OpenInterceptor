@@ -67,6 +67,13 @@ impl Campaign {
         let boxed = def.reports.as_ref().is_some_and(|r| r.modules.is_some());
         let mut built = Vec::new();
         for b in 0..self.bases.len() {
+            // An upgrade that is done takes the old module's place.
+            for m in &mut self.bases[b].modules {
+                if let Some((to, at)) = m.upgrade.filter(|(_, at)| *at <= now) {
+                    // (Finished in this slice, so that it is announced with the others.)
+                    (m.module, m.ready_at, m.upgrade) = (to, at.max(now - dt * 0.5), None);
+                }
+            }
             let done: Vec<String> = self.bases[b]
                 .modules
                 .iter()

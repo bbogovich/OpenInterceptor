@@ -118,6 +118,14 @@ fn first(node: &mut Node) -> Option<&mut Node> {
     }
 }
 
+/// The number at place `at` of a `[number, …]` entry, to change.
+fn nth(node: &mut Node, at: usize) -> Option<&mut Node> {
+    match &mut node.value {
+        Y::Seq(v) => v.get_mut(at),
+        _ => None,
+    }
+}
+
 /// Translates the number at `key`.
 fn number_at(t: &Table, node: &mut Node, key: &str) -> Result<(), String> {
     at(node, key).map_or(Ok(()), |x| t.number(x))
@@ -171,7 +179,14 @@ pub(super) fn translate(doc: &mut Node, def: &StrategyDef) -> Result<(), String>
         number_at(table("base_types"), b, "type")?;
         number_at(research, b, "research")?;
         for key in ["modules", "parts"] {
-            each(b, key).filter_map(first).try_for_each(|m| modules.number(m))?;
+            for m in each(b, key) {
+                // The module, and what it is being turned into.
+                for at in [0, 4] {
+                    if let Some(n) = nth(m, at) {
+                        modules.number(n)?;
+                    }
+                }
+            }
         }
         each(b, "stock").filter_map(first).try_for_each(|i| items.number(i))?;
         each(b, "jobs").try_for_each(|j| product(items, hulls, j))?;

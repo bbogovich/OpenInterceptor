@@ -141,6 +141,8 @@ pub struct ArcDef {
     pub id: String,
     /// Indices into `events`.
     pub steps: Vec<usize>,
+    /// Least hours between one step and the next, whatever their conditions say.
+    pub gap: f32,
 }
 
 /// One stage of a rival plan.
@@ -482,6 +484,7 @@ fn arcs(rd: &Reader, events: &[EventDef], errors: &mut Vec<String>) -> Vec<ArcDe
                     k
                 })
                 .collect(),
+            gap: hours_of(g, "gap").unwrap_or(0.0).max(0.0),
         })
         .collect()
 }
@@ -765,7 +768,14 @@ pub fn sections() -> Vec<super::schema::Field> {
             ])),
             "story events",
         ),
-        f("arcs", dict(Ty::Def(vec![f("steps", Ty::List(Box::new(Ty::Name)), "events in order")])), "story arcs"),
+        f(
+            "arcs",
+            dict(Ty::Def(vec![
+                f("steps", Ty::List(Box::new(Ty::Name)), "events in order"),
+                f("gap", Ty::Qty(Unit::Time), "least time between a step and the next (0)"),
+            ])),
+            "story arcs",
+        ),
         f(
             "plans",
             dict(Ty::Def(vec![

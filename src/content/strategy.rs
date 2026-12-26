@@ -751,6 +751,12 @@ pub struct ModuleDef {
     pub cost: f32,
     /// Hours to build.
     pub build_time: f32,
+    /// The module it can be made from (`upgrades: radar`): a base that has one turns it into
+    /// this, and the old one works until the new one is ready.
+    pub upgrades: Option<String>,
+    /// What that costs, and the hours it takes.
+    pub upgrade_cost: f32,
+    pub upgrade_time: f32,
     /// Per month.
     pub maintenance: f32,
     /// Named campaign quantities it adds while working.

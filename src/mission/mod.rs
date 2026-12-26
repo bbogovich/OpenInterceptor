@@ -660,7 +660,7 @@ impl MissionRun {
             let held = target.filter(|(at, t)| {
                 r.members.contains(t)
                     && !r.inspected.contains(t)
-                    && w.get(*t).is_some_and(|s| s.position.distance(*at) <= how.range)
+                    && w.get(*t).is_some_and(|s| s.position.distance(*at) <= how.range && (s.disabled || !how.disabled))
             });
             let Some((_, t)) = held else {
                 r.inspecting = None;
@@ -677,6 +677,21 @@ impl MissionRun {
                 r.inspecting = None;
                 r.inspected.push(t);
                 lines.push(how.line.replace("{name}", &w.ships[t.index as usize].name));
+            }
+        }
+    }
+
+    /// Members shot down to their role's `yields:` give up, once each.
+    fn give_up(&self, w: &mut World, lines: &mut Vec<String>) {
+        let rules = w.rules.clone();
+        for (r, def) in self.roles.iter().zip(&self.def.roles) {
+            let Some(how) = &def.yields else { continue };
+            for m in &r.members {
+                let Some(s) = w.get_mut(*m).filter(|s| !s.yielded) else { continue };
+                if s.hull <= how.hull * rules.ship(s.class).hull {
+                    s.yielded = true;
+                    lines.push(how.line.replace("{name}", &s.name));
+                }
             }
         }
     }
@@ -747,6 +762,7 @@ impl MissionRun {
         }
         (self.kills, self.losses) = (kills, losses);
         (self.destroyed, self.lost) = (destroyed_classes, lost_classes);
+        self.give_up(w, &mut lines);
         self.inspect(w, &mut lines);
         // 2. Arrivals, waves, chatter and optional objectives.
         self.second_part(w, &mut lines);
@@ -1083,6 +1099,25 @@ mod tests {
         assert!(lines.contains(&"Well flown".to_string()) && lines.contains(&"MISSION ACCOMPLISHED".to_string()));
         assert_eq!(d.kills, 3);
         assert_eq!(d.destroyed.len(), 3, "one class id per enemy destroyed");
+    }
+
+    /// A craft that yields is stopped by any gun, and only then can it be boarded.
+    #[test]
+    fn a_craft_that_yields_is_disabled_and_can_then_be_inspected() {
+        let (mut w, mut m) = mission(
+            "player: {class: fighter}\nroles:\n  boat: {class: fighter, ai: idle, at: {distance: 300m}, yields: {hull: 50%, line: \"{name} stops\"}, inspect: {range: 400m, time: 1s, disabled: yes}}\n\
+             objectives: {win: inspected(boat) == 1, lose: destroyed_all(boat)}\n",
+        );
+        let boat = m.roles[0].members[0];
+        w.get_mut(m.player).unwrap().target = Some(boat);
+        run(&mut w, &mut m, 1.5);
+        assert!(m.roles[0].inspected.is_empty(), "it is still under way");
+        w.get_mut(boat).unwrap().hull *= 0.4;
+        let lines = run(&mut w, &mut m, 0.5);
+        assert_eq!(lines.iter().filter(|l| l.ends_with("stops")).count(), 1, "{lines:?}");
+        assert!(w.get(boat).unwrap().disabled);
+        run(&mut w, &mut m, 1.5);
+        assert_eq!(m.debrief.as_ref().map(|d| d.result.as_str()), Some("win"));
     }
 
     /// Holding a craft as the target within range for the time inspects it, once.

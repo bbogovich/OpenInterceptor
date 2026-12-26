@@ -789,8 +789,17 @@ fn mission() -> Ty {
                 f("range", dist(), "how near the player must hold it as the target (400 m)"),
                 f("time", time(), "for how long (2 s)"),
                 f("line", Ty::Text, "the message when it is done; {name}: the craft"),
+                f("disabled", Ty::Bool, "only a disabled craft can be inspected (no)"),
             ]),
             "the player can inspect its members: conditions ask inspected(role)",
+        ),
+        f(
+            "yields",
+            Ty::Struct(vec![
+                f("hull", Ty::Qty(Unit::Fraction), "the hull below which it gives up (50 %)"),
+                f("line", Ty::Text, "the message then; {name}: the craft"),
+            ]),
+            "a member shot down to this gives up: it is disabled for good",
         ),
         f("flight", Ty::Bool, "they fly in formation until the enemy is near (the behaviour's tactics:)"),
         f("protect", Ty::Bool, "an objective the player must keep alive"),
