@@ -8894,6 +8894,24 @@ Hull Alloys</em> (<strong>verified</strong>, <code>0x5685dc</code>); the INI's o
 <td>Build price, paid when ordered.</td>
 </tr>
 <tr>
+<td><code>upgrades</code></td>
+<td>module id</td>
+<td>none</td>
+<td>App 0.22.105: the module this one can be made from. At a base with a working one, ordering this turns that one into it: no free place or group limit is needed, and the old module works until the new one is ready. Without one it is built from nothing at the full <code>cost</code>.</td>
+</tr>
+<tr>
+<td><code>upgrade_cost</code></td>
+<td>number</td>
+<td><code>cost</code> less the other's <code>cost</code></td>
+<td>The price of the upgrade.</td>
+</tr>
+<tr>
+<td><code>upgrade_time</code></td>
+<td>time</td>
+<td><code>build_time</code></td>
+<td>How long the upgrade takes.</td>
+</tr>
+<tr>
 <td><code>build_time</code></td>
 <td>time</td>
 <td>72 h</td>
@@ -8944,6 +8962,11 @@ revealing hidden systems) and <code>hangar</code> (craft a base houses). <code>r
   turned away is reported and destroys nothing.</li>
 <li><strong><code>income</code></strong> stays a tag: an <code>incomes:</code> formula counts the modules with <code>module_count</code>.</li>
 </ul>
+<p><strong>Upgrades</strong> (app 0.22.105). The default campaign's deep radar is one:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">radar</span><span class="p">:</span><span class="w">      </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Radar dish</span><span class="p p-Indicator">,</span><span class="nt"> group</span><span class="p">:</span><span class="w"> </span><span class="nv">sensor</span><span class="p p-Indicator">,</span><span class="nt"> cost</span><span class="p">:</span><span class="w"> </span><span class="nv">150000</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">…</span><span class="p p-Indicator">}</span>
+<span class="nt">deep_radar</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Deep radar array</span><span class="p p-Indicator">,</span><span class="nt"> group</span><span class="p">:</span><span class="w"> </span><span class="nv">sensor</span><span class="p p-Indicator">,</span><span class="nt"> upgrades</span><span class="p">:</span><span class="w"> </span><span class="nv">radar</span><span class="p p-Indicator">,</span><span class="nt"> cost</span><span class="p">:</span><span class="w"> </span><span class="nv">550000</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">…</span><span class="p p-Indicator">}</span><span class="w">   </span><span class="c1"># 400,000 on top of a radar</span>
+</code></pre></div>
+<p>A module wrecked while it is being upgraded loses the work; repair it and order the upgrade again.</p>
 <p><strong>Dismantling</strong> (app 0.16.10): any module of a base can be dismantled from the Build list; it is
 removed at once and <code>economy.dismantle</code> of its <code>cost</code> (50 %) is refunded. Since app 0.16.15 a
 <code>hangar</code> or <code>quarters</code> module is refused when the craft or pilots it houses would have nowhere to

@@ -7223,9 +7223,15 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 </tr>
 <tr>
 <td><code>inspect</code></td>
-<td><code>{range, time, line}</code></td>
+<td><code>{range, time, line, disabled}</code></td>
 <td>none</td>
-<td>The player can inspect its members: keep one as the target within <code>range</code> (400 m) for <code>time</code> (2 s). <code>line</code> is shown then, <code>{name}</code> being the craft (app 0.22.70).</td>
+<td>The player can inspect its members: keep one as the target within <code>range</code> (400 m) for <code>time</code> (2 s). <code>line</code> is shown then, <code>{name}</code> being the craft (app 0.22.70). <code>disabled: yes</code> (app 0.22.105): only a disabled craft can be inspected.</td>
+</tr>
+<tr>
+<td><code>yields</code></td>
+<td><code>{hull, line}</code></td>
+<td>none</td>
+<td>App 0.22.105: a member shot down to <code>hull</code> (a fraction, 50 %) gives up: it is disabled for good, whatever the weapon. <code>line</code> is shown then, <code>{name}</code> being the craft. With <code>inspect: {disabled: yes}</code> it makes a capture that needs no special gun (<code>regents_message</code>).</td>
 </tr>
 <tr>
 <td><code>at</code></td>
@@ -7854,6 +7860,11 @@ the debrief now and will be applied by the strategy layer (Stage 4).</p>
 <td><code>inspect:</code> and <code>inspected(role)</code></td>
 </tr>
 <tr>
+<td><code>regents_message</code></td>
+<td>stops a messenger without destroying it, then holds close to take the message off</td>
+<td><code>yields:</code>, <code>inspect: {disabled: yes}</code>, <code>inherit:</code></td>
+</tr>
+<tr>
 <td><code>supply_raid</code></td>
 <td>destroys two guarded supply ships beyond radar range</td>
 <td>reached through <code>track(raid)</code></td>
@@ -7879,8 +7890,8 @@ the debrief now and will be applied by the strategy layer (Stage 4).</p>
 </tr>
 <tr>
 <td><code>ground_strike</code></td>
-<td>Attacking ground turrets, with a time limit</td>
-<td><code>environment: dusk_hills</code>; <code>flak: {class: dominion_flak, ai: enemy, at: {…, spread: 1200m}}</code> — anti-air batteries spread along the hills; an escort that arrives after 60 s (<code>arrive:</code>); <code>timer: {after: 6min, then: draw}</code>.</td>
+<td>Attacking ground turrets</td>
+<td><code>environment: dusk_hills</code>; <code>flak: {class: dominion_flak, ai: enemy, at: {…, spread: 1200m}}</code> — anti-air batteries spread along the hills; an escort that arrives after 60 s (<code>arrive:</code>).</td>
 </tr>
 <tr>
 <td><code>outpost_raid</code></td>
@@ -7890,7 +7901,7 @@ the debrief now and will be applied by the strategy layer (Stage 4).</p>
 <tr>
 <td><code>asteroid_hunt</code></td>
 <td>A hazard in open space</td>
-<td>No environment; <code>hazards: {asteroids: {class: cosmium_asteroid, count: 50, radius: 5km, center: [0, 0, -5000], spin: 8}}</code>; scouts spread among the rocks; a 5-minute timer to a draw.</td>
+<td>No environment; <code>hazards: {asteroids: {class: cosmium_asteroid, count: 50, radius: 5km, center: [0, 0, -5000], spin: 8}}</code>; scouts spread among the rocks; a draw when the last has got away.</td>
 </tr>
 <tr>
 <td><code>pocket_ambush</code></td>

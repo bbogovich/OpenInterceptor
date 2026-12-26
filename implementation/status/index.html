@@ -8572,6 +8572,12 @@ through macOS's own SVG renderer; not opened in Affinity yet (MT-6-124).</p>
 <code>labour:</code>, and <code>start.materials</code> stocks the first base; <code>Campaign::job_wait</code> says why a job stands still and <code>app/strategy/making.rs</code> words it. The
 default campaign's probes, hulls and transport use them. A new craft takes the lowest free number of its class. The default hangar rings the chosen
 socket and has a <em>Rename</em> button. Checked by unit tests and screenshots, a copy of a real save among them; not played yet (MT-6-126, MT-6-127).</p>
+<p><strong>Chapters with missions of their own</strong> (app 0.22.105; branch <code>strategy/story-radar-lines</code>). <code>resources/default/missions/chapters.yaml</code>
+holds a mission for each of chapters 3 to 11, and <code>survey_escort</code> is the attacked survey ship's. Chapter 3 is a capture:
+<code>yields:</code> and <code>inspect: {disabled: yes}</code>. <code>arcs.&lt;id&gt;.gap</code> keeps chapters apart, and cards, choices and offers wait for each
+other (<code>StrategyScreen::told</code>). Battles of the default campaign no longer end by the clock while enemies fight; the convoy's
+(15 min) and the colony ship's (20 min) keep a last limit. <code>base_modules.&lt;id&gt;.upgrades</code> turns a module into a better one that
+works meanwhile. Things under way are drawn at their true place on the map.</p>
 <p><strong>Room at the start of a battle</strong> (app 0.22.104). Craft enter clear of those already there (<code>at.clear</code>), and a craft inside a
 large hull is eased out. Unit-tested; not played yet (MT-6-131).</p>
 <p><strong>The large map and raiders that cross it</strong> (app 0.22.103; branch <code>strategy/equipment-parts</code>). The default campaign's map has 41 stars, with each

@@ -7094,8 +7094,13 @@ step (if it belongs to an arc), <code>when</code> holds, and its chance comes up
 order they are defined.</p>
 <h2 id="arcs"><code>arcs</code><a class="headerlink" href="#arcs" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="nt">arcs</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">serial</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">steps</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">ch01</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">ch02</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">ch03</span><span class="p p-Indicator">]}</span>
+<span class="w">  </span><span class="nt">serial</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">steps</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">ch01</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">ch02</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">ch03</span><span class="p p-Indicator">],</span><span class="nt"> gap</span><span class="p">:</span><span class="w"> </span><span class="nv">4d</span><span class="p p-Indicator">}</span>
 </code></pre></div>
+<p><code>gap</code> (a time, default 0; app 0.22.105) is the least time between one step and the next. Without it, a step
+whose condition already holds fires in the same hour as the step before it. The default serial has <code>4d</code>, so a
+chapter has its days even when research has run ahead of the story.</p>
+<p>Cards, choices and offered missions that come up together are shown one after the other, each when the one
+before is answered.</p>
 <p><code>steps</code> lists events in order. A step can fire only after the step before it has fired, so
 each step's <code>when</code> needs to say only what <em>this</em> step waits for; <code>arc(serial)</code> reads how many
 steps have fired. A campaign may run several arcs side by side. An event listed in <code>steps</code>
