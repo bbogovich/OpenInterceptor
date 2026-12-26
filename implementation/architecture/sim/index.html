@@ -7826,7 +7826,7 @@ kind.</p>
   <code>ai::nearest_prize(world, me, within) -&gt; Option&lt;ShipId&gt;</code>.</li>
 <li><code>tactics::choose</code>, <code>with_goal</code>, <code>objective</code>, <code>attackers_on</code>, <code>flight_leader</code> (app 0.22.70);
   <code>intercept</code>, <code>finish_crippled</code>, <code>to_finish</code> (app 0.22.72).</li>
-<li><code>targeting::cycle</code>, <code>nearest_hostile</code>, <code>nearest_attacker(world, me)</code>, <code>in_sights(world, me, max_angle_deg)</code>, <code>off_nose_angle</code>.</li>
+<li><code>targeting::cycle</code>, <code>nearest_hostile</code>, <code>nearest_attacker(world, me)</code>, <code>in_sights(world, me, max_angle_deg)</code>, <code>marked(world, me)</code> (the craft in <code>Ship::marked</code>, if it may be shown), <code>off_nose_angle</code>.</li>
 <li><code>collision::segment_sphere</code>, <code>segment_triangle</code> (Möller–Trumbore), <code>segment_shape</code>.</li>
 <li><code>ship.body_velocity() -&gt; Vec3</code> — velocity in body axes (x right, y up, z forward).</li>
 <li><code>sim::euler(Vec3 degrees)</code> — yaw/pitch/roll to a quaternion (positive yaw turns left).</li>

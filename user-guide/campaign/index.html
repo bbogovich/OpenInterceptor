@@ -4400,6 +4400,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Production priorities">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-making-a-thing-costs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What making a thing costs
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -6995,6 +7012,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Production priorities">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-making-a-thing-costs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What making a thing costs
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -7267,8 +7301,9 @@ screen; the red knob at the top right goes back.</p>
 </tbody>
 </table>
 <p>In the hangar a ship can be given a name and its fit saved under one, to be put on other ships of its
-class (<code>interceptor</code>: the keyboard, the disk and the round button beside it; <code>default</code>: the <em>Fits</em> tab).
-Bases and pilots can be renamed too, and a base dismantled, on their screens (app 0.22.61).</p>
+class (<code>interceptor</code>: the keyboard, the disk and the round button beside it; <code>default</code>: <em>Rename</em> on the hangar's Weapons, Armour and Fits tabs, <em>Save</em> on Fits).
+Bases and pilots can be renamed too, and a base dismantled, on their screens (app 0.22.61). A new ship takes the lowest number
+free in its class, a lost ship's for one (app 0.22.100).</p>
 <p>Ordering an interception or an attack opens a list of the base's craft: click the ones to send, then
 launch (app 0.22.57). Click a squadron on the map twice to call it home or give it another target.</p>
 <p>In both campaigns a <strong>briefing</strong> opens before a battle (app 0.22.53): who will be there and what is
@@ -7544,7 +7579,7 @@ what could go there. Closing the page brings you back. What you have not learned
 </tr>
 <tr>
 <td><strong>Factory</strong></td>
-<td>The current base's production rate; what it can make, with the work it takes; its queue</td>
+<td>The current base's production rate; what it can make, with <a href="#what-making-a-thing-costs">what it costs</a> and how long it takes; its queue</td>
 <td><em>Make 1</em>, <em>Make 5</em>; on a queued job <strong>Move up</strong> (not the first) and <strong>Cancel</strong> (app 0.16.11)</td>
 </tr>
 <tr>
@@ -7730,6 +7765,18 @@ to another target, or have it patrol where it is. In X-COM its base needs a work
 <p>Since app 0.22.80. The jobs in a production queue are worked on together. Each shows its level and its share of the
 workers; <em>Priority</em> on a job changes the level, <em>Move up</em> its place. Urgent asks for everyone, but the
 queue is served from the top: a job far down gets only what those above it leave.</p>
+<h3 id="what-making-a-thing-costs">What making a thing costs<a class="headerlink" href="#what-making-a-thing-costs" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.100, default campaign.</em> The Works screen shows for each product what it costs to make and how long one takes at
+this base's workshops. Select a row for the full account: the money, and each material or component with the amount
+the base has.</p>
+<ul>
+<li><strong>Craft</strong>, the rescue transport too, need components <em>and</em> money for labour.</li>
+<li><strong>Probes</strong> come off an automatic line: a little iron and cosmium, no money. You start with enough for a few; then a
+  mining facility must bring more. Salvaged cosmium in the base's store is used as well.</li>
+<li>Guns, missiles, shields and armour are made for their price in money.</li>
+</ul>
+<p>A base needs a <strong>workshop</strong> to make anything. A job that stands still says why: no workshop, parts missing, no room in the
+store, or too little money. Its cost is paid when work on it begins. An older save is given the starting materials when it is loaded.</p>
 <h2 id="supply">Supply<a class="headerlink" href="#supply" title="Permanent link">&para;</a></h2>
 <p><em>Default campaign, app 0.9.0.</em> The Guard builds its craft from <strong>components</strong> — hull plating,
 rocket motors, ray emitters — made from mined <strong>resources</strong>. When you order a hull on the
@@ -7755,8 +7802,8 @@ decide where to survey and what to build.</p>
    the map) and a message says when it is complete. While it builds it goes through three
    <strong>construction stages</strong> — about a quarter, 60 % and 90 % built to look at — shown by the pips
    under its diamond and on the Supply list (<em>building, stage 2 of 3, 6.5 days</em>; app 0.20.0).
-3. <strong>Make.</strong> Queue a hull on the Factory list as usual. Its row waits until the components have
-   arrived; the Supply list shows the base's store and the orders and convoys under way.
+3. <strong>Make.</strong> Queue a hull on the Factory list as usual. Its row says which components it still waits
+   for until they have arrived; the Supply list shows the base's store and the orders and convoys under way.
 4. <strong>Research at a station.</strong> A finished research station lists the station-only topics of
    its kind (<em>Research Theremin shielding here</em>); a topic is refused when the station is not on
    its research site or its prerequisites are not known. The station first orders the topic's

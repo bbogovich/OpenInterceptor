@@ -4930,6 +4930,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="items and hulls">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#made-from-parts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Made from parts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -7267,6 +7284,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="items and hulls">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#made-from-parts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Made from parts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -8213,6 +8247,12 @@ base_distance(system) &lt;= 3500                      # a placement: condition
 <td>Items in store at the first base.</td>
 </tr>
 <tr>
+<td><code>materials</code></td>
+<td>mapping resource or component: amount</td>
+<td>none</td>
+<td>App 0.22.100, with <a href="#logistics">logistics</a>: what the first base has to build with. <code>default</code> starts with 40 iron and 10 cosmium.</td>
+</tr>
+<tr>
 <td><code>money_from</code></td>
 <td><code>original:&lt;file&gt;/&lt;key&gt;</code></td>
 <td>none</td>
@@ -8577,6 +8617,18 @@ weapon it carries at any level: <em>derived</em>).</p>
 <td>Work units to manufacture one; 0 = bought only.</td>
 </tr>
 <tr>
+<td><code>components</code></td>
+<td>mapping resource or component: amount</td>
+<td>none</td>
+<td>App 0.22.100, with <a href="#logistics">logistics</a>: what one is made from, as for <a href="#made-from-parts">hulls</a>.</td>
+</tr>
+<tr>
+<td><code>labour</code></td>
+<td>number</td>
+<td>0</td>
+<td>App 0.22.100, with <code>components</code>: the money for the work on one.</td>
+</tr>
+<tr>
 <td><code>size</code></td>
 <td>number</td>
 <td>1</td>
@@ -8694,12 +8746,31 @@ weapon it carries at any level: <em>derived</em>).</p>
 </tr>
 <tr>
 <td><code>components</code></td>
-<td>mapping component: amount</td>
+<td>mapping resource or component: amount</td>
 <td>none</td>
-<td>With <a href="#logistics">logistics</a>: what a main base builds one from. A hull with components is not paid for in money when its manufacture starts; it waits until the components are in the base's store (app 0.9.0).</td>
+<td>With <a href="#logistics">logistics</a>: what a main base builds one from (app 0.9.0; resources too since 0.22.100). See <a href="#made-from-parts">below</a>.</td>
+</tr>
+<tr>
+<td><code>labour</code></td>
+<td>number</td>
+<td>0</td>
+<td>App 0.22.100, with <code>components</code>: the money for the work on one.</td>
 </tr>
 </tbody>
 </table>
+<h4 id="made-from-parts">Made from parts<a class="headerlink" href="#made-from-parts" title="Permanent link">&para;</a></h4>
+<p>An item or hull with <code>components</code> is not paid for with its <code>cost</code> when it is made (that stays its price on
+the market). Each unit waits until its parts are at the base and there is money for its <code>labour</code>; then the parts are used and
+the labour paid. What is missing is ordered from the player's mines (resources) and manufacturing centers
+(components). An item in the base's store with the <strong>same id</strong> as a resource counts as that resource: salvaged <code>cosmium</code>
+is cosmium to build with. <code>labour: 0</code> makes a product of materials alone:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">items</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">sky_eye</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Sky-Eye probe</span><span class="p p-Indicator">,</span><span class="nt"> kind</span><span class="p">:</span><span class="w"> </span><span class="nv">probe</span><span class="p p-Indicator">,</span><span class="nt"> cost</span><span class="p">:</span><span class="w"> </span><span class="nv">45000</span><span class="p p-Indicator">,</span><span class="nt"> prod_time</span><span class="p">:</span><span class="w"> </span><span class="nv">250</span><span class="p p-Indicator">,</span><span class="nt"> components</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">iron</span><span class="p">:</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">,</span><span class="nt"> cosmium</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">}}</span>
+<span class="nt">hulls</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">comet</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">cost</span><span class="p">:</span><span class="w"> </span><span class="nv">450000</span><span class="p p-Indicator">,</span><span class="nt"> prod_time</span><span class="p">:</span><span class="w"> </span><span class="nv">6000</span><span class="p p-Indicator">,</span><span class="nt"> labour</span><span class="p">:</span><span class="w"> </span><span class="nv">90000</span><span class="p p-Indicator">,</span><span class="nt"> components</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">hull_plating</span><span class="p">:</span><span class="w"> </span><span class="nv">8</span><span class="p p-Indicator">,</span><span class="nt"> rocket_motor</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="nt"> ray_emitter</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">}}</span>
+</code></pre></div>
+<p>The works screen lists the labour and the time at the current base's workshops; the parts, with what the base
+has of each, are in the selected row's text. Without <code>logistics</code> both keys do nothing and making costs <code>cost</code>.</p>
 <p>App 0.22.81 adds keys to <code>hulls</code> for the screens. The default pack uses none of them, so these
 examples are made up:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">hulls</span><span class="p">:</span>
@@ -9110,8 +9181,8 @@ outposts with two OPPs are 60 technicians, and a 500-hour item takes 8.3 hours);
 the jobs share it is set by <a href="#production_priorities"><code>production_priorities</code></a>. <code>default</code>
 keeps its workshops.</p>
 <p><code>exclusive: true</code> (app 0.22.90; default <code>false</code>) — items and hulls with a <code>prod_time</code> are <strong>only made,
-never bought</strong>: the market does not list them, and the works list shows their price in its third column
-instead of the work. <code>interceptor</code> has it (<strong>verified</strong>: its Purchase list holds what has <code>ProdTime</code> 0, its
+never bought</strong>: the market does not list them, and the works list shows their size and price
+instead of the cost to make one and the time it takes. <code>interceptor</code> has it (<strong>verified</strong>: its Purchase list holds what has <code>ProdTime</code> 0, its
 Manufacture list the rest). Without it such goods can be had either way, as in <code>default</code>.</p>
 <h3 id="production_priorities"><code>production_priorities</code><a class="headerlink" href="#production_priorities" title="Permanent link">&para;</a></h3>
 <p>App 0.22.80. How the jobs of a queue share the workers. Without it the first job takes them all.</p>
@@ -11047,7 +11118,7 @@ like any other topic, and its <code>unlocks</code> apply.</p>
 three components (hull plating, rocket motors, ray emitters) with a recipe each, the three
 facility types (mining facility, manufacturing center, research station), two research sites
 (<code>nebula_lab</code>, <code>pulsar_array</code>), deposits in every one of the Reach's six systems and two features, the
-components of all four hulls, and two station-only topics (<code>theremin_shielding</code>,
+components of all five hulls and the two probes, and two station-only topics (<code>theremin_shielding</code>,
 <code>pulsar_navigation</code>). Every hull of the default campaign is therefore built from components:
 a Guard player who wants more craft must survey, mine and manufacture first. Since app 0.20.0:
 <code>cargo_capacity: 40</code> (a convoy of three carries 120), the survey battle (<code>survey_mission:
@@ -11262,8 +11333,8 @@ goods shipped and 108 delivered, every store within its capacity.</p>
 <td>A deposit of an undefined resource.</td>
 </tr>
 <tr>
-<td><code>hulls.x.components: unknown component 'y'</code></td>
-<td>A hull built from an undefined component.</td>
+<td><code>hulls.x.components: unknown resource or component 'y'</code> (or <code>items.x…</code>)</td>
+<td>A hull or item built from something undefined.</td>
 </tr>
 <tr>
 <td><code>research.x.lab: unknown facility type 'y'</code> / <code>research.x.site: unknown research site 'y'</code></td>
