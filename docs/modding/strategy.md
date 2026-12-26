@@ -211,7 +211,7 @@ raises the alarm when one is wrecked. `default`: `links: research`. A topic's `d
 | `hidden` | bool | `false` | Not offered at all until a story event's [`discover(<topic>)`](story.md#actions) action has run (then its `requires` must still hold; a notice says *New research possible: <name>*). The discovery is kept as the campaign flag `discovered.<topic>` (app 0.16.6). |
 | `unlocks` | list | none | What finishing it makes available: `items.<id>`, `hulls.<id>`, `modules.<id>` (or `base_modules.<id>`), `base_types.<id>`. Something a topic unlocks cannot be bought, made or built until the topic is known. |
 | `description` | text | empty | Encyclopaedia text (Stage 5 shows it). |
-| `shows` | ship or object class | the first hull it unlocks | What a screen's [3D view](screens.md#3d-views) shows for the topic (app 0.22.51). |
+| `shows` | ship or object class, or (app 0.22.106) a [model set](looks.md) | the first hull it unlocks | What a screen's [3D view](screens.md#3d-views) shows for the topic (app 0.22.51). |
 | `prereq1`, `prereq2`, `prereq3` | numbers | none | The original's numeric prerequisites, read through inheritance; with a [`tech_ids`](#tech_ids) table and no `requires`, they become `research(a) and research(b)` (app 0.8.0). |
 | `requires_all` | list of topic ids | none | App 0.22.50: topics that must **all** be known as well — `research(a) and research(b)` joined to `requires` (and to the translated `prereq*`). `interceptor`: Nova Bomb's five extra prerequisites, which the original's code adds to its INI ones (**verified**). |
 | `level` | number | 0 | App 0.22.50: the original's `Level` (read through inheritance); a finished topic earns `research_model.score_by_level` at its level. |
@@ -1056,6 +1056,7 @@ base; without it nothing is drawn.
 | `slots` | The hub's attachment points in the order modules fill them: indices, or an OBJ model's `slot_<name>` names. Modules past the last are not shown. The player may choose another free one (app 0.22.86, below). |
 | `takes` | App 0.22.86: attachment point → the module ids or groups it accepts, e.g. `{turret1: [defence]}`. A point not listed accepts any module. Where a base type lists any (app 0.22.88), a module is only built, or fitted to a capital ship, while a point that accepts it is free; without `takes` modules past the last point are built and not shown. `interceptor` (**verified**, `0x420aaf`): points 0–14 take turrets, 15–26 the ordinary modules, 27–29 downlinks alone and 30–32 hangars. |
 | `modules` | Module id, module group or `default` → the class that stands for it, looked up in that order. |
+| `chosen` | App 0.22.106: `[r, g, b]` (0 to 1), the colour of a ring round the module selected in a `modules` list: bold where it is seen, thin where the hub hides it. Without it there is no ring, as in the original. |
 | `defences` | The module groups that `overlay(defences)` points out (app 0.22.52). |
 | `defence_marks` | App 0.22.89: module group → `[r, g, b]` (0 to 1), the colour that view points it out in; groups not named are then left out. Without it all of `defences` are red. `interceptor`: beam turrets red, missile turrets blue (**verified**, `0x47ddd9`). |
 
@@ -1063,7 +1064,9 @@ base; without it nothing is drawn.
 # resources/default/strategy/economy.yaml
 view:
   class: guard_station
-  slots: [shield1, turret1, turret2, turret3, turret4, turret5, turret6, shield2]
+  slots: [shield1, turret1, turret2, turret3, turret4, turret5, turret6, shield2, dock1, dock2]  # ... to dock16
+  takes: {turret1: [defence], turret2: [defence]}   # ... to turret6: kept for guns
+  chosen: [0.2, 1.0, 1.0]
   defences: [defence]
   modules: {defence: guard_turret, default: guard_shield_generator}
 ```
@@ -1539,6 +1542,68 @@ logistics:
 - Which battle is flown still comes from `ambush_mission`, `survey_mission`, `construction_strikes.mission` and the colony
   ships' mission. The protected ship starts it with the hull it has left.
 - A facility's `condition` is saved. `interceptor` sets no `response`: it keeps the original's behaviour.
+
+### `corporations` and `trade`: other builders
+
+App 0.22.107, optional. A **corporation** owns mines and factories on the same map, buys materials,
+makes only what is its own trade, and sells it to the player, the market and pirates. A campaign
+without `corporations:` has none of this, and purchases keep their price and `delivery_time`.
+
+```yaml
+corporations:
+  belt_mining: {name: Belt Mining Co., trade: Ore and metals, money: 500000, income: 90000,
+                max_sites: 4, start: [{facility: mining_facility, system: ajax}]}
+  vulcan: {name: Vulcan Armaments, trade: Guns and rockets, money: 600000, income: 150000, rate: 10,
+           makes: {blaster: 4, seeker: 24}, start: [{facility: manufacturing_center, system: cinder}]}
+relations: {start: {belt_mining: 0, vulcan: 0}}      # the standing, in story.yaml
+```
+
+| Key of a corporation | Default | Meaning |
+|---|---|---|
+| `name`, `trade` | id, empty | What it is called, and what it does in a few words |
+| `money`, `income` | 0 | Money at the start, and what its business elsewhere brings in every 30 days |
+| `makes` | none | `item: stock it likes to have`. Without it the corporation is a mining company |
+| `rate` | 10 | Work an hour in one of its factories, against the items' `prod_time`. A low rate makes a slow specialist |
+| `max_sites` | 3 | The most sites it will own |
+| `start` | none | `{facility, system}` of its first sites. Without any it begins with an office on Earth and builds when it can |
+
+A factory makes the item it is shortest of, among those the player has researched. Materials come from
+a corporation's mine by convoy, or from Earth when nobody here digs them. The item's
+`components` (through their `recipes`) say what goes into it.
+
+| Key of `trade` | Default | Meaning |
+|---|---|---|
+| `rival` | the enemy | What the side a corporation may go over to is called |
+| `peace` | 0 | How long after the start nobody attacks the corporations. Their sites are never attacked while being built |
+| `materials` | none | `resource: price of a unit` |
+| `swing` | 30% | How far a price moves with stock and demand |
+| `reputation` | 20% | The discount at the best standing, and the surcharge at the worst |
+| `demand_fade` | 10d | The time in which half of a demand is forgotten |
+| `sales` | 10% | Chance a day that one of an item is sold on the open market |
+| `earth` | `{price: 125%, time: 5d}` | Purchases that no corporation here has in stock. Craft always come from Earth, at their list price |
+| `transports` | `{speed: 200, unload: 1h, ambush_chance: 5%}` | Purchases from stock, and the convoys with their materials |
+| `standing` | `{defended: 10, lost: -10, battle_won: 1, battle_lost: -2}` | Changes of standing. The first two are for the owner of the site or convoy, the others for every corporation |
+| `pirates` | none | `raid`, `base_raid` (raid ids), `fee`, `below` (the standing under which they are hired against the player), `against_player` and `against_rivals` (chances a day), `buys` (chance a day that pirates buy) and `share` (of the stock) |
+| `fighters` | none | `cost`, `max` at a site, `chance` a day for each attack suffered, `repel` and `loss` (chances an hour under attack), `guard` (damage each prevents) |
+| `expand` | `{chance: 5%, money: 1.3, reach: 5000}` | Building: chance a day when there is a need, money it must have as a multiple of the cost, distance from a base |
+| `defection` | 0 | Added to the rival's aggression when one changes sides |
+| `hangar` | none | What the rival gives it then: see below |
+
+**Standing.** It is a [relation](story.md) under the corporation's id, from -100 to 100. The player
+sees it as a reputation of 0 to 100, with 50 neutral. At 0 the corporation changes sides for good.
+
+**The hangar** of one that changed sides: `raid` stands for it on the map (give it `stays:` and
+a mission to destroy it; winning removes the hangar and the site), `transfer` is the flight that brings craft,
+`attack` and `base_attack` are the raids it sends. `time` is how long it takes to build, `every` and `trip` how
+often a transfer leaves and how long it flies, `capacity`, `brings` and `flight` count craft, `chance`
+is the chance of an attack a day. It starts **empty**: only craft that arrived can attack, and a transfer or
+an attack that the player shoots down is lost to it. A corporation without a site is given one.
+
+A raid may name a `siege:` mission, flown when it is attacking a facility, in place of
+`construction_strikes.mission`. The default campaign's hired raiders use it.
+
+On a screen, the list source `corporations` shows them all; the `market` list's detail text says who has an
+item, at what price and how soon.
 
 ### Construction stages and the stand-in
 

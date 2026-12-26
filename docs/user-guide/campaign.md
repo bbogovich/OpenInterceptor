@@ -527,6 +527,33 @@ survey ship at &lt;system&gt; is under attack. Fly its escort, or let it try to 
 
 A lost survey ship leaves *Survey ship attacked and lost at &lt;system&gt;*; survey again.
 
+
+## The companies
+
+App 0.22.107, default campaign. Four companies followed the Guard to the frontier, each with its own trade:
+
+| Company | Trade | At the start |
+|---|---|---|
+| Belt Mining Co. | Ore and metals | A mining facility at Ajax |
+| Vulcan Armaments | Guns and rockets | A manufacturing center at Cinder |
+| Meridian Stores | Probes and plating | An office on Earth |
+| Faraday Labs | Shields and engines, made slowly | An office on Earth |
+
+They buy from each other, sell to you and to others, and build more sites when they can pay for them.
+*Supply* > *Companies* lists them, with your reputation and what each site has in stock. Their sites are on the
+map like your own.
+
+- **Buying.** What a company has in stock comes from the nearest one by transport, within a day or so. The rest comes from
+  Earth: a quarter dearer, in five days. Select an item under *Market* > *Buy* to see who has it. Craft
+  always come from Earth.
+- **Prices** rise when stock is low or something is in demand, and fall with your reputation.
+- **Reputation** starts at 50 of 100. Saving a company's site or convoy is worth 5, losing one costs 5,
+  and every battle you win or lose counts a little.
+- **Below 30** a company may pay Black Comet raiders to attack you. They sometimes attack each other's sites too.
+- **At 0** it joins the Dominion for good. The Dominion builds it a hangar, then flies saucers in. The hangar has
+  nothing to attack with until they arrive, so intercept the transfers, or destroy the hangar and the site with it.
+- **Their defence.** A company that has been attacked may buy fighters. They can drive raiders off by themselves.
+
 ## Capital ships
 
 *App 0.22.77, default campaign.* The Guard can buy ships that are bases themselves. The **FLEET** plate opens them:

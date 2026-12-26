@@ -3243,6 +3243,69 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 | Steps | Fight on past three minutes with a saucer left. Fly each chapter's mission once and compare it with its briefing. |
 | Expected | No battle stops while an enemy still fights. Each chapter has its own name, briefing and radio lines; the survey ship's speak of one ship. |
 
+### MT-6-137 — Pictures in the Archive
+
+| | |
+|---|---|
+| Scenario | Default campaign, Archive |
+| Preconditions | App 0.22.106 or later. |
+| Steps | Go through *Guard equipment*, *Station modules* and *General* with the arrows. Look at the ray and radar topics in the laboratory. |
+| Expected | Every piece of equipment and every module shows its own turning model; no picture area is empty. |
+
+### MT-6-138 — The chosen module on the station
+
+| | |
+|---|---|
+| Scenario | Default campaign, Bases, *Modules* tab, a base with several modules and a ray battery |
+| Preconditions | App 0.22.106 or later. |
+| Steps | Select one module after another while the station turns. Build a ray battery. |
+| Expected | A cyan ring stands round the selected module: bold when it is in view, thin when it is behind the station. Only turret points are offered to a ray battery, and only it takes them. |
+
+### MT-6-139 — Saucers can be worn down
+
+| | |
+|---|---|
+| Scenario | Default campaign, the mining colony or a facility under attack, alone and with two wingmen, at Ranger |
+| Preconditions | App 0.22.106 or later. |
+| Steps | Shoot at one saucer in several passes, watching SHIELDS on the target screen. |
+| Expected | Between passes the shields come back by a few per cent only; with two wingmen the raiders fall in good time. |
+
+### MT-6-140 — Buying from the companies
+
+| | |
+|---|---|
+| Scenario | Default campaign, new game |
+| Preconditions | App 0.22.107 or later. |
+| Steps | Look at Ajax and Cinder on the map and at *Supply* > *Companies*. Under *Market* > *Buy* select a Seeker, buy more than are in stock, and let time run. |
+| Expected | A mining facility and a manufacturing center of two companies. The text under the list names the seller, stock, price and arrival. The first part comes by transport within a day or so, the rest from Earth after five days. |
+
+### MT-6-141 — A company under attack
+
+| | |
+|---|---|
+| Scenario | Default campaign, after day 14, a company's site attacked |
+| Preconditions | App 0.22.107 or later. |
+| Steps | Send fighters and win; another time let it be. |
+| Expected | Reputation with that company rises by 5, or falls by 5 when the site is lost. Later the company may buy a fighter. |
+
+### MT-6-142 — Hired raiders
+
+| | |
+|---|---|
+| Scenario | Default campaign, reputation with a company below 30 |
+| Preconditions | App 0.22.107 or later. |
+| Steps | Fly against the Black Comet raiders at a facility, and at the base. |
+| Expected | Hot-rods, not saucers, and the mission is won when the last one is gone. |
+
+### MT-6-143 — A company that joins the Dominion
+
+| | |
+|---|---|
+| Scenario | Default campaign, reputation with a company at 0 |
+| Preconditions | App 0.22.107 or later. |
+| Steps | Wait for its hangar and the first saucer transfer. Shoot one transfer down, let one through, then destroy the hangar. |
+| Expected | No attack comes from the hangar before a transfer has arrived. The hangar can be selected on the map beside its star. Destroyed, it is gone and so is the site. |
+
 ### MT-6-131 — Room at the start of an escort
 
 | | |

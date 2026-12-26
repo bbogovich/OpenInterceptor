@@ -298,11 +298,29 @@ condition holds are listed on the strategy screen's **Archive** tab and in a `da
 |---|---|---|
 | `category` | `General` | The heading it is listed under (text or `@key`). A `databank` list shows one heading at a time, in the order the entries first name them; `category(next)` turns the page. |
 | `picture` | none | An image shown by an `image` widget with `source: selected`. |
-| `shows` | none | A ship or object class shown by a [`model` widget](screens.md#3d-views) with `source: selected` (app 0.22.55). |
+| `shows` | none | What a [`model` widget](screens.md#3d-views) with `source: selected` shows (app 0.22.55): a ship or object class or, since app 0.22.106, a [model set](looks.md), so that a gun, a rocket or a station module needs no object of its own. |
 | `topic` | none | The research topic it is about. Without an `unlock`, the entry opens when that topic is known; it replaces the topic's own row, and the research screen shows its picture. |
 | `about` | none | A list of the things it describes: `items.x`, `hulls.x`, `modules.x`. A right click on one of them opens this entry (app 0.22.96). |
 
 A known topic that no entry is about is listed under `General` with its own description.
+
+### A model for an entry
+
+A thing that never appears in a battle needs only a model and a model set (app 0.22.106):
+
+```yaml
+# rules/equipment.yaml
+modelsets:
+  item_blaster: {intact: models/item_blaster.obj}
+# strategy/story.yaml
+encyclopaedia:
+  blaster: {title: Blaster, about: [items.blaster], shows: item_blaster, text: "…"}
+```
+
+The view fits any size, so model it in metres at whatever scale is handy: +Y up, the front along -Z. A gun or rocket
+lies along -Z; a building stands on +Y. The view
+looks at the origin, so put the middle of the model there. A class with the same name goes before a model set. `--check` reports a name
+that is neither. The default campaign's are built by `tools/default_assets/equipment.py`.
 
 ### A right click opens the page
 

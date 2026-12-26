@@ -988,6 +988,21 @@ through macOS's own SVG renderer; not opened in Affinity yet (MT-6-124).
 default campaign's probes, hulls and transport use them. A new craft takes the lowest free number of its class. The default hangar rings the chosen
 socket and has a *Rename* button. Checked by unit tests and screenshots, a copy of a real save among them; not played yet (MT-6-126, MT-6-127).
 
+**Archive models, the chosen module, slower saucer shields** (app 0.22.106; branch `strategy/archive-pictures`).
+`shows:` also names a model set (`view3d::Subject::named`); `tools/default_assets/equipment.py` builds 24 models of guns,
+rockets, shields and station modules. `base_types.<id>.view.chosen` rings the module selected in the list; the guard
+station has 16 more mounting points (`dock1`–`dock16`) and keeps its turret points for guns. In battle the station still
+carries its class's own six turrets, whatever batteries the base has. Saucers' shields recharge at 1 a second a side (the
+engine's default 5 before), not at all for 15 s after a hit (the new class key `shield_delay`, `Ship::shield_hold`), and
+hold 200 (scout) and 320 (raider): in simulated battles for the mining colony, eight seeds at Ranger with three Comets,
+20 saucers fell instead of 4. MT-6-137 to MT-6-139.
+
+**Corporations in the default campaign** (app 0.22.107; branch `strategy/corporations`). Four companies with their
+own trades, mines and factories (`corporations:`, `trade:`): purchases from their stock or from Earth, supply and
+demand, reputation, hired raiders, fighters of their own, new sites, and going over to the Dominion, which gives them
+a hangar and flies saucers in. The simulated campaigns ran seven months. In battles a company's fighters are not
+flown: they count only while an attack runs on the map. MT-6-140 to MT-6-143.
+
 **Chapters with missions of their own** (app 0.22.105; branch `strategy/story-radar-lines`). `resources/default/missions/chapters.yaml`
 holds a mission for each of chapters 3 to 11, and `survey_escort` is the attacked survey ship's. Chapter 3 is a capture:
 `yields:` and `inspect: {disabled: yes}`. `arcs.<id>.gap` keeps chapters apart, and cards, choices and offers wait for each
