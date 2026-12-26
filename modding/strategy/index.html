@@ -5402,6 +5402,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#corporations-and-trade-other-builders" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        corporations and trade: other builders
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#construction-stages-and-the-stand-in" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7767,6 +7778,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#corporations-and-trade-other-builders" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        corporations and trade: other builders
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#construction-stages-and-the-stand-in" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8470,7 +8492,7 @@ raises the alarm when one is wrecked. <code>default</code>: <code>links: researc
 </tr>
 <tr>
 <td><code>shows</code></td>
-<td>ship or object class</td>
+<td>ship or object class, or (app 0.22.106) a <a href="../looks/">model set</a></td>
 <td>the first hull it unlocks</td>
 <td>What a screen's <a href="../screens/#3d-views">3D view</a> shows for the topic (app 0.22.51).</td>
 </tr>
@@ -10293,6 +10315,10 @@ base; without it nothing is drawn.</p>
 <td>Module id, module group or <code>default</code> → the class that stands for it, looked up in that order.</td>
 </tr>
 <tr>
+<td><code>chosen</code></td>
+<td>App 0.22.106: <code>[r, g, b]</code> (0 to 1), the colour of a ring round the module selected in a <code>modules</code> list: bold where it is seen, thin where the hub hides it. Without it there is no ring, as in the original.</td>
+</tr>
+<tr>
 <td><code>defences</code></td>
 <td>The module groups that <code>overlay(defences)</code> points out (app 0.22.52).</td>
 </tr>
@@ -10305,7 +10331,9 @@ base; without it nothing is drawn.</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># resources/default/strategy/economy.yaml</span>
 <span class="nt">view</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">guard_station</span>
-<span class="w">  </span><span class="nt">slots</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">shield1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">turret1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">turret2</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">turret3</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">turret4</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">turret5</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">turret6</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">shield2</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">slots</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">shield1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">turret1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">turret2</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">turret3</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">turret4</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">turret5</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">turret6</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">shield2</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">dock1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">dock2</span><span class="p p-Indicator">]</span><span class="w">  </span><span class="c1"># ... to dock16</span>
+<span class="w">  </span><span class="nt">takes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">turret1</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">defence</span><span class="p p-Indicator">],</span><span class="nt"> turret2</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">defence</span><span class="p p-Indicator">]}</span><span class="w">   </span><span class="c1"># ... to turret6: kept for guns</span>
+<span class="w">  </span><span class="nt">chosen</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.2</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1.0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1.0</span><span class="p p-Indicator">]</span>
 <span class="w">  </span><span class="nt">defences</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">defence</span><span class="p p-Indicator">]</span>
 <span class="w">  </span><span class="nt">modules</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">defence</span><span class="p">:</span><span class="w"> </span><span class="nv">guard_turret</span><span class="p p-Indicator">,</span><span class="nt"> default</span><span class="p">:</span><span class="w"> </span><span class="nv">guard_shield_generator</span><span class="p p-Indicator">}</span>
 </code></pre></div>
@@ -11103,6 +11131,159 @@ clock and the battle is flown on the spot. With it, raiders fly there, and so mu
   ships' mission. The protected ship starts it with the hull it has left.</li>
 <li>A facility's <code>condition</code> is saved. <code>interceptor</code> sets no <code>response</code>: it keeps the original's behaviour.</li>
 </ul>
+<h3 id="corporations-and-trade-other-builders"><code>corporations</code> and <code>trade</code>: other builders<a class="headerlink" href="#corporations-and-trade-other-builders" title="Permanent link">&para;</a></h3>
+<p>App 0.22.107, optional. A <strong>corporation</strong> owns mines and factories on the same map, buys materials,
+makes only what is its own trade, and sells it to the player, the market and pirates. A campaign
+without <code>corporations:</code> has none of this, and purchases keep their price and <code>delivery_time</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">corporations</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">belt_mining</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Belt Mining Co.</span><span class="p p-Indicator">,</span><span class="nt"> trade</span><span class="p">:</span><span class="w"> </span><span class="nv">Ore and metals</span><span class="p p-Indicator">,</span><span class="nt"> money</span><span class="p">:</span><span class="w"> </span><span class="nv">500000</span><span class="p p-Indicator">,</span><span class="nt"> income</span><span class="p">:</span><span class="w"> </span><span class="nv">90000</span><span class="p p-Indicator">,</span>
+<span class="nt">                max_sites</span><span class="p">:</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">,</span><span class="nt"> start</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">facility</span><span class="p">:</span><span class="w"> </span><span class="nv">mining_facility</span><span class="p p-Indicator">,</span><span class="nt"> system</span><span class="p">:</span><span class="w"> </span><span class="nv">ajax</span><span class="p p-Indicator">}]}</span>
+<span class="w">  </span><span class="nt">vulcan</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Vulcan Armaments</span><span class="p p-Indicator">,</span><span class="nt"> trade</span><span class="p">:</span><span class="w"> </span><span class="nv">Guns and rockets</span><span class="p p-Indicator">,</span><span class="nt"> money</span><span class="p">:</span><span class="w"> </span><span class="nv">600000</span><span class="p p-Indicator">,</span><span class="nt"> income</span><span class="p">:</span><span class="w"> </span><span class="nv">150000</span><span class="p p-Indicator">,</span><span class="nt"> rate</span><span class="p">:</span><span class="w"> </span><span class="nv">10</span><span class="p p-Indicator">,</span>
+<span class="nt">           makes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">blaster</span><span class="p">:</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">,</span><span class="nt"> seeker</span><span class="p">:</span><span class="w"> </span><span class="nv">24</span><span class="p p-Indicator">},</span><span class="nt"> start</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">facility</span><span class="p">:</span><span class="w"> </span><span class="nv">manufacturing_center</span><span class="p p-Indicator">,</span><span class="nt"> system</span><span class="p">:</span><span class="w"> </span><span class="nv">cinder</span><span class="p p-Indicator">}]}</span>
+<span class="nt">relations</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">start</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">belt_mining</span><span class="p">:</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="nt"> vulcan</span><span class="p">:</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">}}</span><span class="w">      </span><span class="c1"># the standing, in story.yaml</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key of a corporation</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code>, <code>trade</code></td>
+<td>id, empty</td>
+<td>What it is called, and what it does in a few words</td>
+</tr>
+<tr>
+<td><code>money</code>, <code>income</code></td>
+<td>0</td>
+<td>Money at the start, and what its business elsewhere brings in every 30 days</td>
+</tr>
+<tr>
+<td><code>makes</code></td>
+<td>none</td>
+<td><code>item: stock it likes to have</code>. Without it the corporation is a mining company</td>
+</tr>
+<tr>
+<td><code>rate</code></td>
+<td>10</td>
+<td>Work an hour in one of its factories, against the items' <code>prod_time</code>. A low rate makes a slow specialist</td>
+</tr>
+<tr>
+<td><code>max_sites</code></td>
+<td>3</td>
+<td>The most sites it will own</td>
+</tr>
+<tr>
+<td><code>start</code></td>
+<td>none</td>
+<td><code>{facility, system}</code> of its first sites. Without any it begins with an office on Earth and builds when it can</td>
+</tr>
+</tbody>
+</table>
+<p>A factory makes the item it is shortest of, among those the player has researched. Materials come from
+a corporation's mine by convoy, or from Earth when nobody here digs them. The item's
+<code>components</code> (through their <code>recipes</code>) say what goes into it.</p>
+<table>
+<thead>
+<tr>
+<th>Key of <code>trade</code></th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rival</code></td>
+<td>the enemy</td>
+<td>What the side a corporation may go over to is called</td>
+</tr>
+<tr>
+<td><code>peace</code></td>
+<td>0</td>
+<td>How long after the start nobody attacks the corporations. Their sites are never attacked while being built</td>
+</tr>
+<tr>
+<td><code>materials</code></td>
+<td>none</td>
+<td><code>resource: price of a unit</code></td>
+</tr>
+<tr>
+<td><code>swing</code></td>
+<td>30%</td>
+<td>How far a price moves with stock and demand</td>
+</tr>
+<tr>
+<td><code>reputation</code></td>
+<td>20%</td>
+<td>The discount at the best standing, and the surcharge at the worst</td>
+</tr>
+<tr>
+<td><code>demand_fade</code></td>
+<td>10d</td>
+<td>The time in which half of a demand is forgotten</td>
+</tr>
+<tr>
+<td><code>sales</code></td>
+<td>10%</td>
+<td>Chance a day that one of an item is sold on the open market</td>
+</tr>
+<tr>
+<td><code>earth</code></td>
+<td><code>{price: 125%, time: 5d}</code></td>
+<td>Purchases that no corporation here has in stock. Craft always come from Earth, at their list price</td>
+</tr>
+<tr>
+<td><code>transports</code></td>
+<td><code>{speed: 200, unload: 1h, ambush_chance: 5%}</code></td>
+<td>Purchases from stock, and the convoys with their materials</td>
+</tr>
+<tr>
+<td><code>standing</code></td>
+<td><code>{defended: 10, lost: -10, battle_won: 1, battle_lost: -2}</code></td>
+<td>Changes of standing. The first two are for the owner of the site or convoy, the others for every corporation</td>
+</tr>
+<tr>
+<td><code>pirates</code></td>
+<td>none</td>
+<td><code>raid</code>, <code>base_raid</code> (raid ids), <code>fee</code>, <code>below</code> (the standing under which they are hired against the player), <code>against_player</code> and <code>against_rivals</code> (chances a day), <code>buys</code> (chance a day that pirates buy) and <code>share</code> (of the stock)</td>
+</tr>
+<tr>
+<td><code>fighters</code></td>
+<td>none</td>
+<td><code>cost</code>, <code>max</code> at a site, <code>chance</code> a day for each attack suffered, <code>repel</code> and <code>loss</code> (chances an hour under attack), <code>guard</code> (damage each prevents)</td>
+</tr>
+<tr>
+<td><code>expand</code></td>
+<td><code>{chance: 5%, money: 1.3, reach: 5000}</code></td>
+<td>Building: chance a day when there is a need, money it must have as a multiple of the cost, distance from a base</td>
+</tr>
+<tr>
+<td><code>defection</code></td>
+<td>0</td>
+<td>Added to the rival's aggression when one changes sides</td>
+</tr>
+<tr>
+<td><code>hangar</code></td>
+<td>none</td>
+<td>What the rival gives it then: see below</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Standing.</strong> It is a <a href="../story/">relation</a> under the corporation's id, from -100 to 100. The player
+sees it as a reputation of 0 to 100, with 50 neutral. At 0 the corporation changes sides for good.</p>
+<p><strong>The hangar</strong> of one that changed sides: <code>raid</code> stands for it on the map (give it <code>stays:</code> and
+a mission to destroy it; winning removes the hangar and the site), <code>transfer</code> is the flight that brings craft,
+<code>attack</code> and <code>base_attack</code> are the raids it sends. <code>time</code> is how long it takes to build, <code>every</code> and <code>trip</code> how
+often a transfer leaves and how long it flies, <code>capacity</code>, <code>brings</code> and <code>flight</code> count craft, <code>chance</code>
+is the chance of an attack a day. It starts <strong>empty</strong>: only craft that arrived can attack, and a transfer or
+an attack that the player shoots down is lost to it. A corporation without a site is given one.</p>
+<p>A raid may name a <code>siege:</code> mission, flown when it is attacking a facility, in place of
+<code>construction_strikes.mission</code>. The default campaign's hired raiders use it.</p>
+<p>On a screen, the list source <code>corporations</code> shows them all; the <code>market</code> list's detail text says who has an
+item, at what price and how soon.</p>
 <h3 id="construction-stages-and-the-stand-in">Construction stages and the stand-in<a class="headerlink" href="#construction-stages-and-the-stand-in" title="Permanent link">&para;</a></h3>
 <p><em>App 0.20.0, R-STR-022.</em> A facility under construction passes through <strong>stages</strong>, each a
 <strong>state</strong> of its hub's model set (the meshes and debris of <a href="../looks/">Looks</a> — the default

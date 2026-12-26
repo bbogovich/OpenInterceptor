@@ -5022,6 +5022,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#a-model-for-an-entry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A model for an entry
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#a-right-click-opens-the-page" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6834,6 +6845,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#a-model-for-an-entry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A model for an entry
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#a-right-click-opens-the-page" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7477,7 +7499,7 @@ condition holds are listed on the strategy screen's <strong>Archive</strong> tab
 <tr>
 <td><code>shows</code></td>
 <td>none</td>
-<td>A ship or object class shown by a <a href="../screens/#3d-views"><code>model</code> widget</a> with <code>source: selected</code> (app 0.22.55).</td>
+<td>What a <a href="../screens/#3d-views"><code>model</code> widget</a> with <code>source: selected</code> shows (app 0.22.55): a ship or object class or, since app 0.22.106, a <a href="../looks/">model set</a>, so that a gun, a rocket or a station module needs no object of its own.</td>
 </tr>
 <tr>
 <td><code>topic</code></td>
@@ -7492,6 +7514,19 @@ condition holds are listed on the strategy screen's <strong>Archive</strong> tab
 </tbody>
 </table>
 <p>A known topic that no entry is about is listed under <code>General</code> with its own description.</p>
+<h3 id="a-model-for-an-entry">A model for an entry<a class="headerlink" href="#a-model-for-an-entry" title="Permanent link">&para;</a></h3>
+<p>A thing that never appears in a battle needs only a model and a model set (app 0.22.106):</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># rules/equipment.yaml</span>
+<span class="nt">modelsets</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">item_blaster</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">intact</span><span class="p">:</span><span class="w"> </span><span class="nv">models/item_blaster.obj</span><span class="p p-Indicator">}</span>
+<span class="c1"># strategy/story.yaml</span>
+<span class="nt">encyclopaedia</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">blaster</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="nv">Blaster</span><span class="p p-Indicator">,</span><span class="nt"> about</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">items.blaster</span><span class="p p-Indicator">],</span><span class="nt"> shows</span><span class="p">:</span><span class="w"> </span><span class="nv">item_blaster</span><span class="p p-Indicator">,</span><span class="nt"> text</span><span class="p">:</span><span class="w"> </span><span class="s">"…"</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p>The view fits any size, so model it in metres at whatever scale is handy: +Y up, the front along -Z. A gun or rocket
+lies along -Z; a building stands on +Y. The view
+looks at the origin, so put the middle of the model there. A class with the same name goes before a model set. <code>--check</code> reports a name
+that is neither. The default campaign's are built by <code>tools/default_assets/equipment.py</code>.</p>
 <h3 id="a-right-click-opens-the-page">A right click opens the page<a class="headerlink" href="#a-right-click-opens-the-page" title="Permanent link">&para;</a></h3>
 <p>Since app 0.22.96 a right click on an item, craft or module, in any list, icon grid or socket, opens the
 screen that has a <code>databank</code> list, turned to the page about it. The page is the first of:</p>
