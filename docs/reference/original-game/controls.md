@@ -100,7 +100,9 @@ default takes the new one, and every key you changed stays. A new default gives 
 | `next_target` | Next target | `T` | `RightShoulder` |  |
 | `prev_target` | Previous target | `Y` | `LeftShoulder+RightShoulder` |  |
 | `nearest_enemy` | Nearest enemy | `R` | `RightThumb` |  |
-| `target_in_sights` | Target in sights | `G` | `LeftShoulder+RightThumb` | within 15° of the nose |
+| `target_in_sights` | Target in sights | `G` | `LeftShoulder+RightThumb` | within 15° of the nose; with nothing there the target stays (app 0.22.99) |
+| `mark_target` | Mark target | `K` | `LeftShoulder+LeftTrigger` | engine extension (app 0.22.99): keeps a craft in view while others are targeted; again to unmark |
+| `target_marked` | Target the marked craft | `Shift+K` | — | engine extension (app 0.22.99) |
 | `toggle_modules` | Station modules on/off | `I` | — | as original (app 0.22.82): targeting passes over station modules, or includes them (the start) |
 
 ### Power and systems

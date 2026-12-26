@@ -982,3 +982,12 @@ test and screenshots (MT-6-123).
 **Vector sources for the screens' art** (app 0.22.98). `tools/default_assets/vector.py` writes an SVG beside each picture
 `screens.py` paints, in `resources/default/art/ui/`; files a person has saved are never overwritten. Compared with the PNGs
 through macOS's own SVG renderer; not opened in Affinity yet (MT-6-124).
+
+**What making costs, craft numbers and the chosen socket** (app 0.22.100; branch `flight/kept-target`). Items take `components:` like hulls, both with
+`labour:`, and `start.materials` stocks the first base; `Campaign::job_wait` says why a job stands still and `app/strategy/making.rs` words it. The
+default campaign's probes, hulls and transport use them. A new craft takes the lowest free number of its class. The default hangar rings the chosen
+socket and has a *Rename* button. Checked by unit tests and screenshots, a copy of a real save among them; not played yet (MT-6-126, MT-6-127).
+
+**A marked craft** (app 0.22.99; branch `flight/kept-target`). `mark_target` keeps one craft (`Ship::marked`) on the scopes and in the view with
+cross-hairs and its distance while the target changes; `target_marked` returns to it. *Target in sights* no longer drops the target when nothing
+is ahead. Checked by unit tests and screenshots; not flown yet (MT-6-125).

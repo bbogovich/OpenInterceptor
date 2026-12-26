@@ -136,6 +136,7 @@ The **Map** tab is a 3D map of the battle around you, in the style of *TIE Fight
 
 - you are at the centre; a grid and **range rings** at a quarter, half and the whole of your
   radar range lie flat at your height;
+- the craft you [marked](cockpit.md#a-marked-craft) has violet cross-hairs (app 0.22.99);
 - every craft on your radar is a mark — a dot for a craft, a square for a station — with a
   **stalk** down or up to the grid showing how far above or below you it is;
 - colours give the relation: **green** friendly, **red** hostile, **yellow** neutral, **blue**

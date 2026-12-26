@@ -133,6 +133,7 @@ How a new campaign begins. **Without `start:` the campaign has no strategy layer
 | `pilots` | number | 0 | Pilots on the starting roster; they take the starting craft in order. |
 | `research` | ids | none | Topics already known. |
 | `stock` | mapping item: count | none | Items in store at the first base. |
+| `materials` | mapping resource or component: amount | none | App 0.22.100, with [logistics](#logistics): what the first base has to build with. `default` starts with 40 iron and 10 cosmium. |
 | `money_from` | `original:<file>/<key>` | none | The starting money read from the player's original file, from the section named after the difficulty level (its id with a capital first letter: `veteran` → `[Veteran]`); the key's name is matched without regard to case. Replaces `money`. Not found = load error (app 0.8.0). |
 
 ### `maps` and `star_classes`
@@ -264,6 +265,8 @@ weapon it carries at any level: *derived*).
 | `cost` | number | 0 | Purchase price; 0 = cannot be bought. |
 | `sell_price` | number | 0 | What one fetches on the market. |
 | `prod_time` | number | 0 | Work units to manufacture one; 0 = bought only. |
+| `components` | mapping resource or component: amount | none | App 0.22.100, with [logistics](#logistics): what one is made from, as for [hulls](#made-from-parts). |
+| `labour` | number | 0 | App 0.22.100, with `components`: the money for the work on one. |
 | `size` | number | 1 | Storage space: what one takes of a base's store at a base type with hub [`storage`](#base_modules-and-base_types) (app 0.16.10; since 0.16.15 the base type decides). |
 | `rounds` | number | 1 | Missiles: the rounds one missile slot holds; fitting a slot takes this many from the store (app 0.7.2). `interceptor` (app 0.22.19): each `*Launcher`'s `Rounds` — X-Winder 5, Permeator 3, Sidestep 4, Fusion 2, Elerium 4, Enveloping 3, Parallax 3, Passive Cloaking 2, Doppelganger 1, Nova 1 (**verified**). |
 | `protection` | number | 0 | A `shield`: shield points per facing; an `armor`: armour points (app 0.15.0). An item that inherits the original's equipment and sets none takes the original's `Special` (shields) or `HitPoints` (armour) — *derived*. In battle a craft flies with the **strongest** fitted shield and the **sum** of its fitted armour, in place of its class's `shields` / `armor`; with none fitted it keeps the class's own (which `fitted:` on the [ship class](reference.md#ships-and-objects) may supply). |
@@ -287,7 +290,26 @@ weapon it carries at any level: *derived*).
 | `mass` | number | 0 | App 0.22.50: with [`speed_by_mass`](#shipments-and-speed_by_mass), the hull's base mass sets its map speed instead of `speed`. `interceptor`: 6,700 / 12,700 / 22,700 (**verified**). |
 | `slots` | mapping kind: count | none | Equipment slots: `{beam: 2, missile: 2, shield: 1, armor: 1}` (also read from the original's mount counts through inheritance). `beam`, `missile`, `shield` and `armor` slots change the craft in battle; other kinds are filled but have no effect yet. The `interceptor` hulls have one `shield` and one `armor` slot (app 0.15.0, *derived*). |
 | `requires` | condition | none | Available only while this holds. |
-| `components` | mapping component: amount | none | With [logistics](#logistics): what a main base builds one from. A hull with components is not paid for in money when its manufacture starts; it waits until the components are in the base's store (app 0.9.0). |
+| `components` | mapping resource or component: amount | none | With [logistics](#logistics): what a main base builds one from (app 0.9.0; resources too since 0.22.100). See [below](#made-from-parts). |
+| `labour` | number | 0 | App 0.22.100, with `components`: the money for the work on one. |
+
+#### Made from parts
+
+An item or hull with `components` is not paid for with its `cost` when it is made (that stays its price on
+the market). Each unit waits until its parts are at the base and there is money for its `labour`; then the parts are used and
+the labour paid. What is missing is ordered from the player's mines (resources) and manufacturing centers
+(components). An item in the base's store with the **same id** as a resource counts as that resource: salvaged `cosmium`
+is cosmium to build with. `labour: 0` makes a product of materials alone:
+
+```yaml
+items:
+  sky_eye: {name: Sky-Eye probe, kind: probe, cost: 45000, prod_time: 250, components: {iron: 4, cosmium: 1}}
+hulls:
+  comet: {cost: 450000, prod_time: 6000, labour: 90000, components: {hull_plating: 8, rocket_motor: 2, ray_emitter: 2}}
+```
+
+The works screen lists the labour and the time at the current base's workshops; the parts, with what the base
+has of each, are in the selected row's text. Without `logistics` both keys do nothing and making costs `cost`.
 
 App 0.22.81 adds keys to `hulls` for the screens. The default pack uses none of them, so these
 examples are made up:
@@ -495,8 +517,8 @@ the jobs share it is set by [`production_priorities`](#production_priorities). `
 keeps its workshops.
 
 `exclusive: true` (app 0.22.90; default `false`) — items and hulls with a `prod_time` are **only made,
-never bought**: the market does not list them, and the works list shows their price in its third column
-instead of the work. `interceptor` has it (**verified**: its Purchase list holds what has `ProdTime` 0, its
+never bought**: the market does not list them, and the works list shows their size and price
+instead of the cost to make one and the time it takes. `interceptor` has it (**verified**: its Purchase list holds what has `ProdTime` 0, its
 Manufacture list the rest). Without it such goods can be had either way, as in `default`.
 
 ### `production_priorities`
@@ -1601,7 +1623,7 @@ like any other topic, and its `unlocks` apply.
 three components (hull plating, rocket motors, ray emitters) with a recipe each, the three
 facility types (mining facility, manufacturing center, research station), two research sites
 (`nebula_lab`, `pulsar_array`), deposits in every one of the Reach's six systems and two features, the
-components of all four hulls, and two station-only topics (`theremin_shielding`,
+components of all five hulls and the two probes, and two station-only topics (`theremin_shielding`,
 `pulsar_navigation`). Every hull of the default campaign is therefore built from components:
 a Guard player who wants more craft must survey, mine and manufacture first. Since app 0.20.0:
 `cargo_capacity: 40` (a convoy of three carries 120), the survey battle (`survey_mission:
@@ -1776,7 +1798,7 @@ goods shipped and 108 delivered, every store within its capacity.
 | `facility_types.x.role: 'y' is not mining, manufacturing or research` | A wrong facility role (app 0.9.0). |
 | `recipes.x: unknown resource or component 'y'` | A recipe input or output that is not defined. |
 | `maps: system x: unknown resource 'y'` | A deposit of an undefined resource. |
-| `hulls.x.components: unknown component 'y'` | A hull built from an undefined component. |
+| `hulls.x.components: unknown resource or component 'y'` (or `items.x…`) | A hull or item built from something undefined. |
 | `research.x.lab: unknown facility type 'y'` / `research.x.site: unknown research site 'y'` | A station-only topic naming something not defined. |
 | `facility_types.x.hub: no ship or object class 'y'` / `logistics.survey_class: no ship or object class 'y'` | A hub or survey class that is not a ship or object class (app 0.20.0). |
 | `logistics.survey_mission: unknown mission 'y'` / `logistics.construction_strikes.mission: unknown mission 'y'` | A survey or defence mission that does not exist (app 0.20.0). |

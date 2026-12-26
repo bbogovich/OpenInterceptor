@@ -64,8 +64,9 @@ screen; the red knob at the top right goes back.
 | **Reports** | Income, finance, the Dominion's and the Guard's activity, the rocketeers' record. |
 
 In the hangar a ship can be given a name and its fit saved under one, to be put on other ships of its
-class (`interceptor`: the keyboard, the disk and the round button beside it; `default`: the *Fits* tab).
-Bases and pilots can be renamed too, and a base dismantled, on their screens (app 0.22.61).
+class (`interceptor`: the keyboard, the disk and the round button beside it; `default`: *Rename* on the hangar's Weapons, Armour and Fits tabs, *Save* on Fits).
+Bases and pilots can be renamed too, and a base dismantled, on their screens (app 0.22.61). A new ship takes the lowest number
+free in its class, a lost ship's for one (app 0.22.100).
 
 Ordering an interception or an attack opens a list of the base's craft: click the ones to send, then
 launch (app 0.22.57). Click a squadron on the map twice to call it home or give it another target.
@@ -213,7 +214,7 @@ what could go there. Closing the page brings you back. What you have not learned
 | **Research** | What the current base researches; every topic that can be researched now, with progress and size; the topics known | *Research* |
 | **Build** | Modules the current base can build, with cost and build time; then its modules and their state (building, days left / working / since app 0.19.0 *wrecked (repair &lt;cost&gt;)*); with more than one base, *&lt;base&gt;: the whole base*; *Store: n of m used* (a base type with a store limit) and *Quarters: room for n pilots* (app 0.16.10) | *Build*; on a module **Dismantle** (half its cost back; a wreck brings nothing); on a wreck **Repair** (half its cost and build time, app 0.19.0); on the whole-base row **Dismantle base** (app 0.19.0: half the hub's and modules' cost back, craft and stock moved to your other bases) |
 | **Market** | Items and hulls on sale, with prices and what you have | *Buy 1*, *Buy 5* (delivered to the current base after the delivery time), *Sell 1* (items, from the current base's store) |
-| **Factory** | The current base's production rate; what it can make, with the work it takes; its queue | *Make 1*, *Make 5*; on a queued job **Move up** (not the first) and **Cancel** (app 0.16.11) |
+| **Factory** | The current base's production rate; what it can make, with [what it costs](#what-making-a-thing-costs) and how long it takes; its queue | *Make 1*, *Make 5*; on a queued job **Move up** (not the first) and **Cancel** (app 0.16.11) |
 | **Hangar** | Every craft with its base, pilot (and *away* when out) and fit (*standard fit* or the items fitted); then your pilots with rank, kills, missions, state and *training*; then recruits with their stats and the fee | On a craft: *Assign pilot* (the next free, ready pilot), *Fit best* (the best equipment in its base's store). On a pilot (app 0.16.7): **Train** / **Stop training**, **Dismiss**. On a recruit: *Hire* (refused when your quarters are full) |
 | **Contacts** | Detected enemy flights and where they head | *Intercept*: send the current base's craft that are at home and have a ready pilot |
 | **Supply** | With a system selected: *Survey* it, and *Build* each kind of facility there (with the cost, and why not when it is not allowed). Then your facilities and what they hold or how long they take to build (since app 0.20.0 with the construction stage); on a working research station, the topics it can research; the current base's store of components; how many orders, convoys and survey ships are under way ([Supply](#supply)) | *Survey*; *Build*; *Start* (research at a station) |
@@ -364,6 +365,20 @@ Since app 0.22.80. The jobs in a production queue are worked on together. Each s
 workers; *Priority* on a job changes the level, *Move up* its place. Urgent asks for everyone, but the
 queue is served from the top: a job far down gets only what those above it leave.
 
+### What making a thing costs
+
+*App 0.22.100, default campaign.* The Works screen shows for each product what it costs to make and how long one takes at
+this base's workshops. Select a row for the full account: the money, and each material or component with the amount
+the base has.
+
+- **Craft**, the rescue transport too, need components *and* money for labour.
+- **Probes** come off an automatic line: a little iron and cosmium, no money. You start with enough for a few; then a
+  mining facility must bring more. Salvaged cosmium in the base's store is used as well.
+- Guns, missiles, shields and armour are made for their price in money.
+
+A base needs a **workshop** to make anything. A job that stands still says why: no workshop, parts missing, no room in the
+store, or too little money. Its cost is paid when work on it begins. An older save is given the starting materials when it is loaded.
+
 ## Supply
 
 *Default campaign, app 0.9.0.* The Guard builds its craft from **components** — hull plating,
@@ -390,8 +405,8 @@ decide where to survey and what to build.
    the map) and a message says when it is complete. While it builds it goes through three
    **construction stages** — about a quarter, 60 % and 90 % built to look at — shown by the pips
    under its diamond and on the Supply list (*building, stage 2 of 3, 6.5 days*; app 0.20.0).
-3. **Make.** Queue a hull on the Factory list as usual. Its row waits until the components have
-   arrived; the Supply list shows the base's store and the orders and convoys under way.
+3. **Make.** Queue a hull on the Factory list as usual. Its row says which components it still waits
+   for until they have arrived; the Supply list shows the base's store and the orders and convoys under way.
 4. **Research at a station.** A finished research station lists the station-only topics of
    its kind (*Research Theremin shielding here*); a topic is refused when the station is not on
    its research site or its prerequisites are not known. The station first orders the topic's

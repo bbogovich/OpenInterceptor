@@ -3170,3 +3170,30 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 | Preconditions | App 0.22.98 or later; Affinity. |
 | Steps | Follow the steps with `ui_bridge.svg`: change a colour, save the SVG, export the PNG. Run `python3 tools/default_assets/make_all.py`. Delete the SVG and run it again. |
 | Expected | The picture opens as shapes in named groups and looks like the PNG. The game shows the change. The first run keeps your files and names them; the second brings the generated ones back. |
+
+### MT-6-125 — A marked craft
+
+| | |
+|---|---|
+| Scenario | An escort or convoy mission, both campaigns; `convoy-ambush` |
+| Preconditions | App 0.22.99 or later. |
+| Steps | Target the craft you guard and press K. Target enemies with every targeting key, and press G with nothing ahead. Turn round; fly out of radar range of it. Press Shift+K, then K. Mark it again and let it be destroyed or jump away. Repeat with LB + LT. |
+| Expected | Cross-hairs stay on it on both scopes and in the view, with the distance, apart from the target's box. G at empty space keeps the target. The arrow leads back to it from any range. Shift+K targets it, K unmarks it, and a message tells of its loss. LB + LT does not fire a missile. |
+
+### MT-6-126 — What making a thing costs
+
+| | |
+|---|---|
+| Scenario | Default campaign, Works screen; a new game and an older save |
+| Preconditions | App 0.22.100 or later. |
+| Steps | Without a workshop, order a probe; read its row and the Jobs tab. Build a workshop and let time pass. Order more probes than there is cosmium for, then a Comet and a rescue transport. Set up a mine and a manufacturing center. |
+| Expected | Each product shows its cost and time, and its materials when selected. The job names what it waits for: the workshop, then materials. Probes cost no money; craft take their components and their labour when work begins. |
+
+### MT-6-127 — The hangar's socket and names
+
+| | |
+|---|---|
+| Scenario | Default campaign, Hangar |
+| Preconditions | App 0.22.100 or later. |
+| Steps | Click each open socket on Weapons and Armour. Rename a craft there. Lose or sell Comet-1 and buy a Comet. |
+| Expected | A bright ring marks the chosen socket. The new name shows everywhere. The new craft is COMET-1. |

@@ -553,7 +553,7 @@ lists that fill columns, in this order:
 | `source` | Cells |
 |---|---|
 | `market` | name, size, cost, stores (craft: name, —, cost) |
-| `factory` | name, size, build time (production units), stores (craft: name, —, units) |
+| `factory` | name, cost to make (labour, and whether parts are used), time at this base's workshops, stores; with [`manufacture.exclusive`](strategy.md#manufacture) name, size, price, stores (app 0.22.100) |
 | `hangar` | craft, pilot, base and state (pilots and recruits span the row) |
 | `fit` | equipment that goes on the chosen craft, how many in store |
 | `configs` | *Best in store*, *Empty*, then the fits the player saved for the chosen craft's class, and what is in each (app 0.22.61); a double click fits one, as far as the store has the items |

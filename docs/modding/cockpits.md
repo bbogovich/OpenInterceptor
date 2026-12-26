@@ -206,6 +206,7 @@ flight:
 | `sight.max_radius` | 0 | App 0.22.94: its largest radius, design pixels, for a wide lock cone that would cover the view; 0 = no limit. The cone itself does not change: a target outside the ring can still be inside the cone. |
 | `sight.aim`, `color`, `locked` | green, pale green, red | The sight, the ring while locking, the ring once locked. |
 | `radar_colors.missile` | `[1.0, 0.9, 0.2]` | Missiles on the scopes. |
+| `radar_colors.marked` | `[1.0, 0.55, 1.0]` | App 0.22.99: the cross-hairs of the craft the player marked, on the scopes and in the view. |
 
 `ships.<id>.crew_label` is the word under the target screen's picture, for who flies it
 (`default`: `Raider`, `Automaton`).

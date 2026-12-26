@@ -90,3 +90,18 @@ circle** where to aim beams; a ring that fills while a missile locks, then a red
 that light up as the lock builds); an arrow at the edge when the target is off screen; a blue diamond on a nav point. A small
 circle with three ticks is the **flight-path marker**: where you are actually moving. Over a
 planet an artificial horizon with a pitch ladder is drawn ahead.
+
+### A marked craft
+
+*App 0.22.99.* On an escort mission, target the craft you guard and press **K** (LB + LT on a gamepad): it is now
+**marked**, and stays so while you target others.
+
+- On the radar scopes a marked craft has violet **cross-hairs**; your target has a white box. One craft can have both.
+- In the forward views it has cross-hairs with its **distance**. Off screen, a small hollow arrow points to it, also with
+  the distance.
+- It shows at any range, so you can always find your way back. A marked enemy shows only while it is on your radar.
+- **Shift+K** makes it your target again. **K** on the marked craft, or with no target, takes the mark off; **K** on
+  another craft moves it there.
+- The message line says when the marked craft is destroyed or jumps away.
+
+A joystick's profile leaves both without a button; give them one in the Controls menu.

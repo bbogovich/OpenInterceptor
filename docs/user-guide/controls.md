@@ -49,7 +49,7 @@ traditional space fighter games can choose **Simple** physics instead:
 | Flight | Pitch, yaw, roll, the sideways and vertical slides (VCT) |
 | Throttle and speed | Throttle steps and settings, reverse thrust, brake, afterburner, match speed |
 | Weapons | Fire beams, fire a missile, link mode, missile choice |
-| Targeting | Next / previous target, nearest hostile, nearest attacker (**V**, app 0.22.70: whoever is after you), target in sights |
+| Targeting | Next / previous target, nearest hostile, nearest attacker (**V**, app 0.22.70: whoever is after you), target in sights (with nothing ahead the target stays, app 0.22.99), [mark the target](cockpit.md#a-marked-craft) (**K**, or LB + LT; app 0.22.99) and go back to it (**Shift+K**) |
 | Power and systems | Beam and shield charge, power transfers, shield balance, tractor, cloak, ECM, hyperspace |
 | Wingmen and comms | The comms menu and wingman orders, repeat message |
 | Views | Cockpit, forward, side and rear views, chase and manual chase camera |

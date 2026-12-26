@@ -813,7 +813,7 @@ kind.
   `ai::nearest_prize(world, me, within) -> Option<ShipId>`.
 - `tactics::choose`, `with_goal`, `objective`, `attackers_on`, `flight_leader` (app 0.22.70);
   `intercept`, `finish_crippled`, `to_finish` (app 0.22.72).
-- `targeting::cycle`, `nearest_hostile`, `nearest_attacker(world, me)`, `in_sights(world, me, max_angle_deg)`, `off_nose_angle`.
+- `targeting::cycle`, `nearest_hostile`, `nearest_attacker(world, me)`, `in_sights(world, me, max_angle_deg)`, `marked(world, me)` (the craft in `Ship::marked`, if it may be shown), `off_nose_angle`.
 - `collision::segment_sphere`, `segment_triangle` (Möller–Trumbore), `segment_shape`.
 - `ship.body_velocity() -> Vec3` — velocity in body axes (x right, y up, z forward).
 - `sim::euler(Vec3 degrees)` — yaw/pitch/roll to a quaternion (positive yaw turns left).
