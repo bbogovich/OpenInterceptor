@@ -4,8 +4,11 @@
 //! (`production_rate`) or, with `manufacture:`, from the technicians of all the outposts, one
 //! pool for every base's queue. Without `production_priorities:` the first job takes all of it
 //! and passes on what it does not need; with them each job asks for a share.
+//!
+//! A unit is made for money (`cost`), or from **parts** (`components:`, with logistics) and
+//! the money for the work on them (`labour`). It is paid for, and its parts used, as it starts.
 
-use super::{needs_parts, Campaign, Delivery, Product, QUEUED};
+use super::{needs_parts, parts_of, Campaign, Delivery, Product, QUEUED};
 use crate::content::strategy::{Priorities, StrategyDef};
 
 impl Campaign {
@@ -46,7 +49,7 @@ impl Campaign {
     /// on (no money, no parts, no room) has none.
     pub fn job_shares(&self, def: &StrategyDef) -> Vec<Vec<f32>> {
         let mut out: Vec<Vec<f32>> = self.bases.iter().map(|b| vec![0.0; b.jobs.len()]).collect();
-        let able = |b: usize| (0..self.bases[b].jobs.len()).filter(move |&j| self.job_can_go_on(def, b, j));
+        let able = |b: usize| (0..self.bases[b].jobs.len()).filter(move |&j| self.job_wait(def, b, j).is_none());
         let queues: Vec<Vec<(usize, usize)>> = match def.manufacture {
             Some(_) => vec![(0..self.bases.len()).flat_map(|b| able(b).map(move |j| (b, j))).collect()],
             None => (0..self.bases.len()).map(|b| able(b).map(|j| (b, j)).collect()).collect(),
@@ -73,22 +76,48 @@ impl Campaign {
     }
 
     /// Whether a job's unit is under way, or could be started now. Each unit is paid for as it
-    /// starts; with logistics a hull instead waits for its components (`logistics::step`), and
-    /// an item needs room in the store for when it is done (R-STR-014).
+    /// starts; one made from parts is started by the supply chain (`logistics::step`).
     fn job_can_go_on(&self, def: &StrategyDef, b: usize, j: usize) -> bool {
         let job = &self.bases[b].jobs[j];
+        job.started || (!needs_parts(def, job.product) && self.job_wait(def, b, j).is_none())
+    }
+
+    /// What keeps job `j` of base `b` from starting its next unit: no workshop, parts not in, no room in
+    /// the store for the finished item (R-STR-014), or too little money. `None`: nothing.
+    pub fn job_wait(&self, def: &StrategyDef, b: usize, j: usize) -> Option<JobWait> {
+        let job = self.bases.get(b)?.jobs.get(j)?;
         if job.started {
-            return true;
+            return None;
         }
-        if needs_parts(def, job.product) {
-            return false;
+        if self.work_rate(def, b) <= 0.0 {
+            return Some(JobWait::Workshop);
+        }
+        let missing: Vec<(String, f32)> = parts_of(def, job.product)
+            .iter()
+            .map(|(g, n)| (g.clone(), n - self.goods_at(def, b, g)))
+            .filter(|(_, short)| *short > 1e-3)
+            .collect();
+        if !missing.is_empty() {
+            return Some(JobWait::Parts(missing));
         }
         if let (Product::Item(i), Some(room)) = (job.product, self.room(def, b)) {
             if def.items[i].size > room + 1e-3 {
-                return false;
+                return Some(JobWait::Room);
             }
         }
-        self.money >= unit_cost(def, job.product)
+        // (What costs nothing is made even by a campaign in debt.)
+        let cost = unit_cost(def, job.product);
+        (cost > 0.0 && self.money < cost).then_some(JobWait::Money)
+    }
+
+    /// The work base `b` does in an hour: its workshops', or with `manufacture:` that of the
+    /// outposts' technicians.
+    pub fn work_rate(&self, def: &StrategyDef, b: usize) -> f32 {
+        match &def.manufacture {
+            Some(m) => self.technicians(m),
+            None if b < self.bases.len() => self.effect(def, b, "production_rate"),
+            None => 0.0,
+        }
     }
 
     /// Puts `work` into job `j` of base `b`, unit after unit. Returns the work it had no use
@@ -145,13 +174,27 @@ impl Campaign {
     }
 }
 
-/// What one unit costs to make.
-fn unit_cost(def: &StrategyDef, product: Product) -> f64 {
-    match product {
-        Product::Item(i) => def.items[i].cost as f64,
-        Product::Hull(h) => def.hulls[h].cost as f64,
-        Product::Pilot(_) => 0.0, // never a job
-    }
+/// Why a job stands still.
+#[derive(Debug, Clone, PartialEq)]
+pub enum JobWait {
+    /// Nobody works at the base: it has no working workshop.
+    Workshop,
+    /// These parts are missing: `(id, how much)`.
+    Parts(Vec<(String, f32)>),
+    /// The base's store has no room for the finished item.
+    Room,
+    /// There is too little money to begin.
+    Money,
+}
+
+/// What one unit costs in money to make: its labour when it is made from parts, else its price.
+pub fn unit_cost(def: &StrategyDef, product: Product) -> f64 {
+    let (cost, labour) = match product {
+        Product::Item(i) => (def.items[i].cost, def.items[i].labour),
+        Product::Hull(h) => (def.hulls[h].cost, def.hulls[h].labour),
+        Product::Pilot(_) => (0.0, 0.0), // never a job
+    };
+    (if needs_parts(def, product) { labour } else { cost }) as f64
 }
 
 /// The shares of jobs at these `levels`, first job first (the original's `0x413443`): each

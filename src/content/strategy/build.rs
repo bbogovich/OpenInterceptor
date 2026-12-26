@@ -187,9 +187,17 @@ fn logistics(
         None => Vec::new(),
     };
     let hull_nodes: Vec<(&str, &Node)> = of(defs, "hulls").map(|(id, g)| (id, g.0)).collect();
+    let item_nodes: Vec<(&str, &Node)> = of(defs, "items").map(|(id, g)| (id, g.0)).collect();
     let topic_nodes: Vec<(&str, &Node)> = of(defs, "research").map(|(id, g)| (id, g.0)).collect();
-    let mut l =
-        crate::content::logistics::LogisticsDef::build(defs, src.lookup, &systems, &hull_nodes, &topic_nodes, errors);
+    let mut l = crate::content::logistics::LogisticsDef::build(
+        defs,
+        src.lookup,
+        &systems,
+        &hull_nodes,
+        &item_nodes,
+        &topic_nodes,
+        errors,
+    );
     // Placement conditions need the campaign's name table, so they are parsed
     // here: a facility type's own `placement:`, else its role's default rule.
     if let Some(l) = l.as_mut() {

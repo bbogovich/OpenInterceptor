@@ -820,6 +820,17 @@ def socket(kind):
     return p
 
 
+def socket_mark():
+    """The ring of light round the chosen socket; its middle is see-through. It lies on the
+    socket's brass rim, which keeps the item inside in full view."""
+    p = Plate(34, 34, 3)
+    p.clear = (255, 0, 255)
+    p.rect(0, 0, 34, 34, p.clear)
+    p.disc(17, 17, 17, ENAMEL, inner=12.4)
+    p.disc(17, 17, 16.2, CREAM, inner=13.2)
+    return p
+
+
 def raider_badge():
     """The Black Comet raiders' mark on the briefing: a dark comet on a red roundel."""
     p = Plate(16, 16, 3)
@@ -991,7 +1002,7 @@ def paint(name):
     elif kind == "face":
         p = {"empty": empty_frame, "chosen": chosen_frame}[rest]() if not rest.isdigit() else portrait(int(rest))
     elif kind == "socket":
-        p = socket(rest)
+        p = socket_mark() if rest == "chosen" else socket(rest)
     elif kind == "badge":
         p = raider_badge()
     elif kind == "arrow":
@@ -1010,7 +1021,7 @@ def build_all():
     names = [*PICTURES, "options", "simulator", *GLASSES, "slider", "pointer", "badge_raider"]
     names += [f"{k}_{look}" for k in ("plate", "bar", "lever") for look in LOOKS]
     names += [f"arrow_{k}{on}" for k in ("up", "down", "left", "right") for on in ("", "_on")]
-    names += [f"socket_{k}" for k in ("beam", "missile", "armor", "shield", "empty", "none")]
+    names += [f"socket_{k}" for k in ("beam", "missile", "armor", "shield", "empty", "none", "chosen")]
     names += [f"face_{k}" for k in (*range(len(FACES)), "empty", "chosen")]
     names += [f"menu_{look}" for look in LOOKS]
     names += [f"lamps_{n}" for n in range(6)]

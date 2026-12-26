@@ -622,6 +622,11 @@ class OiMap extends HTMLElement {
         c.station ? g.fillRect(s[0] - size, s[1] - size, size * 2, size * 2)
           : (g.beginPath(), g.arc(s[0], s[1], size, 0, Math.PI * 2), g.fill());
         if (c.target) { g.beginPath(); g.arc(s[0], s[1], 9, 0, Math.PI * 2); g.stroke(); }
+        if (c.marked) {
+          g.strokeStyle = "#ff8cff"; g.beginPath();
+          for (const [x, y] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { g.moveTo(s[0] + x * 7, s[1] + y * 7); g.lineTo(s[0] + x * 14, s[1] + y * 14); }
+          g.stroke();
+        }
         const dist = Math.hypot(...c.pos);
         g.fillText(`${c.name} ${(dist / 1000).toFixed(1)}`, s[0] + 8, s[1] - 6);
         shown.push({ id: c.id, x: s[0], y: s[1] });

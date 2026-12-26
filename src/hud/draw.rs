@@ -324,6 +324,16 @@ pub fn draw_instrument(f: &HudFrame, me: &crate::sim::Ship, name: &str, r: [f32;
                     }
                 }
             }
+            // The marked craft has cross-hairs, where the target has a box, so that both can be
+            // told apart, even on one craft. They show it beyond the radar's range too.
+            let marked = crate::sim::targeting::marked(f.world, f.player).map(|id| &f.world.ships[id.index as usize]);
+            if let Some((s, p)) =
+                marked.and_then(|s| Some((s, radar_point(me.rotation.inverse() * (s.position - me.position), front)?)))
+            {
+                let at = c + p * radius * 0.92;
+                let size = if rules.ship(s.class).kind.is_static() { blip * 1.7 } else { blip };
+                cross_hairs(at, size * 1.3, (radius * 0.16).max(size * 3.2), f.text_scale.max(1.0), marked_color(f));
+            }
             if instruments::sensors_work(me) {
                 let [mr, mg, mb] = rules.flight.radar_colors.missile;
                 for m in &f.world.missiles {
@@ -898,6 +908,53 @@ fn lamp_grid(n: usize, w: f32, h: f32) -> (usize, usize) {
     (cols, n.div_ceil(cols).max(1))
 }
 
+fn marked_color(f: &HudFrame) -> Color {
+    let [r, g, b] = f.world.rules.flight.radar_colors.marked;
+    Color::new(r, g, b, 1.0)
+}
+
+/// Four lines pointing at `at`, from `outer` to `inner` pixels away.
+fn cross_hairs(at: Vec2, inner: f32, outer: f32, thick: f32, color: Color) {
+    for d in [Vec2::X, Vec2::Y, Vec2::NEG_X, Vec2::NEG_Y] {
+        let (a, b) = (at + d * inner, at + d * outer);
+        draw_line(a.x, a.y, b.x, b.y, thick, color);
+    }
+}
+
+/// The marked craft in the view: cross-hairs with its distance, or off screen a hollow
+/// arrow with it, inside the ring where the target's solid arrow runs.
+fn draw_marked(f: &HudFrame, me: &crate::sim::Ship, centre: Vec2, screen: Vec2) {
+    let Some(id) = crate::sim::targeting::marked(f.world, f.player) else { return };
+    let s = &f.world.ships[id.index as usize];
+    let color = marked_color(f);
+    let scale = f.layout.scale.max(1.0);
+    let away = super::format_distance(s.position.distance(me.position));
+    match f.camera.project(s.position, screen) {
+        Some(p) if p.x >= 0.0 && p.y >= 0.0 && p.x <= screen.x && p.y <= screen.y => {
+            let dist = s.position.distance(f.camera.position).max(1.0);
+            let radius = f.world.shapes[s.class.0 as usize].radius;
+            let px = (radius / dist) / (f.camera.fov_y * 0.5).tan() * screen.y * 0.5;
+            // Just outside the target's brackets, should it be the target as well; but a big ship
+            // close by does not spread them over the whole view.
+            let h = (px.max(7.0 * scale) * 1.15).min(32.0 * scale);
+            cross_hairs(p, h, h + 7.0 * scale, 1.5, color);
+            text(&away, p.x + h * 0.3 + 3.0 * scale, p.y - h - 10.0 * scale, 11.0 * scale, color);
+        }
+        // Off screen, the target's own arrow and instruments are enough if it is both.
+        _ if me.target == Some(id) => {}
+        _ => {
+            let local = f.camera.local_direction(s.position);
+            let dir = Vec2::new(local.x, -local.y).normalize_or(Vec2::Y);
+            let tip = centre + dir * (screen.y * 0.3 - 18.0 * scale);
+            let back = tip - dir * (9.0 * scale);
+            let side = Vec2::new(-dir.y, dir.x) * (5.0 * scale);
+            draw_triangle_lines(tip, back + side, back - side, 1.5, color);
+            let at = tip - dir * (22.0 * scale);
+            text(&away, at.x - 12.0 * scale, at.y - 5.0 * scale, 11.0 * scale, color);
+        }
+    }
+}
+
 /// Reticle, target brackets, lead indicator and off-screen arrow.
 pub fn draw_targeting(f: &HudFrame) {
     if !f.forward_view {
@@ -942,6 +999,7 @@ pub fn draw_targeting(f: &HudFrame) {
             }
         }
     }
+    draw_marked(f, me, centre, screen);
     let Some(target) = me.target.and_then(|t| f.world.get(t)) else { return };
     let rules = &f.world.rules;
     let color = col(super::contact_color(rules, me.faction, target));

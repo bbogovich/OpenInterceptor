@@ -1193,6 +1193,7 @@ fn flight() -> Ty {
                 f("neutral", rgb(), "everyone else"),
                 f("objective", rgb(), "objects the player must protect (scenario protect: true)"),
                 f("missile", rgb(), "missiles in flight"),
+                f("marked", rgb(), "the cross-hairs round the craft the player marked"),
             ]),
             "radar and target-marker colours by relation to the player",
         ),

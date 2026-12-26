@@ -49,5 +49,6 @@ pub(super) fn start(node: &Node, maps: &[MapDef], errors: &mut Vec<String>) -> S
         pilots: s.num("pilots").unwrap_or(0.0) as u32,
         research: s.list("research"),
         stock: pairs(s, "stock").into_iter().map(|(k, v)| (k, v as u32)).collect(),
+        materials: pairs(s, "materials"),
     }
 }

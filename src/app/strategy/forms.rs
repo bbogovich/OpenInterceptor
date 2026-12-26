@@ -287,6 +287,8 @@ impl StrategyScreen {
                     // (The overlay is the one drawn a pixel off.)
                     let soft = if d > 0.0 { style.slot_feather } else { 0 };
                     let key = img.starts_with("original:");
+                    // (Only the original's overlay sits a pixel off its socket.)
+                    let d = if key { d } else { 0.0 };
                     let Some(tex) = self.images.feathered(ctx, &img, pack, key, soft) else { continue };
                     // Its own size, or the socket's if that is smaller (art painted larger
                     // than the design space, to stay sharp).
@@ -842,7 +844,8 @@ impl StrategyScreen {
                     };
                     let sooner = if ji > 0 { Act::RaiseJob(ji) } else { Act::None };
                     let mut text = format!("{} x {what}", j.count);
-                    let mut left = format!("{text}\n{:.0} units of work left on this one", j.left);
+                    let state = making::progress(c, def, self.base, ji);
+                    let mut left = format!("{text}: {state}");
                     let mut row = Row::new(String::new(), sooner).with("Cancel", Act::CancelJob(ji));
                     if let Some(p) = &def.priorities {
                         let share = shares.get(ji).copied().unwrap_or(0.0) * 100.0;
@@ -851,7 +854,7 @@ impl StrategyScreen {
                         left += &format!("\nPriority: {level}; {share:.0}% of the workers are on it");
                         row = row.with("Priority", Act::NextPriority(ji));
                     }
-                    row.text = text;
+                    row.text = format!("{text} - {state}");
                     rows.push(row.detail(left));
                 }
                 if rows.is_empty() {

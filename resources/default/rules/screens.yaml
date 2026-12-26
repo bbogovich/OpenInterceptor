@@ -183,11 +183,12 @@ screens:
       ships: {kind: list, source: ships, rect: [20, 256, 272, 64], font: body, style: compact, bar: [0.62, 0.20, 0.12], up: {rect: [296, 258, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [296, 302, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
       fit: {kind: list, source: fit, rect: [336, 56, 268, 172], font: body, style: compact, bar: [0.62, 0.20, 0.12], header: 14, title_font: body, columns: "FITS THE SOCKET               ~IN STORE", kinds: [beam, missile],
             detail: [336, 250, 284, 52], buttons: [336, 304, 284, 16], up: {rect: [608, 74, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [608, 212, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]},
-            slots: [[47, 52], [81, 52], [115, 52], [149, 52], [183, 52], [217, 52], [251, 52], [285, 52]], slot_size: [30, 30], slot_unusable: textures/ui_socket_none.png, slot_empty: textures/ui_socket_empty.png,
+            slots: [[47, 52], [81, 52], [115, 52], [149, 52], [183, 52], [217, 52], [251, 52], [285, 52]], slot_size: [30, 30], slot_unusable: textures/ui_socket_none.png, slot_selected: textures/ui_socket_chosen.png, slot_empty: textures/ui_socket_empty.png,
             slot_icons: {beam: textures/ui_socket_beam.png, missile: textures/ui_socket_missile.png, armor: textures/ui_socket_armor.png, shield: textures/ui_socket_shield.png}}
-      best: {kind: button, rect: [66, 226, 64, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: BEST, font: body, action: craft(best), tip: "Fit the best in store"}
-      remove: {kind: button, rect: [132, 226, 64, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: REMOVE, font: body, action: craft(remove), tip: "Empty the chosen socket"}
-      clear: {kind: button, rect: [198, 226, 64, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: STRIP, font: body, action: craft(clear), tip: "Empty every socket"}
+      best: {kind: button, rect: [46, 226, 56, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: BEST, font: body, action: craft(best), tip: "Fit the best in store"}
+      remove: {kind: button, rect: [105, 226, 56, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: REMOVE, font: body, action: craft(remove), tip: "Empty the chosen socket"}
+      clear: {kind: button, rect: [164, 226, 56, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: STRIP, font: body, action: craft(clear), tip: "Empty every socket"}
+      name: {kind: button, rect: [223, 226, 56, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: RENAME, font: body, action: craft(rename), tip: "Give the rocket a name"}
       hangar: {kind: button, rect: [330, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: WEAPONS, font: body, group: tabs, selected: true, action: replace(hangar)}
       armour: {kind: button, rect: [399, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: ARMOUR, font: body, group: tabs, action: replace(armour)}
       crew: {kind: button, rect: [468, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: CREW, font: body, group: tabs, action: replace(crew)}
@@ -208,8 +209,10 @@ screens:
       fits: {selected: true}
       fit:
       ship: {kind: value, value: craft, rect: [20, 48, 288, 12], font: title, at: [164, 52], align: centre}
-      best: {label: NAME, action: craft(rename), tip: "Give the rocket a name"}
-      remove: {label: SAVE, action: craft(save), tip: "Save the rocket's fit under a name"}
+      best:
+      remove: {rect: [76, 226, 56, 18], label: SAVE, action: craft(save), tip: "Save the rocket's fit under a name"}
+      clear: {rect: [136, 226, 56, 18]}
+      name: {rect: [196, 226, 56, 18]}
       configs: {kind: list, source: configs, rect: [336, 56, 268, 172], font: body, style: compact, bar: [0.62, 0.20, 0.12], header: 14, title_font: body, columns: "FIT                 ~WHAT IS IN IT", detail: [336, 250, 284, 52], buttons: [336, 304, 284, 16],
                up: {rect: [608, 74, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [608, 212, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
 
@@ -222,6 +225,7 @@ screens:
       best:
       remove:
       clear:
+      name:
       ship: {kind: value, value: craft, rect: [20, 48, 288, 12], font: title, at: [164, 52], align: centre}
       pilot: {kind: value, value: craft_pilot, rect: [66, 226, 196, 18], font: body, at: [164, 235], align: centre}
       pilots: {kind: list, source: pilots, rect: [336, 56, 268, 172], font: body, style: compact, bar: [0.62, 0.20, 0.12], header: 14, title_font: body, columns: "ROCKETEER                 ~STATE", detail: [336, 250, 170, 74], buttons: [512, 250, 108, 72],
@@ -320,7 +324,7 @@ screens:
       nav_works: {selected: true}
       works: {kind: button, rect: [14, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: BUILD, font: body, group: tabs, selected: true, action: replace(works)}
       jobs: {kind: button, rect: [83, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: JOBS, font: body, group: tabs, action: replace(jobs)}
-      list: {kind: list, source: factory, rect: [20, 56, 584, 178], font: body, style: compact, bar: [0.62, 0.20, 0.12], header: 14, title_font: body, columns: "EQUIPMENT                              ~SIZE     ~WORK           ~IN STORE   ~#BUILD    ", detail: [20, 256, 388, 50], buttons: [20, 306, 388, 16],
+      list: {kind: list, source: factory, rect: [20, 56, 584, 178], font: body, style: compact, bar: [0.62, 0.20, 0.12], header: 14, title_font: body, columns: "EQUIPMENT                       ~COST TO MAKE     ~TIME       ~IN STORE   ~#BUILD    ", detail: [20, 256, 388, 50], buttons: [20, 306, 388, 16],
              up: {rect: [608, 74, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [608, 218, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
       store_title: {kind: text, text: "IN STORE", rect: [438, 256, 60, 10], font: body}
       store: {kind: value, value: store, rect: [504, 256, 116, 10], font: body, align: right}

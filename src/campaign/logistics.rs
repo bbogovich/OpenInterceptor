@@ -163,6 +163,25 @@ fn total(store: &[(String, f32)]) -> f32 {
 }
 
 impl Campaign {
+    /// How much of a resource or component base `b` can build with: what the supply chain
+    /// brought, and any item of the same id in its store (salvaged cosmium is cosmium).
+    pub fn goods_at(&self, def: &StrategyDef, b: usize, goods: &str) -> f32 {
+        let brought = self.logistics.base_goods.get(b).map_or(0.0, |s| amount(s, goods));
+        brought + def.item(goods).map_or(0, |i| self.stock_at(b, i)) as f32
+    }
+
+    /// Uses up `n` of `goods` at base `b`: first what the supply chain brought, then whole
+    /// items from the store, whose unused part joins the goods.
+    fn use_goods(&mut self, def: &StrategyDef, b: usize, goods: &str, n: f32) {
+        let brought = amount(&self.logistics.base_goods[b], goods);
+        let short = (n - brought).max(0.0);
+        let whole = short.ceil();
+        if let (true, Some(i)) = (whole > 0.0, def.item(goods)) {
+            self.take_stock(b, i, whole as u32);
+        }
+        add(&mut self.logistics.base_goods[b], goods, whole - n);
+    }
+
     fn dest_system(&self, d: Dest) -> usize {
         match d {
             Dest::Base(b) => self.bases[b].system,
@@ -404,11 +423,11 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
     c.logistics.base_goods.resize(c.bases.len(), Vec::new());
     announce_finished(c, l, now, dt, events);
     roll_strikes(c, l, now, dtf, events);
-    order_components(c, l);
+    order_components(c, def, l);
     work_facilities(c, def, l, dtf, events);
     dispatch_convoys(c, def, l);
     move_convoys(c, def, l, dtf, events);
-    start_hull_jobs(c, l);
+    start_jobs_with_parts(c, def);
     move_surveys(c, def, l, dtf, events);
 }
 
@@ -444,23 +463,19 @@ fn roll_strikes(c: &mut Campaign, l: &LogisticsDef, now: f64, dtf: f32, events: 
     }
 }
 
-/// Bases order the components their waiting hull jobs lack.
-fn order_components(c: &mut Campaign, l: &LogisticsDef) {
-    // 1. Demand at bases: hull jobs waiting for components.
+/// Bases order the parts their waiting jobs lack.
+fn order_components(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef) {
+    // 1. Demand at bases: jobs waiting for their parts.
     for b in 0..c.bases.len() {
         let needs: Vec<(String, f32)> = c.bases[b]
             .jobs
             .iter()
             .filter(|j| !j.started)
-            .filter_map(|j| match j.product {
-                super::Product::Hull(h) => l.hull_components.get(h),
-                _ => None,
-            })
-            .flatten()
+            .flat_map(|j| super::parts_of(def, j.product))
             .cloned()
             .collect();
         for (goods, n) in needs {
-            let have = amount(&c.logistics.base_goods[b], &goods);
+            let have = c.goods_at(def, b, &goods);
             let inbound = inbound(c, Dest::Base(b), &goods);
             c.want(l, &goods, n - have - inbound, Dest::Base(b));
         }
@@ -742,25 +757,26 @@ fn advance_convoy(
     at_end
 }
 
-/// Starts the hull jobs whose components have arrived, using them up.
-fn start_hull_jobs(c: &mut Campaign, l: &LogisticsDef) {
-    // 5. Hull jobs whose components are in: they start (the components are used).
+/// Starts the jobs whose parts have arrived, using them up and paying the labour.
+fn start_jobs_with_parts(c: &mut Campaign, def: &StrategyDef) {
+    // 5. Jobs whose parts are in: they start (the parts are used).
     for b in 0..c.bases.len() {
         for j in 0..c.bases[b].jobs.len() {
             let job = &c.bases[b].jobs[j];
             if job.started {
                 continue;
             }
-            let need = match job.product {
-                super::Product::Hull(h) => l.hull_components.get(h).cloned().unwrap_or_default(),
-                _ => Vec::new(),
-            };
-            if need.iter().all(|(g, a)| amount(&c.logistics.base_goods[b], g) >= *a) {
-                for (g, a) in &need {
-                    add(&mut c.logistics.base_goods[b], g, -a);
-                }
-                c.bases[b].jobs[j].started = true;
+            let product = job.product;
+            let need = super::parts_of(def, product);
+            // (What is made for money alone starts in `production`.)
+            if need.is_empty() || c.job_wait(def, b, j).is_some() {
+                continue;
             }
+            for (g, a) in need {
+                c.use_goods(def, b, g, *a);
+            }
+            c.money -= super::production::unit_cost(def, product);
+            c.bases[b].jobs[j].started = true;
         }
     }
 }
@@ -1149,6 +1165,41 @@ logistics: {vessels: 4, ambush_chance: 0%, survey_attack_chance: 0%, survey_spee
         run(&mut c, &d, 60.0);
         assert_eq!(c.craft.len(), 1, "built once the plating arrived: {:?}", c.logistics);
         assert!(c.logistics.reserves[1][0].unwrap() < 100000.0, "mined");
+    }
+
+    #[test]
+    fn items_are_made_from_materials_and_labour_is_paid() {
+        let text = SAMPLE
+            .replace("pilots: 1,", "pilots: 1, materials: {iron: 3}, stock: {iron: 2},")
+            .replace("components: {plating: 4}}", "components: {plating: 4}, labour: 500}")
+            + "items:\n  iron: {name: Iron, size: 1}\n  probe: {kind: probe, cost: 900, prod_time: 10, components: {iron: 2}}\n";
+        let (d, errors) = build(&text);
+        assert!(errors.is_empty(), "{errors:?}");
+        let d = d.unwrap();
+        let mut c = Campaign::new(&d, 0, 5);
+        run(&mut c, &d, 2.0); // the works module finishes
+        let (iron, probe) = (d.item("iron").unwrap(), d.item("probe").unwrap());
+        assert_eq!(c.goods_at(&d, 0, "iron"), 5.0, "the start's materials, and iron in the store");
+        let money = c.money;
+        c.manufacture(&d, 0, crate::campaign::Product::Item(probe), 3).unwrap();
+        run(&mut c, &d, 80.0);
+        assert_eq!(c.stock_at(0, probe), 2, "iron for two; the third waits");
+        assert_eq!((c.stock_at(0, iron), c.goods_at(&d, 0, "iron")), (1, 1.0), "the brought iron first");
+        assert_eq!(c.money, money, "no labour, so no money");
+        let wait = c.job_wait(&d, 0, 0);
+        assert_eq!(wait, Some(crate::campaign::production::JobWait::Parts(vec![("iron".into(), 1.0)])));
+
+        // A craft waits for its parts, then for the money for the work on them.
+        c.bases[0].jobs.clear();
+        c.manufacture(&d, 0, crate::campaign::Product::Hull(0), 1).unwrap();
+        add(&mut c.logistics.base_goods[0], "plating", 4.0);
+        c.money = 499.0;
+        run(&mut c, &d, 2.0);
+        assert_eq!(c.job_wait(&d, 0, 0), Some(crate::campaign::production::JobWait::Money));
+        assert_eq!(c.goods_at(&d, 0, "plating"), 4.0, "nothing is used before it starts");
+        c.money = 600.0;
+        run(&mut c, &d, 60.0);
+        assert_eq!((c.craft.len(), c.money, c.goods_at(&d, 0, "plating")), (1, 100.0, 0.0));
     }
 
     #[test]

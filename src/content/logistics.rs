@@ -132,8 +132,10 @@ pub struct LogisticsDef {
     pub sites: Vec<(String, Vec<String>)>,
     /// Per map system (same order as the map's systems).
     pub systems: Vec<SystemGoods>,
-    /// Per hull (same order as the strategy's hulls): components to build one.
+    /// Per hull (same order as the strategy's hulls): what one is built from.
     pub hull_components: Vec<Vec<(String, f32)>>,
+    /// Per item, likewise.
+    pub item_components: Vec<Vec<(String, f32)>>,
     /// Per topic (same order as the research list): a station restriction.
     pub station_topics: Vec<Option<StationTopic>>,
     /// Vessels per convoy (each carries an even share).
@@ -223,13 +225,14 @@ impl LogisticsDef {
 
     /// Builds the layer. `None` when the campaign defines no facility types. `defs` are
     /// the strategy layer's resolved definitions; `map_systems` the map's systems' nodes
-    /// (`(id, node)`, in the map's order); `hulls` and `topics` the ids in the strategy's
+    /// (`(id, node)`, in the map's order); `hulls`, `items` and `topics` the ids in the strategy's
     /// order, with their nodes.
     pub fn build(
         defs: &[(&str, &str, &Node)],
         global: &dyn Fn(&str) -> Option<Node>,
         map_systems: &[(String, Option<Node>)],
         hulls: &[(&str, &Node)],
+        items: &[(&str, &Node)],
         topics: &[(&str, &Node)],
         errors: &mut Vec<String>,
     ) -> Option<LogisticsDef> {
@@ -314,18 +317,22 @@ impl LogisticsDef {
                 SystemGoods { deposits, features: g.list("features") }
             })
             .collect();
-        let hull_components = hulls
-            .iter()
-            .map(|(id, n)| {
-                let c = amounts(Get(n), "components");
-                for (k, _) in &c {
-                    if !components.iter().any(|x| &x.0 == k) {
-                        errors.push(format!("hulls.{id}.components: unknown component '{k}'"));
+        let mut parts = |section: &str, defs: &[(&str, &Node)]| -> Vec<Vec<(String, f32)>> {
+            let mut out = Vec::with_capacity(defs.len());
+            for (id, n) in defs {
+                let mut c = amounts(Get(n), "components");
+                c.retain(|(k, n)| {
+                    if !known(k) {
+                        errors.push(format!("{section}.{id}.components: unknown resource or component '{k}'"));
                     }
-                }
-                c
-            })
-            .collect();
+                    *n > 0.0
+                });
+                out.push(c);
+            }
+            out
+        };
+        let hull_components = parts("hulls", hulls);
+        let item_components = parts("items", items);
         let station_topics = topics
             .iter()
             .map(|(id, n)| {
@@ -353,6 +360,7 @@ impl LogisticsDef {
             sites,
             systems,
             hull_components,
+            item_components,
             station_topics,
             vessels: num("vessels", 3.0).max(1.0) as u32,
             cargo_capacity: lg.and_then(|g| g.num("cargo_capacity")).filter(|c| *c > 0.0),

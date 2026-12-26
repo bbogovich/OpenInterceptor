@@ -44,6 +44,7 @@ mod forms;
 mod lab;
 mod launch;
 mod ledger;
+mod making;
 mod moving;
 mod muster;
 mod naming;

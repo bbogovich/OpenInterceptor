@@ -1,0 +1,129 @@
+//! # What making a thing takes, in words
+//!
+//! The works screen's lists tell what an item or craft costs to make (money, and the parts
+//! the supply chain brings), how long the base's workshops need for it, and what a job in
+//! the queue is waiting for. The figures come from [`crate::campaign`]; this module only
+//! words them.
+
+use crate::campaign::production::{unit_cost, JobWait};
+use crate::campaign::{parts_of, Campaign, Product};
+use crate::content::strategy::StrategyDef;
+
+use super::money;
+
+/// What the screens call a product.
+fn name(def: &StrategyDef, p: Product) -> String {
+    match p {
+        Product::Item(i) => def.items[i].name.clone(),
+        Product::Hull(h) => def.hulls[h].name.clone(),
+        Product::Pilot(_) => "pilot".into(),
+    }
+}
+
+/// A resource's or component's name, in the middle of a sentence.
+fn goods(def: &StrategyDef, id: &str) -> String {
+    def.logistics.as_ref().map_or_else(|| id.to_string(), |l| l.goods_name(id)).to_lowercase()
+}
+
+/// An amount without needless decimals.
+fn amount(n: f32) -> String {
+    let tenths = (n * 10.0).round() / 10.0;
+    format!("{tenths}")
+}
+
+/// `hours` in words: hours up to two days, then days.
+fn time(hours: f32) -> String {
+    match hours {
+        h if h < 48.0 => format!("{:.0} h", h.ceil()),
+        h => format!("{:.0} days", (h / 24.0).ceil()),
+    }
+}
+
+/// How long `work` takes at base `b` with all its workers on it (`None`: it has none).
+fn duration(c: &Campaign, def: &StrategyDef, b: usize, work: f32) -> Option<String> {
+    let rate = c.work_rate(def, b);
+    (rate > 0.0).then(|| time(work / rate))
+}
+
+fn work_of(def: &StrategyDef, p: Product) -> f32 {
+    match p {
+        Product::Item(i) => def.items[i].prod_time,
+        Product::Hull(h) => def.hulls[h].prod_time,
+        Product::Pilot(_) => 0.0,
+    }
+}
+
+/// The cost column: the money, and whether parts are used too.
+pub(super) fn cost_cell(def: &StrategyDef, p: Product) -> String {
+    let cost = unit_cost(def, p);
+    match (parts_of(def, p).is_empty(), cost > 0.0) {
+        (true, _) => money(cost),
+        (false, true) => format!("{} + parts", money(cost)),
+        (false, false) => "materials only".into(),
+    }
+}
+
+/// The time column.
+pub(super) fn time_cell(c: &Campaign, def: &StrategyDef, b: usize, p: Product) -> String {
+    duration(c, def, b, work_of(def, p)).unwrap_or_else(|| "-".into())
+}
+
+/// A plain list's row: name, cost and time.
+pub(super) fn line(c: &Campaign, def: &StrategyDef, b: usize, p: Product) -> String {
+    let craft = if matches!(p, Product::Hull(_)) { " (craft)" } else { "" };
+    format!("{}{craft} - {}, {}", name(def, p), cost_cell(def, p), time_cell(c, def, b, p))
+}
+
+/// Everything making one takes, with what the base has of each part.
+pub(super) fn needs(c: &Campaign, def: &StrategyDef, b: usize, p: Product) -> String {
+    let parts = parts_of(def, p);
+    let cost = unit_cost(def, p);
+    let pay = match (cost > 0.0, parts.is_empty()) {
+        (true, true) => money(cost),
+        (true, false) => format!("{} for labour", money(cost)),
+        (false, _) => "no labour cost".into(),
+    };
+    let takes = duration(c, def, b, work_of(def, p)).unwrap_or_else(|| "no workshop here to make it".into());
+    let mut out = format!("{}: {pay}, {takes}", name(def, p));
+    if !parts.is_empty() {
+        let each: Vec<String> = parts
+            .iter()
+            .map(|(g, n)| format!("{} {} (here: {})", amount(*n), goods(def, g), amount(c.goods_at(def, b, g).floor())))
+            .collect();
+        out += &format!("\nNeeds {}", each.join(", "));
+        if parts.iter().any(|(g, n)| c.goods_at(def, b, g) < *n) {
+            out += "\nMines and manufacturing centers send what is missing.";
+        }
+    }
+    out
+}
+
+/// How job `j` of base `b` stands: the time left on the unit being made, or what it waits for.
+pub(super) fn progress(c: &Campaign, def: &StrategyDef, b: usize, j: usize) -> String {
+    match c.job_wait(def, b, j) {
+        Some(JobWait::Parts(missing)) => {
+            let list: Vec<String> =
+                missing.iter().map(|(g, n)| format!("{} {}", amount(n.ceil()), goods(def, g))).collect();
+            format!("waiting for {}", list.join(", "))
+        }
+        Some(JobWait::Workshop) => "no workshop here to make it".into(),
+        Some(JobWait::Room) => "waiting for room in the store".into(),
+        Some(JobWait::Money) => "waiting for money".into(),
+        None => {
+            let left = c.bases.get(b).and_then(|b| b.jobs.get(j)).map_or(0.0, |j| j.left);
+            duration(c, def, b, left)
+                .map_or_else(|| "no workshop here to make it".into(), |t| format!("{t} of work left on this one"))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn times_and_amounts_are_worded_shortly() {
+        assert_eq!((time(0.2), time(47.5), time(600.0)), ("1 h".into(), "48 h".into(), "25 days".into()));
+        assert_eq!((amount(8.0), amount(2.25)), ("8".into(), "2.3".into()));
+    }
+}

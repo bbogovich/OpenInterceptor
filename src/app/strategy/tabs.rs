@@ -150,41 +150,45 @@ pub(super) fn factory(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<R
         Some(m) => format!("Production: {:.0} technicians at the outposts", c.technicians(m)),
         None => {
             let rate = c.effect(def, base.min(c.bases.len().saturating_sub(1)), "production_rate");
-            format!("Production: {:.0} units an hour", crate::campaign::shown(rate as f64))
+            if rate > 0.0 {
+                "TIME: for one, with all of this base's workshops on it".to_string()
+            } else {
+                "No workshop at work here: build one, and what is ordered gets made".to_string()
+            }
         }
     };
     rows.push(Row::new(head, Act::None));
-    // The third column: the work, or the price where no other list tells it.
+    // Where nothing made can be bought the list has the market's columns (size, price); else
+    // what making one costs, and how long it takes.
     let priced = def.manufacture.as_ref().is_some_and(|m| m.exclusive);
-    let third = |work: f32, cost: f32| if priced { money(cost as f64) } else { format!("{work:.0}") };
+    let middle = |c: &Campaign, p: Product, size: String, cost: f32| match priced {
+        true => [size, money(cost as f64)],
+        false => [making::cost_cell(def, p), making::time_cell(c, def, base, p)],
+    };
     for (i, it) in def.items.iter().enumerate() {
         if it.prod_time > 0.0 && c.available(def, &format!("items.{}", it.id)) {
             rows.push(
-                Row::new(format!("{} - {:.0} units", it.name, it.prod_time), Act::Make(Product::Item(i), 1))
+                Row::new(making::line(c, def, base, Product::Item(i)), Act::Make(Product::Item(i), 1))
                     .with("Make 5", Act::Make(Product::Item(i), 5))
                     .order(Product::Item(i))
-                    .cells(vec![
-                        it.name.clone(),
-                        format!("{}", it.size),
-                        third(it.prod_time, it.cost),
-                        c.stock_at(base, i).to_string(),
-                    ]),
+                    .cells({
+                        let [a, b] = middle(c, Product::Item(i), format!("{}", it.size), it.cost);
+                        vec![it.name.clone(), a, b, c.stock_at(base, i).to_string()]
+                    })
+                    .detail(making::needs(c, def, base, Product::Item(i))),
             );
         }
     }
     for (h, hu) in def.hulls.iter().enumerate() {
         if hu.prod_time > 0.0 && c.available(def, &format!("hulls.{}", hu.id)) {
             rows.push(
-                Row::new(
-                    format!("{} (craft) - {:.0} units", crate::content::label(&hu.id), hu.prod_time),
-                    Act::Make(Product::Hull(h), 1),
-                )
-                .order(Product::Hull(h))
-                .cells(vec![
-                    format!("{} (craft)", crate::content::label(&hu.id)),
-                    String::new(),
-                    third(hu.prod_time, hu.cost),
-                ]),
+                Row::new(making::line(c, def, base, Product::Hull(h)), Act::Make(Product::Hull(h), 1))
+                    .order(Product::Hull(h))
+                    .cells({
+                        let [a, b] = middle(c, Product::Hull(h), String::new(), hu.cost);
+                        vec![format!("{} (craft)", crate::content::label(&hu.id)), a, b]
+                    })
+                    .detail(making::needs(c, def, base, Product::Hull(h))),
             );
         }
     }
@@ -196,7 +200,7 @@ pub(super) fn factory(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<R
                 Product::Pilot(_) => "pilot".into(),
             };
             let row = Row::new(
-                format!("   queued: {} x {what} ({:.0} units left on this one)", j.count, j.left),
+                format!("   queued: {} x {what} ({})", j.count, making::progress(c, def, base, ji)),
                 if ji > 0 { Act::RaiseJob(ji) } else { Act::None },
             );
             let row = row.with("Cancel", Act::CancelJob(ji));

@@ -68,6 +68,8 @@ pub enum Action {
     NearestEnemy,
     NearestAttacker,
     TargetInSights,
+    MarkTarget,
+    TargetMarked,
     ToggleModules,
     BeamCharge,
     ShieldCharge,
@@ -242,6 +244,8 @@ pub const ACTIONS: &[ActionInfo] = &[
     a("nearest_enemy", A::NearestEnemy, "R", "RightThumb", G::Targeting, "Nearest enemy", "Locks on to the closest hostile craft."),
     a("nearest_attacker", A::NearestAttacker, "V", "", G::Targeting, "Nearest attacker", "Locks on to the closest hostile craft that is after you."),
     a("target_in_sights", A::TargetInSights, "G", "LeftShoulder+RightThumb", G::Targeting, "Target in sights", "Locks on to the contact nearest your crosshair."),
+    a("mark_target", A::MarkTarget, "K", "LeftShoulder+LeftTrigger", G::Targeting, "Mark target", "Marks the target so you can keep track of it while you target others; again to unmark it."),
+    a("target_marked", A::TargetMarked, "Shift+K", "", G::Targeting, "Target the marked craft", "Locks on to the craft you marked."),
     a("toggle_modules", A::ToggleModules, "I", "", G::Targeting, "Station modules on/off", "Lets targeting pick a station's modules, or passes over them."),
     a("beam_charge", A::BeamCharge, "F9", "LeftShoulder+DpadLeft", G::Power, "Beam charge rate (A-E)", "Steps the beam recharge rate through settings A to E."),
     a("shield_charge", A::ShieldCharge, "F10", "LeftShoulder+DpadRight", G::Power, "Shield charge rate (A-E)", "Steps the shield recharge rate through settings A to E."),
@@ -811,6 +815,10 @@ pub enum Command {
     NearestEnemy,
     NearestAttacker,
     TargetInSights,
+    /// Marks the target, or unmarks it.
+    MarkTarget,
+    /// Makes the marked craft the target again.
+    TargetMarked,
     MfdNext,
     MfdPrev,
     View(View),
@@ -881,6 +889,12 @@ pub struct ChaseInput {
 /// Throttle change per press (10 %, as in the original).
 pub const THROTTLE_STEP: f32 = 0.1;
 
+/// The command of the action called `name`, as in `bindings.yaml` (`--press`).
+pub fn command_named(name: &str) -> Option<Command> {
+    let action = ACTIONS.iter().find(|i| i.name == name)?.action;
+    COMMANDS.iter().find(|(a, _)| *a == action).map(|(_, c)| *c)
+}
+
 /// Actions that become one-shot [`Command`]s.
 const COMMANDS: &[(Action, Command)] = &[
     (A::NextTarget, Command::NextTarget),
@@ -888,6 +902,8 @@ const COMMANDS: &[(Action, Command)] = &[
     (A::NearestEnemy, Command::NearestEnemy),
     (A::NearestAttacker, Command::NearestAttacker),
     (A::TargetInSights, Command::TargetInSights),
+    (A::MarkTarget, Command::MarkTarget),
+    (A::TargetMarked, Command::TargetMarked),
     (A::MfdNext, Command::MfdNext),
     (A::MfdPrev, Command::MfdPrev),
     (A::ViewCockpit, Command::View(View::Cockpit)),

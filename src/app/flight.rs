@@ -239,6 +239,23 @@ pub fn apply_order(world: &mut World, player: ShipId, cmd: Command, who: Option<
     }])
 }
 
+/// Marks the current target, or takes the mark off: pressed on the marked craft, or with no
+/// target at all. Returns the line for the message display.
+fn mark_target(world: &mut World, player: ShipId, target: Option<ShipId>) -> String {
+    let target = target.filter(|t| world.get(*t).is_some());
+    let name = |id: ShipId| world.rules.ship(world.ships[id.index as usize].class).name.to_uppercase();
+    let old = world.get(player).and_then(|s| s.marked);
+    let (new, text) = match (target, old) {
+        (Some(t), old) if old != Some(t) => (Some(t), format!("MARKED: {}", name(t))),
+        (None, None) => (None, "NO TARGET TO MARK".into()),
+        _ => (None, "MARK REMOVED".into()),
+    };
+    if let Some(s) = world.get_mut(player) {
+        s.marked = new;
+    }
+    text
+}
+
 /// Carries out one of the player's commands; returns the lines to show on the message display.
 pub fn apply_command(world: &mut World, player: ShipId, cmd: Command) -> Vec<String> {
     let Some(current) = world.get(player).map(|s| s.target) else { return Vec::new() };
@@ -247,7 +264,16 @@ pub fn apply_command(world: &mut World, player: ShipId, cmd: Command) -> Vec<Str
         Command::PrevTarget => targeting::cycle(world, player, current, false),
         Command::NearestEnemy => targeting::nearest_hostile(world, player),
         Command::NearestAttacker => targeting::nearest_attacker(world, player),
-        Command::TargetInSights => targeting::in_sights(world, player, 15.0),
+        // Nothing ahead: the target stays, so that a press at empty space loses nothing.
+        Command::TargetInSights => match targeting::in_sights(world, player, 15.0) {
+            Some(t) => Some(t),
+            None => return vec!["NOTHING IN SIGHTS".into()],
+        },
+        Command::TargetMarked => match targeting::marked(world, player) {
+            Some(t) => Some(t),
+            None => return vec!["NO MARKED CRAFT IN RANGE".into()],
+        },
+        Command::MarkTarget => return vec![mark_target(world, player, current)],
         Command::ToggleModules => {
             let Some(s) = world.get_mut(player) else { return Vec::new() };
             s.skip_modules = !s.skip_modules;
@@ -279,7 +305,8 @@ pub fn apply_command(world: &mut World, player: ShipId, cmd: Command) -> Vec<Str
 
 /// Message-line texts for this tick's events, from the player's point of view.
 pub fn event_messages(world: &World, player: ShipId) -> Vec<String> {
-    let target = world.ships.get(player.index as usize).and_then(|s| s.target);
+    let me = world.ships.get(player.index as usize);
+    let (target, marked) = (me.and_then(|s| s.target), me.and_then(|s| s.marked));
     let mut out = Vec::new();
     for e in &world.events {
         match e {
@@ -310,6 +337,11 @@ pub fn event_messages(world: &World, player: ShipId) -> Vec<String> {
             }
             SimEvent::Disabled { ship } if Some(*ship) == target => out.push("TARGET DISABLED".into()),
             SimEvent::Departed { ship, .. } if *ship == player => out.push("HYPERJUMP COMPLETE".into()),
+            SimEvent::Departed { ship, .. } | SimEvent::Destroyed { ship, .. } if Some(*ship) == marked => {
+                let name = world.rules.ship(world.ships[ship.index as usize].class).name.to_uppercase();
+                let fate = if matches!(e, SimEvent::Departed { .. }) { "JUMPED OUT" } else { "DESTROYED" };
+                out.push(format!("MARKED {name} {fate}"));
+            }
             SimEvent::Departed { ship, .. } => {
                 let s = &world.ships[ship.index as usize];
                 if world.rules.hostile(world.ships[player.index as usize].faction, s.faction) || Some(*ship) == target {
@@ -1475,6 +1507,33 @@ mod tests {
         assert_eq!(wingman_voice(&w, me, None, "acknowledge", 1), Some(5));
         assert_eq!(wingman_voice(&w, me, None, "status", 0), None, "a line the voice lacks");
         assert_eq!(wingman_voice(&w, me, Some(wing), "down", 0), None, "the lost wingman is not the speaker");
+    }
+
+    #[test]
+    fn a_target_is_marked_kept_and_called_back() {
+        let mut w = world();
+        let (f, r) = (w.rules.ship_id("fighter").unwrap(), w.rules.ship_id("raider").unwrap());
+        let me = w.spawn(f, FactionId(0), "me", Vec3::ZERO, Quat::IDENTITY, Pilot::External);
+        let ward = w.spawn(f, FactionId(0), "ward", Vec3::X * 300.0, Quat::IDENTITY, Pilot::External);
+        let foe = w.spawn(r, FactionId(1), "foe", Vec3::Z * 500.0, Quat::IDENTITY, Pilot::External);
+        assert_eq!(apply_command(&mut w, me, Command::MarkTarget), ["NO TARGET TO MARK"]);
+        assert_eq!(apply_command(&mut w, me, Command::TargetMarked), ["NO MARKED CRAFT IN RANGE"]);
+        w.get_mut(me).unwrap().target = Some(ward);
+        assert_eq!(apply_command(&mut w, me, Command::MarkTarget), ["MARKED: FIGHTER"]);
+        apply_command(&mut w, me, Command::NearestEnemy);
+        // Nothing lies ahead: the target and the mark both stay.
+        assert_eq!(apply_command(&mut w, me, Command::TargetInSights), ["NOTHING IN SIGHTS"]);
+        assert_eq!((w.get(me).unwrap().target, w.get(me).unwrap().marked), (Some(foe), Some(ward)));
+        assert_eq!(apply_command(&mut w, me, Command::TargetMarked), ["TARGET: FIGHTER"]);
+        assert_eq!(apply_command(&mut w, me, Command::MarkTarget), ["MARK REMOVED"]);
+        assert_eq!(w.get(me).unwrap().marked, None);
+        // With no target, the key takes an old mark off.
+        w.get_mut(me).unwrap().marked = Some(ward);
+        w.get_mut(me).unwrap().target = None;
+        assert_eq!(apply_command(&mut w, me, Command::MarkTarget), ["MARK REMOVED"]);
+        w.get_mut(me).unwrap().marked = Some(ward);
+        w.events = vec![SimEvent::Departed { ship: ward, position: Vec3::ZERO }];
+        assert_eq!(event_messages(&w, me), ["MARKED FIGHTER JUMPED OUT"]);
     }
 
     #[test]

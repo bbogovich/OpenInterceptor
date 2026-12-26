@@ -660,6 +660,7 @@ pub(super) fn flight_rules(node: Option<&Node>, errors: &mut Vec<String>) -> Fli
                     neutral: rgb(c, "neutral", d.neutral),
                     objective: rgb(c, "objective", d.objective),
                     missile: rgb(c, "missile", d.missile),
+                    marked: rgb(c, "marked", d.marked),
                 },
                 None => d,
             }

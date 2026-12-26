@@ -10,6 +10,7 @@ start:
   craft: [{hull: comet, base: 0, count: 3}]
   research: [rocketry]
   stock: {blaster: 6, seeker: 12, deflector_screen: 3, steel_plating: 3, sky_eye: 2}
+  materials: {iron: 40, cosmium: 10}      # enough for a few probes before the first mine
 
 # Unmanned watchers, sent from any base to a point on the map. A Sky-Eye stays where it was sent;
 # a Watchhound circles the place.

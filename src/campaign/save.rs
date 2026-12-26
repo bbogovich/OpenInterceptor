@@ -143,6 +143,7 @@ fn write_logistics(l: &logistics::Logistics) -> Node {
                 .collect()),
         ),
         ("hire_escorts", s(l.hire_escorts)),
+        ("materials", s(true)),
         (
             "surveys",
             seq(l
@@ -433,6 +434,16 @@ fn read_logistics(
         })
         .collect();
     out.base_goods.resize(bases, Vec::new());
+    // Saves from before 0.22.100: the start's materials did not exist, and what now needs
+    // them was made without. They are given once (`materials:` marks the save).
+    if let (None, Some(first)) = (g.bool("materials"), out.base_goods.first_mut()) {
+        for (goods, amount) in &def.start.materials {
+            match first.iter_mut().find(|(g, _)| g == goods) {
+                Some((_, n)) => *n += amount,
+                None => first.push((goods.clone(), *amount)),
+            }
+        }
+    }
     Ok(out)
 }
 
@@ -1282,6 +1293,25 @@ mod tests {
         assert_eq!((s.hours, s.money, s.difficulty), (50.5, 1234567.0, 3));
         assert_eq!(summary("save: 1\n  hours: 5\nmoney: 3"), None, "an inner 'hours' is not the campaign's");
         assert_eq!(summary("hours: soon\nmoney: 3"), None);
+    }
+
+    /// A save from before there were starting materials is given them, but only once.
+    #[test]
+    fn an_older_save_is_given_the_starting_materials_once() {
+        let text = SAMPLE.replacen("start: {", "start: {materials: {iron: 7}, ", 1);
+        let (d, errors) = build(
+            &(text + "resources: {iron: {name: Iron}}\nfacility_types: {mine: {role: mining, cost: 1, time: 1h}}\n"),
+        );
+        assert!(errors.is_empty(), "{errors:?}");
+        let d = d.unwrap();
+        let mut c = Campaign::new(&d, 1, 7);
+        c.logistics.base_goods[0].clear();
+        let packs = [PackRef { id: "default".into(), version: "1".into() }];
+        let new = write(&c, &d, "default", &packs);
+        assert_eq!(read(&new, &d, &packs).unwrap().goods_at(&d, 0, "iron"), 0.0);
+        let old = new.replace("  materials: true\n", "");
+        assert_ne!(old, new);
+        assert_eq!(read(&old, &d, &packs).unwrap().goods_at(&d, 0, "iron"), 7.0);
     }
 
     /// Damage of every kind a hand edit or a changed mod can do to a save: each number in

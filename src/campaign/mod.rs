@@ -33,7 +33,7 @@ pub mod logistics;
 pub mod orders;
 pub mod outposts;
 pub mod probes;
-mod production;
+pub mod production;
 pub mod reports;
 pub mod save;
 mod step;
@@ -822,6 +822,10 @@ impl Campaign {
         c.start_outposts(def);
         if let Some(l) = &def.logistics {
             c.logistics = logistics::Logistics::new(l, c.systems.len());
+            if !c.bases.is_empty() {
+                c.logistics.base_goods = vec![Vec::new(); c.bases.len()];
+                c.logistics.base_goods[0] = def.start.materials.clone();
+            }
         }
         c.log(format!("Campaign begins: {}", def.start.date));
         c
@@ -906,11 +910,11 @@ impl Campaign {
     }
 
     fn add_craft(&mut self, def: &StrategyDef, hull: usize, base: usize) {
-        let n = self.craft.iter().filter(|c| c.hull == hull).count() + 1;
+        let name = self.free_craft_name(&def.hulls[hull].id);
         let fit = self.factory_fit(def, hull);
         self.craft.push(Craft {
             route: Vec::new(),
-            name: format!("{}-{n}", def.hulls[hull].id.to_uppercase()),
+            name,
             hull,
             base,
             fit,
@@ -920,6 +924,17 @@ impl Campaign {
             leads: false,
             condition: None,
         });
+    }
+
+    /// The class's name with the lowest number no craft bears: a lost craft's number is given
+    /// out again, and one the player gave by hand is passed over.
+    fn free_craft_name(&self, class: &str) -> String {
+        let class = class.to_uppercase();
+        (1..)
+            .map(|n| format!("{class}-{n}"))
+            .find(|name| !self.craft.iter().any(|c| c.name.eq_ignore_ascii_case(name)))
+            // (The range has no end and the craft do.)
+            .unwrap_or(class)
     }
 
     /// What the works mount on a new `hull`: on each hard point of its `factory` list the
@@ -3500,10 +3515,21 @@ pub fn follow_craft(k: usize, removed: &[usize]) -> Option<usize> {
     })
 }
 
-/// Whether `product` is built from components the supply chain brings (paid for as such).
+/// What one `product` is made from: resources and components of the supply chain, with their
+/// amounts. Empty: it is made for money alone.
+pub fn parts_of(def: &StrategyDef, product: Product) -> &[(String, f32)] {
+    let Some(l) = def.logistics.as_ref() else { return &[] };
+    let list = match product {
+        Product::Hull(h) => l.hull_components.get(h),
+        Product::Item(i) => l.item_components.get(i),
+        Product::Pilot(_) => None,
+    };
+    list.map_or(&[], Vec::as_slice)
+}
+
+/// Whether `product` is made from parts (its `labour` is paid then, not its `cost`).
 fn needs_parts(def: &StrategyDef, product: Product) -> bool {
-    let Product::Hull(h) = product else { return false };
-    def.logistics.as_ref().is_some_and(|l| l.hull_components.get(h).is_some_and(|c| !c.is_empty()))
+    !parts_of(def, product).is_empty()
 }
 
 #[cfg(test)]

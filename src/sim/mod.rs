@@ -477,6 +477,9 @@ pub struct Ship {
     pub look_state: Option<String>,
     /// Its pilot's targeting passes over station modules (the original's `I` key).
     pub skip_modules: bool,
+    /// The craft its pilot marked, to keep in sight while the target changes: the convoy to
+    /// guard, say. It is only shown (radar, view); nothing in the battle depends on it.
+    pub marked: Option<ShipId>,
     /// Station modules: the hub it is mounted on, and where (in the hub's frame).
     pub mount: Option<(ShipId, Vec3, Quat)>,
     /// A scenario objective protected by this faction (the player's): its pilots never
@@ -1152,6 +1155,7 @@ impl World {
             departed: false,
             expires: None,
             skip_modules: false,
+            marked: None,
             pd_cooldown: 0.0,
             look_state: None,
             mount: None,

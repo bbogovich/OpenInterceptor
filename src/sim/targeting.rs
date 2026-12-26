@@ -132,6 +132,19 @@ pub fn in_sights(w: &World, me: ShipId, max_angle_deg: f32) -> Option<ShipId> {
         .map(|(id, _)| id)
 }
 
+/// The ship `me` has marked, while it lives and may be shown. One of ours, or one that is no
+/// enemy, is known wherever it is; an enemy only while the radar has it.
+pub fn marked(w: &World, me: ShipId) -> Option<ShipId> {
+    let ship = w.get(me)?;
+    let id = ship.marked?;
+    let other = w.get(id)?;
+    let known = match w.rules.hostile(ship.faction, other.faction) {
+        true => super::systems::on_radar(w, ship, other),
+        false => super::systems::detectable(w, ship, other),
+    };
+    known.then_some(id)
+}
+
 /// Angle in degrees between `me`'s nose and the direction to `other`.
 pub fn off_nose_angle(w: &World, me: ShipId, other: ShipId) -> Option<f32> {
     let a = w.get(me)?;
@@ -180,6 +193,22 @@ mod tests {
         assert_eq!(cycle(&w, me, Some(near), true), Some(friend), "wraps");
         assert_eq!(cycle(&w, me, Some(friend), false), Some(near));
         assert_eq!(cycle(&w, me, None, false), Some(near));
+    }
+
+    #[test]
+    fn a_marked_friend_shows_at_any_range_and_an_enemy_only_on_the_radar() {
+        let (mut w, me, friend, far, _) = setup();
+        assert_eq!(marked(&w, me), None);
+        let away = Vec3::X * w.rules.flight.radar_range * 3.0;
+        for (id, seen_far_away) in [(friend, Some(friend)), (far, None)] {
+            w.get_mut(me).unwrap().marked = Some(id);
+            assert_eq!(marked(&w, me), Some(id));
+            w.get_mut(id).unwrap().position = away;
+            assert_eq!(marked(&w, me), seen_far_away);
+        }
+        w.get_mut(me).unwrap().marked = Some(friend);
+        w.get_mut(friend).unwrap().alive = false;
+        assert_eq!(marked(&w, me), None, "gone with its ship");
     }
 
     #[test]

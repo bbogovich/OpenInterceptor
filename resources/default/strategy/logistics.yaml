@@ -62,12 +62,14 @@ maps:
       tycho_drift: {deposits: {gold: {rate: 4, reserve: 900}}, features: [pulsar_near]}
       nebula_haven: {deposits: {dilithium: {rate: 20, reserve: 4000}}, features: [nebula]}
 
-# Main bases build hulls from components delivered by the supply chain.
+# Main bases build hulls from components delivered by the supply chain, and pay for the work
+# on them (labour).
 hulls:
-  comet: {components: {hull_plating: 8, rocket_motor: 2, ray_emitter: 2}}
-  meteor: {components: {hull_plating: 12, rocket_motor: 2, ray_emitter: 2}}
-  thunderbolt: {components: {hull_plating: 16, rocket_motor: 3, ray_emitter: 3}}
-  victory: {components: {hull_plating: 24, rocket_motor: 4, ray_emitter: 4}}
+  comet: {labour: 90000, components: {hull_plating: 8, rocket_motor: 2, ray_emitter: 2}}
+  meteor: {labour: 140000, components: {hull_plating: 12, rocket_motor: 2, ray_emitter: 2}}
+  thunderbolt: {labour: 220000, components: {hull_plating: 16, rocket_motor: 3, ray_emitter: 3}}
+  victory: {labour: 380000, components: {hull_plating: 24, rocket_motor: 4, ray_emitter: 4}}
+  rescue_transport: {labour: 130000, components: {hull_plating: 10, rocket_motor: 2}}
 
 # Station-only branches: researched at a research station on the right site, once their
 # start materials have been delivered.

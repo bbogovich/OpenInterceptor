@@ -856,6 +856,8 @@ pub struct RadarColors {
     pub objective: [f32; 3],
     /// Missiles in flight.
     pub missile: [f32; 3],
+    /// The cross-hairs round the craft the player marked.
+    pub marked: [f32; 3],
 }
 
 impl Default for RadarColors {
@@ -865,6 +867,7 @@ impl Default for RadarColors {
             hostile: [1.0, 0.25, 0.2],
             neutral: [0.95, 0.85, 0.35],
             missile: [1.0, 0.9, 0.2],
+            marked: [1.0, 0.55, 1.0],
             objective: [0.4, 0.85, 1.0],
         }
     }

@@ -81,6 +81,9 @@ pub(super) async fn first_screen(ctx: &mut AppContext, options: &Options) -> Scr
             flight::FlightSession::start(ctx, id, options.ship.as_deref())
         } {
             Ok(mut s) => {
+                for cmd in &options.press {
+                    super::flight::apply_command(&mut s.world, s.player, *cmd);
+                }
                 if let Some(v) = options.view {
                     s.view = v;
                 }

@@ -73,6 +73,8 @@ OPTIONS:
                         settings (console.disabled)
     --console-port <N>  Its port (default 8765; settings: console.port)
     --ship <ID>         Player ship for --scenario when the scenario lets you choose
+    --press <A,A>       With --scenario (testbed): carry out these targeting or wingman
+                        actions at the start, by their names in bindings.yaml
     --view <VIEW>       Start view for --scenario: cockpit, forward, left, right,
                         rear-left, rear-right, chase, chase-manual
     --model <NAME>      Open the model viewer on this model: a ship class id or an
@@ -172,6 +174,8 @@ pub struct Options {
     /// `--soak-log <n>`: seconds between two lines on a soaked mission's roles.
     pub soak_log: Option<f32>,
     pub frames: Option<u32>,
+    /// `--press <action,…>`: targeting and wingman actions carried out as a battle starts.
+    pub press: Vec<crate::input::Command>,
     pub check: bool,
     /// `--balance`: print the balance report and exit.
     pub balance: bool,
@@ -304,6 +308,13 @@ pub fn parse(args: &[String], env_data: Option<String>) -> Result<Options, Strin
             "--frames" => {
                 let v = value("--frames")?;
                 o.frames = Some(v.parse().map_err(|_| format!("--frames needs a number, not '{v}'"))?);
+            }
+            "--press" => {
+                let v = value("--press")?;
+                for name in v.split(',').map(str::trim) {
+                    let c = crate::input::command_named(name);
+                    o.press.push(c.ok_or(format!("--press: '{name}' is no one-press action of a battle"))?);
+                }
             }
             "--view" => {
                 let v = value("--view")?;
@@ -443,6 +454,8 @@ mod tests {
         assert!(parse(&args("--click 1,2;x"), None).is_err());
         assert_eq!(parse(&args("--strategy --keys down,Enter"), None).unwrap().keys, ["down", "enter"]);
         assert!(parse(&args("--keys jump"), None).is_err());
+        assert_eq!(parse(&args("--press next_target,mark_target"), None).unwrap().press.len(), 2);
+        assert!(parse(&args("--press pitch_up"), None).is_err());
         assert_eq!(parse(&args("--strategy --map-box alert"), None).unwrap().map_box.as_deref(), Some("alert"));
         assert!(parse(&args("--strategy --map-demo"), None).unwrap().map_demo);
         assert_eq!(parse(&args("--radio taunts"), None).unwrap().radio.as_deref(), Some("taunts"));

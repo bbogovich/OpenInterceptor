@@ -313,6 +313,7 @@ pub fn contacts(world: &World, player: ShipId) -> String {
                 .str("relation", relation)
                 .bool("station", class.kind.is_static())
                 .bool("target", me.target == Some(id))
+                .bool("marked", me.marked == Some(id))
                 .nums("pos", &to_body(s.position - me.position))
                 .nums("vel", &to_body(s.velocity - me.velocity))
                 .end(),
@@ -474,6 +475,7 @@ mod tests {
         assert!(p[0].abs() < 1e-2 && (p[1] - 50.0).abs() < 1e-2 && (p[2] - 1000.0).abs() < 1e-2, "dead ahead: {p:?}");
         assert_eq!(list[0].get("relation").and_then(Json::as_str), Some("hostile"));
         assert_eq!(list[0].get("target"), Some(&Json::Bool(true)));
+        assert_eq!(list[0].get("marked"), Some(&Json::Bool(false)));
         let id = list[0].get("id").and_then(Json::as_str).unwrap().to_string();
         let (i, g) = id.split_once(':').unwrap();
         assert_eq!(

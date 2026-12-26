@@ -172,6 +172,8 @@ pub struct Start {
     pub research: Vec<String>,
     /// Items in stock at the first base: `(item, count)`.
     pub stock: Vec<(String, u32)>,
+    /// Resources and components in the first base's store: `(id, amount)`.
+    pub materials: Vec<(String, f32)>,
 }
 
 /// A star system on the map.
@@ -404,6 +406,8 @@ pub struct Item {
     pub sell_price: f32,
     /// Work units to manufacture (0 = bought only).
     pub prod_time: f32,
+    /// Money to make one from its `components` (without any, making one costs `cost`).
+    pub labour: f32,
     pub size: f32,
     pub requires: Option<Expr>,
     /// A missile: rounds one missile slot holds (fitting takes this many from store).
@@ -707,6 +711,8 @@ pub struct Hull {
     pub name: String,
     pub cost: f32,
     pub prod_time: f32,
+    /// Money to build one from its `components` (without any, building one costs `cost`).
+    pub labour: f32,
     /// Per month.
     pub upkeep: f32,
     /// Map units per hour.

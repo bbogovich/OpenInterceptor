@@ -1927,7 +1927,8 @@
             "hostile": {"description": "factions at war with the player's", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
             "neutral": {"description": "everyone else", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
             "objective": {"description": "objects the player must protect (scenario protect: true)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
-            "missile": {"description": "missiles in flight", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
+            "missile": {"description": "missiles in flight", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "marked": {"description": "the cross-hairs round the craft the player marked", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
           }},
         "sight": {"description": "the sight and missile-lock ring of the head-up display", "type": "object", "additionalProperties": false, "properties": {
             "dashes": {"description": "dashes in the missile-lock ring; 0 is a solid ring (24)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -2227,6 +2228,7 @@
         "pilots": {"description": "pilots the player starts with", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "research": {"description": "topics already known", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
         "stock": {"description": "items in stock at the first base", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+        "materials": {"description": "logistics: resources and components in the first base's store", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
         "money_from": {"description": "original:<file>/<key>: starting money from the difficulty level's section", "type": "string"}
       }},
     "maps": {"description": "star maps", "type": "object", "additionalProperties": {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
@@ -2361,6 +2363,8 @@
           "cost": {"description": "purchase price", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "sell_price": {"description": "sale price", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "prod_time": {"description": "work units to manufacture (0: bought only)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+          "components": {"description": "logistics: resources and components a main base makes one from, in place of its cost", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+          "labour": {"description": "with components: money to make one (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "size": {"description": "storage space", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "requires": {"description": "available when this holds", "type": "string"},
           "rounds": {"description": "missiles: rounds one missile slot holds", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -2386,7 +2390,8 @@
           "standard": {"description": "slot kind: the items its hard points carry while nothing of that kind is fitted (shown, not stored)", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
           "factory": {"description": "slot kind: per hard point of a new ship, which of the available factory_fit items it gets (1 the best, 2 the next, 0 none)", "type": "object", "additionalProperties": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}}},
           "transport": {"description": "carries people: own crew, goes along on rescues, never the player's craft (no)", "type": "boolean"},
-          "components": {"description": "logistics: components a main base builds one from", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+          "components": {"description": "logistics: resources and components a main base builds one from, in place of its cost", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+          "labour": {"description": "with components: money to build one (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "requires": {"description": "available when this holds", "type": "string"},
           "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
           "delete": {"type": "boolean"},

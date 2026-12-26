@@ -1386,3 +1386,25 @@ fn a_module_stands_where_it_was_put() {
     c.bases[0].modules[0].slot = Some(2);
     assert_eq!(c.module_places(&d, 0), [Some(0)]);
 }
+
+/// A new craft takes the lowest number free in its class: a lost one's, not one more than
+/// there are, which another may bear.
+#[test]
+fn a_new_craft_takes_a_lost_ones_number() {
+    let (d, _) = build(SAMPLE);
+    let d = d.unwrap();
+    let mut c = Campaign::new(&d, 0, 1);
+    c.craft.clear();
+    for _ in 0..3 {
+        c.add_craft(&d, 0, 0);
+    }
+    let class = d.hulls[0].id.to_uppercase();
+    c.craft.remove(0);
+    c.rename_craft(0, "Lucky Lady").unwrap(); // the second: its number is free as well
+    for _ in 0..3 {
+        c.add_craft(&d, 0, 0);
+    }
+    let names: Vec<&str> = c.craft.iter().map(|k| k.name.as_str()).collect();
+    let want = [3, 1, 2, 4].map(|n| format!("{class}-{n}"));
+    assert_eq!(names, ["Lucky Lady", &want[0], &want[1], &want[2], &want[3]]);
+}
