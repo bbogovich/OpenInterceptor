@@ -321,7 +321,12 @@ impl Campaign {
         }
         let (old, new) = (r.stance(before).to_string(), r.stance(after).to_string());
         if old != new {
-            let t = format!("Relations: {faction} are now {new} (were {old})");
+            // A corporation is known by its name.
+            let corps = def.logistics.iter().flat_map(|l| &l.corporations);
+            let t = match corps.into_iter().find(|c| c.id == faction) {
+                Some(c) => format!("Relations: {} is now {new} (was {old})", c.name),
+                None => format!("Relations: {faction} are now {new} (were {old})"),
+            };
             self.log(t.clone());
             events.push(Event::Notice(t, NoticeKind::Other));
         }

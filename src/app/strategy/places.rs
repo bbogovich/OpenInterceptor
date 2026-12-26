@@ -215,7 +215,7 @@ impl StrategyScreen {
     /// What a facility is called.
     pub(super) fn facility_name(&self, def: &StrategyDef, f: usize) -> Option<String> {
         let l = def.logistics.as_ref()?;
-        Some(l.facility_types[self.campaign.logistics.facilities.get(f)?.ftype].name.clone())
+        (f < self.campaign.logistics.facilities.len()).then(|| self.campaign.facility_title(l, f))
     }
 
     /// The box of facility `f`: how it stands, what it holds, and help when it is attacked.
@@ -254,6 +254,19 @@ impl StrategyScreen {
             if !left.is_empty() {
                 text += &format!(" Left to dig: {}.", left.join(". Left to dig: "));
             }
+        }
+        if let Some(site) = &x.site {
+            let stock: Vec<String> = site.stock.iter().map(|(i, n)| format!("{n} x {}", def.items[*i].name)).collect();
+            if !stock.is_empty() {
+                text += &format!(" For sale: {}.", stock.join(", "));
+            }
+            if let Some((i, n, h)) = site.making {
+                text += &format!(" Making {n} x {}, {:.0} hours to go.", def.items[i].name, h.ceil());
+            }
+            if site.guards > 0 {
+                text += &format!(" Fighters: {}.", site.guards);
+            }
+            text += &format!(" Reputation of the Guard: {:.0} of 100.", c.reputation(l, site.owner));
         }
         let (more, acts) = self.threat_info(x.raider, x.condition);
         (format!("{name}, {}", c.systems[x.system].name), text + &more, acts)

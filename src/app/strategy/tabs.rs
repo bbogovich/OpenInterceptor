@@ -114,21 +114,18 @@ pub(super) fn market(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<Ro
     for (i, it) in def.items.iter().enumerate() {
         if it.cost > 0.0 && Campaign::sold_ready(def, Product::Item(i)) && c.available(def, &format!("items.{}", it.id))
         {
-            rows.push(
-                Row::new(
-                    format!("{} - {} (have {})", it.name, money(it.cost as f64), c.stock_of(i)),
-                    Act::Buy(Product::Item(i), 1),
-                )
-                .with("Buy 5", Act::Buy(Product::Item(i), 5))
-                .with("Sell 1", Act::Sell(i))
-                .order(Product::Item(i))
-                .cells(vec![
-                    it.name.clone(),
-                    format!("{}", it.size),
-                    money(it.cost as f64),
-                    c.stock_at(base, i).to_string(),
-                ]),
-            );
+            let price = money(c.purchase_cost(def, base, Product::Item(i), 1));
+            let mut row =
+                Row::new(format!("{} - {price} (have {})", it.name, c.stock_of(i)), Act::Buy(Product::Item(i), 1))
+                    .with("Buy 5", Act::Buy(Product::Item(i), 5))
+                    .with("Sell 1", Act::Sell(i))
+                    .order(Product::Item(i))
+                    .cells(vec![it.name.clone(), format!("{}", it.size), price, c.stock_at(base, i).to_string()]);
+            // Who has it, and what the next one costs when theirs are gone.
+            if let Some(plan) = c.buy_plan(def, base, i, u32::MAX) {
+                row = row.detail(offers(c, def, &plan));
+            }
+            rows.push(row);
         }
     }
     for (h, hu) in def.hulls.iter().enumerate() {
@@ -148,6 +145,85 @@ pub(super) fn market(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<Ro
         }
     }
     rows
+}
+
+/// Where a thing can be had: one line for each seller, the soonest first.
+fn offers(c: &Campaign, def: &StrategyDef, plan: &[crate::campaign::corporations::Offer]) -> String {
+    let names = |f: usize| {
+        let at = &c.systems[c.logistics.facilities[f].system].name;
+        let owner = def.logistics.as_ref().zip(c.owner_of(f)).map_or("", |(l, k)| l.corporations[k].name.as_str());
+        format!("{owner} at {at}")
+    };
+    let lines: Vec<String> = plan
+        .iter()
+        .map(|o| {
+            let (price, when) = (money(o.each), crate::campaign::traffic::span(o.hours));
+            match o.site {
+                Some(f) => format!("{}: {} in stock at ${price}, here in {when}", names(f), o.count),
+                None if plan.len() == 1 => format!("From Earth only: ${price}, here in {when}"),
+                None => format!("More from Earth: ${price}, here in {when}"),
+            }
+        })
+        .collect();
+    lines.join("\n")
+}
+
+/// The companies on the frontier: what they do, how they feel about the player, where they are.
+pub(super) fn corporations(c: &Campaign, def: &StrategyDef) -> Vec<Row> {
+    let Some(l) = def.logistics.as_ref().filter(|l| !l.corporations.is_empty()) else {
+        return vec![Row::new("No companies trade here".into(), Act::None)];
+    };
+    let stance = |k: usize| match (&def.story.relations, c.logistics.firms.list.get(k)) {
+        (_, Some(f)) if f.defected => "enemy".to_string(),
+        (Some(r), _) => r.stance(c.corp_standing(l, k)).to_string(),
+        _ => String::new(),
+    };
+    (l.corporations.iter().enumerate())
+        .map(|(k, corp)| {
+            let sites: Vec<usize> = (0..c.logistics.facilities.len()).filter(|&f| c.owner_of(f) == Some(k)).collect();
+            let (score, stance) = (c.reputation(l, k), stance(k));
+            let mut lines: Vec<String> = sites
+                .iter()
+                .map(|&f| {
+                    let x = &c.logistics.facilities[f];
+                    let what = l.facility_types[x.ftype].name.clone();
+                    let at = &c.systems[x.system].name;
+                    if x.ready_at > c.hours {
+                        return format!("{what} at {at}: {:.0} days to go", ((x.ready_at - c.hours) / 24.0).ceil());
+                    }
+                    let mut have: Vec<String> = (x.site.iter().flat_map(|s| &s.stock))
+                        .map(|(i, n)| format!("{n} {}", def.items[*i].name))
+                        .collect();
+                    have.extend(
+                        x.store
+                            .iter()
+                            .filter(|(_, n)| *n >= 1.0 && corp.makes.is_empty())
+                            .map(|(g, n)| format!("{n:.0} {}", l.goods_name(g))),
+                    );
+                    let have = if have.is_empty() { "nothing in stock".to_string() } else { have.join(", ") };
+                    format!("{what} at {at}: {have}")
+                })
+                .collect();
+            if let Some(h) = c.logistics.firms.list.get(k).and_then(|f| f.hangar.as_ref()) {
+                let at = &c.systems[h.system].name;
+                lines.push(match h.ready_at > c.hours {
+                    true => format!("Hangar for {} at {at}: being built", l.trade.rival),
+                    false => format!("Hangar for {} at {at}: {} craft ready", l.trade.rival, h.craft),
+                });
+            }
+            if lines.is_empty() {
+                lines.push("No site here yet: its goods come from Earth".into());
+            }
+            Row::new(format!("{} ({}): {score:.0} of 100, {stance}", corp.name, corp.trade), Act::None)
+                .cells(vec![
+                    corp.name.clone(),
+                    corp.trade.clone(),
+                    format!("{score:.0} {stance}"),
+                    sites.len().to_string(),
+                ])
+                .detail(lines.join("\n"))
+        })
+        .collect()
 }
 
 /// What the base can make, and its production queue.
@@ -360,7 +436,8 @@ pub(super) fn logistics(c: &Campaign, def: &StrategyDef, base: usize, system: Op
                     rows.push(Row::new("(choose a system on the map to survey it or build there)".into(), Act::None))
                 }
             }
-            for (f, fac) in c.logistics.facilities.iter().enumerate() {
+            // (The corporations' have a list of their own.)
+            for (f, fac) in c.logistics.facilities.iter().enumerate().filter(|(_, x)| x.site.is_none()) {
                 let ft = &l.facility_types[fac.ftype];
                 let state = if fac.ready_at > c.hours {
                     let stage = c
@@ -413,7 +490,7 @@ pub(super) fn logistics(c: &Campaign, def: &StrategyDef, base: usize, system: Op
                 format!(
                     "{} orders open, {} convoys under way, {} survey ships out",
                     c.logistics.orders.len(),
-                    c.logistics.convoys.len(),
+                    c.logistics.convoys.iter().filter(|v| v.owner.is_none()).count(),
                     c.logistics.surveys.len()
                 ),
                 Act::None,

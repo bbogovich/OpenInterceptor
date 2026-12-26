@@ -151,6 +151,56 @@ missions:
       - {when: "time > 2s", line: "@chat.builders"}
     debrief: {win: "@debrief.construction.win", lose: "@debrief.construction.lose", retreat: "@debrief.retreat"}
 
+  # Raiders somebody has paid: at a facility, and at a base.
+  pirate_siege:
+    name: "@mission.pirate_siege.name"
+    briefing: "@mission.pirate_siege.brief"
+    order: 3
+    starfield_seed: 78
+    player: {class: choose, position: [0, 200, 1200]}
+    roles:
+      site: {class: research_station, ai: idle, protect: true, at: {distance: 1.5km, bearing: [0, -5]}}
+      hotrods:
+        class: hotrod
+        count: {per_level: [[2, 2], [2, 3], [3, 4], [4, 5]]}
+        flight: true
+        goal: {attack: site, at_least: 1, leash: 3km}
+        at: {distance: 5km, from: site, bearing: random}
+    objectives:
+      lose: destroyed(site) or not player_alive
+      win: arrived(hotrods) and count(hotrods) == 0
+    outcomes:
+      win: [score(raiders_destroyed), salvage]
+      lose: [score(construction_lost)]
+    chatter:
+      - {when: "time > 2s", line: "@chat.hired_raiders"}
+    debrief: {win: "@debrief.pirate_siege.win", lose: "@debrief.construction.lose", retreat: "@debrief.retreat"}
+
+  pirate_strike:
+    name: "@mission.pirate_strike.name"
+    briefing: "@mission.pirate_strike.brief"
+    order: 3
+    starfield_seed: 79
+    player: {class: choose}
+    roles:
+      station: {class: guard_station, ai: idle, protect: true, at: {distance: 1.2km, bearing: [0, -8]}}
+      hotrods:
+        class: hotrod
+        count: {per_level: [[2, 3], [3, 4], [4, 5], [5, 6]]}
+        flight: true
+        goal: {attack: station, at_least: 1, leash: 3km}
+        at: {distance: 6km, from: station, bearing: random}
+    objectives:
+      lose: destroyed(station) or not player_alive
+      win: arrived(hotrods) and count(hotrods) == 0
+    outcomes:
+      win: [score(raiders_destroyed), salvage]
+      lose: [lose(guard_station), score(station_lost)]
+      retreat: [score(station_abandoned)]
+    chatter:
+      - {when: "time > 2s", line: "@chat.hired_raiders"}
+    debrief: {win: "@debrief.pirate_siege.win", lose: "@debrief.defend_station.lose", retreat: "@debrief.retreat"}
+
   intercept_scouts:
     name: "@mission.intercept_scouts.name"
     briefing: "@mission.intercept_scouts.brief"

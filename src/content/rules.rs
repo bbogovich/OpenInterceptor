@@ -342,6 +342,8 @@ pub struct ShipClass {
     /// Shield regeneration at the top shield level, points per second (per facing with
     /// `power.balance: shift`; shared by both with `share`).
     pub shield_recharge: f32,
+    /// Seconds after a hit before its shields recharge again (`shield_delay`; 0: at once).
+    pub shield_delay: f32,
     /// Multiplies the shields of every bank (`protection_scale: {shields: 3}`; the
     /// original's Patton class holds three times its shield's protection).
     pub shield_scale: f32,
@@ -1088,6 +1090,10 @@ impl Ruleset {
     pub fn ship_id(&self, id: &str) -> Option<ShipClassId> {
         self.ships.iter().position(|s| s.id.eq_ignore_ascii_case(id)).map(|i| ShipClassId(i as u16))
     }
+    /// The model set with this id.
+    pub fn model_set_id(&self, id: &str) -> Option<ModelSetId> {
+        self.model_sets.iter().position(|s| s.id.eq_ignore_ascii_case(id)).map(|i| ModelSetId(i as u16))
+    }
     /// The class behind a handle. Handles only come from this ruleset, so indexing is safe.
     pub fn ship(&self, id: ShipClassId) -> &ShipClass {
         &self.ships[id.0 as usize]
@@ -1319,7 +1325,8 @@ pub fn build_with(
     let music = world::music(&resolved, &mut errors);
     let formations = world::formations(&resolved, &mut errors);
     world::check_formation_names(&formations, &flight.formation, &missions, &mut errors);
-    let battle = Battle { factions: &factions, ships: &ships, missions: &missions, screens: &screens };
+    let battle =
+        Battle { factions: &factions, ships: &ships, missions: &missions, screens: &screens, model_sets: &model_sets };
     let strategy =
         campaign::strategy_layer(&resolved, &strategy_globals, &battle, &difficulty_levels, scripts, &mut errors);
     if let Some(s) = &strategy {

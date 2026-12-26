@@ -351,6 +351,7 @@ fn ship() -> Ty {
             Ty::Num,
             "shield points per second at full charge (per facing, or shared with power.balance: share)",
         ),
+        f("shield_delay", Ty::Qty(Unit::Time), "how long after a hit its shields do not recharge (0)"),
         f(
             "protection_scale",
             Ty::Struct(vec![

@@ -106,6 +106,7 @@ pub(super) fn raids(src: &Source, errors: &mut Vec<String>) -> Vec<Raid> {
             id: id.to_string(),
             name: name_of(g, id),
             mission: g.str("mission").unwrap_or("").to_string(),
+            siege: g.str("siege").map(str::to_string),
             faction: g.str("faction").unwrap_or("").to_string(),
             every: hours(g, "every").unwrap_or(72.0).max(1.0),
             chance: g.qty("chance", Unit::Fraction).unwrap_or(0.5).clamp(0.0, 1.0),

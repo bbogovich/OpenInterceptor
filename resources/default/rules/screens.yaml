@@ -354,7 +354,7 @@ screens:
       title: {text: "LAB"}
       nav_laboratory: {selected: true}
       # The topic on show: what it leads to, and its figures and story below.
-      view: {kind: model, source: topic, rect: [18, 38, 290, 198], spin: 20, pitch: 18, zoom: 1.15}
+      view: {kind: model, source: topic, rect: [18, 38, 290, 198], spin: 20, pitch: 18, zoom: 1.02}
       name: {kind: value, value: topic, rect: [20, 40, 286, 16], at: [163, 48], align: centre, font: body}
       card: {kind: facts, rect: [22, 258, 220, 66], font: body, colour: [0.86, 0.70, 0.34],
              facts: {first: 9, step: 12, across: 74, lines: [
@@ -391,6 +391,7 @@ screens:
       supply: {kind: button, rect: [14, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: CONVOYS, font: body, group: tabs, selected: true, action: replace(supply)}
       contacts: {kind: button, rect: [83, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: CONTACTS, font: body, group: tabs, action: replace(contacts)}
       signals: {kind: button, rect: [152, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: SIGNALS, font: body, group: tabs, action: replace(signals)}
+      corporations: {kind: button, rect: [221, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: COMPANIES, font: body, group: tabs, action: replace(corporations)}
       list: {kind: list, source: supply, rect: [20, 56, 584, 178], font: body, style: compact, bar: [0.62, 0.20, 0.12], detail: [20, 256, 388, 50], buttons: [20, 306, 388, 16], up: {rect: [608, 58, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [608, 218, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
       store_title: {kind: text, text: "IN STORE", rect: [438, 256, 60, 10], font: body}
       store: {kind: value, value: store, rect: [504, 256, 116, 10], font: body, align: right}
@@ -409,13 +410,24 @@ screens:
       signals: {selected: true}
       list: {source: messages}
 
+  # The companies: what the Guard is worth to each, and what their sites have for sale.
+  corporations:
+    inherit: supply
+    widgets:
+      supply: {selected: false}
+      corporations: {selected: true}
+      list: {source: corporations, rect: [20, 56, 596, 90], header: 14, title_font: body, columns: "COMPANY                    ~TRADE                          ~REPUTATION        ~SITES", detail: [20, 150, 596, 82]}
+      hint_1: {kind: text, text: "Reputation: 0 to 100, 50 is neutral.", rect: [20, 256, 388, 10], font: body}
+      hint_2: {kind: text, text: "Below 30 a company may hire raiders against us.", rect: [20, 270, 388, 10], font: body}
+      hint_3: {kind: text, text: "At 0 it joins the Dominion, for good.", rect: [20, 284, 388, 10], font: body}
+
   archive:
     inherit: chassis
     background: textures/ui_archive.png
     widgets:
       title: {text: "ARCHIVE"}
       nav_archive: {selected: true}
-      view: {kind: model, source: selected, rect: [18, 38, 290, 172], spin: 20, pitch: 18, zoom: 1.2}
+      view: {kind: model, source: selected, rect: [18, 38, 290, 172], spin: 20, pitch: 18, zoom: 1.02}
       previous: {kind: button, rect: [330, 32, 16, 16], images: {up: textures/ui_arrow_left.png, down: textures/ui_arrow_left_on.png}, action: category(prev)}
       next: {kind: button, rect: [610, 32, 16, 16], images: {up: textures/ui_arrow_right.png, down: textures/ui_arrow_right_on.png}, action: category(next)}
       category: {kind: value, value: category, rect: [350, 32, 256, 16], font: title, at: [478, 40], align: centre}

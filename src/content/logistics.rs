@@ -172,6 +172,9 @@ pub struct LogisticsDef {
     /// in rising order. A site under construction is shown in the last stage it has
     /// reached, on the map and in its defence battle.
     pub stages: Vec<(String, f32)>,
+    /// Companies with facilities of their own, and how they trade.
+    pub corporations: Vec<super::corporations::Corporation>,
+    pub trade: super::corporations::TradeRules,
 }
 
 /// The default construction stages (R-STR-022, the developer's logistics decisions of
@@ -373,7 +376,15 @@ impl LogisticsDef {
         let lg = l.as_ref().map(Get);
         let num = |k: &str, d: f32| lg.and_then(|g| g.num(k)).unwrap_or(d);
         let frac = |k: &str, d: f32| lg.and_then(|g| g.qty(k, Unit::Fraction)).unwrap_or(d).clamp(0.0, 1.0);
+        let corporations = {
+            let types: Vec<&str> = facility_types.iter().map(|t| t.id.as_str()).collect();
+            let item_ids: Vec<&str> = items.iter().map(|(id, _)| *id).collect();
+            let stars: Vec<&str> = map_systems.iter().map(|(id, _)| id.as_str()).collect();
+            super::corporations::corporations(defs, &types, &item_ids, &stars, errors)
+        };
         Some(LogisticsDef {
+            corporations,
+            trade: super::corporations::TradeRules::parse(global("trade").as_ref()),
             resources,
             components,
             recipes,
@@ -449,7 +460,8 @@ impl LogisticsDef {
 }
 
 /// The dictionary sections of the logistics layer.
-pub const DEF_SECTIONS: [&str; 5] = ["resources", "components", "recipes", "facility_types", "research_sites"];
+pub const DEF_SECTIONS: [&str; 6] =
+    ["resources", "components", "recipes", "facility_types", "research_sites", "corporations"];
 
 /// Schema of the logistics sections.
 pub fn sections() -> Vec<super::schema::Field> {

@@ -1,0 +1,503 @@
+"""The Guard's equipment and station modules, as the Archive and the laboratory show them.
+
+None of these is an object in a battle: each is only a model set (`rules/equipment.yaml`)
+that an encyclopaedia entry or a research topic names with `shows:`. So they need no hit
+points, no damage paint and no debris. They are built from the same closed primitives as
+the ships (`common.py`, and the rocket parts of `models.py`) and pass the same validator.
+
+Guns and rockets point along -Z, like the craft that carry them. Station modules stand
+upright on +Y with a round deck under them: the emplacements that a station already
+mounts are built lying down, to be fixed to
+a hull, and `stood` turns a copy of one up.
+"""
+import math
+import os
+
+from common import (Model, PACK, add, box, cylinder_between, frame_from_z, lathe, mul, norm, prism, rot_x, scale_m,
+                    sphere, torus, validate_model, write_model, IDENTITY)
+from models import (DOMINION, GUARD, STATION, bell, dome, ellipsoid, fin, guard_turret, horizontal, ogive,
+                    upright)
+
+# The triangle budget. One of these is drawn alone, so it may be finer than a fighter.
+SHOWPIECE = 3000
+
+# Flat colours beside the Guard's own, for the glow of each weapon.
+GEAR = dict(GUARD, steel=((0.62, 0.65, 0.70), None), heat=((1.0, 0.45, 0.10), None), ion=((0.35, 0.60, 1.0), None),
+            magnet=((0.80, 0.45, 1.0), None), death=((0.55, 1.0, 0.25), None), yellow=((0.95, 0.78, 0.15), None),
+            alloy=((0.52, 0.46, 0.72), None))
+PLACE = dict(STATION, steel=((0.55, 0.58, 0.62), None), crystal=((0.35, 1.0, 0.75), None),
+             yellow=((0.95, 0.78, 0.15), None))
+
+
+# ---------------------------------------------------------------------------------------
+# Ray guns
+# ---------------------------------------------------------------------------------------
+
+def ray_gun(name, body, glow, fins, length_, tip_r=0.34, coils=0):
+    """A wing gun: a fat powder-flask body, a barrel with `fins` cooling discs (or `coils`
+    wire rings) and the emitter ball at the muzzle, all hung from a mounting shoe."""
+    m = Model(name, GEAR, SHOWPIECE)
+    prof = [(2.6, 0.0, "chrome"), (2.5, 0.35, "chrome"), (2.2, 0.62, "chrome"), (2.0, 0.66, body), (1.2, 0.92, body),
+            (0.2, 0.98, body), (-0.6, 0.80, "chrome"), (-0.75, 0.80, "chrome"), (-0.9, 0.52, body), (-1.2, 0.34, "steel")]
+    m.add(lathe("body", prof, body, 20))
+    m.add(torus("belt", 0.98, 0.07, "chrome", 24, 5).transformed(IDENTITY, (0, 0, 0.5)))
+    muzzle = -1.2 - length_
+    m.add(cylinder_between("barrel", (0, 0, -1.0), (0, 0, muzzle), 0.2, "steel", 12))
+    for k in range(fins):  # the discs shrink toward the muzzle
+        z = -1.35 - k * (length_ - 0.5) / fins
+        r = 0.72 - 0.34 * k / max(fins - 1, 1)
+        m.add(cylinder_between("cooling", (0, 0, z), (0, 0, z - 0.1), r, "chrome", 18))
+    for k in range(coils):
+        z = -1.4 - k * (length_ - 0.6) / coils
+        m.add(torus("coil", 0.42, 0.10, glow if k % 2 else "chrome", 18, 6).transformed(IDENTITY, (0, 0, z)))
+    m.add(cylinder_between("collar", (0, 0, muzzle + 0.15), (0, 0, muzzle - 0.12), 0.3, "chrome", 12))
+    m.add(sphere("emitter", tip_r, glow, 14, 8).transformed(IDENTITY, (0, 0, muzzle - 0.1 - tip_r * 0.7)))
+    m.add(box("shoe", -0.18, 0.18, 0.7, 1.45, -0.3, 1.5, "steel"))
+    m.add(box("rail", -0.42, 0.42, 1.4, 1.6, -0.7, 1.9, "red"))
+    for z in (-0.3, 1.5):
+        m.add(cylinder_between("bolt", (0, 1.6, z), (0, 1.72, z), 0.14, "chrome", 8))
+    return m
+
+
+def item_blaster():
+    """The standard gun: a red body and four cooling discs."""
+    return ray_gun("item_blaster", "red", "teal", 4, 2.6)
+
+
+def item_heat_ray():
+    """Short and broad, with many discs to carry the heat off."""
+    return ray_gun("item_heat_ray", "cream", "heat", 6, 2.4, 0.42)
+
+
+def item_ion_ray():
+    """Long and slim-barrelled, wound with charging coils."""
+    return ray_gun("item_ion_ray", "teal", "ion", 0, 3.8, 0.30, coils=6)
+
+
+def item_magnet_ray():
+    """The barrel ends between the red poles of a horseshoe magnet."""
+    m = ray_gun("item_magnet_ray", "steel", "magnet", 2, 1.7, 0.36)
+    for sx in (-1, 1):
+        m.add(cylinder_between("yoke", (sx * 0.2, 0, -2.0), (sx * 0.95, 0, -2.5), 0.2, "red", 10))
+        m.add(sphere("knee", 0.21, "red", 10, 6).transformed(IDENTITY, (sx * 0.95, 0, -2.5)))
+        m.add(cylinder_between("pole", (sx * 0.95, 0, -2.5), (sx * 0.95, 0, -4.0), 0.2, "red", 10))
+        m.add(cylinder_between("pole_tip", (sx * 0.95, 0, -4.0), (sx * 0.95, 0, -4.5), 0.21, "chrome", 10))
+    return m
+
+
+def item_disintegrator():
+    """The Dominion's weapon in a Guard housing: a dish behind three prongs."""
+    m = ray_gun("item_disintegrator", "dark", "death", 0, 2.6, 0.40, coils=3)
+    dish = [(-2.7, 0.0, "chrome"), (-2.7, 0.3, "chrome"), (-3.3, 1.05, "chrome"), (-3.38, 1.0, "death"), (-2.85, 0.0, "death")]
+    m.add(lathe("dish", dish, "chrome", 20, crease=30))
+    for a in (0, 120, 240):
+        d = (math.sin(math.radians(a)), math.cos(math.radians(a)), 0)
+        m.add(cylinder_between("prong", add(mul(d, 0.9), (0, 0, -3.2)), add(mul(d, 0.35), (0, 0, -5.0)), 0.09, "chrome", 6,
+                               radius_b=0.03))
+    return m
+
+
+# ---------------------------------------------------------------------------------------
+# Rockets and the listening probe
+# ---------------------------------------------------------------------------------------
+
+def rocket(name, r, z_nose, z_tail, nose, body, fins, fin_mat="red"):
+    """A missile: nose cone, tube with two bands, tail fins and a bell."""
+    m = Model(name, GEAR, SHOWPIECE)
+    base = z_nose + r * 3.2
+    prof = ogive(z_nose, base, r, 6, nose)
+    prof += [(base + 0.12, r, "chrome"), (base + 0.3, r, body), (z_tail - 1.3, r, "chrome"), (z_tail - 1.1, r, body),
+             (z_tail, r * 0.72, body)]
+    m.add(lathe("tube", prof, body, 20))
+    m.add(bell("bell", z_tail - 0.05, r * 1.1, r * 0.42, r * 0.7))
+    for k in range(fins):
+        a = 360.0 / fins * k + 180.0 / fins
+        m.add(fin(f"fin{k}", a, [(r * 0.7, z_tail - 1.7), (r * 0.7, z_tail - 0.1), (r * 2.4, z_tail + 0.5),
+                                 (r * 2.4, z_tail - 0.3)], fin_mat, 0.12, 0.05))
+    return m
+
+
+def item_seeker():
+    """Slim, with a glass eye in the nose and small steering fins ahead."""
+    m = rocket("item_seeker", 0.42, -3.6, 2.8, "cream", "cream", 4)
+    m.add(sphere("eye", 0.2, "teal", 12, 6).transformed(IDENTITY, (0, 0, -3.55)))
+    for k in range(4):
+        m.add(fin(f"canard{k}", 45 + 90 * k, [(0.36, -1.9), (0.36, -1.2), (0.85, -1.1), (0.85, -1.4)], "red", 0.08, 0.04))
+    return m
+
+
+def item_atomic_torpedo():
+    """Fat and blunt, banded in warning yellow."""
+    m = rocket("item_atomic_torpedo", 0.95, -3.4, 3.0, "red", "steel", 4)
+    for z in (-0.1, 0.5, 1.1):
+        m.add(torus("band", 0.93, 0.08, "yellow", 24, 5).transformed(scale_m(1, 1, 2.2), (0, 0, z)))
+    m.add(cylinder_between("fuse", (0, 0, -3.3), (0, 0, -4.0), 0.07, "chrome", 6))
+    return m
+
+
+def item_cluster_rocket():
+    """A carrier rocket with six small ones round its shoulders."""
+    m = rocket("item_cluster_rocket", 0.55, -3.2, 2.8, "chrome", "teal", 3)
+    for k in range(6):
+        a = math.radians(60 * k)
+        c = (math.sin(a) * 0.86, math.cos(a) * 0.86, 0)
+        prof = ogive(-1.9, -1.2, 0.27, 4, "red") + [(0.7, 0.27, "cream"), (0.9, 0.18, "cream")]
+        m.add(lathe("bomblet", prof, "cream", 10).transformed(IDENTITY, c))
+    for z in (-0.8, 0.4):
+        m.add(torus("strap", 1.14, 0.06, "chrome", 24, 5).transformed(IDENTITY, (0, 0, z)))
+    return m
+
+
+def item_watch_hound():
+    """The Sky-Eye's big brother: a waisted body, two listening dishes and a ring aerial."""
+    m = Model("item_watch_hound", GEAR, SHOWPIECE)
+    m.add(sphere("body", 1.1, "cream", 18, 10))
+    m.add(torus("belt", 1.1, 0.12, "red", 28, 6))
+    m.add(torus("aerial", 2.0, 0.07, "chrome", 36, 5))
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        d = (math.sin(a), math.cos(a), 0)
+        m.add(cylinder_between("stay", mul(d, 1.0), mul(d, 2.0), 0.05, "chrome", 5))
+    dish = [(0.0, 0.0, "chrome"), (0.1, 0.4, "chrome"), (0.65, 1.25, "chrome"), (0.70, 1.2, "teal"), (0.18, 0.0, "teal")]
+    for s in (-1, 1):
+        m.add(cylinder_between("neck", (0, 0, s * 1.0), (0, 0, s * 1.6), 0.14, "steel", 8))
+        m.add(lathe("dish", dish, "chrome", 20, crease=30).transformed(frame_from_z((0, 0, s)), (0, 0, s * 1.5)))
+        m.add(cylinder_between("feed", (0, 0, s * 1.6), (0, 0, s * 2.5), 0.05, "chrome", 5))
+        m.add(sphere("feed_tip", 0.13, "red", 8, 4).transformed(IDENTITY, (0, 0, s * 2.5)))
+    return m
+
+
+# ---------------------------------------------------------------------------------------
+# Shields, plates and the captured cell (upright)
+# ---------------------------------------------------------------------------------------
+
+def item_deflector_screen():
+    """A shield projector: a squat drum, three glass valves and a curved grid."""
+    m = Model("item_deflector_screen", GEAR, SHOWPIECE)
+    drum = [(0.0, 1.7, "chrome"), (0.15, 1.7, "red"), (0.7, 1.55, "chrome"), (0.85, 1.3, "cream"), (1.0, 1.2, "cream")]
+    m.add(upright(lathe("drum", drum, "red", 24)))
+    for k in range(3):
+        d = horizontal(120 * k)
+        c = mul(d, 0.75)
+        m.add(cylinder_between("socket", add(c, (0, 0.95, 0)), add(c, (0, 1.25, 0)), 0.3, "dark", 12))
+        m.add(ellipsoid("valve", add(c, (0, 1.75, 0)), (0.3, 0.62, 0.3), "glass", 12, 8))
+    m.add(cylinder_between("mast", (0, 0.9, 0), (0, 3.4, 0), 0.1, "chrome", 8))
+    for k in range(4):  # rings widening upward: the charged grid
+        m.add(upright(torus("grid", 0.45 + 0.28 * k, 0.05, "teal", 28, 5), 2.6 + 0.3 * k))
+    for k in range(4):
+        d = horizontal(45 + 90 * k)
+        m.add(cylinder_between("rib", add(mul(d, 0.1), (0, 2.45, 0)), add(mul(d, 1.29), (0, 3.5, 0)), 0.04, "chrome", 5))
+    return m
+
+
+def item_force_field():
+    """A glowing globe between two horned pylons."""
+    m = Model("item_force_field", GEAR, SHOWPIECE)
+    drum = [(0.0, 1.9, "chrome"), (0.2, 1.9, "teal"), (0.6, 1.7, "chrome"), (0.75, 1.1, "dark"), (0.9, 0.9, "dark")]
+    m.add(upright(lathe("drum", drum, "teal", 24)))
+    m.add(sphere("globe", 0.95, "ion", 20, 12).transformed(IDENTITY, (0, 2.3, 0)))
+    m.add(torus("hoop", 1.25, 0.07, "chrome", 32, 6).transformed(IDENTITY, (0, 2.3, 0)))
+    m.add(upright(torus("hoop", 1.25, 0.07, "chrome", 32, 6), 2.3))
+    for s in (-1, 1):
+        m.add(cylinder_between("pylon", (s * 1.5, 0.4, 0), (s * 1.75, 2.6, 0), 0.22, "red", 10, radius_b=0.14))
+        m.add(cylinder_between("horn", (s * 1.75, 2.6, 0), (s * 1.0, 3.6, 0), 0.14, "chrome", 10, radius_b=0.04))
+        m.add(sphere("joint", 0.17, "chrome", 10, 6).transformed(IDENTITY, (s * 1.75, 2.6, 0)))
+    return m
+
+
+def plates(name, mat, rivet, edge):
+    """Three curved hull plates, stepped one behind the other, with their rivets."""
+    m = Model(name, GEAR, SHOWPIECE)
+    for k in range(3):
+        z, y, x = 0.9 * (k - 1), 0.5 * k, 0.45 * (k - 1)
+        w, h = 1.7, 1.3
+        outline = [(-w, -h + 0.3), (-w + 0.3, -h), (w - 0.3, -h), (w, -h + 0.3), (w, h - 0.3), (w - 0.3, h), (-w + 0.3, h),
+                   (-w, h - 0.3)]
+        m.add(prism("plate", outline, 0.22, mat, origin=(x, y, z), side_mat=edge))
+        for px in (-1.3, -0.45, 0.45, 1.3):
+            for py in (-0.98, 0.98):
+                for s in (-1, 1):
+                    m.add(cylinder_between("rivet", (x + px, y + py, z + s * 0.1), (x + px, y + py, z + s * 0.19), 0.1, rivet, 8))
+    return m
+
+
+def item_steel_plating():
+    return plates("item_steel_plating", "steel", "chrome", "dark")
+
+
+def item_saucer_alloy():
+    return plates("item_saucer_alloy", "alloy", "death", "chrome")
+
+
+def item_power_cell():
+    """The Dominion's cell: a glowing core caged between two black caps."""
+    m = Model("item_power_cell", dict(DOMINION, brass=((0.80, 0.62, 0.32), None)), SHOWPIECE)
+    m.add(cylinder_between("core", (0, -1.3, 0), (0, 1.3, 0), 0.55, "glow", 16))
+    for s in (-1, 1):
+        cap = [(1.2, 1.0, "violet"), (1.45, 1.05, "violet"), (1.6, 0.95, "black"), (2.0, 0.55, "black"), (2.1, 0.0, "black")]
+        m.add(upright(lathe("cap", cap, "black", 16)).transformed(scale_m(1, s, 1)))
+        m.add(cylinder_between("contact", (0, s * 2.0, 0), (0, s * 2.5, 0), 0.16, "brass", 8))
+    for k in range(6):
+        d = mul(horizontal(60 * k), 0.85)
+        m.add(cylinder_between("bar", add(d, (0, -1.3, 0)), add(d, (0, 1.3, 0)), 0.08, "chrome", 6))
+    m.add(upright(torus("band", 0.86, 0.07, "violet", 24, 5)))
+    m.parts = [p.transformed(rot_z(38)) for p in m.parts]  # it leans, as if just set down
+    return m
+
+
+def item_rocket_motor():
+    """A motor on the bench: fuel ball, chamber wound with pipe, and a wide chrome bell."""
+    m = Model("item_rocket_motor", GEAR, SHOWPIECE)
+    m.add(sphere("tank", 0.95, "cream", 20, 12).transformed(IDENTITY, (0, 0, -1.9)))
+    m.add(torus("belt", 0.95, 0.08, "red", 24, 5).transformed(IDENTITY, (0, 0, -1.9)))
+    chamber = [(1.0, 0.0, "steel"), (0.95, 0.5, "steel"), (0.4, 0.72, "steel"), (-0.6, 0.72, "steel"),
+               (-1.0, 0.5, "steel"), (-1.05, 0.0, "steel")]
+    m.add(lathe("chamber", chamber, "steel", 18))
+    for k in range(4):
+        m.add(torus("pipe", 0.76, 0.09, "chrome", 20, 6).transformed(IDENTITY, (0, 0, -0.45 + 0.28 * k)))
+    # The bell is a closed cone with the fire just inside its mouth.
+    cone = [(2.9, 0.0, "heat"), (2.9, 1.12, "heat"), (2.95, 1.25, "chrome"), (2.7, 1.2, "chrome"), (1.9, 0.8, "chrome"),
+            (1.2, 0.42, "chrome"), (0.8, 0.36, "chrome"), (0.75, 0.0, "chrome")]
+    m.add(lathe("bell", cone, "chrome", 24))
+    for k in range(3):  # feed pipes from the tank round to the throat
+        d = mul(horizontal(120 * k), 1.0)
+        side = (d[0] * 0.95, d[2] * 0.95)
+        m.add(cylinder_between("feed", (side[0], side[1], -1.7), (side[0], side[1], 0.7), 0.09, "red", 8))
+    return m
+
+
+# ---------------------------------------------------------------------------------------
+# Station modules (upright, on a round deck)
+# ---------------------------------------------------------------------------------------
+
+def deck(m, r):
+    """The round plate every module stands on, with a red edge and rim lights."""
+    m.add(upright(lathe("deck", [(-0.9, r * 0.8, "steel"), (-0.5, r, "red"), (-0.1, r, "chrome"), (0.0, r * 0.97, "steel")],
+                        "steel", 32)))
+    for k in range(12):
+        m.add(sphere("lamp", r * 0.022, "lights", 6, 4).transformed(IDENTITY, add(mul(horizontal(30 * k + 15), r), (0, -0.3, 0))))
+    return m
+
+
+def module(name, r):
+    return deck(Model(name, PLACE, SHOWPIECE), r)
+
+
+def tower(m, name, x, z, profile, mat="hull", segments=20):
+    """An upright turned shape standing at (x, z); `hull` bands carry the station's paint."""
+    m.add(upright(lathe(name, profile, mat, segments, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=2), 0.0, x, z))
+
+
+def rot_z(deg):
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    return ((c, -s, 0), (s, c, 0), (0, 0, 1))
+
+
+def centred(m):
+    """Moves a model so that the middle of its bounds is the origin, which the views look at."""
+    lo, hi = m.bounds()
+    m.parts = [p.transformed(IDENTITY, mul(add(lo, hi), -0.5)) for p in m.parts]
+    return m
+
+
+def stood(name, source, lift=0.0):
+    """An upright copy of an emplacement that is built facing out along -Z."""
+    m = Model(name, source.materials, SHOWPIECE)
+    for p in source.parts:
+        m.add(p.transformed(rot_x(90), (0, lift, 0)))
+    return m
+
+
+def module_hangar():
+    """A half-round shed with its doors open and a rocket on the sill."""
+    m = module("module_hangar", 8.0)
+    arch = [(3.9 * math.cos(math.pi * k / 12), 3.9 * math.sin(math.pi * k / 12)) for k in range(13)]
+    inner = [(3.4 * math.cos(math.pi * k / 12), 3.4 * math.sin(math.pi * k / 12)) for k in range(13)]
+    # The shell is one bent plate (an arch outline, closed along the inside), 8 m deep.
+    m.add(prism("shell", arch + inner[::-1], 8.0, "cream", origin=(0, 0, 1.0)))
+    m.add(prism("back", inner, 0.4, "red", origin=(0, 0, 4.6)))
+    for z in (-2.9, 1.0, 4.9):
+        rib = [(4.15 * math.cos(math.pi * k / 12), 4.15 * math.sin(math.pi * k / 12)) for k in range(13)]
+        edge = [(3.85 * math.cos(math.pi * k / 12), 3.85 * math.sin(math.pi * k / 12)) for k in range(13)]
+        m.add(prism("rib", rib + edge[::-1], 0.35, "chrome", origin=(0, 0, z)))
+    body = ogive(-6.4, -3.6, 0.85, 5, "chrome") + [(0.5, 0.95, "red"), (0.9, 0.9, "teal"), (2.6, 0.5, "teal")]
+    m.add(lathe("rocket", body, "teal", 16).transformed(IDENTITY, (0, 1.4, 0)))
+    for a in (0, 120, 240):
+        m.add(fin("fin", a, [(0.5, 0.9), (0.5, 2.6), (1.7, 3.2), (1.7, 2.2)], "red", 0.16, 0.06).transformed(IDENTITY, (0, 1.4, 0)))
+    m.add(box("cradle", -0.7, 0.7, 0.0, 0.7, -3.4, 1.4, "steel"))
+    return m
+
+
+def module_quarters():
+    """A stack of three round cabins with lit portholes under a dome."""
+    m = module("module_quarters", 6.5)
+    prof = []
+    for k in range(3):
+        y, r = 2.0 * k, 4.4 - 0.5 * k
+        prof += [(y, r, "hull"), (y + 1.6, r, "chrome"), (y + 1.75, r + 0.2, "red"), (y + 1.95, r + 0.2, "chrome")]
+    prof.append((6.0, 3.3, "chrome"))
+    tower(m, "cabins", 0, 0, prof, segments=24)
+    m.add(upright(dome("dome", 6.0, 3.0, 1.7, "glass", 20, 5)))
+    m.add(cylinder_between("mast", (0, 7.5, 0), (0, 9.6, 0), 0.1, "chrome", 6))
+    m.add(sphere("mast_light", 0.25, "red", 8, 5).transformed(IDENTITY, (0, 9.7, 0)))
+    for k in range(3):
+        for i in range(10):
+            d = horizontal(36 * i + 18 * (k % 2))
+            r = 4.4 - 0.5 * k
+            c = add(mul(d, r - 0.05), (0, 2.0 * k + 0.85, 0))
+            m.add(cylinder_between("porthole", c, add(c, mul(d, 0.16)), 0.34, "lights", 10))
+    return m
+
+
+def module_radar():
+    """The station's dish, tipped back to watch the sky."""
+    m = module("module_radar", 6.0)
+    tower(m, "drum", 0, 0, [(0.0, 2.6, "chrome"), (0.4, 2.6, "red"), (1.4, 2.2, "hull"), (2.4, 1.6, "chrome"), (2.7, 1.0, "chrome")])
+    m.add(cylinder_between("mast", (0, 2.5, 0), (0, 4.4, 0), 0.45, "chrome", 10))
+    aim = norm((0, 0.75, -1.0))
+    dish = [(0.0, 0.0, "cream"), (0.05, 1.0, "cream"), (0.9, 3.0, "cream"), (2.0, 4.4, "chrome"), (2.1, 4.3, "teal"),
+            (1.05, 2.9, "teal"), (0.3, 1.0, "teal"), (0.25, 0.0, "teal")]
+    hub = (0, 4.6, 0)
+    m.add(lathe("dish", dish, "cream", 26, crease=30).transformed(frame_from_z(aim), hub))
+    m.add(cylinder_between("feed", hub, add(hub, mul(aim, 3.4)), 0.1, "chrome", 6))
+    m.add(sphere("feed_tip", 0.35, "red", 10, 6).transformed(IDENTITY, add(hub, mul(aim, 3.5))))
+    return m
+
+
+def module_deep_radar():
+    """A far bigger dish pointing straight up from a lattice tower."""
+    m = module("module_deep_radar", 7.0)
+    tower(m, "house", 0, 0, [(0.0, 3.0, "chrome"), (0.3, 3.0, "hull"), (1.6, 2.7, "red"), (1.9, 2.4, "red")])
+    top = 6.2
+    for k in range(4):
+        d, e = horizontal(45 + 90 * k), horizontal(135 + 90 * k)
+        m.add(cylinder_between("leg", add(mul(d, 2.3), (0, 1.8, 0)), add(mul(d, 0.9), (0, top, 0)), 0.16, "chrome", 6))
+        m.add(cylinder_between("brace", add(mul(d, 2.2), (0, 2.1, 0)), add(mul(e, 1.6), (0, 4.0, 0)), 0.09, "steel", 5))
+        m.add(cylinder_between("brace", add(mul(d, 1.6), (0, 4.0, 0)), add(mul(e, 0.95), (0, top - 0.1, 0)), 0.09, "steel", 5))
+    dish = [(0.0, 0.0, "cream"), (0.0, 1.2, "cream"), (0.9, 4.0, "cream"), (2.6, 6.8, "chrome"), (2.75, 6.7, "teal"),
+            (1.1, 3.9, "teal"), (0.25, 1.1, "teal"), (0.2, 0.0, "teal")]
+    m.add(upright(lathe("dish", dish, "cream", 32, crease=30), top))
+    for k in range(3):
+        d = horizontal(120 * k)
+        m.add(cylinder_between("stay", add(mul(d, 5.2), (0, top + 1.8, 0)), (0, top + 5.2, 0), 0.08, "chrome", 5))
+    m.add(ellipsoid("ear", (0, top + 5.2, 0), (0.5, 0.7, 0.5), "red", 12, 8))
+    return m
+
+
+def module_laboratory():
+    """A glass dome with an orrery of rings inside and two flasks of light beside it."""
+    m = module("module_laboratory", 6.5)
+    tower(m, "house", 0, 0, [(0.0, 3.8, "chrome"), (0.3, 3.8, "hull"), (2.2, 3.8, "chrome"), (2.5, 3.6, "red"), (2.8, 3.3, "red")])
+    m.add(upright(dome("dome", 2.8, 2.6, 2.4, "glass", 22, 6)))
+    m.add(cylinder_between("spire", (0, 5.0, 0), (0, 8.4, 0), 0.16, "chrome", 8, radius_b=0.05))
+    for k in range(3):
+        m.add(upright(torus("ring", 1.2 - 0.3 * k, 0.09, "red" if k % 2 else "teal", 24, 6), 6.0 + 0.7 * k))
+    m.add(sphere("spark", 0.3, "teal", 10, 6).transformed(IDENTITY, (0, 8.5, 0)))
+    for s in (-1, 1):
+        x = s * 4.9
+        m.add(cylinder_between("stand", (x, 0, 0), (x, 0.8, 0), 0.7, "dark", 12))
+        m.add(cylinder_between("flask", (x, 0.8, 0), (x, 2.8, 0), 0.5, "crystal", 14))
+        m.add(upright(dome("flask_cap", 2.8, 0.6, 0.6, "chrome", 14, 4), 0.0, x))
+        m.add(cylinder_between("pipe", (x, 2.2, 0), (s * 3.6, 2.2, 0), 0.14, "chrome", 6))
+    return m
+
+
+def module_workshop():
+    """A saw-toothed factory roof, a chimney and a crane over the yard."""
+    m = module("module_workshop", 7.0)
+    m.add(box("hall", -4.0, 2.4, 0.0, 2.6, -2.6, 2.6, "hull", uv_scale=1 / 8))
+    for k in range(3):  # each roof tooth has its steep side glazed
+        x = -4.0 + 2.13 * k
+        m.add(prism("tooth", [(x, 2.6), (x + 2.13, 2.6), (x + 0.1, 4.0)], 5.2, "red"))
+        m.add(prism("skylight", [(x - 0.06, 2.75), (x + 0.02, 2.75), (x + 0.08, 3.85), (x, 3.85)], 4.6, "lights"))
+    tower(m, "chimney", 1.5, -1.6, [(2.5, 0.6, "cream"), (6.6, 0.42, "red"), (7.0, 0.5, "red"), (7.2, 0.5, "dark")], "cream", 14)
+    m.add(box("door", -1.6, 0.4, 0.0, 1.9, -2.75, -2.55, "teal"))
+    m.add(cylinder_between("crane_post", (4.2, 0, 0.8), (4.2, 5.4, 0.8), 0.24, "yellow", 8))
+    m.add(cylinder_between("crane_arm", (4.6, 5.2, 1.4), (4.0, 5.2, -4.0), 0.18, "yellow", 8))
+    m.add(cylinder_between("crane_stay", (4.2, 5.4, 0.8), (4.05, 5.25, -3.2), 0.06, "chrome", 5))
+    m.add(cylinder_between("cable", (4.05, 5.2, -3.6), (4.05, 2.2, -3.6), 0.05, "dark", 5))
+    m.add(box("load", 3.35, 4.75, 1.0, 2.2, -4.3, -2.9, "steel"))
+    return m
+
+
+def module_shipyard():
+    """A half-plated hull in a cradle between two gantries."""
+    m = module("module_shipyard", 9.0)
+    for z in (-3.6, 0.0, 3.6):
+        for s in (-1, 1):
+            m.add(cylinder_between("post", (s * 3.6, 0, z), (s * 3.6, 6.4, z), 0.22, "yellow", 8))
+        m.add(box("beam", -4.0, 4.0, 6.3, 6.8, z - 0.25, z + 0.25, "yellow"))
+        m.add(box("cradle", -1.6, 1.6, 0.0, 1.5, z - 0.3, z + 0.3, "steel"))
+    for s in (-1, 1):
+        m.add(box("rail", s * 3.6 - 0.2, s * 3.6 + 0.2, 6.8, 7.1, -5.4, 5.4, "red"))
+    c = (0, 3.1, 0)
+    # The finished nose, then bare ribs on a keel where the plates are still to come.
+    m.add(lathe("nose", ogive(-7.0, -3.4, 1.8, 6, "chrome") + [(-0.6, 1.9, "teal"), (-0.4, 1.9, "teal")], "teal", 20)
+          .transformed(IDENTITY, c))
+    for k in range(5):
+        r = 1.85 - 0.12 * k
+        m.add(torus("rib", r, 0.1, "steel", 24, 5).transformed(IDENTITY, add(c, (0, 0, 0.5 + 1.1 * k))))
+    for a in (45, 135, 225, 315):
+        d = (math.sin(math.radians(a)), math.cos(math.radians(a)), 0)
+        m.add(cylinder_between("stringer", add(c, add(mul(d, 1.85), (0, 0, -0.5))), add(c, add(mul(d, 1.37), (0, 0, 4.9))), 0.08,
+                               "chrome", 5))
+    m.add(cylinder_between("cable", (0, 6.3, 0), (0, 4.9, 0), 0.06, "dark", 5))
+    return m
+
+
+def module_cosmium_refinery():
+    """Raw crystal in a hopper, two columns and a ball tank, all piped together."""
+    m = module("module_cosmium_refinery", 7.0)
+    for x, h in ((-3.4, 7.0), (-1.2, 5.4)):
+        tower(m, "column", x, 1.6, [(0.0, 0.95, "chrome"), (0.3, 0.85, "cream"), (h * 0.5, 0.85, "red"), (h * 0.5 + 0.3, 0.85, "cream"),
+                                    (h, 0.85, "chrome"), (h + 0.6, 0.35, "chrome"), (h + 0.7, 0.0, "chrome")], "cream", 16)
+        m.add(cylinder_between("pipe", (x, h * 0.8, 1.6), (3.0, h * 0.8 - 1.2, 1.4), 0.14, "chrome", 6))
+    m.add(sphere("tank", 1.9, "teal", 20, 12).transformed(IDENTITY, (3.0, 2.9, 1.4)))
+    m.add(upright(torus("tank_belt", 1.92, 0.12, "chrome", 28, 5), 2.9, 3.0, 1.4))
+    for k in range(4):
+        d = mul(horizontal(45 + 90 * k), 1.5)
+        m.add(cylinder_between("tank_leg", add(d, (3.0, 0, 1.4)), add(mul(d, 0.95), (3.0, 2.2, 1.4)), 0.14, "steel", 6))
+    tower(m, "hopper", 0, -3.0, [(0.0, 0.8, "steel"), (0.9, 0.8, "red"), (2.3, 2.0, "chrome"), (2.5, 2.0, "dark"), (2.5, 0.0, "dark")], "red", 18)
+    for x, z, h, lean in ((0, -3.0, 2.3, 0.1), (0.8, -2.6, 1.6, 0.5), (-0.7, -2.5, 1.7, -0.5), (0.4, -3.8, 1.4, 0.3), (-0.6, -3.7, 1.5, -0.3)):
+        a, b = (x, 2.3, z), (x + lean, 2.5 + h, z)
+        mid = add(mul(a, 0.35), mul(b, 0.65))
+        m.add(cylinder_between("crystal", a, mid, 0.32, "crystal", 6, radius_b=0.38, smooth=False))
+        m.add(cylinder_between("crystal_tip", mid, b, 0.38, "crystal", 6, radius_b=0.0, smooth=False))
+    return m
+
+
+def module_ray_battery():
+    return stood("module_ray_battery", guard_turret())
+
+
+def module_supply_depot():
+    """The store drum with crates and a clerk's hut on the deck beside it."""
+    m = module("module_supply_depot", 7.0)
+    tower(m, "drum", -1.6, 1.0, [(0.0, 3.4, "chrome"), (0.4, 3.4, "hull"), (2.4, 3.4, "chrome"), (2.8, 3.4, "hull"), (4.8, 3.4, "red"),
+                                (5.4, 2.6, "red"), (6.0, 0.8, "chrome"), (6.2, 0.0, "chrome")], segments=24)
+    for x0, y0, z0, s, mat in ((2.6, 0, -2.6, 1.7, "yellow"), (4.0, 0, 0.0, 1.5, "teal"), (2.7, 1.7, -2.5, 1.3, "red"),
+                               (0.2, 0, -4.8, 1.6, "teal"), (2.4, 0, -4.6, 1.2, "cream")):
+        m.add(box("crate", x0, x0 + s, y0, y0 + s, z0, z0 + s, mat))
+        m.add(box("strap", x0 - 0.05, x0 + s + 0.05, y0 + s * 0.42, y0 + s * 0.58, z0 - 0.05, z0 + s + 0.05, "steel"))
+    m.add(box("door", -2.6, -0.8, 0.0, 2.0, -2.5, -2.0, "steel"))
+    return m
+
+
+ALL = [item_blaster, item_heat_ray, item_ion_ray, item_magnet_ray, item_disintegrator, item_seeker, item_atomic_torpedo,
+       item_cluster_rocket, item_watch_hound, item_deflector_screen, item_force_field, item_steel_plating, item_saucer_alloy,
+       item_power_cell, item_rocket_motor, module_hangar, module_quarters, module_radar, module_deep_radar, module_laboratory, module_workshop,
+       module_shipyard, module_cosmium_refinery, module_ray_battery, module_supply_depot]
+
+
+def build_all():
+    """Builds, validates and writes every model; returns report rows like `models.build_all`."""
+    rows = []
+    for builder in ALL:
+        model = centred(builder())
+        # Only the materials it uses go into its .mtl.
+        used = {f.mat for p in model.parts for f in p.faces}
+        model.materials = {k: v for k, v in model.materials.items() if k in used}
+        validate_model(model)
+        write_model(model, os.path.join(PACK, "models"))
+        rows.append((model, 0))
+    return rows

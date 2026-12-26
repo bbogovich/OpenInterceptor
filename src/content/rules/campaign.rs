@@ -2,6 +2,7 @@
 //! of: missions, classes, factions and screens it names must exist.
 
 use super::*;
+use crate::content::looks::ModelSet;
 use crate::content::mission::MissionDef;
 use crate::content::screens::ScreenLayout;
 use crate::content::strategy::StrategyDef;
@@ -12,12 +13,18 @@ pub(super) struct Battle<'a> {
     pub(super) ships: &'a [ShipClass],
     pub(super) missions: &'a [MissionDef],
     pub(super) screens: &'a [ScreenLayout],
+    pub(super) model_sets: &'a [ModelSet],
 }
 
 impl Battle<'_> {
     /// Whether a ship or object class has this id.
     fn has_class(&self, id: &str) -> bool {
         self.ships.iter().any(|x| x.id == id)
+    }
+
+    /// Whether a 3D view can show this: a ship or object class, or a model set.
+    fn has_model(&self, id: &str) -> bool {
+        self.has_class(id) || self.model_sets.iter().any(|x| x.id.eq_ignore_ascii_case(id))
     }
 
     /// Whether a mission has this id.
@@ -120,8 +127,13 @@ fn check_campaign(s: &StrategyDef, battle: &Battle, errors: &mut Vec<String>) {
         }
     }
     for t in &s.research {
-        if let Some(c) = t.shows.as_ref().filter(|c| !battle.has_class(c)) {
-            errors.push(format!("research.{}.shows: no ship or object class '{c}'", t.id));
+        if let Some(c) = t.shows.as_ref().filter(|c| !battle.has_model(c)) {
+            errors.push(format!("research.{}.shows: no ship or object class or model set '{c}'", t.id));
+        }
+    }
+    for e in &s.story.encyclopaedia {
+        if let Some(c) = e.shows.as_ref().filter(|c| !battle.has_model(c)) {
+            errors.push(format!("encyclopaedia.{}.shows: no ship or object class or model set '{c}'", e.id));
         }
     }
     for bt in &s.base_types {

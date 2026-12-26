@@ -111,10 +111,18 @@ impl Campaign {
         match prey {
             Prey::Facility(f) => {
                 let x = &l.facilities[f];
-                let name = def.logistics.as_ref().map_or("facility", |d| d.facility_types[x.ftype].name.as_str());
-                format!("the {} at {}", name.to_lowercase(), self.systems[x.system].name)
+                let at = &self.systems[x.system].name;
+                match (&def.logistics, &x.site) {
+                    // (A corporation's name keeps its capitals.)
+                    (Some(d), Some(_)) => format!("the {} at {at}", self.facility_title(d, f)),
+                    (Some(d), None) => format!("the {} at {at}", d.facility_types[x.ftype].name.to_lowercase()),
+                    (None, _) => format!("the facility at {at}"),
+                }
             }
-            Prey::Convoy(_) => "the supply convoy".into(),
+            Prey::Convoy(v) => match (&def.logistics, l.convoys[v].owner) {
+                (Some(d), Some(k)) => format!("the {} convoy", d.corporations[k].name),
+                _ => "the supply convoy".into(),
+            },
             Prey::Survey(s) => format!("the survey ship at {}", self.systems[l.surveys[s].system].name),
             Prey::Colony(k) => format!("the colony ship {}", self.colonies.ships[k].name),
         }
@@ -170,18 +178,50 @@ impl Campaign {
     ) {
         let Some(r) = response(def) else { return };
         let Some(raid) = def.raids.iter().position(|x| x.id == r.raid) else { return };
-        let away = distance([0.0; 2], [def.raids[raid].speed * hours.max(0.0), 0.0]);
+        self.send_band(def, raid, prey, at, hours, events);
+    }
+
+    /// [`Campaign::send_raiders`] with raiders of another kind (an index into the raids).
+    pub(super) fn send_band(
+        &mut self,
+        def: &StrategyDef,
+        raid: usize,
+        prey: Prey,
+        at: [f32; 2],
+        hours: f32,
+        events: &mut Vec<Event>,
+    ) {
+        let from = self.out_there(at, def.raids[raid].speed * hours.max(0.0));
+        self.send_from(def, raid, prey, at, from, events);
+    }
+
+    /// A point `away` map units from `at`, on the far side from the player's nearest base.
+    pub(super) fn out_there(&mut self, at: [f32; 2], away: f32) -> [f32; 2] {
         let bases = (0..self.bases.len()).map(|b| self.base_pos(b));
         let near = bases.min_by(|a, b| distance(*a, at).total_cmp(&distance(*b, at)));
         let out = near.filter(|b| distance(*b, at) > 1.0).map_or(0.0, |b| (at[1] - b[1]).atan2(at[0] - b[0]));
         // (A sixth of a turn to either side at most.)
         let angle = out + (self.roll() - 0.5) * std::f32::consts::TAU / 3.0;
+        [at[0] + angle.cos() * away, at[1] + angle.sin() * away]
+    }
+
+    /// Raiders set out from `from` for `prey`, which is at `at`. Returns their contact's id.
+    pub(super) fn send_from(
+        &mut self,
+        def: &StrategyDef,
+        raid: usize,
+        prey: Prey,
+        at: [f32; 2],
+        from: [f32; 2],
+        events: &mut Vec<Event>,
+    ) -> u32 {
+        let hours = distance(from, at) / def.raids[raid].speed.max(1.0);
         let id = self.next_contact;
         self.next_contact += 1;
         self.contacts.push(Contact {
             id,
             raid,
-            pos: [at[0] + angle.cos() * away, at[1] + angle.sin() * away],
+            pos: from,
             dest: at,
             target_base: None,
             detected: true,
@@ -190,6 +230,9 @@ impl Campaign {
             leaves_at: None,
         });
         *self.prey_mut(prey).1 = Some(id);
+        if let Some(k) = self.prey_owner(prey) {
+            self.logistics.firms.list[k].attacks += 1;
+        }
         self.count_activity(def, at, 0);
         let text = format!(
             "Contact: {} making for {}, {:.0} hours away",
@@ -199,6 +242,7 @@ impl Campaign {
         );
         events.push(Event::Sighted { contact: id });
         self.notice(text, NoticeKind::Contact, events);
+        id
     }
 
     /// One slice of every attack: raiders shot down let go of their prey, those that have
@@ -230,6 +274,17 @@ impl Campaign {
             }
             let guard = match prey {
                 Prey::Convoy(v) => logistics::hired_factor(l, self.logistics.convoys[v].escorted),
+                Prey::Facility(f) => {
+                    let (won, factor) = self.site_defends(def, f, dt);
+                    if won {
+                        self.contacts.retain(|c| c.id != id);
+                        let text = format!("The fighters of {} have driven the raiders off", self.prey_name(def, prey));
+                        self.notice(text, NoticeKind::Contact, events);
+                        self.let_go(prey);
+                        continue;
+                    }
+                    factor
+                }
                 _ => 1.0,
             };
             let left = condition - r.wear * guard * self.unguarded(def, at) * dt;
@@ -260,6 +315,11 @@ impl Campaign {
         let done = (r.repair / 24.0 * dt).min(1.0 - x.condition);
         x.condition += done;
         let cost = (done * r.repair_cost * l.facility_types[x.ftype].cost) as f64;
+        // Whoever owns it pays.
+        if let Some(s) = &x.site {
+            self.logistics.firms.list[s.owner].money -= cost;
+            return;
+        }
         self.money -= cost;
         self.this_month.spent += cost;
     }
@@ -288,6 +348,9 @@ impl Campaign {
     /// unless they have been told.
     fn destroy_prey(&mut self, def: &StrategyDef, prey: Prey, alone: bool) -> Option<String> {
         let name = self.prey_name(def, prey);
+        if let (Some(k), Some(l)) = (self.prey_owner(prey), &def.logistics) {
+            self.move_corp(def, k, l.trade.lost);
+        }
         match prey {
             Prey::Facility(f) => self.remove_facility(f),
             Prey::Convoy(v) => {
@@ -311,6 +374,9 @@ impl Campaign {
     pub(super) fn relieve(&mut self, def: &StrategyDef, id: u32, result: &str) {
         let relief = std::mem::take(&mut self.relief);
         let Some(prey) = self.prey_of(id) else { return };
+        if let ("win", Some(k), Some(l)) = (result, self.prey_owner(prey), &def.logistics) {
+            self.move_corp(def, k, l.trade.defended);
+        }
         // Met on the way: a win removes the contact, and the next slice lets the prey go.
         if !self.besieging(id) {
             return;
@@ -397,14 +463,7 @@ logistics: {ambush_chance: 0%, survey_attack_chance: 0%, response: {raid: band, 
         c.logistics.surveyed[1] = true;
         c.logistics.facilities.push(super::super::logistics::Facility {
             system: 1,
-            ftype: 0,
-            ready_at: 0.0,
-            store: Vec::new(),
-            lines: Vec::new(),
-            project: None,
-            attacks: 0,
-            condition: 1.0,
-            raider: None,
+            ..super::super::logistics::Facility::new(0, 1, 0.0, None)
         });
         (d, c)
     }

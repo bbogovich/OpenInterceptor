@@ -237,6 +237,7 @@ fn ship_class(
         armor: g.num("armor").unwrap_or(0.0),
         shields,
         shield_recharge: g.num("shield_recharge").unwrap_or(5.0),
+        shield_delay: g.qty("shield_delay", Unit::Time).unwrap_or(0.0).max(0.0),
         max_speed: if is_static { 0.0 } else { g.num("max_speed").unwrap_or(400.0) },
         acceleration: g.num("acceleration").unwrap_or(150.0),
         roll_rate: g.num("roll_rate").unwrap_or(120.0),

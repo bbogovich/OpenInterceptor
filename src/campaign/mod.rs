@@ -26,6 +26,7 @@ pub mod aliens;
 pub mod autoresolve;
 pub mod capital;
 pub mod colony;
+pub mod corporations;
 pub mod debrief;
 mod flights;
 pub mod intel;
@@ -834,6 +835,7 @@ impl Campaign {
                 c.logistics.base_goods = vec![Vec::new(); c.bases.len()];
                 c.logistics.base_goods[0] = def.start.materials.clone();
             }
+            c.found_corporations(def);
         }
         c.log(format!("Campaign begins: {}", def.start.date));
         c
@@ -1929,9 +1931,9 @@ impl Campaign {
         if self.bases.get(base).is_none_or(|b| b.ship.is_some()) {
             return Err("order it at a base, then send it aboard".into());
         }
-        let (what, cost) = match product {
-            Product::Item(i) => (format!("items.{}", def.items[i].id), def.items[i].cost),
-            Product::Hull(h) => (format!("hulls.{}", def.hulls[h].id), def.hulls[h].cost),
+        let what = match product {
+            Product::Item(i) => format!("items.{}", def.items[i].id),
+            Product::Hull(h) => format!("hulls.{}", def.hulls[h].id),
             Product::Pilot(_) => return Err("pilots are hired, not bought".into()),
         };
         if !Self::sold_ready(def, product) {
@@ -1940,7 +1942,7 @@ impl Campaign {
         if !self.available(def, &what) {
             return Err("not available yet".into());
         }
-        let total = cost as f64 * count as f64;
+        let total = self.purchase_cost(def, base, product, count);
         if self.money < total {
             return Err(format!("costs {total:.0}; there is {:.0}", self.money));
         }
@@ -1955,11 +1957,27 @@ impl Campaign {
             }
         }
         self.money -= total;
+        // Corporations sell what they have in stock; Earth sends the rest.
+        let plan = match product {
+            Product::Item(i) => self.buy_plan(def, base, i, count).map(|p| (i, p)),
+            _ => None,
+        };
+        if let Some((item, plan)) = plan {
+            self.buy_from_plan(def, base, item, &plan);
+            return Ok(());
+        }
+        let earth = def.logistics.as_ref().filter(|l| !l.corporations.is_empty()).map(|l| l.trade.earth_time);
         self.deliveries.push(Delivery {
             product,
             base,
             count,
-            arrive_at: if def.shipments.is_some() { QUEUED } else { self.hours + def.delivery as f64 },
+            arrive_at: if let Some(h) = earth {
+                self.hours + h as f64
+            } else if def.shipments.is_some() {
+                QUEUED
+            } else {
+                self.hours + def.delivery as f64
+            },
             held: false,
             from_parts: false,
             from: None,
@@ -2727,8 +2745,10 @@ impl Campaign {
                         self.logistics
                             .facilities
                             .iter()
-                            .rposition(|f| f.ftype == t && Some(f.system) == at_system)
-                            .or_else(|| self.logistics.facilities.iter().rposition(|f| f.ftype == t))
+                            .rposition(|f| f.ftype == t && f.site.is_none() && Some(f.system) == at_system)
+                            .or_else(|| {
+                                self.logistics.facilities.iter().rposition(|f| f.ftype == t && f.site.is_none())
+                            })
                     });
                     match pick {
                         Some(f) => {
@@ -2806,7 +2826,11 @@ impl Campaign {
         if result == "win" {
             self.battle_won();
         }
+        if matches!(result, "win" | "draw") {
+            self.hangar_battle(contact);
+        }
         self.relieve(def, contact, result);
+        self.corps_hear_of_battle(def, result);
         if matches!(result, "win" | "draw") {
             self.contacts.retain(|c| c.id != contact);
         }

@@ -183,7 +183,7 @@ fn supply_fields() -> Vec<Field> {
                 f(
                     "shows",
                     Ty::Text,
-                    "what a 3D view shows for it: a ship or object class (default: the first hull it unlocks)",
+                    "what a 3D view shows for it: a ship or object class or a model set (default: the first hull it unlocks)",
                 ),
                 f("requires_all", Ty::List(Box::new(Ty::Name)), "topics that must all be known as well"),
                 f("description", Ty::Text, "encyclopaedia text"),
@@ -423,6 +423,7 @@ fn hardware_fields() -> Vec<Field> {
                         f("defences", Ty::List(Box::new(Ty::Name)), "the module groups that defend the base (overlay(defences))"),
                         f("defence_marks", dict(Ty::Numbers(3)), "module group: the colour overlay(defences) points it out in, 0..1; with it, only the groups named here (default: all of defences, in red)"),
                         f("modules", dict(Ty::Name), "module id, group or default: the class standing for it"),
+                        f("chosen", Ty::Numbers(3), "colour, 0..1, of a ring round the module chosen in the list (default: no ring)"),
                     ]),
                     "how a screen's 3D view (kind: model) shows a base",
                 ),
@@ -457,6 +458,11 @@ fn flow_fields() -> Vec<Field> {
                     "chance it turns on the base whose sensors see it (per_level allowed)",
                 ),
                 f("speed", Ty::Num, "map units per hour"),
+                f(
+                    "siege",
+                    Ty::Name,
+                    "the mission flown once it is attacking a facility (default: construction_strikes.mission)",
+                ),
                 f("strikes", Ty::Bool, "attacks what it reaches unopposed (default yes); no: a courier or supply run"),
                 f("stays", Ty::Qty(Unit::Time), "does not fly: it is at one system for this long (a hidden base)"),
                 f(

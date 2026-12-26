@@ -72,17 +72,13 @@ impl Campaign {
 
     /// What a form's lines come to: the cost of a purchase, the proceeds of a sale (0 for
     /// production, paid unit by unit, and transfers).
-    pub fn order_total(def: &StrategyDef, kind: OrderKind, lines: &[(Product, u32)]) -> f64 {
+    pub fn order_total(&self, def: &StrategyDef, base: usize, kind: OrderKind, lines: &[(Product, u32)]) -> f64 {
         lines
             .iter()
-            .map(|&(p, n)| {
-                let each = match (kind, p) {
-                    (OrderKind::Buy, Product::Item(i)) => def.items[i].cost,
-                    (OrderKind::Buy, Product::Hull(h)) => def.hulls[h].cost,
-                    (OrderKind::Sell, Product::Item(i)) => def.items[i].sell_price,
-                    _ => 0.0,
-                };
-                each as f64 * n as f64
+            .map(|&(p, n)| match (kind, p) {
+                (OrderKind::Buy, _) => self.purchase_cost(def, base, p, n),
+                (OrderKind::Sell, Product::Item(i)) => def.items[i].sell_price as f64 * n as f64,
+                _ => 0.0,
             })
             .sum()
     }
@@ -302,7 +298,7 @@ mod tests {
         assert!(c.place_order(&d, 0, OrderKind::Buy, &too_much).unwrap_err().starts_with("rocket: "));
         assert_eq!((c.money, c.deliveries.len()), (money, 0));
         let order = [(laser, 3), (Product::Hull(0), 1)];
-        assert_eq!(Campaign::order_total(&d, OrderKind::Buy, &order), 103_000.0);
+        assert_eq!(c.order_total(&d, 0, OrderKind::Buy, &order), 103_000.0);
         c.place_order(&d, 0, OrderKind::Buy, &order).unwrap();
         assert_eq!((c.money, c.deliveries.len()), (money - 103_000.0, 2));
         assert!(c.place_order(&d, 0, OrderKind::Buy, &[(laser, 0)]).is_err(), "an empty form");

@@ -328,7 +328,10 @@ pub fn recharge(ship: &mut Ship, class: &ShipClass, p: &PowerRules, dt: f32) {
         return;
     }
     let eff = ship.efficiency(SystemKind::Shields);
-    let rate = class.shield_recharge * level(&p.shield_recharge, ship.power.shield) * eff;
+    // A ship hit a moment ago gets nothing back yet (`shield_delay`).
+    let held = ship.shield_hold > 0.0;
+    ship.shield_hold = (ship.shield_hold - dt).max(0.0);
+    let rate = if held { 0.0 } else { class.shield_recharge * level(&p.shield_recharge, ship.power.shield) * eff };
     if p.balance == BalanceMode::Share {
         share_recharge(ship, rate * dt);
         return;

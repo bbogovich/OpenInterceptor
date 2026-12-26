@@ -55,8 +55,10 @@ fn roll(rng: &mut u64, lo: u32, hi: u32) -> u32 {
 /// An outpost freighter on its way to a base with a load (`shipments:`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FreighterFlight {
-    /// Index into `Campaign::outposts` (whose freighter it is) and into `bases`.
-    pub outpost: usize,
+    /// Index into `Campaign::outposts` (whose freighter it is); `None`: a corporation's
+    /// transport. Then the system it left, and an index into `bases`.
+    pub outpost: Option<usize>,
+    pub from: usize,
     pub base: usize,
     /// Campaign hours it left and arrives (before unloading).
     pub depart: f64,
@@ -80,6 +82,7 @@ impl Campaign {
     /// (cleared first): the per-frame draw reuses it instead of allocating.
     pub fn freighters_in_flight_into(&self, def: &StrategyDef, out: &mut Vec<FreighterFlight>) {
         out.clear();
+        self.transports_in_flight(def, out);
         let Some(ship) = def.shipments.as_ref() else { return };
         let now = self.hours;
         for d in &self.deliveries {
@@ -91,8 +94,9 @@ impl Campaign {
                 let trip = distance(self.systems[self.outposts[o].system].pos, to) as f64 / ship.speed as f64;
                 (self.outposts[o].freighter_free - (d.arrive_at + ship.refuel as f64 + trip)).abs() < 1e-6
             });
-            let Some(o) = found.filter(|o| !out.iter().any(|f| f.outpost == *o)) else { continue };
-            let from = self.systems[self.outposts[o].system].pos;
+            let Some(o) = found.filter(|o| !out.iter().any(|f| f.outpost == Some(*o))) else { continue };
+            let home = self.outposts[o].system;
+            let from = self.systems[home].pos;
             let trip = distance(from, to) as f64 / ship.speed as f64;
             let arrive = d.arrive_at - ship.unload as f64;
             let depart = arrive - trip;
@@ -101,7 +105,31 @@ impl Campaign {
             }
             let t = if trip > 0.0 { ((now - depart) / trip).clamp(0.0, 1.0) as f32 } else { 1.0 };
             let pos = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
-            out.push(FreighterFlight { outpost: o, base: d.base, depart, arrive, pos });
+            out.push(FreighterFlight { outpost: Some(o), from: home, base: d.base, depart, arrive, pos });
+        }
+    }
+
+    /// The corporations' transports under way with what the player bought, derived from the
+    /// deliveries: one flight for all that left the same place for the same base together.
+    fn transports_in_flight(&self, def: &StrategyDef, out: &mut Vec<FreighterFlight>) {
+        let Some(l) = def.logistics.as_ref().filter(|l| !l.corporations.is_empty()) else { return };
+        for d in self.deliveries.iter().filter(|d| !d.held && d.arrive_at < QUEUED) {
+            let (Some(from), true) = (d.from.filter(|s| *s < self.systems.len()), d.base < self.bases.len()) else {
+                continue;
+            };
+            // (An outpost's freighter is found below.)
+            if self.outposts.iter().any(|o| o.system == from) {
+                continue;
+            }
+            let (a, b) = (self.systems[from].pos, self.base_pos(d.base));
+            let trip = distance(a, b) as f64 / l.trade.speed as f64;
+            let arrive = d.arrive_at - l.trade.unload as f64;
+            if self.hours >= arrive || out.iter().any(|f| (f.from, f.base, f.arrive) == (from, d.base, arrive)) {
+                continue;
+            }
+            let t = (1.0 - (arrive - self.hours) / trip.max(1e-6)).clamp(0.0, 1.0) as f32;
+            let pos = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+            out.push(FreighterFlight { outpost: None, from, base: d.base, depart: arrive - trip, arrive, pos });
         }
     }
 

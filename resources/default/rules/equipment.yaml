@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# What the Archive and the laboratory show of guns, rockets and station modules: model sets
+# without an object, since none of them is a thing in a battle. An encyclopaedia entry or a
+# research topic names one with `shows:`. The models come from tools/default_assets/equipment.py.
+
+modelsets:
+  item_blaster: {intact: models/item_blaster.obj}
+  item_heat_ray: {intact: models/item_heat_ray.obj}
+  item_ion_ray: {intact: models/item_ion_ray.obj}
+  item_magnet_ray: {intact: models/item_magnet_ray.obj}
+  item_disintegrator: {intact: models/item_disintegrator.obj}
+  item_seeker: {intact: models/item_seeker.obj}
+  item_atomic_torpedo: {intact: models/item_atomic_torpedo.obj}
+  item_cluster_rocket: {intact: models/item_cluster_rocket.obj}
+  item_watch_hound: {intact: models/item_watch_hound.obj}
+  item_deflector_screen: {intact: models/item_deflector_screen.obj}
+  item_force_field: {intact: models/item_force_field.obj}
+  item_steel_plating: {intact: models/item_steel_plating.obj}
+  item_saucer_alloy: {intact: models/item_saucer_alloy.obj}
+  item_rocket_motor: {intact: models/item_rocket_motor.obj}
+  item_power_cell: {intact: models/item_power_cell.obj}
+  module_hangar: {intact: models/module_hangar.obj}
+  module_quarters: {intact: models/module_quarters.obj}
+  module_radar: {intact: models/module_radar.obj}
+  module_deep_radar: {intact: models/module_deep_radar.obj}
+  module_laboratory: {intact: models/module_laboratory.obj}
+  module_workshop: {intact: models/module_workshop.obj}
+  module_shipyard: {intact: models/module_shipyard.obj}
+  module_cosmium_refinery: {intact: models/module_cosmium_refinery.obj}
+  module_ray_battery: {intact: models/module_ray_battery.obj}
+  module_supply_depot: {intact: models/module_supply_depot.obj}

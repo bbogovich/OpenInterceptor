@@ -163,7 +163,13 @@ impl StrategyScreen {
             Sel::Facility(f) => {
                 let state =
                     c.facility_state(def.logistics.as_ref()?, Some(f).filter(|f| *f < c.logistics.facilities.len())?);
-                [Err(self.facility_name(def, f)?), kind(super::places::state_kind(state)), kind("own")]
+                let x = &c.logistics.facilities[f];
+                let l = def.logistics.as_ref()?;
+                let whose = match c.owner_of(f) {
+                    Some(k) => Err(l.corporations[k].name.clone()),
+                    None => kind("own"),
+                };
+                [Err(l.facility_types[x.ftype].name.clone()), kind(super::places::state_kind(state)), whose]
             }
             Sel::Colony(i) => [kind("colony"), Err(c.colonies.ships.get(i)?.name.clone()), kind("settlers")],
             Sel::Alien(AlienPlace::Base(_)) => [kind("rival_installation"), kind("rival_base"), kind("rival")],

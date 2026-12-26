@@ -86,6 +86,8 @@ pub enum Tab {
     Hangar,
     Contacts,
     Logistics,
+    /// The companies the player trades with.
+    Corporations,
     Archive,
     Reports,
     Messages,
@@ -136,7 +138,7 @@ pub const REPORTS: [&str; 6] =
 
 impl Tab {
     /// Every tab, in screen order.
-    pub const ALL: [Tab; 15] = [
+    pub const ALL: [Tab; 16] = [
         Tab::Bases,
         Tab::Research,
         Tab::Build,
@@ -148,6 +150,7 @@ impl Tab {
         Tab::Wings,
         Tab::Contacts,
         Tab::Logistics,
+        Tab::Corporations,
         Tab::Archive,
         Tab::Reports,
         Tab::Messages,
@@ -163,6 +166,7 @@ impl Tab {
             Tab::Hangar => "Hangar",
             Tab::Contacts => "Contacts",
             Tab::Logistics => "Supply",
+            Tab::Corporations => "Corporations",
             Tab::Archive => "Archive",
             Tab::Reports => "Reports",
             Tab::Debug => "Debug",
@@ -1324,6 +1328,7 @@ impl StrategyScreen {
             Tab::Wings => rows = fleet::wings(c, def, base),
             Tab::Contacts => rows = tabs::contacts(c, def),
             Tab::Logistics => rows = tabs::logistics(c, def, base, system),
+            Tab::Corporations => rows = tabs::corporations(c, def),
             Tab::Archive => rows = tabs::archive(c, def),
             Tab::Reports => {
                 // The six status reports one after another, each under its name (D-27).
@@ -1822,12 +1827,9 @@ impl StrategyScreen {
                     } else if !c.bases.is_empty() {
                         acts.push(("Survey".into(), Act::Survey(s)));
                     }
-                    let here: Vec<String> = c
-                        .logistics
-                        .facilities
-                        .iter()
-                        .filter(|f| f.system == s)
-                        .map(|f| l.facility_types[f.ftype].name.clone())
+                    let here: Vec<String> = (0..c.logistics.facilities.len())
+                        .filter(|&f| c.logistics.facilities[f].system == s)
+                        .map(|f| c.facility_title(l, f))
                         .collect();
                     if !here.is_empty() {
                         text += &format!(" Facilities: {}.", here.join(", "));
@@ -2521,6 +2523,11 @@ impl StrategyScreen {
                 self.overlay,
                 // (An upgrade needs no free place, so none is offered.)
                 self.module_placed(def).filter(|_| !self.placing_upgrade(def)),
+                // The module the list has selected: the row is about it.
+                match self.focus {
+                    Some(Act::Dismantle(m) | Act::Repair(m)) => Some(m),
+                    _ => None,
+                },
             );
         }
         let hull = |h: usize| def.hulls[h].id.as_str();
@@ -2529,7 +2536,7 @@ impl StrategyScreen {
         }
         let module = |m: usize| base_type.view.as_ref().and_then(|v| v.class_of(&def.modules[m]));
         if let Some(class) = self.shows.as_ref().filter(|_| source != "topic") {
-            return rules.ship_id(class).map(view3d::Subject::Class);
+            return view3d::Subject::named(rules, class);
         }
         let focus = if source == "topic" { Act::Research(self.lab.topic?) } else { self.focus? };
         let class = match focus {
@@ -2545,7 +2552,7 @@ impl StrategyScreen {
             }
             _ => return None,
         };
-        rules.ship_id(class).map(view3d::Subject::Class)
+        view3d::Subject::named(rules, class)
     }
 
     /// A named value for a `value` widget.

@@ -378,6 +378,8 @@ pub struct Ship {
     /// Simple (no-drift) physics for this ship: its velocity always follows its nose
     /// (the player's choice on the easy levels; see `flight::simple`).
     pub simple_physics: bool,
+    /// Seconds until the shields recharge again after the last hit (`shield_delay`).
+    pub shield_hold: f32,
     /// Seconds left of a collision tumble: while above zero the pilot's turn authority
     /// is reduced and the impact's spin dies away slowly (see `flight::turn`).
     pub tumble: f32,
@@ -1104,6 +1106,7 @@ impl World {
             angular_velocity: Vec3::ZERO,
             tumble: 0.0,
             simple_physics: false,
+            shield_hold: 0.0,
             scenery: false,
             voice: {
                 // Several voices: one after the other, so a flight does not sound like one pilot.

@@ -449,7 +449,12 @@ impl Campaign {
     /// after (`capital.mission`).
     pub fn battle_mission(&self, def: &StrategyDef, id: u32) -> Option<String> {
         // Raiders at what they came for: the battle is over that.
-        if let Some(m) = self.prey_of(id).filter(|_| self.besieging(id)).and_then(|p| self.prey_mission(def, p)) {
+        let own = self.contacts.iter().find(|c| c.id == id).and_then(|c| def.raids[c.raid].siege.clone());
+        let siege = |p| match p {
+            super::threats::Prey::Facility(_) if own.is_some() => own.clone(),
+            _ => self.prey_mission(def, p),
+        };
+        if let Some(m) = self.prey_of(id).filter(|_| self.besieging(id)).and_then(siege) {
             return Some(m);
         }
         let c = self.contacts.iter().find(|c| c.id == id)?;

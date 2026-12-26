@@ -54,6 +54,43 @@ logistics:
   response: {raid: strike_force, warning: 4h, wear: 7%, disabled: 50%, repair: 12%, repair_cost: 40%}
   construction_stages: {build_25: 0%, build_60: 60%, build_90: 90%}
 
+# The companies that followed the Guard to the frontier. Each keeps to its own trade. Their
+# standing with the Guard is a relation (story.yaml) under their id: 0 is neutral.
+corporations:
+  belt_mining: {name: Belt Mining Co., trade: Ore and metals, money: 500000, income: 90000, max_sites: 4,
+                start: [{facility: mining_facility, system: ajax}]}
+  vulcan: {name: Vulcan Armaments, trade: Guns and rockets, money: 600000, income: 150000, rate: 10, max_sites: 3,
+           makes: {blaster: 4, heat_ray: 3, ion_ray: 2, magnet_ray: 2, disintegrator: 1, seeker: 24, atomic_torpedo: 6, cluster_rocket: 9},
+           start: [{facility: manufacturing_center, system: cinder}]}
+  # These two begin with an office on Earth, and build here when they can pay for it.
+  meridian: {name: Meridian Stores, trade: "Probes and plating", money: 1100000, income: 260000, rate: 10, max_sites: 3,
+             makes: {sky_eye: 3, watch_hound: 2, steel_plating: 4, saucer_alloy: 2}}
+  # Fine work: a third of the others' pace.
+  faraday: {name: Faraday Labs, trade: Shields and engines, money: 800000, income: 240000, rate: 3, max_sites: 2,
+            makes: {deflector_screen: 3, force_field: 2, rocket_motor: 4}}
+
+trade:
+  rival: the Dominion
+  peace: 14d                       # nobody attacks them before
+  materials: {iron: 200, gold: 3000, cosmium: 1500, dilithium: 1200}
+  swing: 30%                       # a price moves so far with stock and demand
+  reputation: 20%                  # and so far with how they feel about the Guard
+  demand_fade: 10d
+  sales: 8%
+  earth: {price: 125%, time: 5d}
+  transports: {speed: 200, unload: 1h, ambush_chance: 5%}
+  standing: {defended: 10, lost: -10, battle_won: 1, battle_lost: -2}
+  # The Black Comet flies for whoever pays, and shops where it can.
+  pirates: {raid: hired_raiders, base_raid: hired_strike, fee: 60000, below: -40, against_player: 5%, against_rivals: 0.4%, buys: 4%, share: 50%}
+  # Nobody starts with fighters: they are bought after an attack, by those who can afford it.
+  fighters: {cost: 450000, max: 2, chance: 10%, repel: 4%, loss: 2%, guard: 30%}
+  # One that goes over to the Dominion is given a hangar. It stands empty until the Dominion has
+  # flown saucers in: shoot the transfers down, or destroy the hangar and the site with it.
+  hangar: {raid: company_hangar, transfer: saucer_transfer, attack: strike_force, base_attack: saucer_raid, time: 5d, every: 6d, trip: 24h,
+           capacity: 6, brings: 2, flight: 2, chance: 15%}
+  expand: {chance: 6%, money: 1.2, reach: 5000}
+  defection: 0.15
+
 # What each system holds (revealed by a survey).
 maps:
   reach:
@@ -61,7 +98,7 @@ maps:
       # Every star, in the order of map.yaml: this file is read first, and saves count on the
       # order. (New ones go at the end of both.)
       mercury_gate: {deposits: {iron: {rate: 12, reserve: unlimited}}}
-      ajax: {deposits: {cosmium: {rate: 6, reserve: 1800}, iron: {rate: 20, reserve: unlimited}}}
+      ajax: {deposits: {cosmium: {rate: 6, reserve: 3600}, iron: {rate: 20, reserve: unlimited}}}
       cinder: {deposits: {iron: {rate: 30, reserve: unlimited}, gold: {rate: 3, reserve: 600}}}
       vesta_reach: {deposits: {cosmium: {rate: 9, reserve: 2400}}}
       tycho_drift: {deposits: {gold: {rate: 4, reserve: 900}}, features: [pulsar_near]}
@@ -114,5 +151,5 @@ hulls:
 # Station-only branches: researched at a research station on the right site, once their
 # start materials have been delivered.
 research:
-  theremin_shielding: {name: Theremin shielding, size: 24000, requires: research(heat_rays), lab: research_station, site: nebula_lab, start_cost: {cosmium: 20, dilithium: 2}}
-  pulsar_navigation: {name: Pulsar navigation, size: 16000, requires: research(deep_radar), lab: research_station, site: pulsar_array, start_cost: {gold: 5}}
+  theremin_shielding: {name: Theremin shielding, shows: item_force_field, description: "The field that a theremin player bends by hand, strung round a hull. It hums in tune when a ray strikes it.", size: 24000, requires: research(heat_rays), lab: research_station, site: nebula_lab, start_cost: {cosmium: 20, dilithium: 2}}
+  pulsar_navigation: {name: Pulsar navigation, shows: research_station, description: "Dead stars tick like clocks. A navigator who can hear four of them always knows where the ship is.", size: 16000, requires: research(deep_radar), lab: research_station, site: pulsar_array, start_cost: {gold: 5}}

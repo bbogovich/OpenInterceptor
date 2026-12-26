@@ -31,7 +31,7 @@ impl Campaign {
         let mut runs: Vec<SupplyRun> = flights
             .iter()
             .map(|f| SupplyRun {
-                from: Some(self.systems[self.outposts[f.outpost].system].pos),
+                from: Some(self.systems[f.from].pos),
                 pos: f.pos,
                 ahead: vec![self.systems[self.bases[f.base].system].pos],
                 hours: (f.arrive - self.hours).max(0.0),
@@ -39,7 +39,8 @@ impl Campaign {
             })
             .collect();
         let Some(l) = &def.logistics else { return runs };
-        for c in &self.logistics.convoys {
+        // (What the corporations carry for themselves is not the player's.)
+        for c in self.logistics.convoys.iter().filter(|c| c.owner.is_none()) {
             let mut way = 0.0;
             let mut last = c.pos;
             for p in &c.route {

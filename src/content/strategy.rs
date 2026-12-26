@@ -854,6 +854,9 @@ pub struct BaseView {
     /// Module group → the colour it is pointed out in there. With any, only the groups named here
     /// are pointed out; without, all of `defences`.
     pub defence_marks: Vec<(String, [f32; 3])>,
+    /// The colour of the ring round the module chosen in a list (`None`: no ring, as in the
+    /// original).
+    pub chosen: Option<[f32; 3]>,
 }
 
 impl BaseView {
@@ -871,6 +874,7 @@ impl BaseView {
                 .node("takes")
                 .map_or(vec![], |t| v.map("takes").iter().map(|(k, _)| (k.clone(), Get(t).list(k))).collect()),
             defences: v.list("defences"),
+            chosen: v.nums("chosen").and_then(|c| c.try_into().ok()),
             defence_marks: v
                 .node("defence_marks")
                 .map_or(vec![], |t| v.map("defence_marks").iter().map(|(k, _)| (k.clone(), Get(t).nums(k))).collect())
@@ -1012,6 +1016,8 @@ pub struct Raid {
     pub id: String,
     pub name: String,
     pub mission: String,
+    /// The battle flown when it has reached a facility (`siege`); none: the strikes' own.
+    pub siege: Option<String>,
     pub faction: String,
     /// What the alert says when it is found (default: `words.alert_text`).
     pub sighted: Option<String>,
@@ -1332,6 +1338,7 @@ impl StrategyDef {
 pub fn sections() -> Vec<super::schema::Field> {
     let mut all = fields::sections_core();
     all.extend(super::logistics::sections());
+    all.extend(super::corporations::sections());
     all.extend(super::story::sections());
     all
 }

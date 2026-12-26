@@ -130,7 +130,11 @@ ships:
     voice: dominion_pilot
     faction: dominion
     hit_points: 320
-    shields: 240
+    # Points a second for each side at full charge, and none until `shield_delay` after a hit.
+    # A player makes passes: what one takes off must still be off at the next.
+    shields: 200
+    shield_recharge: 1
+    shield_delay: 15s
     armor: 80
     max_speed: 370
     acceleration: 190
@@ -156,7 +160,9 @@ ships:
     voice: dominion_pilot
     faction: dominion
     hit_points: 520
-    shields: 400
+    shields: 320
+    shield_recharge: 1
+    shield_delay: 15s
     armor: 200
     max_speed: 335
     acceleration: 160
@@ -173,7 +179,7 @@ ships:
     # The Dominion's raiders are better armed as its science advances (strategist.economy).
     fits:
       - {tech: [2, 3], chance: 40%, per_level: 5%, beams: [paralyzer_ray, death_ray, death_ray]}
-      - {tech: [3, 3], shields: 520, missiles: {seeker: 4}}
+      - {tech: [3, 3], shields: 420, missiles: {seeker: 4}}
       - {tech: [3, 3], chance: 25%, per_level: 5%, beams: [hypno_ray, same, same]}
     systems+: [cloak]
     behaviour: saucer_raider
@@ -368,6 +374,8 @@ ships:
     faction: raiders
     hit_points: 360
     shields: 160
+    shield_recharge: 1
+    shield_delay: 15s
     armor: 120
     max_speed: 355
     acceleration: 180

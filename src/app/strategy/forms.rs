@@ -707,7 +707,7 @@ impl StrategyScreen {
             return fee * self.order.lines.len() as f64;
         }
         let kind = self.order.of.and_then(|(tab, _)| self.order_kind(def, tab));
-        kind.map_or(0.0, |k| Campaign::order_total(def, k, &self.order.lines))
+        kind.map_or(0.0, |k| self.campaign.order_total(def, self.base, k, &self.order.lines))
     }
 
     /// The store room the form's items take.

@@ -10,6 +10,7 @@ It writes into resources/default/:
 
 * `models/`   - ships, stations, rubble, debris pieces and the Guard 3D cockpit (OBJ +
                 MTL), plus `guard_cockpit.instruments.yaml` (models.py);
+                equipment.py adds the guns, rockets and station modules of the Archive;
 * `textures/` - hull paint and its damage variants (PNG, textures.py), the skin's
                 grid sheet fonts `font_*.png` (fonts.py), the ray guns' animated bolts
                 `beam_*.png` (beams.py),
@@ -35,6 +36,7 @@ sys.dont_write_bytecode = True  # keep __pycache__ out of the source tree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import beams  # noqa: E402  (after the path tweak, so `common` is importable)
+import equipment  # noqa: E402
 import fonts  # noqa: E402
 import instruments  # noqa: E402
 import models  # noqa: E402
@@ -59,6 +61,7 @@ def build():
     for sub in GENERATED:
         os.makedirs(os.path.join(PACK, sub), exist_ok=True)
     rows, rects = models.build_all()
+    rows += equipment.build_all()  # what the Archive shows of guns, rockets and modules
     tex = textures.build_all()
     tex += beams.build_all()  # the ray guns' bolts
     instruments.build_all()  # the cockpit header's pictures

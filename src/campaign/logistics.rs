@@ -25,6 +25,7 @@
 //!
 //! The state lives in [`Logistics`] inside the campaign; [`step`] runs one slice of time.
 
+use super::corporations::{Firms, Site};
 use super::threats::Prey;
 use super::{distance, travel, Campaign, Event, Message, NoticeKind};
 use crate::content::logistics::{FacilityType, LogisticsDef, Role};
@@ -62,6 +63,26 @@ pub struct Facility {
     /// What is left of it, 0 to 1 (`logistics.response`), and the contact that attacks it.
     pub condition: f32,
     pub raider: Option<u32>,
+    /// Whose it is, when it is a corporation's and not the player's.
+    pub site: Option<Site>,
+}
+
+impl Facility {
+    /// A facility with nothing in it yet, ready at the hour `ready_at`.
+    pub fn new(ftype: usize, system: usize, ready_at: f64, site: Option<Site>) -> Facility {
+        Facility {
+            ftype,
+            system,
+            ready_at,
+            store: Vec::new(),
+            lines: Vec::new(),
+            project: None,
+            attacks: 0,
+            condition: 1.0,
+            raider: None,
+            site,
+        }
+    }
 }
 
 /// An order: `amount` of `goods` wanted at `to`, to be filled by facility `source`.
@@ -90,6 +111,8 @@ pub struct Convoy {
     /// As a [`Facility`]'s.
     pub condition: f32,
     pub raider: Option<u32>,
+    /// The corporation whose goods these are; `None`: the player's.
+    pub owner: Option<usize>,
 }
 
 /// A survey ship on its way.
@@ -140,6 +163,8 @@ pub struct Logistics {
     pub stats: LogisticsStats,
     /// The standing order: convoys that leave hire an escort while there is money for it.
     pub hire_escorts: bool,
+    /// The corporations' money and what is in demand.
+    pub firms: Firms,
 }
 
 impl Logistics {
@@ -160,7 +185,7 @@ pub fn amount(store: &[(String, f32)], goods: &str) -> f32 {
     store.iter().filter(|(g, _)| g == goods).map(|(_, a)| a).sum()
 }
 
-fn add(store: &mut Vec<(String, f32)>, goods: &str, n: f32) {
+pub(super) fn add(store: &mut Vec<(String, f32)>, goods: &str, n: f32) {
     match store.iter_mut().find(|(g, _)| g == goods) {
         Some((_, a)) => *a += n,
         None => store.push((goods.to_string(), n)),
@@ -207,6 +232,7 @@ impl Campaign {
             .filter(|&f| {
                 let fac = &self.logistics.facilities[f];
                 l.facility_types[fac.ftype].role == role
+                    && fac.site.is_none()
                     && self.facility_works(l, f)
                     && (role != Role::Mining || self.digs(l, f, goods))
             })
@@ -217,8 +243,18 @@ impl Campaign {
             })
     }
 
+    /// What facility `f` is called, with its owner's name when it is not the player's.
+    pub fn facility_title(&self, l: &LogisticsDef, f: usize) -> String {
+        let x = &self.logistics.facilities[f];
+        let name = &l.facility_types[x.ftype].name;
+        match &x.site {
+            Some(s) => format!("{} {}", l.corporations[s.owner].name, name.to_lowercase()),
+            None => name.clone(),
+        }
+    }
+
     /// Whether mine `f` has `goods` to give: in its store, or still in the ground.
-    fn digs(&self, l: &LogisticsDef, f: usize, goods: &str) -> bool {
+    pub(super) fn digs(&self, l: &LogisticsDef, f: usize, goods: &str) -> bool {
         let fac = &self.logistics.facilities[f];
         let left = &self.logistics.reserves[fac.system];
         amount(&fac.store, goods) > 0.0
@@ -268,7 +304,7 @@ impl Campaign {
     pub fn facility_allowed(&self, def: &StrategyDef, ftype: usize, system: usize) -> Result<(), String> {
         let l = def.logistics.as_ref().ok_or("this campaign has no logistics")?;
         let lg = &self.logistics;
-        if lg.facilities.iter().any(|f| f.system == system && f.ftype == ftype) {
+        if lg.facilities.iter().any(|f| f.system == system && f.ftype == ftype && f.site.is_none()) {
             return Err("there is already one in this system".into());
         }
         let ft = &l.facility_types[ftype];
@@ -296,17 +332,7 @@ impl Campaign {
         }
         self.money -= ft.cost as f64;
         let ready_at = self.hours + ft.time as f64;
-        self.logistics.facilities.push(Facility {
-            ftype,
-            system,
-            ready_at,
-            store: Vec::new(),
-            lines: Vec::new(),
-            project: None,
-            attacks: 0,
-            condition: 1.0,
-            raider: None,
-        });
+        self.logistics.facilities.push(Facility::new(ftype, system, ready_at, None));
         Ok(())
     }
 
@@ -456,6 +482,7 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
     roll_strikes(c, def, l, now, dtf, events);
     order_components(c, def, l);
     work_facilities(c, def, l, dtf, events);
+    super::corporations::step(c, def, l, dt, events);
     dispatch_convoys(c, def, l);
     move_convoys(c, def, l, dtf, events);
     start_jobs_with_parts(c, def);
@@ -469,7 +496,8 @@ fn announce_finished(c: &mut Campaign, l: &LogisticsDef, now: f64, dt: f64, even
     for f in 0..c.logistics.facilities.len() {
         let fac = &c.logistics.facilities[f];
         if fac.ready_at > now - dt && fac.ready_at <= now {
-            let t = format!("{} at {} is complete", l.facility_types[fac.ftype].name, c.systems[fac.system].name);
+            let at = &c.systems[fac.system].name;
+            let t = format!("{} at {at} is complete", c.facility_title(l, f));
             c.messages.push(Message { hour: now, text: t.clone(), kind: Default::default() });
             events.push(Event::Notice(t, NoticeKind::ModuleBuilt));
         }
@@ -487,7 +515,12 @@ fn roll_strikes(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, now: f64,
             let progress = 1.0 - (fac.ready_at - now) / time.max(1e-6);
             let here: u32 = c.logistics.facilities.iter().filter(|x| x.system == fac.system).map(|x| x.attacks).sum();
             // (With `response`, one at a time each, and finished ones too: `built`.)
-            if fac.raider.is_some() {
+            // (A corporation's are left alone at first and while they are built, and for good once
+            // it has changed sides.)
+            let spared = fac.site.as_ref().is_some_and(|s| {
+                now < l.trade.peace as f64 || fac.ready_at > now || c.logistics.firms.list[s.owner].defected
+            });
+            if fac.raider.is_some() || spared {
                 continue;
             }
             let building = fac.ready_at > now;
@@ -541,6 +574,8 @@ fn work_facilities(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, dtf: f
         let ft = &l.facility_types[c.logistics.facilities[f].ftype];
         match ft.role {
             Role::Mining => mine(c, l, f, ft, dtf),
+            // (A corporation's factory works for itself: `corporations`.)
+            Role::Manufacturing if c.owner_of(f).is_some() => {}
             Role::Manufacturing => manufacture(c, l, f, ft, dtf),
             Role::Research => station_work(c, def, l, f, ft, dtf, events),
         }
@@ -693,6 +728,7 @@ fn dispatch_convoys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef) {
                     escorted: fee.is_some(),
                     condition: 1.0,
                     raider: None,
+                    owner: None,
                 });
                 c.logistics.stats.convoys += 1;
                 c.logistics.stats.shipped += load;
@@ -727,7 +763,9 @@ fn move_convoys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, dtf: f32,
         let share = cv.vessels as f32 / l.vessels as f32;
         for (g, a) in &cv.cargo {
             let n = a * share;
-            c.logistics.stats.delivered += n;
+            if cv.owner.is_none() {
+                c.logistics.stats.delivered += n;
+            }
             match cv.to {
                 Dest::Base(b) => add(&mut c.logistics.base_goods[b], g, n),
                 Dest::Facility(f) => add(&mut c.logistics.facilities[f].store, g, n),
@@ -946,7 +984,7 @@ impl Campaign {
             q::SURVEY_KNOWN => Value::Bool(surveyed),
             q::OWNED => Value::Bool(
                 (0..self.bases.len()).any(|b| self.bases[b].system == s && self.holds_system(def, b))
-                    || self.logistics.facilities.iter().any(|f| f.system == s),
+                    || self.logistics.facilities.iter().any(|f| f.system == s && f.site.is_none()),
             ),
             q::LANE_DISTANCE => Value::Num(
                 self.systems
@@ -1151,7 +1189,7 @@ pub fn autoplay_day(c: &mut Campaign, def: &StrategyDef) {
     types.sort_by_key(|&t| rank(l.facility_types[t].role));
     for t in types {
         let want = if l.facility_types[t].role == Role::Mining { 2 } else { 1 };
-        let have = c.logistics.facilities.iter().filter(|f| f.ftype == t).count();
+        let have = c.logistics.facilities.iter().filter(|f| f.ftype == t && f.site.is_none()).count();
         if have >= want {
             continue;
         }
@@ -1337,6 +1375,7 @@ logistics: {vessels: 4, ambush_chance: 0%, survey_attack_chance: 0%, survey_spee
             escorted: false,
             condition: 1.0,
             raider: None,
+            owner: None,
         });
         let runs = c.supply_traffic(&d, &[]);
         assert_eq!((runs.len(), &runs[0].ahead), (1, &route));

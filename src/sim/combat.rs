@@ -789,6 +789,7 @@ fn hit_chain(
             stopped
         }
     };
+    s.shield_hold = rules.ship(s.class).shield_delay;
     let mut absorbed = 0.0;
     let mut downed: Vec<&str> = Vec::new();
     let class = rules.ship(s.class);

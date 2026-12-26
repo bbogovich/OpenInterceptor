@@ -608,6 +608,19 @@ mod tests {
         recharge(&mut w, 100.0);
         let s = w.get(id).unwrap();
         assert_eq!((s.energy, s.shield_fore), (500.0, 40.0));
+        // With `shield_delay` a hit stops the shields' recharge for that long, not the energy's.
+        let mut rules = (*w.rules).clone();
+        let class = w.get(id).unwrap().class;
+        rules.ships[class.0 as usize].shield_delay = 5.0;
+        w.rules = std::sync::Arc::new(rules);
+        let nose = w.get(id).unwrap().position + w.get(id).unwrap().forward() * 5.0;
+        crate::sim::combat::apply_damage(&mut w, id, 10.0, nose);
+        w.get_mut(id).unwrap().energy = 0.0;
+        recharge(&mut w, 4.9);
+        let s = w.get(id).unwrap();
+        assert!(s.shield_fore == 30.0 && s.energy > 0.0, "{} {}", s.shield_fore, s.energy);
+        recharge(&mut w, 1.0);
+        assert!(w.get(id).unwrap().shield_fore > 30.0);
     }
 
     #[test]

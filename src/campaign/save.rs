@@ -88,7 +88,10 @@ fn dest(d: &logistics::Dest) -> Node {
 }
 
 /// The logistics state (facilities, orders, convoys, surveys, reserves, base stores).
-fn write_logistics(l: &logistics::Logistics) -> Node {
+fn write_logistics(l: &logistics::Logistics, def: &StrategyDef) -> Node {
+    // Corporations and items are written by their ids, which outlive a change of the lists.
+    let corp = |k: usize| def.logistics.as_ref().and_then(|d| d.corporations.get(k)).map_or("", |c| c.id.as_str());
+    let item = |i: usize| def.items[i].id.as_str();
     map(vec![
         (
             "facilities",
@@ -106,6 +109,38 @@ fn write_logistics(l: &logistics::Logistics) -> Node {
                         ("attacks", n(f.attacks as f64)),
                         ("condition", n(f.condition as f64)),
                         ("raider", f.raider.map_or(Node::null(0), |r| n(r as f64))),
+                        (
+                            "site",
+                            f.site.as_ref().map_or(Node::null(0), |x| {
+                                let own =
+                                    |(i, k): &(usize, u32)| map(vec![("item", s(item(*i))), ("count", n(*k as f64))]);
+                                map(vec![
+                                    ("owner", s(corp(x.owner))),
+                                    ("stock", seq(x.stock.iter().map(own).collect())),
+                                    (
+                                        "making",
+                                        x.making.map_or(Node::null(0), |(i, k, h)| {
+                                            map(vec![
+                                                ("item", s(item(i))),
+                                                ("count", n(k as f64)),
+                                                ("hours", n(h as f64)),
+                                            ])
+                                        }),
+                                    ),
+                                    (
+                                        "imports",
+                                        seq(x
+                                            .imports
+                                            .iter()
+                                            .map(|(g, a, at)| {
+                                                map(vec![("goods", s(g)), ("amount", n(*a as f64)), ("at", n(*at))])
+                                            })
+                                            .collect()),
+                                    ),
+                                    ("guards", n(x.guards as f64)),
+                                ])
+                            }),
+                        ),
                     ])
                 })
                 .collect()),
@@ -140,6 +175,7 @@ fn write_logistics(l: &logistics::Logistics) -> Node {
                         ("ambush_in", v.ambush_in.map_or(Node::null(0), |a| n(a as f64))),
                         ("held", s(v.held)),
                         ("escorted", s(v.escorted)),
+                        ("owner", v.owner.map_or(Node::null(0), |k| s(corp(k)))),
                         ("condition", n(v.condition as f64)),
                         ("raider", v.raider.map_or(Node::null(0), |r| n(r as f64))),
                     ])
@@ -147,6 +183,42 @@ fn write_logistics(l: &logistics::Logistics) -> Node {
                 .collect()),
         ),
         ("hire_escorts", s(l.hire_escorts)),
+        (
+            "firms",
+            seq((l.firms.list.iter().enumerate())
+                .map(|(k, x)| {
+                    map(vec![
+                        ("id", s(corp(k))),
+                        ("money", n(x.money)),
+                        ("attacks", n(x.attacks as f64)),
+                        ("defected", s(x.defected)),
+                        (
+                            "hangar",
+                            x.hangar.as_ref().map_or(Node::null(0), |h| {
+                                let id = |i: Option<u32>| i.map_or(Node::null(0), |i| n(i as f64));
+                                let out =
+                                    |(i, k): &(u32, u32)| map(vec![("contact", n(*i as f64)), ("craft", n(*k as f64))]);
+                                map(vec![
+                                    ("system", n(h.system as f64)),
+                                    ("ready_at", n(h.ready_at)),
+                                    ("craft", n(h.craft as f64)),
+                                    ("contact", id(h.contact)),
+                                    ("transfer", id(h.transfer)),
+                                    ("next_transfer", n(h.next_transfer)),
+                                    ("sorties", seq(h.sorties.iter().map(out).collect())),
+                                ])
+                            }),
+                        ),
+                    ])
+                })
+                .collect()),
+        ),
+        (
+            "demand",
+            seq((l.firms.demand.iter())
+                .map(|(i, d)| map(vec![("item", s(item(*i))), ("demand", n(*d as f64))]))
+                .collect()),
+        ),
         ("materials", s(true)),
         (
             "surveys",
@@ -315,7 +387,50 @@ fn read_logistics(
         }
         .ok_or_else(|| bad("a delivery destination"))
     };
+    let corp_of = |id: &str| l.corporations.iter().position(|c| c.id == id);
+    let site_of = |x: Get| -> Result<super::corporations::Site, String> {
+        let many = |k: &str| x.node(k).and_then(|n| n.as_seq()).unwrap_or(&[]).to_vec();
+        Ok(super::corporations::Site {
+            owner: x.str("owner").and_then(corp_of).ok_or_else(|| bad("a corporation"))?,
+            // (An item the rules have no more is gone from the shelves.)
+            stock: (many("stock").iter().map(Get))
+                .filter_map(|e| Some((def.item(e.str("item")?)?, num(e, "count") as u32)))
+                .collect(),
+            making: (x.node("making").filter(|n| !n.is_null()).map(Get))
+                .and_then(|e| Some((def.item(e.str("item")?)?, num(e, "count") as u32, num(e, "hours") as f32))),
+            imports: (many("imports").iter().map(Get))
+                .map(|e| (e.str("goods").unwrap_or("").to_string(), num(e, "amount") as f32, num(e, "at")))
+                .collect(),
+            guards: num(x, "guards") as u32,
+        })
+    };
     let mut out = logistics::Logistics::default();
+    out.firms.list = vec![Default::default(); l.corporations.len()];
+    for x in list("firms") {
+        let x = Get(&x);
+        if let Some(k) = x.str("id").and_then(corp_of) {
+            out.firms.list[k] = super::corporations::Firm {
+                founded: true,
+                money: num(x, "money"),
+                attacks: num(x, "attacks") as u32,
+                defected: x.bool("defected").unwrap_or(false),
+                hangar: x.node("hangar").filter(|n| !n.is_null()).map(Get).map(|h| super::corporations::Hangar {
+                    system: num(h, "system") as usize,
+                    ready_at: num(h, "ready_at"),
+                    craft: num(h, "craft") as u32,
+                    contact: h.num("contact").map(|i| i as u32),
+                    transfer: h.num("transfer").map(|i| i as u32),
+                    next_transfer: num(h, "next_transfer"),
+                    sorties: (h.node("sorties").and_then(|n| n.as_seq()).unwrap_or(&[]).iter().map(Get))
+                        .map(|e| (num(e, "contact") as u32, num(e, "craft") as u32))
+                        .collect(),
+                }),
+            };
+        }
+    }
+    out.firms.demand = (list("demand").iter().map(Get))
+        .filter_map(|e| Some((def.item(e.str("item")?)?, num(e, "demand") as f32)))
+        .collect();
     for f in list("facilities") {
         let f = Get(&f);
         let ftype = num(f, "type") as usize;
@@ -358,6 +473,7 @@ fn read_logistics(
             // (Before 0.22.103 nothing was damaged by degrees.)
             condition: f.num("condition").unwrap_or(1.0),
             raider: f.num("raider").map(|r| r as u32),
+            site: f.node("site").filter(|n| !n.is_null()).map(|n| site_of(Get(n))).transpose()?,
         });
     }
     for o in list("orders") {
@@ -387,6 +503,7 @@ fn read_logistics(
             ambush_in: v.str("ambush_in").and_then(|a| a.parse().ok()),
             held: v.bool("held").unwrap_or(false),
             escorted: v.bool("escorted").unwrap_or(false),
+            owner: v.str("owner").and_then(corp_of),
             condition: v.num("condition").unwrap_or(1.0),
             raider: v.num("raider").map(|r| r as u32),
         });
@@ -670,7 +787,7 @@ pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRe
                 .collect()),
         ),
         ("next_contact", n(c.next_contact as f64)),
-        ("logistics", write_logistics(&c.logistics)),
+        ("logistics", write_logistics(&c.logistics, def)),
         ("story", write_story(&c.story)),
         ("history", seq(c.history.iter().map(|m| nums(&m.to_nums())).collect())),
         ("this_month", nums(&c.this_month.to_nums())),
@@ -879,6 +996,8 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         activity: list(g, "activity_grid").iter().filter_map(records::activity).collect(),
     };
     campaign.name_the_nameless(def);
+    // (A save from before the corporations: they set up now.)
+    campaign.found_corporations(def);
     Ok(campaign)
 }
 

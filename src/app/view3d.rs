@@ -15,6 +15,7 @@
 use super::strategy::Overlay;
 use super::viewer::{near_plane, Orbit};
 use crate::campaign::ModuleInst;
+use crate::content::looks::ModelSetId;
 use crate::content::rules::{Ruleset, ShipClass, ShipClassId};
 use crate::content::strategy::{BaseType, ModuleDef};
 use crate::content::Content;
@@ -47,10 +48,19 @@ const BOX: f32 = 0.022;
 pub enum Subject {
     /// One ship or object class.
     Class(ShipClassId),
+    /// A model set that no class uses: a gun, a rocket, a station module (`shows:`).
+    Model(ModelSetId),
     /// A base: its hub, and what stands on it.
     /// `spots`: the attachment points to look for, each with the light it is marked in
     /// (`None`: found, so that it can be clicked, but not marked).
     Base { hub: ShipClassId, modules: Vec<Mounted>, spots: Vec<(usize, String, Option<[f32; 3]>)> },
+}
+
+impl Subject {
+    /// What `shows:` names: a ship or object class, else a model set.
+    pub fn named(rules: &Ruleset, id: &str) -> Option<Subject> {
+        rules.ship_id(id).map(Subject::Class).or_else(|| rules.model_set_id(id).map(Subject::Model))
+    }
 }
 
 /// A module as a view shows it.
@@ -63,6 +73,8 @@ pub struct Mounted {
     pub tint: [f32; 3],
     /// The colour of the box that points it out, if the view does.
     pub mark: Option<[f32; 3]>,
+    /// The colour of the ring round the module chosen in a list, if the view rings it.
+    pub ring: Option<[f32; 3]>,
 }
 
 /// An attachment point as a view shows it: which (an index into the base type's
@@ -152,7 +164,9 @@ fn mark_of(overlay: Overlay, m: &ModuleInst, now: f64, defence: Option<[f32; 3]>
 
 /// The base as its view shows it: each module's class on its attachment point
 /// ([`crate::content::strategy::BaseView::places`]). While a module is being `placed`, the points free for
-/// it are marked in yellow and those in use in red. `None`: the base type has no `view:`.
+/// it are marked in yellow and those in use in red. The module `chosen` in a list is ringed, if
+/// the view has a colour for that. `None`: the base type has no `view:`.
+#[allow(clippy::too_many_arguments)] // Each is one thing the picture depends on.
 pub fn base_subject(
     rules: &Ruleset,
     base_type: &BaseType,
@@ -161,11 +175,12 @@ pub fn base_subject(
     now: f64,
     overlay: Overlay,
     placed: Option<&ModuleDef>,
+    chosen: Option<usize>,
 ) -> Option<Subject> {
     let view = base_type.view.as_ref()?;
     let hub = rules.ship_id(&view.class)?;
     let places = view.places(defs, modules);
-    let shown = modules.iter().zip(&places).filter_map(|(m, place)| {
+    let shown = modules.iter().zip(&places).enumerate().filter_map(|(k, (m, place))| {
         let def = &defs[m.module];
         let class = rules.ship_id(view.class_of(def)?)?;
         let defence = view.defence_mark(&def.group).map(|c| c.unwrap_or(RED));
@@ -174,6 +189,7 @@ pub fn base_subject(
             class,
             tint: if m.working(now) { [0.0; 3] } else { [0.35, 0.18, 0.0] },
             mark: mark_of(overlay, m, now, defence),
+            ring: view.chosen.filter(|_| chosen == Some(k)),
         })
     });
     let modules = shown.collect();
@@ -258,11 +274,17 @@ pub fn draw(renderer: &mut Renderer, content: &Content, views: &[View], window_h
     let mut seen = Vec::new();
     // Rings round the places of modules pointed out behind the hub, drawn on top of the view.
     let mut rings: Vec<([f32; 2], [f32; 3])> = Vec::new();
+    // The ring round the module chosen in the list, and whether the hub hides that module.
+    let mut chosen: Vec<([f32; 2], [f32; 3], bool)> = Vec::new();
     for v in views {
-        let hub = match &v.subject {
-            Subject::Class(c) | Subject::Base { hub: c, .. } => *c,
+        let model = match &v.subject {
+            Subject::Class(c) | Subject::Base { hub: c, .. } => class_model(renderer, content, *c),
+            Subject::Model(id) => {
+                let set = content.rules.model_set(*id);
+                renderer.models.get(content, &set.intact, set.pack, set.scale)
+            }
         };
-        let Some(model) = class_model(renderer, content, hub) else { continue };
+        let Some(model) = model else { continue };
         let aspect = v.rect[2] / v.rect[3].max(1.0);
         let distance = fit_distance(model.radius, FOV, aspect) / v.zoom.max(0.1);
         let (pos, rot) = Orbit { yaw: v.yaw, pitch: v.pitch, distance }.pose();
@@ -295,6 +317,10 @@ pub fn draw(renderer: &mut Renderer, content: &Content, views: &[View], window_h
             for module in modules {
                 let Some(point) = find(&module.slot) else { continue };
                 let turn = point.turn();
+                if let Some(c) = module.ring {
+                    let at = project(rot.inverse() * (point.position - pos), FOV, v.rect);
+                    chosen.extend(at.map(|at| (at, c, behind(point.position))));
+                }
                 match module.mark {
                     Some(c) if behind(point.position) => {
                         let at = project(rot.inverse() * (point.position - pos), FOV, v.rect);
@@ -319,6 +345,15 @@ pub fn draw(renderer: &mut Renderer, content: &Content, views: &[View], window_h
     for ([x, y], [r, g, b]) in rings {
         let size = window_h / 110.0;
         draw_circle_lines(x, y, size, size * 0.4, Color::new(r, g, b, 0.75));
+    }
+    for ([x, y], [r, g, b], behind) in chosen {
+        // Bold where the module is seen; thin and faint where it is on the far side, so that
+        // the two are told apart while the base turns.
+        let (thick, alpha) = if behind { (0.16, 0.8) } else { (0.3, 1.0) };
+        let size = window_h / 45.0;
+        // A dark line outside keeps the ring readable on a pale hull.
+        draw_circle_lines(x, y, size * 1.12, size * thick * 0.6, Color::new(0.0, 0.0, 0.0, alpha * 0.7));
+        draw_circle_lines(x, y, size, size * thick, Color::new(r, g, b, alpha));
     }
     seen
 }
@@ -371,6 +406,70 @@ mod tests {
         assert_eq!(mark(Overlay::Defences, &building), None);
         let damage = [&done, &building, &wreck].map(|m| mark(Overlay::Damage, m).unwrap());
         assert!(damage[0] != damage[1] && damage[1] != damage[2] && damage[0] != damage[2]);
+    }
+
+    /// The default campaign's content and strategy rules.
+    fn default_campaign() -> crate::content::Content {
+        crate::content::Content::load(&crate::content::ContentConfig {
+            pack_dirs: crate::content::checkout_dirs(),
+            no_original: true,
+            ..Default::default()
+        })
+        .unwrap()
+    }
+
+    #[test]
+    fn the_default_archive_has_a_picture_for_every_entry() {
+        let content = default_campaign();
+        let def = content.rules.strategy.as_ref().unwrap();
+        for e in &def.story.encyclopaedia {
+            let shown = e.shows.as_ref().and_then(|c| Subject::named(&content.rules, c));
+            assert!(shown.is_some() || e.picture.is_some(), "{} has neither a model nor a picture", e.id);
+        }
+        // A topic without an entry has a page of its own once it is known.
+        for t in &def.research {
+            let hull = t.unlocks.iter().find_map(|u| u.strip_prefix("hulls."));
+            let shown = t.shows.as_deref().or(hull).and_then(|c| Subject::named(&content.rules, c));
+            assert!(shown.is_some() && !t.description.is_empty(), "topic {} has no model or no text", t.id);
+        }
+        // A class goes before a model set of the same name.
+        assert!(matches!(Subject::named(&content.rules, "comet"), Some(Subject::Class(_))));
+        assert!(matches!(Subject::named(&content.rules, "item_blaster"), Some(Subject::Model(_))));
+        assert_eq!(Subject::named(&content.rules, "nothing"), None);
+    }
+
+    #[test]
+    fn the_chosen_module_is_ringed_and_a_full_base_has_a_place_for_each() {
+        let content = default_campaign();
+        let def = content.rules.strategy.as_ref().unwrap();
+        let base = def.base_types.iter().find(|b| b.id == "guard_base").unwrap();
+        // As many modules as the base type's limits allow.
+        let full: Vec<ModuleInst> = (base.limits.iter())
+            .flat_map(|(group, n)| {
+                let module = def.modules.iter().position(|m| m.group == *group || m.id == *group).unwrap();
+                vec![ModuleInst { module, ready_at: 0.0, wrecked: false, slot: None, upgrade: None }; *n as usize]
+            })
+            .collect();
+        let subject = |chosen| {
+            base_subject(&content.rules, base, &def.modules, &full, 1.0, Overlay::Normal, None, chosen).unwrap()
+        };
+        let Subject::Base { modules, .. } = subject(None) else { panic!("a base") };
+        assert_eq!(modules.len(), full.len(), "none is left without a place");
+        assert!(modules.iter().all(|m| m.ring.is_none()));
+        for (k, m) in full.iter().enumerate() {
+            let Subject::Base { modules, .. } = subject(Some(k)) else { panic!("a base") };
+            let ringed: Vec<usize> = (0..modules.len()).filter(|&i| modules[i].ring.is_some()).collect();
+            assert_eq!(ringed, [k]);
+            let gun = def.modules[m.module].group == "defence";
+            assert_eq!(modules[k].slot.starts_with("turret"), gun, "the turrets' points are for guns alone");
+        }
+        // Every point named exists on the model.
+        let view = base.view.as_ref().unwrap();
+        let hub = content.rules.ship(content.rules.ship_id(&view.class).unwrap());
+        let model = content.load_model(&hub.model, hub.model_pack, hub.model_scale).unwrap();
+        for slot in &view.slots {
+            assert!(model.attachments.iter().any(|a| a.name.as_deref() == Some(slot)), "no point {slot}");
+        }
     }
 
     #[test]

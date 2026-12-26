@@ -769,6 +769,12 @@ def guard_station():
     for k, a in enumerate((90, 270)):
         d = horizontal(a)
         m.add(slot(f"slot_shield{k + 1}", add(mul(d, 13), (0, 72, 0)), d))
+    # Berths for a base's other modules: eight round each of the two lower tiers of the
+    # spire, between the spokes and the buttress fins.
+    for k in range(16):
+        d = horizontal(22.5 + 45 * (k % 8))
+        r, y = (29.5, -40) if k < 8 else (24.6, 14)
+        m.add(slot(f"slot_dock{k + 1}", add(mul(d, r), (0, y, 0)), d))
     return m
 
 

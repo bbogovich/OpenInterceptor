@@ -655,7 +655,7 @@ fn follow_hunts(c: &mut Campaign, def: &StrategyDef, events: &mut Vec<Event>) {
             k += 1;
             continue;
         }
-        match flights.iter().find(|f| f.outpost == h.outpost && f.base == h.base && f.arrive == h.arrive) {
+        match flights.iter().find(|f| f.outpost == Some(h.outpost) && f.base == h.base && f.arrive == h.arrive) {
             None => {
                 // Home safe: the raid turns back.
                 c.contacts.remove(ci);
@@ -763,7 +763,8 @@ fn harass(c: &mut Campaign, def: &StrategyDef, events: &mut Vec<Event>) {
     let Some(a) = def.alien_bases.as_ref() else { return };
     let d = c.difficulty as f32;
     for f in c.freighters_in_flight(def) {
-        if c.aliens.hunts.iter().any(|h| h.outpost == f.outpost && h.arrive == f.arrive) {
+        let Some(outpost) = f.outpost else { continue };
+        if c.aliens.hunts.iter().any(|h| h.outpost == outpost && h.arrive == f.arrive) {
             continue;
         }
         let close = |s: usize, r: f32| distance(c.systems[s].pos, f.pos) <= r;
@@ -777,7 +778,7 @@ fn harass(c: &mut Campaign, def: &StrategyDef, events: &mut Vec<Event>) {
         if c.roll() >= chance {
             continue;
         }
-        let hunt = Hunt { contact: c.next_contact, outpost: f.outpost, base: f.base, arrive: f.arrive, met: false };
+        let hunt = Hunt { contact: c.next_contact, outpost, base: f.base, arrive: f.arrive, met: false };
         let Some(r) = a.freighter_raid.as_deref().and_then(|id| def.raids.iter().position(|r| r.id == id)) else {
             caught(c, def, &hunt, events);
             continue;
