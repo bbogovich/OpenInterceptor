@@ -7987,6 +7987,21 @@ menu's <em>Load game</em> page (<a href="../presentation/#the-main-menu-and-cred
 <td>The story rules (app 0.10.0); <code>story::DEF_SECTIONS</code>, <code>GLOBALS</code>, <code>sections()</code> (the schema).</td>
 </tr>
 <tr>
+<td><code>Response</code>; <code>Prey</code>, <code>FacilityState</code>, <code>Relief</code>, <code>Campaign::send_raiders</code>, <code>besieging</code>, <code>prey_mission</code>, <code>prey_stand_in</code>, <code>relieve</code>, <code>facility_state</code>, <code>step_threats</code></td>
+<td><code>content/logistics.rs</code>, <code>campaign/threats.rs</code></td>
+<td>App 0.22.103: attacks that cross the map. What is attacked holds the raiders' contact number (<code>raider</code>) and what is left of it (<code>condition</code>); the contact knows nothing of its prey. <code>prey_mission</code> picks the battle when craft arrive, and <code>Campaign::relief</code> carries its outcome to <code>relieve</code>.</td>
+</tr>
+<tr>
+<td><code>MapLook</code>; <code>app::strategy::places</code></td>
+<td><code>content/screens/starmap.rs</code>, <code>app/strategy/places.rs</code></td>
+<td>App 0.22.103: the places of things round a star, the dimming, the facility marks and boxes.</td>
+</tr>
+<tr>
+<td><code>add_new_systems</code></td>
+<td><code>campaign/save.rs</code></td>
+<td>App 0.22.103: a save gains the stars a fixed map has got at its end.</td>
+</tr>
+<tr>
 <td><code>StoryState</code></td>
 <td><code>campaign/story.rs</code></td>
 <td>The story state inside <code>Campaign::story</code>; <code>standing</code>, <code>plan_progress</code>.</td>

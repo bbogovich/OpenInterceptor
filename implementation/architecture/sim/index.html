@@ -7081,6 +7081,8 @@ limit. Default 60 000 m.</p>
   them as <code>Ship::shield_max</code> / <code>armor_max</code> and fills every bank (both shields; <code>armor</code>, and
   <code>armor_aft</code> with <code>per_side</code>); it runs when a ship is spawned and when a campaign craft's fit is
   applied (<code>app::flight::apply_loadout</code>).</li>
+<li><strong>Inside a hull</strong> (app 0.22.104): a craft whose centre is inside a large ship's mesh
+  (<code>collision::inside_shape</code>) is moved outward at 40 m/s without damage or bounce, so it cannot be held there.</li>
 <li><strong>Collisions</strong>: fighter–fighter spheres (60 % of radius) push apart and swap half their
   velocities; a fighter sweeping into a station mesh is backed out and bounced. Damage =
   relative speed × 0.1.</li>

@@ -9172,7 +9172,7 @@ One bright letter runs along each line.</p>
 <tr>
 <td><code>names</code></td>
 <td>plain English</td>
-<td>The words for kinds of object and owners: <code>star</code>, <code>installation</code>, <code>base</code>, <code>own</code>, <code>rival_installation</code>, <code>rival_base</code>, <code>rival_outpost</code>, <code>rival</code>, <code>squadron</code>, <code>rival_squadron</code>, <code>freighter</code>, <code>survey</code>, <code>probe</code>, <code>ship</code>, <code>colony</code>, <code>settlers</code>, <code>nobody</code>.</td>
+<td>The words for kinds of object and owners: <code>star</code>, <code>installation</code>, <code>base</code>, <code>own</code>, <code>rival_installation</code>, <code>rival_base</code>, <code>rival_outpost</code>, <code>rival</code>, <code>squadron</code>, <code>rival_squadron</code>, <code>freighter</code>, <code>survey</code>, <code>probe</code>, <code>ship</code>, <code>colony</code>, <code>settlers</code>, <code>nobody</code>; how a facility stands (app 0.22.103): <code>building</code>, <code>attacked</code>, <code>disabled</code>, <code>repairing</code>, <code>depleted</code>, <code>working</code>.</td>
 </tr>
 <tr>
 <td><code>places</code></td>
@@ -9183,6 +9183,46 @@ One bright letter runs along each line.</p>
 <td><code>size</code>, <code>gap</code>, <code>line_height</code></td>
 <td><code>[180, 44]</code>, 30, 13</td>
 <td>The box, its distance from the map's middle, and the line pitch.</td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>objects</code></strong> (app 0.22.103) sets how the map shows its stars and what stands at them. Without it, everything at a star
+shares one point and nothing is dimmed, as in the original.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">objects</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">star</span><span class="p">:</span><span class="w"> </span><span class="nv">1.7</span><span class="p p-Indicator">,</span><span class="nt"> apart</span><span class="p">:</span><span class="w"> </span><span class="nv">11</span><span class="p p-Indicator">,</span><span class="nt"> zoom</span><span class="p">:</span><span class="w"> </span><span class="nv">2.2</span><span class="p p-Indicator">,</span><span class="nt"> unseen</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.01</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.04</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.4</span><span class="p p-Indicator">],</span><span class="nt"> unreached</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.01</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.04</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.3</span><span class="p p-Indicator">]}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>star</code></td>
+<td>2.5</td>
+<td>A star's radius with the whole map in view, design pixels.</td>
+</tr>
+<tr>
+<td><code>apart</code></td>
+<td>0</td>
+<td>How far from its star each base, facility, ship and probe stands, design pixels. Above 0 each can be chosen by itself.</td>
+</tr>
+<tr>
+<td><code>zoom</code></td>
+<td>1</td>
+<td>The zoom the map opens at, about the first base (1: the whole map).</td>
+</tr>
+<tr>
+<td><code>unseen</code></td>
+<td>none</td>
+<td><code>[r, g, b, strength]</code> laid over what no radar of the player's sees.</td>
+</tr>
+<tr>
+<td><code>unreached</code></td>
+<td>none</td>
+<td>The same over what is farther than the map's <code>base_reach</code> from every base.</td>
 </tr>
 </tbody>
 </table>

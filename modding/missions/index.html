@@ -7276,6 +7276,12 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>120 m</td>
 <td>How far apart the members are, side by side across the line of sight.</td>
 </tr>
+<tr>
+<td><code>clear</code></td>
+<td>distance</td>
+<td>the bigger hull's radius, at least 25 m</td>
+<td>App 0.22.104: free space, hull to hull, to every craft already in the battle. A member that would enter closer is moved sideways until it has it, so one ship to protect <code>at: {distance: 0m}</code> stands beside the player, not on top.</td>
+</tr>
 </tbody>
 </table>
 <p>Members face the player's start. A role placed <code>from</code> another role that has not arrived (or has
@@ -7665,6 +7671,12 @@ misspelled role is an error with file and line. Difficulty level names are const
 </tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Enemies that escape</p>
+<p>An enemy that jumps out was not destroyed, so <code>win: destroyed_all(raiders)</code> alone never comes true once one has
+got away, and the battle does not end. When driving them off is enough, write
+<code>win: arrived(raiders) and count(raiders) == 0</code>; otherwise add a <code>draw:</code> for it or a time limit.</p>
+</div>
 <h2 id="actions">Actions<a class="headerlink" href="#actions" title="Permanent link">&para;</a></h2>
 <p><code>outcomes</code> lists <strong>actions</strong>, written as calls: <code>score(station_defended)</code>, <code>relation(guard, +5)</code>,
 or a bare name (<code>salvage</code>). They are checked when the rules load — an unknown action or a wrong

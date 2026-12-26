@@ -5391,6 +5391,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#attacks-that-cross-the-map" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Attacks that cross the map
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#construction-stages-and-the-stand-in" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7745,6 +7756,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#attacks-that-cross-the-map" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Attacks that cross the map
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#construction-stages-and-the-stand-in" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8350,8 +8372,17 @@ base_distance(system) &lt;= 3500                      # a placement: condition
 <td><code>[0.07, 0.12, 0]</code></td>
 <td>App 0.22.81: the disc that shows that reach while a site is chosen. <code>default</code>: <code>[0.1, 0.16, 0.3, 0.8]</code>.</td>
 </tr>
+<tr>
+<td><code>frontier</code></td>
+<td>number</td>
+<td>0 (everywhere)</td>
+<td>App 0.22.103: raids keep to stars at most this far from one of the player's bases, map units, so a large map does not send them out of reach. <code>default</code>: 6,500.</td>
+</tr>
 </tbody>
 </table>
+<p><strong>Adding stars to a fixed map.</strong> Saves number the stars by their order. Put new ones at the <strong>end</strong> of the list: a save
+from before then gains them when it is loaded (app 0.22.103). Packs' files are read in the order of their names, so when
+another file (such as <code>logistics.yaml</code>) names the same systems, list them there in the same order.</p>
 <p>Fixed-map systems and star classes take <code>habitable: yes</code> (app 0.22.77): a
 <a href="../capital-ships/#colony_ships">colony ship</a> may settle there.</p>
 <p>Fixed-map systems also take <code>bodies</code>: what is on each orbit, from the star out. Since app 0.22.81 the
@@ -8762,7 +8793,8 @@ weapon it carries at any level: <em>derived</em>).</p>
 <p>An item or hull with <code>components</code> is not paid for with its <code>cost</code> when it is made (that stays its price on
 the market). Each unit waits until its parts are at the base and there is money for its <code>labour</code>; then the parts are used and
 the labour paid. What is missing is ordered from the player's mines (resources) and manufacturing centers
-(components). An item in the base's store with the <strong>same id</strong> as a resource counts as that resource: salvaged <code>cosmium</code>
+(components): since app 0.22.101 for all the units of all the base's jobs, each job's next unit first, in
+orders of at most an eighth of the supplier's <code>storage</code>. An item in the base's store with the <strong>same id</strong> as a resource counts as that resource: salvaged <code>cosmium</code>
 is cosmium to build with. <code>labour: 0</code> makes a product of materials alone:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">items</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">sky_eye</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Sky-Eye probe</span><span class="p p-Indicator">,</span><span class="nt"> kind</span><span class="p">:</span><span class="w"> </span><span class="nv">probe</span><span class="p p-Indicator">,</span><span class="nt"> cost</span><span class="p">:</span><span class="w"> </span><span class="nv">45000</span><span class="p p-Indicator">,</span><span class="nt"> prod_time</span><span class="p">:</span><span class="w"> </span><span class="nv">250</span><span class="p p-Indicator">,</span><span class="nt"> components</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">iron</span><span class="p">:</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">,</span><span class="nt"> cosmium</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">}}</span>
@@ -10994,6 +11026,60 @@ it is being built:</p>
   <code>setback</code> × its build time.</li>
 </ul>
 <p>Every strike counts towards <code>construction_attacks(&lt;system&gt;)</code> (saved).</p>
+<h3 id="attacks-that-cross-the-map">Attacks that cross the map<a class="headerlink" href="#attacks-that-cross-the-map" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.103.</em> Without <code>logistics.response</code>, an attack on a convoy, a survey or colony ship or a facility stops the
+clock and the battle is flown on the spot. With it, raiders fly there, and so must help:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>raid</code></td>
+<td>raid id</td>
+<td>The <a href="#raids">raid</a> the attackers are on the map: their name, speed, and the battle when they are met on their way. An unknown one is a load error. Give it <code>chance: 0%</code> when it should come only this way.</td>
+</tr>
+<tr>
+<td><code>warning</code></td>
+<td>hours</td>
+<td>How long before they arrive they are seen.</td>
+</tr>
+<tr>
+<td><code>wear</code></td>
+<td>fraction</td>
+<td>The share of what they attack that goes each hour. At nothing it is destroyed.</td>
+</tr>
+<tr>
+<td><code>disabled</code></td>
+<td>fraction</td>
+<td>A facility with less than this left does no work.</td>
+</tr>
+<tr>
+<td><code>repair</code></td>
+<td>fraction</td>
+<td>The share a facility mends each day once left alone.</td>
+</tr>
+<tr>
+<td><code>repair_cost</code></td>
+<td>fraction</td>
+<td>What mending all of it costs, as a share of its price.</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="nt">logistics</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">construction_strikes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">from</span><span class="p">:</span><span class="w"> </span><span class="nv">50%</span><span class="p p-Indicator">,</span><span class="nt"> max</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="nt"> chance</span><span class="p">:</span><span class="w"> </span><span class="nv">12%</span><span class="p p-Indicator">,</span><span class="nt"> built</span><span class="p">:</span><span class="w"> </span><span class="nv">0.6%</span><span class="p p-Indicator">,</span><span class="nt"> mission</span><span class="p">:</span><span class="w"> </span><span class="nv">construction_defence</span><span class="p p-Indicator">,</span><span class="nt"> setback</span><span class="p">:</span><span class="w"> </span><span class="nv">25%</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">response</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">raid</span><span class="p">:</span><span class="w"> </span><span class="nv">strike_force</span><span class="p p-Indicator">,</span><span class="nt"> warning</span><span class="p">:</span><span class="w"> </span><span class="nv">4h</span><span class="p p-Indicator">,</span><span class="nt"> wear</span><span class="p">:</span><span class="w"> </span><span class="nv">7%</span><span class="p p-Indicator">,</span><span class="nt"> disabled</span><span class="p">:</span><span class="w"> </span><span class="nv">50%</span><span class="p p-Indicator">,</span><span class="nt"> repair</span><span class="p">:</span><span class="w"> </span><span class="nv">12%</span><span class="p p-Indicator">,</span><span class="nt"> repair_cost</span><span class="p">:</span><span class="w"> </span><span class="nv">40%</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<ul>
+<li><code>construction_strikes.built</code> is the chance per day that a <strong>finished</strong> facility is attacked (default 0 %). It needs <code>response</code>.</li>
+<li>Which battle is flown still comes from <code>ambush_mission</code>, <code>survey_mission</code>, <code>construction_strikes.mission</code> and the colony
+  ships' mission. The protected ship starts it with the hull it has left.</li>
+<li>A facility's <code>condition</code> is saved. <code>interceptor</code> sets no <code>response</code>: it keeps the original's behaviour.</li>
+</ul>
 <h3 id="construction-stages-and-the-stand-in">Construction stages and the stand-in<a class="headerlink" href="#construction-stages-and-the-stand-in" title="Permanent link">&para;</a></h3>
 <p><em>App 0.20.0, R-STR-022.</em> A facility under construction passes through <strong>stages</strong>, each a
 <strong>state</strong> of its hub's model set (the meshes and debris of <a href="../looks/">Looks</a> — the default
