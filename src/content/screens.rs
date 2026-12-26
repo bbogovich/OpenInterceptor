@@ -548,6 +548,8 @@ pub struct WidgetDef {
     /// A `map`'s picture behind the stars, and its lines about the chosen object.
     pub backdrop: Option<Backdrop>,
     pub details: Option<Details>,
+    /// How a `map` shows its stars and what stands at them.
+    pub objects: Option<starmap::MapLook>,
     /// How a `map`'s closest level shows one star system ([`system::SystemView`]).
     pub system: Option<system::SystemView>,
     /// A `pan` ball's pictures and speed.
@@ -942,6 +944,7 @@ impl WidgetDef {
             },
             base_portrait_frames: g.num("base_portrait_frames").map_or(1, |v| v.max(1.0) as u32),
             backdrop: g.node("backdrop").map(|n| Backdrop::parse(Get(n))).transpose()?,
+            objects: g.node("objects").map(|n| starmap::MapLook::parse(Get(n))),
             details: g.node("details").map(|n| Details::parse(Get(n))),
             system: g.node("system").map(|n| system::SystemView::parse(Get(n))).transpose()?,
             pan: g.node("pan").map(|n| PanDef::parse(Get(n))).transpose()?,
@@ -1483,6 +1486,7 @@ pub fn schema() -> Ty {
                     f("base_portraits", Ty::List(Box::new(Ty::Asset)), "a map's level-2 picture of a system with a base: x-com, enemy"),
                     f("base_portrait_frames", Ty::Num, "the base pictures' animation frames"),
                     f("backdrop", Ty::Struct(Backdrop::schema()), "a map's picture behind the stars, sliding less than they do"),
+                    f("objects", Ty::Struct(starmap::MapLook::schema()), "a map's stars, the things at them set apart, and the veil over what is not seen"),
                     f("details", Ty::Struct(Details::schema()), "a map's lines about the chosen object, over the map"),
                     f("system", Ty::Struct(system::SystemView::schema()), "a map's closest level: one star with its planets, belts and installations"),
                     f("pan", Ty::Struct(PanDef::schema()), "a ball that moves the map's view"),

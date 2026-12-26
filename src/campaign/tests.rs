@@ -1038,6 +1038,31 @@ fn the_default_campaign_runs_six_months() {
     assert_eq!(save::read(&text, def, &packs).unwrap(), c);
 }
 
+/// Saves name a star by its number: the first seven are those of saves from before 0.22.103,
+/// and new stars go after all the others.
+#[test]
+fn the_default_maps_stars_keep_their_numbers() {
+    let content = crate::content::Content::load(&crate::content::ContentConfig {
+        pack_dirs: crate::content::checkout_dirs(),
+        no_original: true,
+        campaign: Some("default".into()),
+        ..Default::default()
+    })
+    .unwrap();
+    let def = content.rules.strategy.as_ref().unwrap();
+    let ids: Vec<&str> = def.map.systems.iter().map(|s| s.id.as_str()).collect();
+    let first = ["mercury_gate", "ajax", "cinder", "vesta_reach", "tycho_drift", "nebula_haven", "dark_moon"];
+    assert_eq!(ids[..7], first);
+    assert_eq!((ids[7], ids[ids.len() - 1], ids.len()), ("halley_post", "last_light", 41));
+    // A save of the first seven gains the rest.
+    let mut c = Campaign::new(def, 1, 3);
+    c.systems.truncate(7);
+    c.logistics.surveyed.truncate(7);
+    c.logistics.reserves.truncate(7);
+    let c = save::read(&save::write(&c, def, "default", &[]), def, &[]).unwrap();
+    assert_eq!((c.systems.len(), c.logistics.reserves.len(), c.logistics.surveyed.len()), (41, 41, 41));
+}
+
 #[test]
 fn testbed_cheats_do_what_they_say() {
     let (d, mut c) = sample();
@@ -1123,7 +1148,16 @@ fn assert_consistent(def: &StrategyDef, c: &Campaign) {
     for f in &c.logistics.facilities {
         assert!(f.system < c.systems.len());
     }
-    assert!(c.over_capacity(def).is_empty(), "{:?}", c.over_capacity(def));
+    // Facilities keep to their limit. So do the bases' stores, but for what was recovered in
+    // battle: an artefact a topic needs is taken even into a full store (`recover_artefact`).
+    assert!(!c.over_capacity(def).iter().any(|o| o.contains(" at ")), "{:?}", c.over_capacity(def));
+    for b in 0..c.bases.len() {
+        let needed = |i: usize| def.research.iter().any(|t| t.requires_item.contains(&def.items[i].id));
+        let stock = c.bases[b].stock.iter().filter(|(i, _)| needed(*i));
+        let artefacts: f32 = stock.map(|(i, n)| def.items[*i].size * *n as f32).sum();
+        let (cap, used) = c.storage(def, b);
+        assert!(cap.is_none_or(|cap| used - artefacts <= cap + 1e-3), "{:?}", c.over_capacity(def));
+    }
     assert!(c.money.is_finite() && c.score.is_finite());
 }
 

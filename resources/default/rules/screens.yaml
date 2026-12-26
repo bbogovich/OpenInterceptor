@@ -47,8 +47,11 @@ screens:
                       # On the plate at the upper left, not over the map: each line's left, foot and width.
                       lines: ["{object}", "{class}", "{owner}"], places: [[15, 51, 138], [15, 69, 128], [15, 87, 86]],
                       names: {own: The Guard, rival: The Dominion, rival_installation: Dominion installation, rival_squadron: Dominion raiders}},
+            # Small stars, and what is at one stands round it, to be chosen by itself. Darker: what
+            # our radar does not see, and darker still what is too far for a new base.
+            objects: {star: 1.7, apart: 11, zoom: 2.2, unseen: [0, 0.01, 0.04, 0.4], unreached: [0, 0.01, 0.04, 0.3]},
             # A star from close by: turn the wheel in over it. Which bodies it has: strategy/map.yaml.
-            system: {open_at: 3, star: 48, star_ticks: 12,
+            system: {open_at: 6, star: 48, star_ticks: 12,
                      orbits: [[29, 22], [46, 37], [64, 52], [81, 66], [98, 81]], orbit_colour: [0.87, 0.71, 0.35],
                      number_font: small, speed: [2, 6],
                      planets: {images: [textures/ui_planet_0_0.png, textures/ui_planet_1_0.png, textures/ui_planet_2_0.png, textures/ui_planet_3_0.png, textures/ui_planet_4_0.png],

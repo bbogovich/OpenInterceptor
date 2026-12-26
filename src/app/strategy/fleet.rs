@@ -410,11 +410,12 @@ impl StrategyScreen {
         inside: &dyn Fn(Vec2) -> bool,
         line: &dyn Fn(Vec2, Vec2, f32, Color),
         k: f32,
+        shift: &dyn Fn(Sel) -> Vec2,
     ) {
         let c = &self.campaign;
         let blue = Color::new(0.45, 0.8, 1.0, 1.0);
         for (craft, pos) in c.squadrons_out() {
-            let (lead, p) = (craft[0], at(pos));
+            let (lead, p) = (craft[0], at(pos) + shift(Sel::Craft(craft[0])));
             let home = c.base_pos(c.craft[lead].base);
             let ahead = c.way_ahead(lead);
             // On the way home both lines would lie on each other.
@@ -639,7 +640,14 @@ mod tests {
         let def = content.rules.strategy.as_ref().unwrap();
         let ready = launch::ready(&s.campaign, def, s.base);
         assert!(ready.len() >= 3, "the start has three: {ready:?}");
-        let survey = crate::campaign::logistics::Survey { system: 1, pos: [0.0, 0.0], attacked: true, held: true };
+        let survey = crate::campaign::logistics::Survey {
+            system: 1,
+            pos: [0.0, 0.0],
+            attacked: true,
+            held: true,
+            condition: 1.0,
+            raider: None,
+        };
         s.campaign.logistics.surveys.push(survey);
         let what = PendingBattle::Survey(0);
         s.survey = Some(0);

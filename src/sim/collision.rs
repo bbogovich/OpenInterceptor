@@ -114,8 +114,32 @@ pub fn segment_shape(a: Vec3, b: Vec3, shape: &Shape, position: Vec3, rotation: 
     mesh.triangles.iter().filter_map(|t| segment_triangle(la, lb, t)).min_by(|x, y| x.total_cmp(y))
 }
 
+/// Whether `point` is inside a shape's mesh (a sphere shape has none: `false`).
+///
+/// A ray from inside a closed surface leaves it once more than it enters. Counting the
+/// crossings *with their direction* (+1 out through a face, −1 in) also works for a model
+/// built of overlapping closed parts, where plainly counting them odd or even does not. Two
+/// opposite rays must agree, so that a surface with a hole in it does not claim the space
+/// before it. Which way round the model's triangles wind does not matter.
+pub fn inside_shape(point: Vec3, shape: &Shape, position: Vec3, rotation: Quat) -> bool {
+    let Some(mesh) = &shape.mesh else { return false };
+    if point.distance(position) > shape.radius {
+        return false;
+    }
+    let p = rotation.inverse() * (point - position);
+    // A slanting direction, so that the ray does not run along the edges of boxy models.
+    let ray = Vec3::new(0.37, 0.83, 0.42).normalize() * shape.radius * 2.5;
+    let crossings = |end: Vec3| -> i32 {
+        let hit = |t: &&[Vec3; 3]| segment_triangle(p, end, t).is_some();
+        let sign = |t: &[Vec3; 3]| if (t[1] - t[0]).cross(t[2] - t[0]).dot(end - p) > 0.0 { 1 } else { -1 };
+        mesh.triangles.iter().filter(hit).map(sign).sum()
+    };
+    let (there, back) = (crossings(p + ray), crossings(p - ray));
+    there != 0 && there.signum() == back.signum()
+}
+
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     #[test]
@@ -139,6 +163,41 @@ mod tests {
         assert_eq!(segment_triangle(Vec3::ZERO, Vec3::new(0.0, 0.0, -4.0), &tri), None, "stops short");
         assert_eq!(segment_triangle(Vec3::ZERO, Vec3::X, &tri), None, "parallel");
         assert_eq!(segment_triangle(Vec3::new(0.9, 0.9, 0.0), Vec3::new(0.9, 0.9, -10.0), &tri), None, "outside v");
+    }
+
+    /// A closed box of 12 triangles, all wound the same way round, `half` its half size.
+    pub(crate) fn a_box(middle: Vec3, half: Vec3) -> Vec<[Vec3; 3]> {
+        let mut out = Vec::new();
+        for (n, u, v) in [(Vec3::X, Vec3::Y, Vec3::Z), (Vec3::Y, Vec3::Z, Vec3::X), (Vec3::Z, Vec3::X, Vec3::Y)] {
+            for s in [1.0, -1.0] {
+                // On the far side the second axis is mirrored too, which keeps the winding.
+                let (n, v) = (n * s, v * s);
+                let c = [n - u - v, n + u - v, n + u + v, n - u + v].map(|p| middle + p * half);
+                out.push([c[0], c[1], c[2]]);
+                out.push([c[0], c[2], c[3]]);
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn inside_is_told_from_outside_for_overlapping_parts_and_open_walls() {
+        let mut triangles = a_box(Vec3::ZERO, Vec3::new(5.0, 5.0, 20.0));
+        triangles.extend(a_box(Vec3::new(0.0, 0.0, 15.0), Vec3::splat(8.0)));
+        let turned: Vec<_> = triangles.iter().map(|t| [t[0], t[2], t[1]]).collect();
+        let at = Vec3::new(100.0, 0.0, 0.0);
+        for triangles in [triangles, turned] {
+            let s = Shape { radius: 25.0, mesh: Some(TriMesh { triangles }), ..Default::default() };
+            let inside = |p: Vec3| inside_shape(at + p, &s, at, Quat::IDENTITY);
+            assert!(inside(Vec3::new(0.3, 0.2, -10.0)), "in one part");
+            assert!(inside(Vec3::new(0.3, 0.2, 14.0)), "in both parts at once");
+            assert!(!inside(Vec3::new(7.0, 0.0, -10.0)), "beside it");
+            assert!(!inside(Vec3::new(0.0, 0.0, 60.0)), "far off");
+        }
+        let wall = vec![[Vec3::new(-9.0, -9.0, 0.0), Vec3::new(9.0, -9.0, 0.0), Vec3::new(0.0, 9.0, 0.0)]];
+        let s = Shape { radius: 25.0, mesh: Some(TriMesh { triangles: wall }), ..Default::default() };
+        assert!(!inside_shape(Vec3::new(0.0, 0.0, 1.0), &s, Vec3::ZERO, Quat::IDENTITY), "a wall has no inside");
+        assert!(!inside_shape(Vec3::ZERO, &Shape::sphere(5.0), Vec3::ZERO, Quat::IDENTITY));
     }
 
     #[test]

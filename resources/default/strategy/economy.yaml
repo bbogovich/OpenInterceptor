@@ -33,24 +33,27 @@ expenses:
 items:
   # Artefacts: no price, recovered by salvage only (see raids.yaml).
   dominion_power_cell: {name: Dominion power cell, kind: artefact}
-  blaster: {name: Blaster, kind: beam, cost: 40000, sell_price: 20000, prod_time: 300}
-  heat_ray: {name: Heat ray, kind: beam, cost: 90000, sell_price: 45000, prod_time: 600}
-  ion_ray: {name: Ion ray, kind: beam, cost: 150000, sell_price: 75000, prod_time: 900}
-  magnet_ray: {name: Magnet ray, kind: beam, cost: 170000, sell_price: 85000, prod_time: 1000}
-  disintegrator: {name: Disintegrator, kind: beam, cost: 260000, sell_price: 130000, prod_time: 1400}
+  # Bought ready made for `cost`, or made at a base with a workshop from parts for `labour`,
+  # about half as much. Labour is not less than the sale price: making to sell earns nothing.
+  blaster: {name: Blaster, kind: beam, cost: 40000, sell_price: 20000, prod_time: 300, labour: 20000, components: {ray_emitter: 1}}
+  heat_ray: {name: Heat ray, kind: beam, cost: 90000, sell_price: 45000, prod_time: 600, labour: 45000, components: {ray_emitter: 2}}
+  ion_ray: {name: Ion ray, kind: beam, cost: 150000, sell_price: 75000, prod_time: 900, labour: 75000, components: {ray_emitter: 2, cosmium: 3}}
+  magnet_ray: {name: Magnet ray, kind: beam, cost: 170000, sell_price: 85000, prod_time: 1000, labour: 85000, components: {ray_emitter: 2, iron: 8, cosmium: 3}}
+  disintegrator: {name: Disintegrator, kind: beam, cost: 260000, sell_price: 130000, prod_time: 1400, labour: 130000, components: {ray_emitter: 3, dilithium: 4}}
   # Probes make themselves on an automatic line: a little metal and cosmium, and no wages.
-  sky_eye: {name: Sky-Eye probe, kind: probe, cost: 45000, sell_price: 20000, prod_time: 250, components: {iron: 4, cosmium: 1}}
-  watch_hound: {name: Watchhound probe, kind: probe, cost: 80000, sell_price: 40000, prod_time: 450, components: {iron: 6, cosmium: 2}}
-  seeker: {name: Seeker rocket, kind: missile, cost: 6000, sell_price: 3000, prod_time: 40, size: 0.2, rounds: 4}
-  atomic_torpedo: {name: Atomic torpedo, kind: missile, cost: 30000, sell_price: 15000, prod_time: 150, size: 0.5, rounds: 2}
-  cluster_rocket: {name: Cluster rocket, kind: missile, cost: 22000, sell_price: 11000, prod_time: 120, size: 0.4, rounds: 3}
+  # Making them is free, so they sell for next to nothing.
+  sky_eye: {name: Sky-Eye probe, kind: probe, cost: 45000, sell_price: 1000, prod_time: 250, components: {iron: 4, cosmium: 1}}
+  watch_hound: {name: Watchhound probe, kind: probe, cost: 80000, sell_price: 2000, prod_time: 450, components: {iron: 6, cosmium: 2}}
+  seeker: {name: Seeker rocket, kind: missile, cost: 6000, sell_price: 3000, prod_time: 40, size: 0.2, rounds: 4, labour: 3000, components: {iron: 1}}
+  atomic_torpedo: {name: Atomic torpedo, kind: missile, cost: 30000, sell_price: 15000, prod_time: 150, size: 0.5, rounds: 2, labour: 15000, components: {iron: 3, cosmium: 1}}
+  cluster_rocket: {name: Cluster rocket, kind: missile, cost: 22000, sell_price: 11000, prod_time: 120, size: 0.4, rounds: 3, labour: 11000, components: {iron: 4}}
   cosmium: {name: Cosmium, kind: goods, cost: 0, sell_price: 9000, size: 0.1}
   # Protection: a fitted shield sets shield points per facing, armour sets armour points
   # (protection:); a craft without them flies its class's own values.
-  deflector_screen: {name: Deflector screen, kind: shield, protection: 300, cost: 60000, sell_price: 30000, prod_time: 400}
-  force_field: {name: Force field, kind: shield, protection: 480, cost: 140000, sell_price: 70000, prod_time: 900}
-  steel_plating: {name: Steel plating, kind: armor, protection: 180, cost: 30000, sell_price: 15000, prod_time: 250}
-  saucer_alloy: {name: Saucer-alloy plating, kind: armor, protection: 380, cost: 110000, sell_price: 55000, prod_time: 800}
+  deflector_screen: {name: Deflector screen, kind: shield, protection: 300, cost: 60000, sell_price: 30000, prod_time: 400, labour: 30000, components: {ray_emitter: 1, iron: 4}}
+  force_field: {name: Force field, kind: shield, protection: 480, cost: 140000, sell_price: 70000, prod_time: 900, labour: 70000, components: {ray_emitter: 2, dilithium: 4}}
+  steel_plating: {name: Steel plating, kind: armor, protection: 180, cost: 30000, sell_price: 15000, prod_time: 250, labour: 15000, components: {hull_plating: 2}}
+  saucer_alloy: {name: Saucer-alloy plating, kind: armor, protection: 380, cost: 110000, sell_price: 55000, prod_time: 800, labour: 55000, components: {hull_plating: 4, cosmium: 3}}
 
 # What new ships are fitted with, best first: each hull's `factory` picks, per hard point, the
 # best (1) or next best (2) of what is researched when it is delivered.

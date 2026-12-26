@@ -301,6 +301,8 @@ impl StrategyScreen {
         });
         let [object, class, owner] = kinds.unwrap_or_default();
         let headings: Vec<String> = def.words.object_headings.split('|').map(say).collect();
+        // (Its class may be how it stands, which its text says first.)
+        said.retain(|s| *s != class);
         let mut lines = Vec::new();
         for (k, values) in [vec![object], vec![name], vec![class], vec![owner], said].into_iter().enumerate() {
             if values.iter().all(String::is_empty) {

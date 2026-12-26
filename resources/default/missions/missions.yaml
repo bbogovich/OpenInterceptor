@@ -24,7 +24,7 @@ missions:
       - {role: raiders, when: "count(raiders) < 2 and time > 30s", count: [1, 2]}
     objectives:
       lose: destroyed(station) or not player_alive
-      win: destroyed_all(raiders) and destroyed_all(robots)
+      win: arrived(raiders) and count(raiders) == 0 and arrived(robots) and count(robots) == 0
     optional:
       station_untouched: hull(station) > 90%
       no_losses: count(wing) == 2
@@ -50,7 +50,7 @@ missions:
     player: {class: choose, position: [0, 80, 250]}
     cargo: clippers
     roles:
-      clippers: {class: supply_ship, ai: enemy, protect: true, count: 2, speed: 47, at: {distance: 0m, spread: 400m}}
+      clippers: {class: supply_ship, ai: enemy, protect: true, count: 2, speed: 47, at: {distance: 0m, spread: 400m, clear: 200m}}
       hotrods:
         class: hotrod
         # They come for the escort, but do not let it lead them away from the convoy.
@@ -120,7 +120,7 @@ missions:
       - {role: raiders, when: "time > 90s and alive(site)", count: [1, 2]}
     objectives:
       lose: destroyed(site) or not player_alive
-      win: destroyed_all(raiders) and time > 95s
+      win: arrived(raiders) and count(raiders) == 0 and time > 95s
     outcomes:
       win: [score(construction_saved)]
       lose: [lose(construction_site), score(construction_lost)]
@@ -139,6 +139,7 @@ missions:
     objectives:
       lose: not player_alive
       win: destroyed_all(scouts)
+      draw: arrived(scouts) and count(scouts) == 0
     timer: {after: 3min, then: draw}
     outcomes:
       win: [score(scouts_intercepted)]
@@ -165,7 +166,7 @@ missions:
       - {role: raiders, when: "time > 90s and alive(colony)", count: [1, 2]}
     objectives:
       lose: destroyed(colony)
-      win: destroyed_all(raiders)
+      win: arrived(raiders) and count(raiders) == 0
     optional: {colony_untouched: hull(colony) > 90%}
     outcomes:
       win: [score(colony_defended), "relation(guard, +5)"]
@@ -236,6 +237,7 @@ missions:
         at: {distance: 5km, bearing: random, spread: 2km}
     objectives:
       win: destroyed_all(prey)
+      draw: arrived(prey) and count(prey) == 0
     timer: {after: 5min, then: draw}
     outcomes:
       win: [score(scouts_destroyed)]
@@ -256,7 +258,7 @@ missions:
         count: {per_level: [[3, 3], [3, 4], [4, 5], [5, 6]]}
         at: {distance: 3km, bearing: random, spread: 600m}
     objectives:
-      win: destroyed_all(hotrods)
+      win: arrived(hotrods) and count(hotrods) == 0
     outcomes:
       win: [score(raiders_destroyed), "relation(raiders, -5)"]
     debrief: {win: "@debrief.pocket.win", killed: "@debrief.killed", retreat: "@debrief.retreat"}
@@ -406,7 +408,7 @@ missions:
       - {role: raiders, when: "count(raiders) < 2 and time > 45s", count: [1, 2]}
     objectives:
       lose: destroyed(ship)
-      win: destroyed_all(raiders) and destroyed_all(robots)
+      win: arrived(raiders) and count(raiders) == 0 and arrived(robots) and count(robots) == 0
     optional: {modules_saved: modules_lost(ship) == 0}
     outcomes:
       win: [score(capital_defended), salvage]

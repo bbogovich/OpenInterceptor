@@ -760,6 +760,15 @@ impl StrategyScreen {
             let img = wd.markers.iter().find(|(n, _)| n == kind).map(|(_, v)| v.clone());
             self.marker_tex[k] = img.and_then(|m| self.image_keyed(ctx, &m, screen.pack, m.starts_with("original:")));
         }
+        self.look.clone_from(&wd.objects);
+        // The first time it is shown, near enough to read, about the first base.
+        if let Some(look) = self.look.as_ref().filter(|_| !self.framed) {
+            self.zoom = look.zoom;
+            if let Some(b) = self.campaign.bases.first().filter(|_| look.zoom > 1.0) {
+                self.centre_map(self.campaign.systems[b.system].pos);
+            }
+        }
+        self.framed = true;
         self.open_at = wd.system.as_ref().map(|v| v.open_at);
         let closest = self.picture_level();
         if closest.is_none_or(|n| self.level > n) {
@@ -773,6 +782,10 @@ impl StrategyScreen {
             // Lines on a plate of their own are in nobody's way here; over the map they would be.
             if let Some(d) = wd.details.as_ref().filter(|d| !d.places.is_empty()) {
                 self.draw_details(ctx, def, d, &layout, r);
+            }
+            for (_, p) in &self.facility_spots {
+                let half = 7.0 * layout.scale;
+                ctx.ui.focus.spot([p.x - half, p.y - half, half * 2.0, half * 2.0]);
             }
             // (The system is in the middle of the map under its picture.)
             ctx.ui.focus.spot_at([r[0] + r[2] * 0.3, r[1] + r[3] * 0.3, r[2] * 0.4, r[3] * 0.4], true);

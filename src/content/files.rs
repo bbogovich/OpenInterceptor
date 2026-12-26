@@ -763,6 +763,7 @@ fn mission() -> Ty {
             ),
             f("from", name(), "a role to place it relative to (default: the player's start)"),
             f("spread", dist(), "how far apart the members are (default 120m)"),
+            f("clear", dist(), "free space kept to every craft already there, hull to hull (default the bigger hull's radius, at least 25m)"),
         ])
     };
     let count = || Ty::Either(Box::new(Ty::Num), Box::new(Ty::Numbers(2)));

@@ -48,19 +48,59 @@ logistics:
   ambush_mission: convoy_ambush    # fly the escort when a convoy is ambushed
   # The Dominion strikes construction sites from half-built, three times at most each.
   # The defence shows the struck facility (its type's hub) in its construction stage.
-  construction_strikes: {from: 50%, max: 3, chance: 12%, mission: construction_defence, setback: 25%}
+  construction_strikes: {from: 50%, max: 3, chance: 12%, built: 0.6%, mission: construction_defence, setback: 25%}
+  # An attack crosses the map: it shows on the radar some hours before it strikes, and what it
+  # reaches is worn down until rockets arrive from a base. A new base nearer by is worth having.
+  response: {raid: strike_force, warning: 4h, wear: 7%, disabled: 50%, repair: 12%, repair_cost: 40%}
   construction_stages: {build_25: 0%, build_60: 60%, build_90: 90%}
 
 # What each system holds (revealed by a survey).
 maps:
   reach:
     systems:
+      # Every star, in the order of map.yaml: this file is read first, and saves count on the
+      # order. (New ones go at the end of both.)
       mercury_gate: {deposits: {iron: {rate: 12, reserve: unlimited}}}
       ajax: {deposits: {cosmium: {rate: 6, reserve: 1800}, iron: {rate: 20, reserve: unlimited}}}
       cinder: {deposits: {iron: {rate: 30, reserve: unlimited}, gold: {rate: 3, reserve: 600}}}
       vesta_reach: {deposits: {cosmium: {rate: 9, reserve: 2400}}}
       tycho_drift: {deposits: {gold: {rate: 4, reserve: 900}}, features: [pulsar_near]}
       nebula_haven: {deposits: {dilithium: {rate: 20, reserve: 4000}}, features: [nebula]}
+      dark_moon: {}
+      halley_post: {}
+      lantern: {deposits: {iron: {rate: 30, reserve: unlimited}}}
+      port_meridian: {}
+      orrery: {deposits: {iron: {rate: 28, reserve: 4000}}}
+      coppersmith: {deposits: {iron: {rate: 16, reserve: 4000}, cosmium: {rate: 7, reserve: 3800}}}
+      saint_elmo: {deposits: {iron: {rate: 12, reserve: 6000}}}
+      farthing: {deposits: {cosmium: {rate: 10, reserve: 2300}}}
+      kestrels_rest: {deposits: {iron: {rate: 27, reserve: 4000}, gold: {rate: 6, reserve: 1500}}}
+      blue_ridge: {}
+      anvil: {deposits: {cosmium: {rate: 5, reserve: 3000}, gold: {rate: 6, reserve: 900}}, features: [nebula]}
+      moonraker: {deposits: {cosmium: {rate: 7, reserve: 1200}, dilithium: {rate: 11, reserve: 2200}}}
+      quarrel: {}
+      hesper: {deposits: {iron: {rate: 30, reserve: unlimited}, cosmium: {rate: 10, reserve: 3500}}}
+      tin_whistle: {deposits: {iron: {rate: 26, reserve: 6000}}}
+      sable_deep: {}
+      argosy: {deposits: {iron: {rate: 16, reserve: unlimited}, cosmium: {rate: 7, reserve: 3000}, gold: {rate: 4, reserve: 1000}}, features: [pulsar_near]}
+      lodestar: {deposits: {iron: {rate: 12, reserve: 4000}, dilithium: {rate: 16, reserve: 5000}}}
+      thorn: {deposits: {iron: {rate: 25, reserve: unlimited}, cosmium: {rate: 7, reserve: 2700}}}
+      candlemas: {deposits: {gold: {rate: 3, reserve: 1200}}}
+      far_harbour: {deposits: {iron: {rate: 23, reserve: 6000}}}
+      gantry: {deposits: {gold: {rate: 6, reserve: 1100}}}
+      ember_shoal: {deposits: {iron: {rate: 30, reserve: 4000}, dilithium: {rate: 20, reserve: 2800}}}
+      wayfarer: {deposits: {iron: {rate: 24, reserve: unlimited}, cosmium: {rate: 10, reserve: 4000}, gold: {rate: 3, reserve: 1200}}}
+      corvus_halt: {deposits: {cosmium: {rate: 12, reserve: 2200}}}
+      icarus_fall: {deposits: {cosmium: {rate: 5, reserve: 2000}}}
+      long_tom: {}
+      pandora: {deposits: {iron: {rate: 17, reserve: 4000}}}
+      sexton: {deposits: {cosmium: {rate: 7, reserve: 3000}}}
+      greywater: {deposits: {iron: {rate: 22, reserve: 4000}, cosmium: {rate: 12, reserve: 1700}}, features: [nebula]}
+      beacon_hill: {deposits: {iron: {rate: 13, reserve: 6000}}}
+      ultima: {deposits: {iron: {rate: 13, reserve: 4000}, cosmium: {rate: 7, reserve: 2600}, gold: {rate: 5, reserve: 1400}}}
+      styx_landing: {deposits: {cosmium: {rate: 10, reserve: 1900}}}
+      marrow: {deposits: {cosmium: {rate: 11, reserve: 1600}, gold: {rate: 5, reserve: 900}}}
+      last_light: {deposits: {iron: {rate: 22, reserve: 4000}}}
 
 # Main bases build hulls from components delivered by the supply chain, and pay for the work
 # on them (labour).

@@ -296,6 +296,14 @@ pub fn capsule_row(dialog: IRect, widths: &[i32], h: i32, gap: i32) -> Vec<IRect
         .collect()
 }
 
+/// The blinking bar behind the placed text of a prompt that is typed into (`caret`: the
+/// spaces before it; `None`: no bar).
+fn text_caret(sheet: &SheetFace, layout: &Layout, placed: &[text::Placed], caret: Option<usize>) {
+    if let Some([x, y]) = caret.and_then(|spaces| text::end_of(&sheet.face(), placed, spaces)) {
+        super::widgets::draw_caret(layout.rect([x as f32 + 1.0, y as f32, 2.0, sheet.font.size as f32]));
+    }
+}
+
 /// A prompt in the skin's `dialog` style: dims the screen, draws a panel with the caption,
 /// the text and stacked text buttons in the style's design space. `None` when the
 /// style's fonts are not loaded (the caller draws its plain prompt); else the button
@@ -326,6 +334,7 @@ pub fn dialog(
     // (`~` makes a button of the original's box as wide as the box; here it is left out.)
     let buttons: Vec<&str> = buttons.iter().map(|b| super::msgbox::full_width(b).0).collect();
     let buttons = buttons.as_slice();
+    let (body, caret) = super::widgets::split_caret(body);
     let bf = body_sheet.face();
     let lines = text::wrap(&bf, body, style.width - 20, false);
     // Capsule buttons when the style has them and their six sprites are loaded.
@@ -361,6 +370,7 @@ pub fn dialog(
     buf.clear();
     text::draw_text_rect(&bf, body, d.body, Align::Left, false, &mut buf);
     ui.draw_glyphs(body_sheet, &buf, &layout, WHITE);
+    text_caret(body_sheet, &layout, &buf, caret);
     let down = is_mouse_button_down(MouseButton::Left);
     let mut hit = None;
     if let (Some(caps), Some(h)) = (&capsule, cap_h) {
@@ -474,6 +484,7 @@ fn kit_dialog(
     buttons: &[&str],
 ) -> Option<Option<usize>> {
     use super::msgbox::{self, KitChoice};
+    let (body, caret) = super::widgets::split_caret(body);
     let frame_style = style.style_for(kind);
     let sizes = |name: &str| -> Option<(Vec<&Texture2D>, msgbox::Kit)> {
         let base = style.kit(name)?;
@@ -548,6 +559,7 @@ fn kit_dialog(
     let text_rect = [m.client[0] + 5, m.client[1], m.client[2] - 10, m.client[3]];
     text::draw_text_rect(&bf, body, text_rect, Align::Centre, false, &mut buf);
     ui.draw_glyphs(body_sheet, &buf, layout, WHITE);
+    text_caret(body_sheet, layout, &buf, caret);
     // The buttons: capsules on the 14 px button rects (centred on them).
     let caps: Option<Vec<&Texture2D>> =
         style.capsule.as_ref().and_then(|c| (0..6).map(|k| ui.image(&DialogStyle::row(c, k))).collect());

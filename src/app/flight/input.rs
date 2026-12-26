@@ -205,6 +205,7 @@ impl FlightSession {
                 actions,
                 kills: d.kills,
                 cargo: d.cargo,
+                ward: d.ward,
                 pilot_health,
                 condition: self.condition(),
                 squadron: self.squadron_report(),

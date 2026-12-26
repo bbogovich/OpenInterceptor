@@ -109,6 +109,9 @@ fn check_campaign(s: &StrategyDef, battle: &Battle, errors: &mut Vec<String>) {
         }
     }
     if let Some(l) = &s.logistics {
+        if let Some(r) = l.response.as_ref().filter(|r| !s.raids.iter().any(|x| x.id == r.raid)) {
+            errors.push(format!("logistics.response.raid: unknown raid '{}'", r.raid));
+        }
         check_logistics(l, battle, errors);
     }
     for r in s.colony_ships.iter().flat_map(|c| &c.raiders) {

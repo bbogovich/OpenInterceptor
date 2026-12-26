@@ -292,10 +292,35 @@ pub fn grid(r: Rect4, n: usize, cols: usize, gap: f32) -> Vec<Rect4> {
     (0..n).map(|i| [r[0] + (i % cols) as f32 * (w + gap), r[1] + (i / cols) as f32 * (h + gap), w, h]).collect()
 }
 
+/// At the end of a prompt's text: the player is typing there, so a blinking bar stands after
+/// the last letter. (A control character, which no name can contain.)
+pub const CARET: char = '\u{2}';
+
+/// A prompt's text without its [`CARET`] and the spaces before that; with one, how many
+/// spaces there were (the text layout leaves them out, but the bar stands behind them).
+pub(super) fn split_caret(body: &str) -> (&str, Option<usize>) {
+    match body.strip_suffix(CARET) {
+        Some(text) => {
+            let shown = text.trim_end_matches(' ');
+            (shown, Some(text.len() - shown.len()))
+        }
+        None => (body, None),
+    }
+}
+
+/// Draws the bar of a text cursor on the screen rectangle `r`: on for the greater part of
+/// each second.
+pub(super) fn draw_caret(r: Rect4) {
+    if get_time().fract() < 0.6 {
+        draw_rectangle(r[0], r[1], r[2].max(2.0), r[3], WHITE);
+    }
+}
+
 /// A modal prompt over the whole screen: a title, wrapped text and a row of buttons.
 /// Returns the button clicked; Enter chooses the first, Esc the last. `kind` is the kind of
 /// prompt (`default`, `interception`, a notice kind such as `report` …),
-/// which picks the skin's message-box style for it (`dialog.styles`).
+/// which picks the skin's message-box style for it (`dialog.styles`). A `body` that ends
+/// with [`CARET`] shows a text cursor there.
 pub fn modal_kind(ui: &Ui, input: &Input, kind: &str, title: &str, body: &str, buttons: &[&str]) -> Option<usize> {
     ui.focus.layer(kind);
     // A skin with a `dialog` style draws the original's message box instead (RQ-UI-06).
@@ -314,6 +339,7 @@ pub fn modal_kind(ui: &Ui, input: &Input, kind: &str, title: &str, body: &str, b
     draw_rectangle(0.0, 0.0, sw, sh, Color::new(0.0, 0.0, 0.0, 0.55));
     let w = (sw * 0.5).clamp(360.0, 760.0);
     let size = (sh * 0.026).clamp(15.0, 24.0);
+    let (body, caret) = split_caret(body);
     let lines = wrap(body, w - 48.0, &|s| ui.measure(s, size));
     let bh = (size * 1.8).max(30.0);
     let h = 70.0 + lines.len() as f32 * size * 1.3 + bh + 30.0;
@@ -322,6 +348,11 @@ pub fn modal_kind(ui: &Ui, input: &Input, kind: &str, title: &str, body: &str, b
     ui.text_in(title, x + 24.0, y + 38.0, size * 1.25, ui.colour("border"));
     for (i, l) in lines.iter().enumerate() {
         ui.text_in(l, x + 24.0, y + 70.0 + i as f32 * size * 1.3, size, ui.colour("text"));
+    }
+    if let (Some(spaces), Some(last)) = (caret, lines.last()) {
+        let end = ui.measure(last, size) + spaces as f32 * size * 0.3;
+        let base = y + 70.0 + (lines.len() - 1) as f32 * size * 1.3;
+        draw_caret([x + 26.0 + end, base - size * 0.8, size * 0.1, size]);
     }
     let n = buttons.len().max(1) as f32;
     let bw = ((w - 48.0 - 12.0 * (n - 1.0)) / n).min(220.0);
@@ -369,6 +400,13 @@ mod tests {
         let mut i = Input { wheel: 7.0, ..Default::default() };
         t.apply(&mut i, None);
         assert_eq!((i.wheel, i.fingers), (7.0, None));
+    }
+
+    #[test]
+    fn a_prompt_that_is_typed_into_ends_with_a_caret() {
+        assert_eq!(split_caret("Sure?  "), ("Sure?  ", None));
+        assert_eq!(split_caret(&format!("Name: Ace  {CARET}")), ("Name: Ace", Some(2)));
+        assert_eq!(split_caret(&format!("{CARET}")), ("", Some(0)));
     }
 
     #[test]

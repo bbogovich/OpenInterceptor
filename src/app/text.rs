@@ -173,6 +173,14 @@ pub fn draw_text_rect(face: &Face, s: &str, rect: [i32; 4], align: Align, mono: 
     }
 }
 
+/// Where the next letter after the placed text would go (the top left of its box), with
+/// `spaces` spaces between: the place of a text cursor. `None`: nothing is placed.
+pub fn end_of(face: &Face, placed: &[Placed], spaces: usize) -> Option<[i32; 2]> {
+    let last = placed.last()?;
+    let wide = face.font.glyph(last.glyph).map_or(0, |g| g.width as i32) + face.spacing;
+    Some([last.x + wide + spaces as i32 * advance(face, ' ', false), last.y])
+}
+
 /// Wrapped text from the **top** of a rectangle (an engine layout, not one of the exe's
 /// routines: used for a list's detail box, which the original screens do not have):
 /// glyph tops of the first line at the rect's top, then one line every `lh + lh/3`;
@@ -233,6 +241,18 @@ mod tests {
         draw_text_top(&face(&f), "A\nB\n\nC", [10, 20, 200, 200], &mut out);
         // 14 px lines, a third apart: rows at 20, 38 and (after an empty line) 74.
         assert_eq!(out.iter().map(|p| (p.x, p.y)).collect::<Vec<_>>(), [(10, 20), (10, 38), (10, 74)]);
+    }
+
+    #[test]
+    fn a_text_cursor_stands_behind_the_last_letter_and_the_spaces() {
+        let f = font();
+        let mut out = Vec::new();
+        assert_eq!(end_of(&face(&f), &out, 0), None);
+        draw_text_top(&face(&f), "A\nBB", [10, 20, 200, 200], &mut out);
+        assert_eq!(end_of(&face(&f), &out, 0), Some([22, 38]), "two letters of 6 px on the second line");
+        let space = advance(&face(&f), ' ', false);
+        assert!(space > 0);
+        assert_eq!(end_of(&face(&f), &out, 2), Some([22 + 2 * space, 38]));
     }
 
     #[test]

@@ -75,7 +75,7 @@ pub struct Details {
 }
 
 /// The words [`Details::names`] can set, with their defaults.
-pub const DETAIL_NAMES: [(&str, &str); 17] = [
+pub const DETAIL_NAMES: [(&str, &str); 23] = [
     ("star", "Star"),
     ("installation", "Installation"),
     ("base", "Base"),
@@ -93,7 +93,57 @@ pub const DETAIL_NAMES: [(&str, &str); 17] = [
     ("colony", "Colony ship"),
     ("settlers", "Settlers"),
     ("nobody", "Nobody"),
+    ("building", "Under construction"),
+    ("attacked", "Under attack"),
+    ("disabled", "Disabled"),
+    ("repairing", "Under repair"),
+    ("depleted", "Depleted"),
+    ("working", "Operational"),
 ];
+
+/// The word for a kind of object when a pack sets none.
+pub fn detail_default(kind: &str) -> &'static str {
+    DETAIL_NAMES.iter().find(|(k, _)| *k == kind).map_or("", |(_, d)| *d)
+}
+
+/// How a map shows its stars and what stands at them (`objects:`). Without it, the original's
+/// way: everything at a star on one point.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MapLook {
+    /// A star's radius when the whole map is shown, design pixels.
+    pub star: f32,
+    /// How far from its star each thing there stands, design pixels (0: on it).
+    pub apart: f32,
+    /// The zoom the map opens at, about the first base (1: the whole map).
+    pub zoom: f32,
+    /// Colour and strength laid over what no radar of the player's sees, and over what is too
+    /// far from their bases for a new one (`base_reach`).
+    pub unseen: [f32; 4],
+    pub unreached: [f32; 4],
+}
+
+impl MapLook {
+    pub(super) fn parse(g: Get) -> MapLook {
+        let rgba = |k: &str| <[f32; 4]>::try_from(g.nums(k).unwrap_or_default()).unwrap_or([0.0; 4]);
+        MapLook {
+            star: g.num("star").unwrap_or(2.5).max(0.5),
+            apart: g.num("apart").unwrap_or(0.0).max(0.0),
+            zoom: g.num("zoom").unwrap_or(1.0).clamp(0.5, 12.0),
+            unseen: rgba("unseen"),
+            unreached: rgba("unreached"),
+        }
+    }
+
+    pub(super) fn schema() -> Vec<Field> {
+        vec![
+            f("star", Ty::Num, "a star's radius with the whole map shown, px (2.5)"),
+            f("apart", Ty::Num, "how far from its star each facility, probe and squadron there stands, px, each to be chosen by itself (0: all on the star)"),
+            f("zoom", Ty::Num, "the zoom the map opens at, about the first base (1: the whole map)"),
+            f("unseen", Ty::Numbers(4), "colour and strength over what no radar of the player's sees (none)"),
+            f("unreached", Ty::Numbers(4), "the same over what is too far for a new base (none)"),
+        ]
+    }
+}
 
 impl Details {
     pub(super) fn parse(g: Get) -> Details {
@@ -126,7 +176,7 @@ impl Details {
 
     /// The word for a kind of object.
     pub fn name(&self, kind: &str) -> &str {
-        let default = DETAIL_NAMES.iter().find(|(k, _)| *k == kind).map_or("", |(_, d)| *d);
+        let default = detail_default(kind);
         self.names.iter().find(|(k, _)| k == kind).map_or(default, |(_, v)| v)
     }
 

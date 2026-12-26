@@ -81,6 +81,8 @@ pub struct Debrief {
     /// The share (0..1) of the mission's `cargo:` role's containers still aboard at the
     /// end, for the campaign (`None` when the mission names no cargo role).
     pub cargo: Option<f32>,
+    /// The hull (0..1) left of what the mission protects, a mean over all of it.
+    pub ward: Option<f32>,
     /// People the enemy carried off, in containers of that role (`prisoners: true`).
     pub prisoners: u32,
     /// How the campaign's capital ships came through.
@@ -347,6 +349,22 @@ impl MissionRun {
         })
     }
 
+    /// The hull left of the first protected role, as a mean of its members' fractions (one
+    /// lost or carried off counts as nothing).
+    fn ward_hull(&self, w: &World) -> Option<f32> {
+        let members = &self.roles.get(self.def.stand_in_role()?)?.members;
+        let left = |id: &ShipId| {
+            let s = &w.ships[id.index as usize];
+            let here = w.same_slot(*id) && (s.alive || s.departed);
+            if here {
+                s.hull / w.rules.ship(s.class).hull.max(1.0)
+            } else {
+                0.0
+            }
+        };
+        (!members.is_empty()).then(|| members.iter().map(left).sum::<f32>() / members.len() as f32)
+    }
+
     /// The classes of what the mission protects that is still in the battle or got away.
     fn saved(&self, w: &World) -> Vec<String> {
         let kept = |m: &&ShipId| {
@@ -466,6 +484,35 @@ impl MissionRun {
         origin + dir * at.distance
     }
 
+    /// `from`, or the nearest place found along `way` where a craft of `class` has free
+    /// space round it. "At the player's start" is a natural thing to write for a ship to
+    /// protect, and with one member and nothing to spread it would be *on* the player.
+    fn clear_place(w: &World, class: &str, from: Vec3, way: Vec3, clear: Option<f32>) -> Vec3 {
+        let Some(class) = w.rules.ship_id(class) else { return from }; // reported when it is spawned
+        let radius = w.shapes[class.0 as usize].radius;
+        let fixed = w.rules.ship(class).kind.is_static();
+        let mut place = from;
+        // Each step leaves one craft's space by a part of its size, so a gap between two is
+        // found. The number of steps is limited: a crowd without a gap must not hang the game.
+        for _ in 0..200 {
+            let blocked = w.ships.iter().find_map(|s| {
+                // Turrets and pods belong to their hub; two stations never collide.
+                if !s.alive || s.mount.is_some() || (fixed && w.rules.ship(s.class).kind.is_static()) {
+                    return None;
+                }
+                let other = w.shapes[s.class.0 as usize].radius;
+                let gap = clear.unwrap_or(radius.max(other).max(crate::content::mission::CLEARANCE));
+                let need = radius + other + gap;
+                (s.position.distance(place) < need).then_some(need)
+            });
+            match blocked {
+                Some(need) => place += way * need * 0.1,
+                None => return place,
+            }
+        }
+        from
+    }
+
     /// Spawns `count` (or the role's own count) members of role `i` at `at` (or the
     /// role's own arrival). Returns how many entered.
     pub fn spawn_role(
@@ -513,6 +560,9 @@ impl MissionRun {
                 Some(own) => own.clone(),
                 None => role.classes[any].clone(),
             };
+            // Outward from the middle of the row, so that members do not cross each other.
+            let way = if offset < 0.0 { -side } else { side };
+            let position = Self::clear_place(w, &class, centre + side * offset, way, at.clear);
             let p = Placement {
                 name: role
                     .named
@@ -520,7 +570,7 @@ impl MissionRun {
                     .unwrap_or_else(|| format!("{}.{}", role.name, self.roles[i].members.len() + 1)),
                 class,
                 faction: role.faction.clone(),
-                position: centre + side * offset,
+                position,
                 rotation: Vec3::new(yaw, pitch, 0.0),
                 ai: role.ai,
                 leader: None,
@@ -823,6 +873,7 @@ impl MissionRun {
             self.debrief = Some(Debrief {
                 player_lost: player_killed && !player_gone,
                 cargo,
+                ward: self.ward_hull(w),
                 prisoners,
                 ships: self.ship_reports(w),
                 result,
@@ -966,6 +1017,27 @@ mod tests {
         // Bearing 90° (yaw left): the middle member is 2 km along −X.
         assert!((s.position - Vec3::new(-2000.0, 0.0, 0.0)).length() < 1.0, "{:?}", s.position);
         assert!(s.forward().dot(Vec3::X) > 0.99, "facing the player");
+    }
+
+    #[test]
+    fn nothing_enters_on_top_of_the_player_or_another_craft() {
+        for (n, clear) in [(1, 200.0), (2, 200.0), (3, 200.0), (1, 0.0), (3, 0.0)] {
+            let key = if clear > 0.0 { format!(", clear: {clear}m") } else { String::new() };
+            let (w, m) = mission(&format!(
+                "player: {{class: fighter}}\nroles:\n  ward: {{class: raider, count: {n}, ai: idle, protect: true, at: {{distance: 0m, spread: 30m{key}}}}}\nobjectives: {{win: time > 9s}}\n",
+            ));
+            assert_eq!(m.roles[0].members.len(), n);
+            let least = if clear > 0.0 { clear } else { crate::content::mission::CLEARANCE };
+            let all = w.live_ids();
+            for (i, a) in all.iter().enumerate() {
+                for b in &all[i + 1..] {
+                    let (a, b) = (w.get(*a).unwrap(), w.get(*b).unwrap());
+                    let hulls = w.shapes[a.class.0 as usize].radius + w.shapes[b.class.0 as usize].radius;
+                    let gap = a.position.distance(b.position) - hulls;
+                    assert!(gap >= least - 0.01 && gap < 1000.0, "{n} of them: a gap of {gap} m");
+                }
+            }
+        }
     }
 
     #[test]

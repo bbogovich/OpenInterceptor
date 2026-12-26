@@ -167,6 +167,7 @@ pub struct LogisticsDef {
     pub ambush_mission: Option<String>,
     /// Strikes on facilities under construction (R-STR-023): `None` = none.
     pub strikes: Option<Strikes>,
+    pub response: Option<Response>,
     /// The construction stages (R-STR-022): `(model-set state, progress it starts at)`,
     /// in rising order. A site under construction is shown in the last stage it has
     /// reached, on the map and in its defence battle.
@@ -177,6 +178,24 @@ pub struct LogisticsDef {
 /// 2026-11-11): `build_25` from the start, `build_60` from 60 %, `build_90` from 90 %.
 pub const DEFAULT_STAGES: [(&str, f32); 3] = [("build_25", 0.0), ("build_60", 0.6), ("build_90", 0.9)];
 
+/// `logistics.response`: attacks cross the map, and help must fly to them
+/// (`campaign::threats`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Response {
+    /// The raid (`raids.<id>`) the attackers are on the map: their name, their speed, and the
+    /// battle of meeting them on their way.
+    pub raid: String,
+    /// Hours before they arrive that they are seen.
+    pub warning: f32,
+    /// The share of what they attack that goes each hour.
+    pub wear: f32,
+    /// A facility with less than this left does not work.
+    pub disabled: f32,
+    /// The share mended a day, and what mending all of it costs, as a share of the price.
+    pub repair: f32,
+    pub repair_cost: f32,
+}
+
 /// `logistics.construction_strikes`: when the enemy strikes a construction site.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Strikes {
@@ -186,6 +205,8 @@ pub struct Strikes {
     pub max: u32,
     /// Chance per day of a strike on each eligible site.
     pub chance: f32,
+    /// Chance per day of a strike on each finished facility.
+    pub built: f32,
     /// The battle flown in its defence (`construction_defence`); `None`: auto-resolved.
     pub mission: Option<String>,
     /// A strike not flown sets construction back by this share of the build time.
@@ -375,6 +396,18 @@ impl LogisticsDef {
             survey_speed: num("survey_speed", 900.0).max(1.0),
             convoy_speed: num("convoy_speed", 500.0).max(1.0),
             ambush_mission: lg.and_then(|g| g.str("ambush_mission")).map(str::to_string),
+            response: lg.and_then(|g| g.node("response")).map(|n| {
+                let s = Get(n);
+                let part = |k: &str, d: f32| s.qty(k, Unit::Fraction).unwrap_or(d).clamp(0.0, 1.0);
+                Response {
+                    raid: s.str("raid").unwrap_or("").to_string(),
+                    warning: s.qty("warning", Unit::Time).unwrap_or(6.0 * 3600.0) / 3600.0,
+                    wear: part("wear", 0.05),
+                    disabled: part("disabled", 0.5),
+                    repair: part("repair", 0.1),
+                    repair_cost: part("repair_cost", 0.0),
+                }
+            }),
             strikes: lg.and_then(|g| g.node("construction_strikes")).map(|n| {
                 let s = Get(n);
                 let fr = |k: &str, d: f32| s.qty(k, Unit::Fraction).unwrap_or(d).clamp(0.0, 1.0);
@@ -382,6 +415,7 @@ impl LogisticsDef {
                     from: fr("from", 0.5),
                     max: s.num("max").unwrap_or(3.0).max(0.0) as u32,
                     chance: fr("chance", 0.1),
+                    built: fr("built", 0.0),
                     mission: s.str("mission").map(str::to_string),
                     setback: fr("setback", 0.25),
                 }
@@ -480,10 +514,23 @@ pub fn sections() -> Vec<super::schema::Field> {
                         f("from", Ty::Qty(Unit::Fraction), "construction progress from which a site can be struck (50 %)"),
                         f("max", Ty::Num, "strikes at most per location (3)"),
                         f("chance", Ty::Qty(Unit::Fraction), "chance per day per eligible site (10 %)"),
+                        f("built", Ty::Qty(Unit::Fraction), "chance per day per finished facility (0 %)"),
                         f("mission", Ty::Name, "the defence flown (construction_defence); none: auto-resolved"),
                         f("setback", Ty::Qty(Unit::Fraction), "a strike not flown sets construction back this share (25 %)"),
                     ]),
                     "enemy strikes on facilities under construction (R-STR-023)",
+                ),
+                f(
+                    "response",
+                    Ty::Struct(vec![
+                        f("raid", Ty::Name, "the raid (raids.<id>) the attackers are on the map"),
+                        f("warning", Ty::Qty(Unit::Time), "how long before they arrive they are seen (6h)"),
+                        f("wear", Ty::Qty(Unit::Fraction), "the share of what they attack that goes each hour (5 %)"),
+                        f("disabled", Ty::Qty(Unit::Fraction), "a facility with less than this left does not work (50 %)"),
+                        f("repair", Ty::Qty(Unit::Fraction), "the share of a facility mended a day (10 %)"),
+                        f("repair_cost", Ty::Qty(Unit::Fraction), "what mending all of it costs, as a share of its price (0 %)"),
+                    ]),
+                    "attacks cross the map: help must fly there, while the damage grows (none: a battle on the spot)",
                 ),
                 f(
                     "construction_stages",

@@ -38,6 +38,7 @@ pub mod reports;
 pub mod save;
 mod step;
 pub mod story;
+pub mod threats;
 pub mod traffic;
 
 use crate::content::strategy::{Loss, MapKind, RaidTarget, StrategyDef, Travel};
@@ -55,6 +56,20 @@ pub struct StarSystem {
     pub hidden: bool,
     /// Its planets (generated from the star class's `planets`; 0 on a fixed map).
     pub planets: u8,
+}
+
+impl StarSystem {
+    /// A hand-made map's system as a campaign begins.
+    pub(crate) fn of(s: &crate::content::strategy::SystemDef) -> StarSystem {
+        StarSystem {
+            id: s.id.clone(),
+            name: s.name.clone(),
+            pos: s.pos,
+            class: s.class.clone(),
+            hidden: s.hidden,
+            planets: 0,
+        }
+    }
 }
 
 /// One module at a base.
@@ -385,6 +400,8 @@ pub struct Campaign {
     pub removed_craft: Vec<usize>,
     /// The account of the last battle, for the debriefing, which takes it. Not saved.
     pub tally: Option<debrief::Tally>,
+    /// How what the last battle was fought over came out of it (`threats`). Not saved.
+    pub relief: threats::Relief,
     /// Hours since the campaign began.
     pub hours: f64,
     pub money: f64,
@@ -673,19 +690,7 @@ impl Campaign {
     pub fn new(def: &StrategyDef, difficulty: usize, seed: u64) -> Campaign {
         let rng = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
         let systems = match &def.map.kind {
-            MapKind::Fixed => def
-                .map
-                .systems
-                .iter()
-                .map(|s| StarSystem {
-                    id: s.id.clone(),
-                    name: s.name.clone(),
-                    pos: s.pos,
-                    class: s.class.clone(),
-                    hidden: s.hidden,
-                    planets: 0,
-                })
-                .collect(),
+            MapKind::Fixed => def.map.systems.iter().map(StarSystem::of).collect(),
             MapKind::Generated {
                 size,
                 count,
@@ -755,6 +760,7 @@ impl Campaign {
             reports: Default::default(),
             autoplay_capture: false,
             tally: None,
+            relief: Default::default(),
             battle_rules: BattleRules::default(),
         };
         for t in &def.start.research {
@@ -2006,7 +2012,8 @@ impl Campaign {
         if !c.detected {
             return Err("not detected".into());
         }
-        let target = c.pos;
+        // (Raiders are met where they are going.)
+        let target = if self.prey_of(contact).is_some() { c.dest } else { c.pos };
         // A rescue needs somewhere to put the people: a transport flies along, with its own
         // crew.
         let transport = match self.is_prison(contact) {
@@ -2075,7 +2082,7 @@ impl Campaign {
         if !c.detected {
             return Err("not detected".into());
         }
-        let to = self.nearest_system(c.pos);
+        let to = self.nearest_system(if self.prey_of(contact).is_some() { c.dest } else { c.pos });
         if self.is_prison(contact) && !squad.iter().any(|&j| self.is_transport(def, j)) {
             return Err("a rescue needs a transport: send one from its hangar".into());
         }
@@ -2209,13 +2216,22 @@ impl Campaign {
         }
     }
 
+    /// Whether system `s` is where the campaign plays now: within `times` the map's `frontier`
+    /// of a base (everywhere, on a map without one or for a player without a base).
+    fn on_frontier(&self, def: &StrategyDef, s: usize, times: f32) -> bool {
+        let far = def.map.frontier * times;
+        let at = self.systems[s].pos;
+        far <= 0.0 || self.bases.is_empty() || (0..self.bases.len()).any(|b| distance(self.base_pos(b), at) <= far)
+    }
+
     /// Puts a contact of raid `r` on the map.
     pub(crate) fn launch(&mut self, def: &StrategyDef, r: usize) {
         let raid = &def.raids[r];
         // Something that stays in one place (`stays:`) is at a system without a base of
         // the player's, if there is one the player can see.
         let away: Vec<usize> = (0..self.systems.len())
-            .filter(|s| raid.stays.is_some() && !self.systems[*s].hidden && !self.bases.iter().any(|b| b.system == *s))
+            .filter(|&s| raid.stays.is_some() && !self.systems[s].hidden && !self.bases.iter().any(|b| b.system == s))
+            .filter(|&s| self.on_frontier(def, s, 1.0))
             .collect();
         // One that jams looks for a system from which it reaches a base, if there is one.
         let near: Vec<usize> = away
@@ -2253,7 +2269,10 @@ impl Campaign {
                 (Some(b), self.base_pos(b))
             }
             RaidTarget::System => {
-                let s = ((self.roll() * self.systems.len() as f32) as usize).min(self.systems.len() - 1);
+                let near: Vec<usize> = (0..self.systems.len()).filter(|&s| self.on_frontier(def, s, 1.0)).collect();
+                // (`None` only on a map without systems.)
+                let k = ((self.roll() * near.len() as f32) as usize).min(near.len().saturating_sub(1));
+                let Some(&s) = near.get(k) else { return };
                 (None, self.systems[s].pos)
             }
         };
@@ -2272,10 +2291,13 @@ impl Campaign {
         let (pos, route) = match def.map.travel {
             Travel::Lanes => {
                 let to = self.nearest_system(dest);
-                let entry =
-                    (0..self.systems.len()).filter(|s| !self.bases.iter().any(|b| b.system == *s) && *s != to).max_by(
-                        |a, b| distance(self.systems[*a].pos, dest).total_cmp(&distance(self.systems[*b].pos, dest)),
-                    );
+                let entry = (0..self.systems.len())
+                    .filter(|s| {
+                        !self.bases.iter().any(|b| b.system == *s) && *s != to && self.on_frontier(def, *s, 2.0)
+                    })
+                    .max_by(|a, b| {
+                        distance(self.systems[*a].pos, dest).total_cmp(&distance(self.systems[*b].pos, dest))
+                    });
                 match entry {
                     Some(e) => {
                         let mut route = self.lane_route(def, e, to);
@@ -2332,6 +2354,10 @@ impl Campaign {
     fn unopposed(&mut self, def: &StrategyDef, contact: u32, events: &mut Vec<Event>) {
         // A raid after a freighter catches it instead of striking (RQ-S-23).
         if aliens::hunt_arrived(self, def, contact, events) || aliens::quiet_arrival(self, contact) {
+            return;
+        }
+        // Raiders stay with what they are after (`threats`).
+        if self.prey_of(contact).is_some() {
             return;
         }
         let Some(k) = self.contacts.iter().position(|c| c.id == contact) else { return };
@@ -2737,6 +2763,7 @@ impl Campaign {
         if result == "win" {
             self.battle_won();
         }
+        self.relieve(def, contact, result);
         if matches!(result, "win" | "draw") {
             self.contacts.retain(|c| c.id != contact);
         }

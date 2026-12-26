@@ -820,6 +820,35 @@ fn fighters_bounce_off_each_other_and_stations() {
     assert!(w.get(st).is_some());
 }
 
+/// A craft that finds itself inside a large hull must come out, unhurt, whichever way its
+/// pilot pushes.
+#[test]
+fn a_craft_inside_a_large_hull_is_eased_out() {
+    let r = rules();
+    let mut shapes: Vec<Shape> = r.ships.iter().map(|_| Shape::sphere(5.0)).collect();
+    let (base, f) = (r.ship_id("base").unwrap(), r.ship_id("fighter").unwrap());
+    let half = Vec3::new(10.0, 10.0, 40.0);
+    let triangles = crate::sim::collision::tests::a_box(Vec3::ZERO, half);
+    shapes[base.0 as usize] = Shape { radius: 45.0, mesh: Some(TriMesh { triangles }), ..Default::default() };
+    let shapes = Arc::new(shapes);
+    for push in [Vec3::NEG_Z, Vec3::Z, Vec3::X, Vec3::NEG_Y] {
+        let mut w = World::new(r.clone(), shapes.clone(), 1);
+        w.spawn(base, FactionId(2), "base", Vec3::ZERO, Quat::IDENTITY, Pilot::External);
+        let me = w.spawn(f, FactionId(0), "me", Vec3::ZERO, Quat::IDENTITY, Pilot::External);
+        let before = w.get(me).unwrap().hull;
+        for _ in 0..180 {
+            // Only the pushing and the collisions: three seconds of them.
+            let s = w.get_mut(me).unwrap();
+            s.velocity = push * 30.0;
+            s.position += s.velocity * TICK;
+            ship_collisions(&mut w);
+        }
+        let s = w.get(me).unwrap();
+        assert!(s.position.abs().cmpgt(half).any(), "pushing {push}: still inside at {}", s.position);
+        assert_eq!((s.hull, s.tumble), (before, 0.0), "pushing {push}");
+    }
+}
+
 #[test]
 fn a_hit_shoves_a_light_ship_more_than_a_heavy_one() {
     let (mut w, _, foe) = duel();

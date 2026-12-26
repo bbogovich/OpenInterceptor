@@ -794,7 +794,8 @@
                     "distance": {"description": "from the reference point", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                     "bearing": {"description": "[yaw, pitch] in degrees from straight ahead, or random", "anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}, {"enum": ["random"]}]},
                     "from": {"description": "a role to place it relative to (default: the player's start)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
-                    "spread": {"description": "how far apart the members are (default 120m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+                    "spread": {"description": "how far apart the members are (default 120m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "clear": {"description": "free space kept to every craft already there, hull to hull (default the bigger hull's radius, at least 25m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
                   }},
                 "arrive": {"description": "when it enters (default: at the start)", "type": "string"}
               }}},
@@ -806,7 +807,8 @@
                     "distance": {"description": "from the reference point", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                     "bearing": {"description": "[yaw, pitch] in degrees from straight ahead, or random", "anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}, {"enum": ["random"]}]},
                     "from": {"description": "a role to place it relative to (default: the player's start)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
-                    "spread": {"description": "how far apart the members are (default 120m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+                    "spread": {"description": "how far apart the members are (default 120m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "clear": {"description": "free space kept to every craft already there, hull to hull (default the bigger hull's radius, at least 25m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
                   }},
                 "every": {"description": "comes again this long after it last came, while when holds", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
               }}},
@@ -1367,6 +1369,13 @@
                       "travel": {"description": "how far it slides across the galaxy, its own px, for each zoom level", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
                       "scale": {"description": "its px for one px of the design space (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                     }},
+                  "objects": {"description": "a map's stars, the things at them set apart, and the veil over what is not seen", "type": "object", "additionalProperties": false, "properties": {
+                      "star": {"description": "a star's radius with the whole map shown, px (2.5)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "apart": {"description": "how far from its star each facility, probe and squadron there stands, px, each to be chosen by itself (0: all on the star)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "zoom": {"description": "the zoom the map opens at, about the first base (1: the whole map)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "unseen": {"description": "colour and strength over what no radar of the player's sees (none)", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
+                      "unreached": {"description": "the same over what is too far for a new base (none)", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}
+                    }},
                   "details": {"description": "a map's lines about the chosen object, over the map", "type": "object", "additionalProperties": false, "properties": {
                       "font": {"description": "a sheet font of the skin", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                       "colour": {"description": "the text (0, 0.78, 0)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
@@ -1389,7 +1398,13 @@
                           "ship": {"description": "Capital ship", "type": "string"},
                           "colony": {"description": "Colony ship", "type": "string"},
                           "settlers": {"description": "Settlers", "type": "string"},
-                          "nobody": {"description": "Nobody", "type": "string"}
+                          "nobody": {"description": "Nobody", "type": "string"},
+                          "building": {"description": "Under construction", "type": "string"},
+                          "attacked": {"description": "Under attack", "type": "string"},
+                          "disabled": {"description": "Disabled", "type": "string"},
+                          "repairing": {"description": "Under repair", "type": "string"},
+                          "depleted": {"description": "Depleted", "type": "string"},
+                          "working": {"description": "Operational", "type": "string"}
                         }},
                       "size": {"description": "the box the lines stand in (180 x 44)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                       "gap": {"description": "px between the map's middle and the box (30)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1728,6 +1743,13 @@
                     "travel": {"description": "how far it slides across the galaxy, its own px, for each zoom level", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
                     "scale": {"description": "its px for one px of the design space (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                   }},
+                "objects": {"description": "a map's stars, the things at them set apart, and the veil over what is not seen", "type": "object", "additionalProperties": false, "properties": {
+                    "star": {"description": "a star's radius with the whole map shown, px (2.5)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "apart": {"description": "how far from its star each facility, probe and squadron there stands, px, each to be chosen by itself (0: all on the star)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "zoom": {"description": "the zoom the map opens at, about the first base (1: the whole map)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "unseen": {"description": "colour and strength over what no radar of the player's sees (none)", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
+                    "unreached": {"description": "the same over what is too far for a new base (none)", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}
+                  }},
                 "details": {"description": "a map's lines about the chosen object, over the map", "type": "object", "additionalProperties": false, "properties": {
                     "font": {"description": "a sheet font of the skin", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                     "colour": {"description": "the text (0, 0.78, 0)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
@@ -1750,7 +1772,13 @@
                         "ship": {"description": "Capital ship", "type": "string"},
                         "colony": {"description": "Colony ship", "type": "string"},
                         "settlers": {"description": "Settlers", "type": "string"},
-                        "nobody": {"description": "Nobody", "type": "string"}
+                        "nobody": {"description": "Nobody", "type": "string"},
+                        "building": {"description": "Under construction", "type": "string"},
+                        "attacked": {"description": "Under attack", "type": "string"},
+                        "disabled": {"description": "Disabled", "type": "string"},
+                        "repairing": {"description": "Under repair", "type": "string"},
+                        "depleted": {"description": "Depleted", "type": "string"},
+                        "working": {"description": "Operational", "type": "string"}
                       }},
                     "size": {"description": "the box the lines stand in (180 x 44)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                     "gap": {"description": "px between the map's middle and the box (30)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -2253,6 +2281,7 @@
               }}},
           "travel": {"description": "straight lines anywhere, or only along lanes", "enum": ["free", "lanes"]},
           "base_reach": {"description": "how far from a base of the player's a new one may be built (0: anywhere)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+          "frontier": {"description": "raids and hidden places keep to systems this near a base (0: anywhere)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "reach_colour": {"description": "the disc that shows it, RGBA", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
           "size": {"description": "generated: width and height, map units", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
           "names": {"description": "generated: system names to draw from", "type": "array", "items": {"type": "string"}},
@@ -3045,8 +3074,17 @@
             "from": {"description": "construction progress from which a site can be struck (50 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
             "max": {"description": "strikes at most per location (3)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
             "chance": {"description": "chance per day per eligible site (10 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "built": {"description": "chance per day per finished facility (0 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
             "mission": {"description": "the defence flown (construction_defence); none: auto-resolved", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
             "setback": {"description": "a strike not flown sets construction back this share (25 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+          }},
+        "response": {"description": "attacks cross the map: help must fly there, while the damage grows (none: a battle on the spot)", "type": "object", "additionalProperties": false, "properties": {
+            "raid": {"description": "the raid (raids.<id>) the attackers are on the map", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+            "warning": {"description": "how long before they arrive they are seen (6h)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "wear": {"description": "the share of what they attack that goes each hour (5 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "disabled": {"description": "a facility with less than this left does not work (50 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "repair": {"description": "the share of a facility mended a day (10 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "repair_cost": {"description": "what mending all of it costs, as a share of its price (0 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
           }},
         "construction_stages": {"description": "model-set state: progress it starts at (default build_25: 0%, build_60: 60%, build_90: 90%)", "type": "object", "additionalProperties": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}}
       }},

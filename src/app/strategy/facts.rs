@@ -523,6 +523,20 @@ mod tests {
     }
 
     #[test]
+    fn the_default_campaigns_equipment_is_cheaper_made_than_bought_but_not_to_sell() {
+        use crate::campaign::{parts_of, production::unit_cost};
+        let (content, _) = screen();
+        let def = content.rules.strategy.as_ref().unwrap();
+        for (i, item) in def.items.iter().enumerate().filter(|(_, it)| it.prod_time > 0.0) {
+            let cost = unit_cost(def, Product::Item(i));
+            assert!(!parts_of(def, Product::Item(i)).is_empty(), "{} is made from parts", item.id);
+            assert!(cost < item.cost as f64 * 0.6, "{} is cheaper to make", item.id);
+            // (Probes cost no money; they sell for a token sum.)
+            assert!(cost >= item.sell_price as f64 || item.sell_price <= 2000.0, "{} is no money pump", item.id);
+        }
+    }
+
+    #[test]
     fn a_row_names_the_thing_it_is_about() {
         let (content, s) = screen();
         let def = content.rules.strategy.as_ref().unwrap();

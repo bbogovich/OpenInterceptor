@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../schemas/rules.schema.json
-# The star map of Perils of the Void (Stage 4.13): a fixed, hand-made map of six frontier
-# systems joined by seven lanes, and the Regent's dark moon, hidden until the Guard's
-# sensors find it. Map units: 1 unit = 0.001 light years.
+# The star map of Perils of the Void (Stage 4.13): a fixed, hand-made map: the frontier
+# systems, forty known stars joined by lanes, and the Regent's dark moon, hidden until the
+# Guard's sensors find it. Map units: 1 unit = 0.001 light years.
 
 maps:
   reach:
@@ -10,6 +10,7 @@ maps:
     unit_ly: 0.001
     base_reach: 3000   # a new base: one lane away from another
     reach_colour: [0.1, 0.16, 0.3, 0.8]
+    frontier: 6500     # raids keep to the stars this near a base of ours
     systems:
       mercury_gate: {name: Mercury Gate, pos: [1200, 2600], class: yellow, bodies: [planet 4, planet 3, belt]}
       ajax: {name: Ajax, pos: [3300, 1500], class: red_dwarf, bodies: [planet 2, none, belt, planet 5]}
@@ -18,6 +19,41 @@ maps:
       tycho_drift: {name: Tycho Drift, pos: [7400, 1200], class: red_dwarf, habitable: yes, bodies: [belt, planet 4, belt]}
       nebula_haven: {name: Nebula Haven, pos: [7700, 3800], class: blue, habitable: yes, bodies: [planet 4, planet 3, planet 5, none, planet 1]}
       dark_moon: {name: The Dark Moon, pos: [9800, 2600], class: black_hole, hidden: true}
+      # The rest of the known stars. (New ones go at the end: saves count on the order.)
+      halley_post: {name: Halley Post, pos: [-1100, 3800], class: yellow, bodies: [planet 4, none, planet 5, none, planet 1]}
+      lantern: {name: Lantern, pos: [-1250, 1400], class: yellow, bodies: [planet 1, planet 3, belt, planet 3, planet 2]}
+      port_meridian: {name: Port Meridian, pos: [500, 5500], class: red_dwarf, bodies: [planet 5, planet 5, belt, planet 2, planet 5]}
+      orrery: {name: Orrery, pos: [1000, -1050], class: white, habitable: yes, bodies: [planet 5, belt, none, belt]}
+      coppersmith: {name: Coppersmith, pos: [-3450, 3450], class: red_dwarf, bodies: [none, planet 2, none, planet 3, planet 1]}
+      saint_elmo: {name: Saint Elmo, pos: [3400, -1850], class: red_dwarf, bodies: [planet 3, planet 1, planet 4, none, belt]}
+      farthing: {name: Farthing, pos: [5150, -600], class: orange, bodies: [planet 4, planet 4, belt]}
+      kestrels_rest: {name: "Kestrel's Rest", pos: [1950, 8250], class: red_dwarf, bodies: [planet 4, belt, planet 5, planet 5, planet 5]}
+      blue_ridge: {name: Blue Ridge, pos: [-3200, -1050], class: red_dwarf, bodies: [belt, planet 1]}
+      anvil: {name: Anvil, pos: [-3400, 6000], class: red_dwarf, bodies: [planet 5, belt, none, none, planet 2]}
+      moonraker: {name: Moonraker, pos: [5150, 7600], class: orange, bodies: [planet 3, planet 3, planet 3, planet 4, planet 4]}
+      quarrel: {name: Quarrel, pos: [-2100, 8100], class: yellow, bodies: [planet 4, planet 4]}
+      hesper: {name: Hesper, pos: [1800, -4050], class: orange, bodies: [planet 2, planet 1, belt, planet 4]}
+      tin_whistle: {name: Tin Whistle, pos: [4950, -3650], class: yellow, bodies: [none, belt, planet 4, planet 5]}
+      sable_deep: {name: Sable Deep, pos: [-1300, -4550], class: orange, habitable: yes, bodies: [planet 4, planet 3, planet 3, none, planet 4]}
+      argosy: {name: Argosy, pos: [7850, 6400], class: orange, bodies: [planet 4, belt, planet 1]}
+      lodestar: {name: Lodestar, pos: [4450, 9750], class: red_dwarf, bodies: [planet 5, planet 5, planet 2, belt]}
+      thorn: {name: Thorn, pos: [7600, -2050], class: white, habitable: yes, bodies: [planet 1, planet 3, none, planet 5, planet 5]}
+      candlemas: {name: Candlemas, pos: [500, 10650], class: red_dwarf, bodies: [planet 2, belt]}
+      far_harbour: {name: Far Harbour, pos: [9950, -450], class: orange, habitable: yes, bodies: [planet 2, none, planet 1]}
+      gantry: {name: Gantry, pos: [6550, 10250], class: yellow, habitable: yes, bodies: [planet 5, planet 4, planet 2, planet 4]}
+      ember_shoal: {name: Ember Shoal, pos: [2850, -6650], class: red_dwarf, bodies: [planet 4, none, planet 4]}
+      wayfarer: {name: Wayfarer, pos: [3750, 11800], class: orange, bodies: [none, planet 4, planet 4, planet 3]}
+      corvus_halt: {name: Corvus Halt, pos: [10450, 6150], class: yellow, bodies: [none, planet 2, planet 2, none]}
+      icarus_fall: {name: Icarus Fall, pos: [7650, -5000], class: yellow, bodies: [belt, planet 3]}
+      long_tom: {name: Long Tom, pos: [6050, -6450], class: yellow, bodies: [planet 3, belt, none, none, none]}
+      pandora: {name: Pandora, pos: [12000, 3150], class: blue, bodies: [planet 5, planet 3, planet 2, planet 4]}
+      sexton: {name: Sexton, pos: [9600, 9850], class: red_dwarf, bodies: [planet 5, planet 2, planet 1, none]}
+      greywater: {name: Greywater, pos: [12000, -1500], class: red_dwarf, bodies: [belt, planet 2, planet 2]}
+      beacon_hill: {name: Beacon Hill, pos: [10000, -4950], class: orange, habitable: yes, bodies: [belt, belt, planet 2, planet 3]}
+      ultima: {name: Ultima, pos: [11450, -3450], class: orange, bodies: [belt, none, planet 1]}
+      styx_landing: {name: Styx Landing, pos: [13200, 1250], class: orange, habitable: yes, bodies: [planet 1, none, none]}
+      marrow: {name: Marrow, pos: [12750, 7200], class: white, habitable: yes, bodies: [planet 5, planet 2, planet 2, planet 4, planet 1]}
+      last_light: {name: Last Light, pos: [13650, 5150], class: red_dwarf, bodies: [planet 3, planet 1, belt, planet 5]}
     lanes:
       - {between: [mercury_gate, ajax]}
       - {between: [mercury_gate, cinder]}
@@ -26,6 +62,60 @@ maps:
       - {between: [vesta_reach, tycho_drift]}
       - {between: [vesta_reach, nebula_haven]}
       - {between: [tycho_drift, nebula_haven]}
+      - {between: [mercury_gate, halley_post]}
+      - {between: [mercury_gate, lantern]}
+      - {between: [mercury_gate, port_meridian]}
+      - {between: [ajax, farthing]}
+      - {between: [vesta_reach, farthing]}
+      - {between: [tycho_drift, farthing]}
+      - {between: [tycho_drift, thorn]}
+      - {between: [tycho_drift, far_harbour]}
+      - {between: [nebula_haven, argosy]}
+      - {between: [halley_post, lantern]}
+      - {between: [halley_post, port_meridian]}
+      - {between: [halley_post, coppersmith]}
+      - {between: [halley_post, anvil]}
+      - {between: [lantern, coppersmith]}
+      - {between: [lantern, blue_ridge]}
+      - {between: [port_meridian, kestrels_rest]}
+      - {between: [orrery, saint_elmo]}
+      - {between: [orrery, hesper]}
+      - {between: [coppersmith, anvil]}
+      - {between: [saint_elmo, farthing]}
+      - {between: [saint_elmo, hesper]}
+      - {between: [saint_elmo, tin_whistle]}
+      - {between: [farthing, tin_whistle]}
+      - {between: [farthing, thorn]}
+      - {between: [kestrels_rest, moonraker]}
+      - {between: [kestrels_rest, lodestar]}
+      - {between: [kestrels_rest, candlemas]}
+      - {between: [anvil, quarrel]}
+      - {between: [moonraker, argosy]}
+      - {between: [moonraker, lodestar]}
+      - {between: [moonraker, gantry]}
+      - {between: [hesper, tin_whistle]}
+      - {between: [hesper, sable_deep]}
+      - {between: [hesper, ember_shoal]}
+      - {between: [tin_whistle, thorn]}
+      - {between: [tin_whistle, icarus_fall]}
+      - {between: [tin_whistle, long_tom]}
+      - {between: [argosy, corvus_halt]}
+      - {between: [lodestar, gantry]}
+      - {between: [lodestar, wayfarer]}
+      - {between: [thorn, far_harbour]}
+      - {between: [thorn, icarus_fall]}
+      - {between: [far_harbour, greywater]}
+      - {between: [gantry, sexton]}
+      - {between: [ember_shoal, long_tom]}
+      - {between: [corvus_halt, marrow]}
+      - {between: [icarus_fall, long_tom]}
+      - {between: [icarus_fall, beacon_hill]}
+      - {between: [pandora, styx_landing]}
+      - {between: [pandora, last_light]}
+      - {between: [greywater, ultima]}
+      - {between: [greywater, styx_landing]}
+      - {between: [beacon_hill, ultima]}
+      - {between: [marrow, last_light]}
 
 star_classes:
   yellow: {color: [1.0, 0.92, 0.55], weight: 3, portrait: textures/ui_star_yellow_0.png, portrait_frames: 6}

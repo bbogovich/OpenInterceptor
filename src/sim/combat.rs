@@ -21,7 +21,7 @@
 //! the functions here borrow fields, or collect "what should happen" into a small list
 //! first and apply it afterwards (see `hits` in [`move_bolts`]).
 
-use super::collision::{segment_shape, segment_sphere};
+use super::collision::{inside_shape, segment_shape, segment_sphere};
 use super::{Bolt, LinkMode, Missile, Ship, ShipId, SimEvent, World};
 use crate::content::equipment::ArmorMode;
 use crate::content::equipment::SystemKind;
@@ -31,6 +31,9 @@ use glam::Vec3;
 
 /// Fraction of the bounding radius used for fighter-to-fighter collisions.
 pub const BODY_RADIUS_FRACTION: f32 = 0.6;
+
+/// How fast a craft found inside a large hull is moved out of it, metres per second.
+const ESCAPE_SPEED: f32 = 40.0;
 
 /// Runs one tick of combat (see the module docs).
 pub fn step(w: &mut World, dt: f32) {
@@ -950,7 +953,8 @@ pub fn forget_ship(w: &mut World, id: ShipId) {
 /// A hard spin starts a *tumble* (`Ship::tumble`): the pilot's turn authority is cut for
 /// a moment, so the craft spins out of control, then recovers. Damage and the impact
 /// sound happen once per contact: pairs already touching last tick (`World::contacts`)
-/// are only kept apart.
+/// are only kept apart. A craft whose centre is already *inside* a large hull is eased out
+/// ([`ESCAPE_SPEED`]) instead: bouncing it off the walls would hold it there for ever.
 pub fn ship_collisions(w: &mut World) {
     let rules = w.rules.clone();
     let cr = rules.flight.collision;
@@ -997,6 +1001,17 @@ pub fn ship_collisions(w: &mut World) {
                 continue;
             }
             touching.push((i as u32, j as u32));
+            // (Where it was two ticks ago counts too: it may be passing the wall on its way
+            // out. One tick ago it may have been exactly on the wall, neither in nor out.)
+            let inside = |p: Vec3| inside_shape(p, shape_o, po, w.ships[o].rotation);
+            if on_mesh && (inside(pm) || inside(pm - v_rel * super::TICK * 2.0)) {
+                // Outward from the big ship's centre, and moving with it. Speed inward is
+                // lost; speed outward is kept, so the pilot can fly out faster. No damage.
+                let out = (pm - po).normalize_or(Vec3::Y);
+                w.ships[m].position += out * ESCAPE_SPEED * super::TICK;
+                w.ships[m].velocity -= out * v_rel.dot(out).min(0.0);
+                continue;
+            }
             let first = !w.contacts.contains(&(i as u32, j as u32));
             let o_static = si || sj;
             // Inverse masses: radius cubed stands in for mass; a station never moves.

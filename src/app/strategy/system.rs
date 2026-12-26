@@ -184,6 +184,7 @@ impl StrategyScreen {
             self.level = 0;
             return;
         };
+        self.facility_spots.clear();
         // Space, and the map's own picture of it, as at the other levels.
         let dark = Color::new(0.01, 0.02, 0.04, 1.0);
         let (c, rad) = (vec2(r[0] + r[2] * 0.5, r[1] + r[3] * 0.5), r[2].min(r[3]) * 0.5);
@@ -345,9 +346,17 @@ impl StrategyScreen {
         let i = &view.installations;
         let teal = [0.0, 0.784, 0.784, 1.0];
         let platforms = self.campaign.outposts.iter().find(|o| o.system == sys).map_or(0, |o| o.opps.len());
+        let ours: Vec<usize> = match self.look.is_some() {
+            true => (0..self.campaign.logistics.facilities.len())
+                .filter(|&f| self.campaign.logistics.facilities[f].system == sys)
+                .collect(),
+            false => Vec::new(),
+        };
+        let all = bodies.platforms(platforms + ours.len(), i.per_belt);
         if let Some(img) = i.platform.as_deref().filter(|_| platforms > 0) {
             let label = on.words(&i.label);
-            for (k, p) in bodies.platforms(platforms, i.per_belt).iter().enumerate() {
+            // (The first of the places; the facilities below take the rest.)
+            for (k, p) in all.iter().take(platforms).enumerate() {
                 let at = place(p, i.distance);
                 self.picture(on, img, at, i.sizes[1]);
                 labels.push((numbered(&label, k as u32 + 1), at, teal));
@@ -359,6 +368,21 @@ impl StrategyScreen {
             if let Some(img) = if known_rival { &i.rival } else { &i.outpost } {
                 self.picture(on, img, home, i.sizes[0]);
                 labels.push((owner, home, teal));
+            }
+        }
+
+        // --- The player's facilities, each at a planet or a belt of its own while there are enough
+        if let Some(l) = &def.logistics {
+            for (&f, p) in ours.iter().zip(all.iter().skip(platforms)) {
+                let at = place(p, i.distance);
+                self.draw_facility_mark(l, f, on.at(at), on.layout.scale * 1.4);
+                self.facility_spots.push((f, on.at(at)));
+                let word = wd
+                    .details
+                    .as_ref()
+                    .map_or("", |d| d.name(super::places::state_kind(self.campaign.facility_state(l, f))));
+                let name = self.facility_name(def, f).unwrap_or_default();
+                labels.push((format!("{name}: {}", on.words(word)), at, teal));
             }
         }
 

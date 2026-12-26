@@ -62,11 +62,17 @@ pub struct Arrival {
     pub from: Option<usize>,
     /// How far apart the members spread, metres.
     pub spread: f32,
+    /// Free space each member keeps, hull to hull, to every craft already there, metres.
+    /// `None` = the bigger hull's radius, at least [`CLEARANCE`].
+    pub clear: Option<f32>,
 }
+
+/// The least free space between an arriving craft and one already there, metres.
+pub const CLEARANCE: f32 = 25.0;
 
 impl Default for Arrival {
     fn default() -> Self {
-        Arrival { distance: 0.0, bearing: Some([0.0, 0.0]), from: None, spread: 120.0 }
+        Arrival { distance: 0.0, bearing: Some([0.0, 0.0]), from: None, spread: 120.0, clear: None }
     }
 }
 
@@ -299,6 +305,7 @@ fn arrival(g: Get, roles: &[String]) -> Result<Arrival, String> {
         },
         from,
         spread: g.qty("spread", Unit::Distance).unwrap_or(120.0).max(0.0),
+        clear: g.qty("clear", Unit::Distance).map(|c| c.max(0.0)),
     })
 }
 
@@ -626,10 +633,13 @@ impl MissionDef {
             role.classes = vec![c.clone()];
         }
         if s.state.is_some() {
-            role.state = s.state.clone();
+            role.state = s.state.clone().filter(|x| !x.is_empty());
         }
         if let Some(n) = s.count {
             role.count = (n, n);
+        }
+        if let Some(h) = s.hull {
+            role.hull = h;
         }
         Ok(m)
     }
@@ -671,6 +681,7 @@ impl MissionDef {
                     // A ward that comes later is not there to stand beside.
                     from: ward.filter(|w| m.roles[*w].arrive.is_none()),
                     spread: 0.0,
+                    clear: None,
                 },
                 ..RoleDef::empty()
             };
@@ -705,6 +716,7 @@ impl MissionDef {
                     bearing: Some([side, 0.0]),
                     from: None,
                     spread: 0.0,
+                    clear: None,
                 },
                 ..RoleDef::empty()
             });
@@ -769,10 +781,12 @@ pub fn squadron_role(k: usize) -> String {
 pub struct StandIn {
     /// The class (ship or object id) it flies or stands as.
     pub class: Option<String>,
-    /// Its model-set state (a construction stage such as `build_60`).
+    /// Its model-set state (a construction stage such as `build_60`; empty: finished).
     pub state: Option<String>,
     /// How many of it.
     pub count: Option<u32>,
+    /// The hull it has left, as a fraction.
+    pub hull: Option<f32>,
 }
 
 #[cfg(test)]
@@ -879,7 +893,8 @@ mod tests {
         )
         .unwrap();
         assert_eq!(m.stand_in_role(), Some(1), "the first protected role, not the first role");
-        let s = StandIn { class: Some("comet".into()), state: Some("build_25".into()), count: Some(1) };
+        let s =
+            StandIn { class: Some("comet".into()), state: Some("build_25".into()), count: Some(1), hull: Some(0.4) };
         let c = m.with_stand_in(&s).unwrap();
         assert_eq!(c.roles[1].classes, vec!["comet".to_string()]);
         assert_eq!((c.roles[1].state.as_deref(), c.roles[1].count), (Some("build_25"), (1, 1)));

@@ -109,6 +109,7 @@ fn map_fields() -> Vec<Field> {
                 ),
                 f("travel", Ty::Enum(&["free", "lanes"]), "straight lines anywhere, or only along lanes"),
                 f("base_reach", Ty::Num, "how far from a base of the player's a new one may be built (0: anywhere)"),
+                f("frontier", Ty::Num, "raids and hidden places keep to systems this near a base (0: anywhere)"),
                 f("reach_colour", Ty::List(Box::new(Ty::Num)), "the disc that shows it, RGBA"),
                 f("size", Ty::Numbers(2), "generated: width and height, map units"),
                 f("names", Ty::List(Box::new(Ty::Text)), "generated: system names to draw from"),

@@ -30,6 +30,9 @@ pub struct ColonyShip {
     pub attack: Option<(usize, f32)>,
     /// Under attack, waiting for the player's answer.
     pub held: bool,
+    /// What is left of it, 0 to 1, and the contact after it (`logistics.response`).
+    pub condition: f32,
+    pub raider: Option<u32>,
 }
 
 /// People in the enemy's hands, from one battle.
@@ -137,7 +140,16 @@ impl Campaign {
         let text = format!("Colony ship {name} is on its way from Earth to settle {}", self.systems[system].name);
         self.colonies.sent += 1;
         self.colonies.next_at = Some(self.hours + self.between(cd.every));
-        self.colonies.ships.push(ColonyShip { name, system, pos, route, attack, held: false });
+        self.colonies.ships.push(ColonyShip {
+            name,
+            system,
+            pos,
+            route,
+            attack,
+            held: false,
+            condition: 1.0,
+            raider: None,
+        });
         self.tell(text, NoticeKind::Transmission, events);
     }
 
@@ -158,6 +170,19 @@ impl Campaign {
     fn fly_colony_ships(&mut self, def: &StrategyDef, dt: f32, events: &mut Vec<Event>) {
         let Some(cd) = def.colony_ships.as_ref() else { return };
         let mut arrived = Vec::new();
+        // Raiders on the radar before they strike.
+        if let Some(warning) = def.logistics.as_ref().and_then(|l| l.response.as_ref()).map(|r| r.warning) {
+            for k in 0..self.colonies.ships.len() {
+                let ship = &self.colonies.ships[k];
+                if let (Some((_, left)), None, false) = (ship.attack, ship.raider, ship.held) {
+                    if left <= warning {
+                        let at = super::logistics::point_ahead(ship.pos, &ship.route, left * cd.speed);
+                        self.send_raiders(def, super::threats::Prey::Colony(k), at, left, events);
+                    }
+                }
+            }
+        }
+        let mut met = Vec::new();
         for (k, ship) in self.colonies.ships.iter_mut().enumerate() {
             if ship.held {
                 continue;
@@ -166,6 +191,10 @@ impl Campaign {
                 *left -= dt;
                 if *left <= 0.0 {
                     ship.held = true;
+                    if let Some(id) = ship.raider {
+                        met.push((id, ship.pos));
+                        continue;
+                    }
                     events.push(Event::Colony { ship: k });
                     continue;
                 }
@@ -178,6 +207,9 @@ impl Campaign {
             if ship.route.is_empty() {
                 arrived.push(k);
             }
+        }
+        for (id, at) in met {
+            self.meet(id, at);
         }
         for k in 0..self.colonies.ships.len() {
             if events.contains(&Event::Colony { ship: k }) {
@@ -204,13 +236,18 @@ impl Campaign {
     /// saved it (its outcome and its prisoners are applied by the caller); `None`: nobody
     /// flew it, and chance decides.
     pub fn colony_result(&mut self, def: &StrategyDef, ship: usize, flown: Option<bool>) {
+        self.settle_colony(def, ship, flown, flown.is_none());
+    }
+
+    /// [`Campaign::colony_result`], with `alone` saying whether nobody came to help.
+    pub(super) fn settle_colony(&mut self, def: &StrategyDef, ship: usize, flown: Option<bool>, alone: bool) {
         let Some(cd) = def.colony_ships.as_ref() else { return };
         let Some(r) = self.colonies.ships.get(ship).and_then(|s| s.attack).and_then(|(r, _)| cd.raiders.get(r)) else {
             return;
         };
         let saved = flown.unwrap_or_else(|| self.roll() >= r.loss);
         let s = &mut self.colonies.ships[ship];
-        (s.attack, s.held) = (None, false);
+        (s.attack, s.held, s.raider) = (None, false, None);
         let name = s.name.clone();
         let text = match (saved, r.fatal) {
             (true, _) => format!("Colony ship {name} got away and goes on"),
@@ -222,7 +259,7 @@ impl Campaign {
         }
         self.log(text.clone());
         self.notices.push(text);
-        if !saved && flown.is_none() {
+        if !saved && alone {
             self.act_quietly(def, &r.lost);
             let [least, most] = r.prisoners;
             let n = least + (self.roll() * (most - least + 1) as f32) as u32;

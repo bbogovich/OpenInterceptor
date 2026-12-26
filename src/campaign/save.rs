@@ -104,6 +104,8 @@ fn write_logistics(l: &logistics::Logistics) -> Node {
                         ("lines", seq(f.lines.iter().map(|x| nums(&[x.recipe as f64, x.hours_left as f64])).collect())),
                         ("project", f.project.map_or(Node::null(0), |(t, st)| nums(&[t as f64, st as u8 as f64]))),
                         ("attacks", n(f.attacks as f64)),
+                        ("condition", n(f.condition as f64)),
+                        ("raider", f.raider.map_or(Node::null(0), |r| n(r as f64))),
                     ])
                 })
                 .collect()),
@@ -138,6 +140,8 @@ fn write_logistics(l: &logistics::Logistics) -> Node {
                         ("ambush_in", v.ambush_in.map_or(Node::null(0), |a| n(a as f64))),
                         ("held", s(v.held)),
                         ("escorted", s(v.escorted)),
+                        ("condition", n(v.condition as f64)),
+                        ("raider", v.raider.map_or(Node::null(0), |r| n(r as f64))),
                     ])
                 })
                 .collect()),
@@ -155,6 +159,8 @@ fn write_logistics(l: &logistics::Logistics) -> Node {
                         ("pos", nums(&[v.pos[0] as f64, v.pos[1] as f64])),
                         ("attacked", s(v.attacked)),
                         ("held", s(v.held)),
+                        ("condition", n(v.condition as f64)),
+                        ("raider", v.raider.map_or(Node::null(0), |r| n(r as f64))),
                     ])
                 })
                 .collect()),
@@ -349,6 +355,9 @@ fn read_logistics(
             project,
             // Saves from before 0.16.3 have no count: none.
             attacks: f.num("attacks").unwrap_or(0.0) as u32,
+            // (Before 0.22.103 nothing was damaged by degrees.)
+            condition: f.num("condition").unwrap_or(1.0),
+            raider: f.num("raider").map(|r| r as u32),
         });
     }
     for o in list("orders") {
@@ -378,6 +387,8 @@ fn read_logistics(
             ambush_in: v.str("ambush_in").and_then(|a| a.parse().ok()),
             held: v.bool("held").unwrap_or(false),
             escorted: v.bool("escorted").unwrap_or(false),
+            condition: v.num("condition").unwrap_or(1.0),
+            raider: v.num("raider").map(|r| r as u32),
         });
     }
     for v in list("surveys") {
@@ -388,6 +399,8 @@ fn read_logistics(
             pos: [p.first().copied().unwrap_or(0.0) as f32, p.get(1).copied().unwrap_or(0.0) as f32],
             attacked: v.bool("attacked").unwrap_or(false),
             held: v.bool("held").unwrap_or(false),
+            condition: v.num("condition").unwrap_or(1.0),
+            raider: v.num("raider").map(|r| r as u32),
         });
     }
     out.surveyed = list("surveyed").iter().map(|x| x.as_str() == Some("true")).collect();
@@ -410,6 +423,10 @@ fn read_logistics(
         surveys_attacked: at(6) as u32,
         surveys_lost: at(7) as u32,
     };
+    // (A map that has grown since: its new systems are not surveyed yet.)
+    if out.surveyed.len() < systems {
+        out.surveyed.resize(systems, false);
+    }
     if out.surveyed.len() != systems || out.facilities.iter().any(|f| f.system >= systems) {
         return Err(bad("the map"));
     }
@@ -737,6 +754,19 @@ pub fn header(text: &str) -> Result<(String, Vec<PackRef>), String> {
     Ok((g.str("campaign").unwrap_or("").to_string(), packs))
 }
 
+/// Adds the systems a hand-made map has gained at its end since the save. (Everything names a
+/// system by its place in the list, so a map changed in any other way is left as saved.)
+fn add_new_systems(systems: &mut Vec<StarSystem>, def: &StrategyDef) {
+    let now = &def.map.systems;
+    let grown = def.map.kind == crate::content::strategy::MapKind::Fixed
+        && systems.len() < now.len()
+        && systems.iter().zip(now).all(|(a, b)| a.id == b.id);
+    if grown {
+        let more: Vec<StarSystem> = now[systems.len()..].iter().map(StarSystem::of).collect();
+        systems.extend(more);
+    }
+}
+
 /// Reads a save against the loaded strategy data. `loaded` are the packs loaded now;
 /// a save naming a pack that is not loaded is refused.
 pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaign, String> {
@@ -760,7 +790,8 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
     tables::translate(&mut doc, def)?;
     let g = Get(&doc);
     records::check_sections(g)?;
-    let systems: Vec<StarSystem> = list(g, "systems").iter().map(records::system).collect();
+    let mut systems: Vec<StarSystem> = list(g, "systems").iter().map(records::system).collect();
+    add_new_systems(&mut systems, def);
     let systems_len = systems.len();
     let mut bases = Vec::new();
     for b in list(g, "bases") {
@@ -800,6 +831,7 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
     let (system_count, base_count) = (systems.len(), bases.len());
     let mut campaign = Campaign {
         tally: None,
+        relief: Default::default(),
         notices: changed,
         removed_craft: Vec::new(),
         logistics,
@@ -917,6 +949,8 @@ fn colonies_node(c: &super::colony::Colonies) -> Node {
             ("pos", nums(&[x.pos[0] as f64, x.pos[1] as f64])),
             ("route", route(&x.route)),
             ("held", s(x.held)),
+            ("condition", n(x.condition as f64)),
+            ("raider", or_null(x.raider.map(f64::from))),
         ];
         if let Some((raider, left)) = x.attack {
             m.push(("attack", nums(&[raider as f64, left as f64])));

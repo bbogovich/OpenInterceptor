@@ -160,6 +160,11 @@ impl StrategyScreen {
             Sel::Probe(i) => [kind("probe"), Err(c.probes.list.get(i)?.name.clone()), kind("own")],
             Sel::Convoy(_) => [kind("squadron"), kind("freighter"), kind("own")],
             Sel::Survey(_) => [kind("squadron"), kind("survey"), kind("own")],
+            Sel::Facility(f) => {
+                let state =
+                    c.facility_state(def.logistics.as_ref()?, Some(f).filter(|f| *f < c.logistics.facilities.len())?);
+                [Err(self.facility_name(def, f)?), kind(super::places::state_kind(state)), kind("own")]
+            }
             Sel::Colony(i) => [kind("colony"), Err(c.colonies.ships.get(i)?.name.clone()), kind("settlers")],
             Sel::Alien(AlienPlace::Base(_)) => [kind("rival_installation"), kind("rival_base"), kind("rival")],
             Sel::Alien(AlienPlace::Outpost(_)) => [kind("rival_installation"), kind("rival_outpost"), kind("rival")],

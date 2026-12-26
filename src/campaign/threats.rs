@@ -1,0 +1,508 @@
+//! # Attacks that come over the map: warning, siege and relief
+//!
+//! With `logistics: {response: …}` an attack on a facility, a convoy, a survey ship or a colony
+//! ship is not a battle on the spot. The raiders are a [`Contact`](super::Contact) like any
+//! other: they are seen some hours before they arrive, and the player's craft must fly to
+//! them. Whatever they reach is worn down hour by hour until help comes or nothing is left.
+//!
+//! What is attacked holds the contact's number (`raider`), not the other way round: facilities
+//! and ships are kept in lists whose places move when one is removed, a contact's number
+//! never changes. [`Campaign::prey_of`] looks the other way.
+//!
+//! Without the key (the original's rules) nothing here happens: see `logistics.rs`.
+
+use super::*;
+use crate::content::logistics::{LogisticsDef, Response, Role};
+
+/// What a band of raiders is after: an index into the list that holds it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Prey {
+    Facility(usize),
+    Convoy(usize),
+    Survey(usize),
+    Colony(usize),
+}
+
+/// How a facility stands, for the map and its card.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum FacilityState {
+    /// Being built: how far, 0 to 1.
+    Building(f32),
+    /// Raiders are at it now.
+    Attacked,
+    /// Too damaged to work.
+    Disabled,
+    /// Working while its damage is mended.
+    Repairing,
+    /// A mine with nothing left to dig.
+    Depleted,
+    Working,
+}
+
+/// How what was attacked came out of a flown battle: set by whoever flew it, before
+/// [`Campaign::battle_result`] takes it. `None`: not known (settled without a battle).
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Relief {
+    /// The share of a convoy's cargo still aboard.
+    pub cargo: Option<f32>,
+    /// The hull left, as a fraction.
+    pub hull: Option<f32>,
+}
+
+fn response(def: &StrategyDef) -> Option<&Response> {
+    def.logistics.as_ref()?.response.as_ref()
+}
+
+impl Campaign {
+    /// What contact `id` is after, if it is a band of raiders with a target of its own.
+    pub fn prey_of(&self, id: u32) -> Option<Prey> {
+        let l = &self.logistics;
+        let is = |r: Option<u32>| r == Some(id);
+        (l.facilities.iter().position(|x| is(x.raider)).map(Prey::Facility))
+            .or_else(|| l.convoys.iter().position(|x| is(x.raider)).map(Prey::Convoy))
+            .or_else(|| l.surveys.iter().position(|x| is(x.raider)).map(Prey::Survey))
+            .or_else(|| self.colonies.ships.iter().position(|x| is(x.raider)).map(Prey::Colony))
+    }
+
+    /// Where `prey` is, what is left of it (0 to 1) and who is after it.
+    fn prey_now(&self, prey: Prey) -> ([f32; 2], f32, Option<u32>) {
+        let l = &self.logistics;
+        match prey {
+            Prey::Facility(f) => {
+                let x = &l.facilities[f];
+                (self.systems[x.system].pos, x.condition, x.raider)
+            }
+            Prey::Convoy(v) => (l.convoys[v].pos, l.convoys[v].condition, l.convoys[v].raider),
+            Prey::Survey(s) => (l.surveys[s].pos, l.surveys[s].condition, l.surveys[s].raider),
+            Prey::Colony(k) => {
+                let x = &self.colonies.ships[k];
+                (x.pos, x.condition, x.raider)
+            }
+        }
+    }
+
+    /// The fields of `prey` that change under attack: what is left of it, and its raiders.
+    fn prey_mut(&mut self, prey: Prey) -> (&mut f32, &mut Option<u32>) {
+        // (Two fields of one thing can be lent out together, once the thing itself is.)
+        let l = &mut self.logistics;
+        match prey {
+            Prey::Facility(f) => {
+                let x = &mut l.facilities[f];
+                (&mut x.condition, &mut x.raider)
+            }
+            Prey::Convoy(v) => {
+                let x = &mut l.convoys[v];
+                (&mut x.condition, &mut x.raider)
+            }
+            Prey::Survey(s) => {
+                let x = &mut l.surveys[s];
+                (&mut x.condition, &mut x.raider)
+            }
+            Prey::Colony(k) => {
+                let x = &mut self.colonies.ships[k];
+                (&mut x.condition, &mut x.raider)
+            }
+        }
+    }
+
+    /// What the player calls `prey`.
+    pub fn prey_name(&self, def: &StrategyDef, prey: Prey) -> String {
+        let l = &self.logistics;
+        match prey {
+            Prey::Facility(f) => {
+                let x = &l.facilities[f];
+                let name = def.logistics.as_ref().map_or("facility", |d| d.facility_types[x.ftype].name.as_str());
+                format!("the {} at {}", name.to_lowercase(), self.systems[x.system].name)
+            }
+            Prey::Convoy(_) => "the supply convoy".into(),
+            Prey::Survey(s) => format!("the survey ship at {}", self.systems[l.surveys[s].system].name),
+            Prey::Colony(k) => format!("the colony ship {}", self.colonies.ships[k].name),
+        }
+    }
+
+    /// Whether the raiders `id` have reached what they are after.
+    pub fn besieging(&self, id: u32) -> bool {
+        let Some(prey) = self.prey_of(id) else { return false };
+        let at = self.prey_now(prey).0;
+        self.contacts.iter().find(|c| c.id == id).is_some_and(|c| distance(c.pos, at) < 1.0)
+    }
+
+    /// The raiders `id` and what they are after have reached the same point.
+    pub(super) fn meet(&mut self, id: u32, at: [f32; 2]) {
+        if let Some(c) = self.contacts.iter_mut().find(|c| c.id == id) {
+            (c.pos, c.dest) = (at, at);
+        }
+    }
+
+    /// The battle at `prey`: the mission flown when help arrives.
+    pub(super) fn prey_mission(&self, def: &StrategyDef, prey: Prey) -> Option<String> {
+        let l = def.logistics.as_ref()?;
+        match prey {
+            Prey::Facility(_) => l.strikes.as_ref()?.mission.clone(),
+            Prey::Convoy(_) => l.ambush_mission.clone(),
+            Prey::Survey(_) => l.survey_mission.clone(),
+            Prey::Colony(k) => self.colony_mission(def, k),
+        }
+    }
+
+    /// What stands in for the mission's protected role in the battle with the raiders `id`,
+    /// with the damage it has by now. `None`: they have not reached it (an ordinary battle).
+    pub fn prey_stand_in(&self, def: &StrategyDef, id: u32) -> Option<crate::content::mission::StandIn> {
+        let prey = self.prey_of(id).filter(|_| self.besieging(id))?;
+        let mut s = match prey {
+            Prey::Facility(f) => self.strike_stand_in(def, f)?,
+            Prey::Survey(_) => self.survey_stand_in(def),
+            Prey::Convoy(_) | Prey::Colony(_) => Default::default(),
+        };
+        s.hull = Some(self.prey_now(prey).1.clamp(0.05, 1.0));
+        Some(s)
+    }
+
+    /// Raiders set out for `prey`, to be at the point `at` in `hours`. They come from the far
+    /// side, seen from the player's nearest base, and are on the radar from the start.
+    pub(super) fn send_raiders(
+        &mut self,
+        def: &StrategyDef,
+        prey: Prey,
+        at: [f32; 2],
+        hours: f32,
+        events: &mut Vec<Event>,
+    ) {
+        let Some(r) = response(def) else { return };
+        let Some(raid) = def.raids.iter().position(|x| x.id == r.raid) else { return };
+        let away = distance([0.0; 2], [def.raids[raid].speed * hours.max(0.0), 0.0]);
+        let bases = (0..self.bases.len()).map(|b| self.base_pos(b));
+        let near = bases.min_by(|a, b| distance(*a, at).total_cmp(&distance(*b, at)));
+        let out = near.filter(|b| distance(*b, at) > 1.0).map_or(0.0, |b| (at[1] - b[1]).atan2(at[0] - b[0]));
+        // (A sixth of a turn to either side at most.)
+        let angle = out + (self.roll() - 0.5) * std::f32::consts::TAU / 3.0;
+        let id = self.next_contact;
+        self.next_contact += 1;
+        self.contacts.push(Contact {
+            id,
+            raid,
+            pos: [at[0] + angle.cos() * away, at[1] + angle.sin() * away],
+            dest: at,
+            target_base: None,
+            detected: true,
+            route: Vec::new(),
+            plan: None,
+            leaves_at: None,
+        });
+        *self.prey_mut(prey).1 = Some(id);
+        self.count_activity(def, at, 0);
+        let text = format!(
+            "Contact: {} making for {}, {:.0} hours away",
+            def.raids[raid].name,
+            self.prey_name(def, prey),
+            hours.max(0.0).ceil()
+        );
+        events.push(Event::Sighted { contact: id });
+        self.notice(text, NoticeKind::Contact, events);
+    }
+
+    /// One slice of every attack: raiders shot down let go of their prey, those that have
+    /// arrived wear it down, and what nobody attacks is mended.
+    pub(super) fn step_threats(&mut self, def: &StrategyDef, dt: f32, events: &mut Vec<Event>) {
+        let (Some(r), Some(l)) = (response(def), def.logistics.as_ref()) else { return };
+        // From the back of each list: a loss moves only those already seen to.
+        let of = |n: usize, f: fn(usize) -> Prey| (0..n).rev().map(f);
+        let all: Vec<Prey> = of(self.logistics.facilities.len(), Prey::Facility)
+            .chain(of(self.logistics.convoys.len(), Prey::Convoy))
+            .chain(of(self.logistics.surveys.len(), Prey::Survey))
+            .chain(of(self.colonies.ships.len(), Prey::Colony))
+            .collect();
+        for prey in all {
+            let (at, condition, raider) = self.prey_now(prey);
+            let Some(id) = raider else {
+                if let Prey::Facility(f) = prey {
+                    self.mend_facility(l, r, f, dt);
+                }
+                continue;
+            };
+            let Some(contact) = self.contacts.iter().find(|c| c.id == id) else {
+                self.let_go(prey);
+                continue;
+            };
+            // On their way still, or busy with the player's craft.
+            if distance(contact.pos, at) >= 1.0 || self.fighting(id) {
+                continue;
+            }
+            let guard = match prey {
+                Prey::Convoy(v) => logistics::hired_factor(l, self.logistics.convoys[v].escorted),
+                _ => 1.0,
+            };
+            let left = condition - r.wear * guard * self.unguarded(def, at) * dt;
+            *self.prey_mut(prey).0 = left.max(0.0);
+            // Nobody builds under fire.
+            if let Prey::Facility(f) = prey {
+                let x = &mut self.logistics.facilities[f];
+                if x.ready_at > self.hours {
+                    x.ready_at += dt as f64;
+                }
+            }
+            if left <= 0.0 {
+                let text = self.destroy_prey(def, prey, true);
+                self.contacts.retain(|c| c.id != id);
+                if let Some(text) = text {
+                    self.notice(text, NoticeKind::Damage, events);
+                }
+            }
+        }
+    }
+
+    /// Mends facility `f` a little, for its share of the money.
+    fn mend_facility(&mut self, l: &LogisticsDef, r: &Response, f: usize, dt: f32) {
+        let x = &mut self.logistics.facilities[f];
+        if x.condition >= 1.0 {
+            return;
+        }
+        let done = (r.repair / 24.0 * dt).min(1.0 - x.condition);
+        x.condition += done;
+        let cost = (done * r.repair_cost * l.facility_types[x.ftype].cost) as f64;
+        self.money -= cost;
+        self.this_month.spent += cost;
+    }
+
+    /// The raiders are gone: what they were after is free, and goes on with what it did.
+    fn let_go(&mut self, prey: Prey) {
+        *self.prey_mut(prey).1 = None;
+        match prey {
+            Prey::Facility(_) => {}
+            Prey::Convoy(v) => {
+                let x = &mut self.logistics.convoys[v];
+                (x.held, x.ambush_in) = (false, None);
+            }
+            Prey::Survey(s) => {
+                let x = &mut self.logistics.surveys[s];
+                (x.held, x.attacked) = (false, false);
+            }
+            Prey::Colony(k) => {
+                let x = &mut self.colonies.ships[k];
+                (x.held, x.attack) = (false, None);
+            }
+        }
+    }
+
+    /// `prey` is lost, `alone` when nobody fought for it. Returns what to tell the player,
+    /// unless they have been told.
+    fn destroy_prey(&mut self, def: &StrategyDef, prey: Prey, alone: bool) -> Option<String> {
+        let name = self.prey_name(def, prey);
+        match prey {
+            Prey::Facility(f) => self.remove_facility(f),
+            Prey::Convoy(v) => {
+                let gone = self.logistics.convoys.remove(v);
+                self.logistics.stats.vessels_lost += gone.vessels;
+            }
+            Prey::Survey(s) => {
+                self.logistics.surveys.remove(s);
+                self.logistics.stats.surveys_lost += 1;
+            }
+            Prey::Colony(k) => {
+                self.settle_colony(def, k, Some(false), alone);
+                return None;
+            }
+        }
+        Some(format!("Lost: {name}, destroyed by raiders"))
+    }
+
+    /// A battle with the raiders `id` is over ([`Campaign::battle_result`] calls this before it
+    /// takes the contact off the map).
+    pub(super) fn relieve(&mut self, def: &StrategyDef, id: u32, result: &str) {
+        let relief = std::mem::take(&mut self.relief);
+        let Some(prey) = self.prey_of(id) else { return };
+        // Met on the way: a win removes the contact, and the next slice lets the prey go.
+        if !self.besieging(id) {
+            return;
+        }
+        match result {
+            "win" | "draw" => {
+                if let Some(h) = relief.hull {
+                    let c = self.prey_mut(prey).0;
+                    *c = h.clamp(0.05, 1.0);
+                }
+                if let (Prey::Convoy(v), Some(share)) = (prey, relief.cargo) {
+                    let cargo = &mut self.logistics.convoys[v].cargo;
+                    cargo.iter_mut().for_each(|(_, a)| *a *= share.clamp(0.0, 1.0));
+                }
+                self.let_go(prey);
+            }
+            "lose" => {
+                if let Some(text) = self.destroy_prey(def, prey, false) {
+                    self.log(text.clone());
+                    self.notices.push(text);
+                }
+                self.contacts.retain(|c| c.id != id);
+            }
+            // Broken off: they go on with what they were doing.
+            _ => {}
+        }
+    }
+
+    /// Whether facility `f` can do its work: built, and not too damaged.
+    pub fn facility_works(&self, l: &LogisticsDef, f: usize) -> bool {
+        let x = &self.logistics.facilities[f];
+        let least = l.response.as_ref().map_or(0.0, |r| r.disabled);
+        x.ready_at <= self.hours && x.condition >= least
+    }
+
+    /// How facility `f` stands.
+    pub fn facility_state(&self, l: &LogisticsDef, f: usize) -> FacilityState {
+        let x = &self.logistics.facilities[f];
+        if x.raider.is_some_and(|id| self.besieging(id)) {
+            return FacilityState::Attacked;
+        }
+        if x.ready_at > self.hours {
+            let time = (l.facility_types[x.ftype].time as f64).max(1e-6);
+            return FacilityState::Building((1.0 - (x.ready_at - self.hours) / time).clamp(0.0, 1.0) as f32);
+        }
+        if !self.facility_works(l, f) {
+            return FacilityState::Disabled;
+        }
+        let dug = self
+            .logistics
+            .reserves
+            .get(x.system)
+            .is_some_and(|r| !r.is_empty() && r.iter().all(|d| d.is_some_and(|v| v <= 0.0)));
+        if l.facility_types[x.ftype].role == Role::Mining && dug {
+            return FacilityState::Depleted;
+        }
+        match x.condition < 0.999 {
+            true => FacilityState::Repairing,
+            false => FacilityState::Working,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::content::strategy::tests::{build, SAMPLE};
+
+    const MORE: &str = "
+resources: {iron: {name: Iron}}
+facility_types: {mine: {name: Mine, role: mining, cost: 1000, time: 10h}}
+logistics: {ambush_chance: 0%, survey_attack_chance: 0%, response: {raid: band, warning: 4h, wear: 10%, disabled: 50%, repair: 24%, repair_cost: 50%}}
+";
+
+    /// A campaign with a finished mine at its second system, and the raid the attackers are.
+    fn mine() -> (StrategyDef, Campaign) {
+        let (d, errors) = build(&(SAMPLE.to_string() + MORE));
+        assert!(errors.is_empty(), "{errors:?}");
+        let mut d = d.unwrap();
+        let mut band = d.raids[0].clone();
+        (band.id, band.chance, band.speed) = ("band".into(), 0.0, 100.0);
+        d.raids = vec![band];
+        let mut c = Campaign::new(&d, 0, 5);
+        c.logistics.surveyed[1] = true;
+        c.logistics.facilities.push(super::super::logistics::Facility {
+            system: 1,
+            ftype: 0,
+            ready_at: 0.0,
+            store: Vec::new(),
+            lines: Vec::new(),
+            project: None,
+            attacks: 0,
+            condition: 1.0,
+            raider: None,
+        });
+        (d, c)
+    }
+
+    fn attack(d: &StrategyDef, c: &mut Campaign) -> u32 {
+        let at = c.systems[1].pos;
+        c.send_raiders(d, Prey::Facility(0), at, 4.0, &mut Vec::new());
+        c.logistics.facilities[0].raider.expect("under way")
+    }
+
+    fn run(c: &mut Campaign, d: &StrategyDef, hours: f64) {
+        let end = c.hours + hours;
+        while c.hours < end {
+            c.advance(d, end - c.hours);
+        }
+    }
+
+    #[test]
+    fn raiders_are_seen_first_then_wear_down_what_they_reach() {
+        let (d, mut c) = mine();
+        let l = d.logistics.as_ref().unwrap();
+        let id = attack(&d, &mut c);
+        assert!(c.contacts.iter().any(|k| k.id == id && k.detected), "on the radar at once");
+        assert_eq!(c.prey_of(id), Some(Prey::Facility(0)));
+        run(&mut c, &d, 3.0);
+        assert!(!c.besieging(id), "still on their way");
+        assert_eq!((c.logistics.facilities[0].condition, c.facility_state(l, 0)), (1.0, FacilityState::Working));
+        run(&mut c, &d, 5.0);
+        let left = c.logistics.facilities[0].condition;
+        assert!(c.besieging(id) && (0.4..0.95).contains(&left), "{left}");
+        assert_eq!(c.facility_state(l, 0), FacilityState::Attacked);
+        // Nobody comes: it is lost, and its raiders leave the map.
+        run(&mut c, &d, 12.0);
+        assert!(c.logistics.facilities.is_empty() && c.contacts.iter().all(|k| k.id != id));
+    }
+
+    #[test]
+    fn help_that_wins_keeps_the_damage_and_it_is_mended_for_money() {
+        let (d, mut c) = mine();
+        let l = d.logistics.as_ref().unwrap();
+        let id = attack(&d, &mut c);
+        run(&mut c, &d, 6.0);
+        let s = c.prey_stand_in(&d, id).map(|s| s.hull.unwrap());
+        assert!(s.is_none_or(|h| h < 1.0), "it stands in the battle as damaged as it is");
+        c.relief.hull = Some(0.3);
+        c.battle_result(&d, id, "win", &[], 2);
+        let f = &c.logistics.facilities[0];
+        assert_eq!((f.condition, f.raider), (0.3, None));
+        assert_eq!(c.facility_state(l, 0), FacilityState::Disabled);
+        assert!(!c.facility_works(l, 0));
+        let money = c.money;
+        run(&mut c, &d, 25.0);
+        assert_eq!(c.facility_state(l, 0), FacilityState::Repairing, "a day mends a quarter");
+        assert!(c.money < money);
+    }
+
+    #[test]
+    fn a_lost_battle_loses_it_and_a_broken_off_one_changes_nothing() {
+        let (d, mut c) = mine();
+        let id = attack(&d, &mut c);
+        run(&mut c, &d, 6.0);
+        c.battle_result(&d, id, "retreat", &[], 0);
+        assert_eq!(c.prey_of(id), Some(Prey::Facility(0)), "the raiders go on");
+        c.battle_result(&d, id, "lose", &[], 0);
+        assert!(c.logistics.facilities.is_empty());
+        assert!(c.contacts.iter().all(|k| k.id != id), "and have done what they came for");
+    }
+
+    #[test]
+    fn raiders_beaten_on_their_way_never_touch_it() {
+        let (d, mut c) = mine();
+        let id = attack(&d, &mut c);
+        run(&mut c, &d, 1.0);
+        c.battle_result(&d, id, "win", &[], 2);
+        run(&mut c, &d, 1.0);
+        let f = &c.logistics.facilities[0];
+        assert_eq!((f.condition, f.raider), (1.0, None));
+    }
+
+    #[test]
+    fn damage_and_raiders_are_saved() {
+        let (d, mut c) = mine();
+        attack(&d, &mut c);
+        run(&mut c, &d, 6.0);
+        let text = crate::campaign::save::write(&c, &d, "sample", &[]);
+        let r = crate::campaign::save::read(&text, &d, &[]).unwrap();
+        let (a, b) = (&c.logistics.facilities[0], &r.logistics.facilities[0]);
+        assert!((a.condition - b.condition).abs() < 1e-3 && a.raider == b.raider);
+        // A map that has grown since the save gains its new stars at the end.
+        let mut more = d.clone();
+        let mut s = more.map.systems[0].clone();
+        (s.id, s.pos) = ("far".into(), [9000.0, 9000.0]);
+        more.map.systems.push(s);
+        if let Some(l) = &mut more.logistics {
+            l.systems.push(Default::default());
+        }
+        let r = crate::campaign::save::read(&text, &more, &[]).unwrap();
+        assert_eq!(r.systems.len(), c.systems.len() + 1);
+        assert!(!r.logistics.surveyed.last().unwrap());
+    }
+}

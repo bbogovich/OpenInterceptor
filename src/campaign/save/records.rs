@@ -117,6 +117,8 @@ pub(super) fn colonies(node: &Node, systems: usize) -> super::super::colony::Col
             route: x.node("route").map(waypoints).unwrap_or_default(),
             attack: x.node("attack").map(pair).map(|[r, left]| (r as usize, left as f32)),
             held: x.bool("held").unwrap_or(false),
+            condition: x.num("condition").unwrap_or(1.0),
+            raider: x.num("raider").map(|r| r as u32),
         })
     };
     let captives = |x: &Node| {

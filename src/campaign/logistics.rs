@@ -25,6 +25,7 @@
 //!
 //! The state lives in [`Logistics`] inside the campaign; [`step`] runs one slice of time.
 
+use super::threats::Prey;
 use super::{distance, travel, Campaign, Event, Message, NoticeKind};
 use crate::content::logistics::{FacilityType, LogisticsDef, Role};
 use crate::content::strategy::StrategyDef;
@@ -56,8 +57,11 @@ pub struct Facility {
     pub lines: Vec<Line>,
     /// Research: the station-only topic, and whether its start materials have been used.
     pub project: Option<(usize, bool)>,
-    /// Strikes against it while under construction (`construction_attacks(system)`).
+    /// Strikes against it (`construction_attacks(system)`).
     pub attacks: u32,
+    /// What is left of it, 0 to 1 (`logistics.response`), and the contact that attacks it.
+    pub condition: f32,
+    pub raider: Option<u32>,
 }
 
 /// An order: `amount` of `goods` wanted at `to`, to be filled by facility `source`.
@@ -83,6 +87,9 @@ pub struct Convoy {
     pub held: bool,
     /// It left with a hired escort (`logistics.escort_fee`).
     pub escorted: bool,
+    /// As a [`Facility`]'s.
+    pub condition: f32,
+    pub raider: Option<u32>,
 }
 
 /// A survey ship on its way.
@@ -94,6 +101,9 @@ pub struct Survey {
     pub attacked: bool,
     /// Attacked and waiting at the site for the player's choice (fly or auto-resolve).
     pub held: bool,
+    /// As a [`Facility`]'s.
+    pub condition: f32,
+    pub raider: Option<u32>,
 }
 
 /// Running totals of the supply chain (R-TST-011's logistics soak reads them; they are
@@ -197,14 +207,23 @@ impl Campaign {
             .filter(|&f| {
                 let fac = &self.logistics.facilities[f];
                 l.facility_types[fac.ftype].role == role
-                    && fac.ready_at <= self.hours
-                    && (role != Role::Mining || l.systems[fac.system].deposits.iter().any(|d| d.resource == goods))
+                    && self.facility_works(l, f)
+                    && (role != Role::Mining || self.digs(l, f, goods))
             })
             .min_by(|a, b| {
                 let da = distance(self.systems[self.logistics.facilities[*a].system].pos, at);
                 let db = distance(self.systems[self.logistics.facilities[*b].system].pos, at);
                 da.total_cmp(&db)
             })
+    }
+
+    /// Whether mine `f` has `goods` to give: in its store, or still in the ground.
+    fn digs(&self, l: &LogisticsDef, f: usize, goods: &str) -> bool {
+        let fac = &self.logistics.facilities[f];
+        let left = &self.logistics.reserves[fac.system];
+        amount(&fac.store, goods) > 0.0
+            || (l.systems[fac.system].deposits.iter().zip(left))
+                .any(|(d, r)| d.resource == goods && r.is_none_or(|r| r > 0.0))
     }
 
     /// Room left in facility `f`'s store (R-STR-014): its `storage` less what it holds,
@@ -232,6 +251,13 @@ impl Campaign {
         }
         let role = if l.is_resource(goods) { Role::Mining } else { Role::Manufacturing };
         if let Some(source) = self.supplier(l, role, goods, self.dest_system(to)) {
+            if let Dest::Base(_) = to {
+                // An order leaves when all of it is in the supplier's store, which other goods
+                // share: a big one goes out in parts, or it might never be filled. The next
+                // slice of time orders the rest.
+                let store = l.facility_types[self.logistics.facilities[source].ftype].storage;
+                short = short.min((store * ORDER_PART).max(1.0));
+            }
             self.logistics.orders.push(Order { goods: goods.to_string(), amount: short, to, source });
         }
     }
@@ -278,6 +304,8 @@ impl Campaign {
             lines: Vec::new(),
             project: None,
             attacks: 0,
+            condition: 1.0,
+            raider: None,
         });
         Ok(())
     }
@@ -293,7 +321,7 @@ impl Campaign {
             return Err("already surveyed".into());
         }
         let attacked = self.roll() < l.survey_attack_chance;
-        self.logistics.surveys.push(Survey { system, pos: from, attacked, held: false });
+        self.logistics.surveys.push(Survey { system, pos: from, attacked, held: false, condition: 1.0, raider: None });
         self.logistics.stats.surveys += 1;
         Ok(())
     }
@@ -319,8 +347,10 @@ impl Campaign {
         let fac = self.logistics.facilities.get(f)?;
         Some(crate::content::mission::StandIn {
             class: l.facility_types[fac.ftype].hub.clone(),
-            state: self.construction_stage(l, f).map(|s| l.stages[s].0.clone()),
+            // (Finished: its whole look, `""`, not the site the mission was written with.)
+            state: self.construction_stage(l, f).map(|s| l.stages[s].0.clone()).or_else(|| Some(String::new())),
             count: None,
+            hull: None,
         })
     }
 
@@ -330,6 +360,7 @@ impl Campaign {
             class: def.logistics.as_ref().and_then(|l| l.survey_class.clone()),
             state: None,
             count: Some(1),
+            hull: None,
         }
     }
 
@@ -422,13 +453,14 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
     let dtf = dt as f32;
     c.logistics.base_goods.resize(c.bases.len(), Vec::new());
     announce_finished(c, l, now, dt, events);
-    roll_strikes(c, l, now, dtf, events);
+    roll_strikes(c, def, l, now, dtf, events);
     order_components(c, def, l);
     work_facilities(c, def, l, dtf, events);
     dispatch_convoys(c, def, l);
     move_convoys(c, def, l, dtf, events);
     start_jobs_with_parts(c, def);
     move_surveys(c, def, l, dtf, events);
+    c.step_threats(def, dtf, events);
 }
 
 /// Announces the facilities whose building ended in this slice.
@@ -445,7 +477,7 @@ fn announce_finished(c: &mut Campaign, l: &LogisticsDef, now: f64, dt: f64, even
 }
 
 /// Rolls for enemy strikes on the facilities under construction.
-fn roll_strikes(c: &mut Campaign, l: &LogisticsDef, now: f64, dtf: f32, events: &mut Vec<Event>) {
+fn roll_strikes(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, now: f64, dtf: f32, events: &mut Vec<Event>) {
     // Strikes on construction sites (R-STR-023): from `from` progress, at most `max`
     // per location, `chance` a day.
     if let Some(s) = &l.strikes {
@@ -454,8 +486,20 @@ fn roll_strikes(c: &mut Campaign, l: &LogisticsDef, now: f64, dtf: f32, events: 
             let time = l.facility_types[fac.ftype].time as f64;
             let progress = 1.0 - (fac.ready_at - now) / time.max(1e-6);
             let here: u32 = c.logistics.facilities.iter().filter(|x| x.system == fac.system).map(|x| x.attacks).sum();
-            if fac.ready_at > now && progress >= s.from as f64 && here < s.max && c.roll() < s.chance * dtf / 24.0 {
+            // (With `response`, one at a time each, and finished ones too: `built`.)
+            if fac.raider.is_some() {
+                continue;
+            }
+            let building = fac.ready_at > now;
+            let due = building && progress >= s.from as f64 && here < s.max && c.roll() < s.chance * dtf / 24.0
+                || !building && s.built > 0.0 && c.roll() < s.built * dtf / 24.0;
+            if due {
                 c.logistics.facilities[f].attacks += 1;
+                if let Some(r) = &l.response {
+                    let at = c.systems[c.logistics.facilities[f].system].pos;
+                    c.send_raiders(def, Prey::Facility(f), at, r.warning, events);
+                    break;
+                }
                 events.push(Event::Strike { facility: f });
                 break; // one at a time
             }
@@ -463,31 +507,35 @@ fn roll_strikes(c: &mut Campaign, l: &LogisticsDef, now: f64, dtf: f32, events: 
     }
 }
 
-/// Bases order the parts their waiting jobs lack.
+/// The largest part of its supplier's storage that one order of a base asks for.
+const ORDER_PART: f32 = 1.0 / 8.0;
+
+/// Bases order the parts their jobs lack: first for each job's next unit, then for all the
+/// units after it, so that a long job does not wait for a convoy per unit.
 fn order_components(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef) {
     // 1. Demand at bases: jobs waiting for their parts.
     for b in 0..c.bases.len() {
-        let needs: Vec<(String, f32)> = c.bases[b]
-            .jobs
-            .iter()
-            .filter(|j| !j.started)
-            .flat_map(|j| super::parts_of(def, j.product))
-            .cloned()
-            .collect();
-        for (goods, n) in needs {
-            let have = c.goods_at(def, b, &goods);
-            let inbound = inbound(c, Dest::Base(b), &goods);
-            c.want(l, &goods, n - have - inbound, Dest::Base(b));
+        // (A started unit has its parts already.)
+        let next = c.bases[b].jobs.iter().map(|j| (j.product, if j.started { 0 } else { 1 }));
+        let later = c.bases[b].jobs.iter().map(|j| (j.product, j.count.saturating_sub(1)));
+        let units: Vec<(super::Product, u32)> = next.chain(later).filter(|(_, n)| *n > 0).collect();
+        // What the jobs so far need of each of the goods, all together.
+        let mut needs: Vec<(String, f32)> = Vec::new();
+        for (product, count) in units {
+            for (goods, n) in super::parts_of(def, product) {
+                add(&mut needs, goods, n * count as f32);
+                let have = c.goods_at(def, b, goods) + inbound(c, Dest::Base(b), goods);
+                c.want(l, goods, amount(&needs, goods) - have, Dest::Base(b));
+            }
         }
     }
 }
 
 /// Gives each finished facility its slice of work, by its role.
 fn work_facilities(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, dtf: f32, events: &mut Vec<Event>) {
-    let now = c.hours;
     // 2. Facilities at work.
     for f in 0..c.logistics.facilities.len() {
-        if c.logistics.facilities[f].ready_at > now {
+        if !c.facility_works(l, f) {
             continue;
         }
         let ft = &l.facility_types[c.logistics.facilities[f].ftype];
@@ -643,6 +691,8 @@ fn dispatch_convoys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef) {
                     ambush_in,
                     held: false,
                     escorted: fee.is_some(),
+                    condition: 1.0,
+                    raider: None,
                 });
                 c.logistics.stats.convoys += 1;
                 c.logistics.stats.shipped += load;
@@ -655,7 +705,7 @@ fn dispatch_convoys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef) {
 }
 
 /// What a hired escort leaves of an ambush's danger: 1 without one.
-fn hired_factor(l: &LogisticsDef, escorted: bool) -> f32 {
+pub(super) fn hired_factor(l: &LogisticsDef, escorted: bool) -> f32 {
     if escorted {
         1.0 - l.escort_guard
     } else {
@@ -702,6 +752,14 @@ fn advance_convoy(
     if cv.held {
         return false;
     }
+    // Raiders are seen before they strike, making for the place where they will.
+    if let (Some(r), Some(left), None) = (&l.response, cv.ambush_in, cv.raider) {
+        if left <= r.warning * l.convoy_speed {
+            let at = point_ahead(cv.pos, &cv.route, left);
+            c.send_raiders(def, Prey::Convoy(v), at, left / l.convoy_speed, events);
+        }
+    }
+    let cv = &mut c.logistics.convoys[v];
     let before = cv.pos;
     let at_end = match cv.route.first().copied() {
         Some(next) => {
@@ -720,6 +778,11 @@ fn advance_convoy(
             // `cv` borrows only the `convoys` field, so the separate `stats` field
             // can be updated while `cv` is in use (disjoint field borrows).
             c.logistics.stats.ambushes += 1;
+            if let Some(id) = c.logistics.convoys[v].raider {
+                c.logistics.convoys[v].held = true;
+                c.meet(id, c.logistics.convoys[v].pos);
+                return false;
+            }
             let cv = &mut c.logistics.convoys[v];
             // With an ambush mission the player may fly the escort: the convoy waits.
             if l.ambush_mission.is_some() {
@@ -755,6 +818,20 @@ fn advance_convoy(
         }
     }
     at_end
+}
+
+/// The point `far` along the way from `pos` through `route` (its end, when that is nearer).
+pub(super) fn point_ahead(pos: [f32; 2], route: &[[f32; 2]], far: f32) -> [f32; 2] {
+    let (mut at, mut left) = (pos, far.max(0.0));
+    for next in route {
+        let way = distance(at, *next);
+        // `travel` moves `at` and says whether it got there.
+        if !travel(&mut at, *next, left) {
+            return at;
+        }
+        left -= way;
+    }
+    at
 }
 
 /// Starts the jobs whose parts have arrived, using them up and paying the labour.
@@ -793,6 +870,13 @@ fn move_surveys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, dtf: f32,
             continue;
         }
         let target = c.systems[c.logistics.surveys[s].system].pos;
+        let sv = &c.logistics.surveys[s];
+        if let (Some(r), true, None) = (&l.response, sv.attacked, sv.raider) {
+            let hours = distance(sv.pos, target) / l.survey_speed;
+            if hours <= r.warning {
+                c.send_raiders(def, Prey::Survey(s), target, hours, events);
+            }
+        }
         if travel(&mut c.logistics.surveys[s].pos, target, l.survey_speed * dtf) {
             done.push(s);
         }
@@ -801,6 +885,12 @@ fn move_surveys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, dtf: f32,
         let sv = &c.logistics.surveys[s];
         if sv.attacked {
             c.logistics.stats.surveys_attacked += 1;
+            if let Some(id) = sv.raider {
+                let at = sv.pos;
+                c.logistics.surveys[s].held = true;
+                c.meet(id, at);
+                continue;
+            }
             if l.survey_mission.is_some() {
                 let t = format!("Survey ship under attack at {}", c.systems[sv.system].name);
                 c.logistics.surveys[s].held = true;
@@ -1168,6 +1258,32 @@ logistics: {vessels: 4, ambush_chance: 0%, survey_attack_chance: 0%, survey_spee
     }
 
     #[test]
+    fn a_base_orders_for_all_its_units_the_next_ones_first() {
+        let text = SAMPLE.to_string() + "items:\n  gun: {kind: beam, cost: 9, prod_time: 10, components: {iron: 6}}\n";
+        let (d, errors) = build(&text);
+        assert!(errors.is_empty(), "{errors:?}");
+        let d = d.unwrap();
+        let l = d.logistics.as_ref().unwrap();
+        let mut c = Campaign::new(&d, 0, 5);
+        c.logistics.surveyed[1] = true;
+        c.build_facility(&d, 0, 1).unwrap();
+        run(&mut c, &d, 11.0);
+        c.logistics.base_goods[0] = vec![("iron".into(), 2.0)];
+        let gun = crate::campaign::Product::Item(d.item("gun").unwrap());
+        c.manufacture(&d, 0, gun, 2).unwrap();
+        c.manufacture(&d, 0, gun, 20).unwrap();
+        order_components(&mut c, &d, l);
+        let orders = |c: &Campaign| c.logistics.orders.iter().map(|o| o.amount).collect::<Vec<f32>>();
+        // The first units of both jobs, the first job's second, then as much as an order may be.
+        assert_eq!(orders(&c), [4.0, 6.0, 6.0, 50.0]);
+        for _ in 0..5 {
+            order_components(&mut c, &d, l);
+        }
+        assert_eq!(orders(&c).iter().sum::<f32>(), 22.0 * 6.0 - 2.0, "all of it, and no more");
+        assert!(orders(&c).iter().all(|n| *n <= 50.0));
+    }
+
+    #[test]
     fn items_are_made_from_materials_and_labour_is_paid() {
         let text = SAMPLE
             .replace("pilots: 1,", "pilots: 1, materials: {iron: 3}, stock: {iron: 2},")
@@ -1219,6 +1335,8 @@ logistics: {vessels: 4, ambush_chance: 0%, survey_attack_chance: 0%, survey_spee
             ambush_in: None,
             held: false,
             escorted: false,
+            condition: 1.0,
+            raider: None,
         });
         let runs = c.supply_traffic(&d, &[]);
         assert_eq!((runs.len(), &runs[0].ahead), (1, &route));

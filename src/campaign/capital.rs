@@ -448,6 +448,10 @@ impl Campaign {
     /// The mission that fights contact `id`: its raid's, or that of the capital ship it is
     /// after (`capital.mission`).
     pub fn battle_mission(&self, def: &StrategyDef, id: u32) -> Option<String> {
+        // Raiders at what they came for: the battle is over that.
+        if let Some(m) = self.prey_of(id).filter(|_| self.besieging(id)).and_then(|p| self.prey_mission(def, p)) {
+            return Some(m);
+        }
         let c = self.contacts.iter().find(|c| c.id == id)?;
         let ship = c.target_base.and_then(|b| self.capital(def, b)).and_then(|cap| cap.mission.clone());
         Some(ship.unwrap_or_else(|| def.raids[c.raid].mission.clone()))

@@ -420,6 +420,20 @@ mod tests {
     /// The repository's own default campaign must always pass the check: it is the
     /// template modders copy, and the one campaign every build can test without
     /// original data.
+    /// Enemies may jump out of a battle, and `destroyed_all` never comes true then: a mission
+    /// won that way alone needs another end.
+    #[test]
+    fn no_default_mission_goes_on_for_ever_when_an_enemy_escapes() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/default/missions/missions.yaml");
+        let text = std::fs::read_to_string(dir).unwrap();
+        for mission in text.split("\n    objectives:\n").skip(1) {
+            let ends = mission.split("\n    outcomes:").next().unwrap();
+            let win = ends.lines().find(|l| l.trim_start().starts_with("win:")).unwrap_or("");
+            let other = ["draw:", "timer:", "retreated_all"].iter().any(|k| ends.contains(k));
+            assert!(!win.contains("destroyed_all") || other, "{ends}");
+        }
+    }
+
     #[test]
     fn the_default_campaign_passes() {
         let packs = crate::content::checkout_dirs();

@@ -238,6 +238,8 @@ pub struct MapDef {
     /// and the colour of the disc that shows it.
     pub base_reach: f32,
     pub reach_colour: [f32; 4],
+    /// Raids and hidden places keep to the systems this near a base, map units (0: anywhere).
+    pub frontier: f32,
 }
 
 /// `star_classes.<id>`: how a generated system's star looks and how often it appears.

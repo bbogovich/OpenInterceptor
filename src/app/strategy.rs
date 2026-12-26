@@ -50,6 +50,7 @@ mod muster;
 mod naming;
 mod orders;
 mod period;
+mod places;
 mod probes;
 mod prompts;
 mod report;
@@ -224,6 +225,9 @@ pub enum Sel {
     Survey(usize),
     /// A colony ship (an index into `colonies.ships`).
     Colony(usize),
+    /// One of the player's facilities (an index into `logistics.facilities`): only on a map
+    /// that sets things apart, or in the picture of its system (`places.rs`).
+    Facility(usize),
     /// One of the player's probes (an index into `probes.list`).
     Probe(usize),
     Craft(usize),
@@ -538,6 +542,8 @@ pub struct BattleReport {
     pub kills: u32,
     /// The share of the mission's cargo that got through (convoy escorts).
     pub cargo: Option<f32>,
+    /// The hull left of what the mission protected.
+    pub ward: Option<f32>,
     /// The player's pilot's health at the end (`damage.pilot_injury`).
     pub pilot_health: Option<f32>,
     /// The player's craft's state at the end, `[hull, shield fore, aft, armour fore, aft]`
@@ -561,6 +567,12 @@ pub struct StrategyScreen {
     /// The map's zoom (1 = the whole map fits) and pan (map units from the centre).
     zoom: f32,
     pan: Vec2,
+    /// How the map shows its stars and what stands at them (its `objects:`), and whether it
+    /// has been put at its first zoom.
+    look: Option<crate::content::screens::starmap::MapLook>,
+    framed: bool,
+    /// Where the picture of one system shows its facilities, screen pixels.
+    facility_spots: Vec<(usize, Vec2)>,
     /// How far a pinch has come towards its next step (`touch_map`).
     pinched: f32,
     /// A drag of the map in progress: where the mouse was last frame.
@@ -961,6 +973,9 @@ impl StrategyScreen {
             list: ListView::default(),
             zoom: 1.0,
             pan: Vec2::ZERO,
+            look: None,
+            framed: false,
+            facility_spots: Vec::new(),
             pinched: 0.0,
             drag: None,
             sel: None,
@@ -1137,6 +1152,7 @@ impl StrategyScreen {
         self.campaign.take_prisoners(def, report.prisoners);
         match self.flying.take() {
             Some(PendingBattle::Contact(id)) => {
+                self.campaign.relief = crate::campaign::threats::Relief { cargo: report.cargo, hull: report.ward };
                 self.campaign.battle_result(def, id, &report.result, &report.actions, report.kills);
                 self.banner =
                     Some(format!("Battle result: {} ({} destroyed)", report.result.to_uppercase(), report.kills));
@@ -1439,6 +1455,7 @@ impl StrategyScreen {
         let stand_in = match pending {
             PendingBattle::Strike(f) => self.campaign.strike_stand_in(def, f),
             PendingBattle::Survey(_) => Some(self.campaign.survey_stand_in(def)),
+            PendingBattle::Contact(id) => self.campaign.prey_stand_in(def, id),
             _ => None,
         };
         self.flying = Some(pending);
@@ -1565,11 +1582,15 @@ impl StrategyScreen {
         let mut best: Option<(f32, Sel)> = None;
         // Inside one system only what is there can be hit: the map around it is not shown.
         let only = self.system.filter(|_| self.inside_one()).and_then(|i| self.campaign.systems.get(i)).map(|s| s.pos);
-        self.each_object(def, |q, sel, bias| {
+        if only.is_some() {
+            let near = |(f, q): &(usize, Vec2)| (q.distance(p), Sel::Facility(*f));
+            best = self.facility_spots.iter().map(near).filter(|(d, _)| *d < reach).min_by(|a, b| a.0.total_cmp(&b.0));
+        }
+        self.each_placed(def, s, |q, sel, bias, by| {
             if only.is_some_and(|o| (q[0] - o[0]).abs() >= 1.0 || (q[1] - o[1]).abs() >= 1.0) {
                 return;
             }
-            let d = (origin + vec2(q[0], q[1]) * s).distance(p) - bias;
+            let d = (origin + vec2(q[0], q[1]) * s + by).distance(p) - bias;
             if d < reach && best.is_none_or(|(b, _)| d < b) {
                 best = Some((d, sel));
             }
@@ -1618,6 +1639,7 @@ impl StrategyScreen {
     fn place_of(&self, sel: Sel) -> Option<usize> {
         match sel {
             Sel::System(s) => Some(s),
+            Sel::Facility(f) => self.campaign.logistics.facilities.get(f).map(|x| x.system),
             Sel::Alien(AlienPlace::Base(k)) => self.campaign.aliens.bases.get(k).map(|b| b.system),
             Sel::Alien(AlienPlace::Outpost(k)) => self.campaign.aliens.outposts.get(k).map(|o| o.system),
             _ => None,
@@ -1665,6 +1687,12 @@ impl StrategyScreen {
         for (i, sys) in c.systems.iter().enumerate().filter(|(_, s)| !s.hidden) {
             consider(sys.pos, Sel::System(i), 0.0);
         }
+        // (First, so that their places round the star do not change as ships come and go.)
+        if self.look.as_ref().is_some_and(|l| l.apart > 0.0) && !self.inside_one() {
+            for (f, x) in c.logistics.facilities.iter().enumerate().filter(|(_, x)| !c.systems[x.system].hidden) {
+                consider(c.systems[x.system].pos, Sel::Facility(f), 0.0);
+            }
+        }
         // Moving things win a near tie: they are smaller targets.
         for k in c.contacts.iter().filter(|k| k.detected) {
             consider(k.pos, Sel::Contact(k.id), 4.0);
@@ -1703,8 +1731,8 @@ impl StrategyScreen {
     fn map_spots(&self, ui: &Ui, def: &StrategyDef, r: [f32; 4], s: f32, origin: Vec2, k: f32) {
         let centre = vec2(r[0] + r[2] * 0.5, r[1] + r[3] * 0.5);
         let home = self.campaign.bases.get(self.base).map(|b| Sel::System(b.system));
-        self.each_object(def, |q, sel, _| {
-            let at = origin + vec2(q[0], q[1]) * s;
+        self.each_placed(def, s, |q, sel, _, by| {
+            let at = origin + vec2(q[0], q[1]) * s + by;
             let inside =
                 if self.map_round { at.distance(centre) < r[2].min(r[3]) * 0.5 } else { widgets::contains(r, at) };
             if inside {
@@ -1809,11 +1837,14 @@ impl StrategyScreen {
                             vec![("Join the battle".into(), Act::JoinBattle(id))],
                         )
                     } else {
+                        let after = self.raider_info(def, id);
                         (
                             def.raids[k.raid].name.clone(),
                             format!(
                                 "{}{to} {ready} craft ready at {}.",
-                                if c.is_prison(id) {
+                                if let Some(what) = &after {
+                                    what
+                                } else if c.is_prison(id) {
                                     "Prisoners are held here. A rescue needs a transport, which goes along."
                                 } else {
                                     "A hostile contact."
@@ -1827,18 +1858,27 @@ impl StrategyScreen {
                 None => ("Contact lost".into(), String::new(), Vec::new()),
             },
             Some(Sel::Convoy(v)) => match c.logistics.convoys.get(v) {
-                Some(_) => ("Supply convoy".into(), "Cargo clippers under way along the lanes.".into(), Vec::new()),
+                Some(x) => {
+                    let (more, acts) = self.threat_info(x.raider, x.condition);
+                    ("Supply convoy".into(), "Cargo clippers under way along the lanes.".to_string() + &more, acts)
+                }
                 None => ("Convoy arrived".into(), String::new(), Vec::new()),
             },
             Some(Sel::Colony(i)) => match c.colonies.ships.get(i) {
                 Some(s) => {
                     let to = &c.systems[s.system].name;
-                    (s.name.clone(), format!("A colony ship from Earth, bound for {to}."), Vec::new())
+                    let (more, acts) = self.threat_info(s.raider, s.condition);
+                    (s.name.clone(), format!("A colony ship from Earth, bound for {to}.{more}"), acts)
                 }
                 None => ("Colony ship arrived".into(), String::new(), Vec::new()),
             },
             Some(Sel::Probe(p)) => self.probe_info(p),
-            Some(Sel::Survey(_)) => ("Survey ship".into(), "Surveying a system for deposits.".into(), Vec::new()),
+            Some(Sel::Facility(f)) => self.facility_info(def, f),
+            Some(Sel::Survey(i)) => {
+                let ship = c.logistics.surveys.get(i);
+                let (more, acts) = ship.map_or_else(Default::default, |x| self.threat_info(x.raider, x.condition));
+                ("Survey ship".into(), "Surveying a system for deposits.".to_string() + &more, acts)
+            }
             Some(Sel::Craft(k)) => match c.craft.get(k) {
                 Some(_) => self.squadron_info(def, k),
                 None => ("Craft".into(), String::new(), Vec::new()),
@@ -1904,9 +1944,9 @@ impl StrategyScreen {
         // the second of two in the same hour. One being flown or briefed is not asked again.
         if self.flying.is_none() {
             let l = &self.campaign.logistics;
-            self.convoy = l.convoys.iter().position(|v| v.held);
-            self.survey = l.surveys.iter().position(|v| v.held);
-            self.colony = self.campaign.colonies.ships.iter().position(|v| v.held);
+            self.convoy = l.convoys.iter().position(|v| v.held && v.raider.is_none());
+            self.survey = l.surveys.iter().position(|v| v.held && v.raider.is_none());
+            self.colony = self.campaign.colonies.ships.iter().position(|v| v.held && v.raider.is_none());
         }
         let prompting = self.card.is_some()
             || self.battle.is_some()
@@ -2041,7 +2081,8 @@ impl StrategyScreen {
                                 self.system = Some(s);
                             }
                             self.price_bases(def);
-                            if self.info(def).2.is_empty() {
+                            // (A facility's box says how it stands, orders or none.)
+                            if self.info(def).2.is_empty() && !matches!(sel, Sel::Facility(_)) {
                                 self.say("Nothing to order there");
                             } else {
                                 self.menu_open = true;
@@ -3651,7 +3692,11 @@ impl StrategyScreen {
             }
         }
         let text_c = ui.colour("text");
-        let star = (5.0 * k * self.zoom.sqrt()).clamp(4.0, 12.0);
+        let star = self.star_size(k);
+        // How far from its star each thing there stands, on a map that sets them apart.
+        let shifts = self.shifts(def, s);
+        let shift = |sel: Sel| shifts.iter().find(|(x, _)| *x == sel).map_or(Vec2::ZERO, |(_, by)| *by);
+        let apart = !shifts.is_empty();
         for (i, sys) in c.systems.iter().enumerate() {
             let p = at(sys.pos);
             if sys.hidden || !inside(p) {
@@ -3686,6 +3731,7 @@ impl StrategyScreen {
                 ui.text_in(&sys.name, p.x + star + 4.0, p.y - 6.0, 16.0 * k, text_c);
             }
         }
+        self.draw_veil(def, &at, s, r);
         // The fast counter (every 4 ticks) blinks the markers (RQ-UI-21).
         let step = (get_time() * 15.0) as u64;
         let icon = |t: &Texture2D, p: Vec2, dy: f32| {
@@ -3724,20 +3770,27 @@ impl StrategyScreen {
         // the star (917; on 3 of every 6 steps), bases' icon (903).
         if !self.minimap {
             let red = Color::from_rgba(220, 60, 40, 255);
-            for o in &c.aliens.outposts {
-                let p = at(c.systems[o.system].pos);
+            for (n, o) in c.aliens.outposts.iter().enumerate() {
+                let me = Sel::Alien(AlienPlace::Outpost(n));
+                let p = at(c.systems[o.system].pos) + shift(me);
                 if !inside(p) || !(self.reveal_all || crate::campaign::aliens::known(c, def, o.system)) || step % 6 >= 3
                 {
                     continue;
                 }
+                // (Under its star, or at a place of its own.)
+                let below = if apart { -3.0 * k } else { star + 2.0 * k };
+                if apart && self.sel == Some(me) {
+                    draw_circle_lines(p.x, p.y, 6.0 * k, 2.0, YELLOW);
+                }
                 match &self.marker_tex[2] {
-                    Some(t) => icon(t, p, star + 2.0 * k + t.height() * k / 2.0),
-                    None => draw_rectangle(p.x - 3.5 * k, p.y + star + 2.0 * k, 7.0 * k, 5.0 * k, red),
+                    Some(t) => icon(t, p, below + t.height() * k / 2.0),
+                    None => draw_rectangle(p.x - 3.5 * k, p.y + below, 7.0 * k, 5.0 * k, red),
                 }
             }
             for (k, ab) in c.aliens.bases.iter().enumerate() {
-                let p = at(c.systems[ab.system].pos);
-                if self.sel == Some(Sel::Alien(AlienPlace::Base(k))) && inside(p) {
+                let me = Sel::Alien(AlienPlace::Base(k));
+                let p = at(c.systems[ab.system].pos) + shift(me);
+                if self.sel == Some(me) && inside(p) {
                     draw_circle_lines(p.x, p.y, star + 6.0, 2.0, YELLOW);
                 }
                 if !inside(p) || !(self.reveal_all || crate::campaign::aliens::known(c, def, ab.system)) {
@@ -3808,7 +3861,7 @@ impl StrategyScreen {
                 clip_line(from, to, 1.0, Color::new(1.0, 0.3, 0.3, 0.5));
                 from = to;
             }
-            let p = at(kk.pos);
+            let p = at(kk.pos) + shift(Sel::Contact(kk.id));
             if !inside(p) {
                 continue;
             }
@@ -3836,8 +3889,16 @@ impl StrategyScreen {
         }
         let stages = def.logistics.as_ref().map_or(0, |l| l.stages.len());
         for (f, fac) in c.logistics.facilities.iter().enumerate() {
+            if apart {
+                let p = at(c.systems[fac.system].pos) + shift(Sel::Facility(f));
+                if let Some(l) = def.logistics.as_ref().filter(|_| inside(p)) {
+                    self.draw_facility_mark(l, f, p, k);
+                }
+                continue;
+            }
             let p = at(c.systems[fac.system].pos) + vec2(star + 8.0, star + 4.0);
-            if inside(p) {
+            // (On the minimap they would hide the stars.)
+            if inside(p) && !(self.minimap && self.look.is_some()) {
                 let col = if fac.ready_at > c.hours { GRAY } else { ORANGE };
                 draw_poly_lines(p.x, p.y, 4, 6.0, 45.0, 2.0, col);
                 // Under construction: one pip per stage under the marker, the stages
@@ -3855,7 +3916,7 @@ impl StrategyScreen {
             }
         }
         for (v, cv) in c.logistics.convoys.iter().enumerate() {
-            let p = at(cv.pos);
+            let p = at(cv.pos) + shift(Sel::Convoy(v));
             if inside(p) {
                 draw_circle(p.x, p.y, 4.0, GOLD);
                 if self.sel == Some(Sel::Convoy(v)) {
@@ -3863,14 +3924,17 @@ impl StrategyScreen {
                 }
             }
         }
-        for sv in &c.logistics.surveys {
-            let p = at(sv.pos);
+        for (i, sv) in c.logistics.surveys.iter().enumerate() {
+            let p = at(sv.pos) + shift(Sel::Survey(i));
             if inside(p) {
                 draw_circle_lines(p.x, p.y, 4.0, 1.5, SKYBLUE);
+                if apart && self.sel == Some(Sel::Survey(i)) {
+                    draw_circle_lines(p.x, p.y, 10.0, 2.0, YELLOW);
+                }
             }
         }
         if !self.minimap {
-            self.draw_probes(def, &at, &clip_line, &inside, s);
+            self.draw_probes(def, &at, &clip_line, &inside, s, &shift);
         }
         // Colonies: a small dome beside the star.
         for &s in c.colonies.settled.iter().filter(|_| !self.minimap) {
@@ -3888,6 +3952,7 @@ impl StrategyScreen {
                 clip_line(from, at(*q), 1.0, Color { a: 0.4, ..LIME });
                 from = at(*q);
             }
+            let p = p + shift(Sel::Colony(i));
             if inside(p) {
                 draw_circle_lines(p.x, p.y, 6.0, 1.5, LIME);
                 draw_circle(p.x, p.y, 2.5, LIME);
@@ -3896,7 +3961,7 @@ impl StrategyScreen {
                 }
             }
         }
-        self.draw_squadrons(&at, &inside, &clip_line, k);
+        self.draw_squadrons(&at, &inside, &clip_line, k, &shift);
         if self.traffic && !self.minimap {
             self.draw_traffic(ui, def, r, &at, k);
         }
@@ -3914,6 +3979,7 @@ impl StrategyScreen {
                         .unwrap_or_default(),
                     Sel::Convoy(_) => "Supply convoy".into(),
                     Sel::Survey(_) => "Survey ship".into(),
+                    Sel::Facility(f) => self.facility_name(def, f).unwrap_or_default(),
                     Sel::Probe(i) => c.probes.list.get(i).map(|x| x.name.clone()).unwrap_or_default(),
                     Sel::Colony(i) => c.colonies.ships.get(i).map(|x| x.name.clone()).unwrap_or_default(),
                     Sel::Craft(kk) => c.craft.get(kk).map(|x| x.name.clone()).unwrap_or_default(),

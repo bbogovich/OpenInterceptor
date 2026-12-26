@@ -196,6 +196,7 @@ impl StrategyScreen {
         line: &dyn Fn(Vec2, Vec2, f32, Color),
         inside: &dyn Fn(Vec2) -> bool,
         s: f32,
+        shift: &dyn Fn(Sel) -> Vec2,
     ) {
         for (i, probe) in self.campaign.probes.list.iter().enumerate() {
             let p = at(probe.pos);
@@ -208,6 +209,7 @@ impl StrategyScreen {
             if probe.corner.is_none() {
                 line(p, at(probe.dest), 1.0, Color::new(0.4, 0.8, 0.9, 0.5));
             }
+            let p = p + shift(Sel::Probe(i));
             if inside(p) {
                 draw_poly(p.x, p.y, 4, 4.0, 0.0, Color::new(0.4, 0.9, 1.0, 1.0));
                 if self.sel == Some(Sel::Probe(i)) {

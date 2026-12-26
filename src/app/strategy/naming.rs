@@ -65,10 +65,8 @@ impl StrategyScreen {
             Naming::Pilot(_) => "Name this pilot",
             Naming::Config(_) => "Save this fit as",
         };
-        // A cursor that blinks twice a second.
-        let cursor = if get_time().fract() < 0.5 { "_" } else { " " };
         // (The original's boxes do not draw their title, so the text says what is asked.)
-        match ask(ctx, input, "name", "Name", &format!("{title}: {text}{cursor}"), &["OK", "Cancel"]) {
+        match ask(ctx, input, "name", "Name", &format!("{title}:~{text}{}", widgets::CARET), &["OK", "Cancel"]) {
             None => self.naming = Some((what, text)),
             Some(0) => {
                 let c = &mut self.campaign;
