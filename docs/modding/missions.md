@@ -116,6 +116,7 @@ missions:
 | `bearing` | `[yaw, pitch]` degrees, or `random` | random | Direction from the reference point; `[0, 0]` is straight ahead of the player's start (−Z), positive yaw to the left. Random picks any yaw and a pitch within ±20°. |
 | `from` | role name | the player's start | Place it relative to a role (the centre of its surviving members). |
 | `spread` | distance | 120 m | How far apart the members are, side by side across the line of sight. |
+| `clear` | distance | the bigger hull's radius, at least 25 m | App 0.22.104: free space, hull to hull, to every craft already in the battle. A member that would enter closer is moved sideways until it has it, so one ship to protect `at: {distance: 0m}` stands beside the player, not on top. |
 
 Members face the player's start. A role placed `from` another role that has not arrived (or has
 no survivors) is placed relative to the player's start.
@@ -305,6 +306,11 @@ misspelled role is an error with file and line. Difficulty level names are const
 | `battle_over` | true/false | A Nova bomb's `ends_battle_after` has run out (app 0.22.16). When no objective decides the battle then, it ends as a **draw** (app 0.22.19); the original's final missions count it a win when an X-COM Patton is still in the battle — `win: battle_over and alive(patton)`. |
 | `difficulty` | number | The difficulty level's index (compare with level names). |
 | `random(p)` | true/false | True with probability `p` per check (seeded). |
+
+!!! warning "Enemies that escape"
+    An enemy that jumps out was not destroyed, so `win: destroyed_all(raiders)` alone never comes true once one has
+    got away, and the battle does not end. When driving them off is enough, write
+    `win: arrived(raiders) and count(raiders) == 0`; otherwise add a `draw:` for it or a time limit.
 
 ## Actions
 

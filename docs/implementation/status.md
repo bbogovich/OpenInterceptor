@@ -988,6 +988,21 @@ through macOS's own SVG renderer; not opened in Affinity yet (MT-6-124).
 default campaign's probes, hulls and transport use them. A new craft takes the lowest free number of its class. The default hangar rings the chosen
 socket and has a *Rename* button. Checked by unit tests and screenshots, a copy of a real save among them; not played yet (MT-6-126, MT-6-127).
 
+**Room at the start of a battle** (app 0.22.104). Craft enter clear of those already there (`at.clear`), and a craft inside a
+large hull is eased out. Unit-tested; not played yet (MT-6-131).
+
+**The large map and raiders that cross it** (app 0.22.103; branch `strategy/equipment-parts`). The default campaign's map has 41 stars, with each
+thing at a star chosen by itself (map widget `objects:`) and facility states on the map and in the close-up. With `logistics.response`, raiders are
+seen ahead, wear down what they reach, and help flies there (`campaign/threats.rs`). Defences end when the last raider escapes. X-COM sets none of it.
+Unit-tested, with screenshots of a staged copy of a real save; not played yet (MT-6-129, MT-6-130).
+
+**A text cursor in the name prompts** (app 0.22.102; branch `strategy/equipment-parts`). A prompt whose text ends with `widgets::CARET` shows a
+blinking bar there, in every skin; the name stands on its own line. Checked by unit tests and screenshots (MT-6-127).
+
+**Equipment from parts** (app 0.22.101; branch `strategy/equipment-parts`). The default campaign's guns, missiles, shields and armour take
+`components:` and `labour:`; probes sell for a token sum. `order_components` orders for all queued units, the next ones first. The joystick
+(MT-6-119) was flown by the user on a Logitech Extreme 3D Pro: all controls right, the dial among them. Unit-tested; not played yet (MT-6-128).
+
 **A marked craft** (app 0.22.99; branch `flight/kept-target`). `mark_target` keeps one craft (`Ship::marked`) on the scopes and in the view with
 cross-hairs and its distance while the target changes; `target_marked` returns to it. *Target in sights* no longer drops the target when nothing
 is ahead. Checked by unit tests and screenshots; not flown yet (MT-6-125).

@@ -997,9 +997,24 @@ One bright letter runs along each line.
 | `font` | none | A sheet font of the skin. |
 | `colour`, `bright` | `[0, 0.78, 0]`, `[0, 1, 0]` | The text, and the running letter. |
 | `lines` | `Object: {object}`, `Class: {class}`, `Owner: {owner}` | Text or `@key`, with `{object}`, `{class}`, `{owner}`. |
-| `names` | plain English | The words for kinds of object and owners: `star`, `installation`, `base`, `own`, `rival_installation`, `rival_base`, `rival_outpost`, `rival`, `squadron`, `rival_squadron`, `freighter`, `survey`, `probe`, `ship`, `colony`, `settlers`, `nobody`. |
+| `names` | plain English | The words for kinds of object and owners: `star`, `installation`, `base`, `own`, `rival_installation`, `rival_base`, `rival_outpost`, `rival`, `squadron`, `rival_squadron`, `freighter`, `survey`, `probe`, `ship`, `colony`, `settlers`, `nobody`; how a facility stands (app 0.22.103): `building`, `attacked`, `disabled`, `repairing`, `depleted`, `working`. |
 | `places` | none | `[left, foot, width]` of each line in design pixels (app 0.22.98): the lines then stand on a plate beside the map, cut with "..." at their width, and only the names of what the player points at are among the stars. The headings on the default campaign's plate are `text` widgets. |
 | `size`, `gap`, `line_height` | `[180, 44]`, 30, 13 | The box, its distance from the map's middle, and the line pitch. |
+
+**`objects`** (app 0.22.103) sets how the map shows its stars and what stands at them. Without it, everything at a star
+shares one point and nothing is dimmed, as in the original.
+
+```yaml
+objects: {star: 1.7, apart: 11, zoom: 2.2, unseen: [0, 0.01, 0.04, 0.4], unreached: [0, 0.01, 0.04, 0.3]}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `star` | 2.5 | A star's radius with the whole map in view, design pixels. |
+| `apart` | 0 | How far from its star each base, facility, ship and probe stands, design pixels. Above 0 each can be chosen by itself. |
+| `zoom` | 1 | The zoom the map opens at, about the first base (1: the whole map). |
+| `unseen` | none | `[r, g, b, strength]` laid over what no radar of the player's sees. |
+| `unreached` | none | The same over what is farther than the map's `base_reach` from every base. |
 
 **`pan`** is the ball's widget. Pressed off its middle, it rolls that way and the view moves, faster
 the farther out. `frames` is the picture at rest; the next `count − 1` pictures (the last number in

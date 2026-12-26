@@ -155,6 +155,11 @@ How a new campaign begins. **Without `start:` the campaign has no strategy layer
 | `unit_ly` | number | 0.001 | Light years per map unit (display only). |
 | `base_reach` | number | 0 (anywhere) | App 0.22.81: how far from one of the player's bases a new one may be built, map units. `default`: 3,000, one lane away. |
 | `reach_colour` | `[r, g, b]` or `[r, g, b, a]` | `[0.07, 0.12, 0]` | App 0.22.81: the disc that shows that reach while a site is chosen. `default`: `[0.1, 0.16, 0.3, 0.8]`. |
+| `frontier` | number | 0 (everywhere) | App 0.22.103: raids keep to stars at most this far from one of the player's bases, map units, so a large map does not send them out of reach. `default`: 6,500. |
+
+**Adding stars to a fixed map.** Saves number the stars by their order. Put new ones at the **end** of the list: a save
+from before then gains them when it is loaded (app 0.22.103). Packs' files are read in the order of their names, so when
+another file (such as `logistics.yaml`) names the same systems, list them there in the same order.
 
 Fixed-map systems and star classes take `habitable: yes` (app 0.22.77): a
 [colony ship](capital-ships.md#colony_ships) may settle there.
@@ -298,7 +303,8 @@ weapon it carries at any level: *derived*).
 An item or hull with `components` is not paid for with its `cost` when it is made (that stays its price on
 the market). Each unit waits until its parts are at the base and there is money for its `labour`; then the parts are used and
 the labour paid. What is missing is ordered from the player's mines (resources) and manufacturing centers
-(components). An item in the base's store with the **same id** as a resource counts as that resource: salvaged `cosmium`
+(components): since app 0.22.101 for all the units of all the base's jobs, each job's next unit first, in
+orders of at most an eighth of the supplier's `storage`. An item in the base's store with the **same id** as a resource counts as that resource: salvaged `cosmium`
 is cosmium to build with. `labour: 0` makes a product of materials alone:
 
 ```yaml
@@ -1496,6 +1502,31 @@ Each hour every site past `from` whose system has had fewer than `max` strikes r
   `setback` × its build time.
 
 Every strike counts towards `construction_attacks(<system>)` (saved).
+
+### Attacks that cross the map
+
+*App 0.22.103.* Without `logistics.response`, an attack on a convoy, a survey or colony ship or a facility stops the
+clock and the battle is flown on the spot. With it, raiders fly there, and so must help:
+
+| Key | Type | Meaning |
+|---|---|---|
+| `raid` | raid id | The [raid](#raids) the attackers are on the map: their name, speed, and the battle when they are met on their way. An unknown one is a load error. Give it `chance: 0%` when it should come only this way. |
+| `warning` | hours | How long before they arrive they are seen. |
+| `wear` | fraction | The share of what they attack that goes each hour. At nothing it is destroyed. |
+| `disabled` | fraction | A facility with less than this left does no work. |
+| `repair` | fraction | The share a facility mends each day once left alone. |
+| `repair_cost` | fraction | What mending all of it costs, as a share of its price. |
+
+```yaml
+logistics:
+  construction_strikes: {from: 50%, max: 3, chance: 12%, built: 0.6%, mission: construction_defence, setback: 25%}
+  response: {raid: strike_force, warning: 4h, wear: 7%, disabled: 50%, repair: 12%, repair_cost: 40%}
+```
+
+- `construction_strikes.built` is the chance per day that a **finished** facility is attacked (default 0 %). It needs `response`.
+- Which battle is flown still comes from `ambush_mission`, `survey_mission`, `construction_strikes.mission` and the colony
+  ships' mission. The protected ship starts it with the hull it has left.
+- A facility's `condition` is saved. `interceptor` sets no `response`: it keeps the original's behaviour.
 
 ### Construction stages and the stand-in
 

@@ -3189,11 +3189,47 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 | Steps | Without a workshop, order a probe; read its row and the Jobs tab. Build a workshop and let time pass. Order more probes than there is cosmium for, then a Comet and a rescue transport. Set up a mine and a manufacturing center. |
 | Expected | Each product shows its cost and time, and its materials when selected. The job names what it waits for: the workshop, then materials. Probes cost no money; craft take their components and their labour when work begins. |
 
+### MT-6-129 — The large map and its facilities
+
+| | |
+|---|---|
+| Scenario | Default campaign, a new game and a save from before 0.22.103 |
+| Preconditions | App 0.22.103 or later. |
+| Steps | Turn the wheel out and back. Click a star with a base, probes and facilities, then each thing beside it. Open the system's close-up and click a facility there. Open the boxes of facilities in several states. Compare with X-COM's map. |
+| Expected | 41 stars, small; what is out of radar and reach is dimmed. The panel names exactly what was clicked. Each box gives the facility's state. X-COM's map is unchanged. |
+
+### MT-6-131 — Room at the start of an escort
+
+| | |
+|---|---|
+| Scenario | Default campaign, an attacked survey ship, with one and with three craft; also *Convoy ambush* |
+| Preconditions | App 0.22.104 or later. |
+| Steps | Start the battle and open the throttle at once. Later fly slowly into the ship's side and turn away. |
+| Expected | The ship is about 200 m to one side and nothing collides at the start. After the bump you can fly away. |
+
+### MT-6-130 — Help has to fly there
+
+| | |
+|---|---|
+| Scenario | Default campaign with a convoy, a survey ship or a facility, until raiders are sighted |
+| Preconditions | App 0.22.103 or later. |
+| Steps | Send help from the notice; watch the condition fall; fly the defence. Another time let them be. Once, meet the raiders before they arrive. Let the last saucer jump out in a mine's defence. |
+| Expected | Raiders show some hours ahead. The craft fly there and the battle opens on arrival, with the damage so far. Left alone, the target is destroyed. The battle ends as won when the last raider has gone. A damaged facility mends. |
+
+### MT-6-128 — Equipment made from parts
+
+| | |
+|---|---|
+| Scenario | Default campaign with a workshop, an iron mine and a manufacturing center |
+| Preconditions | App 0.22.101 or later. |
+| Steps | Select each gun, missile, shield and armour on the Works screen and compare with its Market price. Order ten Seekers and two steel platings; watch the Supply list and the Jobs tab. Load a save with such jobs queued. |
+| Expected | Each costs about half its price, plus materials. The iron comes in a few convoys, not one for each Seeker. Jobs name what they wait for. |
+
 ### MT-6-127 — The hangar's socket and names
 
 | | |
 |---|---|
 | Scenario | Default campaign, Hangar |
 | Preconditions | App 0.22.100 or later. |
-| Steps | Click each open socket on Weapons and Armour. Rename a craft there. Lose or sell Comet-1 and buy a Comet. |
-| Expected | A bright ring marks the chosen socket. The new name shows everywhere. The new craft is COMET-1. |
+| Steps | Click each open socket on Weapons and Armour. Rename a craft there; also a base, a pilot and an X-COM ship. Lose or sell Comet-1 and buy a Comet. |
+| Expected | A bright ring marks the chosen socket. A bar blinks behind the name while it is typed (app 0.22.102), spaces included. The new name shows everywhere. The new craft is COMET-1. |

@@ -374,7 +374,11 @@ the base has.
 - **Craft**, the rescue transport too, need components *and* money for labour.
 - **Probes** come off an automatic line: a little iron and cosmium, no money. You start with enough for a few; then a
   mining facility must bring more. Salvaged cosmium in the base's store is used as well.
-- Guns, missiles, shields and armour are made for their price in money.
+- **Guns, missiles, shields and armour** (app 0.22.101) take materials or components *and* labour, together about half the
+  price of buying them. Simple rockets need only iron; guns and shields need ray emitters, the best of them cosmium or dilithium too.
+
+You can still buy equipment ready made on the Market. Making it to sell earns nothing, and probes sell for very little.
+The base orders the parts for the whole job at once, those for the next unit first.
 
 A base needs a **workshop** to make anything. A job that stands still says why: no workshop, parts missing, no room in the
 store, or too little money. Its cost is paid when work on it begins. An older save is given the starting materials when it is loaded.
@@ -442,6 +446,45 @@ The clock stops with **Construction under attack**:
 Since app 0.20.0 the defence shows the facility that was actually struck, in the stage it has
 reached.
 
+### Stars, facilities and what the radar sees
+
+*App 0.22.103, default campaign. X-COM's map works as the original's does.*
+
+- The map shows **all known stars**, 41 of them, from the start. It opens near your first base; turn the wheel out for
+  the rest. A save from an earlier version gains the new stars when it is loaded.
+- What none of your radars and probes sees is **dimmed**, and what is too far from your bases for a new one is dimmed
+  further. Probes can still be sent there.
+- Bases, facilities, ships and probes at a star stand **beside it**, each with its own mark, so each can be clicked by
+  itself. The star is the star alone.
+- In a system's close-up each facility stands at its planet or belt and can be clicked there too.
+
+A facility's box says how it stands:
+
+| State | Meaning |
+|---|---|
+| Under construction | Not finished yet; the box says how far it is. |
+| Operational | At work. |
+| Under attack | Raiders are there, wearing it down. |
+| Disabled | Less than half of it is left: it does nothing until enough is mended. |
+| Under repair | Damaged but at work. It mends by itself, for money. |
+| Depleted | A mine whose deposits are all dug out. |
+
+### Raiders on their way
+
+*App 0.22.103, default campaign.* An attack on a facility, a construction site, a convoy, a survey ship or a colony
+ship no longer happens on the spot:
+
+1. The raiders are **sighted** about four hours before they arrive, and show on the map.
+2. **Send help**: from the notice, or from the box of the raiders or of what they are after. Your craft
+   have to fly there. They can also meet the raiders on the way.
+3. Once the raiders arrive, what they attack loses about 7 % each hour, and is **destroyed** after some fourteen
+   hours without help.
+4. When your craft arrive, you fly the defence. What you protect starts the battle as damaged as it is by then,
+   and keeps the damage it takes.
+
+Far places cannot be reached in time, so build bases near what you want to keep. Raids stay within reach of
+your bases.
+
 ### Which craft is yours
 
 *App 0.22.98.* You fly one of the craft sent, and the others are your wingmen. The launch dialog marks yours with
@@ -456,6 +499,9 @@ certain missile, only a craft that carries it can be yours.
 
 ### Who flies a defence
 
+*In the default campaign since app 0.22.103, help [flies there first](#raiders-on-their-way). The rest of this section
+holds for campaigns without `logistics.response`.*
+
 *App 0.22.93.* For a convoy, a survey ship, a colony ship or a construction site the launch dialog
 opens with all ready craft of the current base chosen, up to the campaign's limit (of another base
 when this one has none ready). Click a row to leave a craft out or take it in. You fly one of them
@@ -463,6 +509,9 @@ when this one has none ready). Click a row to leave a craft out or take it in. Y
 lost. If yours is, the convoy or survey ship is on its own, as if you had left early. **Stand down**, or Esc, goes back to the question.
 
 ### Survey ship attacked
+
+*In the default campaign since app 0.22.103, the attackers are [seen first and help flies there](#raiders-on-their-way).
+What follows holds for campaigns without `logistics.response`.*
 
 *App 0.20.0.* A survey ship may be attacked at the system it went to survey (a 25 % chance in the
 default campaign). It stops there, and the clock stops with **Survey ship attacked** — *The
