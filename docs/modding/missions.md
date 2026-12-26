@@ -104,7 +104,8 @@ missions:
 | `goal` | `{attack: roles}` or `{guard: roles}` | none | What the group was sent to do ([below](#goals-and-flights)), with optional `respond` and `leash` distances (app 0.22.70). |
 | `flight` | bool | `false` | They arrive as one flight, in `formation` behind the first of them, until an enemy is near (app 0.22.70). |
 | `personalities` | id: weight | the class's | Behaviours each member draws from ([Behaviours](behaviours.md#personalities-pilots-that-differ), app 0.22.70). |
-| `inspect` | `{range, time, line}` | none | The player can inspect its members: keep one as the target within `range` (400 m) for `time` (2 s). `line` is shown then, `{name}` being the craft (app 0.22.70). |
+| `inspect` | `{range, time, line, disabled}` | none | The player can inspect its members: keep one as the target within `range` (400 m) for `time` (2 s). `line` is shown then, `{name}` being the craft (app 0.22.70). `disabled: yes` (app 0.22.105): only a disabled craft can be inspected. |
+| `yields` | `{hull, line}` | none | App 0.22.105: a member shot down to `hull` (a fraction, 50 %) gives up: it is disabled for good, whatever the weapon. `line` is shown then, `{name}` being the craft. With `inspect: {disabled: yes}` it makes a capture that needs no special gun (`regents_message`). |
 | `at` | arrival | the player's start | **Where** it enters (below). |
 | `arrive` | condition | at the start | **When** it enters: the role spawns the first time this holds. |
 
@@ -366,6 +367,7 @@ Four default-campaign missions whose reward is what the Guard *learns*
 | `rescue_agent` | keeps saucers off an unarmed rocket until it jumps | `goal: attack` with a short leash, `retreated_all` as the win |
 | `courier_hunt` | shoots down a courier before it jumps | `goal: guard` on a moving ship |
 | `cargo_inspection` | flies close to each of three freighters, then drives off a gang | `inspect:` and `inspected(role)` |
+| `regents_message` | stops a messenger without destroying it, then holds close to take the message off | `yields:`, `inspect: {disabled: yes}`, `inherit:` |
 | `supply_raid` | destroys two guarded supply ships beyond radar range | reached through `track(raid)` |
 
 ### Examples: environments, hazards and ground installations (app 0.6.4)
@@ -376,9 +378,9 @@ Five missions of the default campaign each show one feature a mission can use. R
 | Mission | Shows | How |
 |---|---|---|
 | `colony_defence` | A surface battle protecting a ground installation | `environment: moon_surface`; the role `colony: {class: guard_colony, ai: idle, protect: true}` (a `kind: ground` class, set down on the terrain); raiders placed `from: colony`; a wave while the colony lives; `lose: destroyed(colony)`; an optional `colony_untouched: hull(colony) > 90%`; a chatter line with a radio `voice:`. |
-| `ground_strike` | Attacking ground turrets, with a time limit | `environment: dusk_hills`; `flak: {class: dominion_flak, ai: enemy, at: {…, spread: 1200m}}` — anti-air batteries spread along the hills; an escort that arrives after 60 s (`arrive:`); `timer: {after: 6min, then: draw}`. |
+| `ground_strike` | Attacking ground turrets | `environment: dusk_hills`; `flak: {class: dominion_flak, ai: enemy, at: {…, spread: 1200m}}` — anti-air batteries spread along the hills; an escort that arrives after 60 s (`arrive:`). |
 | `outpost_raid` | A raid in orbit, with wingmen | `environment: orbit` (the planet backdrop); a `dominion_outpost` with guards placed `from: outpost`; two Meteor wingmen; `outcomes: {win: [score(outpost_destroyed), salvage]}`. |
-| `asteroid_hunt` | A hazard in open space | No environment; `hazards: {asteroids: {class: cosmium_asteroid, count: 50, radius: 5km, center: [0, 0, -5000], spin: 8}}`; scouts spread among the rocks; a 5-minute timer to a draw. |
+| `asteroid_hunt` | A hazard in open space | No environment; `hazards: {asteroids: {class: cosmium_asteroid, count: 50, radius: 5km, center: [0, 0, -5000], spin: 8}}`; scouts spread among the rocks; a draw when the last has got away. |
 | `pocket_ambush` | A small arena with a sensor hazard | `environment: pocket` (a 12 km arena); `hazards: {ion_storm: {sensors: 65%}}`; hot-rods close by. |
 
 Each has a `killed` debrief (`@debrief.killed`) so that being shot down never shows the text for

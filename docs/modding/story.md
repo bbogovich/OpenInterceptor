@@ -110,8 +110,15 @@ order they are defined.
 
 ```yaml
 arcs:
-  serial: {steps: [ch01, ch02, ch03]}
+  serial: {steps: [ch01, ch02, ch03], gap: 4d}
 ```
+
+`gap` (a time, default 0; app 0.22.105) is the least time between one step and the next. Without it, a step
+whose condition already holds fires in the same hour as the step before it. The default serial has `4d`, so a
+chapter has its days even when research has run ahead of the story.
+
+Cards, choices and offered missions that come up together are shown one after the other, each when the one
+before is answered.
 
 `steps` lists events in order. A step can fire only after the step before it has fired, so
 each step's `when` needs to say only what *this* step waits for; `arc(serial)` reads how many

@@ -3198,6 +3198,51 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 | Steps | Turn the wheel out and back. Click a star with a base, probes and facilities, then each thing beside it. Open the system's close-up and click a facility there. Open the boxes of facilities in several states. Compare with X-COM's map. |
 | Expected | 41 stars, small; what is out of radar and reach is dimmed. The panel names exactly what was clicked. Each box gives the facility's state. X-COM's map is unchanged. |
 
+### MT-6-132 — Chapters one after the other
+
+| | |
+|---|---|
+| Scenario | Default campaign from before day 15, with Heat rays and Deep radar researched |
+| Preconditions | App 0.22.105 or later. |
+| Steps | Run the clock past day 15. Answer each card and offer. Go on for five days. |
+| Expected | Chapter 2's card, then its mission. Chapter 3 follows at least four days later. Long titles take two lines inside the box. |
+
+### MT-6-133 — The Regent's message
+
+| | |
+|---|---|
+| Scenario | Mission `regents_message` (*The Regent's Ultimatum*), alone and with wingmen |
+| Preconditions | App 0.22.105 or later. |
+| Steps | Shoot the messenger down to half its hull, stop firing, keep it as the target and stay within 300 m. Another time destroy it; another time let it go. |
+| Expected | It gives up and drifts; wingmen leave it alone. After four seconds the message is taken and the battle is won. Destroyed or jumped out, it is lost. |
+
+### MT-6-134 — A radar upgraded in place
+
+| | |
+|---|---|
+| Scenario | Default campaign with Deep radar researched; one base with a radar, one without |
+| Preconditions | App 0.22.105 or later. |
+| Steps | Select the Deep radar on Bases, Build, at each base. Order it where there is a radar. Save, load, wait two weeks. |
+| Expected | 400,000 with a radar, 550,000 without. The radar's range stays until the deep radar takes its place. |
+
+### MT-6-135 — Craft under way keep a steady line
+
+| | |
+|---|---|
+| Scenario | Default campaign, a squadron sent past several stars with bases, probes and raiders about |
+| Preconditions | App 0.22.105 or later. |
+| Steps | Watch the squadron and its line at SLOW and FULL. |
+| Expected | Both move evenly and never jump aside at a star. What stays at a star still stands beside it. |
+
+### MT-6-136 — Battles end when they are decided
+
+| | |
+|---|---|
+| Scenario | *Intercept the scouts* and the other chapter missions (3 to 11); a survey ship under attack |
+| Preconditions | App 0.22.105 or later. |
+| Steps | Fight on past three minutes with a saucer left. Fly each chapter's mission once and compare it with its briefing. |
+| Expected | No battle stops while an enemy still fights. Each chapter has its own name, briefing and radio lines; the survey ship's speak of one ship. |
+
 ### MT-6-131 — Room at the start of an escort
 
 | | |

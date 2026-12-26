@@ -988,6 +988,13 @@ through macOS's own SVG renderer; not opened in Affinity yet (MT-6-124).
 default campaign's probes, hulls and transport use them. A new craft takes the lowest free number of its class. The default hangar rings the chosen
 socket and has a *Rename* button. Checked by unit tests and screenshots, a copy of a real save among them; not played yet (MT-6-126, MT-6-127).
 
+**Chapters with missions of their own** (app 0.22.105; branch `strategy/story-radar-lines`). `resources/default/missions/chapters.yaml`
+holds a mission for each of chapters 3 to 11, and `survey_escort` is the attacked survey ship's. Chapter 3 is a capture:
+`yields:` and `inspect: {disabled: yes}`. `arcs.<id>.gap` keeps chapters apart, and cards, choices and offers wait for each
+other (`StrategyScreen::told`). Battles of the default campaign no longer end by the clock while enemies fight; the convoy's
+(15 min) and the colony ship's (20 min) keep a last limit. `base_modules.<id>.upgrades` turns a module into a better one that
+works meanwhile. Things under way are drawn at their true place on the map.
+
 **Room at the start of a battle** (app 0.22.104). Craft enter clear of those already there (`at.clear`), and a craft inside a
 large hull is eased out. Unit-tested; not played yet (MT-6-131).
 

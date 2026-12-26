@@ -370,6 +370,9 @@ Hull Alloys* (**verified**, `0x5685dc`); the INI's own `TechRequired` of a hull 
 | `name` | text | the id | Display name. |
 | `group` | id | the id | Its limits group (`research`, `hangar`, `sensor`, …): a base type's `limits` cap modules per group. |
 | `cost` | number | 0 | Build price, paid when ordered. |
+| `upgrades` | module id | none | App 0.22.105: the module this one can be made from. At a base with a working one, ordering this turns that one into it: no free place or group limit is needed, and the old module works until the new one is ready. Without one it is built from nothing at the full `cost`. |
+| `upgrade_cost` | number | `cost` less the other's `cost` | The price of the upgrade. |
+| `upgrade_time` | time | `build_time` | How long the upgrade takes. |
 | `build_time` | time | 72 h | Time to build; the module works from then on. With `economy.module_time: days`, a module without `build_time` takes its `prod_time` (the original's key) in days (app 0.8.0). |
 | `maintenance` | number | 0 | Per month. |
 | `effects` | mapping name: number | none | Campaign quantities it adds while working: `research_rate`, `production_rate`, `sensor_range`, `hangar` (craft housed), `quarters` (pilots housed), `storage` (store capacity, in item `size`s), `defence` (points), `income`. |
@@ -394,6 +397,15 @@ revealing hidden systems) and `hangar` (craft a base houses). `research_rate` is
   raids on that base on its own — 1 − 0.85^points in all (two points: 28 %, four: 48 %). A raid
   turned away is reported and destroys nothing.
 - **`income`** stays a tag: an `incomes:` formula counts the modules with `module_count`.
+
+**Upgrades** (app 0.22.105). The default campaign's deep radar is one:
+
+```yaml
+radar:      {name: Radar dish, group: sensor, cost: 150000, …}
+deep_radar: {name: Deep radar array, group: sensor, upgrades: radar, cost: 550000, …}   # 400,000 on top of a radar
+```
+
+A module wrecked while it is being upgraded loses the work; repair it and order the upgrade again.
 
 **Dismantling** (app 0.16.10): any module of a base can be dismantled from the Build list; it is
 removed at once and `economy.dismantle` of its `cost` (50 %) is refunded. Since app 0.16.15 a

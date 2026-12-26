@@ -1011,7 +1011,7 @@ objects: {star: 1.7, apart: 11, zoom: 2.2, unseen: [0, 0.01, 0.04, 0.4], unreach
 | Key | Default | Meaning |
 |---|---|---|
 | `star` | 2.5 | A star's radius with the whole map in view, design pixels. |
-| `apart` | 0 | How far from its star each base, facility, ship and probe stands, design pixels. Above 0 each can be chosen by itself. |
+| `apart` | 0 | How far from its star each base, facility, ship and probe stands, design pixels. Above 0 each can be chosen by itself. What is under way keeps to its true place (app 0.22.105). |
 | `zoom` | 1 | The zoom the map opens at, about the first base (1: the whole map). |
 | `unseen` | none | `[r, g, b, strength]` laid over what no radar of the player's sees. |
 | `unreached` | none | The same over what is farther than the map's `base_reach` from every base. |
