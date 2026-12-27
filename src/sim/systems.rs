@@ -731,6 +731,17 @@ pub fn step(w: &mut World, dt: f32) {
         // moment of the engine hit, so its next repair already puts the hull first.
         let disabled = is_disabled(s, &rules);
         if disabled && !s.disabled {
+            if let Some(rule) = &rules.flight.disabled {
+                let flown = matches!(s.pilot, super::Pilot::Ai(_));
+                s.wanted_whole = flown;
+                // (A factor of 0 means never, and endless minus a tick is still endless.)
+                let factor = if class.recovery > 0.0 { class.recovery } else { f32::INFINITY };
+                if let Some([lo, hi]) = rule.recovers.filter(|_| flown) {
+                    let wait = lo + (hi - lo) * w.random();
+                    w.ships[i].recovers_in = Some(wait.max(0.1) * factor);
+                }
+            }
+            let s = &mut w.ships[i];
             w.events.push(SimEvent::Disabled { ship: id });
             // The original's engine-off routine (`0x44d874`): the afterburner stops and
             // the cloak drops (thrust follows `Ship::disabled` in `flight`).
@@ -747,6 +758,11 @@ pub fn step(w: &mut World, dt: f32) {
             super::combat::blow_up(w, id);
             continue;
         }
+        // Its crew works on the engines and on nothing else (`flight.disabled.recovers`).
+        if disabled && s.recovers_in.is_some() {
+            recover(w, id, &rules, dt);
+            continue;
+        }
         if let Some((sys, _, after)) = repair(s, class, &rules, dt) {
             w.events.push(SimEvent::SystemChanged { ship: id, system: sys, condition: after, repaired: true });
         }
@@ -754,6 +770,37 @@ pub fn step(w: &mut World, dt: f32) {
     tractors(w, dt);
     countermeasures(w, dt);
     hyperdrives(w, dt);
+}
+
+/// One tick of the wait until disabled ship `id` has its engines back. The clock stands still
+/// while somebody has hold of it: a craft in a tractor beam or with a shuttle alongside does
+/// not get away.
+fn recover(w: &mut World, id: ShipId, rules: &Ruleset, dt: f32) {
+    let held = w.ships.iter().any(|o| {
+        let alongside = matches!(&o.pilot, super::Pilot::Ai(a) if a.docking == Some(id) && a.alongside > 0.0);
+        o.alive && (o.towing == Some(id) || alongside)
+    });
+    let Some(s) = w.get_mut(id) else { return };
+    let helpless = s.yielded || s.pilot_health.is_some_and(|h| h <= 0.0);
+    if held || helpless {
+        return;
+    }
+    let left = s.recovers_in.unwrap_or(0.0) - dt;
+    s.recovers_in = Some(left);
+    if left > 0.0 {
+        return;
+    }
+    let share = rules.flight.disabled.as_ref().map_or(1.0, |d| d.recovers_to);
+    for sys in &mut s.systems {
+        if matches!(sys.kind, SystemKind::Engines | SystemKind::Manoeuvring) {
+            sys.destroyed = false;
+            sys.offline = false;
+            sys.set_hp(sys.hp.max(sys.max * share));
+        }
+    }
+    s.recovers_in = None;
+    s.repair_slow = 1.0;
+    w.events.push(SimEvent::Recovered { ship: id });
 }
 
 /// What a tractor beam does this tick.
@@ -994,7 +1041,7 @@ pub(crate) fn depart_for_test(w: &mut World, id: ShipId) {
 }
 
 /// Takes a ship out of the battle by hyperspace.
-pub(super) fn depart(w: &mut World, id: ShipId) {
+pub(crate) fn depart(w: &mut World, id: ShipId) {
     let Some(s) = w.get_mut(id) else { return };
     s.alive = false;
     s.departed = true;

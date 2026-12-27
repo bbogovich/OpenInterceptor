@@ -35,6 +35,7 @@ use std::cell::Cell;
 use std::sync::Arc;
 
 mod after;
+mod helpless;
 mod jump;
 mod passenger;
 
@@ -132,6 +133,8 @@ pub struct MissionRun {
     pub jumped: bool,
     /// `objectives.secured` has held: the battle is won and goes on.
     pub secured: bool,
+    /// While a win is looked for: disabled enemies count as destroyed (`helpless.rs`).
+    beaten: bool,
     /// Somebody aboard one of the craft (`passenger:`).
     pub passenger: passenger::Passenger,
     /// Set when the battle ends.
@@ -163,7 +166,10 @@ impl Context for BattleCx<'_> {
     fn query(&self, q: u16, args: &[f32]) -> Value {
         let w = self.world;
         let role = |i: f32| self.run.roles.get(i as usize);
-        let alive = |r: &RoleRun| r.members.iter().filter(|m| w.get(**m).is_some()).count();
+        // Helpless with nobody left to help it, a craft is as good as shot down.
+        let beaten = |m: &ShipId| self.run.beaten && self.run.helpless(w, *m);
+        let alive = |r: &RoleRun| r.members.iter().filter(|m| w.get(**m).is_some() && !beaten(m)).count();
+        let destroyed = |r: &RoleRun| r.destroyed as usize + r.members.iter().filter(|m| beaten(m)).count();
         let player = w.get(self.run.player);
         let n = Value::Num;
         let b = Value::Bool;
@@ -171,12 +177,15 @@ impl Context for BattleCx<'_> {
             id::TIME => n((w.time - self.run.start) as f32),
             id::ALIVE => b(role(args[0]).is_some_and(|r| alive(r) > 0)),
             id::COUNT => n(role(args[0]).map(|r| alive(r) as f32).unwrap_or(0.0)),
-            id::DESTROYED_ALL | id::DESTROYED => b(role(args[0])
-                .is_some_and(|r| r.arrived && !r.members.is_empty() && r.destroyed as usize == r.members.len())),
-            id::DESTROYED_ANY => b(role(args[0]).is_some_and(|r| r.destroyed > 0)),
+            id::DESTROYED_ALL | id::DESTROYED => {
+                b(role(args[0]).is_some_and(|r| r.arrived && !r.members.is_empty() && destroyed(r) == r.members.len()))
+            }
+            id::DESTROYED_ANY => b(role(args[0]).is_some_and(|r| destroyed(r) > 0)),
             id::RETREATED_ALL => b(role(args[0])
                 .is_some_and(|r| r.arrived && !r.members.is_empty() && r.retreated as usize == r.members.len())),
-            id::CAPTURED_ANY => b(role(args[0]).is_some_and(|r| r.captured > 0)),
+            id::CAPTURED_ANY => b(role(args[0]).is_some_and(|r| {
+                r.captured > 0 || r.members.iter().any(|m| beaten(m) && self.run.can_be_taken(w, *m))
+            })),
             id::CARGO => n(role(args[0]).map(|r| cargo_share(w, r)).unwrap_or(0.0)),
             id::PLAYER_ALIVE => b(player.is_some()),
             id::PLAYER_HULL => n(player.map(|p| p.hull / w.rules.ship(p.class).hull.max(1.0)).unwrap_or(0.0)),
@@ -441,6 +450,7 @@ impl MissionRun {
             jump_ready: false,
             jumped: false,
             secured: false,
+            beaten: false,
             passenger: Default::default(),
             debrief: None,
             voices: Vec::new(),
@@ -482,7 +492,8 @@ impl MissionRun {
             }
         }
         if def.passenger.is_some() {
-            w.groups.resize(run.passenger_groups().1 + 1, Vec::new());
+            // (And a third: the craft they are on, for those who hunt it.)
+            w.groups.resize(run.passenger_groups().1 + 2, Vec::new());
         }
         for (i, role) in def.roles.iter().enumerate() {
             if role.arrive.is_none() {
@@ -706,9 +717,15 @@ impl MissionRun {
                 if let Some(g) = &role.goal {
                     // (A goal may name several roles; each member takes one in turn.)
                     let name = &g.names[k as usize % g.names.len()];
-                    if let Some(group) = self.def.roles.iter().position(|r| &r.name == name) {
+                    let aboard = (name == crate::content::mission::PASSENGER).then(|| self.passenger_groups().1 + 1);
+                    let named = |n: &String| self.def.roles.iter().position(|r| &r.name == n);
+                    if let Some(group) = named(name).or(aboard) {
                         use crate::sim::tactics::{Goal, GoalKind};
-                        let kind = if g.guard { GoalKind::Guard } else { GoalKind::Attack };
+                        let kind = match (g.guard, g.take) {
+                            (true, _) => GoalKind::Guard,
+                            (_, true) => GoalKind::Take,
+                            _ => GoalKind::Attack,
+                        };
                         state.goal = Some(Goal {
                             kind,
                             group,
@@ -717,6 +734,7 @@ impl MissionRun {
                             near_me: g.near_me,
                             share: g.share,
                             at_least: g.at_least,
+                            to: g.to.as_ref().and_then(named),
                         });
                         if g.guard {
                             state.offset = formation.slot(k as usize);
@@ -855,23 +873,28 @@ impl MissionRun {
     pub fn update(&mut self, w: &mut World) -> Vec<String> {
         let mut lines = Vec::new();
         self.open_ways(w);
+        self.change_errands(w);
         if self.debrief.is_some() {
             self.aftermath(w);
             return lines;
         }
         // 1. Losses.
+        self.scuttle(w);
         self.count(w);
         self.give_up(w, &mut lines);
         self.inspect(w, &mut lines);
+        self.deliver(w);
         self.carry_passenger(w, &mut lines);
         // 2. Arrivals, waves, chatter and optional objectives.
         self.second_part(w, &mut lines);
         let check = MissionRun::holds;
+        // For what comes next and for the win, helpless enemies are beaten ones.
+        let won = MissionRun::holds_beaten;
         let def = self.def.clone();
         for i in 0..self.def.roles.len() {
             if let Some(cond) = def.roles[i].arrive.as_ref().filter(|_| !self.roles[i].arrived) {
                 // The condition need hold only once; then the delay runs, whatever comes.
-                if self.roles[i].due.is_none() && check(self, w, cond) {
+                if self.roles[i].due.is_none() && won(self, w, cond) {
                     let (lo, hi) = def.roles[i].delay;
                     let wait = if hi > 0.0 { lo + (hi - lo) * next(&mut self.rng) } else { 0.0 };
                     self.roles[i].due = Some(w.time + wait as f64);
@@ -890,7 +913,7 @@ impl MissionRun {
             if self.waves_done[k] && !again {
                 continue;
             }
-            if check(self, w, &wave.when) {
+            if won(self, w, &wave.when) {
                 self.waves_done[k] = true;
                 if let Some(e) = wave.every {
                     self.waves_again[k] = w.time + e as f64;
@@ -921,13 +944,14 @@ impl MissionRun {
         // new ship later, and that ship's state says nothing about the player.
         // A dead pilot (`damage.pilot_injury`) loses the craft as surely as its hull.
         let player_killed = !w.same_slot(self.player) || !me.alive || me.pilot_health.is_some_and(|h| h < 0.0);
-        if !self.secured && def.secured.as_ref().is_some_and(|c| check(self, w, c)) {
+        if !self.secured && def.secured.as_ref().is_some_and(|c| won(self, w, c)) {
             self.secured = true;
         }
         let over = w.battle_over_at.is_some_and(|t| w.time >= t);
         let result = if self.secured {
             // Won whatever comes now; it only has to end.
-            (player_gone || player_killed || over).then_some("win")
+            // (With nobody left to fight it is over, and the prizes are ours.)
+            (player_gone || player_killed || over || self.only_helpless(w)).then_some("win")
         } else if player_gone {
             Some("retreat")
         } else if player_killed {
@@ -937,7 +961,7 @@ impl MissionRun {
             Some("killed")
         } else if def.lose.as_ref().is_some_and(|c| check(self, w, c)) {
             Some("lose")
-        } else if def.win.as_ref().is_some_and(|c| check(self, w, c)) {
+        } else if def.win.as_ref().is_some_and(|c| won(self, w, c)) {
             Some("win")
         } else if def.draw.as_ref().is_some_and(|c| check(self, w, c)) {
             Some("draw")

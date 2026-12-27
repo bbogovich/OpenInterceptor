@@ -104,10 +104,10 @@ TEXTURES = (
 )
 
 
-def lightning(size=512, bolts=11):
+def lightning(size=512, bolts=11, seed=115, length=420):
     """A tiling picture of branching lightning on black, for the inside of a jump point
     (flight.jump_points.texture). The engine adds it to the scene, so black is invisible."""
-    rnd = random.Random(115)
+    rnd = random.Random(seed)
     light = [[0.0] * size for _ in range(size)]
 
     def spot(x, y, r, power):
@@ -131,7 +131,7 @@ def lightning(size=512, bolts=11):
                 bolt(x, y, heading + rnd.choice((-0.9, 0.9)), length * 0.35, r * 0.6, power * 0.7)
 
     for _ in range(bolts):
-        bolt(rnd.random() * size, rnd.random() * size, rnd.random() * math.tau, 420, 1.15, 1.0)
+        bolt(rnd.random() * size, rnd.random() * size, rnd.random() * math.tau, length, 1.15, 1.0)
     c = Canvas(size, size)
     c.shade(lambda x, y, _: (min(1.0, light[y][x]),) * 3)
     return c
@@ -148,4 +148,8 @@ def build_all():
     c = lightning()
     c.save(os.path.join(OUT, "jump_lightning.png"))
     written.append(("jump_lightning.png", c.w, c.h))
+    # The arcs round a disabled craft (flight.disabled.effect): shorter, and closer together.
+    c = lightning(256, 9, 83, 170)
+    c.save(os.path.join(OUT, "disabled_arcs.png"))
+    written.append(("disabled_arcs.png", c.w, c.h))
     return written

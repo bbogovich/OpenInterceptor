@@ -70,7 +70,8 @@ impl MissionRun {
     }
 
     /// One tick once the result is in: the count goes on, the result does not change.
-    pub(super) fn aftermath(&mut self, w: &World) {
+    pub(super) fn aftermath(&mut self, w: &mut World) {
+        self.hold_prizes(w);
         if !w.rules.flight.stay_for_enemies || self.debrief.as_ref().is_none_or(|d| d.result == "retreat") {
             return;
         }

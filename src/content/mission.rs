@@ -113,6 +113,12 @@ pub struct RoleDef {
     pub formation: Option<String>,
     /// Escorts: the role whose newest member they fly in formation on (`escort: tugs`).
     pub escort: Option<String>,
+    /// A disabled member blows itself up while this holds (`scuttle:`).
+    pub scuttle: Option<Expr>,
+    /// Its members take up another behaviour when a condition first holds (`change:`).
+    pub change: Option<(Expr, String)>,
+    /// `goal: {take: …, destroy_when: …}`, read.
+    pub destroy_when: Option<Expr>,
     /// Whom the group attacks or guards (`goal: {attack: clippers}`); names are roles.
     pub goal: Option<GoalDef>,
     /// How the player inspects its members (`inspect: {range: 400m, time: 2s}`).
@@ -156,6 +162,9 @@ impl RoleDef {
             at: Arrival::default(),
             formation: None,
             escort: None,
+            scuttle: None,
+            change: None,
+            destroy_when: None,
             goal: None,
             inspect: None,
             yields: None,
@@ -203,6 +212,9 @@ pub struct YieldDef {
     pub line: String,
 }
 
+/// The name a goal uses for whichever craft the passenger is aboard (`goal: {take: passenger}`).
+pub const PASSENGER: &str = "passenger";
+
 /// `passenger:`: somebody aboard one craft of a role, whom both sides want
 /// ([`crate::mission`], `passenger.rs`). Roles are indices.
 #[derive(Debug, Clone, PartialEq)]
@@ -211,6 +223,10 @@ pub struct PassengerDef {
     pub aboard: usize,
     /// The enemy craft that look for them (`seekers:`).
     pub seekers: Option<SeekersDef>,
+    /// Both sides know from the start which craft it is.
+    pub known: bool,
+    /// They can only be taken off a craft that is disabled, also the first one.
+    pub stopped: bool,
     /// The roles whose craft fetch them (`do: dock` behaviours).
     pub shuttles: Vec<usize>,
     /// Said when the player has found them, and when a shuttle has taken them over; `{name}`
@@ -248,6 +264,8 @@ impl PassengerDef {
         Ok(PassengerDef {
             aboard: role("aboard", g.str("aboard").unwrap_or(""))?,
             seekers,
+            known: g.bool("known").unwrap_or(false),
+            stopped: g.bool("stopped").unwrap_or(false),
             shuttles: g.list("shuttles").iter().map(|r| role("shuttles", r)).collect::<Result<_, _>>()?,
             found: g.str("found").unwrap_or("The passenger is aboard {name}").to_string(),
             taken: g.str("taken").unwrap_or("{name} has the passenger aboard").to_string(),
@@ -269,6 +287,8 @@ impl PassengerDef {
                 ]),
                 "how the enemy finds them",
             ),
+            f("known", Ty::Bool, "both sides know from the start which craft it is (no)"),
+            f("stopped", Ty::Bool, "they can be taken off a craft only once it is disabled, also the first one (no)"),
             f("shuttles", Ty::List(Box::new(Ty::Name)), "the roles of either side that dock and take them away"),
             f("found", Ty::Text, "the message when the player has found them; {name}: the craft"),
             f("taken", Ty::Text, "the message when a shuttle has them aboard; {name}: the shuttle"),
@@ -571,6 +591,22 @@ impl MissionDef {
                 },
                 formation: r.str("formation").map(str::to_string),
                 escort: r.str("escort").map(str::to_ascii_lowercase),
+                scuttle: match r.str("scuttle") {
+                    Some(t) => Some(cond(t, &at("scuttle".into()))?),
+                    None => None,
+                },
+                change: match r.node("change").map(Get) {
+                    Some(c) => {
+                        let when = c.str("when").ok_or(at("change: needs when:".into()))?;
+                        let to = c.str("behaviour").ok_or(at("change: needs behaviour:".into()))?;
+                        Some((cond(when, &at("change.when".into()))?, to.to_string()))
+                    }
+                    None => None,
+                },
+                destroy_when: match GoalDef::parse(r).ok().flatten().and_then(|g| g.destroy_when) {
+                    Some(t) => Some(cond(&t, &at("goal.destroy_when".into()))?),
+                    None => None,
+                },
                 goal: GoalDef::parse(r).map_err(at)?,
                 inspect: r.node("inspect").map(|n| {
                     let g = Get(n);
@@ -683,8 +719,9 @@ impl MissionDef {
             if let Some(e) = r.escort.as_ref().filter(|e| !roles.iter().any(|x| &x.name == *e)) {
                 return Err(format!("roles.{}.escort: no role '{e}'", r.name));
             }
-            for n in r.goal.iter().flat_map(|g| &g.names) {
-                if !roles.iter().any(|x| &x.name == n) {
+            for n in r.goal.iter().flat_map(|g| g.names.iter().chain(&g.to)) {
+                let aboard = n == PASSENGER && g.node("passenger").is_some();
+                if !aboard && !roles.iter().any(|x| &x.name == n) {
                     return Err(format!("roles.{}.goal: no role '{n}'", r.name));
                 }
             }

@@ -342,6 +342,7 @@ pub fn event_messages(world: &World, player: ShipId) -> Vec<String> {
                 out.push("ENGINES AND THRUSTERS OUT: SHIP DISABLED".into())
             }
             SimEvent::Disabled { ship } if Some(*ship) == target => out.push("TARGET DISABLED".into()),
+            SimEvent::Recovered { ship } if Some(*ship) == target => out.push("TARGET UNDER POWER AGAIN".into()),
             SimEvent::Departed { ship, .. } if *ship == player => out.push("HYPERJUMP COMPLETE".into()),
             SimEvent::Departed { ship, .. } | SimEvent::Destroyed { ship, .. } if Some(*ship) == marked => {
                 let name = world.rules.ship(world.ships[ship.index as usize].class).name.to_uppercase();

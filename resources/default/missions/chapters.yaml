@@ -3,7 +3,86 @@
 # mission and change its cast, its text and what decides it.
 
 missions:
-  # Chapter 3: a dispatch boat carries the Regent's message. It has to be taken whole: shot down to
+  # Chapter 3: a Dominion engineer on the run in a stolen shuttle, with a frigate behind him. The
+  # raiders stop the shuttle, a grappler drags it back to the frigate; there are three of those,
+  # one at a time, and when they are gone the raiders shoot to kill. A Guard shuttle takes the
+  # engineer off if his own is stopped.
+  runaway:
+    name: "@mission.runaway.name"
+    briefing: "@mission.runaway.brief"
+    order: 20
+    starfield_seed: 120
+    player: {class: choose}
+    passenger:
+      aboard: shuttle
+      known: yes
+      stopped: yes
+      shuttles: [rescue]
+      taken: "@msg.runaway_taken"
+    roles:
+      shuttle:
+        class: dominion_shuttle
+        faction: guard
+        ai: enemy
+        protect: true
+        speed: 90
+        at: {distance: 3km, bearing: [5, 2]}
+      wing: {class: comet, ai: wingman, at: {distance: 0m, spread: 80m}}
+      frigate:
+        class: dominion_frigate
+        ai: enemy
+        speed: 60
+        goal: {guard: passenger}
+        at: {distance: 6.2km, bearing: [5, 2]}
+        # Its hunt is over, one way or the other: home.
+        change: {when: passenger_aboard(frigate) or passenger_away(shuttle) or passenger_away(rescue) or passenger_lost, behaviour: frigate_leaves}
+      raiders:
+        class: dominion_catcher
+        flight: true
+        goal: {take: passenger, destroy_when: members(grapplers) >= 3 and count(grapplers) == disabled(grapplers), at_least: 2, respond: 1.2km, leash: 5km}
+        count: {per_level: [2, 2, 3, 3]}
+        at: {distance: 500m, from: frigate, bearing: random, spread: 200m}
+      grapplers:
+        class: grappler
+        behaviour: catcher_tug
+        priority: true
+        goal: {take: passenger, to: frigate}
+        arrive: disabled(shuttle) > 0 or time > 30s
+        at: {distance: 250m, from: frigate, bearing: random}
+      rescue:
+        class: guard_shuttle
+        behaviour: rescue_shuttle
+        ai: enemy
+        protect: true
+        arrive: disabled(shuttle) > 0
+        delay: 3s
+        # Out of the jump point the squadron came by.
+        at: {distance: 0m}
+    waves:
+      - {role: raiders, when: "time > 75s"}
+      - {role: raiders, when: "time > 150s"}
+      - {role: grapplers, when: "arrived(grapplers) and members(grapplers) < 3 and count(grapplers) == disabled(grapplers)", every: 20s}
+      # Another shuttle, if the first was stopped or shot down while somebody waits for it.
+      - {role: rescue, when: "arrived(rescue) and members(rescue) < 3 and count(rescue) == disabled(rescue) and (passenger_aboard(rescue) or disabled(shuttle) > 0)", every: 30s}
+    objectives:
+      win: passenger_away(shuttle) or passenger_away(rescue)
+      lose: passenger_aboard(frigate) or passenger_away(grapplers) or passenger_lost
+    timer: {after: 15min, then: lose}
+    outcomes:
+      win: [score(agent_saved), intel(dominion_files), set_flag(eclipse_known), salvage]
+      lose: [score(agent_lost)]
+    chatter:
+      - {when: "time > 2s", line: "@chat.runaway_hello"}
+      - {when: arrived(grapplers), line: "@chat.runaway_grappler"}
+      - {when: members(grapplers) >= 2, line: "@chat.runaway_grappler2"}
+      - {when: members(grapplers) >= 3, line: "@chat.runaway_grappler3"}
+      - {when: members(grapplers) >= 3 and count(grapplers) == disabled(grapplers), line: "@chat.runaway_kill"}
+      - {when: disabled(shuttle) > 0, line: "@chat.runaway_stopped"}
+      - {when: passenger_aboard(rescue), line: "@chat.runaway_loaded"}
+      - {when: "time > 77s", line: "@chat.runaway_waves"}
+    debrief: {win: "@debrief.runaway.win", lose: "@debrief.runaway.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  # Chapter 4: a dispatch boat carries the Regent's message. It has to be taken whole: shot down to
   # half its hull it gives up, and a craft that holds close to it takes the message off.
   regents_message:
     inherit: courier_hunt
@@ -33,7 +112,7 @@ missions:
       - {when: "time > 60s and alive(courier)", line: "@chat.courier_running"}
     debrief: {win: "@debrief.message.win", lose: "@debrief.message.lose"}
 
-  # Chapter 4: a Guard patrol caught in a nebula pocket, radar all but blind.
+  # Chapter 5: a Guard patrol caught in a nebula pocket, radar all but blind.
   ion_storm:
     name: "@mission.ion_storm.name"
     briefing: "@mission.ion_storm.brief"
@@ -69,7 +148,7 @@ missions:
       - {when: destroyed_any(patrol), line: "@chat.storm_lost"}
     debrief: {win: "@debrief.storm.win", lose: "@debrief.storm.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
-  # Chapter 5: clear the guns round the crashed saucer, so that the recovery crew can land.
+  # Chapter 6: clear the guns round the crashed saucer, so that the recovery crew can land.
   derelict:
     inherit: ground_strike
     name: "@mission.derelict.name"
@@ -85,7 +164,7 @@ missions:
       - {when: arrived(escort), line: "@chat.saucers_inbound"}
     debrief: {win: "@debrief.derelict.win"}
 
-  # Chapter 6: robots, not saucers, make for the Senate's station.
+  # Chapter 7: robots, not saucers, make for the Senate's station.
   senate_in_peril:
     inherit: defend_station
     name: "@mission.senate_in_peril.name"
@@ -104,7 +183,7 @@ missions:
       - {when: "hull(station) < 50%", line: "@chat.station_hurt"}
     debrief: {win: "@debrief.senate.win", lose: "@debrief.senate.lose", killed: "@debrief.killed"}
 
-  # Chapter 7, the raid: the Cartel's freighters, bound for the Dominion.
+  # Chapter 8, the raid: the Cartel's freighters, bound for the Dominion.
   cartel_shipment:
     inherit: supply_raid
     name: "@mission.cartel_shipment.name"
@@ -118,7 +197,7 @@ missions:
       - {when: "time > 2s", line: "@chat.cartel_seen"}
     debrief: {win: "@debrief.cartel.win", draw: "@debrief.cartel.draw", lose: "@debrief.cartel.lose"}
 
-  # Chapter 8: the yard where the Engine's lens is put together.
+  # Chapter 9: the yard where the Engine's lens is put together.
   lens_yard:
     inherit: outpost_raid
     name: "@mission.lens_yard.name"
@@ -138,7 +217,7 @@ missions:
       - {when: arrived(relief), line: "@chat.lens_relief"}
     debrief: {win: "@debrief.lens.win"}
 
-  # Chapter 9: a stolen Guard rocket runs for the Dominion's lines.
+  # Chapter 10: a stolen Guard rocket runs for the Dominion's lines.
   traitor:
     name: "@mission.traitor.name"
     briefing: "@mission.traitor.brief"
@@ -166,7 +245,7 @@ missions:
       - {when: arrived(welcome), line: "@chat.traitor_welcome"}
     debrief: {win: "@debrief.traitor.win", lose: "@debrief.traitor.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
-  # Chapter 10: a mining station among the rocks, and the vessel that fetches what it digs.
+  # Chapter 11: a mining station among the rocks, and the vessel that fetches what it digs.
   belt_harvest:
     name: "@mission.belt_harvest.name"
     briefing: "@mission.belt_harvest.brief"
@@ -220,7 +299,7 @@ missions:
       - {when: "time > 3s", line: "@chat.pod_seen"}
     debrief: {win: "@debrief.pod.win", lose: "@debrief.pod.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
-  # Chapter 11: stop the flagship, and hold her while a boarding party fetches her charts.
+  # Chapter 12: stop the flagship, and hold her while a boarding party fetches her charts.
   flagship:
     name: "@mission.flagship.name"
     briefing: "@mission.flagship.brief"
@@ -258,7 +337,7 @@ missions:
       - {when: "docked(transport) > 0", line: "@chat.flagship_charts"}
     debrief: {win: "@debrief.flagship.win", lose: "@debrief.flagship.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
-  # Chapter 12: photograph the works among the craters, under the guns.
+  # Chapter 13: photograph the works among the craters, under the guns.
   engine_site:
     name: "@mission.engine_site.name"
     briefing: "@mission.engine_site.brief"
@@ -280,7 +359,7 @@ missions:
       - {when: arrived(patrol), line: "@chat.saucers_inbound"}
     debrief: {win: "@debrief.site.win", lose: "@debrief.site.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
-  # Chapter 13: the colony the Engine is aimed at, and the fleet sent to hold the Guard off.
+  # Chapter 14: the colony the Engine is aimed at, and the fleet sent to hold the Guard off.
   test_beam:
     inherit: colony_defence
     name: "@mission.test_beam.name"

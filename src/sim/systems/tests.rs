@@ -645,3 +645,60 @@ fn interval_countermeasures_roll_once_each_interval() {
         assert_eq!(roll(&mut w, 2.0), (true, kind == SystemKind::Ecm), "{name}");
     }
 }
+
+/// A raider with a crew, just shot helpless, in a world where such craft recover.
+fn stopped_raider(beaten: bool) -> (World, ShipId) {
+    use crate::content::rules::DisabledRules;
+    let mut w = world();
+    std::sync::Arc::make_mut(&mut w.rules).flight.disabled =
+        Some(DisabledRules { recovers: Some([2.0, 3.0]), recovers_to: 0.6, beaten, effect: None });
+    let r = w.rules.ship_id("raider").unwrap();
+    let crew = Pilot::Ai(crate::sim::ai::AiState::new(crate::sim::ai::Behaviour::Idle, None, Vec3::ZERO));
+    let id = w.spawn(r, FactionId(1), "prey", Vec3::ZERO, Quat::IDENTITY, crew);
+    for sys in &mut w.get_mut(id).unwrap().systems {
+        if matches!(sys.kind, SystemKind::Engines | SystemKind::Manoeuvring) {
+            sys.set_hp(0.0);
+        }
+    }
+    w.step();
+    assert!(w.get(id).unwrap().disabled);
+    (w, id)
+}
+
+#[test]
+fn a_disabled_craft_recovers_after_a_while() {
+    let (mut w, id) = stopped_raider(true);
+    let run = |w: &mut World, seconds: f32| {
+        let mut recovered = 0;
+        for _ in 0..(seconds / TICK) as usize {
+            w.step();
+            recovered += w.events.iter().filter(|e| matches!(e, SimEvent::Recovered { ship } if *ship == id)).count();
+        }
+        recovered
+    };
+    assert_eq!(run(&mut w, 1.5), 0, "not before two seconds");
+    assert_eq!(run(&mut w, 2.0), 1);
+    let s = w.get(id).unwrap();
+    assert!(!s.disabled && s.wanted_whole, "wingmen would rather stop it again");
+    let engines = s.systems.iter().find(|y| y.kind == SystemKind::Engines).unwrap();
+    assert!((engines.hp / engines.max - 0.6).abs() < 0.05, "{} of {}", engines.hp, engines.max);
+}
+
+#[test]
+fn a_disabled_craft_that_gave_up_or_is_held_does_not_recover() {
+    for held in [false, true] {
+        let (mut w, id) = stopped_raider(true);
+        if held {
+            let tug = fighter(&mut w);
+            // (Set again each tick: this tug has no beam to hold on with.)
+            for _ in 0..(4.0 / TICK) as usize {
+                w.get_mut(tug).unwrap().towing = Some(id);
+                w.step();
+            }
+        } else {
+            w.get_mut(id).unwrap().yielded = true;
+            (0..(4.0 / TICK) as usize).for_each(|_| w.step());
+        }
+        assert!(w.get(id).unwrap().disabled, "held: {held}");
+    }
+}

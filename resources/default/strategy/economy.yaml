@@ -84,8 +84,10 @@ items:
 salvage_fits:
   scout_saucer: [{item: saucer_wreck, goodies: wreckage}]
   raider_saucer: [{item: saucer_wreck, goodies: wreckage}, {item: hum_engine, goodies: rare_part}, {item: burnt_disintegrator, goodies: rarer_part}]
+  dominion_catcher: [{item: saucer_wreck, goodies: wreckage}, {item: hum_engine, goodies: rare_part}, {item: burnt_disintegrator, goodies: rarer_part}]
   grappler: [{item: saucer_wreck, goodies: wreckage}, {item: hum_engine, goodies: rare_part}]
   robot_sentinel: [{item: robot_brain, goodies: common_part}]
+  dominion_frigate: [{item: saucer_wreck, goodies: wreckage}, {item: saucer_wreck, goodies: wreckage}, {item: hum_engine, goodies: rare_part}]
   dreadnought: [{item: saucer_wreck, goodies: wreckage}, {item: saucer_wreck, goodies: wreckage}, {item: saucer_wreck, goodies: wreckage}, {item: hum_engine, goodies: wreckage}, {item: burnt_disintegrator, goodies: wreckage}, {item: dominion_power_cell, goodies: common_part}]
   cargo_orb: [{item: saucer_wreck, goodies: wreckage}, {item: dominion_power_cell, goodies: rare_part}]
   dominion_hauler: [{item: saucer_wreck, goodies: wreckage}, {item: hum_engine, goodies: common_part}]

@@ -526,7 +526,7 @@ screens:
           theirs: {from: [396, 116], limit: 570, step: 54, gap: 14, shift: 14}
           ward: [300, 138]
           wards: {from: [262, 116], limit: 340, step: 54, gap: 18}
-          words: {dominion: SAUCER, dreadnought: DREADNOUGHT, robot_sentinel: ROBOT, grappler: GRAPPLER, cargo_orb: CARGO ORB, dominion_courier: COURIER, dominion_messenger: MESSENGER, dominion_hauler: HAULER, dominion_harvester: HARVESTER, dominion_science: SCHOLAR, dominion_surveyor: SURVEYOR, dominion_resonator: RING, guard_shuttle: SHUTTLE, raider_shuttle: SHUTTLE, dominion_outpost: OUTPOST, raiders: RAIDER,
+          words: {dominion: SAUCER, dreadnought: DREADNOUGHT, robot_sentinel: ROBOT, grappler: GRAPPLER, cargo_orb: CARGO ORB, dominion_courier: COURIER, dominion_messenger: MESSENGER, dominion_shuttle: SHUTTLE, dominion_frigate: FRIGATE, dominion_catcher: SAUCER, dominion_hauler: HAULER, dominion_harvester: HARVESTER, dominion_science: SCHOLAR, dominion_surveyor: SURVEYOR, dominion_resonator: RING, guard_shuttle: SHUTTLE, raider_shuttle: SHUTTLE, dominion_outpost: OUTPOST, raiders: RAIDER,
                   prospector_hauler: HAULER, visitor_triangle: TRIANGLE, visitor_wedge: WEDGE, visitor_sphere: SPHERE, visitor_drone: CUBE, visitor_probe: CAPSULE, static_buoy: BUOY,
                   cartel_freighter: FREIGHTER, guard_station: STATION, supply_ship: CLIPPER}
           badges: {raiders: textures/ui_badge_raider.png}
@@ -559,7 +559,7 @@ screens:
     background: textures/ui_title.png
     widgets:
       name: {kind: text, text: "PERILS OF THE VOID", rect: [120, 30, 400, 40], size: 38, colour: [0.98, 0.86, 0.5], align: centre}
-      subtitle: {kind: text, text: "A SERIAL OF THE SPACE FRONTIER, IN FOURTEEN CHAPTERS", rect: [120, 68, 400, 12], font: body, at: [320, 76], align: centre}
+      subtitle: {kind: text, text: "A SERIAL OF THE SPACE FRONTIER, IN FIFTEEN CHAPTERS", rect: [120, 68, 400, 12], font: body, at: [320, 76], align: centre}
       continue: {kind: button, rect: [30, 188, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: CONTINUE, font: body, at: [95, 199], align: centre, action: title(continue)}
       new: {kind: button, rect: [30, 221, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: "NEW CAMPAIGN", font: body, at: [95, 232], align: centre, action: title(new)}
       load: {kind: button, rect: [30, 254, 130, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: "LOAD GAME", font: body, at: [95, 265], align: centre, action: title(load)}

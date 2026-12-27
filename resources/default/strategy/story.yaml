@@ -1,14 +1,14 @@
 # yaml-language-server: $schema=../../../schemas/rules.schema.json
-# The serial of Perils of the Void (Stage 5.9): fourteen chapters, each triggered by the
+# The serial of Perils of the Void (Stage 5.9): fifteen chapters, each triggered by the
 # Guard's progress and the Regent's Eclipse Engine, as in the campaign definition (docs:
-# Definition > Campaigns > Default campaign). Chapters 3 to 13 fly missions of their own
+# Definition > Campaigns > Default campaign). Chapters 3 to 14 fly missions of their own
 # (missions/chapters.yaml), chapters 1 and 2 a colony's and a convoy's defence.
 
 arcs:
   serial:
     gap: 4d          # a chapter has its days, even when the next one is ready at once
     retry: 3d        # one that was lost or declined is offered once more
-    steps: [ch01, ch02, ch03, ch04, ch05, ch06, ch07, ch08, ch09, harvest, flagship, ch10, ch11, ch12]
+    steps: [ch01, ch02, runaway, ch03, ch04, ch05, ch06, ch07, ch08, ch09, harvest, flagship, ch10, ch11, ch12]
 
 events:
   ch01:
@@ -17,47 +17,50 @@ events:
   ch02:
     when: day >= 15
     do: ["card(Chapter 2 - Raiders of the Belt | A cosmium convoy must get through raider space.)", "mission(convoy_ambush)", "relation(prospectors, 10)"]
+  runaway:
+    when: day >= 21
+    do: ["card(Chapter 3 - The Man Who Knew | A shuttle has broken out of a Dominion convoy and is calling for help on an open channel. Whoever is aboard, the Dominion wants him back alive.)", "mission(runaway)"]
   ch03:
     when: day >= 30 or (research(heat_rays) and research(deep_radar))
-    do: ["card(Chapter 3 - The Regent's Ultimatum | A saucer carries the Regent's message: catch it!)", "mission(regents_message)", "set_flag(regent_revealed)"]
+    do: ["card(Chapter 4 - The Regent's Ultimatum | A saucer carries the Regent's message: catch it!)", "mission(regents_message)", "set_flag(regent_revealed)"]
   ch04:
     when: plan(eclipse_engine) >= 0.15
-    do: ["card(Chapter 4 - Trapped in the Ion Storm! | A Guard patrol is caught in a nebula pocket.)", "mission(ion_storm)"]
+    do: ["card(Chapter 5 - Trapped in the Ion Storm! | A Guard patrol is caught in a nebula pocket.)", "mission(ion_storm)"]
   ch05:
     when: day >= 0
-    do: ["card(Chapter 5 - The Secret of the Derelict | A crashed saucer lies in the hills: take it.)", "mission(derelict)", "research(saucer_hulls)"]
+    do: ["card(Chapter 6 - The Secret of the Derelict | A crashed saucer lies in the hills: take it.)", "mission(derelict)", "research(saucer_hulls)"]
   ch06:
     when: relation(senate) < 20 or plan(eclipse_engine) >= 0.33
-    do: ["card(Chapter 6 - Senate in Peril | Robots are closing on the Senate station!)", "mission(senate_in_peril)", "relation(senate, 10)"]
+    do: ["card(Chapter 7 - Senate in Peril | Robots are closing on the Senate station!)", "mission(senate_in_peril)", "relation(senate, 10)"]
   ch07:
     when: relation(cartel) >= 20 or relation(cartel) <= -10 or day >= 120
-    do: ["card(Chapter 7 - The Cartel's Price | A Cartel shipment is bound for the Dominion. Escort it as allies, or raid it?)"]
+    do: ["card(Chapter 8 - The Cartel's Price | A Cartel shipment is bound for the Dominion. Escort it as allies, or raid it?)"]
     choices:
       - {text: "Escort it (the Cartel becomes an ally)", do: ["relation(cartel, 50)", "money(300000)", "set_flag(cartel_ally)"]}
       - {text: "Raid it (cut the Regent's supply)", do: ["relation(cartel, -50)", "aggression(-0.2)", "mission(cartel_shipment)"]}
   ch08:
     when: plan(eclipse_engine) >= 0.33
-    do: ["card(Chapter 8 - Lens of Doom | The lens is built; strike its assembly yard!)", "mission(lens_yard)"]
+    do: ["card(Chapter 9 - Lens of Doom | The lens is built; strike its assembly yard!)", "mission(lens_yard)"]
   ch09:
     when: research(saucer_propulsion)
-    do: ["card(Chapter 9 - The Traitor in the Guard | A defector has stolen a rocket: stop him before he reaches the Regent!)", "mission(traitor)"]
-  # Chapters 10 to 14 are places on the map (`track`): they wait there until they are won. (The
+    do: ["card(Chapter 10 - The Traitor in the Guard | A defector has stolen a rocket: stop him before he reaches the Regent!)", "mission(traitor)"]
+  # Chapters 11 to 15 are places on the map (`track`): they wait there until they are won. (The
   # events' ids are older than the numbers: saves know them by id.)
   harvest:
     when: plan(eclipse_engine) >= 0.4 or (research(magnet_rays) and research(saucer_propulsion))
-    do: ["card(Chapter 10 - The Heavy Metal | A Dominion mining station is digging something new out of an asteroid belt, and a science vessel has come to fetch it. Take the vessel whole: magnet rays to stop it, a tractor ray to bring it home.)", "track(belt_harvest)"]
+    do: ["card(Chapter 11 - The Heavy Metal | A Dominion mining station is digging something new out of an asteroid belt, and a science vessel has come to fetch it. Take the vessel whole: magnet rays to stop it, a tractor ray to bring it home.)", "track(belt_harvest)"]
   flagship:
     when: plan(eclipse_engine) >= 0.5 or research(cosmium_115)
-    do: ["card(Chapter 11 - The Flagship | Only one ship carries the charts that show where the Eclipse Engine is being built. Disable the flagship, and send a rescue transport along with a boarding party.)", "track(flagship)"]
+    do: ["card(Chapter 12 - The Flagship | Only one ship carries the charts that show where the Eclipse Engine is being built. Disable the flagship, and send a rescue transport along with a boarding party.)", "track(flagship)"]
   ch10:
     when: research(engine_location)
-    do: ["card(Chapter 12 - Into the Dark Moon's Shadow | The charts are read. The Engine rises at the Dark Moon, where no lane leads: only a rocket with the cosmium-115 drive gets there. Fly low under the fortress guns and photograph the site.)", "reveal(dark_moon)", "track(engine_works)"]
+    do: ["card(Chapter 13 - Into the Dark Moon's Shadow | The charts are read. The Engine rises at the Dark Moon, where no lane leads: only a rocket with the cosmium-115 drive gets there. Fly low under the fortress guns and photograph the site.)", "reveal(dark_moon)", "track(engine_works)"]
   ch11:
     when: plan(eclipse_engine) >= 0.67 or flag(engine_site_found)
-    do: ["card(Chapter 13 - The Eclipse Begins! | The Engine's test beam is aimed at a colony.)", "mission(test_beam)", "relation(senate, 5)"]
+    do: ["card(Chapter 14 - The Eclipse Begins! | The Engine's test beam is aimed at a colony.)", "mission(test_beam)", "relation(senate, 5)"]
   ch12:
     when: flag(engine_site_found) and research(victory_design)
-    do: ["card(Chapter 14 - Duel at the Eclipse Engine | Nobody can follow you to the Dark Moon but those who fly the same drive. Strike at the heart!)", "reveal(dark_moon)", "track(eclipse_engine)"]
+    do: ["card(Chapter 15 - Duel at the Eclipse Engine | Nobody can follow you to the Dark Moon but those who fly the same drive. Strike at the heart!)", "reveal(dark_moon)", "track(eclipse_engine)"]
   # A drive that is shot down takes its cosmium-115 with it. The Dominion ships more of it.
   pod_115:
     when: research(cosmium_115) and fitted(void_drive) + has(void_drive) + has(cosmium_115) / 2 < 4 and (lost(void_drive) >= 1 or fitted(void_drive) + has(void_drive) + has(cosmium_115) / 2 < 1)
@@ -123,7 +126,8 @@ plans:
   eclipse_engine:
     owner: dominion
     stages: [{name: Lens, count: 6}, {name: Coils, count: 6}, {name: Heart, count: 6}]
-    start_when: flag(regent_revealed)
+    # The defector of chapter 3 tells of it; without him the Guard finds out in the end.
+    start_when: flag(eclipse_known) or day >= 45
     every: 12d
     chance: 70%
     raid: eclipse_shipment
@@ -213,5 +217,5 @@ encyclopaedia:
   hyperspace_lanes: {shows: chart_hyperspace_lanes, category: Marvels, title: Hyperspace lanes, text: "Under ordinary space lies subspace, and between certain stars it wears thin. There it forms natural channels: the hyperspace lanes. A star drive cannot make a lane. It can only slip into one that is there and ride it to the star at the other end. So rockets, clippers and saucers alike travel from star to star along the lines on our charts, however long the way round. Nobody sees a lane from afar: we know those round our own base and the companies' works, and the rest must be charted. A probe finds them, but it has to listen to a star for half its life first. Between the lanes the nearest star is years off, so nobody leaves a lane between two stars: raiders are met on the lane they fly, or at the star they make for. A few stars have no lane at all. They shine on every chart, and no pilot has ever been to one. A probe does without lanes. Its skip coil hops straight through ordinary space, but the coil can carry only a very small mass: a camera and a radio, never a pilot.", unlock: day >= 0}
   gateway_station: {shows: chart_gateway, category: Powers of the void, title: Gateway Station, text: "The only door between the frontier and Earth. No natural lane runs so far, so the Senate's engineers built one: a steel ring half a mile across, hung where the lanes run out, with a station on its rim to feed it. It took nine years and most of a generation's savings. A ship that flies into the lit ring comes out in sight of the Moon, and the other way about. Everything the frontier cannot make for itself arrives here in the holds of the Earth Line and goes on to its buyer along the lanes, which is why it costs more and takes longer than what a company has on its shelves. The settlers come this way too. Few of them look back at the ring; it is said to be bad luck.", unlock: day >= 0}
   cosmium: {shows: cosmium_asteroid, category: Marvels, title: Cosmium, about: [items.cosmium], text: "A glowing crystal found only in the frontier belts: the power of the inner worlds, and the fuel of the Regent's ambitions.", unlock: day >= 0}
-  eclipse_engine: {shows: dreadnought, category: Marvels, title: The Eclipse Engine, text: "A colossal lens that, fed with enough cosmium, will cast the inner worlds into night. Its shipments can be intercepted.", unlock: flag(regent_revealed)}
+  eclipse_engine: {shows: dreadnought, category: Marvels, title: The Eclipse Engine, text: "A colossal lens that, fed with enough cosmium, will cast the inner worlds into night. Its shipments can be intercepted.", unlock: flag(eclipse_known) or flag(regent_revealed)}
   cartel: {shows: cartel_freighter, category: Powers of the void, title: The Nebula Cartel, text: "Smugglers who sell to whoever pays - the Regent included, unless the Guard makes them friends.", unlock: fired(ch07) >= 1}

@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../../schemas/scenario.schema.json
+# Testbed: disabled craft of three sizes, close by, among their electric arcs
+# (`flight: {disabled: …}`). After a while their crews have the engines going again.
+id: disabled-showcase
+order: 96
+title: "@scenario.disabled-showcase.title"
+description: "@scenario.disabled-showcase.desc"
+player: thunderbolt_magnet
+player_position: [0, 0, 0]
+sun: [-0.4, 0.45, -0.8]
+starfield_seed: 47
+objects:
+  saucer: {class: raider_saucer, ai: enemy, position: [-26, 6, -75], destroyed_systems: [engines, manoeuvring]}
+  shuttle: {class: dominion_shuttle, ai: enemy, position: [22, 8, -62], destroyed_systems: [engines, manoeuvring]}
+  frigate: {class: dominion_frigate, position: [40, 45, -260], destroyed_systems: [engines, manoeuvring]}

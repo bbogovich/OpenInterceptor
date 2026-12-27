@@ -49,6 +49,8 @@ pub struct Goal {
     pub share: Option<Share>,
     /// How many stay on the goal while the others turn on a defender ([`keeps_at_it`]).
     pub at_least: usize,
+    /// Where a tug brings what it takes: a group like `group` (`goal: {take: …, to: frigate}`).
+    pub to: Option<usize>,
 }
 
 /// The two kinds of goal.
@@ -58,6 +60,8 @@ pub enum GoalKind {
     Attack,
     /// Keep the group's ships from harm.
     Guard,
+    /// Disable the group's ships, and leave them alone once they are: a tug fetches them.
+    Take,
 }
 
 /// The nearest ship of the goal's group still in the battle.
@@ -163,6 +167,11 @@ pub fn choose(
     within: f32,
 ) -> Option<ShipId> {
     if let Some((goal, object)) = st.goal.and_then(|g| objective(w, me, &g).map(|o| (g, o))) {
+        // Stopped: it is the tug's now, and the others keep the defenders off.
+        if goal.kind == GoalKind::Take && w.get(object).is_some_and(|s| s.disabled) {
+            let group = w.groups.get(goal.group);
+            return fight(w, me, st, prefer, f32::MAX, |t| !group.is_some_and(|g| g.contains(&t)));
+        }
         return match goal.share {
             Some(share) => share_of(w, me, st, &goal, share, object, prefer),
             None if keeps_at_it(w, me, st, &goal) => Some(object),
@@ -175,7 +184,7 @@ pub fn choose(
 /// Whether `me` is one of those who stay on the goal (`goal: {attack: …, at_least: 1}`)
 /// whoever comes for them: without it a single defender could draw a whole raid away.
 fn keeps_at_it(w: &World, me: ShipId, st: &AiState, goal: &Goal) -> bool {
-    if goal.kind != GoalKind::Attack || goal.at_least == 0 {
+    if goal.kind == GoalKind::Guard || goal.at_least == 0 {
         return false;
     }
     let Some(group) = w.groups.get(goal.group) else { return false };
@@ -362,7 +371,7 @@ fn fight(
     within: f32,
     allow: impl Fn(ShipId) -> bool,
 ) -> Option<ShipId> {
-    let current = present(w, me, st).filter(|&t| valid(w, me, t));
+    let current = present(w, me, st).filter(|&t| valid(w, me, t) && allow(t));
     st.retarget_clock -= TICK;
     if let Some(t) = current {
         if st.retarget_clock > 0.0 || !crowded(w, me, t) {
@@ -415,7 +424,7 @@ fn with_goal(w: &World, me: ShipId, st: &AiState, goal: &Goal, object: ShipId, t
                 let o = &w.ships[t.index as usize];
                 match goal.kind {
                     // Raiders turn on whoever comes for them.
-                    GoalKind::Attack => {
+                    GoalKind::Attack | GoalKind::Take => {
                         let after_me = o.target == Some(me) || ship.since_hit < w.rules.flight.ai.under_fire;
                         after_me && o.position.distance(ship.position) < respond
                     }
@@ -430,7 +439,13 @@ fn with_goal(w: &World, me: ShipId, st: &AiState, goal: &Goal, object: ShipId, t
         })
         .flatten()
         .map(|(t, _)| t);
-    threat.or((goal.kind == GoalKind::Attack).then_some(object))
+    threat.or((goal.kind != GoalKind::Guard).then_some(object))
+}
+
+/// True when `me` wants `t` whole: its goal is to take it.
+pub fn takes(w: &World, st: &AiState, t: ShipId) -> bool {
+    let mine = st.goal.filter(|g| g.kind == GoalKind::Take);
+    mine.and_then(|g| w.groups.get(g.group)).is_some_and(|g| g.contains(&t))
 }
 
 /// The craft `me` flies in formation behind now, if its flight is formed up: the first of
@@ -495,6 +510,7 @@ mod tests {
             near_me: None,
             share: None,
             at_least: 0,
+            to: None,
         }
     }
 

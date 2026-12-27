@@ -196,6 +196,7 @@ ships:
     voice: dominion_pilot
     faction: dominion
     kind: capital
+    recovery: 4
     mass: 900000
     hit_points: 9000
     shields: 2400
@@ -373,6 +374,7 @@ ships:
     kind: freighter
     mass: 15000
     playable: false
+    capturable: true
     hit_points: 1100
     shields: 400
     shield_recharge: 2
@@ -389,6 +391,54 @@ ships:
     engine_color: [1.0, 0.62, 0.18]
     modules:
       - {slot: tail, class: guard_shuttle_gun}
+  dominion_shuttle:
+    # The engineer's (chapter 3): hull enough to be stopped without being blown up.
+    inherit: guard_shuttle
+    name: "@ship.dominion_shuttle.name"
+    description: "@ship.dominion_shuttle.desc"
+    model_set: dominion_shuttle
+    faction: dominion
+    hit_points: 2200
+    shields: 250
+    shield_recharge: 1
+    armor: 250
+    max_speed: 90
+    behaviour: runaway_shuttle
+    engine_color: [0.5, 1.0, 0.3]
+    modules: []
+  dominion_frigate:
+    name: "@ship.dominion_frigate.name"
+    description: "@ship.dominion_frigate.desc"
+    model_set: dominion_frigate
+    voice: dominion_pilot
+    faction: dominion
+    kind: capital
+    mass: 500000
+    playable: false
+    recovery: 4              # a big crew, but a lot to mend
+    hit_points: 9000
+    shields: 2400
+    shield_recharge: 10
+    armor: 1800
+    max_speed: 85
+    acceleration: 20
+    roll_rate: 15
+    pitch_rate: 8
+    yaw_rate: 8
+    angular_damp: 6
+    lock_speed: 500
+    behaviour: frigate_hunt
+    engine_color: [0.5, 1.0, 0.3]
+    modules:
+      - {slot: gun1, class: dominion_turret_pod}
+      - {slot: gun2, class: dominion_turret_pod}
+      - {slot: gun3, class: dominion_turret_pod}
+      - {slot: gun4, class: dominion_turret_pod}
+  dominion_catcher:
+    # A raider with an arrester ray beside its guns.
+    inherit: raider_saucer
+    beams: [paralyzer_ray, paralyzer_ray, arrester_ray]
+    fits: []
   raider_shuttle:
     inherit: guard_shuttle
     name: "@ship.raider_shuttle.name"

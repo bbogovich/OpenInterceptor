@@ -47,6 +47,7 @@
 //! and cleared with `clear()` — which keeps their capacity — so after the first frame
 //! no memory is allocated for them.
 
+pub mod arcs;
 pub mod beams;
 pub mod camera;
 pub mod effects;
@@ -315,6 +316,9 @@ pub struct Renderer {
     star_seed: u64,
     // Reused per-frame buffers (see the module docs).
     beams: beams::BeamBatches,
+    /// The larger copies of disabled craft ([`arcs`]), by model (its address: models stay
+    /// loaded) and level of detail.
+    shells: std::collections::HashMap<(usize, usize), arcs::Shell>,
     glow_vertices: Vec<Vertex>,
     glow_indices: Vec<u16>,
     sky_vertices: Vec<Vertex>,
@@ -501,6 +505,7 @@ impl Renderer {
             stars: Vec::new(),
             star_seed: u64::MAX,
             beams: beams::BeamBatches::default(),
+            shells: Default::default(),
             glow_vertices: Vec::new(),
             glow_indices: Vec::new(),
             sky_vertices: Vec::new(),
@@ -1055,6 +1060,44 @@ impl Renderer {
         gl_use_material(&self.glow);
         for mesh in jump::shells(j.at - cam.position, j.radius, rules.color, light, world.time as f32, &picture) {
             draw_mesh(&mesh);
+        }
+        gl_use_default_material();
+    }
+
+    /// The electric arcs round disabled craft (`flight.disabled.effect`, [`arcs`]).
+    pub fn draw_arcs(&mut self, content: &Content, world: &World, cam: &SpaceCamera, hide: Option<ShipId>) {
+        let Some(look) = world.rules.flight.disabled.as_ref().and_then(|d| d.effect.as_ref()) else { return };
+        // Usually nobody is disabled: then this costs one look at each ship.
+        let helpless = |i: &usize| world.ships[*i].alive && world.ships[*i].disabled && Some(world.id_of(*i)) != hide;
+        let hit: Vec<usize> = (0..world.ships.len()).filter(helpless).collect();
+        if hit.is_empty() {
+            return;
+        }
+        let Some(picture) = self.models.texture(content, &look.texture, content.packs.len().saturating_sub(1)) else {
+            return;
+        };
+        set_camera(cam);
+        gl_use_material(&self.glow);
+        for i in hit {
+            let s = &world.ships[i];
+            let Some(model) = self.ship_look(content, world, s) else { continue };
+            let rel = s.position - cam.position;
+            if rel.dot(cam.rotation * Vec3::NEG_Z) < -model.radius {
+                continue;
+            }
+            let lod = model.lod_index(rel.length());
+            let key = (Rc::as_ptr(&model) as usize, lod);
+            let scale = look.repeat / model.radius.max(0.1);
+            let shell = self.shells.entry(key).or_insert_with(|| arcs::Shell::new(&model.lods[lod], &picture, scale));
+            let (at, light) = arcs::strike(world.time as f32, i as u32);
+            let [r, g, b, _] = rgb8(look.color, 1.0);
+            shell.strike(at, [r, g, b, (light * 255.0) as u8]);
+            let gl = unsafe_gl();
+            gl.push_model_matrix(cam.model_matrix(s.position, s.rotation, look.size));
+            for mesh in &shell.meshes {
+                draw_mesh(mesh);
+            }
+            gl.pop_model_matrix();
         }
         gl_use_default_material();
     }

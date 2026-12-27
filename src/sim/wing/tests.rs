@@ -18,6 +18,7 @@ ships:
   bomber: {inherit: fighter, missiles: {dart: 2, torpedo: 2}}
   hulk: {inherit: raider, beams: [], missiles: {dart: 0}}
   crate: {inherit: hulk, cargo: true}
+  pod: {inherit: crate, capturable: false}
 ";
 
 fn world() -> World {
@@ -271,4 +272,40 @@ fn heavy_warheads_are_kept_for_big_targets() {
     assert_eq!(big, Some(if is_big { 1 } else { 0 }));
     w.get_mut(wing).unwrap().missiles[0].1 = 0;
     assert_eq!(rack_for(&w, ship(&w, wing), ship(&w, craft)), Some(1), "what is left");
+}
+
+#[test]
+fn all_disabled_craft_are_spared_where_the_rule_says_so() {
+    let mut w = world();
+    let (_, wing) = pair(&mut w, "fighter");
+    let prey = foe(&mut w, "pod", Vec3::new(0.0, 0.0, -1000.0));
+    w.get_mut(prey).unwrap().disabled = true;
+    let st = match &w.get(wing).unwrap().pilot {
+        Pilot::Ai(s) => s.clone(),
+        _ => unreachable!(),
+    };
+    use crate::content::rules::Spare;
+    let mut spares = |rule: Spare| {
+        std::sync::Arc::make_mut(&mut w.rules).flight.wing.spare_disabled = rule;
+        spared(&w, &st, prey)
+    };
+    assert!(spares(Spare::All), "a cargo that cannot be captured too");
+    assert!(!spares(Spare::Capturable) && !spares(Spare::Never));
+}
+
+#[test]
+fn a_craft_under_power_again_is_stopped_again_until_it_shoots_at_a_wingman() {
+    let mut w = world();
+    let (lead, pulser) = pair(&mut w, "pulser");
+    let prey = foe(&mut w, "raider", Vec3::new(0.0, 0.0, -1000.0));
+    assert_eq!(plan(&w, ship(&w, pulser), prey, Some(lead)), Plan::Destroy);
+    w.get_mut(prey).unwrap().wanted_whole = true;
+    assert_eq!(plan(&w, ship(&w, pulser), prey, Some(lead)), Plan::Disable(1));
+    // It shoots at the player: nothing changes. At the wingman: it is to be destroyed.
+    w.get_mut(prey).unwrap().target = Some(lead);
+    note_shot(&mut w, prey, false);
+    assert_eq!(plan(&w, ship(&w, pulser), prey, Some(lead)), Plan::Disable(1));
+    w.get_mut(prey).unwrap().target = Some(pulser);
+    note_shot(&mut w, prey, false);
+    assert_eq!(plan(&w, ship(&w, pulser), prey, Some(lead)), Plan::Destroy);
 }

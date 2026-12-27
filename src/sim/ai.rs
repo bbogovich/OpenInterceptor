@@ -765,7 +765,18 @@ fn fly(
                 let hub = t;
                 let t = if def.tactics.modules_first { super::tactics::part_of(w, me, hub) } else { hub };
                 st.stripping = (t != hub).then_some(hub);
-                let mut c = attack(w, me, t, st, p, skill);
+                // (Also just after such a goal: the guns are to go together again.)
+                let mut c = if st.gun.is_some() || super::tactics::takes(w, st, hub) {
+                    use super::wing::{restrain, to_disable, Plan};
+                    let plan = if super::tactics::takes(w, st, hub) { to_disable(w, ship) } else { Plan::Destroy };
+                    st.gun = if let Plan::Disable(k) = plan { Some(k) } else { None };
+                    let held = (st.missile_timer, st.last_missile);
+                    let mut c = attack(w, me, t, st, p, skill);
+                    restrain(w, ship, t, st, plan, held, &mut c);
+                    c
+                } else {
+                    attack(w, me, t, st, p, skill)
+                };
                 if super::tactics::has_followers(w, me, st) {
                     c.hold_speed = c.hold_speed.map(|v| v * w.rules.flight.ai.lead_speed);
                 }
@@ -1652,6 +1663,15 @@ fn sight_clear(w: &World, me: ShipId, ship: &Ship, target: ShipId, dir: Vec3) ->
 fn tow(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> (Controls, Option<ShipId>) {
     let ship = w.get(me).expect("think only visits live ships");
     if ship.towing.is_some() {
+        // Somebody is waiting for it (`goal: {take: …, to: …}`): there, and wait beside them.
+        let home = st.goal.and_then(|g| Some(super::tactics::Goal { group: g.to?, ..g }));
+        if let Some(home) = home.and_then(|g| super::tactics::objective(w, me, &g)).and_then(|h| w.get(h)) {
+            let (pitch, yaw, roll, ahead) = steer_towards(ship, home.position);
+            let room = w.shapes[home.class.0 as usize].radius + w.shapes[ship.class.0 as usize].radius + 60.0;
+            let gap = (ship.position.distance(home.position) - room).max(0.0);
+            let speed = (gap * 0.3).min(top_speed(w, ship) * 0.25) * ((ahead - 0.8) / 0.2).clamp(0.1, 1.0);
+            return (Controls { pitch, yaw, roll, hold_speed: Some(speed), ..Default::default() }, ship.towing);
+        }
         // Haul the prize away from the fight to a point `escape` from where it was
         // grabbed, then jump out with it. Haul gently: the tractor can only drag the
         // prize so fast, and outrunning the beam would drop it.
@@ -1665,6 +1685,19 @@ fn tow(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> (Controls, Option
         return (c, ship.towing);
     }
     st.anchor = None;
+    // One sent for something in particular waits near it until it has been stopped.
+    if let Some(g) = st.goal.filter(|g| g.kind == super::tactics::GoalKind::Take) {
+        let Some((id, o)) = super::tactics::objective(w, me, &g).and_then(|o| w.get(o).map(|s| (o, s))) else {
+            return (Controls { hold_speed: Some(0.0), ..Default::default() }, None);
+        };
+        if o.disabled {
+            return (pull(w, ship, id), Some(id));
+        }
+        let (pitch, yaw, roll, _) = steer_towards(ship, o.position);
+        let far = ship.position.distance(o.position) - 600.0;
+        let speed = (o.velocity.length() + far * 0.3).clamp(0.0, top_speed(w, ship));
+        return (Controls { pitch, yaw, roll, hold_speed: Some(speed), ..Default::default() }, Some(id));
+    }
     let Some(prize) = nearest_prize(w, me, p.range.max(5000.0)) else {
         return (Controls::default(), None);
     };

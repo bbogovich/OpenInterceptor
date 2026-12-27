@@ -73,9 +73,9 @@ pub use art::{ArtPiece, CockpitArt, GaugeValue, ScreenArt, ShieldArt};
 use campaign::Battle;
 use classes::ClassRefs;
 pub use flight::{
-    AiSpeed, Attackers, BoltFrame, CollisionRules, ConsoleTheme, Drive, FlightModel, FlightRules, JumpRules,
-    LeadersTarget, Lighting, LinkModes, PilotGrades, SightLook, TauntRules, ThemeLayer, Turning, WingRules, WingStart,
-    CONSOLE_COLORS,
+    AiSpeed, Attackers, BoltFrame, CollisionRules, ConsoleTheme, DisabledEffect, DisabledRules, Drive, FlightModel,
+    FlightRules, JumpRules, LeadersTarget, Lighting, LinkModes, PilotGrades, SightLook, Spare, TauntRules, ThemeLayer,
+    Turning, WingRules, WingStart, CONSOLE_COLORS,
 };
 #[cfg(test)]
 use globals::cue_file; // the unit tests check it
@@ -406,6 +406,9 @@ pub struct ShipClass {
     /// Can be towed away even when not disabled (a cargo container); a mounted one is
     /// torn off its hub (`towable: true`).
     pub towable: bool,
+    /// How long its crew needs to recover from being disabled, against `flight.disabled.recovers`
+    /// (1 = that long; 0 = it never does).
+    pub recovery: f32,
     /// What shooting one down adds to a pilot's kill points (`pilots.promotion`).
     pub kill_points: f32,
     /// A cargo container, counted by the `cargo(role)` mission query (`cargo: true`).

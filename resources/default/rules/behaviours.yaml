@@ -208,6 +208,33 @@ behaviours:
       - {from: fetch, to: away, when: docked}
       - {from: fetch, to: wait, when: "goal_distance > 500km"}
 
+  # A stolen shuttle making for its jump point, far off (chapter 3).
+  runaway_shuttle:
+    states:
+      run: {do: travel, range: 20km, speed: 100%}
+
+  # A Guard shuttle that takes somebody off a craft that has been stopped: half a minute alongside.
+  rescue_shuttle:
+    inherit: shuttle_pilot
+    states:
+      fetch: {duration: 30s}
+
+  # A grappler sent for one craft: near it until it is stopped, then off with it.
+  catcher_tug:
+    start: work
+    states:
+      work: {do: tow, range: 12km, escape: 3km}
+    skill: {aim: 0.3, reaction: 1s}
+
+  # A frigate hunting somebody: after them, but out of the way of their escort. Its guns are its
+  # turrets, which aim for themselves.
+  frigate_hunt:
+    states:
+      follow: {do: stand_off, keep: 2.6km, range: 3.4km, speed: 100%}
+  frigate_leaves:
+    states:
+      run: {do: travel, range: 14km, speed: 100%}
+
   # The pirate with the good eyes: close by one freighter after another until the passenger is
   # found (`passenger.seekers`), then into the fight with the rest.
   raider_spotter:

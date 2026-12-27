@@ -640,7 +640,8 @@ missions:
     order: 19
     starfield_seed: 76
     roles:
-      haulers: {class: cargo_orb, behaviour: supply_run, count: 1, speed: 90}
+      # With its escort beaten it blows itself up rather than be taken.
+      haulers: {class: cargo_orb, behaviour: supply_run, count: 1, speed: 90, scuttle: count(guards) == 0}
       guards:
         class: raider_saucer
         count: {per_level: [[1, 2], [2, 3], [3, 3], [3, 4]]}

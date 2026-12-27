@@ -88,6 +88,8 @@ pub struct FlightRules {
     pub stay_for_enemies: bool,
     /// Where craft can leave a battle (`flight: {jump_points: {…}}`); `None`: from anywhere.
     pub jump_points: Option<JumpRules>,
+    /// What becomes of disabled craft (`flight: {disabled: {…}}`).
+    pub disabled: Option<DisabledRules>,
     /// The original's motion model (`flight: {drive: {…}}`), if the campaign uses it.
     pub drive: Option<Drive>,
     /// AI pilots' grades (`flight: {pilot_grades: …}`): obstacle look-ahead and the long-range
@@ -523,12 +525,103 @@ pub enum LeadersTarget {
     Never,
 }
 
+/// Which helpless (disabled) ships wingmen leave alone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Spare {
+    /// None: they shoot on.
+    Never,
+    /// Those that can be captured.
+    #[default]
+    Capturable,
+    /// Every craft: helpless is as good as beaten.
+    All,
+}
+
+/// What becomes of disabled craft (`flight: {disabled: {…}}`). Without the key a disabled
+/// ship simply repairs itself, and must be destroyed or towed away to count as beaten.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DisabledRules {
+    /// The crew of an AI craft gets the engines going again after a time between these two,
+    /// in seconds; `None`: it repairs them like anything else.
+    pub recovers: Option<[f32; 2]>,
+    /// How much of its engines and thrusters it then has back, 0..1.
+    pub recovers_to: f32,
+    /// Once no enemy that can fight is left, disabled ones count as destroyed for the
+    /// mission's win and its waves, and those that can be captured are.
+    pub beaten: bool,
+    /// The arcs drawn round one.
+    pub effect: Option<DisabledEffect>,
+}
+
+/// How a disabled craft looks (`flight.disabled.effect`): its own model once more, a little
+/// larger, with lightning running over it. Only drawn; nothing collides with it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DisabledEffect {
+    /// A tiling picture of lightning on black (an asset).
+    pub texture: String,
+    pub color: [f32; 3],
+    /// How much larger than the craft: 1.08 = 8 %.
+    pub size: f32,
+    /// How often the picture repeats along the craft's radius.
+    pub repeat: f32,
+}
+
+impl DisabledRules {
+    fn parse(g: Get) -> DisabledRules {
+        let time = |t: &String| crate::content::schema::quantity(t, Unit::Time).unwrap_or(0.0).max(0.0);
+        DisabledRules {
+            recovers: match g.list("recovers").iter().map(time).collect::<Vec<f32>>().as_slice() {
+                [lo, hi] => Some([lo.min(*hi), hi.max(*lo)]),
+                _ => g.qty("recovers", Unit::Time).map(|t| [t.max(0.0); 2]),
+            },
+            recovers_to: g.qty("recovers_to", Unit::Fraction).unwrap_or(0.6).clamp(0.05, 1.0),
+            beaten: g.bool("beaten").unwrap_or(false),
+            effect: g.node("effect").map(Get).and_then(|e| {
+                Some(DisabledEffect {
+                    texture: e.str("texture")?.to_string(),
+                    color: rgb(e, "color", [0.55, 0.8, 1.0]),
+                    size: e.num("size").unwrap_or(1.08).clamp(1.0, 2.0),
+                    repeat: e.num("repeat").unwrap_or(1.0).max(0.01),
+                })
+            }),
+        }
+    }
+
+    pub(crate) fn schema() -> Vec<crate::content::schema::Field> {
+        use crate::content::schema::{f, Ty};
+        let time = || Ty::Qty(Unit::Time);
+        vec![
+            f(
+                "recovers",
+                Ty::Either(Box::new(time()), Box::new(Ty::List(Box::new(time())))),
+                "AI craft have their engines back after this long: 90s, or [75s, 120s] (default: as they repair them)",
+            ),
+            f("recovers_to", Ty::Qty(Unit::Fraction), "how much of the engines and thrusters works then (60%)"),
+            f(
+                "beaten",
+                Ty::Bool,
+                "once no enemy that can fight is left, disabled ones count as destroyed, or captured if they can be (no)",
+            ),
+            f(
+                "effect",
+                Ty::Struct(vec![
+                    f("texture", Ty::Asset, "a tiling picture of lightning on black"),
+                    f("color", Ty::Numbers(3), "its colour"),
+                    f("size", Ty::Num, "the size of the arcs' shell against the craft's (1.08)"),
+                    f("repeat", Ty::Num, "how often the picture repeats along the craft's radius (1)"),
+                ]),
+                "electric arcs drawn round a disabled craft (default: none)",
+            ),
+        ]
+    }
+}
+
 /// A wingman's judgement: `flight: {wing: {…}}` (used by `sim::wing`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct WingRules {
     pub leaders_target: LeadersTarget,
-    /// Leave helpless ships that can be captured alone.
-    pub spare_disabled: bool,
+    /// Which helpless ships they leave alone.
+    pub spare_disabled: Spare,
     /// Join in when the leader disables a ship: with disabling beams, or else only until the
     /// shields are down.
     pub help_disable: bool,
@@ -546,7 +639,7 @@ impl Default for WingRules {
     fn default() -> Self {
         WingRules {
             leaders_target: LeadersTarget::Last,
-            spare_disabled: true,
+            spare_disabled: Spare::Capturable,
             help_disable: true,
             hold_shields: 0.15,
             careful: true,
@@ -569,7 +662,11 @@ fn wing(g: Get, errors: &mut Vec<String>) -> WingRules {
                 d.leaders_target
             }
         },
-        spare_disabled: on("spare_disabled", d.spare_disabled),
+        spare_disabled: match (g.str("spare_disabled"), g.bool("spare_disabled")) {
+            (Some("all"), _) => Spare::All,
+            (_, Some(false)) => Spare::Never,
+            _ => d.spare_disabled,
+        },
         help_disable: on("help_disable", d.help_disable),
         hold_shields: g.qty("hold_shields", Unit::Fraction).unwrap_or(d.hold_shields).clamp(0.0, 1.0),
         careful: on("careful", d.careful),
@@ -733,6 +830,7 @@ pub(super) fn flight_rules(node: Option<&Node>, errors: &mut Vec<String>) -> Fli
         debrief_delay: fl.and_then(|g| g.qty("debrief_delay", Unit::Time)).unwrap_or(30.0).max(0.0),
         stay_for_enemies: fl.and_then(|g| g.bool("stay_for_enemies")).unwrap_or(false),
         jump_points: fl.and_then(|g| g.node("jump_points")).map(|n| JumpRules::parse(Get(n))),
+        disabled: fl.and_then(|g| g.node("disabled")).map(|n| DisabledRules::parse(Get(n))),
         ai: crate::content::tuning::AiTuning::parse(fl.and_then(|g| g.node("ai")).map(Get)),
         missiles: crate::content::tuning::MissileTuning::parse(fl.and_then(|g| g.node("missiles")).map(Get)),
         physics: crate::content::tuning::PhysicsTuning::parse(fl.and_then(|g| g.node("physics")).map(Get)),

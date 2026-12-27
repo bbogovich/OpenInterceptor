@@ -460,6 +460,7 @@ fn ship() -> Ty {
             Ty::Bool,
             "can be towed away even when not disabled (cargo containers); a mounted one is torn off",
         ),
+        f("recovery", Ty::Num, "how many times flight.disabled.recovers its crew needs once it is disabled (1; 0 = never)"),
         f("kill_points", Ty::Num, "added to the kill points of the pilot who shoots it down (by default by its kind)"),
         f("cargo", Ty::Bool, "a cargo container: counted by the cargo(role) mission query"),
         f("behaviour", name(), "AI behaviour id"),
@@ -823,6 +824,19 @@ fn mission() -> Ty {
             ]),
             "a member shot down to this gives up: it is disabled for good",
         ),
+        f(
+            "scuttle",
+            Ty::Condition,
+            "a disabled member blows itself up while this holds (disabled enemies count as destroyed in it)",
+        ),
+        f(
+            "change",
+            Ty::Struct(vec![
+                f("when", Ty::Condition, "when it first holds, also after the mission is decided"),
+                f("behaviour", Ty::Name, "the behaviour they fly from then on"),
+            ]),
+            "its members take up another behaviour",
+        ),
         f("flight", Ty::Bool, "they fly in formation until the enemy is near (the behaviour's tactics:)"),
         f("protect", Ty::Bool, "an objective the player must keep alive"),
         f("priority", Ty::Bool, "what the mission turns on (a grappler, a courier): the radar rings its members"),
@@ -967,6 +981,13 @@ fn goal() -> Ty {
     Ty::Struct(vec![
         f("attack", who(), "destroy these; turn on a defender only near them"),
         f("guard", who(), "stay with these and meet what comes near them"),
+        f(
+            "take",
+            who(),
+            "disable these and leave them to the tugs; tugs fetch them (passenger: whoever has the passenger aboard)",
+        ),
+        f("to", name(), "with take, tugs: the role they bring them to, instead of jumping out with them"),
+        f("destroy_when", Ty::Condition, "with take: once this holds they are to be destroyed after all"),
         f("leash", dist(), "how far from them a fight may drift (default: the behaviour's tactics.leash)"),
         f("respond", dist(), "enemies nearer than this are met (default: tactics.respond)"),
         f("chance", Ty::Qty(Unit::Fraction), "with attack: the chance that a pilot choosing a target takes the goal"),
@@ -1285,7 +1306,11 @@ fn flight() -> Ty {
                     Ty::Enum(&["last", "any", "never"]),
                     "the leader's own target: last = when nothing else is left (last)",
                 ),
-                f("spare_disabled", Ty::Bool, "leave helpless ships that can be captured alone (yes)"),
+                f(
+                    "spare_disabled",
+                    Ty::Either(Box::new(Ty::Bool), Box::new(Ty::Enum(&["all"]))),
+                    "leave helpless ships alone: yes = those that can be captured, all = every craft (yes)",
+                ),
                 f(
                     "help_disable",
                     Ty::Bool,
@@ -1375,6 +1400,11 @@ fn flight() -> Ty {
             "jump_points",
             Ty::Struct(super::rules::JumpRules::schema()),
             "craft leave a battle only from jump points (without the key: from anywhere)",
+        ),
+        f(
+            "disabled",
+            Ty::Struct(super::rules::DisabledRules::schema()),
+            "what becomes of disabled craft: when they recover, whether they count as beaten, how they look",
         ),
         f("formation", Ty::Name, "the formation wingmen fly in when a role names none (formations.<id>; vee)"),
         f(

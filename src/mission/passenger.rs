@@ -12,7 +12,7 @@
 
 use super::{next, MissionRun};
 use crate::sim::tactics::{Goal, GoalKind};
-use crate::sim::{Pilot, ShipId, World, TICK};
+use crate::sim::{Pilot, ShipId, SimEvent, World, TICK};
 
 /// The state of a mission's passenger.
 #[derive(Debug, Clone, Default)]
@@ -55,6 +55,9 @@ impl MissionRun {
             }
             let k = ((next(&mut self.rng) * there.len() as f32) as usize).min(there.len() - 1);
             self.passenger.carrier = Some(self.roles[def.aboard].members[k]);
+            if def.known {
+                (self.passenger.found, self.passenger.spotted) = (true, true);
+            }
         }
         let Some(carrier) = self.passenger.carrier.filter(|_| !self.passenger.lost && !self.passenger.away) else {
             return;
@@ -63,6 +66,15 @@ impl MissionRun {
         // What became of the craft. (`same_slot`: its place may hold another ship by now.)
         if w.get(carrier).is_none() {
             let gone = w.same_slot(carrier) && w.ships[carrier.index as usize].departed;
+            // Towed out: they are where the tug takes them.
+            let me = w.ships[self.player.index as usize].faction;
+            let tug = w.events.iter().find_map(|e| match e {
+                SimEvent::Captured { captor, prize } if *prize == carrier => Some(*captor),
+                _ => None,
+            });
+            if let Some(t) = tug.filter(|t| w.rules.hostile(me, w.ships[t.index as usize].faction)) {
+                self.passenger.carrier = Some(t);
+            }
             (self.passenger.away, self.passenger.lost) = (gone, !gone);
             self.point_at(w, None, Vec::new());
             return;
@@ -101,7 +113,9 @@ impl MissionRun {
             }
         }
         // A shuttle whose stay alongside is over has the passenger, if they were still there.
-        let open = |w: &World, id: ShipId| craft.contains(&id) || w.get(id).is_some_and(|s| s.disabled || s.yielded);
+        let open = |w: &World, id: ShipId| {
+            (craft.contains(&id) && !def.stopped) || w.get(id).is_some_and(|s| s.disabled || s.yielded)
+        };
         let shuttles: Vec<ShipId> = def.shuttles.iter().flat_map(|&r| self.roles[r].members.clone()).collect();
         for &s in &shuttles {
             if self.passenger.carrier == Some(s) {
@@ -142,6 +156,8 @@ impl MissionRun {
         let (carrier, unseen) = self.passenger_groups();
         w.groups[carrier] = berth.into_iter().collect();
         w.groups[unseen] = left;
+        let aboard = self.passenger.carrier.filter(|id| self.passenger.spotted && w.get(*id).is_some());
+        w.groups[unseen + 1] = aboard.into_iter().collect();
         let seekers = def.seekers.iter().map(|s| (s.role, unseen));
         for (role, group) in def.shuttles.iter().map(|&r| (r, carrier)).chain(seekers) {
             for &id in &self.roles[role].members {
@@ -155,6 +171,7 @@ impl MissionRun {
                         near_me: None,
                         share: None,
                         at_least: 0,
+                        to: None,
                     });
                 }
             }

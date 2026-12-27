@@ -96,6 +96,22 @@ beams:
       frames: 4
       width: [0.5, 1.2]
     sound: sounds/ion_ray.wav
+  # Made to stop deserters: past the shields it strikes systems only.
+  arrester_ray:
+    name: "@beam.arrester_ray.name"
+    effect: systems
+    repair_slowdown: 4
+    damage: 16
+    energy_cost: 8
+    rate_of_fire: 2.5
+    speed: 2300
+    range: 2.2km
+    color: [0.4, 1.0, 0.85]
+    look:
+      texture: textures/beam_atom.png
+      frames: 4
+      width: [0.5, 1.2]
+    sound: sounds/ion_ray.wav
   death_ray:
     name: "@beam.death_ray.name"
     knock: 1

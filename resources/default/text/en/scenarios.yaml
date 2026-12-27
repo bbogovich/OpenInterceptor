@@ -5,6 +5,8 @@
 text:
   scenario.black-comet-ambush.title: "Black Comet ambush"
   scenario.black-comet-ambush.desc: "Escort a Belt Prospectors ore hauler past a cosmium asteroid while Black Comet hot-rods attack. A Senate patrol rocket and a Cartel freighter are in the area; only the raiders are hostile."
+  scenario.disabled-showcase.title: "Disabled craft"
+  scenario.disabled-showcase.desc: "A saucer, a shuttle and a frigate drift without power among electric arcs. After a minute or two the first of them get their engines going again."
   scenario.debris-showcase.title: "Debris and damage showcase"
   scenario.debris-showcase.desc: "Every class at 2% hull, lined up: one shot each shows its explosion, shock wave and debris; damaged textures show on the way. Nothing shoots back."
   scenario.dominion-raid.title: "Dominion raid on the Guard station"

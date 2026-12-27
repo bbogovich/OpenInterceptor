@@ -5,11 +5,14 @@
 //!
 //! - **Whom to attack** ([`pick`]): what can shoot before what cannot, the nearest first, and
 //!   not what the leader or another wingman is already on while there is something else.
-//!   Helpless ships that could be captured are left alone.
+//!   Helpless ships that could be captured are left alone (or all of them: `spare_disabled`).
 //! - **Helping to disable** ([`plan`]). While the leader fires a disabling beam (`effect:
 //!   systems`) at a ship, a wingman on the same ship changes to its own disabling beam. One
 //!   that has none shoots only until the shields are down, so that it does not destroy what
 //!   the leader wants whole.
+//! - **Stopping it again**. A craft that was disabled and has its engines going again
+//!   (`flight.disabled`) is stopped in the same way, whatever the leader does, until it fires
+//!   at a wingman: then it is destroyed like any other.
 //! - **Care** ([`restrain`]): no shot with a friend in the line of fire, no missile where the
 //!   warhead would catch a friend, at a target already doomed, or at one that cannot fight.
 //!
@@ -22,7 +25,7 @@
 use super::ai::AiState;
 use super::{targeting, Controls, LinkMode, Ship, ShipId, World, TICK};
 use crate::content::behaviour::Selector;
-use crate::content::rules::{BeamClass, DamageMode, Guidance, LeadersTarget, LinkModes, MissileId};
+use crate::content::rules::{BeamClass, DamageMode, Guidance, LeadersTarget, LinkModes, MissileId, Spare};
 
 /// How a wingman goes about its target.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,6 +47,14 @@ fn disables(b: &BeamClass) -> bool {
 /// target as wanted alive; an ordinary one, once the shields are down, means the opposite.
 /// (While they are up any gun serves to strip them, so that changes nothing.)
 pub fn note_shot(w: &mut World, id: ShipId, disabling: bool) {
+    // A craft that was let live and now shoots at a wingman has had its chance.
+    let at_wingman = w.get(id).filter(|s| s.wanted_whole && !s.disabled).and_then(|s| s.target).is_some_and(|t| {
+        let behaviour = w.get(t).map(|o| &o.pilot);
+        matches!(behaviour, Some(super::Pilot::Ai(a)) if a.behaviour == super::ai::Behaviour::Wingman)
+    });
+    if let Some(s) = w.get_mut(id).filter(|_| at_wingman) {
+        s.wanted_whole = false;
+    }
     let Some(me) = w.get(id) else { return };
     let Some(t) = me.target.and_then(|t| w.get(t).map(|s| (t, s))) else { return };
     let (target, s) = t;
@@ -71,12 +82,15 @@ fn bank_facing(s: &Ship, from: glam::Vec3) -> f32 {
     }
 }
 
-/// True when a wingman leaves `t` alone although it is hostile: it drifts helpless and could
-/// be captured. An order to attack it, given while it was already helpless, overrides that.
+/// True when a wingman leaves `t` alone although it is hostile: it drifts helpless (and could
+/// be captured, unless the rule is `spare_disabled: all`). An order to attack it, given while it was already helpless, overrides that.
 pub fn spared(w: &World, st: &AiState, t: ShipId) -> bool {
-    w.rules.flight.wing.spare_disabled
-        && st.cleared != Some(t)
-        && w.get(t).is_some_and(|s| s.disabled && w.rules.ship(s.class).capturable)
+    let spares = |class: &crate::content::rules::ShipClass| match w.rules.flight.wing.spare_disabled {
+        Spare::Never => false,
+        Spare::Capturable => class.capturable,
+        Spare::All => !class.kind.is_static(),
+    };
+    st.cleared != Some(t) && w.get(t).is_some_and(|s| s.disabled && spares(w.rules.ship(s.class)))
 }
 
 /// How soon a wingman would take `t`: 0 first; `None` = never of its own accord.
@@ -149,11 +163,17 @@ pub fn pick(
 
 /// How `me` goes about `t`, given what its leader is doing to it.
 pub fn plan(w: &World, me: &Ship, t: ShipId, leader: Option<ShipId>) -> Plan {
-    let helping = w.rules.flight.wing.help_disable
-        && leader.and_then(|l| w.get(l)).is_some_and(|l| l.disabling == Some(t) && l.target == Some(t));
-    if !helping {
+    let helping = leader.and_then(|l| w.get(l)).is_some_and(|l| l.disabling == Some(t) && l.target == Some(t));
+    let again = w.get(t).is_some_and(|s| s.wanted_whole && !s.disabled);
+    if !(w.rules.flight.wing.help_disable && (helping || again)) {
         return Plan::Destroy;
     }
+    to_disable(w, me)
+}
+
+/// How `me` stops something without destroying it: with its disabling beam if it has one that
+/// works, else by shooting its shields down for the others.
+pub fn to_disable(w: &World, me: &Ship) -> Plan {
     let class = w.rules.ship(me.class);
     (0..class.beams.len())
         .filter(|&k| disables(w.rules.beam(class.beams[k])))

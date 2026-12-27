@@ -211,6 +211,7 @@
           "repair_rate": {"description": "hit points per second the crew repairs", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "capturable": {"description": "can be captured with a tractor beam when disabled", "type": "boolean"},
           "towable": {"description": "can be towed away even when not disabled (cargo containers); a mounted one is torn off", "type": "boolean"},
+          "recovery": {"description": "how many times flight.disabled.recovers its crew needs once it is disabled (1; 0 = never)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "kill_points": {"description": "added to the kill points of the pilot who shoots it down (by default by its kind)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "cargo": {"description": "a cargo container: counted by the cargo(role) mission query", "type": "boolean"},
           "behaviour": {"description": "AI behaviour id", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
@@ -362,6 +363,7 @@
           "repair_rate": {"description": "hit points per second the crew repairs", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "capturable": {"description": "can be captured with a tractor beam when disabled", "type": "boolean"},
           "towable": {"description": "can be towed away even when not disabled (cargo containers); a mounted one is torn off", "type": "boolean"},
+          "recovery": {"description": "how many times flight.disabled.recovers its crew needs once it is disabled (1; 0 = never)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "kill_points": {"description": "added to the kill points of the pilot who shoots it down (by default by its kind)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "cargo": {"description": "a cargo container: counted by the cargo(role) mission query", "type": "boolean"},
           "behaviour": {"description": "AI behaviour id", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
@@ -788,6 +790,9 @@
                 "goal": {"description": "whom the group attacks or guards (roles)", "type": "object", "additionalProperties": false, "properties": {
                     "attack": {"description": "destroy these; turn on a defender only near them", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
                     "guard": {"description": "stay with these and meet what comes near them", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
+                    "take": {"description": "disable these and leave them to the tugs; tugs fetch them (passenger: whoever has the passenger aboard)", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
+                    "to": {"description": "with take, tugs: the role they bring them to, instead of jumping out with them", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                    "destroy_when": {"description": "with take: once this holds they are to be destroyed after all", "type": "string"},
                     "leash": {"description": "how far from them a fight may drift (default: the behaviour's tactics.leash)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                     "respond": {"description": "enemies nearer than this are met (default: tactics.respond)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                     "chance": {"description": "with attack: the chance that a pilot choosing a target takes the goal", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -804,6 +809,11 @@
                 "yields": {"description": "a member shot down to this gives up: it is disabled for good", "type": "object", "additionalProperties": false, "properties": {
                     "hull": {"description": "the hull below which it gives up (50 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                     "line": {"description": "the message then; {name}: the craft", "type": "string"}
+                  }},
+                "scuttle": {"description": "a disabled member blows itself up while this holds (disabled enemies count as destroyed in it)", "type": "string"},
+                "change": {"description": "its members take up another behaviour", "type": "object", "additionalProperties": false, "properties": {
+                    "when": {"description": "when it first holds, also after the mission is decided", "type": "string"},
+                    "behaviour": {"description": "the behaviour they fly from then on", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
                   }},
                 "flight": {"description": "they fly in formation until the enemy is near (the behaviour's tactics:)", "type": "boolean"},
                 "protect": {"description": "an objective the player must keep alive", "type": "boolean"},
@@ -840,6 +850,8 @@
                   "time": {"description": "for how long, all in all (8 s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                   "line": {"description": "the message when they have found them; {name}: the craft", "type": "string"}
                 }},
+              "known": {"description": "both sides know from the start which craft it is (no)", "type": "boolean"},
+              "stopped": {"description": "they can be taken off a craft only once it is disabled, also the first one (no)", "type": "boolean"},
               "shuttles": {"description": "the roles of either side that dock and take them away", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
               "found": {"description": "the message when the player has found them; {name}: the craft", "type": "string"},
               "taken": {"description": "the message when a shuttle has them aboard; {name}: the shuttle", "type": "string"}
@@ -2037,7 +2049,7 @@
         "wing_order": {"description": "what wingmen do until ordered otherwise, and again after evading (fire_at_will)", "enum": ["formation", "fire_at_will", "cover", "attack_my_target"]},
         "wing": {"description": "how wingmen choose and treat their targets", "type": "object", "additionalProperties": false, "properties": {
             "leaders_target": {"description": "the leader's own target: last = when nothing else is left (last)", "enum": ["last", "any", "never"]},
-            "spare_disabled": {"description": "leave helpless ships that can be captured alone (yes)", "type": "boolean"},
+            "spare_disabled": {"description": "leave helpless ships alone: yes = those that can be captured, all = every craft (yes)", "anyOf": [{"type": "boolean"}, {"enum": ["all"]}]},
             "help_disable": {"description": "help the leader disable a ship: disabling beams, else only until its shields are down (yes)", "type": "boolean"},
             "hold_shields": {"description": "that counts as down: a share of the shield bank (15%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
             "careful": {"description": "no shot with a friend in the way, no missile that would catch one or be wasted (yes)", "type": "boolean"},
@@ -2080,6 +2092,17 @@
             "ambush_distance": {"description": "how far from the way in an ambushed player starts (6km)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
             "color": {"description": "on the radar and of the lightning ([0.72, 0.35, 1.0])", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
             "texture": {"description": "the lightning seen from inside: a tiling picture (none)", "type": "string"}
+          }},
+        "disabled": {"description": "what becomes of disabled craft: when they recover, whether they count as beaten, how they look", "type": "object", "additionalProperties": false, "properties": {
+            "recovers": {"description": "AI craft have their engines back after this long: 90s, or [75s, 120s] (default: as they repair them)", "anyOf": [{"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}, {"type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}}]},
+            "recovers_to": {"description": "how much of the engines and thrusters works then (60%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "beaten": {"description": "once no enemy that can fight is left, disabled ones count as destroyed, or captured if they can be (no)", "type": "boolean"},
+            "effect": {"description": "electric arcs drawn round a disabled craft (default: none)", "type": "object", "additionalProperties": false, "properties": {
+                "texture": {"description": "a tiling picture of lightning on black", "type": "string"},
+                "color": {"description": "its colour", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                "size": {"description": "the size of the arcs' shell against the craft's (1.08)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                "repeat": {"description": "how often the picture repeats along the craft's radius (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+              }}
           }},
         "formation": {"description": "the formation wingmen fly in when a role names none (formations.<id>; vee)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
         "attackers": {"description": "how many AI pilots go for one target at a time (default: no limit)", "type": "object", "additionalProperties": false, "properties": {

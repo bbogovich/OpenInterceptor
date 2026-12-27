@@ -671,6 +671,42 @@ def raider_shuttle():
     return shuttle("raider_shuttle", RAIDER, "black", "flame", "flame", "black", "glass")
 
 
+def dominion_shuttle():
+    return shuttle("dominion_shuttle", dict(DOMINION, exhaust=(GLOW_GREEN, None)), "violet", "black", "violet", "black", "dome")
+
+
+def dominion_frigate():
+    """Dominion frigate, ~120 m: a long black keel with a saucer for a bridge, a hangar mouth
+    under it that the grapplers come out of, two outrigger drums and four guns."""
+    m = Model("dominion_frigate", dict(DOMINION, **SLOT), CAPITAL)
+    prof = [(-58.0, 0.0, "glow"), (-56.0, 2.0, "chrome"), (-54.0, 3.4, "black"), (-30.0, 7.5, "hull"), (22.0, 9.0, "hull"),
+            (24.0, 10.0, "chrome"), (28.0, 10.0, "chrome"), (30.0, 8.6, "violet"), (48.0, 6.0, "violet")]
+    # Deeper than it is wide.
+    m.add(lathe("keel", prof, "hull", 28, uv=(0, 1, 0, 1), u_repeat=5).transformed(scale_m(0.8, 1.1, 1)))
+    m.add(upright(lathe("bridge", saucer_profile(20, 3.0, 4.0, 11), "hull", 32, uv=(0, 1, 0, 1), uv_mode="around",
+                        u_repeat=4), y=12.0, z=-6.0))
+    m.add(upright(dome("crown", 15.6, 9.0, 5.5, "dome", 20), z=-6.0))
+    m.add(box("neck", -3.2, 3.2, 7.0, 11.0, -14.0, 6.0, "black"))
+    # The hangar: a dark mouth in a chrome frame.
+    m.add(box("hangar", -5.0, 5.0, -15.5, -7.5, -20.0, 12.0, "violet"))
+    m.add(box("frame", -5.6, 5.6, -16.1, -7.0, -21.4, -20.0, "chrome"))
+    m.add(box("mouth", -4.4, 4.4, -14.9, -8.2, -21.8, -21.2, "glow"))
+    for s in (-1, 1):
+        x = s * 21.0
+        for z in (8.0, 30.0):
+            m.add(cylinder_between("spar", (s * 6.0, 0, z), (x, -1.0, z), 1.1, "black", 8))
+        drum = ogive(-6.0, 2.0, 5.0, 5, "violet") + [(34.0, 5.2, "hull"), (36.0, 5.6, "chrome"), (40.0, 4.4, "black")]
+        m.add(lathe("drum", drum, "hull", 18, uv=(0, 1, 0, 1), u_repeat=2).transformed(IDENTITY, (x, -1.0, 0)))
+        m.add(bell("engine", 39.5, 7.0, 3.0, 4.6, 16, "chrome", "dark", "glow").transformed(IDENTITY, (x, -1.0, 0)))
+    m.add(bell("engine", 47.5, 9.0, 3.6, 5.6, 18, "chrome", "dark", "glow"))
+    m.add(fin("fin_top", 0, [(8.0, 26.0), (8.0, 44.0), (24.0, 56.0), (24.0, 50.0)], "black", 1.2, 0.4))
+    m.add(slot("slot_gun1", (0, 8.4, -34.0), (0, 1, 0), 2.0))
+    m.add(slot("slot_gun2", (0, -8.4, -34.0), (0, -1, 0), 2.0))
+    m.add(slot("slot_gun3", (21.0, 4.2, 18.0), (0, 1, 0), 2.0))
+    m.add(slot("slot_gun4", (-21.0, 4.2, 18.0), (0, 1, 0), 2.0))
+    return m
+
+
 def dominion_harvester():
     """Dominion mining ship, ~46 m: a fat ore drum between chrome hoops, a violet cab high on
     its shoulder and four hooked claws round a glowing maw at the bow, to hold on to a rock."""
@@ -2161,6 +2197,8 @@ SHIPS = [
     (guard_shuttle, 4), (raider_shuttle, 4), (dominion_harvester, 5), (dominion_science, 4), (dominion_resonator, 6),
     # The mining station of chapter 10.
     (dominion_minehead, 5),
+    # The runaway's shuttle and the ship it runs from.
+    (dominion_shuttle, 4), (dominion_frigate, 6),
 ]
 
 

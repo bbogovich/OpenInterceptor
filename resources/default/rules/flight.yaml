@@ -26,7 +26,15 @@ flight:
   wing_order: fire_at_will
   # They leave your own target to you while there are others, help you to disable a ship you
   # hit with magnet rays, and mind who is in their line of fire.
-  wing: {leaders_target: last, spare_disabled: true, help_disable: true, hold_shields: 15%, careful: true, match_missiles: true}
+  wing: {leaders_target: last, spare_disabled: all, help_disable: true, hold_shields: 15%, careful: true, match_missiles: true}
+  # A disabled craft drifts among electric arcs until its crew has the engines going again; then
+  # it has to be stopped once more. When only disabled enemies are left they are beaten: those
+  # that can be captured are.
+  disabled:
+    recovers: [75s, 120s]
+    recovers_to: 60%
+    beaten: yes
+    effect: {texture: textures/disabled_arcs.png, color: [0.55, 0.85, 1.0], size: 1.08, repeat: 0.8}
   # Running into something costs a fifth of the shield on that side, however slowly it is done
   # (from 10 m/s).
   collision: {shields: 20%}

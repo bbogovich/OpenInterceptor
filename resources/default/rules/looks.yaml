@@ -413,6 +413,18 @@ debris:
     speed: [10, 45]
     spin: [10, 60]
     life: 25s
+  dominion_shuttle:
+    pieces: [models/dominion_shuttle_debris1.obj, models/dominion_shuttle_debris2.obj, models/dominion_shuttle_debris3.obj, models/dominion_shuttle_debris4.obj]
+    pick: [3, 4]
+    speed: [10, 45]
+    spin: [10, 60]
+    life: 25s
+  dominion_frigate:
+    pieces: [models/dominion_frigate_debris1.obj, models/dominion_frigate_debris2.obj, models/dominion_frigate_debris3.obj, models/dominion_frigate_debris4.obj, models/dominion_frigate_debris5.obj, models/dominion_frigate_debris6.obj]
+    pick: [5, 6]
+    speed: [10, 45]
+    spin: [10, 60]
+    life: 25s
   raider_shuttle:
     pieces: [models/raider_shuttle_debris1.obj, models/raider_shuttle_debris2.obj, models/raider_shuttle_debris3.obj, models/raider_shuttle_debris4.obj]
     pick: [3, 4]
@@ -837,6 +849,20 @@ modelsets:
       - {below: 66%, textures: {guard_hull: textures/guard_hull_scorched.png}}
       - {below: 33%, textures: {guard_hull: textures/guard_hull_burnt.png}}
     debris: guard_shuttle
+    destroyed_effect: explosion_large
+  dominion_shuttle:
+    intact: models/dominion_shuttle.obj
+    damage:
+      - {below: 66%, textures: {dominion_hull: textures/dominion_hull_scorched.png}}
+      - {below: 33%, textures: {dominion_hull: textures/dominion_hull_burnt.png}}
+    debris: dominion_shuttle
+    destroyed_effect: explosion_large
+  dominion_frigate:
+    intact: models/dominion_frigate.obj
+    damage:
+      - {below: 66%, textures: {dominion_hull: textures/dominion_hull_scorched.png}}
+      - {below: 33%, textures: {dominion_hull: textures/dominion_hull_burnt.png}}
+    debris: dominion_frigate
     destroyed_effect: explosion_large
   raider_shuttle:
     intact: models/raider_shuttle.obj

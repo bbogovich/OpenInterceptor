@@ -191,6 +191,10 @@ impl FlightSession {
             // (kept only if the outcome says `capture`).
             let mut actions = d.campaign.clone();
             actions.extend(self.captured_ids.iter().map(|id| format!("captured({id})")));
+            // Those left helpless with nobody to fight for them are fetched after the battle.
+            let left = self.mission.as_ref().map(|m| m.prizes(&self.world)).unwrap_or_default();
+            let class = |m: &crate::sim::ShipId| self.world.ships[m.index as usize].class;
+            actions.extend(left.iter().map(|m| format!("captured({})", self.world.rules.ship(class(m)).id)));
             // And each enemy destroyed, by class (salvage and research triggers).
             actions.extend(d.destroyed.iter().map(|id| format!("destroyed({id})")));
             actions.extend(d.lost.iter().map(|id| format!("lost({id})")));

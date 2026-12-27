@@ -469,6 +469,12 @@ pub struct Ship {
     pub hyperspace: Option<f32>,
     /// Engines and manoeuvring both knocked out: the ship drifts helplessly.
     pub disabled: bool,
+    /// Seconds until its crew has the engines going again (`flight.disabled.recovers`), while
+    /// it is disabled; endless for a class that never recovers.
+    pub recovers_in: Option<f32>,
+    /// It has been disabled before, so it is wanted whole: wingmen stop it again rather than
+    /// destroy it, until it fires at one of them (`flight.disabled`).
+    pub wanted_whole: bool,
     /// It has given up (a mission role's `yields:`): disabled for good, whatever is repaired.
     pub yielded: bool,
     /// The pilot's health with `damage.pilot_injury` (`None`: pilots are never hurt). At
@@ -737,6 +743,10 @@ pub enum SimEvent {
     },
     /// Engines and manoeuvring are both out: the ship is helpless (capturable).
     Disabled {
+        ship: ShipId,
+    },
+    /// The crew of a disabled ship has its engines going again.
+    Recovered {
         ship: ShipId,
     },
     /// The countdown of the ship in [`World::jump_held`] has ended.
@@ -1178,6 +1188,8 @@ impl World {
             hyperspace: None,
             disabled: false,
             yielded: false,
+            recovers_in: None,
+            wanted_whole: false,
             pilot_health: None,
             mind: None,
             departed: false,
@@ -1668,7 +1680,11 @@ impl World {
                 let found = named.iter().find(|(x, _)| x.eq_ignore_ascii_case(n));
                 group.push(found.ok_or(format!("object {}: goal: no object '{n}'", p.name))?.1);
             }
-            let kind = if g.guard { tactics::GoalKind::Guard } else { tactics::GoalKind::Attack };
+            let kind = match (g.guard, g.take) {
+                (true, _) => tactics::GoalKind::Guard,
+                (_, true) => tactics::GoalKind::Take,
+                _ => tactics::GoalKind::Attack,
+            };
             let goal = tactics::Goal {
                 kind,
                 group: w.groups.len(),
@@ -1677,6 +1693,7 @@ impl World {
                 near_me: g.near_me,
                 share: g.share,
                 at_least: g.at_least,
+                to: None,
             };
             w.groups.push(group);
             if let Some(Ship { pilot: Pilot::Ai(state), .. }) = w.get_mut(*me) {

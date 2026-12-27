@@ -207,6 +207,20 @@ fn role_log(w: &World, run: &crate::mission::MissionRun) -> String {
         if !live.is_empty() {
             let cover: f32 = live.iter().map(|s| s.shield_fore + s.shield_aft + s.armor + s.armor_aft).sum();
             out.push_str(&format!(" hull {:.0}% cover {cover:.0} at {near:.0} m", hull * 100.0));
+            let helpless = live.iter().filter(|s| s.disabled).count();
+            if helpless > 0 {
+                out.push_str(&format!(", {helpless} disabled"));
+            }
+            // What the first of them is doing.
+            if let Some(s) = live.first() {
+                out.push_str(&format!(", {:.0} m/s", s.velocity.length()));
+                let on = |id: Option<crate::sim::ShipId>| id.and_then(|t| w.get(t));
+                if let Some(t) = on(s.towing) {
+                    out.push_str(&format!(", tows {} to {:.0} m", t.name, t.position.distance(s.position)));
+                } else if let Some(t) = on(s.target) {
+                    out.push_str(&format!(", after {} at {:.0} m", t.name, t.position.distance(s.position)));
+                }
+            }
         }
         if !r.mounts.is_empty() {
             let left = r.mounts.iter().filter(|(_, m)| w.get(*m).is_some_and(|s| s.mount.is_some())).count();

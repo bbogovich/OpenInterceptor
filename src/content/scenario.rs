@@ -108,6 +108,13 @@ pub struct Placement {
 pub struct GoalDef {
     /// Guard the named ships (`true`) or attack them.
     pub guard: bool,
+    /// Attack them only until they are disabled (`take:`): somebody fetches them then.
+    pub take: bool,
+    /// Tugs: the role they bring what they take to (`to:`).
+    pub to: Option<String>,
+    /// `take:`: once this holds the ships are to be destroyed after all (a condition, as
+    /// written; [`super::mission`] reads it).
+    pub destroy_when: Option<String>,
     pub names: Vec<String>,
     /// Metres; `None` = the behaviour's `tactics:`.
     pub leash: Option<f32>,
@@ -142,9 +149,15 @@ impl GoalDef {
             Some(one) => vec![one.to_ascii_lowercase()],
             None => n.list(k).iter().map(|x| x.to_ascii_lowercase()).collect(),
         };
-        let (attack, ward) = (list("attack"), list("guard"));
-        if attack.is_empty() == ward.is_empty() {
-            return Err("goal: needs attack: or guard: (one of them), naming whom".into());
+        let (attack, ward, prize) = (list("attack"), list("guard"), list("take"));
+        if [&attack, &ward, &prize].iter().filter(|l| !l.is_empty()).count() != 1 {
+            return Err("goal: needs attack:, guard: or take: (one of them), naming whom".into());
+        }
+        let take = !prize.is_empty();
+        let attack = if take { prize } else { attack };
+        let destroy_when = n.str("destroy_when").map(str::to_string);
+        if !take && (destroy_when.is_some() || n.str("to").is_some()) {
+            return Err("goal: to: and destroy_when: go with take:".into());
         }
         let dist = |k: &str| n.qty(k, Unit::Distance).map(|v| v.max(0.0));
         let guard = attack.is_empty();
@@ -161,6 +174,9 @@ impl GoalDef {
         }
         Ok(Some(GoalDef {
             guard,
+            take,
+            to: n.str("to").map(str::to_ascii_lowercase),
+            destroy_when,
             names: if guard { ward } else { attack },
             leash: dist("leash"),
             respond: dist("respond"),

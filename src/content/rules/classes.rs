@@ -321,6 +321,7 @@ fn ship_class(
         debris: g.list("debris"),
         engine_color: rgb(g, "engine_color", [0.5, 0.7, 1.0]),
         towable: g.bool("towable").unwrap_or(false),
+        recovery: g.num("recovery").unwrap_or(1.0).max(0.0),
         kill_points: g.num("kill_points").unwrap_or(match kind {
             ShipKind::Fighter | ShipKind::Freighter => 1.0,
             ShipKind::Station => 5.0,
