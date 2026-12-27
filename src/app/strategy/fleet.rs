@@ -442,10 +442,15 @@ impl StrategyScreen {
                     draw_circle_lines(p.x, p.y, 6.0 * k, 1.5 * k, blue);
                     draw_texture_ex(t, p.x - w / 2.0, p.y - h / 2.0, WHITE, params);
                 }
+                None if self.look.is_some() && !self.minimap => {
+                    let aim = c.craft[lead].away.and_then(|(id, _)| c.contacts.iter().find(|x| x.id == id));
+                    draw_rocket(p, heading(pos, ahead.first().copied(), aim.map(|x| x.pos), home), blue);
+                }
                 None => draw_circle(p.x, p.y, if self.minimap { 1.5 * k } else { 3.5 * k }, blue),
             }
             if !self.minimap && craft.iter().any(|x| self.sel == Some(Sel::Craft(*x))) {
-                draw_circle_lines(p.x, p.y, 10.0 * k, 2.0, YELLOW);
+                let ring = if self.look.is_some() { ROCKET_RING + 4.0 } else { 10.0 * k };
+                draw_circle_lines(p.x, p.y, ring, 2.0, YELLOW);
             }
         }
     }
@@ -476,7 +481,8 @@ impl StrategyScreen {
                     from = at(*q);
                 }
             } else {
-                p += vec2(star + 9.0 * k, -(star + 2.0 * k) - 6.0 * k * berth[base.system] as f32);
+                let clear = if self.look.is_some() { 5.0 } else { 9.0 };
+                p += vec2(star + clear * k, -(star + 2.0 * k) - 6.0 * k * berth[base.system] as f32);
                 berth[base.system] = berth[base.system].saturating_add(1);
             }
             if !inside(p) {
@@ -491,17 +497,54 @@ impl StrategyScreen {
                     draw_texture_ex(t, p.x - w / 2.0, p.y - h / 2.0, Color { a: faint, ..WHITE }, params);
                 }
                 None => {
-                    let (l, side) = (7.0 * k, vec2(-nose.y, nose.x) * 2.4 * k);
-                    let col = Color { a: faint, ..colour };
-                    draw_triangle(p + nose * l, p + side, p - side, col);
-                    draw_triangle(p - nose * l + side, p - nose * l - side, p + side, col);
-                    draw_triangle(p - nose * l - side, p - side, p + side, col);
+                    // Half its length: on a map with a look of its own, a little more than a mark.
+                    let l = self.look.as_ref().map_or(7.0, |x| x.mark * 1.5) * k;
+                    let side = vec2(-nose.y, nose.x) * l * 0.75;
+                    // An arrowhead, its stern cut out to a notch, on a dark edge.
+                    let arrow = |s: f32, c: Color| {
+                        let (tip, notch) = (p + nose * l * s, p - nose * l * 0.35 * s);
+                        for wing in [side, -side] {
+                            draw_triangle(tip, notch, p - nose * l * s + wing * s, c);
+                        }
+                    };
+                    arrow(1.35, Color::new(0.02, 0.03, 0.08, 0.9 * faint));
+                    arrow(1.0, Color { a: faint, ..colour });
                 }
             }
             if self.sel == Some(Sel::Ship(b)) {
                 draw_circle_lines(p.x, p.y, 11.0 * k, 2.0, YELLOW);
             }
         }
+    }
+}
+
+/// Which way the nose of a squadron at `pos` points: along its course, else at what it is
+/// after, else away from its base. (Places on the map: up on the screen is -y, as there.)
+fn heading(pos: [f32; 2], next: Option<[f32; 2]>, target: Option<[f32; 2]>, home: [f32; 2]) -> Vec2 {
+    let here = Vec2::from(pos);
+    let ways = [next, target].into_iter().flatten().map(|q| Vec2::from(q) - here).chain([here - Vec2::from(home)]);
+    // (One it has already reached gives no direction.)
+    ways.filter(|v| v.length() > 1.0).map(|v| v.normalize()).next().unwrap_or(vec2(0.0, -1.0))
+}
+
+/// The ring round a squadron's rocket, screen pixels. A contact's triangle, in the same pixels,
+/// is 12 wide: the player's own craft stand out just a little more.
+const ROCKET_RING: f32 = 7.5;
+
+/// A squadron's mark on a map with a look of its own: a small rocket flying along `nose`, in
+/// a ring.
+fn draw_rocket(p: Vec2, nose: Vec2, colour: Color) {
+    let side = nose.perp();
+    // `along` the rocket from its middle, and `out` to one side.
+    let at = |along: f32, out: f32| p + (nose * along + side * out) * (ROCKET_RING / 9.0);
+    draw_circle(p.x, p.y, ROCKET_RING, Color::new(0.02, 0.03, 0.08, 0.8));
+    draw_circle_lines(p.x, p.y, ROCKET_RING, 1.5, colour);
+    let (tip, tail) = (at(7.0, 0.0), at(-3.5, 0.0));
+    for s in [1.0, -1.0] {
+        // Half the hull, widest a third of the way back, and the fin on its side.
+        draw_triangle(tip, at(1.5, 2.0 * s), tail, colour);
+        draw_triangle(at(1.5, 2.0 * s), at(-3.5, 1.5 * s), tail, colour);
+        draw_triangle(at(-0.5, 1.8 * s), at(-6.0, 4.5 * s), at(-3.5, 1.2 * s), colour);
     }
 }
 
@@ -517,6 +560,16 @@ mod tests {
         let mut c = Campaign::new(content.rules.strategy.as_ref().unwrap(), 0, 1);
         c.money = 1e9;
         (content, StrategyScreen::from_campaign(c))
+    }
+
+    #[test]
+    fn a_squadrons_rocket_points_where_it_flies() {
+        let (pos, home) = ([100.0, 100.0], [0.0, 100.0]);
+        // Along its course first; then at its target; standing on it, away from the base.
+        assert_eq!(heading(pos, Some([100.0, 0.0]), Some([200.0, 100.0]), home), vec2(0.0, -1.0));
+        assert_eq!(heading(pos, None, Some([50.0, 100.0]), home), vec2(-1.0, 0.0));
+        assert_eq!(heading(pos, Some(pos), Some(pos), home), vec2(1.0, 0.0));
+        assert_eq!(heading(home, None, None, home), vec2(0.0, -1.0));
     }
 
     /// Presses the button `label` of the first row whose text contains `text`.
@@ -700,6 +753,7 @@ mod tests {
             caught: false,
             launched: 0.0,
             expires: 1e6,
+            charted: 0,
         });
         let probe = Sel::Probe(s.campaign.probes.list.len() - 1);
         (s.system, s.sel) = (Some(home), Some(probe));

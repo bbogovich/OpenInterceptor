@@ -52,6 +52,7 @@ impl FlightSession {
         ctx.renderer.draw_sky(&cam, self.seed, self.sun);
         ctx.renderer.draw_world(&ctx.content, &self.world, &self.effects, &cam, self.sun, hide);
         ctx.renderer.draw_glows(&ctx.content, &self.world, &self.effects, &cam, hide, Some(self.player));
+        ctx.renderer.draw_jump_point(&ctx.content, &self.world, &cam);
         if let (true, View::Cockpit, Some((model, offset))) = (alive, view, &self.cockpit_model) {
             ctx.renderer.draw_cockpit_model(&cam, model, *offset, self.sun);
         }
@@ -196,6 +197,17 @@ impl FlightSession {
         if self.paused {
             draw_centered("PAUSED (P)", screen.y * 0.3, 36.0, YELLOW);
         }
+        // In a jump point, before anything is decided: this is where it can leave.
+        let undecided = self.mission.as_ref().is_none_or(|m| m.debrief.is_none());
+        let me = self.world.get(self.player);
+        if me.is_some_and(|s| s.hyperspace.is_none())
+            && undecided
+            && self.world.jump_rules().is_some()
+            && self.world.may_jump(self.player)
+        {
+            let key = self.jump_key.as_deref().unwrap_or("H");
+            draw_centered(&format!("Press {key} to jump out"), screen.y * 0.22 + 34.0, 22.0, LIGHTGRAY);
+        }
         if let Some(d) = self.mission.as_ref().and_then(|m| m.debrief.as_ref()) {
             if self.debrief_shown() {
                 draw_debrief(d, screen);
@@ -281,6 +293,10 @@ impl FlightSession {
                 22.0,
                 LIGHTGRAY,
             );
+            if self.leaving_costs_the_craft() {
+                let warning = "Not at a jump point: leaving now (L) gives up your craft";
+                draw_centered(warning, screen.y * 0.35 + 120.0, 20.0, ORANGE);
+            }
             let pad = "Pad:  B  resume      X  restart      Y  controls      Back  leave";
             draw_centered(pad, screen.y * 0.35 + 68.0, 18.0, GRAY);
             draw_centered("?  or  Shift+F1   every key, grouped", screen.y * 0.35 + 94.0, 18.0, GRAY);

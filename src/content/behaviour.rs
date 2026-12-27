@@ -139,6 +139,10 @@ pub struct Params {
     pub missile_range: f32,
     /// Retreat: start the hyperdrive.
     pub jump: bool,
+    /// Retreat: not before it is this far from where it turned to run, metres.
+    pub jump_beyond: f32,
+    /// Retreat: it goes on shooting at whoever is nearest.
+    pub fighting: bool,
     /// Tow: how far to haul the prize from where it was grabbed before jumping out.
     pub escape: f32,
     /// Attack: break off when closer than this, metres (0 = the engine's
@@ -352,6 +356,8 @@ impl Default for Params {
             missile_interval: 10.0,
             missile_range: 0.0,
             jump: false,
+            jump_beyond: 0.0,
+            fighting: false,
             escape: 2500.0,
             break_off: 0.0,
             lock_cone: 0.0,
@@ -866,6 +872,8 @@ impl BehaviourDef {
                 missile_interval: sg.qty("missiles", Unit::Time).unwrap_or(d.missile_interval).max(0.0),
                 missile_range: sg.qty("missile_range", Unit::Distance).unwrap_or(d.missile_range).max(0.0),
                 jump: sg.bool("jump").unwrap_or(d.jump),
+                jump_beyond: sg.qty("jump_beyond", Unit::Distance).unwrap_or(d.jump_beyond).max(0.0),
+                fighting: sg.bool("fighting").unwrap_or(d.fighting),
                 escape: sg.qty("escape", Unit::Distance).unwrap_or(d.escape).max(0.0),
                 break_off: sg.qty("break_off", Unit::Distance).unwrap_or(d.break_off).max(0.0),
                 lock_cone: sg.qty("lock_cone", Unit::Angle).unwrap_or(d.lock_cone).clamp(0.0, 180.0),

@@ -330,7 +330,8 @@ fn fire_beams(w: &mut World, i: usize, id: ShipId, dt: f32) {
             }
             None => s.beam_cooldown[k] = 1.0 / (beam.rate_of_fire * rate),
         }
-        let offset = rot * mount_offset(k, n, radius);
+        // Hidden guns: the bolt simply appears at the skin, on the side of the target.
+        let offset = if class.hidden_guns { dir * radius * 0.7 } else { rot * mount_offset(k, n, radius) };
         // A point on a turning body moves at ω × r, where r is its offset from the
         // centre: a gun on the right wing of a ship yawing left is swinging forwards.
         // The bolt keeps that speed when it leaves the gun (physics: it starts with
@@ -983,6 +984,19 @@ fn hit_chain(
     } else if to_system > 0.0 {
         super::systems::damage_system(w, id, to_system);
     }
+}
+
+/// Destroys ship `id` at once, whatever it has left: it was never to be taken
+/// (`self_destruct`). Whoever hit it last did it.
+pub fn blow_up(w: &mut World, id: ShipId) {
+    let Some(s) = w.get_mut(id) else { return };
+    s.alive = false;
+    s.hull = 0.0;
+    let (position, class) = (s.position, s.class);
+    let radius = w.shapes[class.0 as usize].radius;
+    w.events.push(SimEvent::Destroyed { ship: id, position, radius });
+    w.credits.extend(w.striker.map(|by| (by, id)));
+    forget_ship(w, id);
 }
 
 /// Clears every reference to a ship that has left the battle (destroyed or jumped):

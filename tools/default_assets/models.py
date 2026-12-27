@@ -107,7 +107,8 @@ VISITOR = {
     "violet": ((0.70, 0.52, 1.0), None),
     "glass": ((0.62, 0.84, 1.0), None),
 }
-STATION = dict(GUARD, hull=((1, 1, 1), "guard_station.png"), lights=((1.0, 0.92, 0.55), None))
+STATION = dict(GUARD, hull=((1, 1, 1), "guard_station.png"), lights=((1.0, 0.92, 0.55), None),
+               white=((0.95, 0.95, 0.97), None))
 ROCK = {
     "rock": ((1, 1, 1), "asteroid_rock.png"),
     "crystal": ((0.35, 1.0, 0.75), None),
@@ -882,6 +883,14 @@ def guard_station():
     for a in (45, 135, 225, 315):  # deco buttress fins
         m.add(fin(f"buttress{a}", a, [(12, -60), (12, 80), (24, 72), (38, -10), (38, -50)], "red", 3.0, 3.0,
                   root_s=13, axis="y"))
+    # The energy focuser, as on the back of every Guard rocket: white rings held by four red
+    # fins, which run the height of the tapering foot and come to a point half way.
+    for a in (0, 90, 180, 270):
+        m.add(fin(f"focuser{a}", a, [(4, -119), (24, -50), (30, -50), (66, -82), (66, -88), (7, -119)], "red", 5.0,
+                  2.0, root_s=30, axis="y"))
+    for at, y in ((41, -67), (53, -85), (35, -103)):
+        hoop = torus("focuser_ring", at, 1.5, "white", 40, 6).transformed(scale_m(1, 1, 2.4))
+        m.add(upright(hoop, y=y))
     m.add(T(upright(torus("ring", 115, 7, "hull", 40, 8, uv=(0, 6, 0, 1)), y=-25), "ring", (0, -25, 0), 115, 14))
     for a in (0, 90, 180, 270):
         r = math.radians(a)

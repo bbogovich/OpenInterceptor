@@ -332,6 +332,10 @@ pub struct MissionDef {
     /// The player's ship class; `None` = chosen in the launcher.
     pub player_class: Option<String>,
     pub player_position: Vec3,
+    /// The player is taken by surprise: it does not come out of a jump point (`ambushed:`).
+    pub ambushed: bool,
+    /// Further ways out of the battle (`jump_points:`, see `sim::jump`).
+    pub jump_points: Vec<Arrival>,
     pub roles: Vec<RoleDef>,
     pub waves: Vec<WaveDef>,
     pub win: Option<Expr>,
@@ -692,6 +696,12 @@ impl MissionDef {
             briefing_names: g.list("briefing_names"),
             player_class: player.and_then(|p| p.str("class")).filter(|c| *c != "choose").map(str::to_string),
             player_position: player.map(|p| vec3(p, "position", Vec3::ZERO)).unwrap_or(Vec3::ZERO),
+            ambushed: player.and_then(|p| p.bool("ambushed")).unwrap_or(false),
+            jump_points: match g.node("jump_points").and_then(|n| n.as_seq()) {
+                // `collect` into a `Result` stops at the first one that is wrong.
+                Some(list) => list.iter().map(|n| arrival(Get(n), &role_names)).collect::<Result<_, _>>()?,
+                None => Vec::new(),
+            },
             roles,
             waves,
             win,

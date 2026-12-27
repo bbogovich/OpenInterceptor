@@ -7,6 +7,7 @@
 //! facilities' marks and the veil; `strategy.rs` draws the rest of the map.
 
 use super::*;
+use crate::campaign::outposts::FreighterFlight;
 use crate::campaign::threats::{FacilityState, Prey};
 use crate::content::logistics::LogisticsDef;
 use crate::content::screens::starmap::MapLook;
@@ -121,6 +122,7 @@ impl StrategyScreen {
                 c.contacts.iter().find(|x| x.id == id).is_none_or(|x| x.route.is_empty() && same(x.pos, x.dest))
             }
             Sel::Convoy(v) => c.logistics.convoys[v].route.is_empty(),
+            Sel::Flight(_) => false,
             Sel::Survey(i) => {
                 let s = &c.logistics.surveys[i];
                 !s.returning && same(s.pos, c.systems[s.system].pos)
@@ -202,6 +204,23 @@ impl StrategyScreen {
             FacilityState::Building(done) => done,
             _ => c.logistics.facilities[f].condition.clamp(0.0, 1.0),
         };
+        let ty = &l.facility_types[c.logistics.facilities[f].ftype];
+        if let Some(icon) = self.mark_icon(&[&ty.id, ty.role.id()]) {
+            // Dim while it is built or broken; it blinks while raiders are at it.
+            if state != FacilityState::Attacked || (get_time() * 4.0) as u64 % 2 == 0 {
+                self.draw_mark(icon, p, k, [colour.r, colour.g, colour.b]);
+            }
+            // How whole it is, or how far built, as a bar beneath: only while that is news.
+            if left < 0.995 {
+                let (w, y) = (q * 2.0, p.y + q + 0.6 * k);
+                draw_rectangle(p.x - q, y, w, 0.7 * k, Color { a: 0.3, ..colour });
+                draw_rectangle(p.x - q, y, w * left, 0.7 * k, colour);
+            }
+            if self.sel == Some(Sel::Facility(f)) {
+                draw_circle_lines(p.x, p.y, q * 1.3 + k, 1.5, YELLOW);
+            }
+            return;
+        }
         // (It blinks while raiders are at it.)
         if state != FacilityState::Attacked || (get_time() * 4.0) as u64 % 2 == 0 {
             draw_poly(p.x, p.y, 4, q * left, 0.0, Color { a: 0.75, ..colour });
@@ -209,6 +228,104 @@ impl StrategyScreen {
         draw_poly_lines(p.x, p.y, 4, q, 0.0, (0.4 * k).max(1.0), colour);
         if self.sel == Some(Sel::Facility(f)) {
             draw_circle_lines(p.x, p.y, q + 1.5 * k, 1.5, YELLOW);
+        }
+    }
+
+    /// The first of `kinds` the map has a picture for.
+    pub(super) fn mark_icon(&self, kinds: &[&str]) -> Option<&Texture2D> {
+        kinds.iter().find_map(|k| self.mark_icons.iter().find(|(n, _)| n == k)).map(|(_, t)| t)
+    }
+
+    /// A mark's picture at `p` (screen), as wide as the look says at the design scale `k`.
+    pub(super) fn draw_mark(&self, t: &Texture2D, p: Vec2, k: f32, tint: [f32; 3]) {
+        let w = self.look.as_ref().map_or(3.5, |l| l.mark) * 2.0 * k;
+        let h = w * t.height() / t.width();
+        let params = DrawTextureParams { dest_size: Some(vec2(w, h)), ..Default::default() };
+        draw_texture_ex(t, p.x - w * 0.5, p.y - h * 0.5, Color::new(tint[0], tint[1], tint[2], 1.0), params);
+    }
+
+    /// The length of a freighter's mark, where the map gives them one of their own.
+    pub(super) fn freight_mark(&self) -> Option<f32> {
+        self.look.as_ref().map(|l| l.ship).filter(|s| *s > 0.0)
+    }
+
+    /// A convoy or freighter at `p` on its way to `next` (screen): a hull with a dark edge, in
+    /// the colour of whoever flies it, and a wake behind it.
+    pub(super) fn draw_freighter(&self, [r, g, b]: [f32; 3], p: Vec2, next: Vec2, k: f32, chosen: bool) {
+        let long = self.freight_mark().unwrap_or(4.0) * k * if self.minimap { 0.7 } else { 1.0 };
+        let colour = Color::new(r, g, b, 1.0);
+        let ahead = (next - p).normalize_or(Vec2::X);
+        let side = ahead.perp();
+        // Nose, shoulders and stern of the hull, `s` times its size.
+        let hull = |s: f32, c: Color| {
+            let at = |along: f32, out: f32| p + (ahead * along + side * out) * long * s;
+            let (nose, l, r) = (at(0.6, 0.0), at(0.15, 0.28), at(0.15, -0.28));
+            let (sl, sr) = (at(-0.5, 0.28), at(-0.5, -0.28));
+            draw_triangle(nose, l, r, c);
+            draw_triangle(l, r, sl, c);
+            draw_triangle(r, sl, sr, c);
+        };
+        for n in 1..=3 {
+            let at = p - ahead * long * (0.5 + 0.35 * n as f32);
+            draw_circle(at.x, at.y, long * 0.09, Color { a: 0.7 - 0.18 * n as f32, ..colour });
+        }
+        hull(1.35, Color::new(0.02, 0.03, 0.08, 0.9));
+        hull(1.0, colour);
+        if chosen {
+            draw_circle_lines(p.x, p.y, long * 0.9 + k, 2.0, YELLOW);
+        }
+    }
+
+    /// What a convoy is called: by whoever flies it.
+    pub(super) fn convoy_name(&self, def: &StrategyDef, owner: Option<usize>) -> String {
+        match (owner, &def.logistics) {
+            (Some(k), Some(l)) if k < l.corporations.len() => format!("{} freighter", l.corporations[k].name),
+            _ => "Supply convoy".into(),
+        }
+    }
+
+    /// What a convoy carries, and where to.
+    pub(super) fn convoy_text(&self, def: &StrategyDef, x: &crate::campaign::logistics::Convoy) -> String {
+        use crate::campaign::logistics::Dest;
+        let Some(l) = &def.logistics else { return String::new() };
+        let what: Vec<String> = x.cargo.iter().map(|(g, n)| format!("{n:.0} {}", l.goods_name(g))).collect();
+        let to = match x.to {
+            Dest::Base(b) => self.campaign.bases.get(b).map(|b| b.name.clone()),
+            Dest::Facility(f) => self.facility_name(def, f),
+        };
+        format!("Carrying {} to {}.", what.join(", "), to.unwrap_or_else(|| "its destination".into()))
+    }
+
+    /// What a transport under way is called, and its colour: by whoever flies it.
+    pub(super) fn flight_name(&self, def: &StrategyDef, f: &FreighterFlight) -> String {
+        match def.logistics.as_ref().and_then(|l| l.trade.gate.as_ref()).filter(|_| f.earth) {
+            Some(g) => format!("{} freighter", g.carrier),
+            None => self.convoy_name(def, f.owner),
+        }
+    }
+
+    pub(super) fn flight_colour(def: &StrategyDef, f: &FreighterFlight) -> [f32; 3] {
+        let Some(l) = &def.logistics else { return [1.0; 3] };
+        l.trade.gate.as_ref().filter(|_| f.earth).map_or_else(|| l.colour_of(f.owner), |g| g.color)
+    }
+
+    /// Where a transport comes from and goes to, and when it is there.
+    pub(super) fn flight_text(&self, def: &StrategyDef, f: &FreighterFlight) -> String {
+        let c = &self.campaign;
+        let left = crate::campaign::traffic::span((f.arrive - c.hours).max(0.0));
+        let from = if f.earth { "Earth" } else { c.systems[f.from].name.as_str() };
+        if let Some(i) = f.sold {
+            return format!("{} from {from}, sold to Earth: at the gate in {left}.", def.items[i].name);
+        }
+        match f.site {
+            Some(s) => {
+                let to = self.facility_name(def, s).unwrap_or_default();
+                format!("Materials from {from}, for {to}: there in {left}.")
+            }
+            None => {
+                let to = c.bases.get(f.base).map_or("a base", |b| b.name.as_str());
+                format!("Our order from {from}, for {to}: there in {left}.")
+            }
         }
     }
 
@@ -294,10 +411,16 @@ impl StrategyScreen {
             if let Some((b, left)) = c.siege_of(id) {
                 return Some(format!("Attacking {}: they strike in {:.0} hours.", c.bases[b].name, left.ceil()));
             }
+            if !c.course_known(def, k) {
+                return Some("On a lane we have not charted: where to, we cannot tell.".into());
+            }
             return c
                 .on_its_way(def, id)
                 .then(|| format!("Making for {}, there in {:.0} hours.", c.aim(def, id), arrives(k)));
         };
+        if !c.course_known(def, k) && !c.besieging(id) {
+            return Some("On a lane we have not charted: where to, we cannot tell.".into());
+        }
         let name = c.prey_name(def, prey);
         let left = match prey {
             Prey::Facility(f) => c.logistics.facilities[f].condition,

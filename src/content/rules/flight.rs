@@ -86,6 +86,8 @@ pub struct FlightRules {
     /// A battle whose result is in goes on while enemy craft are left to fight, until the
     /// last is gone or the player leaves (`flight: {stay_for_enemies: yes}`).
     pub stay_for_enemies: bool,
+    /// Where craft can leave a battle (`flight: {jump_points: {…}}`); `None`: from anywhere.
+    pub jump_points: Option<JumpRules>,
     /// The original's motion model (`flight: {drive: {…}}`), if the campaign uses it.
     pub drive: Option<Drive>,
     /// AI pilots' grades (`flight: {pilot_grades: …}`): obstacle look-ahead and the long-range
@@ -730,6 +732,7 @@ pub(super) fn flight_rules(node: Option<&Node>, errors: &mut Vec<String>) -> Fli
         formation: fl.and_then(|g| g.str("formation")).unwrap_or("vee").to_string(),
         debrief_delay: fl.and_then(|g| g.qty("debrief_delay", Unit::Time)).unwrap_or(30.0).max(0.0),
         stay_for_enemies: fl.and_then(|g| g.bool("stay_for_enemies")).unwrap_or(false),
+        jump_points: fl.and_then(|g| g.node("jump_points")).map(|n| JumpRules::parse(Get(n))),
         ai: crate::content::tuning::AiTuning::parse(fl.and_then(|g| g.node("ai")).map(Get)),
         missiles: crate::content::tuning::MissileTuning::parse(fl.and_then(|g| g.node("missiles")).map(Get)),
         physics: crate::content::tuning::PhysicsTuning::parse(fl.and_then(|g| g.node("physics")).map(Get)),
@@ -744,6 +747,61 @@ pub(super) fn flight_rules(node: Option<&Node>, errors: &mut Vec<String>) -> Fli
                 LinkModes::Engine
             }
         },
+    }
+}
+
+/// The rules for jump points (`flight: {jump_points: {…}}`, see `sim::jump`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct JumpRules {
+    /// Metres from the middle of one to its edge.
+    pub radius: f32,
+    /// Seconds a hyperdrive takes there.
+    pub time: f32,
+    /// How fast the player's side comes out of the one it arrives by, m/s.
+    pub arrival_speed: f32,
+    /// An ambushed player starts this far from the way in, metres.
+    pub ambush_distance: f32,
+    pub color: [f32; 3],
+    /// The lightning seen inside one: a tiling picture (an asset; `None`: nothing is drawn).
+    pub texture: Option<String>,
+}
+
+impl Default for JumpRules {
+    fn default() -> Self {
+        JumpRules {
+            radius: 800.0,
+            time: 3.0,
+            arrival_speed: 0.0,
+            ambush_distance: 6000.0,
+            color: [0.72, 0.35, 1.0],
+            texture: None,
+        }
+    }
+}
+
+impl JumpRules {
+    fn parse(g: Get) -> JumpRules {
+        let d = JumpRules::default();
+        JumpRules {
+            radius: g.qty("radius", Unit::Distance).unwrap_or(d.radius).max(50.0),
+            time: g.qty("time", Unit::Time).unwrap_or(d.time).max(0.0),
+            arrival_speed: g.num("arrival_speed").unwrap_or(d.arrival_speed).max(0.0),
+            ambush_distance: g.qty("ambush_distance", Unit::Distance).unwrap_or(d.ambush_distance).max(0.0),
+            color: g.nums("color").filter(|v| v.len() == 3).map_or(d.color, |v| [v[0], v[1], v[2]]),
+            texture: g.str("texture").map(str::to_string),
+        }
+    }
+
+    pub(crate) fn schema() -> Vec<crate::content::schema::Field> {
+        use crate::content::schema::{f, Ty};
+        vec![
+            f("radius", Ty::Qty(Unit::Distance), "from the middle of one to its edge (800m)"),
+            f("time", Ty::Qty(Unit::Time), "how long a hyperdrive takes there (3s)"),
+            f("arrival_speed", Ty::Num, "how fast the player's side comes out of the one it arrives by, m/s (0)"),
+            f("ambush_distance", Ty::Qty(Unit::Distance), "how far from the way in an ambushed player starts (6km)"),
+            f("color", Ty::Numbers(3), "on the radar and of the lightning ([0.72, 0.35, 1.0])"),
+            f("texture", Ty::Asset, "the lightning seen from inside: a tiling picture (none)"),
+        ]
     }
 }
 

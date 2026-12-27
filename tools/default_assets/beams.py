@@ -11,6 +11,7 @@ seam, and over the frames, so the animation loops.
 """
 import math
 import os
+import random
 
 from common import Canvas, PACK
 
@@ -103,6 +104,39 @@ TEXTURES = (
 )
 
 
+def lightning(size=512, bolts=11):
+    """A tiling picture of branching lightning on black, for the inside of a jump point
+    (flight.jump_points.texture). The engine adds it to the scene, so black is invisible."""
+    rnd = random.Random(115)
+    light = [[0.0] * size for _ in range(size)]
+
+    def spot(x, y, r, power):
+        # A soft dot; positions wrap round, so that the picture tiles.
+        n = int(r * 3) + 1
+        for dy in range(-n, n + 1):
+            for dx in range(-n, n + 1):
+                g = math.exp(-(dx * dx + dy * dy) / (r * r)) * power
+                row = light[int(y + dy) % size]
+                k = int(x + dx) % size
+                row[k] = max(row[k], g)
+
+    def bolt(x, y, heading, length, r, power):
+        for n in range(int(length)):
+            spot(x, y, r, power)
+            if n % 6 == 0:  # the glow round it, wide and soft: every few steps will do
+                spot(x, y, r * 7, power * 0.2)
+            heading += rnd.gauss(0, 0.24)
+            x, y = x + math.cos(heading) * 0.9, y + math.sin(heading) * 0.9
+            if r > 0.9 and rnd.random() < 0.011:
+                bolt(x, y, heading + rnd.choice((-0.9, 0.9)), length * 0.35, r * 0.6, power * 0.7)
+
+    for _ in range(bolts):
+        bolt(rnd.random() * size, rnd.random() * size, rnd.random() * math.tau, 420, 1.15, 1.0)
+    c = Canvas(size, size)
+    c.shade(lambda x, y, _: (min(1.0, light[y][x]),) * 3)
+    return c
+
+
 def build_all():
     """Paints and writes every bolt texture. Returns (file name, width, height) rows."""
     os.makedirs(OUT, exist_ok=True)
@@ -111,4 +145,7 @@ def build_all():
         c = painter()
         c.save(os.path.join(OUT, f"{name}.png"))
         written.append((f"{name}.png", c.w, c.h))
+    c = lightning()
+    c.save(os.path.join(OUT, "jump_lightning.png"))
+    written.append(("jump_lightning.png", c.w, c.h))
     return written

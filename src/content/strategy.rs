@@ -450,6 +450,9 @@ pub struct Item {
     pub kind: String,
     pub cost: f32,
     pub sell_price: f32,
+    /// With `trade.selling`: it never fetches less than this share of what making one costs with
+    /// every part bought at its dearest (0: no such promise).
+    pub sell_floor: f32,
     /// Work units to manufacture (0 = bought only).
     pub prod_time: f32,
     /// Money to make one from its `components` (without any, making one costs `cost`).
@@ -479,6 +482,8 @@ pub struct Item {
     /// An engine that needs no lanes: a craft with it flies straight across a map with
     /// `travel: lanes`.
     pub off_lanes: bool,
+    /// An engine: in battle its craft is faster and quicker by this share (`speed: 20%`).
+    pub speed: f32,
 }
 
 /// The protection an item of `kind` gives when fitted: shield points per facing for a

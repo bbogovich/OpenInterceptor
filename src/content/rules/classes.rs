@@ -275,7 +275,15 @@ fn ship_class(
         systems: system_ids,
         behaviour,
         personalities,
-        turret_arc: g.qty("turret_arc", Unit::Angle).unwrap_or(0.0).clamp(0.0, 180.0),
+        // (Hidden guns fire all round.)
+        turret_arc: match g.bool("hidden_guns") {
+            Some(true) => 180.0,
+            _ => g.qty("turret_arc", Unit::Angle).unwrap_or(0.0).clamp(0.0, 180.0),
+        },
+        glide: g.bool("glide").unwrap_or(false),
+        hidden_guns: g.bool("hidden_guns").unwrap_or(false),
+        self_destruct: g.bool("self_destruct").unwrap_or(false),
+        free_jump: g.bool("free_jump").unwrap_or(false),
         modules: Vec::new(), // resolved once every class is known
         hard_points: hard_points(g),
         destroyed_when: match g.str("destroyed_when") {

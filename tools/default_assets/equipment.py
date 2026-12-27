@@ -24,7 +24,7 @@ SHOWPIECE = 3000
 # Flat colours beside the Guard's own, for the glow of each weapon.
 GEAR = dict(GUARD, steel=((0.62, 0.65, 0.70), None), heat=((1.0, 0.45, 0.10), None), ion=((0.35, 0.60, 1.0), None),
             magnet=((0.80, 0.45, 1.0), None), death=((0.55, 1.0, 0.25), None), yellow=((0.95, 0.78, 0.15), None),
-            alloy=((0.52, 0.46, 0.72), None))
+            alloy=((0.52, 0.46, 0.72), None), white=((0.95, 0.95, 0.97), None))
 PLACE = dict(STATION, steel=((0.55, 0.58, 0.62), None), crystal=((0.35, 1.0, 0.75), None),
              yellow=((0.95, 0.78, 0.15), None))
 
@@ -245,6 +245,49 @@ def item_power_cell():
     return m
 
 
+def item_saucer_wreck():
+    """A heap of torn saucer plate with a dead lamp among it."""
+    m = Model("item_saucer_wreck", dict(DOMINION, alloy=GEAR["alloy"]), SHOWPIECE)
+    # Jagged pieces: (outline, tilt, turn, where).
+    shards = [([(-2.2, -0.9), (-0.3, -1.3), (1.9, -0.7), (1.2, 0.2), (2.0, 0.9), (0.1, 0.7), (-1.5, 1.2)], 80, 0, (0, -1.0, 0)),
+              ([(-1.4, -0.8), (0.9, -1.0), (1.5, 0.1), (0.4, 0.5), (0.7, 1.4), (-1.0, 0.8)], 35, 40, (-0.7, 0.0, -0.4)),
+              ([(-1.0, -0.6), (1.3, -0.5), (0.6, 0.2), (0.9, 1.1), (-0.8, 0.9)], -30, 120, (1.0, -0.2, 0.5))]
+    for outline, tilt, turn, at in shards:
+        plate = prism("shard", outline, 0.16, "alloy", side_mat="black")
+        m.add(plate.transformed(rot_x(tilt)).transformed(rot_y(turn), at))
+    m.add(sphere("lamp", 0.42, "glow", 14, 8).transformed(IDENTITY, (0.3, -0.45, 1.3)))
+    m.add(upright(torus("rim", 0.5, 0.1, "chrome", 18, 5), y=-0.55).transformed(IDENTITY, (0.3, 0, 1.3)))
+    return m
+
+
+def item_hum_engine():
+    """A saucer's motor: a dark ring with glowing cells round it, on three short feet."""
+    m = Model("item_hum_engine", DOMINION, SHOWPIECE)
+    m.add(upright(torus("ring", 1.7, 0.5, "black", 32, 10)))
+    m.add(upright(torus("band", 1.7, 0.56, "violet", 32, 4)))
+    for k in range(8):
+        d = mul(horizontal(45 * k), 1.7)
+        m.add(sphere("cell", 0.3, "glow", 10, 6).transformed(IDENTITY, (d[0], 0.5, d[2])))
+    for k in range(3):
+        d = mul(horizontal(120 * k + 20), 1.7)
+        m.add(cylinder_between("foot", (d[0], -1.3, d[2]), (d[0], -0.3, d[2]), 0.14, "chrome", 8))
+    return m
+
+
+def item_robot_brain():
+    """A steel skullcap full of valves, on its socket."""
+    m = Model("item_robot_brain", GEAR, SHOWPIECE)
+    m.add(cylinder_between("socket", (0, -1.4, 0), (0, -0.7, 0), 0.7, "chrome", 16, radius_b=1.2))
+    m.add(cylinder_between("tray", (0, -0.7, 0), (0, -0.3, 0), 1.5, "steel", 24))
+    for ring, n, h in ((1.1, 9, 0.6), (0.55, 5, 0.95), (0.0, 1, 1.25)):
+        for k in range(n):
+            d = mul(horizontal(360 * k / n), ring)
+            m.add(cylinder_between("valve", (d[0], -0.3, d[2]), (d[0], h - 0.15, d[2]), 0.18, "heat", 8))
+            m.add(sphere("tip", 0.18, "chrome", 8, 5).transformed(IDENTITY, (d[0], h, d[2])))
+    m.add(upright(torus("rim", 1.5, 0.12, "red", 28, 5), y=-0.3))
+    return m
+
+
 def item_rocket_motor():
     """A motor on the bench: fuel ball, chamber wound with pipe, and a wide chrome bell."""
     m = Model("item_rocket_motor", GEAR, SHOWPIECE)
@@ -332,6 +375,45 @@ def chart_hyperspace_lanes():
     p, way = stars[0][0], norm(stars[2][0])
     body = [(-0.75, 0.0, "red"), (-0.35, 0.15, "red"), (0.1, 0.19, "cream"), (0.5, 0.12, "chrome"), (0.55, 0.0, "heat")]
     m.add(lathe("rocket", body, "cream", 12).transformed(frame_from_z(mul(way, -1)), add(p, mul(way, 1.9))))
+    return m
+
+
+def chart_gateway():
+    """The hyperspace gate: a great braced ring, a station on its rim, and a freighter going in."""
+    m = Model("chart_gateway", GEAR, SHOWPIECE)
+    m.add(torus("ring", 2.7, 0.24, "chrome", 40, 6))
+    m.add(torus("coil", 2.42, 0.07, "teal", 40, 3))
+    m.add(torus("coil", 1.9, 0.035, "ion", 36, 3).transformed(IDENTITY, (0, 0, 0.12)))
+    m.add(torus("coil", 1.3, 0.03, "ion", 28, 3).transformed(IDENTITY, (0, 0, 0.28)))
+    m.add(torus("coil", 0.7, 0.025, "ion", 20, 3).transformed(IDENTITY, (0, 0, 0.44)))
+    for k in range(8):  # field coils round the rim, a lamp on each
+        d = (math.sin(math.radians(45 * k)), math.cos(math.radians(45 * k)), 0)
+        m.add(cylinder_between("coil_house", mul(d, 2.3), mul(d, 3.15), 0.27, "red", 12, radius_b=0.2))
+        m.add(sphere("lamp", 0.13, "yellow", 8, 5).transformed(IDENTITY, mul(d, 3.25)))
+    # The station hangs under the ring: a round house, its deck and its mast.
+    m.add(ellipsoid("house", (0, -3.5, 0), (0.85, 0.5, 0.85), "cream", 18, 10))
+    m.add(cylinder_between("deck", (0, -3.42, 0), (0, -3.58, 0), 1.2, "chrome", 28))
+    m.add(cylinder_between("mast", (0, -3.9, 0), (0, -4.7, 0), 0.06, "chrome", 8, radius_b=0.02))
+    # A freighter on its way out through it.
+    body = [(-0.95, 0.0, "red"), (-0.5, 0.17, "red"), (0.2, 0.21, "cream"), (0.62, 0.13, "chrome"), (0.68, 0.0, "heat")]
+    m.add(lathe("freighter", body, "cream", 14).transformed(IDENTITY, (0, 0, -1.3)))
+    return m
+
+
+def item_energy_focuser():
+    """The Guard's energy focuser on its stand-alone test frame: three white rings on four red
+    fins round a tapering core that glows inside."""
+    m = Model("item_energy_focuser", GEAR, SHOWPIECE)
+    core = [(-2.6, 0.0, "chrome"), (-2.4, 0.5, "chrome"), (-1.6, 0.95, "cream"), (0.6, 0.85, "cream"),
+            (1.9, 0.45, "chrome"), (2.1, 0.42, "chrome"), (2.1, 0.3, "ion"), (1.7, 0.0, "ion")]
+    m.add(lathe("core", core, "cream", 28))
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        outline = [(0.7, -2.0), (0.9, -2.0), (2.7, 0.2), (2.7, 0.6), (0.5, 1.9), (0.35, 1.9)]
+        m.add(prism("fin", outline, [0.26, 0.26, 0.1, 0.1, 0.26, 0.26], "red", origin=(0, 0, 0),
+                    s_axis=(math.sin(a), math.cos(a), 0.0), t_axis=(0.0, 0.0, 1.0)))
+    for at, z in ((1.55, -0.9), (2.15, 0.3), (1.45, 1.15)):
+        m.add(torus("ring", at, 0.1, "white", 44, 6).transformed(scale_m(1, 1, 2.2), (0, 0, z)))
     return m
 
 
@@ -662,8 +744,8 @@ ON_THE_HULL = [base_hangar, base_battery] + [
 
 ALL = [item_blaster, item_heat_ray, item_ion_ray, item_magnet_ray, item_disintegrator, item_seeker, item_atomic_torpedo,
        item_cluster_rocket, item_watch_hound, item_deflector_screen, item_force_field, item_steel_plating, item_saucer_alloy,
-       item_power_cell, item_rocket_motor, chart_hyperspace_lanes, item_plasma_lance, item_still_field, item_visitor_skin,
-       chart_ruins, module_hangar, module_quarters, module_radar, module_deep_radar, module_laboratory, module_workshop,
+       item_power_cell, item_saucer_wreck, item_hum_engine, item_robot_brain, item_rocket_motor, chart_hyperspace_lanes, item_plasma_lance, item_still_field, item_visitor_skin,
+       item_energy_focuser, chart_ruins, chart_gateway, module_hangar, module_quarters, module_radar, module_deep_radar, module_laboratory, module_workshop,
        module_shipyard, module_cosmium_refinery, module_ray_battery, module_supply_depot, item_void_drive, item_ray_emitter, item_hull_plating]
 
 

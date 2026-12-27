@@ -129,6 +129,9 @@ pub(super) fn needs(c: &Campaign, def: &StrategyDef, b: usize, p: Product) -> St
     };
     let takes = duration(c, def, b, work_of(def, p)).unwrap_or_else(|| "no workshop here to make it".into());
     let mut out = format!("{}: {pay}, {takes}", name(def, p));
+    if let (Product::Item(i), true) = (p, def.logistics.as_ref().is_some_and(|l| l.trade.selling.is_some())) {
+        out += &format!(". Sells for {}", money(c.sale_price(def, i)));
+    }
     if !parts.is_empty() {
         let each: Vec<String> = parts
             .iter()

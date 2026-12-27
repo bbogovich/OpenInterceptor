@@ -129,6 +129,16 @@ pub fn radar_point(local: Vec3, front: bool) -> Option<Vec2> {
     Some(dir * (angle / std::f32::consts::FRAC_PI_2))
 }
 
+/// The spiral that marks a jump point on a radar: points from near its middle out to `size`,
+/// turning slowly with time.
+pub fn spiral(size: f32, time: f32) -> [Vec2; 22] {
+    // `from_fn` builds an array by calling the closure with each index.
+    std::array::from_fn(|k| {
+        let t = k as f32 / 21.0;
+        Vec2::from_angle(t * 1.9 * std::f32::consts::TAU + time * 0.8) * size * (0.25 + 0.75 * t)
+    })
+}
+
 /// Needle angle (radians, screen convention: 0 = right, clockwise positive) for a
 /// gauge reading `fraction` (0..1): sweeps 270° from bottom-left to bottom-right.
 pub fn gauge_angle(fraction: f32) -> f32 {

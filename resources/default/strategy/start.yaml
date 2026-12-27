@@ -19,7 +19,8 @@ probes:
   hazards: [black_hole]
   hazard_radius: 250
   hazard_pull: 20
-  charts_after: 50%      # of its life at a star, and it has charted the lanes that meet there
+  charts_after: 50%      # of its life at a star, and it has charted a lane from there ...
+  charts: 1              # ... just the one: a survey ship finds them all
   retire: yes            # a probe can be told to destroy itself, to send another elsewhere
   kinds:
     sky_eye: {sensors: 700, life: [20d, 30d], speed: 400}

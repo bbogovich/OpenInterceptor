@@ -121,7 +121,11 @@ pub fn step(ship: &mut Ship, class: &ShipClass, rules: &FlightRules, dt: f32) {
     }
     ship.braking = c.brake;
 
-    if ship.simple_physics {
+    if let Some(wanted) = c.glide.filter(|_| class.glide) {
+        // An engine nobody understands: any velocity, whichever way the nose points.
+        let wanted = wanted.clamp_length_max(class.max_speed) * ship.thrust_factor();
+        ship.velocity = approach_vec(ship.velocity, wanted, class.acceleration * ship.thrust_factor() * dt);
+    } else if ship.simple_physics {
         simple(ship, class, rules, &c, dt);
     } else if let Some(d) = &rules.drive {
         driven(ship, class, d, &c, dt);

@@ -288,7 +288,8 @@ impl FlightSession {
                 self.report_campaign_result(ctx);
                 return Some(Next::Strategy);
             }
-            // Leaving a campaign battle early is a retreat.
+            // Leaving a campaign battle early is a retreat; away from a jump point the pilot
+            // bails out and the craft stays behind.
             ctx.battle_report = Some(crate::app::strategy::BattleReport {
                 result: "retreat".into(),
                 text: self.closing_words("retreat"),
@@ -297,7 +298,8 @@ impl FlightSession {
                 pilot_health: self.world.get(self.player).and_then(|s| s.pilot_health),
                 gunnery: self.world.ships.get(self.player.index as usize).map_or([0; 4], |s| s.gunnery),
                 met: super::squadron::met(&self.world),
-                condition: self.condition(),
+                condition: self.condition().filter(|_| !self.leaving_costs_the_craft()),
+                player_lost: self.leaving_costs_the_craft(),
                 squadron: self.squadron_report(),
                 enemies: self.mission.as_ref().map(|m| m.enemies_alive(&self.world)),
                 ..Default::default()
@@ -314,6 +316,8 @@ impl FlightSession {
 
     /// The commands given while flying with nothing on top of the battle.
     fn battle_commands(&mut self, ctx: &mut AppContext, commands: &[Command]) {
+        let bound = ctx.bindings.keys.get(&crate::input::Action::Hyperspace).and_then(|k| k.first());
+        self.jump_key = bound.map(|k| k.text().to_uppercase());
         for cmd in commands {
             match cmd {
                 Command::Menu if self.radio_menu.is_some() => self.radio_menu = None,

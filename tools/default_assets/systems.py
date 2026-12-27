@@ -200,9 +200,54 @@ def beacon(which):
     return write(f"ui_beacon_{which}.png", 24, {"outpost": dome(TEAL, CREAM), "rival": dome(RED, GOLD), "platform": spark}[which])
 
 
+def mark(which):
+    """What a place is, at a glance: a white shape for the map, tinted there. Bold, for it is
+    seen a dozen pixels wide."""
+    box = lambda x, y, x0, y0, x1, y1: x0 <= x <= x1 and y0 <= y <= y1
+
+    def bar(x, y, x0, y0, x1, y1, w):
+        """Whether a point is within `w` of the line from one point to another."""
+        dx, dy = x1 - x0, y1 - y0
+        t = max(0.0, min(1.0, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy)))
+        return math.hypot(x - x0 - t * dx, y - y0 - t * dy) <= w
+
+    def base(x, y):  # a star in a ring: the Guard
+        r, a = math.hypot(x, y), math.atan2(x, -y) % (math.tau / 5)
+        a = min(a, math.tau / 5 - a)
+        return 0.78 <= r <= 0.98 or r * math.cos(a) + r * math.sin(a) * 1.38 < 0.6
+
+    def mining(x, y):  # a pick
+        head = 0.78 <= math.hypot(x, y - 0.55) <= 1.14 and y < -0.05 + 0.1 * abs(x)
+        return (head and abs(x) < 0.95) or bar(x, y, 0, -0.4, 0, 0.9, 0.15)
+
+    def manufacturing(x, y):  # a works: saw-tooth roof and a chimney
+        roof = 0.1 - 0.55 * ((x + 0.95) % 0.65) / 0.65 if x < 0.36 else 0.1
+        return box(x, y, -0.95, roof, 0.95, 0.85) or box(x, y, 0.5, -0.9, 0.85, 0.85)
+
+    def research(x, y):  # a flask
+        neck = box(x, y, -0.2, -0.75, 0.2, 0.05) or box(x, y, -0.36, -0.95, 0.36, -0.72)
+        return neck or (-0.1 <= y <= 0.9 and abs(x) < 0.2 + 0.72 * (y + 0.1))
+
+    def colony(x, y):  # a dome on the ground, with a door
+        door = abs(x) < 0.17 and y > 0.15
+        return (math.hypot(x, y - 0.5) < 0.88 and y <= 0.5 and not door) or box(x, y, -1.0, 0.5, 1.0, 0.75)
+
+    def gate(x, y):  # a ring with a coil on each side
+        r = math.hypot(x, y)
+        a = math.atan2(y, x) % (math.pi / 2)
+        a = min(a, math.pi / 2 - a)
+        return 0.66 <= r <= 0.8 or (0.6 <= r <= 1.0 and r * math.sin(a) < 0.13)
+
+    shape = {"gate": gate, "base": base, "mining": mining, "manufacturing": manufacturing, "research": research, "colony": colony}[which]
+    return write(f"ui_mark_{which}.png", 32, lambda x, y: ((255, 255, 255), 1.0 if shape(x, y) else 0.0))
+
+
+MARKS = ("gate", "base", "mining", "manufacturing", "research", "colony")
+
+
 def make(job):
     kind, *rest = job
-    return {"star": star, "planet": planet, "rock": rock, "beacon": beacon}[kind](*rest)
+    return {"star": star, "planet": planet, "rock": rock, "beacon": beacon, "mark": mark}[kind](*rest)
 
 
 def build_all():
@@ -210,6 +255,7 @@ def build_all():
     jobs = [("star", s, f) for s in STARS for f in range(FRAMES["star"])]
     jobs += [("planet", k, f) for k in range(len(PLANETS)) for f in range(FRAMES["planet"])]
     jobs += [("rock", f) for f in range(FRAMES["rock"])] + [("beacon", b) for b in ("outpost", "rival", "platform")]
+    jobs += [("mark", m) for m in MARKS]
     with ProcessPoolExecutor(4) as pool:
         return list(pool.map(make, jobs))
 

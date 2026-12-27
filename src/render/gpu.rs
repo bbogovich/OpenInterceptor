@@ -187,7 +187,7 @@ impl ModelCache {
         loaded
     }
 
-    fn texture(&mut self, content: &Content, name: &str, pack: usize) -> Option<Texture2D> {
+    pub fn texture(&mut self, content: &Content, name: &str, pack: usize) -> Option<Texture2D> {
         let key = (name.to_ascii_lowercase(), pack);
         if let Some(t) = self.textures.get(&key) {
             return t.clone();

@@ -74,7 +74,7 @@ debrief:
     prizes: {name: Craft taken in tow, group: craft, points: 12, on: [captured(visitor_triangle), captured(visitor_wedge), captured(visitor_sphere), captured(scout_saucer), captured(raider_saucer), captured(grappler), captured(robot_sentinel), captured(cargo_orb), captured(hotrod)]}
     rockets_lost: {name: Our craft lost, group: craft, points: -10, on: [lost(comet), lost(meteor), lost(thunderbolt)]}
     stations_lost: {name: Our stations lost, group: craft, points: -40, on: [lost(guard_station), lost(victory)]}
-  items: {group: goods, each: 3, points: {dominion_power_cell: 8, plasma_lance: 12, still_field: 12, visitor_skin: 12, visitor_log: 8}}
+  items: {group: goods, each: 3, points: {dominion_power_cell: 8, saucer_wreck: 0, hotrod_parts: 0, plasma_lance: 12, still_field: 12, visitor_skin: 12, visitor_log: 8}}
   rating:
     result: [1, -1]
     score: [1, -1]

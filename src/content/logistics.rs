@@ -46,6 +46,15 @@ pub enum Role {
 }
 
 impl Role {
+    /// Its name in the rules.
+    pub fn id(self) -> &'static str {
+        match self {
+            Role::Mining => "mining",
+            Role::Manufacturing => "manufacturing",
+            Role::Research => "research",
+        }
+    }
+
     /// The rule a facility type of this role follows when it has no `placement:` of its
     /// own, written in the condition language (so it reads as data, and a mod can copy
     /// and change it): mining needs a surveyed system with a deposit, research a
@@ -161,6 +170,10 @@ pub struct LogisticsDef {
     /// The item that is a survey ship (`survey_item:`): a survey takes one from the base's
     /// store and it flies back there. `None`: there is always one to be had.
     pub survey_item: Option<String>,
+    /// A survey charts every lane of its system (`survey_charts:`; an `uncharted` map).
+    pub survey_charts: bool,
+    /// The colour of the player's convoys on the map.
+    pub color: Option<[f32; 3]>,
     /// Chance an attacked survey ship is lost when its battle is not flown.
     pub survey_loss: f32,
     pub survey_speed: f32,
@@ -388,9 +401,13 @@ impl LogisticsDef {
             let stars: Vec<&str> = map_systems.iter().map(|(id, _)| id.as_str()).collect();
             super::corporations::corporations(defs, &types, &item_ids, &stars, errors)
         };
+        let trade = super::corporations::TradeRules::parse(global("trade").as_ref());
+        if let Some(g) = trade.gate.as_ref().filter(|g| !map_systems.iter().any(|(id, _)| *id == g.system)) {
+            errors.push(format!("trade.earth.gate: no system '{}'", g.system));
+        }
         Some(LogisticsDef {
             corporations,
-            trade: super::corporations::TradeRules::parse(global("trade").as_ref()),
+            trade,
             resources,
             components,
             recipes,
@@ -410,6 +427,8 @@ impl LogisticsDef {
             survey_mission: lg.and_then(|g| g.str("survey_mission")).map(str::to_string),
             survey_class: lg.and_then(|g| g.str("survey_class")).map(str::to_string),
             survey_item: lg.and_then(|g| g.str("survey_item")).map(str::to_string),
+            survey_charts: lg.and_then(|g| g.bool("survey_charts")).unwrap_or(false),
+            color: lg.and_then(|g| g.nums("color")).and_then(|v| <[f32; 3]>::try_from(v).ok()),
             survey_loss: frac("survey_loss", 0.5),
             survey_speed: num("survey_speed", 900.0).max(1.0),
             convoy_speed: num("convoy_speed", 500.0).max(1.0),
@@ -463,6 +482,22 @@ impl LogisticsDef {
                 st
             },
         })
+    }
+}
+
+impl LogisticsDef {
+    /// How fast a convoy flies, map units an hour: the player's, or a corporation's.
+    pub fn speed_of(&self, owner: &Option<usize>) -> f32 {
+        match (owner, self.trade.freight) {
+            (Some(_), Some(_)) => self.trade.speed,
+            _ => self.convoy_speed,
+        }
+    }
+
+    /// The colour of a ship's operator on the map: a corporation, or the player.
+    pub fn colour_of(&self, owner: Option<usize>) -> [f32; 3] {
+        let own = owner.map_or(self.color, |k| self.corporations.get(k).and_then(|c| c.color));
+        own.unwrap_or([1.0; 3])
     }
 }
 
@@ -523,6 +558,8 @@ pub fn sections() -> Vec<super::schema::Field> {
                 f("survey_attack_chance", Ty::Qty(Unit::Fraction), "chance a survey ship is attacked (25 %)"),
                 f("survey_mission", Ty::Name, "the battle an attacked survey ship fights at the site (none: auto-resolved)"),
                 f("survey_item", Ty::Name, "the item that is a survey ship: one is taken from the base's store and flies back (none: free, and used up)"),
+                f("survey_charts", Ty::Bool, "a survey charts every lane that meets at its system, on an uncharted map (no)"),
+                f("color", Ty::Numbers(3), "the player's convoys on a map with `objects: {ship}` (white)"),
                 f("survey_class", Ty::Name, "the survey ship's class in that battle (stands in for its first protected role)"),
                 f("survey_loss", Ty::Qty(Unit::Fraction), "chance an attacked survey ship is lost when not flown (50 %)"),
                 f("survey_speed", Ty::Num, "survey ship speed, map units an hour"),

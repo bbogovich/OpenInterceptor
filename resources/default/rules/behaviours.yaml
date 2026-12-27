@@ -346,22 +346,29 @@ behaviours:
       reaction: {per_level: [1.3s, 1s, 0.8s, 0.6s]}
 
   # --- The visitors ---------------------------------------------------------------------
-  # They do not weave about like saucers: they come straight in, stop turning when hit and are
-  # suddenly somewhere else. Badly hurt, they leave.
+  # They hang in space and slide round whoever they fight, facing where they like. Triangles and
+  # wedges leave when half their shields are gone, and shoot at whoever follows them.
   visitor_pilot:
     inherit: saucer_pilot
     systems: {shields_first: hull < 50%}
     prefer: {player: 1}
     tactics: {respond: 3.5km, leash: 4km, break_at: 2.5km, rejoin_at: 4km}
     states:
-      engage: {close: tail, keep: 380m, range: 1.3km, turn_speed: 60%, missiles: 0}
-      dodge: {do: evade, duration: 1.2s}
+      engage: {close: tail, keep: 600m, range: 1.3km, missiles: 0}
+      dodge: {do: evade, duration: 0.8s}
+      leave: {do: retreat, jump: true, jump_beyond: 6km, fighting: true, range: 1.5km}
     transitions:
       - {from: engage, to: dodge, when: "hit_recently(0.3s) and random(0.3)"}
-      - {from: dodge, to: engage, when: "time_in_state > 1.2s"}
-      - {from: "*", to: flee, when: "hull < 18% and difficulty >= ranger"}
+      - {from: dodge, to: engage, when: "time_in_state > 0.8s"}
+      - {from: "*", to: leave, when: "shields < 50%"}
   # The great wedge keeps off and lets its lances speak.
   visitor_watcher:
     inherit: visitor_pilot
     states:
-      engage: {close: turn_away, break_off: 700m, range: 1.9km, come_about: 1.6km}
+      engage: {close: tail, keep: 1.2km, range: 1.9km}
+  # Spheres, cubes and capsules never leave a fight.
+  visitor_minder:
+    inherit: visitor_pilot
+    transitions:
+      - {from: engage, to: dodge, when: "hit_recently(0.3s) and random(0.3)"}
+      - {from: dodge, to: engage, when: "time_in_state > 0.8s"}

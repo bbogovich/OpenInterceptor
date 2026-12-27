@@ -23,6 +23,8 @@ pub struct Probe {
     /// The hours it was launched and its time is up.
     pub launched: f64,
     pub expires: f64,
+    /// Lanes it has put on the chart.
+    pub charted: u32,
 }
 
 impl Probe {
@@ -123,6 +125,7 @@ impl Campaign {
             dest: to,
             corner: None,
             caught: false,
+            charted: 0,
             launched: self.hours,
             expires,
         });
@@ -207,7 +210,17 @@ impl Campaign {
             let pos = [at[0] + side * k.sensors * 1.6, at[1] + k.sensors];
             let (name, expires) = (format!("Probe {}", kind + 1), self.hours + 500.0);
             let launched = self.hours;
-            self.probes.list.push(Probe { name, kind, pos, dest: pos, corner: None, caught: false, launched, expires });
+            self.probes.list.push(Probe {
+                name,
+                kind,
+                pos,
+                dest: pos,
+                corner: None,
+                caught: false,
+                launched,
+                expires,
+                charted: 0,
+            });
         }
     }
 }
@@ -348,6 +361,7 @@ mod tests {
             dest: [far, 20.0],
             corner: None,
             caught: false,
+            charted: 0,
             launched: 0.0,
             expires: 1e6,
         });
@@ -358,6 +372,7 @@ mod tests {
             dest: away,
             corner: Some(2),
             caught: false,
+            charted: 0,
             launched: 0.0,
             expires: 1e6,
         });
@@ -370,6 +385,7 @@ mod tests {
             dest: past,
             corner: None,
             caught: false,
+            charted: 0,
             launched: 0.0,
             expires: 1e6,
         });

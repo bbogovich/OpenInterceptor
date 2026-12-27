@@ -391,6 +391,17 @@ impl StrategyScreen {
             }
         }
 
+        // --- The gate to Earth, out beyond the planets --------------------------------------
+        if self.campaign.gate(def) == Some(sys) {
+            let gate = def.logistics.as_ref().and_then(|l| l.trade.gate.as_ref());
+            if let (Some(t), Some(g)) = (self.mark_icon(&["gate"]), gate) {
+                let far = view.orbits.last().copied().unwrap_or([i.distance * 4.0; 2]);
+                let at = on_orbit(far, -std::f32::consts::FRAC_PI_4);
+                self.draw_mark(t, on.at(at), on.layout.scale * 5.0, g.color);
+                labels.push(("Hyperspace gate".into(), at, teal));
+            }
+        }
+
         // --- Whoever is there now ------------------------------------------------------
         let planet = bodies.home.as_ref().map_or([0.0, i.distance], |h| place(h, 0.0));
         self.draw_visitors(on, sys, [planet[0], planet[1] + i.fleet]);

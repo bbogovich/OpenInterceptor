@@ -107,7 +107,7 @@ impl Campaign {
             .iter()
             .map(|&(p, n)| match (kind, p) {
                 (OrderKind::Buy, _) => self.purchase_cost(def, base, p, n),
-                (OrderKind::Sell, Product::Item(i)) => def.items[i].sell_price as f64 * n as f64,
+                (OrderKind::Sell, Product::Item(i)) => self.sale_value(def, i, n),
                 (OrderKind::Sell, Product::Craft(k)) => self.craft_value(def, k),
                 _ => 0.0,
             })
@@ -146,7 +146,8 @@ impl Campaign {
             arrive_at: if def.shipments.is_some() { QUEUED } else { self.hours + def.delivery as f64 },
             held: false,
             from_parts: false,
-            from: None,
+            // (An outpost's freighter, where there are any, puts its own here when it loads.)
+            from: def.shipments.is_none().then(|| self.bases[from].system),
         });
         Ok(())
     }

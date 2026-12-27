@@ -165,7 +165,18 @@ impl StrategyScreen {
                 [kind("ship"), Err(def.base_types[base.base_type].name.clone()), kind("own")]
             }
             Sel::Probe(i) => [kind("probe"), Err(c.probes.list.get(i)?.name.clone()), kind("own")],
-            Sel::Convoy(_) => [kind("squadron"), kind("freighter"), kind("own")],
+            Sel::Convoy(_) | Sel::Flight(_) => {
+                let owner = match sel {
+                    Sel::Convoy(v) => c.logistics.convoys.get(v)?.owner,
+                    Sel::Flight(n) => self.flights.get(n)?.owner,
+                    _ => None,
+                };
+                let l = def.logistics.as_ref();
+                let earth = matches!(sel, Sel::Flight(n) if self.flights.get(n).is_some_and(|f| f.earth));
+                let gate = l.and_then(|l| l.trade.gate.as_ref()).filter(|_| earth).map(|g| g.carrier.clone());
+                let whose = gate.or_else(|| owner.and_then(|k| l?.corporations.get(k)).map(|k| k.name.clone()));
+                [kind("squadron"), kind("freighter"), whose.map_or(kind("own"), Err)]
+            }
             Sel::Survey(_) => [kind("squadron"), kind("survey"), kind("own")],
             Sel::Facility(f) => {
                 let state =

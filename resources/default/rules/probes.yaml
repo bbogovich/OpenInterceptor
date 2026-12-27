@@ -17,13 +17,29 @@ objects:
     model_set: jammer_buoy
     hit_points: 80
     probe: {jamming: 2.5km}
-  # The visitors' capsule: smooth, white and wingless.
+  # The visitors' capsule: smooth, white and wingless. It looks round until it is disturbed, and
+  # then it fights, like their cubes (ships.yaml, the visitors).
   visitor_probe:
     name: "@object.visitor_probe.name"
-    kind: probe
+    kind: drone
+    capturable: false
+    crew_label: Automaton
     faction: visitors
     model_set: visitor_probe
-    hit_points: 260
+    hit_points: 420
+    armor: 60
+    max_speed: 440
+    acceleration: 420
+    energy: 300
+    energy_recharge: 40
+    hover: true
+    lift: 0
+    glide: true
+    hidden_guns: true
+    free_jump: true
+    self_destruct: true
+    beams: [plasma_bolt]
+    behaviour: visitor_minder
     probe: {sensors: 8km}
   # The ring the Dominion's scholars experiment with (missions: strange_ring).
   dominion_resonator:

@@ -173,6 +173,8 @@ pub struct Logistics {
     pub firms: Firms,
     /// Raw materials for the workshops, on their way from Earth.
     pub imports: Vec<super::supplies::Import>,
+    /// What the corporations sold to Earth, on its way to the gate.
+    pub exports: Vec<super::supplies::Export>,
 }
 
 impl Logistics {
@@ -468,6 +470,11 @@ impl Campaign {
             return format!("Survey ship attacked and lost at {name}");
         }
         self.logistics.surveyed[sv.system] = true;
+        let lanes = match self.survey_lanes(def, sv.system) {
+            0 => String::new(),
+            1 => "; one new hyperspace lane charted".into(),
+            n => format!("; {n} new hyperspace lanes charted"),
+        };
         // Its work done, it flies home; a campaign without `survey_item` thinks no more of it.
         if l.survey_item.is_some() {
             let at = self.systems[sv.system].pos;
@@ -497,7 +504,7 @@ impl Campaign {
         let attacked = if sv.attacked { " (after fighting off an attack)" } else { "" };
         let list = |v: &[&str]| if v.is_empty() { "none".to_string() } else { v.join(", ") };
         format!(
-            "Survey of {name}{attacked}: {}; features: {}; research site: {}; suits: {}",
+            "Survey of {name}{attacked}: {}; features: {}; research site: {}; suits: {}{lanes}",
             if deposits.is_empty() { "no deposits".into() } else { deposits.join(", ") },
             list(&features.iter().map(String::as_str).collect::<Vec<_>>()),
             list(&sites),
@@ -920,16 +927,18 @@ fn advance_convoy(
     events: &mut Vec<Event>,
 ) -> bool {
     let now = c.hours;
-    let step = l.convoy_speed * dtf;
+    // (With regular freight the companies' own ships carry it, at their pace.)
+    let speed = l.speed_of(&c.logistics.convoys[v].owner);
+    let step = speed * dtf;
     let cv = &mut c.logistics.convoys[v];
     if cv.held {
         return false;
     }
     // Raiders are seen before they strike, making for the place where they will.
     if let (Some(r), Some(left), None) = (&l.response, cv.ambush_in, cv.raider) {
-        if left <= r.warning * l.convoy_speed {
+        if left <= r.warning * speed {
             let at = point_ahead(cv.pos, &cv.route, left);
-            c.send_raiders(def, Prey::Convoy(v), at, left / l.convoy_speed, events);
+            c.send_raiders(def, Prey::Convoy(v), at, left / speed, events);
         }
     }
     let cv = &mut c.logistics.convoys[v];

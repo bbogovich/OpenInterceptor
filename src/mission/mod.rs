@@ -489,9 +489,64 @@ impl MissionRun {
                 run.spawn_role(&mut w, i, None, None)?;
             }
         }
+        run.jump_points(&mut w);
         // Hazards last, so the asteroids and mines keep clear of every craft placed.
         w.apply_hazards(&def.hazards)?;
         Ok((w, run))
+    }
+
+    /// Sets out the battle's jump points (`flight.jump_points`): the one the player's side comes
+    /// by, and those the mission names. Those its travellers make for are already there
+    /// ([`MissionRun::mark_way_out`]).
+    fn jump_points(&mut self, w: &mut World) {
+        let Some(j) = w.rules.flight.jump_points.clone() else { return };
+        if w.sky_exit().is_some() {
+            return; // over a planet the way out is up
+        }
+        let def = self.def.clone();
+        let start = def.player_position;
+        // Taken by surprise, the player has come some way already: the way in lies behind.
+        w.add_jump_point(if def.ambushed { start + Vec3::Z * j.ambush_distance } else { start });
+        for at in &def.jump_points {
+            let at = self.arrival_point(w, at);
+            w.add_jump_point(at);
+        }
+        if def.ambushed || j.arrival_speed <= 0.0 {
+            return;
+        }
+        // The player and the wingmen are coming out of it.
+        let wing = |s: &crate::sim::Ship| matches!(&s.pilot, Pilot::Ai(a) if a.leader == Some(self.player));
+        for id in w.live_ids() {
+            let Some(s) = w.get_mut(id).filter(|s| id == self.player || wing(s)) else { continue };
+            s.velocity = s.forward() * j.arrival_speed;
+        }
+        let me = &mut w.ships[self.player.index as usize];
+        let top = w.rules.ship(me.class).max_speed;
+        me.throttle = if top > 0.0 { (j.arrival_speed / top).clamp(0.0, 1.0) } else { 0.0 };
+    }
+
+    /// Craft of role `i` whose orders are to travel through have a jump point at the end of
+    /// their way.
+    fn mark_way_out(&self, w: &mut World, i: usize) {
+        use crate::content::behaviour::Manoeuvre;
+        if w.rules.flight.jump_points.is_none() || w.sky_exit().is_some() {
+            return;
+        }
+        let Some(s) = self.roles[i].members.last().and_then(|m| w.get(*m)) else { return };
+        let Pilot::Ai(a) = &s.pilot else { return };
+        let Some(b) = a.def.or(w.rules.ship(s.class).behaviour).map(|b| w.rules.behaviour(b)) else { return };
+        let first = &b.states[b.start];
+        if a.behaviour == crate::sim::ai::Behaviour::Enemy && first.manoeuvre == Manoeuvre::Travel {
+            w.add_jump_point(s.position + s.forward() * first.params.range);
+        }
+    }
+
+    /// Who may leave from anywhere: the player's side, once nothing is left to decide, or when
+    /// the mission's own second part takes the place of a jump point.
+    fn open_ways(&self, w: &mut World) {
+        let home = self.def.jump.as_ref().is_some_and(|j| j.home.is_some());
+        let free = self.debrief.is_some() || self.secured || (self.jump_ready && !self.jumped) || (self.jumped && home);
+        w.jump_free = free.then(|| w.ships[self.player.index as usize].faction);
     }
 
     /// Where a role's craft enter: the reference point (the player's start, or another
@@ -682,6 +737,7 @@ impl MissionRun {
             self.roles[i].members.push(id);
             w.groups[i].push(id);
         }
+        self.mark_way_out(w, i);
         Ok(n as usize)
     }
 
@@ -798,6 +854,7 @@ impl MissionRun {
     /// message display (chatter and battle actions).
     pub fn update(&mut self, w: &mut World) -> Vec<String> {
         let mut lines = Vec::new();
+        self.open_ways(w);
         if self.debrief.is_some() {
             self.aftermath(w);
             return lines;

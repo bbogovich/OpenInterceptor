@@ -118,6 +118,12 @@ pub struct MapLook {
     pub apart: f32,
     /// A facility's mark, from its middle to a corner, design pixels.
     pub mark: f32,
+    /// A convoy's or freighter's mark, nose to tail, design pixels, in its operator's colour
+    /// (0: a dot).
+    pub ship: f32,
+    /// Pictures for the marks, by facility type, by its role, `base` or `colony`: white, to be
+    /// tinted with the state's colour. What has none keeps the plain mark.
+    pub icons: Vec<(String, String)>,
     /// The zoom the map opens at, about the first base (1: the whole map).
     pub zoom: f32,
     /// Colour and strength laid over what no radar of the player's sees, and over what is too
@@ -133,6 +139,8 @@ impl MapLook {
             star: g.num("star").unwrap_or(2.5).max(0.5),
             apart: g.num("apart").unwrap_or(0.0).max(0.0),
             mark: g.num("mark").unwrap_or(3.5).max(0.5),
+            ship: g.num("ship").unwrap_or(0.0).max(0.0),
+            icons: g.map("icons").iter().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string()))).collect(),
             zoom: g.num("zoom").unwrap_or(1.0).clamp(0.5, 12.0),
             unseen: rgba("unseen"),
             unreached: rgba("unreached"),
@@ -144,6 +152,8 @@ impl MapLook {
             f("star", Ty::Num, "a star's radius with the whole map shown, px (2.5)"),
             f("apart", Ty::Num, "how far from its star each facility, probe and squadron there stands, px, each to be chosen by itself (0: all on the star)"),
             f("mark", Ty::Num, "a facility's mark, from its middle to a corner, px (3.5)"),
+            f("ship", Ty::Num, "a convoy's or freighter's mark, nose to tail, px, in its operator's colour (0: a dot)"),
+            f("icons", Ty::Dict(Box::new(Ty::Asset)), "pictures for the marks, by facility type id, role (mining, manufacturing, research), base or colony: white, tinted with the state's colour, as wide as twice `mark`"),
             f("zoom", Ty::Num, "the zoom the map opens at, about the first base (1: the whole map)"),
             f("unseen", Ty::Numbers(4), "colour and strength over what no radar of the player's sees (none)"),
             f("unreached", Ty::Numbers(4), "the same over what is too far for a new base (none)"),

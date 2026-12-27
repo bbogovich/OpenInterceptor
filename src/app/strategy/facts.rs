@@ -562,16 +562,86 @@ mod tests {
     }
 
     #[test]
-    fn the_default_campaigns_equipment_is_cheaper_made_than_bought_but_not_to_sell() {
+    fn the_default_campaigns_equipment_can_be_made_to_sell() {
         use crate::campaign::{parts_of, production::unit_cost};
-        let (content, s) = screen();
+        let (content, mut s) = screen();
         let def = content.rules.strategy.as_ref().unwrap();
+        let l = def.logistics.as_ref().unwrap();
+        let price = |id: &str| def.item(id).map_or_else(|| l.trade.material(id), |i| def.items[i].cost);
         for (i, item) in def.items.iter().enumerate().filter(|(_, it)| it.prod_time > 0.0 && it.cost > 0.0) {
-            let cost = unit_cost(&s.campaign, def, Product::Item(i));
-            assert!(!parts_of(def, Product::Item(i)).is_empty(), "{} is made from parts", item.id);
-            assert!(cost < item.cost as f64 * 0.6, "{} is cheaper to make", item.id);
-            // (Probes cost no money; they sell for a token sum.)
-            assert!(cost >= item.sell_price as f64 || item.sell_price <= 2000.0, "{} is no money pump", item.id);
+            // (A raw material has its trade price, whatever a store's item of that name costs.)
+            let each = |id: &str| if l.is_resource(id) { l.trade.material(id) } else { price(id) };
+            let parts: f64 = parts_of(def, Product::Item(i)).iter().map(|(id, n)| (each(id) * n) as f64).sum();
+            let made = unit_cost(&s.campaign, def, Product::Item(i)) + parts;
+            assert!(parts > 0.0, "{} is made from parts", item.id);
+            assert!(made < item.sell_price as f64 * 0.8, "{} earns something: {made}", item.id);
+            assert!(item.sell_price < item.cost * 0.81, "{} is not bought to be sold", item.id);
+        }
+        // What can be made on the first day never sells below the most it can cost, at any
+        // standing with its makers and however many are sold; and still nobody gains by buying
+        // to sell.
+        for standing in [-100.0, -40.0, 0.0, 40.0, 70.0, 100.0] {
+            for corp in &l.corporations {
+                let by = standing - s.campaign.story.standing(&corp.id);
+                s.campaign.change_standing(def, &corp.id, by, &mut Vec::new());
+            }
+            for id in ["blaster", "seeker", "deflector_screen", "steel_plating"] {
+                let i = def.item(id).unwrap();
+                assert!(def.items[i].sell_floor > 1.0);
+                let all = s.campaign.sale_value(def, i, 200) / 200.0;
+                let labour = def.items[i].labour as f64;
+                let parts: f64 = parts_of(def, Product::Item(i))
+                    .iter()
+                    .map(|(p, n)| {
+                        s.campaign.buy_plan(def, 0, def.item(p).unwrap_or(i), 1).map_or(0.0, |o| {
+                            if def.item(p).is_some() && !l.is_resource(p) {
+                                o[0].each * *n as f64
+                            } else {
+                                (l.trade.material(p) * n) as f64
+                            }
+                        })
+                    })
+                    .sum();
+                assert!(all > labour + parts, "{id} at {standing}: {all} for {}", labour + parts);
+                let buy = s.campaign.purchase_cost(def, 0, Product::Item(i), 1);
+                assert!(s.campaign.sale_price(def, i) < buy, "{id} at {standing}: no money pump ({buy})");
+            }
+        }
+    }
+
+    #[test]
+    fn every_sale_fills_the_market_until_it_is_forgotten() {
+        let (content, mut s) = screen();
+        let def = content.rules.strategy.as_ref().unwrap();
+        let c = &mut s.campaign;
+        let wreck = def.item("saucer_wreck").unwrap();
+        (0..10).for_each(|_| c.recover_artefact(def, 0, wreck));
+        let (first, ten, money) = (c.sale_price(def, wreck), c.sale_value(def, wreck, 10), c.money);
+        assert_eq!(first, 8000.0);
+        assert!(ten < first * 10.0, "each one sold lowers the next one's price");
+        c.sell(def, 0, wreck, 10).unwrap();
+        assert_eq!(c.money, money + ten);
+        assert!(c.sale_price(def, wreck) < first);
+        let back = crate::campaign::save::read(&crate::campaign::save::write(c, def, "x", &[]), def, &[]).unwrap();
+        assert_eq!(back.sale_price(def, wreck), c.sale_price(def, wreck), "a save keeps it");
+        assert!(back.salvaged.contains(&"saucer_wreck".to_string()), "sold, and still known");
+        let hulls = def.topic("saucer_hulls").unwrap();
+        assert!(c.researchable(def).contains(&hulls), "the topic stays open");
+        for _ in 0..24 * 40 {
+            c.advance(def, 1.0);
+        }
+        assert!(c.sale_price(def, wreck) > first * 0.98, "in a month it is as it was");
+    }
+
+    #[test]
+    fn what_salvage_opens_can_be_salvaged() {
+        let (content, _) = screen();
+        let def = content.rules.strategy.as_ref().unwrap();
+        for id in ["saucer_wreck", "hum_engine", "burnt_disintegrator", "robot_brain"] {
+            assert!(
+                def.salvage_fits.iter().any(|(_, fit)| fit.iter().any(|(i, _)| i == id)),
+                "{id} is found somewhere"
+            );
         }
     }
 

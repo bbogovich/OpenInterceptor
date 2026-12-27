@@ -68,7 +68,7 @@ fn roll(rng: &mut u64, lo: u32, hi: u32) -> u32 {
 }
 
 /// An outpost freighter on its way to a base with a load (`shipments:`).
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct FreighterFlight {
     /// Index into `Campaign::outposts` (whose freighter it is); `None`: a corporation's
     /// transport. Then the system it left, and an index into `bases`.
@@ -78,8 +78,28 @@ pub struct FreighterFlight {
     /// Campaign hours it left and arrives (before unloading).
     pub depart: f64,
     pub arrive: f64,
-    /// Where it is now on the map.
+    /// Where it is now on the map, and the points it still passes, its base last.
     pub pos: [f32; 2],
+    pub ahead: Vec<[f32; 2]>,
+    /// The corporation that flies it, if one does.
+    pub owner: Option<usize>,
+    /// It comes from Earth, through the gate (`trade.earth.gate`).
+    pub earth: bool,
+    /// The facility it goes to instead of `base`: a corporation's own import.
+    pub site: Option<usize>,
+    /// It leaves for Earth with this item (an index): the way ends at the gate.
+    pub sold: Option<usize>,
+}
+
+/// What is known of a transport's trip before its place on the way is worked out.
+struct FlightPlan {
+    from: usize,
+    base: usize,
+    arrive: f64,
+    owner: Option<usize>,
+    earth: bool,
+    site: Option<usize>,
+    sold: Option<usize>,
 }
 
 impl Campaign {
@@ -120,32 +140,115 @@ impl Campaign {
             }
             let t = if trip > 0.0 { ((now - depart) / trip).clamp(0.0, 1.0) as f32 } else { 1.0 };
             let pos = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
-            out.push(FreighterFlight { outpost: Some(o), from: home, base: d.base, depart, arrive, pos });
+            out.push(FreighterFlight {
+                outpost: Some(o),
+                from: home,
+                base: d.base,
+                depart,
+                arrive,
+                pos,
+                ahead: vec![to],
+                owner: None,
+                earth: false,
+                site: None,
+                sold: None,
+            });
         }
     }
 
-    /// The corporations' transports under way with what the player bought, derived from the
-    /// deliveries: one flight for all that left the same place for the same base together.
+    /// The system ships from Earth enter by, if the campaign has one (`trade.earth.gate`).
+    pub fn gate(&self, def: &StrategyDef) -> Option<usize> {
+        let gate = def.logistics.as_ref()?.trade.gate.as_ref()?;
+        self.systems.iter().position(|s| s.id == gate.system)
+    }
+
+    /// The transports under way, derived from what is expected: one flight for all that left
+    /// the same place for the same destination together. They are the corporations' with what
+    /// the player bought, and Earth's, with whatever nobody here had in stock.
     fn transports_in_flight(&self, def: &StrategyDef, out: &mut Vec<FreighterFlight>) {
         let Some(l) = def.logistics.as_ref().filter(|l| !l.corporations.is_empty()) else { return };
-        for d in self.deliveries.iter().filter(|d| !d.held && d.arrive_at < QUEUED) {
-            let (Some(from), true) = (d.from.filter(|s| *s < self.systems.len()), d.base < self.bases.len()) else {
-                continue;
-            };
+        let gate = self.gate(def);
+        for d in self.deliveries.iter().filter(|d| !d.held && d.arrive_at < QUEUED && d.base < self.bases.len()) {
+            let earth = d.from.is_none() && !d.from_parts;
+            let Some(from) = d.from.or(gate.filter(|_| earth)).filter(|s| *s < self.systems.len()) else { continue };
             // (An outpost's freighter is found below.)
             if self.outposts.iter().any(|o| o.system == from) {
                 continue;
             }
-            let (a, b) = (self.systems[from].pos, self.base_pos(d.base));
-            let trip = distance(a, b) as f64 / l.trade.speed as f64;
+            let sells = |k: usize| match d.product {
+                Product::Item(i) => l.corporations[k].makes.iter().any(|(m, _)| *m == i),
+                _ => false,
+            };
+            let here = (0..self.logistics.facilities.len()).filter(|&f| self.logistics.facilities[f].system == from);
+            let owner = here.filter_map(|f| self.owner_of(f)).find(|&k| !earth && sells(k));
             let arrive = d.arrive_at - l.trade.unload as f64;
-            if self.hours >= arrive || out.iter().any(|f| (f.from, f.base, f.arrive) == (from, d.base, arrive)) {
-                continue;
-            }
-            let t = (1.0 - (arrive - self.hours) / trip.max(1e-6)).clamp(0.0, 1.0) as f32;
-            let pos = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-            out.push(FreighterFlight { outpost: None, from, base: d.base, depart: arrive - trip, arrive, pos });
+            let way = || self.transport_route(def, from, d.base);
+            self.fly(
+                l.trade.speed,
+                FlightPlan { from, base: d.base, arrive, owner, earth, site: None, sold: None },
+                way,
+                out,
+            );
         }
+        // Raw materials from Earth: the player's, and the corporations' own.
+        let Some(from) = gate else { return };
+        for m in self.logistics.imports.iter().filter(|m| m.base < self.bases.len()) {
+            let plan =
+                FlightPlan { from, base: m.base, arrive: m.at, owner: None, earth: true, site: None, sold: None };
+            self.fly(l.trade.speed, plan, || self.transport_route(def, from, m.base), out);
+        }
+        for (f, x) in self.logistics.facilities.iter().enumerate() {
+            for (_, _, at) in x.site.iter().flat_map(|s| &s.imports) {
+                let plan =
+                    FlightPlan { from, base: 0, arrive: *at, owner: None, earth: true, site: Some(f), sold: None };
+                self.fly(l.trade.speed, plan, || self.lane_route(def, from, x.system), out);
+            }
+        }
+        // And what they sold there, the other way.
+        for x in self.logistics.exports.iter().filter(|x| x.from < self.systems.len()) {
+            let owner = Some(x.owner);
+            let plan =
+                FlightPlan { from: x.from, base: 0, arrive: x.at, owner, earth: false, site: None, sold: Some(x.item) };
+            self.fly(l.trade.speed, plan, || self.lane_route(def, x.from, from), out);
+        }
+    }
+
+    /// Adds the flight of `plan` along `way` to `out`, unless it has not left yet, is there
+    /// already, or is one `out` has. (`way` is a closure, so that a route is only looked for
+    /// when the flight is new.)
+    fn fly(&self, speed: f32, plan: FlightPlan, way: impl Fn() -> Vec<[f32; 2]>, out: &mut Vec<FreighterFlight>) {
+        let FlightPlan { from, base, arrive, owner, earth, site, sold } = plan;
+        let same = |f: &FreighterFlight| {
+            (f.from, f.base, f.arrive, f.site, f.earth, f.owner, f.sold)
+                == (from, base, arrive, site, earth, owner, sold)
+        };
+        if self.hours >= arrive || out.iter().any(same) {
+            return;
+        }
+        let mut ahead = way();
+        let mut pos = self.systems[from].pos;
+        let way = super::lanes::length(pos, ahead.iter().copied());
+        let trip = way as f64 / speed as f64;
+        // Until then a shipment from Earth is still beyond the gate.
+        if earth && arrive - self.hours > trip {
+            return;
+        }
+        let t = (1.0 - (arrive - self.hours) / trip.max(1e-6)).clamp(0.0, 1.0) as f32;
+        // Along its way, past the stars it has left behind.
+        let mut gone = way * t;
+        while let Some(next) = ahead.first().copied() {
+            let leg = distance(pos, next);
+            if leg > gone || ahead.len() == 1 {
+                let part = (gone / leg.max(1e-6)).min(1.0);
+                pos = [pos[0] + (next[0] - pos[0]) * part, pos[1] + (next[1] - pos[1]) * part];
+                break;
+            }
+            gone -= leg;
+            pos = next;
+            ahead.remove(0);
+        }
+        let depart = arrive - trip;
+        out.push(FreighterFlight { outpost: None, from, base, depart, arrive, pos, ahead, owner, earth, site, sold });
     }
 
     /// Credits a score of `v` to system `sys` (when it has an outpost) or to the pool, on

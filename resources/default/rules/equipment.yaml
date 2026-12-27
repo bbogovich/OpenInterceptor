@@ -22,10 +22,15 @@ modelsets:
   item_hull_plating: {intact: models/item_hull_plating.obj}
   item_void_drive: {intact: models/item_void_drive.obj}
   item_power_cell: {intact: models/item_power_cell.obj}
+  item_saucer_wreck: {intact: models/item_saucer_wreck.obj}
+  item_hum_engine: {intact: models/item_hum_engine.obj}
+  item_robot_brain: {intact: models/item_robot_brain.obj}
   chart_hyperspace_lanes: {intact: models/chart_hyperspace_lanes.obj}
   item_plasma_lance: {intact: models/item_plasma_lance.obj}
   item_still_field: {intact: models/item_still_field.obj}
   item_visitor_skin: {intact: models/item_visitor_skin.obj}
+  chart_gateway: {intact: models/chart_gateway.obj}
+  item_energy_focuser: {intact: models/item_energy_focuser.obj}
   chart_ruins: {intact: models/chart_ruins.obj}
   module_hangar: {intact: models/module_hangar.obj}
   module_quarters: {intact: models/module_quarters.obj}

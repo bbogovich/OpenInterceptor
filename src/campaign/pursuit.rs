@@ -37,7 +37,7 @@ pub struct Chase {
 }
 
 impl Campaign {
-    fn contact(&self, id: u32) -> Option<&Contact> {
+    pub(super) fn contact(&self, id: u32) -> Option<&Contact> {
         self.contacts.iter().find(|c| c.id == id)
     }
 
@@ -194,6 +194,10 @@ impl Campaign {
 
     /// What the raiders `id` are after, by name.
     pub fn aim(&self, def: &StrategyDef, id: u32) -> String {
+        // Where lanes the player does not know take it is anybody's guess.
+        if self.contact(id).is_some_and(|c| !self.course_known(def, c)) {
+            return "parts unknown".into();
+        }
         if let Some(prey) = self.prey_of(id) {
             return self.prey_name(def, prey);
         }

@@ -338,6 +338,17 @@ pub fn draw_instrument(f: &HudFrame, me: &crate::sim::Ship, name: &str, r: [f32;
                 let outer = size * (2.6 + 2.6 * pulse);
                 draw_circle_lines(at.x, at.y, outer, thick, Color::new(color.r, color.g, color.b, 1.0 - pulse * 0.8));
             }
+            // The ways out: a spiral round a dot, whatever the radar's range.
+            for j in &f.world.jump_points {
+                let [jr, jg, jb] = f.world.jump_rules().map_or([1.0; 3], |r| r.color);
+                let Some(p) = radar_point(me.rotation.inverse() * (j.at - me.position), front) else { continue };
+                let (at, color) = (c + p * radius * 0.92, Color::new(jr, jg, jb, 1.0));
+                draw_circle(at.x, at.y, (blip * 0.8).max(1.0), color);
+                let arm = super::spiral((radius * 0.13).max(blip * 4.0), f.now as f32);
+                for (a, b) in arm.iter().zip(&arm[1..]) {
+                    draw_line(at.x + a.x, at.y + a.y, at.x + b.x, at.y + b.y, f.text_scale.max(1.0) * 1.3, color);
+                }
+            }
             // The marked craft has cross-hairs, where the target has a box, so that both can be
             // told apart, even on one craft. They show it beyond the radar's range too.
             let marked = crate::sim::targeting::marked(f.world, f.player).map(|id| &f.world.ships[id.index as usize]);

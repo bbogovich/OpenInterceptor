@@ -113,7 +113,8 @@ pub fn ground_and_ceiling(w: &mut World) {
         if !s.alive || w.rules.ship(s.class).max_speed <= 0.0 {
             continue;
         }
-        if w.env.ceiling.is_some_and(|c| s.position.y > c) {
+        // (With jump points it is asked: up there it *may* leave, see `sim::jump`.)
+        if w.env.ceiling.is_some_and(|c| s.position.y > c) && w.sky_exit().is_none() {
             leaving.push(i);
             continue;
         }

@@ -32,6 +32,20 @@ pub struct Import {
     pub at: f64,
 }
 
+/// Something a corporation sold to Earth, on its way to the gate (`trade.earth.gate`). It is
+/// paid for already: only the map still cares.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Export {
+    /// The corporation, and the system the ship left.
+    pub owner: usize,
+    pub from: usize,
+    /// The item (an index) and how many.
+    pub item: usize,
+    pub count: u32,
+    /// The hour it reaches the gate.
+    pub at: f64,
+}
+
 /// How a base gets the goods a job lacks.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Source {

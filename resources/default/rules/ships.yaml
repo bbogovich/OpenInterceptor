@@ -514,8 +514,9 @@ ships:
     engine_color: [1.0, 0.35, 0.1]
 
   # --- The visitors -----------------------------------------------------------------------
-  # Craft of no known maker (strategy/visitors.yaml). They turn and gather speed like nothing
-  # built by hands: `vct` and high accelerations stand for an engine nobody understands.
+  # Craft of no known maker (strategy/visitors.yaml). They move in any direction without turning
+  # (`glide`), fire from a hull without guns (`hidden_guns`), and leave where they like
+  # (`free_jump`). Nothing the Guard starts with keeps up with them: an engine 50 % faster does.
   visitor_triangle:
     crew_label: Unknown
     hover: true
@@ -529,8 +530,12 @@ ships:
     shield_recharge: 1
     shield_delay: 15s
     armor: 180
-    max_speed: 350
-    acceleration: 260
+    max_speed: 480
+    acceleration: 420
+    glide: true
+    hidden_guns: true
+    free_jump: true
+    capturable: true
     roll_rate: 200
     pitch_rate: 110
     yaw_rate: 120
@@ -550,8 +555,8 @@ ships:
     hit_points: 1500
     shields: 640
     armor: 420
-    max_speed: 290
-    acceleration: 150
+    max_speed: 480
+    acceleration: 300
     roll_rate: 90
     pitch_rate: 60
     yaw_rate: 65
@@ -569,8 +574,11 @@ ships:
     hit_points: 280
     shields: 220
     armor: 60
-    max_speed: 410
-    acceleration: 320
+    max_speed: 480
+    acceleration: 480
+    # Only the triangles and the wedges can be taken.
+    capturable: false
+    self_destruct: true
     roll_rate: 260
     pitch_rate: 145
     yaw_rate: 150
@@ -579,6 +587,7 @@ ships:
     energy: 350
     energy_recharge: 50
     beams: [plasma_bolt, plasma_bolt]
+    behaviour: visitor_minder
   visitor_drone:
     crew_label: Automaton
     hover: true
@@ -588,10 +597,15 @@ ships:
     model_set: visitor_drone
     faction: visitors
     kind: drone
+    capturable: false
     hit_points: 130
     armor: 40
-    max_speed: 400
-    acceleration: 300
+    max_speed: 440
+    acceleration: 420
+    glide: true
+    hidden_guns: true
+    free_jump: true
+    self_destruct: true
     roll_rate: 260
     pitch_rate: 150
     yaw_rate: 150
@@ -601,5 +615,5 @@ ships:
     energy_recharge: 40
     vct: true
     beams: [plasma_bolt]
-    behaviour: robot
+    behaviour: visitor_minder
     engine_color: [0.7, 0.55, 1.0]

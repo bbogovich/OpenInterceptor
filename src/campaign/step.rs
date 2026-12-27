@@ -654,7 +654,10 @@ impl Campaign {
                 }
                 let raid = &def.raids[self.contacts[k].raid];
                 let what = match self.contacts[k].target_base {
-                    Some(b) => format!(", heading for {}", self.bases[b].name),
+                    Some(b) if self.course_known(def, &self.contacts[k]) => {
+                        format!(", heading for {}", self.bases[b].name)
+                    }
+                    Some(_) => ", on a lane we have not charted".into(),
                     None => String::new(),
                 };
                 events.push(Event::Sighted { contact: self.contacts[k].id });

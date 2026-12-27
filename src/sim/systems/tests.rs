@@ -389,7 +389,7 @@ fn damaged_sensors_and_hyperdrives_change_nothing_when_set_to_ignore() {
     // RQ-C-17: full lock speed and a normal jump time at 10 %.
     assert_eq!((s.efficiency(SystemKind::Sensors), s.efficiency(SystemKind::Hyperdrive)), (1.0, 1.0));
     let rules = w.rules.clone();
-    let msg = toggle_hyperspace(w.get_mut(me).unwrap(), &rules);
+    let msg = toggle_hyperspace(w.get_mut(me).unwrap(), &rules, JumpWay::Anywhere);
     assert!(msg.contains(&format!("{:.0}", w.rules.flight.hyperspace_time)), "{msg}");
 }
 

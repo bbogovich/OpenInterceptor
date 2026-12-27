@@ -227,6 +227,8 @@ pub enum Sel {
     System(usize),
     Contact(u32),
     Convoy(usize),
+    /// A freighter with the player's purchases (an index into the screen's `flights`).
+    Flight(usize),
     Survey(usize),
     /// A colony ship (an index into `colonies.ships`).
     Colony(usize),
@@ -604,6 +606,8 @@ pub struct StrategyScreen {
     /// How the map shows its stars and what stands at them (its `objects:`), and whether it
     /// has been put at its first zoom.
     look: Option<crate::content::screens::starmap::MapLook>,
+    /// Its `icons:`, loaded.
+    mark_icons: Vec<(String, Texture2D)>,
     framed: bool,
     /// Where the picture of one system shows its facilities, screen pixels.
     facility_spots: Vec<(usize, Vec2)>,
@@ -1032,6 +1036,7 @@ impl StrategyScreen {
             zoom: 1.0,
             pan: Vec2::ZERO,
             look: None,
+            mark_icons: Vec::new(),
             framed: false,
             facility_spots: Vec::new(),
             pinched: 0.0,
@@ -1907,6 +1912,11 @@ impl StrategyScreen {
         for (v, cv) in c.logistics.convoys.iter().enumerate() {
             consider(cv.pos, Sel::Convoy(v), 4.0);
         }
+        if self.freight_mark().is_some() {
+            for (n, f) in self.flights.iter().enumerate() {
+                consider(f.pos, Sel::Flight(n), 4.0);
+            }
+        }
         for (i, sv) in c.logistics.surveys.iter().enumerate() {
             consider(sv.pos, Sel::Survey(i), 4.0);
         }
@@ -1999,6 +2009,11 @@ impl StrategyScreen {
                     let all = self.assignments.iter().enumerate();
                     acts.extend(all.map(|(i, name)| (format!("Fly: {name}"), Act::Assignment(i))));
                 }
+                if let Some(g) =
+                    def.logistics.as_ref().and_then(|l| l.trade.gate.as_ref()).filter(|g| g.system == sys.id)
+                {
+                    text += &format!(" {}", g.text);
+                }
                 self.probes_to(def, sys.pos, &mut acts);
                 self.ships_at(def, s, &mut text, &mut acts);
                 if c.colonies.settled.contains(&s) {
@@ -2035,7 +2050,8 @@ impl StrategyScreen {
             }
             Some(Sel::Contact(id)) => match c.contacts.iter().find(|k| k.id == id && c.in_sight(def, k)) {
                 Some(k) => {
-                    let to = k.target_base.map(|b| format!(" Heading for {}.", c.bases[b].name)).unwrap_or_default();
+                    let known = k.target_base.filter(|_| c.course_known(def, k));
+                    let to = known.map(|b| format!(" Heading for {}.", c.bases[b].name)).unwrap_or_default();
                     let ready = c.craft.iter().filter(|cr| cr.base == base && cr.away.is_none()).count();
                     if c.fighting(id) {
                         (
@@ -2067,9 +2083,13 @@ impl StrategyScreen {
             Some(Sel::Convoy(v)) => match c.logistics.convoys.get(v) {
                 Some(x) => {
                     let (more, acts) = self.threat_info(x.raider, x.condition);
-                    ("Supply convoy".into(), "Cargo clippers under way along the lanes.".to_string() + &more, acts)
+                    (self.convoy_name(def, x.owner), self.convoy_text(def, x) + &more, acts)
                 }
                 None => ("Convoy arrived".into(), String::new(), Vec::new()),
+            },
+            Some(Sel::Flight(n)) => match self.flights.get(n) {
+                Some(f) => (self.flight_name(def, f), self.flight_text(def, f), Vec::new()),
+                None => ("Freighter arrived".into(), String::new(), Vec::new()),
             },
             Some(Sel::Colony(i)) => match c.colonies.ships.get(i) {
                 Some(s) => {
@@ -3489,7 +3509,7 @@ impl StrategyScreen {
             let more = if craft.len() > 1 { format!(" +{}", craft.len() - 1) } else { String::new() };
             other(name + &more, pos, rgb(0, 120, 0));
         }
-        for f in &self.flights {
+        for f in self.flights.iter().filter(|f| f.site.is_none() && f.sold.is_none()) {
             other("FREIGHTER".into(), f.pos, rgb(0, 120, 0));
         }
         for kk in c.contacts.iter().filter(|kk| c.in_sight(def, kk)) {
@@ -3560,7 +3580,8 @@ impl StrategyScreen {
                 let raid = c.contacts.iter().find(|x| x.id == id).map(|x| def.raids[x.raid].name.clone());
                 raid.unwrap_or_default()
             }
-            Sel::Convoy(_) => "Supply convoy".into(),
+            Sel::Convoy(v) => self.convoy_name(def, c.logistics.convoys.get(v).and_then(|x| x.owner)),
+            Sel::Flight(n) => self.flights.get(n).map_or_else(String::new, |f| self.flight_name(def, f)),
             Sel::Survey(_) => "Survey ship".into(),
             Sel::Facility(f) => self.facility_name(def, f).unwrap_or_default(),
             Sel::Probe(i) => c.probes.list.get(i).map(|x| x.name.clone()).unwrap_or_default(),
@@ -3608,7 +3629,11 @@ impl StrategyScreen {
             let here = at(x.pos);
             let (text, hours) = if c.on_its_way(def, x.id) {
                 let h = c.hours_out(def, x);
-                (format!("{} {}", c.aim(def, x.id), crate::campaign::traffic::span(h as f64)), h)
+                match c.course_known(def, x) {
+                    true => (format!("{} {}", c.aim(def, x.id), crate::campaign::traffic::span(h as f64)), h),
+                    // (How long is as telling as where.)
+                    false => ("course unknown".to_string(), f32::MAX),
+                }
             } else if let Some((_, left)) = c.siege_of(x.id) {
                 (format!("strikes in {}", crate::campaign::traffic::span(left)), 0.0)
             } else if let Some(left) = c.prey_of(x.id).filter(|_| c.besieging(x.id)).map(|p| c.prey_left(p)) {
@@ -4153,6 +4178,14 @@ impl StrategyScreen {
             }
         }
         self.draw_veil(def, &at, s, r);
+        // The gate to Earth, a ring about its star.
+        if let (false, Some(gate)) = (self.minimap, c.gate(def)) {
+            let p = at(c.systems[gate].pos);
+            if let Some(t) = self.mark_icon(&["gate"]).filter(|_| inside(p)) {
+                let tint = def.logistics.as_ref().and_then(|l| l.trade.gate.as_ref()).map_or([1.0; 3], |g| g.color);
+                self.draw_mark(t, p, k * 1.5, tint);
+            }
+        }
         // The fast counter (every 4 ticks) blinks the markers (RQ-UI-21).
         let step = (get_time() * 15.0) as u64;
         let icon = |t: &Texture2D, p: Vec2, dy: f32| {
@@ -4164,6 +4197,13 @@ impl StrategyScreen {
         for (i, b) in c.bases.iter().enumerate().filter(|(_, b)| b.ship.is_none()) {
             let p = at(c.systems[b.system].pos);
             if !inside(p) {
+                continue;
+            }
+            if let Some(t) = self.mark_icon(&["base"]).filter(|_| b.ready_at <= c.hours) {
+                // On a dark disc over its star: green on yellow would hardly show.
+                let half = self.look.as_ref().map_or(3.5, |l| l.mark) * 1.7 * k;
+                draw_circle(p.x, p.y, half * 1.12, Color::new(0.01, 0.05, 0.05, 1.0));
+                self.draw_mark(t, p, k * 1.7, if i == self.base { [0.45, 1.0, 0.5] } else { [0.3, 0.8, 0.4] });
                 continue;
             }
             match &self.marker_tex[0] {
@@ -4223,9 +4263,14 @@ impl StrategyScreen {
                 }
             }
             // Freighters on their way with a load (the X-COM plan icon).
-            for f in &self.flights {
-                let p = at(f.pos);
+            for (n, f) in self.flights.iter().enumerate() {
+                let p = at(f.pos) + shift(Sel::Flight(n));
                 if !inside(p) {
+                    continue;
+                }
+                if self.freight_mark().is_some() {
+                    let next = f.ahead.first().map_or(p, |q| at(*q));
+                    self.draw_freighter(Self::flight_colour(def, f), p, next, k, self.sel == Some(Sel::Flight(n)));
                     continue;
                 }
                 match &self.marker_tex[3] {
@@ -4253,6 +4298,11 @@ impl StrategyScreen {
                 let p = at(sys.pos);
                 // As its star: not when hidden or outside the (round) map.
                 if sys.hidden || !inside(p) {
+                    continue;
+                }
+                if let Some(t) = self.mark_icon(&["colony"]) {
+                    // Below its star, clear of it.
+                    self.draw_mark(t, vec2(p.x, p.y + star + 4.5 * k), k, [0.6, 0.9, 1.0]);
                     continue;
                 }
                 match &self.outpost_tex {
@@ -4346,7 +4396,11 @@ impl StrategyScreen {
         }
         for (v, cv) in c.logistics.convoys.iter().enumerate() {
             let p = at(cv.pos) + shift(Sel::Convoy(v));
-            if inside(p) {
+            if inside(p) && self.freight_mark().is_some() {
+                let next = cv.route.first().map_or(p, |q| at(*q));
+                let colour = def.logistics.as_ref().map_or([1.0; 3], |l| l.colour_of(cv.owner));
+                self.draw_freighter(colour, p, next, k, self.sel == Some(Sel::Convoy(v)));
+            } else if inside(p) {
                 draw_circle(p.x, p.y, 4.0, GOLD);
                 if self.sel == Some(Sel::Convoy(v)) {
                     draw_circle_lines(p.x, p.y, 10.0, 2.0, YELLOW);
@@ -4368,7 +4422,9 @@ impl StrategyScreen {
         // Colonies: a small dome beside the star.
         for &s in c.colonies.settled.iter().filter(|_| !self.minimap) {
             let p = at(c.systems[s].pos) + vec2(-(star + 7.0 * k), star * 0.5);
-            if inside(p) {
+            if let Some(t) = self.mark_icon(&["colony"]).filter(|_| inside(p)) {
+                self.draw_mark(t, p, k, [0.7, 0.95, 0.3]);
+            } else if inside(p) {
                 draw_circle_lines(p.x, p.y, 3.5 * k, 1.5, LIME);
                 draw_line(p.x - 5.0 * k, p.y + 3.5 * k, p.x + 5.0 * k, p.y + 3.5 * k, 1.5, LIME);
             }

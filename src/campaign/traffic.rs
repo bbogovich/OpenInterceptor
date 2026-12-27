@@ -30,10 +30,11 @@ impl Campaign {
     pub fn supply_traffic(&self, def: &StrategyDef, flights: &[FreighterFlight]) -> Vec<SupplyRun> {
         let mut runs: Vec<SupplyRun> = flights
             .iter()
+            .filter(|f| f.site.is_none() && f.sold.is_none())
             .map(|f| SupplyRun {
                 from: Some(self.systems[f.from].pos),
                 pos: f.pos,
-                ahead: vec![self.systems[self.bases[f.base].system].pos],
+                ahead: f.ahead.clone(),
                 hours: (f.arrive - self.hours).max(0.0),
                 held: false,
             })

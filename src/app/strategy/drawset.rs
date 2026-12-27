@@ -767,6 +767,11 @@ impl StrategyScreen {
             self.marker_tex[k] = img.and_then(|m| self.image_keyed(ctx, &m, screen.pack, m.starts_with("original:")));
         }
         self.look.clone_from(&wd.objects);
+        let icons = self.look.as_ref().map(|l| l.icons.clone()).unwrap_or_default();
+        self.mark_icons = icons
+            .into_iter()
+            .filter_map(|(k, image)| Some((k, self.image_keyed(ctx, &image, screen.pack, false)?)))
+            .collect();
         // The first time it is shown, near enough to read, about the first base.
         if let Some(look) = self.look.as_ref().filter(|_| !self.framed) {
             self.zoom = look.zoom;

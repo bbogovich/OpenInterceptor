@@ -13,6 +13,7 @@ pub(super) fn items(src: &Source, scale: f32, sell_scale: f32, errors: &mut Vec<
             kind: g.str("kind").unwrap_or("goods").to_string(),
             cost: g.num("cost").unwrap_or(0.0) * scale,
             sell_price: g.num("sell_price").unwrap_or(0.0) * sell_scale,
+            sell_floor: g.qty("sell_floor", Unit::Fraction).unwrap_or(0.0).max(0.0),
             prod_time: g.num("prod_time").unwrap_or(0.0),
             labour: g.num("labour").unwrap_or(0.0).max(0.0) * scale,
             size: g.num("size").unwrap_or(1.0),
@@ -31,6 +32,7 @@ pub(super) fn items(src: &Source, scale: f32, sell_scale: f32, errors: &mut Vec<
             sensors: g.num("sensors").unwrap_or(0.0),
             study: g.bool("study").unwrap_or(false),
             off_lanes: g.bool("off_lanes").unwrap_or(false),
+            speed: g.qty("speed", Unit::Fraction).unwrap_or(0.0).max(-0.9),
         })
         .collect()
 }

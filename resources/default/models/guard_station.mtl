@@ -14,3 +14,5 @@ newmtl slot
 Kd 1.000 0.000 1.000
 newmtl teal
 Kd 0.100 0.700 0.660
+newmtl white
+Kd 0.950 0.950 0.970

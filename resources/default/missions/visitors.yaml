@@ -15,7 +15,7 @@ missions:
     objectives:
       lose: not player_alive
       win: count(craft) == 0 and count(spheres) == 0
-      secured: captured_any(craft) or captured_any(spheres)
+      secured: captured_any(craft)
     outcomes:
       win: [score(visitors_met), capture]
     chatter:
@@ -31,7 +31,7 @@ missions:
     starfield_seed: 141
     player: {class: choose}
     roles:
-      capsule: {priority: true, class: visitor_probe, ai: idle, at: {distance: 5km, bearing: [0, 2]}}
+      capsule: {priority: true, class: visitor_probe, at: {distance: 5km, bearing: [0, 2]}}
       cubes: {class: visitor_drone, count: {per_level: [2, 3, 4, 5]}, goal: {guard: capsule, respond: 3km, leash: 4km}, at: {distance: 500m, from: capsule, bearing: random, spread: 250m}}
     objectives:
       lose: not player_alive
@@ -53,7 +53,7 @@ missions:
       spheres: {class: visitor_sphere, flight: true, count: {per_level: [0, 1, 1, 2]}, goal: {guard: capsule, respond: 4km, leash: 5km}, at: {distance: 700m, from: capsule, bearing: random, spread: 200m}}
     objectives:
       win: destroyed(capsule) and count(cubes) == 0 and count(craft) == 0 and count(spheres) == 0
-      secured: captured_any(craft) or captured_any(spheres)
+      secured: captured_any(craft)
     chatter:
       - {when: "time > 3s", line: "@chat.gathering_seen"}
 
@@ -71,7 +71,7 @@ missions:
     objectives:
       lose: destroyed(site) or not player_alive
       win: count(craft) == 0 and count(spheres) == 0
-      secured: captured_any(craft) or captured_any(spheres)
+      secured: captured_any(craft)
     outcomes:
       win: [score(visitors_met), capture]
       lose: [score(construction_lost)]
@@ -93,7 +93,7 @@ missions:
     objectives:
       lose: destroyed_all(clippers) or not player_alive
       win: count(craft) == 0 and count(spheres) == 0
-      secured: captured_any(craft) or captured_any(spheres)
+      secured: captured_any(craft)
     outcomes:
       win: [score(visitors_met), score(convoy_delivered), capture]
       lose: [score(convoy_lost)]

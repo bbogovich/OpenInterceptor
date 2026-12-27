@@ -420,6 +420,11 @@ pub struct Loadout {
     pub armor: Option<f32>,
     /// Thrust of a fitted engine, kN (`None`: the class's own).
     pub thrust: Option<f32>,
+    /// What a fitted engine adds to the class's speed and push (`items.<id>.speed`; 0.2: a
+    /// fifth more).
+    pub speed: f32,
+    /// It needs no lanes, and so no jump points (`items.<id>.off_lanes`).
+    pub free_jump: bool,
 }
 
 /// One campaign in progress.
@@ -1723,7 +1728,8 @@ impl Campaign {
                     break;
                 }
             }
-            sales += def.items[item].sell_price as f64 * left as f64;
+            sales += self.sale_value(def, item, left);
+            self.fill_market(def, item, left);
         }
         refund += sales;
         self.forget_base(base, Some(nearest));
@@ -2211,7 +2217,8 @@ impl Campaign {
         if !self.take_stock(base, item, count) {
             return Err("not that many in store".into());
         }
-        self.money += def.items[item].sell_price as f64 * count as f64;
+        self.money += self.sale_value(def, item, count);
+        self.fill_market(def, item, count);
         Ok(())
     }
 
@@ -2900,6 +2907,10 @@ impl Campaign {
             return;
         }
         self.add_stock(base, item, n as _);
+        // `salvaged(<item>)` holds from now on, even when the last one is sold.
+        if !self.salvaged.contains(&def.items[item].id) {
+            self.salvaged.push(def.items[item].id.clone());
+        }
         for t in def.research.iter().filter(|t| {
             let id = &def.items[item].id;
             t.requires_item.contains(id) || t.opened_by_item.contains(id)
@@ -3048,8 +3059,27 @@ impl Campaign {
                 let chance = def.goodies.iter().find(|g| g.id == table).map_or(0.0, |g| g.chance(self.difficulty));
                 if let Some(i) = def.items.iter().position(|x| x.id == item) {
                     if next_random(&mut self.rng) < chance {
-                        self.recover_artefact(def, home, i);
                         recovered.push(i);
+                    }
+                }
+            }
+            // Put away kind by kind, so that five wrecks are one line in the log. A topic that
+            // was waiting for such a find (`requires: salvaged(<item>)`) is announced.
+            let before = if recovered.is_empty() { Vec::new() } else { self.researchable(def) };
+            let mut kinds = recovered.clone();
+            kinds.sort_unstable();
+            for same in kinds.chunk_by(|a, b| a == b) {
+                self.recover_many(def, home, same[0], same.len() as u32);
+            }
+            if !recovered.is_empty() {
+                for t in self.researchable(def) {
+                    let r = &def.research[t];
+                    // (Topics gated by the item itself are only logged, as in the original.)
+                    let gated = !r.requires_item.is_empty() || !r.opened_by_item.is_empty();
+                    if !gated && !before.contains(&t) {
+                        let text = format!("New research possible: {}", r.name);
+                        self.log(text.clone());
+                        self.notices.push(text);
                     }
                 }
             }
@@ -3110,7 +3140,10 @@ impl Campaign {
                     if !raid_id.is_empty() && !self.salvaged.contains(&raid_id) {
                         self.salvaged.push(raid_id.clone());
                     }
-                    self.log(format!("Salvage recovered: {value:.0}"));
+                    // (Nothing to tell where the salvage is goods, not money.)
+                    if def.salvage_per_kill() > 0.0 {
+                        self.log(format!("Salvage recovered: {value:.0}"));
+                    }
                 }
                 "captured" if keep_prizes => {
                     if !self.salvaged.iter().any(|s| s == arg) {
@@ -3674,6 +3707,10 @@ impl Campaign {
         let mut l = Loadout::default();
         for (slot, i) in self.equipped(def, k) {
             let it = &def.items[i];
+            if slot == "engine" {
+                l.speed = l.speed.max(it.speed);
+                l.free_jump |= it.off_lanes;
+            }
             match slot {
                 "beam" => l.beams.push(it.id.clone()),
                 "missile" => match l.missiles.iter_mut().find(|(id, _)| *id == it.id) {
@@ -4007,6 +4044,14 @@ pub fn autoplay_run(def: &StrategyDef, o: &Autoplay, mut c: Campaign, days: f64)
                 let _ = c.manufacture(def, 0, Product::Item(i), 2);
             }
         }
+        // Where prices move, what the wrecks yielded is sold.
+        if def.logistics.as_ref().is_some_and(|l| l.trade.selling.is_some()) {
+            for (i, _) in def.items.iter().enumerate().filter(|(_, x)| x.kind == "artefact" && x.sell_price > 0.0) {
+                for b in 0..c.bases.len() {
+                    let _ = c.sell(def, b, i, c.stock_at(b, i));
+                }
+            }
+        }
         // Every 10 days, with two craft or more free and crewed: attack the rival's
         // outpost (else base) nearest the first base.
         if o.assault && (c.hours / 24.0) as u64 % 10 == 0 && !c.bases.is_empty() {
@@ -4062,7 +4107,11 @@ pub fn autoplay_run(def: &StrategyDef, o: &Autoplay, mut c: Campaign, days: f64)
                     };
                     if !fought {
                         let result = if battles % 3 == 0 { "retreat" } else { "win" };
-                        c.battle_result(def, contact, result, &["salvage".into()], 2);
+                        // Two wrecks, of the classes that yield something, in turn.
+                        let mut actions = vec!["salvage".to_string()];
+                        let wrecks = def.salvage_fits.iter().cycle().skip(battles as usize);
+                        actions.extend(wrecks.take(2).map(|(class, _)| format!("destroyed({class})")));
+                        c.battle_result(def, contact, result, &actions, 2);
                     }
                 }
                 _ => {}

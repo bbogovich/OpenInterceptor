@@ -32,6 +32,7 @@ pub mod env;
 pub mod flight;
 pub mod guidance;
 pub mod hazards;
+pub mod jump;
 pub mod psi;
 pub mod radio;
 pub mod stations;
@@ -104,6 +105,9 @@ pub struct Controls {
     /// Turrets: the world direction to fire beams along, if the class's `TurretArc`
     /// allows it (stations and gun platforms aim without turning the hull).
     pub aim: Option<Vec3>,
+    /// Classes with `glide`: the velocity wanted, m/s in world axes, whichever way the nose
+    /// points.
+    pub glide: Option<Vec3>,
     /// AI pilots: how this tick's beams fire (`skill.fire_mode: pilot`); `None` keeps the
     /// ship's link mode.
     pub link: Option<LinkMode>,
@@ -895,6 +899,10 @@ pub struct World {
     /// The ship whose hyperdrive does not take it out of the battle: when its countdown ends
     /// it stays, and [`SimEvent::JumpHeld`] tells the mission.
     pub jump_held: Option<ShipId>,
+    /// The ways out of this battle ([`jump`]); none: craft leave from anywhere.
+    pub jump_points: Vec<jump::JumpPoint>,
+    /// The side that may leave from anywhere all the same: the battle is decided for it.
+    pub jump_free: Option<FactionId>,
     /// Radio lines due at a world time: a Nova's `warnings`, a taunt and its answer.
     pub timed_lines: Vec<radio::TimedLine>,
     /// When an enemy last had an answer to a taunt on its way (see [`radio::taunt`]).
@@ -934,6 +942,8 @@ impl World {
             nova_at: None,
             battle_over_at: None,
             jump_held: None,
+            jump_points: Vec::new(),
+            jump_free: None,
             timed_lines: Vec::new(),
             taunt_answered: f64::NEG_INFINITY,
             decoy_pulls: Vec::new(),

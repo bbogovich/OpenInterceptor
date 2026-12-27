@@ -90,6 +90,7 @@ pub(super) fn probes(node: &Node, def: &StrategyDef) -> super::super::probes::Pr
             dest: at("dest")?,
             corner: x.num("corner").map(|v| v as u32),
             caught: field(x, "caught") > 0.0,
+            charted: field(x, "charted") as u32,
             // (Before 0.22.115 the launch was not kept: as if it had the longest life of its kind.)
             launched: x.num("launched").map_or_else(
                 || {

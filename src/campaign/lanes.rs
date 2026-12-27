@@ -54,7 +54,7 @@ pub(super) enum Pursuit {
 
 impl Campaign {
     /// Whether anything on this map keeps to lanes.
-    fn by_lanes(def: &StrategyDef) -> bool {
+    pub(super) fn by_lanes(def: &StrategyDef) -> bool {
         def.map.travel == Travel::Lanes
     }
 
@@ -248,7 +248,12 @@ impl Campaign {
         let stops = c.route.iter().copied().chain(std::iter::once(c.dest));
         stops
             .take_while(|&p| {
-                let shown = !self.secret_way(def, at, p);
+                // Nor does the map tell where a lane goes that the player has not found. (What
+                // needs no lane, as the visitors, has no such secret.)
+                let found = |l: usize| self.lane_known(def, l);
+                let known = self.one_lane(def, at, p, &found)
+                    || !self.one_lane(def, at, p, &|l| Self::lane_public(def, l) && !found(l));
+                let shown = known && !self.secret_way(def, at, p);
                 at = p;
                 shown
             })
@@ -348,6 +353,43 @@ impl Campaign {
         new
     }
 
+    /// Puts one lane of system `s` on the chart that the player can see is new; returns the
+    /// system it leads to.
+    fn chart_one(&mut self, def: &StrategyDef, s: usize) -> Option<usize> {
+        let mut found = Vec::new();
+        for l in (0..def.map.lanes.len()).filter(|&l| !self.lane_known(def, l) && Self::lane_public(def, l)) {
+            let Some((a, b)) = self.lane_ends(def, l).filter(|&(a, b)| a == s || b == s) else { continue };
+            if !self.systems[a].hidden && !self.systems[b].hidden {
+                found.push((l, if a == s { b } else { a }));
+            }
+        }
+        // (`min` because a roll of exactly 1 would point past the end.)
+        let pick = ((self.roll() * found.len() as f32) as usize).min(found.len().checked_sub(1)?);
+        self.charted.insert(found[pick].0);
+        Some(found[pick].1)
+    }
+
+    /// A survey ship has been all over system `s`: every lane there goes on the chart
+    /// (`logistics.survey_charts`). Returns how many are new.
+    pub(super) fn survey_lanes(&mut self, def: &StrategyDef, s: usize) -> usize {
+        let charts = def.logistics.as_ref().is_some_and(|l| l.survey_charts);
+        if charts && def.map.uncharted {
+            self.chart(def, s)
+        } else {
+            0
+        }
+    }
+
+    /// Whether the player can tell where contact `c` is going: every lane it still flies is on
+    /// their chart.
+    pub fn course_known(&self, def: &StrategyDef, c: &Contact) -> bool {
+        if !Self::by_lanes(def) || !def.map.uncharted {
+            return true;
+        }
+        let ahead = c.route.iter().copied().chain(std::iter::once(c.dest));
+        self.way_shown(def, c).len() == ahead.count()
+    }
+
     /// Brings the chart up to date: what the bases, the facilities and the probes know.
     pub(super) fn chart_lanes(&mut self, def: &StrategyDef, events: &mut Vec<Event>) {
         if !def.map.uncharted {
@@ -359,6 +401,22 @@ impl Campaign {
         for s in homes {
             self.chart(def, s);
         }
+        // The way the ships from Earth take to the first base is on every chart.
+        if let (Some(gate), Some(home)) = (self.gate(def), self.bases.first().map(|b| b.system)) {
+            let mut at = self.systems[gate].pos;
+            for next in self.lane_route(def, gate, home) {
+                let joins = |&l: &usize| {
+                    self.lane_ends(def, l).is_some_and(|(a, b)| {
+                        let (a, b) = (self.systems[a].pos, self.systems[b].pos);
+                        (a, b) == (at, next) || (b, a) == (at, next)
+                    })
+                };
+                if let Some(l) = (0..def.map.lanes.len()).find(joins) {
+                    self.charted.insert(l);
+                }
+                at = next;
+            }
+        }
         let Some(rules) = def.probes.as_ref() else { return };
         for p in 0..self.probes.list.len() {
             let x = &self.probes.list[p];
@@ -366,9 +424,24 @@ impl Campaign {
             if !there || x.caught || self.hours < x.charts_at(rules.charts_after) {
                 continue;
             }
-            let (near, dest, name) = (self.probe_range(def, p), x.dest, x.name.clone());
+            let (near, dest, name, done) = (self.probe_range(def, p), x.dest, x.name.clone(), x.charted);
             let stars: Vec<usize> =
                 (0..self.systems.len()).filter(|&s| distance(self.systems[s].pos, dest) <= near).collect();
+            if let Some(most) = rules.charts {
+                // It can follow only so many: from the star it was sent to first, then the others.
+                let mut stars = stars;
+                stars.sort_by(|&a, &b| {
+                    distance(self.systems[a].pos, dest).total_cmp(&distance(self.systems[b].pos, dest))
+                });
+                for _ in done..most {
+                    let Some((s, to)) = stars.iter().find_map(|&s| Some((s, self.chart_one(def, s)?))) else { break };
+                    self.probes.list[p].charted += 1;
+                    let (from, to) = (&self.systems[s].name, &self.systems[to].name);
+                    let text = format!("{name} has charted a hyperspace lane from {from} to {to}");
+                    self.notice(text, NoticeKind::Other, events);
+                }
+                continue;
+            }
             for s in stars {
                 let new = self.chart(def, s);
                 if new > 0 {
@@ -390,7 +463,8 @@ impl Campaign {
         let fresh = |s: usize| {
             distance(self.systems[s].pos, x.dest) <= near && !self.systems[s].hidden && self.has_uncharted(def, s)
         };
-        (!x.caught && at > self.hours && (0..self.systems.len()).any(fresh)).then_some(at)
+        let more = rules.charts.is_none_or(|most| x.charted < most);
+        (more && !x.caught && at > self.hours && (0..self.systems.len()).any(fresh)).then_some(at)
     }
 
     /// The player's way from system `from` to `to` by charted lanes (`None`: there is none).
@@ -502,7 +576,10 @@ mod tests {
             c.bases.iter().map(|b| b.system).chain(c.logistics.facilities.iter().map(|f| f.system)).collect();
         for l in 0..d.map.lanes.len() {
             let (a, b) = c.lane_ends(d, l).unwrap();
-            assert_eq!(c.lane_known(d, l), homes.contains(&a) || homes.contains(&b), "lane {l}");
+            // (And the way from Earth's gate.)
+            let gate = c.lane_route(d, c.gate(d).unwrap(), homes[0]);
+            let on_it = [a, b].iter().all(|s| *s == c.gate(d).unwrap() || gate.contains(&c.systems[*s].pos));
+            assert_eq!(c.lane_known(d, l), homes.contains(&a) || homes.contains(&b) || on_it, "lane {l}");
         }
         assert!(!c.charted.is_empty() && c.charted.len() < d.map.lanes.len());
         // Others use them all; the player's ships cannot.
@@ -512,7 +589,7 @@ mod tests {
     }
 
     #[test]
-    fn a_probe_charts_a_stars_lanes_when_half_its_life_is_over() {
+    fn a_probe_charts_one_lane_when_half_its_life_is_over_and_a_survey_all_of_them() {
         let rules = default_rules();
         let d = rules.strategy.as_ref().unwrap();
         let mut c = Campaign::new(d, 0, 1);
@@ -535,13 +612,51 @@ mod tests {
         assert!(c.has_uncharted(d, s));
         c.probes.list[0].pos = c.systems[s].pos;
         c.chart_lanes(d, &mut said);
-        assert!(!c.has_uncharted(d, s) && c.probe_charts_at(d, 0).is_none());
-        assert!(matches!(&said[..], [Event::Notice(t, _)] if t.contains("charted")), "{said:?}");
+        assert!(c.probe_charts_at(d, 0).is_none(), "one is all it finds");
+        assert!(matches!(&said[..], [Event::Notice(t, _)] if t.contains("charted a hyperspace lane")), "{said:?}");
+        let known = c.charted.len();
+        c.chart_lanes(d, &mut said);
+        assert_eq!((c.charted.len(), said.len()), (known, 1), "and no second one later");
+        // A survey ship looks at all of them.
+        c.survey_lanes(d, s);
+        assert!(!c.has_uncharted(d, s));
         // Known once and for all, also in a save.
         c.probes.list.clear();
         let back = crate::campaign::save::read(&crate::campaign::save::write(&c, d, "test", &[]), d, &[]).unwrap();
         assert_eq!(back.charted, c.charted);
         assert!(!back.has_uncharted(d, s));
+    }
+
+    #[test]
+    fn the_way_from_the_gate_is_charted_and_strange_courses_are_not_told() {
+        let rules = default_rules();
+        let d = rules.strategy.as_ref().unwrap();
+        let mut c = Campaign::new(d, 0, 1);
+        c.advance(d, 1.0);
+        let gate = c.gate(d).expect("the default campaign has one");
+        assert_eq!(c.systems[gate].name, "Gateway Station");
+        let home = c.bases[0].system;
+        assert!(!c.own_route(d, gate, home).is_empty());
+        assert_eq!(c.own_route(d, gate, home), c.lane_route(d, gate, home));
+        // One of somebody else's on a lane nobody charted: seen, but not where it is going.
+        let l = (0..d.map.lanes.len()).find(|&l| Campaign::lane_public(d, l) && !c.lane_known(d, l)).unwrap();
+        let (a, b) = c.lane_ends(d, l).unwrap();
+        let (a, b) = (c.systems[a].pos, c.systems[b].pos);
+        let k = Contact {
+            id: 9000,
+            raid: 0,
+            pos: a,
+            dest: b,
+            target_base: None,
+            detected: true,
+            route: Vec::new(),
+            plan: None,
+            piece: None,
+            leaves_at: None,
+        };
+        assert!(c.way_shown(d, &k).is_empty() && !c.course_known(d, &k));
+        c.charted.insert(l);
+        assert!(c.course_known(d, &k));
     }
 
     #[test]
@@ -552,7 +667,15 @@ mod tests {
         let far = at(&c, "nebula_haven");
         c.logistics.facilities.push(super::super::logistics::Facility::new(0, far, 0.0, None));
         let text = crate::campaign::save::write(&c, d, "test", &[]);
-        let old: String = text.lines().filter(|l| !l.starts_with("charted:")).map(|l| format!("{l}\n")).collect();
+        // (The list may run over several lines, each an entry with a dash.)
+        let mut skip = false;
+        let mut old = String::new();
+        for line in text.lines() {
+            skip = line.starts_with("charted:") || (skip && line.trim_start().starts_with('-'));
+            if !skip {
+                old += &format!("{line}\n");
+            }
+        }
         assert_ne!(old, text, "the line is there to take out");
         let back = crate::campaign::save::read(&old, d, &[]).unwrap();
         let home = back.bases[0].system;

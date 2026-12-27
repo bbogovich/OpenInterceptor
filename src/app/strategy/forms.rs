@@ -931,7 +931,7 @@ impl StrategyScreen {
                 let stock = c.bases.get(self.base).map(|b| b.stock.as_slice()).unwrap_or_default();
                 for &(i, n) in stock {
                     let it = &def.items[i];
-                    let last = if self.tab == Tab::Sell { money(it.sell_price as f64) } else { format!("{}", it.size) };
+                    let last = if self.tab == Tab::Sell { money(c.sale_price(def, i)) } else { format!("{}", it.size) };
                     let row = Row::new(it.name.clone(), Act::None).order(Product::Item(i));
                     rows.push(row.cells(vec![it.name.clone(), n.to_string(), String::new(), last]));
                 }

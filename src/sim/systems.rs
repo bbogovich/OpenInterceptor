@@ -142,6 +142,12 @@ pub fn handle_requests(w: &mut World) {
         let id = w.id_of(i);
         // Read what we need about the target before borrowing our own ship mutably.
         let target = w.ships[i].target.and_then(|t| w.get(t).map(|s| (t, s.position)));
+        // And what the place says to a jump.
+        let way = match (w.may_jump(id), w.jump_bound(id)) {
+            (true, false) => JumpWay::Anywhere,
+            (true, true) => JumpWay::Here,
+            (false, _) => JumpWay::Elsewhere { up: w.sky_exit().is_some() },
+        };
         let mut messages: Vec<String> = Vec::new();
         let mut switched: Vec<(SystemKind, bool)> = Vec::new();
         let s = &mut w.ships[i];
@@ -222,7 +228,7 @@ pub fn handle_requests(w: &mut World) {
             }
         }
         if r.hyperspace {
-            messages.push(toggle_hyperspace(s, &rules));
+            messages.push(toggle_hyperspace(s, &rules, way));
         }
         // A mine going off: its first missile rack is the warhead.
         let warhead = r.detonate.then(|| s.missiles.first().map(|(m, _)| *m)).flatten();
@@ -285,8 +291,19 @@ fn toggle(
     (format!("{name} ON"), Some(true))
 }
 
+/// What the place says to a craft that wants to jump ([`super::jump`]).
+#[derive(Clone, Copy, PartialEq)]
+enum JumpWay {
+    /// The battle has no jump points, or they do not matter to it.
+    Anywhere,
+    /// It is in one.
+    Here,
+    /// It has to reach one first; over a planet, by climbing.
+    Elsewhere { up: bool },
+}
+
 /// Starts or aborts the hyperdrive countdown. Returns the pilot's message.
-fn toggle_hyperspace(s: &mut Ship, rules: &Ruleset) -> String {
+fn toggle_hyperspace(s: &mut Ship, rules: &Ruleset, way: JumpWay) -> String {
     if s.hyperspace.take().is_some() {
         return "HYPERJUMP ABORTED".into();
     }
@@ -297,8 +314,14 @@ fn toggle_hyperspace(s: &mut Ship, rules: &Ruleset) -> String {
     if eff <= 0.0 {
         return "HYPERDRIVE INOPERATIVE".into();
     }
+    let time = match (way, &rules.flight.jump_points) {
+        (JumpWay::Elsewhere { up: true }, _) => return "TOO LOW TO JUMP: CLIMB".into(),
+        (JumpWay::Elsewhere { up: false }, _) => return "NO JUMP POINT HERE".into(),
+        (JumpWay::Here, Some(j)) => j.time,
+        _ => rules.flight.hyperspace_time,
+    };
     // A damaged hyperdrive takes twice as long.
-    let time = rules.flight.hyperspace_time / eff;
+    let time = time / eff;
     s.hyperspace = Some(time);
     format!("HYPERDRIVE ACTIVATED: JUMP IN {time:.0} S")
 }
@@ -719,6 +742,11 @@ pub fn step(w: &mut World, dt: f32) {
         }
         let s = &mut w.ships[i];
         s.disabled = disabled;
+        // Some leave nothing to be taken (`self_destruct`).
+        if disabled && class.self_destruct {
+            super::combat::blow_up(w, id);
+            continue;
+        }
         if let Some((sys, _, after)) = repair(s, class, &rules, dt) {
             w.events.push(SimEvent::SystemChanged { ship: id, system: sys, condition: after, repaired: true });
         }
@@ -922,6 +950,12 @@ fn hyperdrives(w: &mut World, dt: f32) {
             w.events.push(SimEvent::Message { ship: id, text: "HYPERJUMP ABORTED: HYPERDRIVE DAMAGED".into() });
             continue;
         }
+        if !w.may_jump(id) {
+            w.ships[i].hyperspace = None;
+            w.events.push(SimEvent::Message { ship: id, text: "HYPERJUMP ABORTED: LEFT THE JUMP POINT".into() });
+            continue;
+        }
+        let s = &mut w.ships[i];
         let left = left - dt;
         if left > 0.0 {
             // Announce whole seconds as they pass.

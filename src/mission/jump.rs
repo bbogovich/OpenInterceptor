@@ -61,6 +61,13 @@ impl MissionRun {
             lines.push(format!("MISSION ERROR: {e}"));
         }
         std::sync::Arc::make_mut(&mut self.def).player_position = j.at;
+        // The jump points of the first part are left behind; here is the one it comes out of.
+        w.jump_points.clear();
+        let mut speed = 0.0;
+        if w.sky_exit().is_none() {
+            w.add_jump_point(j.at);
+            speed = w.rules.flight.jump_points.as_ref().map_or(0.0, |r| r.arrival_speed);
+        }
 
         // The player in the middle, the others alternately to the right and the left. Big
         // ships need more room than the spacing gives.
@@ -81,7 +88,7 @@ impl MissionRun {
             if let Some(s) = w.get_mut(id) {
                 s.position = j.at + Vec3::X * x;
                 s.rotation = Quat::IDENTITY;
-                (s.velocity, s.angular_velocity) = (Vec3::ZERO, Vec3::ZERO);
+                (s.velocity, s.angular_velocity) = (Vec3::NEG_Z * speed, Vec3::ZERO);
                 (s.hyperspace, s.target, s.lock) = (None, None, Default::default());
             }
         }

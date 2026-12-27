@@ -48,6 +48,8 @@ logistics:
   survey_loss: 50%
   survey_speed: 900
   convoy_speed: 450
+  color: [0.45, 1.0, 0.55]         # our convoys on the map; each company has its own
+  survey_charts: yes               # a survey ship finds every lane of its star; a probe one
   ambush_mission: convoy_ambush    # fly the escort when a convoy is ambushed
   # The Dominion strikes construction sites from half-built, three times at most each.
   # The defence shows the struck facility (its type's hub) in its construction stage.
@@ -60,16 +62,16 @@ logistics:
 # The companies that followed the Guard to the frontier. Each keeps to its own trade. Their
 # standing with the Guard is a relation (story.yaml) under their id: 0 is neutral.
 corporations:
-  belt_mining: {name: Belt Mining Co., trade: Ore and metals, money: 500000, income: 90000, max_sites: 4,
+  belt_mining: {name: Belt Mining Co., color: [1.0, 0.62, 0.22], trade: Ore and metals, money: 500000, income: 90000, max_sites: 4,
                 start: [{facility: mining_facility, system: ajax}]}
-  vulcan: {name: Vulcan Armaments, trade: Guns and rockets, money: 600000, income: 150000, rate: 10, max_sites: 3,
+  vulcan: {name: Vulcan Armaments, color: [1.0, 0.5, 0.78], trade: Guns and rockets, money: 600000, income: 150000, rate: 10, max_sites: 3,
            makes: {ray_emitter: 8, blaster: 4, heat_ray: 3, ion_ray: 2, magnet_ray: 2, disintegrator: 1, seeker: 24, atomic_torpedo: 6, cluster_rocket: 9},
            start: [{facility: manufacturing_center, system: cinder}]}
   # These two begin with an office on Earth, and build here when they can pay for it.
-  meridian: {name: Meridian Stores, trade: "Probes and plating", money: 1100000, income: 260000, rate: 10, max_sites: 3,
+  meridian: {name: Meridian Stores, color: [0.45, 0.85, 1.0], trade: "Probes and plating", money: 1100000, income: 260000, rate: 10, max_sites: 3,
              makes: {hull_plating: 24, sky_eye: 3, watch_hound: 2, steel_plating: 4, saucer_alloy: 2}}
   # Fine work: a third of the others' pace.
-  faraday: {name: Faraday Labs, trade: Shields and engines, money: 800000, income: 240000, rate: 3, max_sites: 2,
+  faraday: {name: Faraday Labs, color: [0.82, 0.58, 1.0], trade: Shields and engines, money: 800000, income: 240000, rate: 3, max_sites: 2,
             makes: {deflector_screen: 3, force_field: 2, rocket_motor: 4, cosmium_motor: 2, hum_drive: 1}}
 
 trade:
@@ -78,12 +80,24 @@ trade:
   materials: {iron: 200, gold: 3000, cosmium: 1500, dilithium: 1200}
   swing: 30%                       # a price moves so far with stock and demand
   reputation: 20%                  # and so far with how they feel about the Guard
+  # What the player sells fetches more while the makers' shelves are empty, and less with every
+  # one sold: a full stock's worth fills the market by a fifth, forgotten as demand is.
+  selling: {glut: 20%, stock: 10, below_purchase: 95%}
   demand_fade: 10d
   # What a workshop's jobs lack is bought from whoever has it. What nobody has in stock a
   # factory makes next, before anything for its own shelves.
   supply_jobs: yes
-  sales: 8%
-  earth: {price: 125%, time: 5d}
+  sales: 15%                       # sold to Earth, by freighter to the gate
+  # Ore runs all the time: a factory keeps so much of each material, and sends for a load
+  # when that much is gone.
+  freight: {stock: 24, load: 6}
+  # Earth is beyond the map: its ships come out of the hyperspace gate at the western edge and
+  # fly the lanes from there. The five days are the whole trip.
+  earth:
+    price: 125%
+    time: 5d
+    gate: {system: coppersmith, carrier: Earth Line, color: [1.0, 0.95, 0.62],
+           text: "The hyperspace gate hangs here: the ring by which ships come from Earth, and go home."}
   transports: {speed: 200, unload: 1h, ambush_chance: 5%}
   standing: {defended: 10, lost: -10, battle_won: 1, battle_lost: -2}
   # The Black Comet flies for whoever pays, and shops where it can.

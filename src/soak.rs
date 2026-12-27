@@ -693,8 +693,7 @@ mod tests {
         assert!(d.prisoners > 0, "{d:?}");
     }
 
-    /// The capsule has no engine and no guns, so the simulated pilots leave it alone: here the
-    /// player sits behind it and holds the trigger.
+    /// A pilot who stays on the capsule and leads it a little brings it down: it never leaves.
     #[test]
     fn a_players_guns_destroy_the_visitors_capsule_and_win() {
         let c = content("cadet");
@@ -704,14 +703,90 @@ mod tests {
             for id in run.roles[cubes].members.clone() {
                 crate::sim::combat::apply_damage(w, id, 1e6, glam::Vec3::ZERO);
             }
-            let Some(at) = run.roles[capsule].members.first().and_then(|id| w.get(*id)).map(|s| s.position) else {
-                return;
-            };
+            let Some(s) = run.roles[capsule].members.first().and_then(|id| w.get(*id)) else { return };
+            let (at, course) = (s.position, s.velocity);
             let me = w.get_mut(run.player).unwrap();
+            me.hull = 1e6;
+            me.velocity = course;
             (me.position, me.rotation) = (at + glam::Vec3::Z * 300.0, glam::Quat::IDENTITY);
             me.controls.fire_beams = true;
         });
         assert_eq!(run.debrief.map(|d| d.result), Some("win".into()));
+    }
+
+    /// A convoy's battle has the way in, where the squadron starts at speed, and the way out,
+    /// where the clippers are going; they leave there and nowhere else.
+    #[test]
+    fn a_convoy_travels_from_one_jump_point_to_the_other() {
+        let c = content("cadet");
+        let (mut w, mut run) = started(mission(&c, "convoy_ambush"), &c);
+        let clippers = role(&run, "clippers");
+        assert_eq!(w.jump_points.len(), 2, "{:?}", w.jump_points);
+        assert!(w.jump_points[0].at.distance(w.jump_points[1].at) > 15_000.0);
+        assert!(w.may_jump(run.player), "it starts in the jump point");
+        assert!(w.get(run.player).unwrap().velocity.length() > 200.0, "and comes out of it");
+        let out = w.jump_points.iter().map(|j| j.at).max_by(|a, b| a.length().total_cmp(&b.length())).unwrap();
+        let mut last = glam::Vec3::ZERO;
+        play(&mut w, &mut run, 900.0, |w, run| {
+            // Nobody else is there to stop them.
+            for (k, r) in run.roles.iter().enumerate().filter(|(k, _)| *k != clippers) {
+                let _ = k;
+                for id in r.members.clone() {
+                    crate::sim::combat::apply_damage(w, id, 1e6, glam::Vec3::ZERO);
+                }
+            }
+            if let Some(s) = run.roles[clippers].members.iter().find_map(|id| w.get(*id)) {
+                last = s.position;
+            }
+        });
+        assert!(w.ships[run.roles[clippers].members[0].index as usize].departed, "{last} of {out}");
+        assert!(last.distance(out) < 900.0, "{last} of {out}");
+    }
+
+    #[test]
+    fn an_ambushed_squadron_is_away_from_its_jump_point() {
+        let c = content("cadet");
+        let (w, run) = started(mission(&c, "pocket_ambush"), &c);
+        assert_eq!(w.jump_points.len(), 1);
+        assert!(!w.may_jump(run.player));
+        assert!(w.get(run.player).unwrap().velocity.length() < 1.0);
+    }
+
+    /// The visitors' craft: triangles and wedges turn to leave at half their shields, shooting
+    /// on their way; spheres and cubes stay, and none of those is left to be taken.
+    #[test]
+    fn visitors_slide_about_and_only_the_big_ones_leave() {
+        let c = content("cadet");
+        for (class, leaves) in
+            [("visitor_triangle", true), ("visitor_wedge", true), ("visitor_sphere", false), ("visitor_drone", false)]
+        {
+            let mut w = World::new(Arc::new(c.rules.clone()), Arc::new(collision_shapes(&c)), 3);
+            let (me, it) = (w.rules.ship_id("comet").unwrap(), w.rules.ship_id(class).unwrap());
+            let mine = w.rules.ship(me).faction;
+            let theirs = w.rules.ship(it).faction;
+            let me = w.spawn(me, mine, "me", glam::Vec3::ZERO, glam::Quat::IDENTITY, Pilot::External);
+            let ai = crate::sim::ai::AiState::new(crate::sim::ai::Behaviour::Enemy, None, glam::Vec3::ZERO);
+            let at = glam::Vec3::new(0.0, 0.0, -900.0);
+            let it = w.spawn(it, theirs, "it", at, glam::Quat::from_rotation_y(3.1), Pilot::Ai(ai));
+            let (mut aside, mut fired) = (0.0f32, false);
+            let mut run = |w: &mut World, secs: f32| {
+                for _ in 0..(secs / TICK) as usize {
+                    w.get_mut(me).unwrap().hull = 1e6;
+                    w.step();
+                    fired |= w.bolts.iter().any(|b| b.owner == it);
+                    let Some(s) = w.get(it) else { return };
+                    let along = s.forward() * s.velocity.dot(s.forward());
+                    aside = aside.max((s.velocity - along).length());
+                }
+            };
+            run(&mut w, 20.0);
+            let s = w.get_mut(it).unwrap_or_else(|| panic!("{class} left unhurt"));
+            (s.shield_fore, s.shield_aft) = (s.shield_fore * 0.2, s.shield_aft * 0.2);
+            run(&mut w, 40.0);
+            assert!(aside > 60.0 && fired, "{class}: {aside} m/s sideways, fired: {fired}");
+            assert_eq!(w.ships[it.index as usize].departed, leaves, "{class}");
+            assert_eq!(w.rules.ship(w.ships[it.index as usize].class).capturable, leaves, "{class}");
+        }
     }
 
     #[test]

@@ -98,6 +98,8 @@ pub struct Firms {
     pub list: Vec<Firm>,
     /// How much each item has been wanted lately, 0 (not) to 1: `(item, demand)`.
     pub demand: Vec<(usize, f32)>,
+    /// How full the market is of what the player sold lately, 0 (not) to 1 (`trade.selling`).
+    pub glut: Vec<(usize, f32)>,
 }
 
 /// One part of a purchase: how many, from where, at what price, and how soon.
@@ -254,12 +256,124 @@ impl Campaign {
         ((price / 100.0).round() * 100.0).max(1.0)
     }
 
+    /// What the player gets for one of `item` now. Without `trade.selling` that is its
+    /// `sell_price`; with it, more when the makers' shelves are empty and less when the player
+    /// has sold many lately.
+    pub fn sale_price(&self, def: &StrategyDef, item: usize) -> f64 {
+        self.sale_price_at(def, item, self.glut(item))
+    }
+
+    /// What `count` of them fetch, sold together: each one sold lowers the price of the next, so
+    /// a big sale is no better than many small ones.
+    pub fn sale_value(&self, def: &StrategyDef, item: usize, count: u32) -> f64 {
+        let step = self.glut_of_one(def, item);
+        let glut = self.glut(item);
+        (0..count).map(|n| self.sale_price_at(def, item, (glut + step * n as f32).min(1.0))).sum()
+    }
+
+    /// Remembers that the player sold `count` of `item`.
+    pub(super) fn fill_market(&mut self, def: &StrategyDef, item: usize, count: u32) {
+        let by = self.glut_of_one(def, item) * count as f32;
+        if by <= 0.0 {
+            return;
+        }
+        match self.logistics.firms.glut.iter_mut().find(|(i, _)| *i == item) {
+            Some((_, g)) => *g = (*g + by).min(1.0),
+            None => self.logistics.firms.glut.push((item, by.min(1.0))),
+        }
+    }
+
+    fn glut(&self, item: usize) -> f32 {
+        self.logistics.firms.glut.iter().find(|(i, _)| *i == item).map_or(0.0, |(_, g)| *g)
+    }
+
+    /// How much fuller one more sale makes the market.
+    fn glut_of_one(&self, def: &StrategyDef, item: usize) -> f32 {
+        let Some(l) = &def.logistics else { return 0.0 };
+        let Some(s) = &l.trade.selling else { return 0.0 };
+        let made = l.corporations.iter().flat_map(|c| &c.makes).find(|(i, _)| *i == item);
+        s.glut / made.map_or(s.stock, |(_, n)| *n as f32).max(1.0)
+    }
+
+    fn sale_price_at(&self, def: &StrategyDef, item: usize, glut: f32) -> f64 {
+        let it = &def.items[item];
+        let list = it.sell_price as f64;
+        let Some(l) = def.logistics.as_ref().filter(|_| list > 0.0) else { return list };
+        let Some(s) = &l.trade.selling else { return list };
+        // How empty the shelves of its makers are, -0.5 (full) to 0.5, over all their sites; and
+        // the cheapest one to be had there.
+        let (mut empty, mut sites) = (0.0f32, 0);
+        let mut cheapest = (it.cost * l.trade.earth_price) as f64;
+        for site in self.logistics.facilities.iter().filter_map(|x| x.site.as_ref()) {
+            let makes = l.corporations[site.owner].makes.iter().find(|(i, _)| *i == item);
+            let Some((_, target)) = makes.filter(|_| !self.defected(site.owner)) else { continue };
+            let have = site.has(item);
+            empty += 0.5 - (have as f32 / (*target).max(1) as f32).min(1.0);
+            sites += 1;
+            if have > 0 {
+                cheapest = cheapest.min(self.player_price(def, l, site.owner, item, have));
+            }
+        }
+        let moved = empty / sites.max(1) as f32 + self.demand(item) - glut;
+        let mut price = list * (1.0 + l.trade.swing * moved).max(0.0) as f64;
+        // (What nobody sells has no purchase price to stay below.)
+        if cheapest > 0.0 {
+            price = price.min(cheapest * s.below_purchase as f64);
+        }
+        if it.sell_floor > 0.0 {
+            price = price.max(self.dearest_to_make(def, l, item) * it.sell_floor as f64);
+        }
+        let step = if price < 10_000.0 { 10.0 } else { 100.0 };
+        (price / step).round() * step
+    }
+
+    /// What one of `item` costs to make at the very worst: its labour, and every part bought
+    /// when it is scarcest and most wanted, or from Earth if that is dearer still.
+    fn dearest_to_make(&self, def: &StrategyDef, l: &LogisticsDef, item: usize) -> f64 {
+        let t = &l.trade;
+        let friend = |k: usize| 1.0 - t.reputation * self.corp_standing(l, k) / 100.0;
+        // The surcharge of the least friendly corporation that `sells` the part.
+        let worst = |sells: &dyn Fn(usize) -> bool| {
+            (0..l.corporations.len()).filter(|&k| sells(k)).map(friend).fold(0.0f32, f32::max)
+        };
+        let parts = super::parts_of(def, super::Product::Item(item));
+        let bought = parts.iter().map(|(id, n)| {
+            let each = if l.is_resource(id) {
+                t.material(id) * worst(&|k| l.corporations[k].makes.is_empty()).max(t.earth_price)
+            } else {
+                let Some(i) = def.item(id) else { return 0.0 };
+                let makers = worst(&|k| l.corporations[k].makes.iter().any(|(m, _)| *m == i));
+                // (`market_price` at an empty shelf and full demand.)
+                def.items[i].cost * ((1.0 + t.swing * 1.5) * makers).max(t.earth_price)
+            };
+            (each * n) as f64
+        });
+        def.items[item].labour as f64 + bought.sum::<f64>()
+    }
+
+    /// The points a corporation's transport passes from system `from` to base `base`.
+    pub(super) fn transport_route(&self, def: &StrategyDef, from: usize, base: usize) -> Vec<[f32; 2]> {
+        let to = self.base_pos(base);
+        if !Self::by_lanes(def) || self.bases[base].ship.is_some() {
+            return vec![to];
+        }
+        let mut way = self.lane_route(def, from, self.bases[base].system);
+        if way.is_empty() {
+            way.push(to);
+        }
+        way
+    }
+
+    /// How far that is, map units.
+    fn transport_way(&self, def: &StrategyDef, from: usize, base: usize) -> f32 {
+        super::lanes::length(self.systems[from].pos, self.transport_route(def, from, base))
+    }
+
     /// How `count` of an item bought at `base` would be supplied: first from the corporations'
     /// stocks, the soonest there first, then from Earth. `None` when the campaign has no
     /// corporations (or for what is not an item): the ordinary price and delivery hold.
     pub fn buy_plan(&self, def: &StrategyDef, base: usize, item: usize, count: u32) -> Option<Vec<Offer>> {
         let l = def.logistics.as_ref().filter(|l| !l.corporations.is_empty())?;
-        let to = self.base_pos(base);
         let mut offers: Vec<Offer> = Vec::new();
         for (f, x) in self.logistics.facilities.iter().enumerate() {
             let Some(site) = &x.site else { continue };
@@ -267,7 +381,7 @@ impl Campaign {
             // (Nothing leaves a site under attack.)
             let open = self.facility_works(l, f) && !x.raider.is_some_and(|id| self.besieging(id));
             if have > 0 && open && !self.defected(site.owner) {
-                let hours = distance(self.systems[x.system].pos, to) / l.trade.speed + l.trade.unload;
+                let hours = self.transport_way(def, x.system, base) / l.trade.speed + l.trade.unload;
                 let each = self.player_price(def, l, site.owner, item, have);
                 offers.push(Offer { count: have, site: Some(f), each, hours: hours as f64 });
             }
@@ -486,6 +600,8 @@ fn work(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, f: usize, dt: f32
         }
         return;
     }
+    keep_materials(c, def, l, f);
+    let Some(site) = c.logistics.facilities[f].site.as_ref() else { return };
     // The shortest of its items: stock against the target, which demand raises.
     let site = site.clone();
     let mut pick: Option<(usize, u32, f32)> = None;
@@ -526,6 +642,28 @@ fn work(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, f: usize, dt: f32
         let have = amount(&c.logistics.facilities[f].store, &g) + coming(c, f, &g);
         if have < need {
             buy_material(c, def, l, f, &g, need, need * BATCHES - have);
+        }
+    }
+}
+
+/// With `trade.freight`, sends for a load of each material factory `f` works with whenever that
+/// much of its working stock is gone.
+fn keep_materials(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, f: usize) {
+    let (Some(r), Some(owner)) = (l.trade.freight, c.owner_of(f)) else { return };
+    let mut needs: Vec<String> = Vec::new();
+    for &(item, _) in &l.corporations[owner].makes {
+        if c.available(def, &format!("items.{}", def.items[item].id)) && c.part_has_use(def, item) {
+            for (g, _) in raw_of(def, l, item) {
+                if !needs.contains(&g) {
+                    needs.push(g);
+                }
+            }
+        }
+    }
+    for g in needs {
+        let have = amount(&c.logistics.facilities[f].store, &g) + coming(c, f, &g);
+        if have <= r.stock - r.load {
+            buy_material(c, def, l, f, &g, r.load, r.load);
         }
     }
 }
@@ -617,6 +755,8 @@ fn day(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, events: &mut Vec<E
     let fade = 0.5f32.powf(24.0 / t.demand_fade);
     c.logistics.firms.demand.iter_mut().for_each(|(_, d)| *d *= fade);
     c.logistics.firms.demand.retain(|(_, d)| *d > 0.005);
+    c.logistics.firms.glut.iter_mut().for_each(|(_, g)| *g *= fade);
+    c.logistics.firms.glut.retain(|(_, g)| *g > 0.005);
     for (k, corp) in l.corporations.iter().enumerate() {
         c.logistics.firms.list[k].money += corp.income as f64 / 30.0;
     }
@@ -649,6 +789,19 @@ fn sell_ore(c: &mut Campaign, l: &LogisticsDef, f: usize, owner: usize) {
     c.logistics.firms.list[owner].money += earned as f64;
 }
 
+impl Campaign {
+    /// Sends what factory `f` sold off to the gate, where the campaign has one.
+    fn ship_to_earth(&mut self, def: &StrategyDef, l: &LogisticsDef, f: usize, owner: usize, item: usize, count: u32) {
+        let Some(gate) = self.gate(def) else { return };
+        let from = self.logistics.facilities[f].system;
+        let way = super::lanes::length(self.systems[from].pos, self.lane_route(def, from, gate));
+        let at = self.hours + (way / l.trade.speed) as f64;
+        let now = self.hours;
+        self.logistics.exports.retain(|x| x.at > now);
+        self.logistics.exports.push(super::supplies::Export { owner, from, item, count, at });
+    }
+}
+
 /// The market and the pirates buy from a factory's stock.
 fn sell_goods(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, f: usize, owner: usize) {
     let corp = &l.corporations[owner];
@@ -674,6 +827,7 @@ fn sell_goods(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, f: usize, o
             if let Some(s) = &mut c.logistics.facilities[f].site {
                 s.change(item, -(sold as i64));
             }
+            c.ship_to_earth(def, l, f, owner, item, sold);
         }
     }
 }
@@ -1029,6 +1183,45 @@ relations: {dynamic: true, start: {diggers: 0, smiths: 0}}
         assert_eq!(c.stock_at(0, laser), had + 2, "from next door in an hour");
         run(&mut c, &d, 100.0);
         assert_eq!(c.stock_at(0, laser), had + 3);
+    }
+
+    #[test]
+    fn a_factory_with_regular_freight_keeps_a_working_stock() {
+        let (mut d, mut c) = world();
+        d.logistics.as_mut().unwrap().trade.freight =
+            Some(crate::content::corporations::Freight { stock: 20.0, load: 5.0 });
+        let (f, _) = works(&c, &d);
+        run(&mut c, &d, 1.0);
+        assert!(c.logistics.convoys.iter().any(|v| v.owner == Some(1)), "sent for before anything is short");
+        run(&mut c, &d, 200.0);
+        let iron = c.logistics.facilities[f].store.iter().find(|(g, _)| g == "iron").map_or(0.0, |(_, n)| *n);
+        assert!((15.0..=25.0).contains(&iron), "{iron} in store");
+    }
+
+    #[test]
+    fn what_earth_sends_comes_out_of_the_gate_on_its_last_leg() {
+        let (mut d, mut c) = world();
+        d.logistics.as_mut().unwrap().trade.gate = Some(crate::content::corporations::Gate {
+            system: "b".into(),
+            carrier: "Earth Line".into(),
+            color: [1.0; 3],
+            text: String::new(),
+        });
+        let laser = d.item("laser").unwrap();
+        let gate = c.gate(&d).unwrap();
+        let (f, _) = works(&c, &d);
+        c.logistics.facilities[f].site.as_mut().unwrap().change(laser, -2);
+        c.buy(&d, 0, Product::Item(laser), 1).unwrap();
+        let flights = |c: &Campaign| {
+            c.freighters_in_flight(&d).into_iter().filter(|f| f.earth && f.site.is_none()).collect::<Vec<_>>()
+        };
+        assert!(flights(&c).is_empty(), "still far beyond the gate");
+        let trip = c.transport_way(&d, gate, 0) as f64 / 1000.0;
+        c.deliveries[0].arrive_at = c.hours + 1.0 + trip * 0.5;
+        let seen = flights(&c);
+        assert_eq!((seen.len(), seen[0].from, seen[0].owner), (1, gate, None));
+        assert_ne!(seen[0].pos, c.systems[gate].pos, "halfway along");
+        assert_eq!(seen[0].ahead.last(), Some(&c.base_pos(0)));
     }
 
     #[test]

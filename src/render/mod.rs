@@ -51,6 +51,7 @@ pub mod beams;
 pub mod camera;
 pub mod effects;
 pub mod gpu;
+pub mod jump;
 pub mod starfield;
 pub mod terrain;
 
@@ -1039,6 +1040,21 @@ impl Renderer {
             // Hand the buffers back so their capacity is reused next frame.
             self.glow_vertices = mesh.vertices;
             self.glow_indices = mesh.indices;
+        }
+        gl_use_default_material();
+    }
+
+    /// The lightning round the eye while it is inside a jump point ([`jump`]).
+    pub fn draw_jump_point(&mut self, content: &Content, world: &World, cam: &SpaceCamera) {
+        let (Some(j), Some(rules)) = (world.jump_point_at(cam.position), world.jump_rules()) else { return };
+        let Some(name) = &rules.texture else { return };
+        let Some(picture) = self.models.texture(content, name, content.packs.len().saturating_sub(1)) else { return };
+        let depth = j.radius - j.at.distance(cam.position);
+        let light = jump::strength(depth, j.radius);
+        set_camera(cam);
+        gl_use_material(&self.glow);
+        for mesh in jump::shells(j.at - cam.position, j.radius, rules.color, light, world.time as f32, &picture) {
+            draw_mesh(&mesh);
         }
         gl_use_default_material();
     }

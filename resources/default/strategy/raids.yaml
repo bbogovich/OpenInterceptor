@@ -59,9 +59,14 @@ raids:
   cargo_pod: {name: Dominion cargo pod, mission: pod_115, faction: dominion, every: 30d, chance: 0%, target: system, stays: 20d, strikes: false, known: yes}
   prison_camp: {name: Dominion prison camp, mission: rescue_fort, faction: dominion, every: 30d, chance: 0%, target: system, stays: 45d}
 
-# Salvage chances, per cent by difficulty level (easiest first), for raids' salvage_items.
+# Salvage chances, per cent by difficulty level (easiest first), for raids' salvage_items and
+# the salvage_fits of economy.yaml.
 goodies:
   dominion_wreck: {chances: [40, 30, 25, 20, 15]}
+  wreckage: {chances: [90, 85, 80, 75, 70]}
+  common_part: {chances: [50, 45, 40, 35, 30]}
+  rare_part: {chances: [25, 22, 20, 18, 15]}
+  rarer_part: {chances: [12, 11, 10, 9, 8]}
 
 # The most rockets one mission takes, how long their fuel lasts (they go only where it takes
 # them there and back), and how far their pilots see on the way or on patrol.

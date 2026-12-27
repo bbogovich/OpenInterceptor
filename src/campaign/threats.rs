@@ -272,12 +272,16 @@ impl Campaign {
             self.logistics.firms.list[k].attacks += 1;
         }
         self.count_activity(def, at, 0);
-        let text = format!(
-            "Contact: {} making for {}, {:.0} hours away",
-            def.raids[raid].name,
-            self.prey_name(def, prey),
-            hours.max(0.0).ceil()
-        );
+        let known = self.contact(id).is_none_or(|c| self.course_known(def, c));
+        let text = match known {
+            true => format!(
+                "Contact: {} making for {}, {:.0} hours away",
+                def.raids[raid].name,
+                self.prey_name(def, prey),
+                hours.max(0.0).ceil()
+            ),
+            false => format!("Contact: {}, on a lane we have not charted", def.raids[raid].name),
+        };
         events.push(Event::Sighted { contact: id });
         self.notice(text, NoticeKind::Contact, events);
         id

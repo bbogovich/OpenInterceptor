@@ -73,8 +73,9 @@ pub use art::{ArtPiece, CockpitArt, GaugeValue, ScreenArt, ShieldArt};
 use campaign::Battle;
 use classes::ClassRefs;
 pub use flight::{
-    AiSpeed, Attackers, BoltFrame, CollisionRules, ConsoleTheme, Drive, FlightModel, FlightRules, LeadersTarget,
-    Lighting, LinkModes, PilotGrades, SightLook, TauntRules, ThemeLayer, Turning, WingRules, WingStart, CONSOLE_COLORS,
+    AiSpeed, Attackers, BoltFrame, CollisionRules, ConsoleTheme, Drive, FlightModel, FlightRules, JumpRules,
+    LeadersTarget, Lighting, LinkModes, PilotGrades, SightLook, TauntRules, ThemeLayer, Turning, WingRules, WingStart,
+    CONSOLE_COLORS,
 };
 #[cfg(test)]
 use globals::cue_file; // the unit tests check it
@@ -418,6 +419,15 @@ pub struct ShipClass {
     pub personalities: Vec<(BehaviourId, f32)>,
     /// Beam mounts can aim this many degrees off the nose (turrets; 0 = fixed guns).
     pub turret_arc: f32,
+    /// It moves in any direction without turning (`glide: true`), flown by an AI pilot.
+    pub glide: bool,
+    /// Its beams come from no gun that can be seen: from the side of the hull nearest the
+    /// target, whichever way it faces (`hidden_guns: true`).
+    pub hidden_guns: bool,
+    /// Disabled, it blows itself up (`self_destruct: true`).
+    pub self_destruct: bool,
+    /// It leaves a battle from anywhere, not only from jump points (`free_jump: true`).
+    pub free_jump: bool,
     /// Stations: modules mounted at attachment points or at given positions.
     pub modules: Vec<ModuleSlot>,
     /// Weak points that take direct hits inside their sphere while the shields are down

@@ -38,6 +38,8 @@ pub struct Corporation {
     pub max_sites: u32,
     /// Its sites at the start: the facility type (an index) and the system's id.
     pub start: Vec<(usize, String)>,
+    /// The colour of its ships on the map.
+    pub color: Option<[f32; 3]>,
 }
 
 /// `trade:` — how the corporations do business.
@@ -53,14 +55,22 @@ pub struct TradeRules {
     pub swing: f32,
     /// The discount at the best standing (and the surcharge at the worst).
     pub reputation: f32,
+    /// What the player gets for goods moves with the market (`selling:`); `None`: each fetches
+    /// its `sell_price`, always.
+    pub selling: Option<Selling>,
     /// Hours in which half of a demand is forgotten.
     pub demand_fade: f32,
+    /// Working stocks of materials, kept up by regular runs from the mines (`freight:`). `None`:
+    /// a factory orders only what the next item on its bench takes.
+    pub freight: Option<Freight>,
     /// What a workshop's jobs lack is bought and made for it, unasked.
     pub supply_jobs: bool,
     /// Chance a day that a corporation sells one of an item on the open market.
     pub sales: f32,
     pub earth_price: f32,
     pub earth_time: f32,
+    /// Where ships from Earth enter the map (`earth.gate`). `None`: they are not shown.
+    pub gate: Option<Gate>,
     pub speed: f32,
     pub unload: f32,
     /// Chance that a corporation's convoy is attacked on its way.
@@ -80,6 +90,40 @@ pub struct TradeRules {
     pub expand_reach: f32,
     /// What one that changes sides adds to the rival's aggression.
     pub defection: f32,
+}
+
+/// `trade.earth.gate`: the way to and from Earth. Whatever Earth sends appears at this system
+/// and flies the lanes from there; the last part of `earth.time` is that flight.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Gate {
+    /// The system's id.
+    pub system: String,
+    /// Who flies the ships, and their colour on the map.
+    pub carrier: String,
+    pub color: [f32; 3],
+    /// What the system's box says of it.
+    pub text: String,
+}
+
+/// `trade.freight`: a factory keeps `stock` units of each material it works with, and sends for
+/// `load` more whenever a load's worth is gone.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Freight {
+    pub stock: f32,
+    pub load: f32,
+}
+
+/// `trade.selling`: the player as a seller. Every sale fills the market a little (its *glut*),
+/// which is forgotten as demand is.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Selling {
+    /// How far selling as many as a full stock fills the market (1: as far as it goes).
+    pub glut: f32,
+    /// How many are a full stock of what no corporation makes.
+    pub stock: f32,
+    /// The most the player gets, as a share of what they could buy one for: nobody lives by
+    /// buying and selling again.
+    pub below_purchase: f32,
 }
 
 /// `trade.pirates`: raiders for hire, who are customers too.
@@ -177,6 +221,7 @@ pub fn corporations(
             rate: g.num("rate").unwrap_or(10.0).max(0.1),
             max_sites: g.num("max_sites").unwrap_or(3.0).max(0.0) as u32,
             start,
+            color: g.nums("color").and_then(|v| <[f32; 3]>::try_from(v).ok()),
         });
     }
     out
@@ -202,11 +247,33 @@ impl TradeRules {
                 .collect(),
             swing: share(g, "swing", 0.3).min(0.9),
             reputation: share(g, "reputation", 0.2).min(0.9),
+            selling: g.node("selling").map(|n| {
+                let p = Get(n);
+                Selling {
+                    glut: share(p, "glut", 0.2),
+                    stock: p.num("stock").unwrap_or(10.0).max(1.0),
+                    below_purchase: share(p, "below_purchase", 0.95).min(1.0),
+                }
+            }),
+            freight: g.node("freight").map(|n| {
+                let p = Get(n);
+                let load = p.num("load").unwrap_or(10.0).max(0.1);
+                Freight { stock: p.num("stock").unwrap_or(40.0).max(load), load }
+            }),
             demand_fade: hours(g, "demand_fade", 240.0).max(1.0),
             supply_jobs: g.bool("supply_jobs").unwrap_or(false),
             sales: share(g, "sales", 0.1),
             earth_price: share(earth, "price", 1.25),
             earth_time: hours(earth, "time", 120.0),
+            gate: earth.node("gate").and_then(|n| {
+                let p = Get(n);
+                Some(Gate {
+                    system: p.str("system")?.to_string(),
+                    carrier: p.str("carrier").unwrap_or("Earth").to_string(),
+                    color: p.nums("color").and_then(|v| <[f32; 3]>::try_from(v).ok()).unwrap_or([1.0; 3]),
+                    text: p.str("text").unwrap_or("").to_string(),
+                })
+            }),
             speed: ships.num("speed").unwrap_or(200.0).max(1.0),
             unload: hours(ships, "unload", 1.0),
             ambush_chance: share(ships, "ambush_chance", 0.05),
@@ -285,6 +352,7 @@ pub fn sections() -> Vec<Field> {
                 f("makes", nums(), "item: how many it likes to have in stock; none: a mining company"),
                 f("rate", Ty::Num, "work an hour in one of its factories, against the items' prod_time (10)"),
                 f("max_sites", Ty::Num, "the most sites it will own (3)"),
+                f("color", Ty::Numbers(3), "its ships on a map with `objects: {ship}` (white)"),
                 f(
                     "start",
                     Ty::List(Box::new(Ty::Struct(vec![
@@ -302,8 +370,25 @@ pub fn sections() -> Vec<Field> {
                 f("rival", Ty::Text, "what the side a corporation goes over to is called (the enemy)"),
                 f("peace", Ty::Qty(Unit::Time), "how long after the start nobody attacks the corporations (0)"),
                 f("materials", nums(), "resource: the price of a unit between corporations"),
+                f(
+                    "freight",
+                    Ty::Struct(vec![
+                        f("stock", Ty::Num, "units of each material a factory keeps (40)"),
+                        f("load", Ty::Num, "units one run brings, sent for when so much is gone (10)"),
+                    ]),
+                    "regular runs from the mines to the factories (none: only what the next item takes)",
+                ),
                 f("swing", share(), "how far stock and demand move a price (30%)"),
                 f("reputation", share(), "the discount at the best standing, and the surcharge at the worst (20%)"),
+                f(
+                    "selling",
+                    Ty::Struct(vec![
+                        f("glut", share(), "how far selling a full stock of a thing fills the market for it (20%)"),
+                        f("stock", Ty::Num, "a full stock of what no corporation makes (10)"),
+                        f("below_purchase", share(), "the most one fetches, of what one costs to buy now (95%)"),
+                    ]),
+                    "what the player's goods fetch moves with stock, demand and what they sold lately (off: always sell_price)",
+                ),
                 f("demand_fade", Ty::Qty(Unit::Time), "the time in which half of a demand is forgotten (10d)"),
                 f(
                     "supply_jobs",
@@ -316,6 +401,16 @@ pub fn sections() -> Vec<Field> {
                     Ty::Struct(vec![
                         f("price", share(), "the price of what no corporation here has in stock (125%)"),
                         f("time", Ty::Qty(Unit::Time), "how long it takes to come (5d)"),
+                        f(
+                            "gate",
+                            Ty::Struct(vec![
+                                f("system", Ty::Name, "the system Earth's ships enter by: from there they fly the lanes"),
+                                f("carrier", Ty::Text, "who flies them (Earth)"),
+                                f("color", Ty::Numbers(3), "their colour on the map (white)"),
+                                f("text", Ty::Text, "what the system's box says of it"),
+                            ]),
+                            "the way to Earth on the map (none: its ships are not seen)",
+                        ),
                     ]),
                     "purchases sent from Earth",
                 ),

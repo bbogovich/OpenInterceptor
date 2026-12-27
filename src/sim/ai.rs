@@ -210,6 +210,8 @@ pub struct AiState {
     pub docked: bool,
     /// Stays that are over (`stops:`).
     pub stops: u32,
+    /// `do: travel`: the jump point it makes for.
+    pub exit: Option<Vec3>,
 }
 
 impl AiState {
@@ -263,6 +265,7 @@ impl AiState {
             alongside: 0.0,
             docked: false,
             stops: 0,
+            exit: None,
             bomb: None,
         }
     }
@@ -373,7 +376,8 @@ impl Context for ObjectContext<'_> {
             id::DIFFICULTY => n(w.rules.difficulty as f32),
             id::DISABLED => b(s.disabled),
             id::TOWING => b(s.towing.is_some()),
-            id::PRIZE_NEAR => b(nearest_prize(w, self.me, args[0]).is_some()),
+            // (One already in tow counts: it is far from the others by then.)
+            id::PRIZE_NEAR => b(s.towing.is_some() || nearest_prize(w, self.me, args[0]).is_some()),
             id::TARGET_IS_PLAYER => b(target.is_some_and(|t| t.is_player())),
             id::MISSILES_INCOMING => n(w
                 .missiles
@@ -511,7 +515,12 @@ pub fn think(w: &mut World) {
             // their fire buttons: avoiding does not stop a pilot shooting).
             _ => escape_black_hole(w, ship)
                 .or_else(|| avoid_ground(w, ship))
-                .or_else(|| avoid(w, id).map(|c| Controls { fire_beams: controls.fire_beams, ..c }))
+                // (A gliding craft keeps clear without turning, see `glide`.)
+                .or_else(|| {
+                    avoid(w, id)
+                        .filter(|_| controls.glide.is_none())
+                        .map(|c| Controls { fire_beams: controls.fire_beams, ..c })
+                })
                 .unwrap_or(controls),
         };
         decisions.push((i, controls, target, state));
@@ -570,6 +579,7 @@ fn run_behaviour(
     }
     let state = &def.states[st.state];
     let (mut c, t) = fly(w, me, st, state.manoeuvre, &state.params, def);
+    glide(w, me, st, state.manoeuvre, &state.params, t, &mut c);
     if let Some(call) = st.call.take() {
         if let Some(line) = call.line {
             said.push(SimEvent::RadioLine { ship: me, line: line.as_str().to_string(), wingmen: false });
@@ -780,7 +790,19 @@ fn fly(
             }
         }
         Manoeuvre::Evade => (evade(w, me, ship.position), ship.target),
-        Manoeuvre::Retreat => (retreat(w, me, p.jump), None),
+        Manoeuvre::Retreat => {
+            // (Far enough from where it turned to run: with `jump_beyond` it may leave then.)
+            let from = *st.anchor.get_or_insert(ship.position);
+            let far = p.jump_beyond <= 0.0 || w.jump_bound(me) || ship.position.distance(from) >= p.jump_beyond;
+            let mut c = retreat(w, me, p.jump && far);
+            // `fighting`: it shoots at whoever comes after it all the same.
+            let after = targeting::nearest_hostile(w, me).filter(|_| p.fighting);
+            if let Some(t) = after {
+                let shots = attack(w, me, t, st, p, skill);
+                (c.fire_beams, c.aim) = (shots.fire_beams, shots.aim);
+            }
+            (c, after)
+        }
         Manoeuvre::Turret => {
             let target =
                 if p.turret.aim == TurretAim::Engine { turret_target(w, me, st, p, prefer) } else { hunt(p.range) };
@@ -1318,7 +1340,7 @@ pub(super) fn attack(w: &World, me: ShipId, target: ShipId, st: &mut AiState, p:
     if p.come_about > 0.0 && dist > p.come_about {
         st.break_timer = 0.0;
     }
-    if st.break_timer > 0.0 {
+    if st.break_timer > 0.0 && !class.hidden_guns {
         // Breaking off: turn away and accelerate, then come round again.
         let away = ship.position + (ship.position - t.position).normalize_or(Vec3::Y) * 500.0 + ship.up() * 200.0;
         let (pi, y, r, _) = steer_towards(ship, away);
@@ -1370,6 +1392,11 @@ pub(super) fn attack(w: &World, me: ShipId, target: ShipId, st: &mut AiState, p:
     }
     let firing = in_burst(st, p);
     c.fire_beams = firing && ahead >= p.fire_cone.to_radians().cos() && dist < p.range.min(reach * 0.95);
+    if class.hidden_guns {
+        // No gun to point: it fires from where it is, whichever way it faces.
+        c.aim = Some(aim - ship.position);
+        c.fire_beams = firing && dist < p.range.min(reach * 0.95);
+    }
     let (pitch_err, yaw_err) = aim_errors(ship, aim);
     // The original's fire mode: near the aim point the pilot fires every mount of the
     // type with the chance (intelligence + accuracy) / 2, otherwise one mount.
@@ -1629,10 +1656,12 @@ fn tow(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> (Controls, Option
         // grabbed, then jump out with it. Haul gently: the tractor can only drag the
         // prize so fast, and outrunning the beam would drop it.
         let from = *st.anchor.get_or_insert(ship.position);
-        let far = ship.position.distance(from) >= p.escape;
+        // (Where only jump points lead out it goes there at once: the way may lie back past
+        // the place it came from.)
+        let far = w.jump_bound(me) || ship.position.distance(from) >= p.escape;
         let mut c = retreat(w, me, far);
         c.afterburner = false;
-        c.hold_speed = Some(top_speed(w, ship) * 0.2);
+        c.hold_speed = c.hold_speed.map(|v| v.min(top_speed(w, ship) * 0.2));
         return (c, ship.towing);
     }
     st.anchor = None;
@@ -1689,10 +1718,107 @@ fn travel(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> Controls {
     let ship = w.get(me).expect("think only visits live ships");
     let from = *st.anchor.get_or_insert(ship.position);
     let mut c = Controls { hold_speed: Some(top_speed(w, ship) * p.speed), ..Default::default() };
+    // Where the battle has jump points it makes for the one its course was laid for, chosen
+    // once: the nearest to where the course ends.
+    if w.jump_bound(me) {
+        let end = from + ship.forward() * p.range;
+        let there = *st.exit.get_or_insert_with(|| w.way_out(me, end).unwrap_or(end));
+        let there = if w.sky_exit().is_some() { w.way_out(me, end).unwrap_or(there) } else { there };
+        make_for(w, me, there, &mut c);
+        return c;
+    }
     c.requests.hyperspace = ship.position.distance(from) >= p.range
         && ship.hyperspace.is_none()
         && ship.efficiency(SystemKind::Hyperdrive) > 0.0;
     c
+}
+
+/// Steers for the way out at `there` and starts the hyperdrive on reaching it, slowing down so
+/// as not to fly through before the countdown ends.
+fn make_for(w: &World, me: ShipId, there: Vec3, c: &mut Controls) {
+    let ship = w.get(me).expect("think only visits live ships");
+    // Its own way out, not another it happens to pass (a convoy starts in the one it came by).
+    let radius = w.jump_points.first().map_or(0.0, |j| j.radius);
+    let arrived = w.may_jump(me) && (w.sky_exit().is_some() || there.distance(ship.position) <= radius);
+    let there = if there.distance(ship.position) < 50.0 { ship.position + ship.forward() * 100.0 } else { there };
+    let ahead;
+    (c.pitch, c.yaw, c.roll, ahead) = steer_towards(ship, there);
+    if arrived {
+        c.hold_speed = c.hold_speed.map(|v| v.min(100.0));
+        c.requests.hyperspace = ship.hyperspace.is_none() && ship.efficiency(SystemKind::Hyperdrive) > 0.0;
+    } else {
+        // It comes round first: speed along the wrong course only carries it past. A tug with
+        // its load all but stops to turn, and everybody slows down for the last stretch.
+        let share = match ship.towing.is_some() {
+            true => ((ahead - 0.8) / 0.2).clamp(0.05, 1.0),
+            false if ahead < 0.8 => 0.4,
+            false => 1.0,
+        };
+        let near = ((there.distance(ship.position) - radius * 0.5) * 0.4).max(100.0);
+        c.hold_speed = c.hold_speed.map(|v| (v * share).min(near));
+    }
+}
+
+/// How a craft with `glide` flies a manoeuvre: it goes where it wants while the nose does as it
+/// likes. In a fight it hangs at its distance and slides round the target; hit, it is suddenly
+/// off to one side; running away it keeps its face to whoever follows.
+fn glide(w: &World, me: ShipId, st: &AiState, m: Manoeuvre, p: &Params, target: Option<ShipId>, c: &mut Controls) {
+    let ship = w.get(me).expect("think only visits live ships");
+    if !w.rules.ship(ship.class).glide {
+        return;
+    }
+    let top = top_speed(w, ship);
+    // Two directions across `ahead`, which turn smoothly as it turns.
+    let across = |ahead: Vec3| {
+        let side = ahead.cross(if ahead.y.abs() < 0.95 { Vec3::Y } else { Vec3::X }).normalize_or(Vec3::X);
+        (side, side.cross(ahead))
+    };
+    let foe = target.and_then(|t| w.get(t));
+    let mut want = match (m, foe) {
+        (Manoeuvre::Attack, Some(t)) => {
+            let to = t.position - ship.position;
+            let ahead = to.normalize_or(ship.forward());
+            // From full speed towards it, through sliding round it, to backing away.
+            let closing = ((to.length() - p.keep) / p.keep).clamp(-1.0, 1.0);
+            let turn = w.time as f32 * 0.35 + me.index as f32 * 2.4;
+            let (side, up) = across(ahead);
+            let round = side * turn.cos() + up * turn.sin();
+            // It keeps pace with a target that flies away from it.
+            // (It slides at a third of its speed, or no gun could follow it.)
+            (ahead * closing + round * 0.33 * (1.0 - closing.abs() * 0.8)) * top * p.speed + t.velocity * 0.5
+        }
+        (Manoeuvre::Evade, _) => {
+            // One direction for the whole dodge: from when it began, so that it needs no memory.
+            let began = (w.time - st.state_time as f64).round() as f32;
+            let turn = (began * 12.9898 + me.index as f32 * 78.233).sin() * 1000.0;
+            let (side, up) = across(ship.forward());
+            (side * turn.cos() + up * turn.sin()) * top
+        }
+        (Manoeuvre::Retreat, _) => {
+            let after = targeting::nearest_hostile(w, me).and_then(|t| w.get(t));
+            let away = match (w.way_out(me, ship.position).filter(|_| p.jump), after) {
+                (Some(there), _) => there - ship.position,
+                (None, Some(t)) => ship.position - t.position,
+                (None, None) => ship.forward(),
+            };
+            if let Some(t) = after {
+                (c.pitch, c.yaw, c.roll, _) = steer_towards(ship, t.position);
+            }
+            away.normalize_or(ship.forward()) * top
+        }
+        _ => ship.forward() * c.hold_speed.unwrap_or(0.0),
+    };
+    // Clear of everything near it, by moving aside rather than by turning.
+    let mine = w.shapes[ship.class.0 as usize].radius;
+    for o in w.ships.iter().filter(|o| o.alive && o.mount.is_none()) {
+        let gap = ship.position - o.position;
+        let room = mine + w.shapes[o.class.0 as usize].radius + 60.0 + ship.velocity.length() * 0.6;
+        let dist = gap.length();
+        if dist > 0.1 && dist < room {
+            want += gap / dist * top * 1.5 * (1.0 - dist / room);
+        }
+    }
+    c.glide = Some(want.clamp_length_max(top));
 }
 
 /// Stand off: away from what it fears when that is nearer than `keep`, towards it when it is
@@ -1806,10 +1932,17 @@ fn evade(w: &World, me: ShipId, centre: Vec3) -> Controls {
 }
 
 /// Running away: away from the nearest hostile at full speed (burning while energy
-/// lasts), starting the hyperdrive when `jump` is set and the ship has one.
+/// lasts), starting the hyperdrive when `jump` is set and the ship has one. Where only jump
+/// points lead out, it runs for the nearest instead.
 pub(super) fn retreat(w: &World, me: ShipId, jump: bool) -> Controls {
     let ship = w.get(me).expect("think only visits live ships");
     let class = w.rules.ship(ship.class);
+    if let Some(there) = jump.then(|| w.way_out(me, ship.position)).flatten() {
+        let mut c = Controls { hold_speed: Some(top_speed(w, ship)), ..Default::default() };
+        make_for(w, me, there, &mut c);
+        c.afterburner = !w.may_jump(me) && ship.energy > 0.2 * class.energy;
+        return c;
+    }
     let away = match targeting::nearest_hostile(w, me) {
         Some(t) => {
             ship.position + (ship.position - w.ships[t.index as usize].position).normalize_or(ship.forward()) * 1000.0

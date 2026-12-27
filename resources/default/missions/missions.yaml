@@ -339,7 +339,8 @@ missions:
     order: 9
     environment: pocket
     starfield_seed: 49
-    player: {class: choose}
+    # They were waiting: the squadron is well away from its jump point when it starts.
+    player: {class: choose, ambushed: yes}
     hazards:
       ion_storm: {sensors: 65%}
     roles:
@@ -423,6 +424,8 @@ missions:
     order: 12
     starfield_seed: 63
     player: {class: choose}
+    # A lane opens close by the freighters: whoever has the defector is soon there.
+    jump_points: [{distance: 7km, from: freighters, bearing: random}]
     # The Dominion does not care who else is shooting at the pirates' shuttle.
     hostile: [[dominion, raiders]]
     passenger:

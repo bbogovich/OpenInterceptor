@@ -487,6 +487,10 @@ fn ship() -> Ty {
             "an ordinary hit on a raised shield bank does no damage and adds a quarter of itself to it",
         ),
         f("turret_arc", Ty::Qty(Unit::Angle), "beams can aim this far off the nose (turrets)"),
+        f("glide", Ty::Bool, "AI pilots move it in any direction without turning it (no)"),
+        f("hidden_guns", Ty::Bool, "beams leave the hull on the side of the target, whichever way it faces (no)"),
+        f("self_destruct", Ty::Bool, "it blows itself up when it is disabled (no)"),
+        f("free_jump", Ty::Bool, "it can leave a battle from anywhere, not only from jump points (no)"),
         f("debris", Ty::List(Box::new(Ty::Asset)), "wreckage models"),
         f("engine_color", rgb(), "engine glow colour"),
         f(
@@ -861,10 +865,16 @@ fn mission() -> Ty {
             Ty::Struct(vec![
                 f("class", name(), "the player's ship class, or choose"),
                 f("position", Ty::Numbers(3), "the player's start"),
+                f("ambushed", Ty::Bool, "it starts deep in the battle, not coming out of a jump point (no)"),
             ]),
             "the player's craft",
         ),
         f("roles", Ty::Dict(Box::new(role)), "role name: a group of craft"),
+        f(
+            "jump_points",
+            Ty::List(Box::new(at())),
+            "further ways out (flight.jump_points), besides the one the player comes by and those its travellers make for",
+        ),
         f(
             "passenger",
             Ty::Struct(super::mission::PassengerDef::schema()),
@@ -1026,6 +1036,8 @@ fn behaviour() -> Ty {
         f("missiles", time(), "seconds between missile launches (0 = none)"),
         f("missile_range", dist(), "launch missiles only this close (default 2.5 × range, at least 2 km)"),
         f("jump", Ty::Bool, "retreat: start the hyperdrive"),
+        f("jump_beyond", dist(), "retreat: not before it is this far from where it turned to run (0)"),
+        f("fighting", Ty::Bool, "retreat: it goes on shooting at whoever is nearest (no)"),
         f("escape", dist(), "tow: haul the prize this far before jumping out (2.5 km)"),
         f(
             "break_time",
@@ -1358,6 +1370,11 @@ fn flight() -> Ty {
             "stay_for_enemies",
             Ty::Bool,
             "after the result the battle goes on while enemy craft are left to fight; the player may leave (no)",
+        ),
+        f(
+            "jump_points",
+            Ty::Struct(super::rules::JumpRules::schema()),
+            "craft leave a battle only from jump points (without the key: from anywhere)",
         ),
         f("formation", Ty::Name, "the formation wingmen fly in when a role names none (formations.<id>; vee)"),
         f(

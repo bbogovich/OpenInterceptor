@@ -152,6 +152,12 @@ pub fn apply_loadout(world: &mut World, player: ShipId, loadout: &crate::campaig
     if let Some(t) = loadout.thrust {
         rules.ships[class.0 as usize].thrust = t;
     }
+    if loadout.speed != 0.0 {
+        let c = &mut rules.ships[class.0 as usize];
+        let k = 1.0 + loadout.speed;
+        (c.max_speed, c.acceleration, c.thrust) = (c.max_speed * k, c.acceleration * k, c.thrust * k);
+    }
+    rules.ships[class.0 as usize].free_jump |= loadout.free_jump;
     let beam_ids: Vec<_> = beams
         .iter()
         .filter_map(|b| rules.beams.iter().position(|x| &x.id == b))
@@ -402,6 +408,8 @@ pub struct FlightSession {
     nav_index: usize,
     paused: bool,
     menu_open: bool,
+    /// The key that starts the hyperdrive, as the player has bound it.
+    jump_key: Option<String>,
     /// Seconds since the last telemetry message to the console.
     console_clock: f32,
     /// A campaign battle: the debrief returns to the strategy screen, with the result.
@@ -559,6 +567,15 @@ impl FlightSession {
     /// How the squadron's craft came through.
     fn squadron_report(&self) -> Vec<MateReport> {
         self.mission.as_ref().map_or(Vec::new(), |run| squadron::report(&self.world, run, &self.squadron))
+    }
+
+    /// Whether leaving through the pause menu now leaves the craft behind: a campaign battle
+    /// that is not decided, and no jump point here.
+    fn leaving_costs_the_craft(&self) -> bool {
+        self.campaign_battle
+            && self.mission.as_ref().is_some_and(|m| m.debrief.is_none())
+            && self.world.get(self.player).is_some()
+            && !self.world.may_jump(self.player)
     }
 
     /// Seconds still to wait before the debrief (0 once it shows).
@@ -769,6 +786,7 @@ impl FlightSession {
             nav_index: 0,
             paused: false,
             menu_open: false,
+            jump_key: None,
             help_open: false,
             cond: None,
             console_clock: 0.0,
@@ -1496,8 +1514,13 @@ mod tests {
             shields: Some(321.0),
             armor: Some(55.0),
             thrust: None,
+            speed: 0.5,
+            free_jump: true,
         };
+        let top = w.rules.ship(f).max_speed;
         apply_loadout(&mut w, me, &l);
+        assert_eq!(w.rules.ship(f).max_speed, top * 1.5, "a better engine");
+        assert!(w.rules.ship(f).free_jump && !shared.ship(f).free_jump);
         let s = w.get(me).unwrap();
         assert_eq!((s.shield_fore, s.shield_aft, s.armor), (321.0, 321.0, 55.0), "fitted protection");
         assert_eq!(w.rules.ship(f).beams.len(), 3, "three beam mounts now");

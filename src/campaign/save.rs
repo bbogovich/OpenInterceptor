@@ -219,8 +219,26 @@ fn write_logistics(l: &logistics::Logistics, def: &StrategyDef) -> Node {
                 .map(|(i, d)| map(vec![("item", s(item(*i))), ("demand", n(*d as f64))]))
                 .collect()),
         ),
+        (
+            "glut",
+            seq((l.firms.glut.iter()).map(|(i, g)| map(vec![("item", s(item(*i))), ("glut", n(*g as f64))])).collect()),
+        ),
         ("materials", s(true)),
         ("parts", s(true)),
+        (
+            "exports",
+            seq((l.exports.iter())
+                .map(|x| {
+                    map(vec![
+                        ("owner", s(corp(x.owner))),
+                        ("from", n(x.from as f64)),
+                        ("item", s(item(x.item))),
+                        ("count", n(x.count as f64)),
+                        ("at", n(x.at)),
+                    ])
+                })
+                .collect()),
+        ),
         (
             "imports",
             seq((l.imports.iter())
@@ -464,6 +482,9 @@ fn read_logistics(
     out.firms.demand = (list("demand").iter().map(Get))
         .filter_map(|e| Some((def.item(e.str("item")?)?, num(e, "demand") as f32)))
         .collect();
+    out.firms.glut = (list("glut").iter().map(Get))
+        .filter_map(|e| Some((def.item(e.str("item")?)?, num(e, "glut") as f32)))
+        .collect();
     for f in list("facilities") {
         let f = Get(&f);
         let ftype = num(f, "type") as usize;
@@ -551,6 +572,20 @@ fn read_logistics(
         });
     }
     out.imports.retain(|m| m.base < bases);
+    for x in list("exports") {
+        let x = Get(&x);
+        // (One whose company or goods the packs no longer have is forgotten: it was paid for.)
+        let known = (x.str("owner").and_then(corp_of), x.str("item").and_then(|i| def.item(i)));
+        if let (Some(owner), Some(item)) = known {
+            out.exports.push(super::supplies::Export {
+                owner,
+                item,
+                from: num(x, "from") as usize,
+                count: num(x, "count") as u32,
+                at: num(x, "at"),
+            });
+        }
+    }
     for v in list("surveys") {
         let v = Get(&v);
         let p = v.node("pos").map(nums_of).unwrap_or_default();
@@ -957,6 +992,14 @@ fn add_new_systems(systems: &mut Vec<StarSystem>, def: &StrategyDef) {
         let more: Vec<StarSystem> = now[systems.len()..].iter().map(StarSystem::of).collect();
         systems.extend(more);
     }
+    // A star of a hand-made map goes by the name it has there now.
+    if def.map.kind == crate::content::strategy::MapKind::Fixed {
+        for s in systems.iter_mut() {
+            if let Some(d) = now.iter().find(|d| d.id == s.id) {
+                s.name.clone_from(&d.name);
+            }
+        }
+    }
 }
 
 /// Reads a save against the loaded strategy data. `loaded` are the packs loaded now;
@@ -1107,6 +1150,14 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
     if g.node("logistics").is_some_and(|n| Get(n).bool("parts").is_none()) {
         campaign.stock_parts(def);
     }
+    // Saves from before 0.22.119 did not note recovered items: those still in store count.
+    let kept: Vec<usize> = campaign.bases.iter().flat_map(|b| b.stock.iter().map(|(i, _)| *i)).collect();
+    for i in kept.into_iter().filter(|&i| def.items[i].kind == "artefact") {
+        let id = &def.items[i].id;
+        if !campaign.salvaged.contains(id) {
+            campaign.salvaged.push(id.clone());
+        }
+    }
     campaign.name_the_nameless(def);
     if g.node("charted").is_none() {
         campaign.chart_old_save(def);
@@ -1204,6 +1255,9 @@ fn probes_node(c: &super::probes::Probes) -> Node {
         }
         if x.caught {
             m.push(("caught", n(1.0)));
+        }
+        if x.charted > 0 {
+            m.push(("charted", n(x.charted as f64)));
         }
         map(m)
     };
