@@ -43,12 +43,15 @@ impl Campaign {
         self.reveal(def);
         self.leave_stays(def, events);
         self.fly_interceptions(def, dt, &fought, events);
+        self.press_chase(def, events);
         self.burn_fuel(def, dt, events);
         for id in arrived {
             if events.contains(&Event::Battle { contact: id }) {
                 continue;
             }
-            self.unopposed(def, id, events);
+            if !self.besiege(def, id, events) {
+                self.unopposed(def, id, events);
+            }
         }
         logistics::step(self, def, dt, events);
         self.step_colonies(def, dt, events);
@@ -523,9 +526,10 @@ impl Campaign {
         let fought: Vec<u32> = self.offscreen.iter().map(|o| o.contact).collect();
         // (Visitors have courses of their own.)
         let tours: Vec<u32> = self.visitors.tours.iter().map(|t| t.contact).collect();
-        let moves = |c: &&mut Contact| !fought.contains(&c.id) && c.leaves_at.is_none() && !tours.contains(&c.id);
-        for c in self.contacts.iter_mut().filter(moves) {
-            let step = def.raids[c.raid].speed * dt as f32;
+        let moves = |c: &Contact| !fought.contains(&c.id) && c.leaves_at.is_none() && !tours.contains(&c.id);
+        let speeds: Vec<f32> = self.contacts.iter().map(|c| self.contact_speed(def, c)).collect();
+        for (c, speed) in self.contacts.iter_mut().zip(speeds).filter(|(c, _)| moves(c)) {
+            let step = speed * dt as f32;
             match c.route.first().copied() {
                 Some(next) => {
                     if travel(&mut c.pos, next, step) {
@@ -598,19 +602,24 @@ impl Campaign {
                 }
                 let home = self.base_pos(self.craft[k].base);
                 let done = id == u32::MAX && self.craft[k].route.is_empty() && pos == home;
-                self.craft[k].away = if done { None } else { Some((id, pos)) };
+                self.craft[k].away = Some((id, pos));
+                if done {
+                    self.land(def, k, events);
+                }
                 continue;
             }
-            match self.contacts.iter().find(|c| c.id == id) {
-                Some(c) => {
+            match self.contacts.iter().find(|c| c.id == id).map(|c| c.pos) {
+                Some(at) => {
+                    let met = travel(&mut pos, at, speed);
+                    self.craft[k].away = Some((id, pos));
                     // A contact already being fought off-screen raises no new interception.
-                    if travel(&mut pos, c.pos, speed)
+                    if met
                         && !fought.contains(&id)
                         && !events.iter().any(|e| matches!(e, Event::Battle { .. }))
+                        && self.engages(def, id, events)
                     {
                         events.push(Event::Battle { contact: id });
                     }
-                    self.craft[k].away = Some((id, pos));
                 }
                 None if self.craft[k].patrol.is_some_and(|_| id != u32::MAX) => {
                     // On patrol: to its point, and there it stays.
@@ -630,7 +639,11 @@ impl Campaign {
                         self.craft[k].away = Some((u32::MAX, pos));
                         continue;
                     }
-                    self.craft[k].away = if travel(&mut pos, home, speed) { None } else { Some((u32::MAX, pos)) };
+                    let done = travel(&mut pos, home, speed);
+                    self.craft[k].away = Some((u32::MAX, pos));
+                    if done {
+                        self.land(def, k, events);
+                    }
                 }
             }
         }

@@ -211,6 +211,7 @@ impl FlightSession {
                 squadron: self.squadron_report(),
                 ships: d.ships.clone(),
                 prisoners: d.prisoners,
+                enemies: self.mission.as_ref().map(|m| m.enemies_alive(&self.world)),
             });
         }
     }
@@ -290,6 +291,7 @@ impl FlightSession {
                 pilot_health: self.world.get(self.player).and_then(|s| s.pilot_health),
                 condition: self.condition(),
                 squadron: self.squadron_report(),
+                enemies: self.mission.as_ref().map(|m| m.enemies_alive(&self.world)),
                 ..Default::default()
             });
             return Some(Next::Strategy);

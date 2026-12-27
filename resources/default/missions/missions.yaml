@@ -217,6 +217,25 @@ missions:
       win: [score(scouts_intercepted)]
     debrief: {win: "@debrief.scouts.win", draw: "@debrief.scouts.draw", lose: "@debrief.scouts.lose", retreat: "@debrief.retreat"}
 
+  # Raiders met on their way to a base (`en_route`, strategy/raids.yaml): the robots' flight.
+  intercept_robots:
+    inherit: intercept_scouts
+    name: "@mission.intercept_robots.name"
+    briefing: "@mission.intercept_robots.brief"
+    order: 31
+    starfield_seed: 12
+    roles:
+      scouts: {class: robot_sentinel}
+    debrief: {win: "@debrief.raiders.win", draw: "@debrief.raiders.draw", lose: "@debrief.raiders.lose", retreat: "@debrief.raiders.retreat"}
+  intercept_raiders:
+    inherit: intercept_robots
+    name: "@mission.intercept_raiders.name"
+    briefing: "@mission.intercept_raiders.brief"
+    order: 32
+    starfield_seed: 13
+    roles:
+      scouts: {class: [scout_saucer, raider_saucer]}
+
   # Stage 3.12: surface, environment and hazard missions.
   colony_defence:
     name: "@mission.colony_defence.name"

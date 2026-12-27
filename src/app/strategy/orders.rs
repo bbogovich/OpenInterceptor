@@ -54,12 +54,14 @@ impl StrategyScreen {
         let Some(def) = ctx.content.rules.strategy.as_ref() else { return };
         let Some(here) = self.campaign.bases.first().map(|b| self.campaign.systems[b.system].pos) else { return };
         let id = 9001;
+        // One that makes for the base, if there is such a raid (its course is drawn).
+        let raid = def.raids.iter().position(|r| r.en_route.is_some()).unwrap_or(0);
         self.campaign.contacts.push(crate::campaign::Contact {
             id,
-            raid: 0,
+            raid,
             pos: [here[0] + 800.0, here[1] + 700.0],
             dest: here,
-            target_base: None,
+            target_base: Some(0),
             detected: true,
             route: Vec::new(),
             plan: None,
@@ -221,7 +223,9 @@ impl StrategyScreen {
         let w = &def.words;
         let mut choices = vec![(w.attack.clone(), Do::Attack), (w.auto_resolve.clone(), Do::Resolve)];
         // Out of touch with its base, or without fuel, it can only fight or let go.
-        if self.campaign.can_order(def, lead).is_ok() {
+        // (Nor do craft leave a base under attack: they fight for it or give it up.)
+        let siege = self.campaign.siege_of(id);
+        if siege.is_none() && self.campaign.can_order(def, lead).is_ok() {
             choices.push((w.new_destination.clone(), Do::Turn));
             choices.push((w.return_to_base.clone(), Do::Return(false)));
             if def.clock.notices != NoticeClock::Drop {
@@ -234,7 +238,14 @@ impl StrategyScreen {
         let name = self.squadron_name(def, &squad);
         let c = Content {
             title: w.orders_title.clone(),
-            text: with(&w.in_range, &name),
+            text: match siege {
+                Some((b, _)) => format!(
+                    "{} is under attack. {} of your craft can defend it.",
+                    self.campaign.bases[b].name,
+                    party.len()
+                ),
+                None => with(&w.in_range, &name),
+            },
             heading: name,
             framed: true,
             list: Some((w.ship_status.clone(), self.squadron_lines(def, &squad))),

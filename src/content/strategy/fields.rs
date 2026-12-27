@@ -472,6 +472,11 @@ fn flow_fields() -> Vec<Field> {
                     Ty::Name,
                     "the mission flown once it is attacking a facility (default: construction_strikes.mission)",
                 ),
+                f(
+                    "en_route",
+                    Ty::Name,
+                    "the mission flown when it is met on its way (with pursuit); mission is then the one at its target",
+                ),
                 f("strikes", Ty::Bool, "attacks what it reaches unopposed (default yes); no: a courier or supply run"),
                 f("stays", Ty::Qty(Unit::Time), "does not fly: it is at one system for this long (a hidden base)"),
                 f(
@@ -638,6 +643,17 @@ fn rule_fields() -> Vec<Field> {
                 f("orders_need", Ty::Text, "the module group their base needs working to give them orders in flight"),
             ]),
             "launching missions, and craft under way",
+        ),
+        f(
+            "pursuit",
+            Ty::Struct(vec![
+                f("catch", Ty::Qty(Unit::Fraction), "chance that the first meeting on the way is a battle (25 %)"),
+                f("chase", Ty::Qty(Unit::Fraction), "chance per hour to catch them after that (5 %)"),
+                f("pace", Ty::Qty(Unit::Fraction), "their speed then, of the fastest craft behind them (105 %)"),
+                f("alarm", Ty::Qty(Unit::Time), "warn when they are this near their target (1h; 0: not)"),
+                f("siege", Ty::Qty(Unit::Time), "how long they stay at a base before they strike (4h)"),
+            ]),
+            "raiders with a target run for it instead of stopping for whoever meets them",
         ),
         f(
             "production_priorities",

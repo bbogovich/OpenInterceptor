@@ -384,6 +384,24 @@ pub(super) fn contact(k: &Node, def: &StrategyDef) -> Result<Contact, String> {
     })
 }
 
+/// What is remembered of a raid that has been met (saves from before `pursuit:` have none).
+pub(super) fn chase(x: &Node) -> super::super::pursuit::Chase {
+    let g = Get(x);
+    let hour = |k: &str| g.str(k).and_then(|t| t.parse::<f64>().ok());
+    let one = |e: &Node| {
+        let e = Get(e);
+        (e.str("class").unwrap_or_default().to_string(), field(e, "hull") as f32)
+    };
+    super::super::pursuit::Chase {
+        contact: field(g, "contact") as u32,
+        speed: hour("speed").map(|v| v as f32),
+        next_try: hour("next_try"),
+        until: hour("until"),
+        warned: g.bool("warned").unwrap_or(false),
+        band: g.node("band").and_then(|b| b.as_seq()).map(|b| b.iter().map(one).collect()),
+    }
+}
+
 /// A delivery on its way to one of the `bases` bases.
 pub(super) fn delivery(d: &Node, def: &StrategyDef, bases: usize) -> Result<Delivery, String> {
     let d = Get(d);

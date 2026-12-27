@@ -5,10 +5,10 @@
 
 raids:
   scout_probe: {name: Dominion scouts, mission: intercept_scouts, faction: dominion, every: 3d, chance: 60%, target: system, speed: 260}
-  saucer_raid: {name: Saucer raid, mission: defend_station, faction: dominion, every: 5d, chance: 45%, target: base, speed: 220, requires: day >= 10,
+  saucer_raid: {name: Saucer raid, mission: defend_station, en_route: intercept_raiders, faction: dominion, every: 5d, chance: 45%, target: base, speed: 220, requires: day >= 10,
                 salvage_items: [{item: dominion_power_cell, goodies: dominion_wreck}]}
-  colony_raid: {name: Colony raid, mission: colony_defence, faction: dominion, every: 7d, chance: 35%, target: system, speed: 220, requires: day >= 20}
-  robot_raid: {name: Robot assault, mission: outpost_raid, faction: dominion, every: 9d, chance: 30%, target: base, speed: 200, requires: day >= 45}
+  colony_raid: {name: Colony raid, mission: colony_defence, en_route: intercept_raiders, faction: dominion, every: 7d, chance: 35%, target: system, speed: 220, requires: day >= 20}
+  robot_raid: {name: Robot assault, mission: defend_station, en_route: intercept_robots, faction: dominion, every: 9d, chance: 30%, target: base, speed: 200, requires: day >= 45}
   comet_ambush: {name: Black Comet ambush, mission: pocket_ambush, faction: raiders, every: 6d, chance: 30%, target: system, speed: 300, requires: day >= 15}
   # The Eclipse Engine's cosmium shipments: launched by the plan (plans.eclipse_engine),
   # never by the raid roll itself.
@@ -19,10 +19,10 @@ raids:
                 jams: {radius: 2800, share: 50%}}
   # The raiders that go for facilities, convoys and lone ships (logistics.response): they are
   # sent by that rule, never by the raid roll.
-  strike_force: {name: Dominion strike force, mission: intercept_scouts, faction: dominion, every: 30d, chance: 0%, target: system, speed: 260, strikes: false}
+  strike_force: {name: Dominion strike force, mission: intercept_raiders, faction: dominion, every: 30d, chance: 0%, target: system, speed: 260, strikes: false}
   # Raiders paid by a corporation (trade.pirates in logistics.yaml), never sent by the raid roll.
   hired_raiders: {name: Black Comet raiders, mission: pocket_ambush, siege: pirate_siege, faction: raiders, every: 30d, chance: 0%, target: system, speed: 300, strikes: false}
-  hired_strike: {name: Black Comet raiders, mission: pirate_strike, faction: raiders, every: 30d, chance: 0%, target: base, speed: 260}
+  hired_strike: {name: Black Comet raiders, mission: pirate_strike, en_route: pocket_ambush, faction: raiders, every: 30d, chance: 0%, target: base, speed: 260}
   # A corporation that has joined the Dominion (trade.hangar): its hangar, and the saucers flown in.
   company_hangar: {name: Dominion hangar, mission: outpost_raid, faction: dominion, every: 30d, chance: 0%, target: system, stays: 40d, strikes: false}
   saucer_transfer: {name: Dominion saucer transfer, mission: intercept_scouts, faction: dominion, every: 30d, chance: 0%, target: system, speed: 150, strikes: false}
@@ -43,6 +43,11 @@ goodies:
 # The most rockets one mission takes, how long they fly before they must turn back, and how far
 # their pilots see on the way or on patrol.
 launch: {max_craft: 4, endurance: 48h, empty_speed: 75%, sensors: 800}
+
+# Raiders with a target do not stop for whoever comes to meet them. Now and then a squadron
+# catches them at the first meeting; otherwise they run for it a little faster than the rockets
+# behind them. The battle over a base is fought at the base.
+pursuit: {catch: 25%, chase: 5%, pace: 105%, alarm: 1h, siege: 4h}
 
 # How the workshops share their hands between the jobs in the queue.
 production_priorities:

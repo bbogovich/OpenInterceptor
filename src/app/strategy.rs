@@ -563,6 +563,8 @@ pub struct BattleReport {
     pub ships: Vec<crate::mission::ShipReport>,
     /// Containers with people in them the enemy carried off.
     pub prisoners: u32,
+    /// The enemy craft that came out of it (`None`: not known).
+    pub enemies: Option<Vec<crate::campaign::pursuit::Survivor>>,
 }
 
 /// The strategy screen and the campaign it shows.
@@ -798,6 +800,12 @@ pub struct StrategyScreen {
     choice: Option<usize>,
     /// A story mission offered.
     offer: Option<String>,
+    /// The title of the story's last card, until the mission it announces takes it, and the
+    /// title of the chapter that the mission offered or flown belongs to.
+    card_title: Option<String>,
+    /// When the story last put something up, by macroquad's clock.
+    told_at: f64,
+    chapter: Option<String>,
     /// A mission about to start, with the craft chosen for it.
     departing: Option<(String, Vec<usize>, PendingBattle)>,
     /// The craft of the mission being flown (an interception's are those sent to the
@@ -1097,6 +1105,9 @@ impl StrategyScreen {
             colony: None,
             choice: None,
             offer: None,
+            card_title: None,
+            told_at: 0.0,
+            chapter: None,
             departing: None,
             party: Vec::new(),
             story_mission: None,
@@ -1164,6 +1175,7 @@ impl StrategyScreen {
         match self.flying.take() {
             Some(PendingBattle::Contact(id)) => {
                 self.campaign.relief = crate::campaign::threats::Relief { cargo: report.cargo, hull: report.ward };
+                self.campaign.enemies_left = report.enemies.clone();
                 self.campaign.battle_result(def, id, &report.result, &report.actions, report.kills);
                 self.banner =
                     Some(format!("Battle result: {} ({} destroyed)", report.result.to_uppercase(), report.kills));
@@ -1229,7 +1241,12 @@ impl StrategyScreen {
                 if let Some(m) = self.story_mission.take() {
                     self.campaign.assignment_flown(&m, &report.result);
                 }
-                self.banner = Some(format!("Mission: {} ({} destroyed)", report.result.to_uppercase(), report.kills));
+                let chapter = self.chapter.take();
+                if let Some(c) = &chapter {
+                    self.campaign.chapter_flown(c, &report.result);
+                }
+                let what = chapter.as_deref().unwrap_or("Mission");
+                self.banner = Some(format!("{what}: {} ({} destroyed)", report.result.to_uppercase(), report.kills));
             }
             None => {}
         }
@@ -1265,10 +1282,22 @@ impl StrategyScreen {
         if busy || self.departing.is_some() || self.flying.is_some() || self.briefing.is_some() {
             return;
         }
+        // (macroquad's clock needs a window, which a unit test has not.)
+        if !self.told.is_empty() && !cfg!(test) {
+            self.told_at = get_time();
+        }
         match self.told.pop_front() {
-            Some(Event::Card { title, text }) => self.card = Some((title, text)),
+            Some(Event::Card { title, text }) => {
+                self.card_title = Some(title.clone());
+                self.card = Some((title, text));
+            }
             Some(Event::Choice { event }) => self.choice = Some(event),
-            Some(Event::Mission { mission }) => self.offer = Some(mission),
+            // The mission's prompt, briefing and result name the chapter: a card is easily
+            // clicked away, and the battle then looks like any other.
+            Some(Event::Mission { mission }) => {
+                self.chapter = self.card_title.take();
+                self.offer = Some(mission);
+            }
             _ => {}
         }
     }
@@ -1460,7 +1489,8 @@ impl StrategyScreen {
         let at = |s: usize| c.systems[s].pos;
         let (attacked, place, convoy) = match pending {
             PendingBattle::Contact(id) => {
-                let target = contact(id).and_then(|x| x.target_base).filter(|&b| c.capital(def, b).is_some());
+                let ship = |b: &usize| c.capital(def, *b).is_some() && !c.on_its_way(def, id);
+                let target = contact(id).and_then(|x| x.target_base).filter(ship);
                 // An assault on a place of the enemy's is where the contact is, too.
                 (target, target.map(|b| c.base_pos(b)).or(contact(id).map(|x| x.pos)), false)
             }
@@ -1507,6 +1537,10 @@ impl StrategyScreen {
             month,
             topics: def.research.iter().zip(known).filter(|(_, k)| **k).map(|(t, _)| t.id.clone()).collect(),
         };
+        let band = match pending {
+            PendingBattle::Contact(id) => self.campaign.band_of(id).map(<[_]>::to_vec),
+            _ => None,
+        };
         let (attacked, escorts) = self.ships_there(def, pending);
         let squadron = self.squadron_of(def, k, pending);
         let carry = Box::new(super::CampaignCarry {
@@ -1515,6 +1549,7 @@ impl StrategyScreen {
             condition,
             fits,
             size,
+            band,
             attacked,
             escorts,
             squadron,
@@ -3235,6 +3270,63 @@ impl StrategyScreen {
         ui.draw_glyphs(sheet, &buf, layout, Color::new(colour[0], colour[1], colour[2], colour[3]));
     }
 
+    /// One centred line over the map at the pixel `p`, in the map's label font or the skin's own.
+    fn map_text(&self, ui: &Ui, s: &str, p: Vec2, c: Color, k: f32) {
+        let labels = self
+            .map_labels
+            .as_ref()
+            .and_then(|(cfg, layout)| Some((ui.sheet(cfg.font.as_deref()?)?, layout.resized(cfg.size))));
+        match &labels {
+            Some((sheet, layout)) => {
+                let d = (p - layout.offset) / layout.scale;
+                let mut glyphs = Vec::new();
+                let s = s.to_uppercase();
+                text::draw_text(&sheet.face(), &s, d.x as i32, d.y as i32, text::Align::Centre, false, &mut glyphs);
+                ui.draw_glyphs(sheet, &glyphs, layout, c);
+            }
+            None => {
+                ui.text_in(s, p.x - ui.measure(s, 14.0 * k) * 0.5, p.y + 5.0 * k, 14.0 * k, c);
+            }
+        }
+    }
+
+    /// Raiders that make for a target (`pursuit:`): the course they are on, and beneath them how
+    /// long until they are there, or how long what they attack still has. The nearer they are,
+    /// the brighter and faster it pulses.
+    fn draw_threats(&self, ui: &Ui, def: &StrategyDef, r: [f32; 4], at: &dyn Fn([f32; 2]) -> Vec2, k: f32) {
+        if def.pursuit.is_none() {
+            return;
+        }
+        let c = &self.campaign;
+        for x in c.contacts.iter().filter(|x| x.detected && !c.fighting(x.id)) {
+            let here = at(x.pos);
+            let (text, hours) = if c.on_its_way(def, x.id) {
+                let h = c.hours_out(def, x);
+                (format!("{} {}", c.aim(def, x.id), crate::campaign::traffic::span(h as f64)), h)
+            } else if let Some((_, left)) = c.siege_of(x.id) {
+                (format!("strikes in {}", crate::campaign::traffic::span(left)), 0.0)
+            } else if let Some(left) = c.prey_of(x.id).filter(|_| c.besieging(x.id)).map(|p| c.prey_left(p)) {
+                (format!("{:.0}% left", left * 100.0), 0.0)
+            } else {
+                continue;
+            };
+            let close = (1.0 - hours / 6.0).clamp(0.0, 1.0);
+            let beat = (get_time() as f32 * (2.0 + 6.0 * close)).sin() * 0.5 + 0.5;
+            let colour = Color::new(1.0, 0.35, 0.3, 0.45 + 0.25 * close + 0.3 * close * beat);
+            let mut last = here;
+            for p in x.route.iter().copied().chain(std::iter::once(x.dest)) {
+                let to = at(p);
+                if let Some((p, q)) = clip_segment(last, to, r, self.map_round) {
+                    draw_line(p.x, p.y, q.x, q.y, (1.5 * k).max(2.0), colour);
+                }
+                last = to;
+            }
+            if clip_segment(here, here, r, self.map_round).is_some() {
+                self.map_text(ui, &text, here + vec2(0.0, 12.0 * k), Color { a: 1.0, ..colour }, k);
+            }
+        }
+    }
+
     /// The supply view over the map: each run's way so far (dim) and still to go (bright), the
     /// hours to its arrival, and a line that sums them up.
     fn draw_traffic(&self, ui: &Ui, def: &StrategyDef, r: [f32; 4], at: &dyn Fn([f32; 2]) -> Vec2, k: f32) {
@@ -3246,23 +3338,7 @@ impl StrategyScreen {
                 draw_line(p.x, p.y, q.x, q.y, w, c);
             }
         };
-        // The map's label font, or the skin's own.
-        let labels = self
-            .map_labels
-            .as_ref()
-            .and_then(|(cfg, layout)| Some((ui.sheet(cfg.font.as_deref()?)?, layout.resized(cfg.size))));
-        let write = |s: &str, p: Vec2, c: Color| match &labels {
-            Some((sheet, layout)) => {
-                let d = (p - layout.offset) / layout.scale;
-                let mut glyphs = Vec::new();
-                let s = s.to_uppercase();
-                text::draw_text(&sheet.face(), &s, d.x as i32, d.y as i32, text::Align::Centre, false, &mut glyphs);
-                ui.draw_glyphs(sheet, &glyphs, layout, c);
-            }
-            None => {
-                ui.text_in(s, p.x - ui.measure(s, 14.0 * k) * 0.5, p.y + 5.0 * k, 14.0 * k, c);
-            }
-        };
+        let write = |s: &str, p: Vec2, c: Color| self.map_text(ui, s, p, c, k);
         for run in &runs {
             let colour = if run.held { held } else { bright };
             let here = at(run.pos);
@@ -4013,6 +4089,9 @@ impl StrategyScreen {
         self.draw_squadrons(&at, &inside, &clip_line, k, &shift);
         if self.traffic && !self.minimap {
             self.draw_traffic(ui, def, r, &at, k);
+        }
+        if !self.minimap {
+            self.draw_threats(ui, def, r, &at, k);
         }
         // Hover: the name of what is under the mouse.
         let (mx, my) = mouse_position();

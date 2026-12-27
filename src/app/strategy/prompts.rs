@@ -82,10 +82,20 @@ impl StrategyScreen {
             .or_else(|| self.notice_prompt(ctx, def, input))
     }
 
-    /// A card of the story, until it is dismissed.
+    /// The input for a question the story has just put up: nothing for the first half second,
+    /// or the second click of a double click on the card before it would answer it unread.
+    fn settled(&self, input: &Input) -> Input {
+        match get_time() - self.told_at < 0.5 {
+            true => Input { clicked: false, enter: false, escape: false, ..*input },
+            false => *input,
+        }
+    }
+
+    /// A card of the story, until it is dismissed (by its button or a key: a stray click must
+    /// not take a chapter's title away).
     fn card_prompt(&mut self, ctx: &AppContext, input: &Input) -> Option<Next> {
         let (title, text) = self.card.clone()?;
-        if ask(ctx, input, "card", &title, &text, &["Continue"]).is_some() || input.clicked {
+        if ask(ctx, input, "card", &title, &text, &["Continue"]).is_some() {
             self.card = None;
         }
         Some(Next::Stay)
@@ -105,10 +115,17 @@ impl StrategyScreen {
             .map(|c| def.raids[c.raid].name.clone())
             .unwrap_or_default();
         let party = self.campaign.battle_party(def, id);
-        let body = format!(
+        let body = match self.campaign.siege_of(id) {
+            Some((b, _)) => format!(
+                "{name} is attacking {}. {} of your craft are there to defend it. Break off, and it strikes at once.",
+                self.campaign.bases[b].name,
+                party.len()
+            ),
+            None => format!(
             "{name} is in range. {} of your craft can engage. Fly the battle yourself, or break off and let it pass.",
             party.len()
-        );
+        ),
+        };
         match ask(ctx, input, "interception", "Interception", &body, &["Fly the battle", "Auto-resolve", "Break off"]) {
             Some(1) => self.auto_resolve(ctx, def, id, &party),
             Some(0) => {
@@ -153,7 +170,10 @@ impl StrategyScreen {
             }
             return;
         }
-        match (mission, ours.is_empty()) {
+        // Raiders that have fought before are only what is left of them.
+        let band = self.campaign.band_of(id).map(<[_]>::to_vec);
+        let mission = mission.map(|m| band.map_or_else(|| m.clone(), |b| m.with_band(&b)));
+        match (&mission, ours.is_empty()) {
             (Some(m), false) => {
                 let p = crate::balance::win_chance(&ctx.content.rules, m, &ours);
                 let result = if self.campaign.roll() < p { "win" } else { "lose" };
@@ -260,6 +280,7 @@ impl StrategyScreen {
     /// A decision a story event asks for.
     fn choice_prompt(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) -> Option<Next> {
         let ev = self.choice?;
+        let input = &self.settled(input);
         let labels: Vec<&str> = def.story.events[ev].choices.iter().map(|c| c.text.as_str()).collect();
         // Number keys too: 1, 2, 3 …
         let keys = [KeyCode::Key1, KeyCode::Key2, KeyCode::Key3, KeyCode::Key4, KeyCode::Key5];
@@ -279,6 +300,7 @@ impl StrategyScreen {
     /// A mission offered by the story: fly it or decline.
     fn offer_prompt(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) -> Option<Next> {
         let m = self.offer.clone()?;
+        let input = &self.settled(input);
         let name = ctx.content.rules.missions.iter().find(|x| x.id == m).map(|x| x.name.clone()).unwrap_or(m.clone());
         // One that waits is flown from the current base, now or whenever the player likes.
         let waits = self.campaign.story.assignments.iter().position(|a| *a == m);
@@ -287,7 +309,8 @@ impl StrategyScreen {
             None => name,
         };
         let no = if waits.is_some() { "Later" } else { "Decline" };
-        match ask(ctx, input, "offer", "Mission offered", &body, &["Fly it", no]) {
+        let title = self.chapter.clone().unwrap_or_else(|| "Mission offered".into());
+        match ask(ctx, input, "offer", &title, &body, &["Fly it", no]) {
             Some(0) => {
                 self.offer = None;
                 match (waits, self.ready_craft()) {
@@ -298,12 +321,20 @@ impl StrategyScreen {
                         party.insert(0, k);
                         self.departing = Some((m, party, PendingBattle::Story));
                     }
-                    (None, None) => self.say("No ready craft to fly it."),
+                    (None, None) => {
+                        if let Some(c) = self.chapter.take() {
+                            self.campaign.chapter_flown(&c, "no craft");
+                        }
+                        self.say("No ready craft to fly it.");
+                    }
                 }
             }
-            Some(_) if waits.is_some() => self.offer = None,
+            Some(_) if waits.is_some() => (self.offer, self.chapter) = (None, None),
             Some(_) => {
                 self.offer = None;
+                if let Some(c) = self.chapter.take() {
+                    self.campaign.chapter_flown(&c, "declined");
+                }
                 self.say("Declined.");
             }
             None => {}

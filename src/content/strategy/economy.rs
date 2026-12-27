@@ -65,6 +65,21 @@ pub(super) fn flight_rules(src: &Source) -> FlightRules {
     }
 }
 
+/// `pursuit:`, if the campaign has it.
+pub(super) fn pursuit(src: &Source) -> Option<Pursuit> {
+    let n = src.global("pursuit")?;
+    let g = Get(&n);
+    let chance = |k: &str, or: f32| g.qty(k, Unit::Fraction).unwrap_or(or).clamp(0.0, 1.0);
+    Some(Pursuit {
+        catch: chance("catch", 0.25),
+        chase: chance("chase", 0.05),
+        // (Slower than the craft behind them they could never break away.)
+        pace: g.qty("pace", Unit::Fraction).unwrap_or(1.05).max(1.0),
+        alarm: hours(g, "alarm").unwrap_or(1.0).max(0.0),
+        siege: hours(g, "siege").unwrap_or(4.0).max(0.0),
+    })
+}
+
 /// `production_priorities:`, if the campaign has them.
 pub(super) fn priorities(src: &Source, errors: &mut Vec<String>) -> Option<Priorities> {
     let n = src.global("production_priorities")?;
@@ -107,6 +122,7 @@ pub(super) fn raids(src: &Source, errors: &mut Vec<String>) -> Vec<Raid> {
             name: name_of(g, id),
             mission: g.str("mission").unwrap_or("").to_string(),
             siege: g.str("siege").map(str::to_string),
+            en_route: g.str("en_route").map(str::to_string),
             faction: g.str("faction").unwrap_or("").to_string(),
             every: hours(g, "every").unwrap_or(72.0).max(1.0),
             chance: g.qty("chance", Unit::Fraction).unwrap_or(0.5).clamp(0.0, 1.0),

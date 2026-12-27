@@ -461,6 +461,10 @@ impl Campaign {
             return Some(m);
         }
         let c = self.contacts.iter().find(|c| c.id == id)?;
+        // Met on the way to what they are after, they fight in open space.
+        if let Some(m) = def.raids[c.raid].en_route.as_ref().filter(|_| self.on_its_way(def, id)) {
+            return Some(m.clone());
+        }
         let ship = c.target_base.and_then(|b| self.capital(def, b)).and_then(|cap| cap.mission.clone());
         Some(ship.unwrap_or_else(|| def.raids[c.raid].mission.clone()))
     }

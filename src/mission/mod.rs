@@ -583,7 +583,7 @@ impl MissionRun {
                 },
                 speed: role.speed,
                 destroyed_systems: role.destroyed_systems.clone(),
-                hull: role.hull,
+                hull: role.hulls.get(k as usize).copied().unwrap_or(role.hull),
                 modules: role.modules.clone(),
                 protect: role.protect,
                 state: role.state.clone(),
@@ -947,6 +947,22 @@ mod tests {
         w.spawn(class, w.ships[0].faction, "late", Vec3::X * 5000.0, Quat::IDENTITY, Pilot::External);
         m.update(&mut w);
         assert_eq!((m.roles[0].retreated, m.roles[0].destroyed, m.kills()), (1, 0, 0));
+    }
+
+    #[test]
+    fn what_is_left_of_the_enemy_is_known_with_its_damage() {
+        let (mut w, mut m) = mission(
+            "player: {class: fighter}\nroles:\n  foes: {class: raider, count: 4, ai: idle, at: {distance: 9km}}\n  late: {class: raider, count: 2, arrive: \"time > 1h\", at: {distance: 9km}}\nobjectives: {win: time > 1h}\n",
+        );
+        run(&mut w, &mut m, 0.5);
+        let foes = m.roles[0].members.clone();
+        let full = w.rules.ship(w.get(foes[0]).unwrap().class).hull;
+        kill(&mut w, foes[0]);
+        w.get_mut(foes[1]).unwrap().disabled = true;
+        w.get_mut(foes[2]).unwrap().hull = full * 0.5;
+        // One damaged, one whole; and the two that were still to come.
+        let hulls: Vec<f32> = m.enemies_alive(&w).iter().map(|(_, h)| *h).collect();
+        assert_eq!(hulls, [0.5, 1.0, 1.0, 1.0]);
     }
 
     #[test]

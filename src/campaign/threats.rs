@@ -81,6 +81,11 @@ impl Campaign {
         }
     }
 
+    /// What is left of `prey`, 0 to 1.
+    pub fn prey_left(&self, prey: Prey) -> f32 {
+        self.prey_now(prey).1
+    }
+
     /// The fields of `prey` that change under attack: what is left of it, and its raiders.
     fn prey_mut(&mut self, prey: Prey) -> (&mut f32, &mut Option<u32>) {
         // (Two fields of one thing can be lent out together, once the thing itself is.)

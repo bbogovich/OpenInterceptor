@@ -35,6 +35,7 @@ pub mod orders;
 pub mod outposts;
 pub mod probes;
 pub mod production;
+pub mod pursuit;
 pub mod reports;
 pub mod save;
 mod step;
@@ -406,6 +407,11 @@ pub struct Campaign {
     pub tally: Option<debrief::Tally>,
     /// How what the last battle was fought over came out of it (`threats`). Not saved.
     pub relief: threats::Relief,
+    /// What a flown battle left of the enemy, for [`Campaign::battle_result`] to take
+    /// (`None`: not known, as when it was settled without a battle).
+    pub enemies_left: Option<Vec<pursuit::Survivor>>,
+    /// The raids with a target that have been met, or have arrived (`pursuit:`).
+    pub chases: Vec<pursuit::Chase>,
     /// Hours since the campaign began.
     pub hours: f64,
     pub money: f64,
@@ -768,6 +774,8 @@ impl Campaign {
             autoplay_capture: false,
             tally: None,
             relief: Default::default(),
+            enemies_left: None,
+            chases: Vec::new(),
             battle_rules: BattleRules::default(),
         };
         for t in &def.start.research {
@@ -2082,7 +2090,7 @@ impl Campaign {
             return Err("not detected".into());
         }
         // (Raiders are met where they are going.)
-        let target = if self.prey_of(contact).is_some() { c.dest } else { c.pos };
+        let target = self.meeting_point(def, c);
         // A rescue needs somewhere to put the people: a transport flies along, with its own
         // crew.
         let transport = match self.is_prison(contact) {
@@ -2151,7 +2159,7 @@ impl Campaign {
         if !c.detected {
             return Err("not detected".into());
         }
-        let to = self.nearest_system(if self.prey_of(contact).is_some() { c.dest } else { c.pos });
+        let to = self.nearest_system(self.meeting_point(def, c));
         if self.is_prison(contact) && !squad.iter().any(|&j| self.is_transport(def, j)) {
             return Err("a rescue needs a transport: send one from its hangar".into());
         }
@@ -2651,6 +2659,7 @@ impl Campaign {
             actions
         };
         let party = self.battle_party(def, contact);
+        let fastest = self.fastest(def, &party);
         let sieged = self.besieging(contact);
         let raid_name =
             self.contacts.iter().find(|c| c.id == contact).map(|c| def.raids[c.raid].name.clone()).unwrap_or_default();
@@ -2859,6 +2868,7 @@ impl Campaign {
             self.hangar_battle(contact);
         }
         self.relieve(def, contact, result);
+        self.fly_on(def, contact, result, fastest);
         self.corps_hear_of_battle(def, result);
         // Two visitors at one place were one battle.
         let company = self.visitor_with(contact).filter(|_| result == "win" && !sieged);

@@ -981,6 +981,22 @@ pub struct FlightRules {
     pub orders_need: Option<String>,
 }
 
+/// `pursuit:` — raiders with a target do not stop for whoever comes to meet them
+/// (`campaign::pursuit`). Without it every meeting is a battle where it happens.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Pursuit {
+    /// The chance that the first meeting on the way is a battle.
+    pub catch: f32,
+    /// The chance per hour that craft close behind them catch them after that.
+    pub chase: f32,
+    /// How fast they run, as a multiple of the fastest craft behind them.
+    pub pace: f32,
+    /// The player is warned when they are this many hours from their target (0: not).
+    pub alarm: f32,
+    /// Hours they stay at a base before they strike.
+    pub siege: f32,
+}
+
 /// `production_priorities:` — how a queue's jobs share the workers. Without it the first job
 /// takes them all.
 #[derive(Debug, Clone, PartialEq)]
@@ -1022,6 +1038,9 @@ pub struct Raid {
     pub mission: String,
     /// The battle flown when it has reached a facility (`siege`); none: the strikes' own.
     pub siege: Option<String>,
+    /// The battle flown when it is met on its way (`pursuit:`), `mission` being the one at its
+    /// target. It then makes for that target rather than stop for whoever meets it.
+    pub en_route: Option<String>,
     pub faction: String,
     /// What the alert says when it is found (default: `words.alert_text`).
     pub sighted: Option<String>,
@@ -1227,6 +1246,7 @@ pub struct StrategyDef {
     /// The most craft one mission takes (`launch: {max_craft: 5}`); 0: no limit.
     pub max_launch: usize,
     pub flights: FlightRules,
+    pub pursuit: Option<Pursuit>,
     pub priorities: Option<Priorities>,
     /// The rival's bases and outposts (`alien_bases:`); `None`: raids by their schedules.
     pub alien_bases: Option<super::aliens::AlienBasesDef>,

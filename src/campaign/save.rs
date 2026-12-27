@@ -742,6 +742,7 @@ pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRe
                 })
                 .collect()),
         ),
+        ("chases", seq(c.chases.iter().map(chase_node).collect())),
         ("colonies", colonies_node(&c.colonies)),
         ("probes", probes_node(&c.probes)),
         ("visitors", visitors_node(c, def)),
@@ -958,6 +959,8 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
     let mut campaign = Campaign {
         tally: None,
         relief: Default::default(),
+        enemies_left: None,
+        chases: list(g, "chases").iter().map(records::chase).collect(),
         notices: changed,
         removed_craft: Vec::new(),
         logistics,
@@ -1084,6 +1087,21 @@ fn probes_node(c: &super::probes::Probes) -> Node {
 }
 
 /// The visitors: when each kind comes next, by its raid's id, and the tours under way.
+fn chase_node(x: &super::pursuit::Chase) -> Node {
+    let mut m = vec![("contact", n(x.contact as f64))];
+    m.extend(x.speed.map(|v| ("speed", n(v as f64))));
+    m.extend(x.next_try.map(|v| ("next_try", n(v))));
+    m.extend(x.until.map(|v| ("until", n(v))));
+    if x.warned {
+        m.push(("warned", s(true)));
+    }
+    if let Some(band) = &x.band {
+        let one = |(class, hull): &(String, f32)| map(vec![("class", s(class)), ("hull", n(*hull as f64))]);
+        m.push(("band", seq(band.iter().map(one).collect())));
+    }
+    map(m)
+}
+
 fn visitors_node(c: &Campaign, def: &StrategyDef) -> Node {
     let flights = def.visitors.iter().flat_map(|v| &v.flights);
     let next = flights.zip(&c.visitors.next).map(|(f, h)| (def.raids[f.raid].id.as_str(), n(*h))).collect();

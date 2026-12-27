@@ -110,6 +110,10 @@ pub fn mission_of(
         Some((ships, escort)) => m.with_size(*ships, escort.as_deref()),
         None => m,
     };
+    let m = match &carry.band {
+        Some(band) => m.with_band(band),
+        None => m,
+    };
     let m = m.with_ships(carry.attacked.as_ref(), &carry.escorts, None)?;
     let mates: Vec<(String, String)> = carry.squadron.iter().map(|m| (m.class.clone(), m.name.clone())).collect();
     let mut m = m.with_squadron(&mates);
@@ -234,7 +238,12 @@ impl StrategyScreen {
             self.flying_craft.into_iter().chain(carry.squadron.iter().map(|m| m.craft)).collect();
         self.name_ships(&mut ships, &squadron);
         let text = self.brief_text(def, &m, &ships);
-        self.briefing = Some(Briefing::new(Some(next), &m, text, ships));
+        let mut briefing = Briefing::new(Some(next), &m, text, ships);
+        // A chapter of the story goes by its own title.
+        if let (Some(PendingBattle::Story), Some(chapter)) = (self.flying, &self.chapter) {
+            briefing.title = chapter.clone();
+        }
+        self.briefing = Some(briefing);
         self.text_of.clear();
         if let Some(h) = self.history.as_mut() {
             h.push(&screen);

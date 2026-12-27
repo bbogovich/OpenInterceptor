@@ -376,6 +376,19 @@ impl Campaign {
         self.battle_result(def, u32::MAX - 1, result, actions, kills);
     }
 
+    /// Writes in the log how a chapter's mission ended.
+    pub fn chapter_flown(&mut self, chapter: &str, result: &str) {
+        let how = match result {
+            "win" => "won",
+            "draw" => "undecided",
+            "retreat" => "you left the battle",
+            "declined" => "declined",
+            "no craft" => "no craft was ready to fly it",
+            _ => "lost",
+        };
+        self.log(format!("{chapter}: {how}"));
+    }
+
     /// The waiting mission `mission` has been flown; won, it waits no more.
     pub fn assignment_flown(&mut self, mission: &str, result: &str) {
         if result == "win" {
@@ -768,6 +781,16 @@ encyclopaedia: {e1: {title: Act one, text: It began, unlock: arc(main) >= 1}}
         let more = c.messages.iter().filter(|m| m.text == "News: Tick").count() - ticks;
         assert!((1..=3).contains(&more), "{more}");
         assert_eq!(c.encyclopaedia(&d).len(), 1);
+    }
+
+    #[test]
+    fn a_chapters_mission_is_named_in_the_log() {
+        let d = build(&story_sample().replace("saved_flag_never", "paid_never")).0.unwrap();
+        let mut c = Campaign::new(&d, 0, 4);
+        c.chapter_flown("Chapter 1", "killed");
+        c.chapter_flown("Chapter 1", "win");
+        let said: Vec<&str> = c.messages.iter().rev().take(2).map(|m| m.text.as_str()).collect();
+        assert_eq!(said, ["Chapter 1: won", "Chapter 1: lost"]);
     }
 
     /// Two steps whose conditions both hold keep the arc's `gap` between them.

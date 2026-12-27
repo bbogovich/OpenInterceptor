@@ -111,6 +111,9 @@ fn check_campaign(s: &StrategyDef, battle: &Battle, errors: &mut Vec<String>) {
         if !battle.has_mission(&r.mission) {
             errors.push(format!("raids.{}: unknown mission '{}'", r.id, r.mission));
         }
+        if let Some(m) = r.en_route.as_ref().filter(|m| !battle.has_mission(m)) {
+            errors.push(format!("raids.{}.en_route: unknown mission '{m}'", r.id));
+        }
         if !factions.iter().any(|f| f.id == r.faction) {
             errors.push(format!("raids.{}: unknown faction '{}'", r.id, r.faction));
         }

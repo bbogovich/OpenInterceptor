@@ -91,6 +91,9 @@ pub struct RoleDef {
     /// Model-set state (a construction stage).
     pub state: Option<String>,
     pub hull: f32,
+    /// Each member's own hull, where they differ (what is left of a band that has fought
+    /// before). Set by the campaign, never by a file.
+    pub hulls: Vec<f32>,
     /// What is mounted on its members' attachment points, `(point, class)`, instead of the
     /// class's own `modules`; `None`: the class's.
     pub modules: Option<Vec<(String, String)>>,
@@ -138,6 +141,7 @@ impl RoleDef {
             protect: false,
             state: None,
             hull: 1.0,
+            hulls: Vec::new(),
             modules: None,
             ship: None,
             named: None,
@@ -440,6 +444,7 @@ impl MissionDef {
                 protect: r.bool("protect").unwrap_or(false),
                 state: r.str("state").map(str::to_ascii_lowercase),
                 hull: r.qty("hull", Unit::Fraction).unwrap_or(1.0).clamp(0.01, 1.0),
+                hulls: Vec::new(),
                 modules: match r.node("modules") {
                     None => None,
                     Some(_) => {
@@ -773,6 +778,28 @@ impl MissionDef {
         m
     }
 
+    /// The mission against what is left of raiders that have fought before: its first enemy role
+    /// is exactly `band` (class and hull), and nobody else comes. The enemy's other roles are
+    /// there with nobody in them, so that what the objectives ask of them still has an answer.
+    pub fn with_band(&self, band: &[(String, f32)]) -> MissionDef {
+        let mut m = self.clone();
+        let theirs = |r: &RoleDef| r.ai == AiRole::Enemy && !r.protect && r.faction.is_none();
+        let Some(first) = m.roles.iter().position(theirs) else { return m };
+        let empty: Vec<usize> = (0..m.roles.len()).filter(|&k| k != first && theirs(&m.roles[k])).collect();
+        for &k in &empty {
+            (m.roles[k].count, m.roles[k].arrive) = ((0, 0), None);
+        }
+        let r = &mut m.roles[first];
+        r.classes = band.iter().map(|(class, _)| class.clone()).collect();
+        r.hulls = band.iter().map(|(_, hull)| *hull).collect();
+        r.count = (band.len() as u32, band.len() as u32);
+        (r.settled, r.arrive) = (true, None);
+        m.waves.retain(|w| w.role != first && !empty.contains(&w.role));
+        // Nobody announces those who do not come.
+        m.chatter.retain(|c| !empty.iter().any(|&k| asks_arrival(&c.when, k)));
+        m
+    }
+
     /// The mission sized for a planned raid (`alien_bases.raids.sizes`): its first enemy
     /// role flies `ships`, and an `escort` of that class joins as a role of its own.
     pub fn with_size(&self, ships: u32, escort: Option<&str>) -> MissionDef {
@@ -789,6 +816,18 @@ impl MissionDef {
             }
         }
         m
+    }
+}
+
+/// Whether condition `e` asks if role `k` has arrived.
+fn asks_arrival(e: &Expr, k: usize) -> bool {
+    match e {
+        Expr::Query(q, args) => {
+            *q == crate::script::battle::id::ARRIVED && matches!(args.as_slice(), [Expr::Num(r)] if *r as usize == k)
+        }
+        Expr::Not(a) | Expr::Neg(a) => asks_arrival(a, k),
+        Expr::Binary(_, a, b) => asks_arrival(a, k) || asks_arrival(b, k),
+        _ => false,
     }
 }
 

@@ -7,6 +7,7 @@
 
 use super::{MissionRun, World};
 use crate::content::rules::ShipKind;
+use crate::content::scenario::AiRole;
 
 impl MissionRun {
     /// How many enemies can still fight: armed craft with a pilot of their own. Not those shot
@@ -26,6 +27,36 @@ impl MissionRun {
                 !fixed && crate::sim::tactics::armed(w, s)
             })
             .count()
+    }
+
+    /// The enemy craft that come out of the battle, by class and with the hull they have left:
+    /// those still flying or gone on their own. Not those shot helpless or given up, nor what
+    /// never leaves its place.
+    /// Those of its roles that had not entered yet are among them, whole.
+    pub fn enemies_alive(&self, w: &World) -> Vec<(String, f32)> {
+        let me = w.ships[self.player.index as usize].faction;
+        let flies = |kind: ShipKind| {
+            !matches!(kind, ShipKind::Station | ShipKind::Ground | ShipKind::Mine | ShipKind::Debris | ShipKind::Probe)
+        };
+        let out = |s: &&crate::sim::Ship| {
+            let there = s.departed || (s.alive && !s.disabled && !s.yielded);
+            let theirs = w.rules.hostile(me, s.faction) && matches!(s.pilot, crate::sim::Pilot::Ai(_));
+            there && theirs && s.mount.is_none() && flies(w.rules.ship(s.class).kind)
+        };
+        let left = |s: &crate::sim::Ship| {
+            let class = w.rules.ship(s.class);
+            // (At least a little: with none it would not be here.)
+            (class.id.clone(), (s.hull / class.hull.max(1.0)).clamp(0.02, 1.0))
+        };
+        let mut band: Vec<(String, f32)> = w.ships.iter().filter(out).map(left).collect();
+        for (role, run) in self.def.roles.iter().zip(&self.roles) {
+            let theirs = role.ai == AiRole::Enemy && !role.protect && role.faction.is_none();
+            let class = role.classes.first().and_then(|c| w.rules.ships.iter().find(|s| &s.id == c));
+            if let Some(class) = class.filter(|c| theirs && !run.arrived && flies(c.kind)) {
+                band.extend((0..role.count.0).map(|_| (class.id.clone(), 1.0)));
+            }
+        }
+        band
     }
 
     /// Whether the player's craft has left the battle or been destroyed.

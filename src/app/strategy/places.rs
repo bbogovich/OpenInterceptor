@@ -287,7 +287,17 @@ impl StrategyScreen {
     /// What raiders `id` are doing, for their own box; `None` for any other contact.
     pub(super) fn raider_info(&self, def: &StrategyDef, id: u32) -> Option<String> {
         let c = &self.campaign;
-        let prey = c.prey_of(id)?;
+        let arrives = |k: &crate::campaign::Contact| c.hours_out(def, k).ceil();
+        let k = c.contacts.iter().find(|k| k.id == id)?;
+        let Some(prey) = c.prey_of(id) else {
+            // Raiders after a base, a colony or a system.
+            if let Some((b, left)) = c.siege_of(id) {
+                return Some(format!("Attacking {}: they strike in {:.0} hours.", c.bases[b].name, left.ceil()));
+            }
+            return c
+                .on_its_way(def, id)
+                .then(|| format!("Making for {}, there in {:.0} hours.", c.aim(def, id), arrives(k)));
+        };
         let name = c.prey_name(def, prey);
         let left = match prey {
             Prey::Facility(f) => c.logistics.facilities[f].condition,
@@ -297,11 +307,7 @@ impl StrategyScreen {
         };
         Some(match c.besieging(id) {
             true => format!("Attacking {name}: {:.0} % is left.", left * 100.0),
-            false => {
-                let k = c.contacts.iter().find(|k| k.id == id)?;
-                let far = (k.pos[0] - k.dest[0]).hypot(k.pos[1] - k.dest[1]);
-                format!("Making for {name}, there in {:.0} hours.", (far / def.raids[k.raid].speed.max(1.0)).ceil())
-            }
+            false => format!("Making for {name}, there in {:.0} hours.", arrives(k)),
         })
     }
 }
