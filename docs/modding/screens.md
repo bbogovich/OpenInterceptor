@@ -1025,6 +1025,8 @@ objects: {star: 1.7, apart: 11, mark: 1.75, zoom: 2.2, unseen: [0, 0.01, 0.04, 0
 | `star` | 2.5 | A star's radius with the whole map in view, design pixels. |
 | `apart` | 0 | How far from its star each base, facility, ship and probe stands, design pixels. Above 0 each can be chosen by itself. What is under way keeps to its true place (app 0.22.105). |
 | `mark` | 3.5 | App 0.22.115: the size of a facility's mark, from its middle to a corner, design pixels. |
+| `ship` | 0 | App 0.22.120: the length of a convoy or freighter, design pixels, an arrow in its operator's colour (0: a dot). Each can then be clicked. |
+| `icons` | none | App 0.22.120: kind → asset, a white picture tinted with the thing's state: `base`, `colony`, `gate`, `mining`, `manufacturing`, `research`. |
 | `zoom` | 1 | The zoom the map opens at, about the first base (1: the whole map). |
 | `unseen` | none | `[r, g, b, strength]` laid over what no radar of the player's sees. |
 | `unreached` | none | The same over what is farther than the map's `base_reach` from every base. |

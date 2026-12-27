@@ -366,3 +366,8 @@ Objects entirely behind the camera are skipped.
   its looks, and `--check` reports swapped textures that fail to load.
 - Debris that flies from the wrong place was modelled away from the object: pieces must be in
   the object's own model space. The viewer's debris look pulls them apart from where they sit.
+
+## Inside a jump point (`render::jump`, app 0.22.120)
+
+`Renderer::draw_jump_point` draws three spheres round the jump point's middle while the eye is inside, after the glows and with the same
+additive material. Their texture coordinates are bent and moved with time, which makes the lightning swirl.

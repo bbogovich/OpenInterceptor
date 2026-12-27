@@ -2129,6 +2129,69 @@ No case has been run yet.
 
 How to start: the launcher, or `--no-original` for the default campaign. References: [Music](../../modding/music.md), [Skins](../../modding/skins.md), [Cutscenes](../../modding/cutscenes.md), [Radio voices › Faces](../../modding/voices.md#faces-on-the-comms-panel).
 
+### MT-6-193 — The energy focuser
+
+| | |
+|---|---|
+| Scenario | Default campaign, Bases and Archive |
+| Preconditions | App 0.22.120 or later. |
+| Steps | Turn the station on the Bases screen to see its foot. Open *Quantum energy focuser* under Guard equipment. |
+| Expected | Four red fins hold three white rings round the foot. The entry has its own model. |
+
+### MT-6-192 — Visitors that slide
+
+| | |
+|---|---|
+| Scenario | Launcher missions *Visitor contact* and *Visitor probe*, then a campaign with a hum drive |
+| Preconditions | App 0.22.120 or later. |
+| Steps | Fight a triangle, a sphere and the cubes. Bring a triangle to half its shields and chase it. Disable a sphere. |
+| Expected | They move sideways and up without turning and can still be hit. The triangle leaves, firing; only a hum drive keeps up. The sphere blows up. |
+
+### MT-6-191 — Jump points
+
+| | |
+|---|---|
+| Scenario | Launcher missions *Convoy ambush* and *Pocket ambush*, and one over a planet |
+| Preconditions | App 0.22.120 or later. |
+| Steps | Watch the start; look at the radar; try H outside; fly to the other spiral and jump. Leave by the pause menu away from one. Over the planet climb. |
+| Expected | Lightning goes by at the start. Two spirals in the convoy's battle. H is refused outside. The menu warns of losing the craft. Over the planet the line appears high up. |
+
+### MT-6-190 — Finding lanes
+
+| | |
+|---|---|
+| Scenario | Default campaign |
+| Preconditions | App 0.22.120 or later. |
+| Steps | Send a probe to a star with several unknown lanes, and a survey ship to another. Watch raiders on unknown lanes. |
+| Expected | The probe finds one lane, the survey ship all. The raiders are seen, without a destination. |
+
+### MT-6-189 — Traffic on the map
+
+| | |
+|---|---|
+| Scenario | Default campaign, the first month |
+| Preconditions | App 0.22.120 or later. |
+| Steps | Watch the map; click freighters; order a rocket from Earth. |
+| Expected | Small arrows in the companies' colours run between mines and works. The order comes from Gateway Station along the lanes. The icons tell the facilities apart. |
+
+### MT-6-188 — Salvage to sell and to study
+
+| | |
+|---|---|
+| Scenario | Default campaign |
+| Preconditions | App 0.22.119 or later. |
+| Steps | Win a battle against saucers. Read the debriefing, then open the Sell tab, the laboratory and the Archive. Sell all the wreckage. |
+| Expected | *Brought home* lists what was found, and it is in the store. The first wreckage opens *Saucer hull analysis* with a message, and an Archive entry. The topic is still offered after everything is sold. |
+
+### MT-6-187 — A workshop that earns
+
+| | |
+|---|---|
+| Scenario | Default campaign, a base with a workshop |
+| Preconditions | App 0.22.119 or later. |
+| Steps | On Works select the Blaster and note its labour, parts and what it sells for. Make several and sell them one after the other. |
+| Expected | Each sells for more than labour and ray emitter cost. The price falls a little with each sale, but never below that cost, and recovers in some weeks. |
+
 ### MT-6-186 — Limits and part-loaded racks
 
 | | |

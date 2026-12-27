@@ -72,13 +72,18 @@ All keys with types and defaults: [Mod file reference › behaviours](reference.
 | `patrol` | Circles its spawn point. | `range` (radius), `speed` |
 | `attack` | Pursues the target (its current one, else its [goal](#goals-leashes-and-flights), else the nearest visible hostile) with lead and aim error; fires in bursts inside `fire_cone` and `range` (and 95 % of its first beam's reach); launches a missile every `missiles` seconds when locked and within `missile_range`; breaks off for 2 s when about to ram; VCT hulls strafe when the target faces them. Without a target it cruises at half speed. | `range`, `fire_cone`, `burst`, `pause`, `missiles`, `missile_range`, `speed` |
 | `evade` | Weaves unpredictably at top speed (VCT hulls also slide). Leave it with a transition on `time_in_state`. | `duration` |
-| `retreat` | Runs from the nearest hostile at top speed, afterburning while energy lasts. | `jump: true` also starts the hyperdrive |
+| `retreat` | Runs from the nearest hostile at top speed, afterburning while energy lasts. | `jump: true` also starts the hyperdrive (with [jump points](missions.md#jump-points): flies to the nearest first). App 0.22.120: `fighting: true` goes on shooting at whoever is nearest; `jump_beyond` (0): not before it is this far from where it turned to run |
 | `turret` | Stays put; beams that can swivel (`turret_arc` on the ship class) track hostiles within `range` (and 95 % of the first beam's reach) and fire in bursts — or, with `aim: fixed` or `gimballed`, fire as the original's turrets do ([Turret fire control](#turret-fire-control)); a turret with missiles and no beams launches them. | `range`, `burst`, `pause`; `aim`, `lead_speed`, `accuracy`, `accuracy_factor`, `miss`, `miss_beyond`, `interval`, `interval_jitter`, `line_of_sight`, `free_fire`, `lock_time` |
 | `mine` | Waits; when a hostile is within `range`, detonates its first missile rack as an area blast and is gone ([Missiles and mines](weapons.md#mines)). | `range` (trigger distance) |
 | `tow` | Finds a disabled, capturable hostile ship — or, failing one, the nearest **towable** hostile object (a cargo container, app 0.9.2) — that no one else is towing; closes in, tractors it, hauls it `escape` from where it took it and jumps out with it (tugs; needs a tractor beam fitted). A towable module is torn off its hub by the tractor. | `range` (search radius, at least 5 km), `escape` (default 2.5 km) |
 | `escort` | Flies in formation on its leader — the newest live member of the role named by the mission role's [`escort:`](missions.md#roles) — and attacks any hostile that comes within `range` of the leader or of itself, returning to its slot when the threat is gone; without a leader it just fights (app 0.9.2). | `range`, and the attack parameters |
 | `travel` | Flies straight on at `speed` × top speed for `range` from where the state began, then starts the hyperdrive (a supply ship making for its jump point; app 0.9.2). | `range`, `speed` |
 | `script` | Flies the manoeuvre named by `fly:` (default `attack`) while a [script](scripts.md) function (`call:`) runs every `every` seconds (default 0.5 s) and may switch state, set object variables (`vars:`) or say a radio line (app 0.18.0). | `call`, `every`, `fly`, and the parameters of the `fly` manoeuvre |
+
+**Craft that glide** (app 0.22.120). A class with `glide: true` moves in any direction without turning. The same manoeuvres then look
+different: `attack` hangs at `keep` from the target and slides round it, `evade` is a sudden slip to one side, `retreat` flies off with
+the nose towards the pursuer, and it keeps clear of others by moving aside. With `hidden_guns: true` its beams leave the hull on the
+target's side whichever way it faces, so `fire_cone` and `break_off` do not matter.
 
 ## Using the ship's systems
 

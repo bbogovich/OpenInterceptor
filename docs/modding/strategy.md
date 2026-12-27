@@ -79,7 +79,7 @@ names it. Difficulty level ids are constants as well (`difficulty >= veteran`).
 | `month_score` | number | Score gained since the last monthly report. |
 | `random(p)` | true/false | True with probability `p` (0..1), from the campaign's seeded generator. |
 | `flag(x)` | true/false | Campaign flag `x` is set (by a mission outcome's `set_flag(x)`). |
-| `salvaged(x)` | true/false | Something named `x` has been salvaged (see [Battles](#raids-and-battles)). |
+| `salvaged(x)` | true/false | Something named `x` has been salvaged (see [Battles](#raids-and-battles)). Since app 0.22.119 `x` can also be an **item**: true from the day the first one is recovered from a battle, even when it has been sold since. |
 | `craft` | number | The player's craft, all bases. |
 | `arc(x)`, `plan(x)`, `relation(x)`, `fired(x)`, `battles_won` | number | The story's queries (app 0.10.0): see [Story layer › Conditions](story.md#conditions). |
 | `deposit(s, r)` | number | The daily rate of resource `r` in system `s` — **0 until the system is surveyed** ([logistics](#logistics), app 0.16.3). |
@@ -274,6 +274,16 @@ the Doomsday pieces on `won(doomsday_convoy#1 | #2 | #3)` (the n-th convoy carry
 battle of the pack has beam mines yet, so that topic stays closed). Poltergeist, and the Drone behind it,
 are `hidden`: nothing in the original's normal play opens them (*derived* by elimination). Topics 74 and 75 are not in this pack's tree.
 
+#### Salvage as the key to a topic
+
+*App 0.22.119.* A topic that needs a find has two ways to ask for it:
+
+- `requires: research(saucer_hulls) and salvaged(hum_engine)`: open for good once the first one is brought home. The
+  player may sell it. The campaign says *New research possible* when the find opens the topic. `default` does this.
+- `requires_item: hum_engine`: open only while one is in store, as in the original.
+
+Give every such item an entry in `salvage_fits` for a class that the player meets early enough, or the topic is a dead end.
+
 `salvage_fits: {<ship class>: [{item, goodies}]}` (app 0.22.27) — what a destroyed enemy of that
 class may yield: after a **won** battle each enemy destroyed (reported by the battle as
 `destroyed(<class>)`) rolls each item of its class with the goodies chance, into the home base
@@ -290,7 +300,8 @@ weapon it carries at any level: *derived*).
 | `name` | text | the id | Display name. |
 | `kind` | id | `goods` | `beam`, `launcher`, `missile`, `armor`, `shield`, `engine`, `sensor`, `special`, `probe`, `mine` or `goods`; matched against hull `slots`. |
 | `cost` | number | 0 | Purchase price; 0 = cannot be bought. |
-| `sell_price` | number | 0 | What one fetches on the market. |
+| `sell_price` | number | 0 | What one fetches on the market; with [`trade.selling`](#making-to-sell) the middle of what it fetches. |
+| `sell_floor` | fraction | none | App 0.22.119, with `trade.selling`: it never fetches less than this share of the **most** that making one can cost (its `labour`, and every part bought when it is scarcest). `105%` keeps a product worth making whatever the market does. |
 | `prod_time` | number | 0 | Work units to manufacture one; 0 = bought only. |
 | `components` | mapping resource or component: amount | none | App 0.22.100, with [logistics](#logistics): what one is made from, as for [hulls](#made-from-parts). |
 | `labour` | number | 0 | App 0.22.100, with `components`: the money for the work on one. |
@@ -303,6 +314,7 @@ weapon it carries at any level: *derived*).
 | `endurance` | time | none | App 0.22.80: an engine: how long a craft flies with it, instead of [`launch.endurance`](#launch) (the longest counts). `interceptor`: Engine Type 2 36 h, Type 3 48 h (**verified**). |
 | `range` | number | none | App 0.22.114: an engine: how many systems from its base a craft reaches with it, instead of [`launch.range`](#launch) (the farthest counts). The default campaign uses `endurance` instead since app 0.22.115 (cosmium motor 26 h, hum drive 38 h). |
 | `off_lanes` | bool | no | App 0.22.116: an engine: a craft with it flies straight, without lanes. A squadron does so only when every craft in it can. |
+| `speed` | fraction | 0 | App 0.22.120: an engine: in battle a craft with it has this much more top speed, acceleration and thrust (`50%`). |
 | `sensors` | number | 0 | App 0.22.80: how far a craft under way sees with it, map units, instead of [`launch.sensors`](#launch) (the farthest counts). `interceptor`: targeting systems 2 and 3 see 2,000 and 3,000 (**verified**). |
 | `requires` | condition | none | Available only while this holds (as well as any topic that unlocks it). |
 | `tech_required`, `tech_required2` | numbers | none | The original's numeric tech ids, read through inheritance; with a [`tech_ids`](#tech_ids) table and no `requires`, they become the prerequisite (app 0.8.0). Also on hulls and modules. |
@@ -1346,6 +1358,9 @@ their own bases and facilities and at the companies' works. The others are not d
 them. A probe at a star charts its lanes after `charts_after` of its life (`probes: {charts_after: 50%}`, the default).
 The enemy knows them all.
 
+App 0.22.120: `probes: {charts: 1}` lets one probe find only so many lanes (without it: all). `logistics: {survey_charts: yes}` has a survey chart every
+lane of its star. A contact on a lane nobody has charted is still shown when it is seen, but not where it is going.
+
 Since app 0.22.79. A probe is an unmanned watcher: an item in a base's stores until it is sent to a point
 on the map, then a small moving sensor. What comes within its `sensors` is seen as if a base were there.
 
@@ -1707,13 +1722,17 @@ a corporation's mine by convoy, or from Earth when nobody here digs them. The it
 | Key of `trade` | Default | Meaning |
 |---|---|---|
 | `rival` | the enemy | What the side a corporation may go over to is called |
+| `<company>.color` | white | App 0.22.120: `[r, g, b]` of its ships on the map; `logistics: {color}` is the player's |
 | `peace` | 0 | How long after the start nobody attacks the corporations. Their sites are never attacked while being built |
 | `materials` | none | `resource: price of a unit` |
 | `swing` | 30% | How far a price moves with stock and demand |
 | `reputation` | 20% | The discount at the best standing, and the surcharge at the worst |
-| `demand_fade` | 10d | The time in which half of a demand is forgotten |
+| `selling` | off | App 0.22.119: what the player's goods fetch moves, see [Making to sell](#making-to-sell) |
+| `demand_fade` | 10d | The time in which half of a demand, or of a glut, is forgotten |
 | `sales` | 10% | Chance a day that one of an item is sold on the open market |
 | `earth` | `{price: 125%, time: 5d}` | Purchases that no corporation here has in stock. Craft always come from Earth, at their list price |
+| `freight` | none | App 0.22.120: `{stock: 40, load: 10}`: a works keeps so many units of each material it uses, and sends for a `load` when that much is gone. Without it, only what the next item needs is carried |
+| `earth.gate` | none | App 0.22.120: `{system, carrier, color, text}`: ships from Earth appear at this system and fly the lanes from there; `sales` go out through it. Its lanes are known from the start |
 | `transports` | `{speed: 200, unload: 1h, ambush_chance: 5%}` | Purchases from stock, and the convoys with their materials |
 | `supply_jobs` | no | App 0.22.116: the companies supply the player's workshops, see [Parts for the workshops](#parts-for-the-workshops) |
 | `standing` | `{defended: 10, lost: -10, battle_won: 1, battle_lost: -2}` | Changes of standing. The first two are for the owner of the site or convoy, the others for every corporation |
@@ -1722,6 +1741,32 @@ a corporation's mine by convoy, or from Earth when nobody here digs them. The it
 | `expand` | `{chance: 5%, money: 1.3, reach: 5000}` | Building: chance a day when there is a need, money it must have as a multiple of the cost, distance from a base |
 | `defection` | 0 | Added to the rival's aggression when one changes sides |
 | `hangar` | none | What the rival gives it then: see below |
+
+
+#### Making to sell
+
+*App 0.22.119, `trade.selling`.* Without it the player gets an item's `sell_price`, always. With it one fetches
+
+`sell_price × (1 + swing × (shortage + demand − glut))`
+
+- `shortage` runs from −0.5, when the shelves of the corporations that make it are full, to 0.5, when they are empty.
+- `demand` (0 to 1) is what has been bought lately.
+- `glut` (0 to 1) is what the player sold lately. Each one sold lowers the price of the next, in one sale too.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `glut` | 20% | How far selling a full stock (the number in the makers' `makes`) fills the market |
+| `stock` | 10 | A full stock of what no corporation makes, salvage for instance |
+| `below_purchase` | 95% | The most one fetches, as a share of what one costs to buy now, so that nobody gains by buying to sell |
+
+An item's `sell_floor` comes last. Keep `labour` plus parts well below `sell_price`, and `sell_price` below 80 % of `cost`.
+
+```yaml
+trade:
+  selling: {glut: 20%, stock: 10, below_purchase: 95%}
+items:
+  blaster: {cost: 40000, sell_price: 32000, sell_floor: 105%, labour: 7000, components: {ray_emitter: 1}, prod_time: 300}
+```
 
 #### Parts for the workshops
 
@@ -2106,14 +2151,14 @@ A script can also ask `sees(<class>)`: whether a base or probe sees the map's fi
   a hidden black hole far to the east, found only when a base's sensors reach it.
 - **Research**: labs (`6 + module_count(laboratory) * 12` per hour, `keep_progress`); twelve
   topics from `rocketry` through `heat_rays`, `ion_rays`, `saucer_hulls` (requires
-  `salvaged(saucer_raid) or salvaged(scout_probe)`), `saucer_propulsion`, `disintegrators`,
-  `deep_radar`, `shipyards`, `thunderbolt_design`, `robot_brains` (`salvaged(robot_raid)`),
+  `salvaged(saucer_wreck) or salvaged(saucer_raid)`), `saucer_propulsion` (needs a salvaged `hum_engine`), `disintegrators` (a `burnt_disintegrator`),
+  `deep_radar`, `shipyards`, `thunderbolt_design`, `robot_brains` (`salvaged(robot_brain) or salvaged(robot_raid)`),
   `victory_design` and `regents_engine`, plus `force_fields` (after `heat_rays`) and
   `saucer_alloys` (after `saucer_hulls`) since app 0.16.1 — fourteen in all — unlocking beams,
   missiles, the force field and saucer-alloy plating, the Meteor, Thunderbolt and Victory hulls and
   the deep-radar and shipyard modules; and two station-only topics,
   `theremin_shielding` and `pulsar_navigation` (app 0.9.0, [Logistics](#the-default-campaigns-logistics)).
-- **Economy**: delivery 48 h, salvage 15 000 a kill; the **Senate stipend** every 30 days,
+- **Economy**: delivery 48 h; salvage is goods since app 0.22.119 (`salvage_fits`; before, 15 000 a kill); the **Senate stipend** every 30 days,
   `400000 + 60000 * bases + month_score * 200 + relation(senate) * 3000` (the standing term since
   app 0.10.1); cosmium sales every 7 days,
   `12000 * module_count(cosmium_refinery)`; fuel and stores `4000 * craft` a week. Twelve items

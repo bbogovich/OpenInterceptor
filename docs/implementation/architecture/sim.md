@@ -861,3 +861,16 @@ kind.
 - Missions sit **above** the simulation: `mission::MissionRun::update` runs after each
   `World::step` and spawns through `World::spawn_placement` ([Missions](mission.md)); `sim`
   itself knows nothing about them.
+
+## Jump points (`sim::jump`, app 0.22.120)
+
+`World::jump_points` holds the ways out of a battle in space. `World::may_jump` is the one question everybody asks: the hyperdrive
+(`systems::toggle_hyperspace` and the countdown), the AI (`ai::make_for`), and the screen. `World::way_out` says where a craft has to go, and
+`World::jump_free` names the side that no longer needs one. `MissionRun` places them (`jump_points`, `mark_way_out`) and sets `jump_free` each tick
+(`open_ways`). Without `flight.jump_points` all of it answers "anywhere". Debugging: a craft that circles a jump point is usually too fast for its
+turning circle; `make_for` slows it down.
+
+## Gliding (`ai::glide`, `Controls::glide`, app 0.22.120)
+
+The AI writes the velocity it wants into `Controls::glide`, and `flight::step` brings a class with `glide` to it before any other flight model is
+asked. Steering stays as it was, so the nose and the course are independent.

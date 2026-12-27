@@ -83,6 +83,8 @@ missions:
 | `needs` | `{missile, text}` | none | A missile that one of the player's craft must carry (app 0.22.78). In a campaign the first craft that carries it leads the squadron; if none does, `text` is said and nobody starts. Outside a campaign the player's craft is given one. |
 | `flagship` | base type | none | The [capital ship](capital-ships.md) of the player's that takes the first `protect` role, with its damage (app 0.22.78). If it is lost in the battle, it is lost in the campaign. |
 | `jump` | mapping | none | The mission has a [second part](#missions-in-two-parts) (app 0.22.78). |
+| `jump_points` | list of arrivals | none | App 0.22.120: further [jump points](#jump-points), each placed like a role's `at` (`{distance, bearing, from}`). |
+| `player.ambushed` | bool | no | App 0.22.120: the player is taken by surprise: it starts away from its jump point and standing still. |
 | `cargo` | role name | none | The role whose **cargo containers** count for the campaign (app 0.9.2): the debrief reports the share still aboard (`cargo(<role>)` at the end), and a flown [convoy escort](strategy.md#logistics) delivers that share. An unknown role is a load error. |
 
 ### Roles
@@ -174,6 +176,42 @@ raider always goes for an outpost or platform (the original sends none on the fi
 | `count` | number or `[min, max]` | the role's count | How many. |
 | `at` | arrival | the role's `at` | Where. |
 | `every` | time | none | A **repeating** wave (app 0.9.2): it comes again this long after it last came, for as long as `when` still holds (`every: 120s`). |
+
+### Jump points
+
+*App 0.22.120; only with `flight.jump_points` in the rules (the `default` campaign has it, `interceptor` not).* Without it a
+craft can start its hyperdrive anywhere. With it only inside a **jump point**: a sphere, seen on the radar as a spiral and in
+the view only from inside, as lightning.
+
+```yaml
+flight:
+  jump_points: {radius: 800m, time: 3s, arrival_speed: 260, ambush_distance: 6km,
+                color: [0.72, 0.35, 1.0], texture: textures/jump_lightning.png}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `radius` | 800 m | From the middle to the edge |
+| `time` | 3 s | The hyperdrive's countdown there. A craft carried out of the sphere breaks it off |
+| `arrival_speed` | 0 | How fast the player and the wingmen come out of theirs, m/s |
+| `ambush_distance` | 6 km | How far behind an `ambushed` player the way in lies |
+| `color` | purple | The spiral and the lightning |
+| `texture` | none | The lightning: a picture that repeats on all sides, bright on black. Without it nothing is drawn |
+
+Which jump points a battle has:
+
+- the one the player comes out of, at `player.position`;
+- one where each role whose behaviour starts with `do: travel` is going, so a convoy's battle has two;
+- those of the mission's own `jump_points:`.
+
+Two never overlap, and none lies outside the arena. **Over a planet** (an environment with atmosphere and a `ceiling`) there are
+none: the way out is up, above the ceiling, where the player is asked instead of being taken out of the battle.
+
+AI craft with `travel`, `retreat` (`jump: true`), `tow` and `dock` fly to one before they jump. Not bound to jump points are classes
+with [`free_jump`](reference.md#ship-classes), a craft with an [`off_lanes`](strategy.md#items-and-hulls) engine, the player's side once the mission is
+decided or `secured`, and the step into a [second part](#missions-in-two-parts), which has a new jump point where it begins.
+
+Leaving a campaign battle by the pause menu before it is decided, away from a jump point, is a `retreat` that costs the craft; the menu says so.
 
 ### Objectives and results
 

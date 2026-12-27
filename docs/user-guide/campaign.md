@@ -381,9 +381,18 @@ it would need. Better engines fit the engine socket on the hangar's *Systems* ta
 
 *App 0.22.115, default campaign.* At the start you know only the lanes round your base and round the companies' works. The
 others are not on the map, and your craft, convoys and survey ships cannot take them. To find them, send a **probe** to a star:
-halfway through its life it has charted every lane there. Click the probe to see how long that will take. Raiders know all the
-lanes, so they may come from where you see none. A saved game from an earlier version knows the lanes it needs to reach what
+halfway through its life it has charted one of the lanes there (since app 0.22.120; before, all of them). A **survey ship** finds every lane of the star it
+surveys. Click the probe to see how long that will take. Raiders know all the
+lanes, so they may come from where you see none: such a craft is on the map while your radar sees it, but you must guess where it is going. A saved game from an earlier version knows the lanes it needs to reach what
 you already have.
+
+### Who flies there
+
+*App 0.22.120, default campaign.* Freighters and convoys are small arrows on their lane, in the colour of whoever runs them: green yours, orange
+Belt Mining, pink Vulcan Armaments, light blue Meridian Stores, violet Faraday Labs, pale yellow the Earth Line. Click one to see what it carries and where
+to. Your own squadrons are a small blue rocket in a ring, pointing where they fly (app 0.22.121). Ore runs from the mines to the works all the time. What you order from Earth comes through **Gateway Station**, at the western edge, and flies
+the lanes from there. The icons beside a star show what is there: a star in a ring for your base, a dome for a colony, a saw-toothed roof for
+a works, a pick for a mine.
 
 ### Stars without lanes
 
@@ -426,7 +435,28 @@ from a company that has it, else from the company that makes it (Vulcan Armament
 plating), else from Earth, which is dearer and slower. The Works screen shows what the parts to come will cost, and a waiting job says whom
 they come from and the price. Both parts have an entry in the Archive.
 
-You can still buy equipment ready made on the Market. Making it to sell earns nothing, and probes sell for very little.
+You can still buy equipment ready made on the Market.
+
+**Making things to sell** (app 0.22.119). Equipment normally sells for more than its labour and parts cost, so a workshop can
+earn its keep. Select a product on the Works screen to see what one sells for now.
+
+- Prices move. They rise when the companies' shelves are empty, and fall a little with every one you sell; in a few weeks
+  the market has forgotten. A batch made from dear parts and sold into a full market can lose money.
+- **Blasters, Seeker rockets, deflector screens and steel plating** always sell for more than they cost to make, even with
+  every part bought at its dearest. You can make all four from the first day.
+- Buying things to sell them again never pays.
+
+### Salvage
+
+*App 0.22.119.* Every battle you win, a convoy's or a mine's too, may leave wrecks worth having: saucer wreckage, hum engines,
+burnt-out disintegrators, robot brains, power cells, hot-rod parts. The debriefing lists them under *Brought home*, and they go
+to the store of the base your craft came from (from convoy, survey, construction, colony-ship and story battles: to your first
+base). Sell them on the Sell tab.
+
+The laboratory needs the first of each: *Saucer hull analysis* waits for wreckage, *Saucer propulsion* for a hum engine,
+*Disintegrators* for a burnt-out one, *Robot brains* for a robot brain, *Power cell analysis* for a cell. A message says when a
+find opens a topic. It then stays open, so you can sell the piece.
+
 The base orders the parts for the whole job at once, those for the next unit first.
 
 A base needs a **workshop** to make anything. A job that stands still says why: no workshop, parts missing, no room in the
@@ -636,6 +666,19 @@ map like your own.
   nothing to attack with until they arrive, so intercept the transfers, or destroy the hangar and the site with it.
 - **Their defence.** A company that has been attacked may buy fighters. They can drive raiders off by themselves.
 
+## Leaving a battle
+
+*App 0.22.120, default campaign.* A star drive needs a lane, and a lane opens into a battle only at its **jump points**: the one your squadron
+comes out of, and the one a convoy is making for. On the radar each is a purple **spiral**, however far away. You see nothing in the view until you
+are inside: then there is purple lightning all round, and the line *Press H to jump out*. The countdown takes three seconds and breaks off if you
+leave the point.
+
+- **Decided battles:** once the mission is won or lost you can jump from anywhere.
+- **Over a planet** there are no jump points. Climb until the line appears.
+- **Ambushes:** the squadron starts well away from its jump point, which lies behind it.
+- **The pause menu** can still take you out before the end. Away from a jump point it costs you the craft, and says so.
+- The **cosmium-115 drive** needs no lanes, and no jump points either.
+
 ## Visitors
 
 *App 0.22.109, default campaign.* Now and then something nobody can name comes in from the edge of the map. It keeps to
@@ -645,6 +688,10 @@ no quarrel, but may fire on a facility, a convoy, a survey ship or a patrol they
 - **On the map** they are pale blue contacts, seen like any other once your radar or a probe covers them.
 - **A white capsule** is one of their probes. Only drones guard it, unless one of their craft is at the same star.
 - **Their craft** are black triangles, wedges and pearl spheres, all with lamps, and they fire plasma.
+- **How they fly** (app 0.22.120). They slide in any direction without turning, and fire all round from guns nobody can find.
+- **Triangles and wedges** make off when half their shields are gone, shooting as they go. They are faster than a rocket with the engine it comes with,
+  so finish them quickly. A hum drive keeps up with them; the cosmium-115 drive is faster.
+- **Spheres, cubes and capsules** fight to the end, and blow up when they are disabled. Only a triangle or a wedge can be taken.
 - **Taking one whole.** Shoot it down with a magnet ray, take it in tow with a tractor ray (Meteor and Thunderbolt) and
   jump out. A captured craft yields equipment nobody sells or makes. Research it before you can fit it. A wreck yields nothing.
 - **What they want** can then be researched, one topic after another. It does not change the campaign.
@@ -852,4 +899,4 @@ what you did last.
   until you make room.
 - Fixed in app 0.9.0: manufacturing now costs money as each unit starts, and the default
   campaign's salvage topics (*Saucer hull analysis*, *Robot brains*) can be started after
-  salvaging the right raid.
+  salvaging the right raid (since app 0.22.119 the right wreck: see [Salvage](#salvage)).

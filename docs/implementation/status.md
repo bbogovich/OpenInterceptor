@@ -1059,6 +1059,15 @@ works meanwhile. Things under way are drawn at their true place on the map.
 **Room at the start of a battle** (app 0.22.104). Craft enter clear of those already there (`at.clear`), and a craft inside a
 large hull is eased out. Unit-tested; not played yet (MT-6-131).
 
+**Traffic, jump points and gliding visitors** (app 0.22.120; branch `strategy/traffic-and-jump-points`). In the default campaign freighters fly the
+lanes in their operator's colour, ships from Earth come by Gateway Station, and facilities have icons. A probe finds one lane, a survey ship all.
+Craft leave a battle only from jump points (`sim/jump.rs`, `flight.jump_points`), which the squadron comes out of. Visitors move along all axes
+(`glide`), fire all round, and flee or blow up by their kind. `interceptor` sets none of it: its simulated battles are unchanged. MT-6-189 to 193.
+
+**Salvage and making to sell** (app 0.22.119; branch `strategy/salvage-and-profit`). In the default campaign equipment sells for more
+than it costs to make, at prices that move with stock, demand and what the player sold (`trade.selling`, `sell_floor`); wrecks are goods
+to sell (`salvage_fits`) and open the topics about them (`salvaged(<item>)`). `interceptor` is unchanged. MT-6-187, 188.
+
 **X-COM's missing screens** (app 0.22.118; branch `xcom/missing-screens`). The plates of Status Reports and the UFOpaedia,
 the list of names where things overlap, the quick finder, contacts that can be lost and found again, the launch dialog
 that starts empty, limits while an order is filled in, racks loaded in part, the fuller outpost and player reports, and the

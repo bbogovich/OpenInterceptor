@@ -237,6 +237,10 @@ The same keys; `objects` defaults to `kind: station`.
 | `grade_rise` | `{from_month, chance, per_month, grade}` | none | App 0.22.50: in a campaign battle from campaign month `from_month` (0 = the first) on, an AI pilot of the class without its own grade flies at `grade` with a chance of `chance + per_month × month`. `interceptor`: Wraith and Spectre grade 2 from month 2 with 50 + 2m % (**verified**; m counted from the campaign's start, *derived*; the higher grades from month 8 − d/2 are not traced). |
 | `auto_resolve` | `{attack, defence}` | none | App 0.22.50: the class's base attack C and defence D in the campaign's [off-screen battles](strategy.md#auto_resolve-and-craft_damage). `interceptor`: the original's table — Lightning 25/10, Firestar 50/35, Super Avenger 60/45, Wraith 50/35, Spectre 60/45, Phantasm 95/50, Shade 150/100, the pirates as their X-COM hulls, freighters 10/5, Harbinger and container 10/10 (**verified**; corporate hulls and the Patton are uninitialised in the original, 0 here). |
 | `turret_arc` | angle | 0 | Beams can aim this far off the nose (turrets). |
+| `glide` | bool | no | App 0.22.120: AI pilots move it along any axis without turning it ([Craft that glide](behaviours.md#manoeuvres)). |
+| `hidden_guns` | bool | no | App 0.22.120: its beams fire all round, from no gun one can see. |
+| `self_destruct` | bool | no | App 0.22.120: it blows up the moment it is disabled. Give it `capturable: false` too. |
+| `free_jump` | bool | no | App 0.22.120: it can leave a battle from anywhere, not only from a [jump point](missions.md#jump-points). |
 | `debris` | list of assets | none | Shorthand (with `model`): wreckage models. With a model set, its debris set is used instead. |
 | `modules` | list of `{slot \| at, facing, class, chance}` | none | Stations (and, since app 0.9.2, any ship — they move and jump out with it): modules mounted at the model's attachment points — `slot` is an OBJ `slot_<name>` group's name or an original mesh's attachment index (quoted: `'0'`) ([Stations and modules](stations.md)). Since app 0.22.11 an entry may give `at` (model-space position) and `facing` instead of `slot`, and a `chance` (per level) that it is there ([Modules by position and chance](stations.md#modules-by-position-and-chance)). |
 | `hard_points` | list of `{name, hit_points, at, radius, hits, explosion, message}` | none | Stations (app 0.22.11; `hits`, `explosion` and whole-hit absorption app 0.22.13): weak points that take whole what gets past the shields and lands within `radius` of `at` (`hits: direct` — direct hits only, the default — or `any`); nothing reaches the hull; `message` is said and an `explosion` of that radius shown when one falls ([Hard points](stations.md#hard-points)). `interceptor`: the alien base's connection point and three tendrils (**verified**; tendril positions *derived*). |
@@ -373,6 +377,8 @@ A state:
 | `missiles` | time | 10 s | Seconds between missile launches (0 = none). |
 | `missile_range` | distance | 2.5 × `range`, at least 2 km | Attack: launch missiles only this close to the target (app 0.22.0). |
 | `jump` | bool | `false` | Retreat: start the hyperdrive. |
+| `jump_beyond` | distance | 0 | Retreat: not before it is this far from where it turned to run (app 0.22.120). |
+| `fighting` | bool | `false` | Retreat: it goes on shooting at whoever is nearest (app 0.22.120). |
 | `escape` | distance | 2.5 km | Tow: haul the prize this far from where it was taken before jumping out (app 0.9.2). |
 | `break_off` | distance | 0 | Attack (app 0.22.8): break off when closer than this; 0 = the engine's 120 m + 0.15 × `max_speed` with the target ahead. `interceptor`: 250 m (**verified**). |
 | `break_time` | time | 2 s | Attack: how long a break-off lasts before the pilot comes round again; with `reengage_beyond`, how long before the `reengage_chance` roll may end it (app 0.22.19). `interceptor`: 5 s − 0.5 s × level (**verified**). |
@@ -553,6 +559,7 @@ Texture names match a model's textures by file name without folder or extension,
 | `radar_range` | distance | 6000 m | Mobile contacts beyond it are hidden from the radar. |
 | `radar_blip` | percentage | 4% | App 0.22.94: a craft's size on a radar scope, as a share of the scope. Stations are 1.7 times as large, modules mounted on one 0.7 times; craft are drawn on top. `default`: 2%. |
 | `hyperspace_time` | time | 10 s | Hyperdrive countdown (doubled while the hyperdrive is damaged). |
+| `jump_points` | map | none | App 0.22.120: `{radius, time, arrival_speed, ambush_distance, color, texture}`: craft leave only from [jump points](missions.md#jump-points). |
 | `bolt_frame` | `world` / `ship` | `world` | How a beam shot moves once fired. `world` is physics: it leaves with the ship's velocity plus the muzzle's turn velocity plus its muzzle speed, then flies straight. `ship` (arcade): for `bolt_carry` it moves in the ship's frame, turning with the nose, then flies straight ([Simulation](../implementation/architecture/sim.md#combat-simcombat)). |
 | `bolt_carry` | time | 0.3 s | With `bolt_frame: ship`, how long a shot stays in the ship's frame. |
 | `bolt_inherit` | bool | `true` | `true`: a shot leaves with the firing ship's velocity (and the muzzle's turn velocity) plus its muzzle speed. `false`: with its muzzle speed alone, along the barrel (app 0.22.0). The AI's lead and the HUD's lead indicator follow it. `interceptor`: `false`, as the original (verified). |
@@ -1057,7 +1064,8 @@ and `missions/` (the convention for missions). Full reference, battle-context qu
 | `order` | number | 100 | Launcher sort key. |
 | `starfield_seed` | number | 1 | Star field and the mission's random choices. |
 | `sun` | 3 numbers | — | Direction towards the sun. |
-| `player` | `{class, position}` | `choose`, origin | The player's craft and start. |
+| `player` | `{class, position, ambushed}` | `choose`, origin, no | The player's craft and start; `ambushed` (app 0.22.120): not in a jump point. |
+| `jump_points` | list of arrivals | none | App 0.22.120: further [ways out](missions.md#jump-points). |
 | `roles` | mapping name: `{class, count, faction, ai, behaviour, protect, state, hull, destroyed_systems, speed, formation, escort, goal, flight, personalities, inspect, at, arrive}` | — | Groups of craft. `class`: an id or a list (random per member); `count`: `n` or `[min, max]`; `at`: `{distance, bearing, from, spread}`; `arrive`: a condition. |
 | `waves` | list of `{role, when, count, at, every}` | none | Reinforcements, each once — or, with `every` (a time, app 0.9.2), again that long after it last came while `when` holds. |
 | `objectives` | `{win, lose, draw}` | none | Conditions; `lose` is checked before `win`. |
