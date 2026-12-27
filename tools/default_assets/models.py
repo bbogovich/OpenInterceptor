@@ -613,6 +613,33 @@ def cargo_orb():
     return m
 
 
+def dominion_launch():
+    """Dominion dispatch boat, ~28 m: a slim black and violet transport with a glazed cabin on
+    its bow, a banded strongbox amidships and two engine pods on outriggers. No saucer: it must
+    be told from its escort at a glance."""
+    m = Model("dominion_launch", dict(DOMINION, **SLOT), FIGHTER + 1000)
+    prof = ogive(-14, -8, 2.7, 5, "black") + [(-7.6, 2.9, "chrome"), (-7.0, 2.9, "hull"), (7.5, 2.9, "hull"),
+                                              (8.1, 3.0, "chrome"), (8.7, 2.7, "violet"), (12.0, 1.7, "violet"), (12.4, 1.2, "black")]
+    m.add(lathe("hull", prof, "hull", 18, uv=(0, 1, 0, 1), u_repeat=2))
+    m.add(ellipsoid("cabin", (0, 2.1, -8.6), (1.5, 1.5, 3.0), "dome"))
+    # The strongbox the boat is built round: half sunk in its back, strapped down.
+    m.add(box("strongbox", -2.3, 2.3, 1.6, 4.0, -3.6, 4.6, "violet"))
+    for z in (-2.6, 0.5, 3.6):
+        m.add(box("strap", -2.5, 2.5, 1.6, 4.2, z - 0.25, z + 0.25, "chrome"))
+    m.add(box("seal", -0.9, 0.9, 3.9, 4.35, -1.6, 0.0, "glow"))
+    for s in (-1, 1):
+        x = s * 6.4
+        m.add(cylinder_between("outrigger", (s * 2.4, -0.3, 4.5), (x, -0.9, 6.0), 0.7, "black", 8))
+        pod = ogive(-0.5, 3.0, 1.5, 4, "violet") + [(8.5, 1.6, "violet"), (9.0, 1.7, "chrome"), (9.6, 1.4, "chrome")]
+        m.add(lathe("pod", pod, "violet", 14).transformed(IDENTITY, (x, -0.9, 0)))
+        m.add(bell("engine", 9.4, 2.4, 1.1, 1.6, 14, "chrome", "dark", "glow").transformed(IDENTITY, (x, -0.9, 0)))
+    for a in (0, 130, 230):
+        m.add(fin(f"fin{a}", a, [(2.0, 8.0), (2.0, 11.0), (5.2, 13.6), (5.2, 12.2)], "black", 0.4, 0.15))
+    # A gun under its belly, looking aft.
+    m.add(slot("slot_tail", (0, -2.9, 3.0), (0, -1, 0)))
+    return m
+
+
 # ---------------------------------------------------------------------------------------
 # Third parties
 # ---------------------------------------------------------------------------------------
@@ -742,15 +769,16 @@ def guard_station():
     """Guard station, ~300 m tall: an art-deco spire with setback tiers, buttress fins,
     a habitat ring on spokes and four docking arms."""
     m = Model("guard_station", dict(STATION, **SLOT), CAPITAL)
-    prof = [(-150, 0.0, "chrome"), (-120, 6, "chrome"), (-95, 16, "hull"), (-70, 26, "hull"), (-55, 30, "chrome"),
+    # (Both ends of the spire are flat: the gun platforms.)
+    prof = [(-131, 0.0, "chrome"), (-131, 6.5, "chrome"), (-127, 6.5, "red"), (-124, 5, "chrome"), (-120, 6, "chrome"), (-95, 16, "hull"), (-70, 26, "hull"), (-55, 30, "chrome"),
             (-52, 32, "chrome"), (-49, 30, "hull"), (-10, 30, "hull"), (-8, 31.5, "chrome"), (-5, 31.5, "chrome"),
             (-5, 25, "hull"), (30, 25, "hull"), (30, 27, "chrome"), (32, 27, "chrome"), (32, 19, "hull"),
             (60, 19, "hull"), (60, 20.5, "chrome"), (62, 20.5, "chrome"), (62, 13, "hull"), (85, 13, "hull"),
             (85, 14, "chrome"), (87, 14, "chrome"), (87, 7, "hull"), (100, 7, "teal"), (104, 5, "chrome"),
-            (150, 0.0, "chrome")]
+            (124, 4.2, "chrome"), (127, 6.5, "red"), (131, 6.5, "chrome"), (131, 0.0, "chrome")]
     # Parts are tagged (see T) for the construction stages; tags do not change the mesh.
     m.add(T(upright(lathe("tower", prof, "hull", 24, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=4)),
-            "column", (0, -150, 0), (0, 150, 0), 32))
+            "column", (0, -131, 0), (0, 131, 0), 32))
     for a in (45, 135, 225, 315):  # deco buttress fins
         m.add(fin(f"buttress{a}", a, [(12, -60), (12, 80), (24, 72), (38, -10), (38, -50)], "red", 3.0, 3.0,
                   root_s=13, axis="y"))
@@ -766,19 +794,22 @@ def guard_station():
         root = add(mul(d, 22), (0, 45, 0))
         tip = add(mul(d, 75), (0, 45, 0))
         m.add(T(cylinder_between("arm", root, tip, 3.5, "cream", 8), "column", root, tip, 3.5))
-        c0, c1 = add(tip, (0, -6, 0)), add(tip, (0, 6, 0))
-        m.add(T(cylinder_between("cradle", c0, c1, 7, "red", 12), "column", c0, c1, 7))
-        m.add(T(cylinder_between("cradle_light", add(tip, (0, 6, 0)), add(tip, (0, 8, 0)), 4, "lights", 12), "detail"))
-    m.add(T(sphere("beacon", 4.0, "lights", 10, 5).transformed(IDENTITY, (0, 118, 0)), "detail"))
-    # Module mounts. Turrets 1-4 on the outer rim of the habitat ring (between the
-    # spokes' outer ends, at torus vertices so they sit exactly on the surface), turrets
-    # 5-6 on the outer faces of two docking cradles, shields on the upper spire tier.
+        c0, c1 = add(tip, (0, -9, 0)), add(tip, (0, 8, 0))
+        m.add(T(cylinder_between("cradle", c0, c1, 10, "red", 16), "column", c0, c1, 10))
+        m.add(T(cylinder_between("cradle_light", add(tip, (0, 8, 0)), add(tip, (0, 10, 0)), 5.5, "lights", 12), "detail"))
+    m.add(T(upright(torus("beacon", 5.2, 0.9, "lights", 20, 6), 116), "detail"))
+    # Module mounts. Turret 1 at the top of the spire and 2 at the bottom, 3-6 on the outer
+    # rim of the habitat ring (between the spokes' outer ends, at torus vertices so they sit
+    # exactly on the surface), hangar bays on the outer faces of the four pods at the ends of
+    # the arms, shields on the upper spire tier.
+    m.add(slot("slot_turret1", (0, 131, 0), (0, 1, 0)))
+    m.add(slot("slot_turret2", (0, -131, 0), (0, -1, 0)))
     for k, a in enumerate((0, 90, 180, 270)):
         d = horizontal(a)
-        m.add(slot(f"slot_turret{k + 1}", add(mul(d, 122), (0, -25, 0)), d))
-    for k, a in enumerate((45, 225)):
+        m.add(slot(f"slot_turret{k + 3}", add(mul(d, 122), (0, -25, 0)), d))
+    for k, a in enumerate((45, 225, 135, 315)):
         d = horizontal(a)
-        m.add(slot(f"slot_turret{k + 5}", add(mul(d, 82), (0, 45, 0)), d))
+        m.add(slot(f"slot_bay{k + 1}", add(mul(d, 84.5), (0, 45, 0)), d))
     for k, a in enumerate((90, 270)):
         d = horizontal(a)
         m.add(slot(f"slot_shield{k + 1}", add(mul(d, 13), (0, 72, 0)), d))
@@ -1980,6 +2011,8 @@ SHIPS = [
     (rescue_transport, 3), (dominion_prison, 4), (dominion_prison_ship, 5),
     # The visitors.
     (visitor_triangle, 4), (visitor_wedge, 5), (visitor_sphere, 4), (visitor_drone, 2), (visitor_probe, 3),
+    # The courier's boat.
+    (dominion_launch, 4),
 ]
 
 

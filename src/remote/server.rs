@@ -37,6 +37,10 @@ pub const DEFAULT_PORT: u16 = 8765;
 
 /// Connections served at once: a few tablets, each fetching the page's files in parallel.
 const MAX_CONNECTIONS: usize = 32;
+
+/// Connections one device may have open (a browser uses about seven): no single one can take
+/// all of [`MAX_CONNECTIONS`] and lock the player's tablet out.
+const MAX_PER_DEVICE: usize = 12;
 /// How long a peer may take to send a whole request head.
 const HEAD_TIME: Duration = Duration::from_secs(10);
 /// How long a WebSocket may stay open without the pairing code.
@@ -278,14 +282,23 @@ fn accept_loop(
     let attempts: Arc<Mutex<Attempts>> = Arc::default();
     // Each connection thread holds a clone, so the count of clones is the count of threads.
     let open = Arc::new(());
+    // The same count for each device. A `Weak` does not keep its thread's `Arc` alive: when the
+    // thread ends, it points at nothing.
+    let mut from: Vec<(IpAddr, std::sync::Weak<()>)> = Vec::new();
     while !stop.load(Ordering::Relaxed) {
         match listener.accept() {
             Ok((stream, peer)) if is_local(peer.ip()) && Arc::strong_count(&open) <= MAX_CONNECTIONS => {
+                from.retain(|(_, w)| w.strong_count() > 0);
+                if from.iter().filter(|(ip, _)| *ip == peer.ip()).count() >= MAX_PER_DEVICE {
+                    continue;
+                }
+                let mine = Arc::new(());
+                from.push((peer.ip(), Arc::downgrade(&mine)));
                 let (code, events, clients, next_id) = (code.clone(), events.clone(), clients.clone(), next_id.clone());
                 let (stop, attempts, held) = (stop.clone(), attempts.clone(), open.clone());
                 let _ = std::thread::Builder::new().name("console-conn".into()).spawn(move || {
                     serve(stream, peer.ip(), &code, &attempts, &events, &clients, &next_id, &stop);
-                    drop(held);
+                    drop((held, mine));
                 });
             }
             Ok(_) => {} // not on the local network, or too many at once: dropped without a word

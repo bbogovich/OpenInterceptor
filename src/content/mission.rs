@@ -88,6 +88,9 @@ pub struct RoleDef {
     pub ai: AiRole,
     pub behaviour: Option<String>,
     pub protect: bool,
+    /// What the mission turns on: the craft that comes for the cargo, the courier to stop
+    /// (`priority: true`). The radar rings it.
+    pub priority: bool,
     /// Model-set state (a construction stage).
     pub state: Option<String>,
     pub hull: f32,
@@ -139,6 +142,7 @@ impl RoleDef {
             ai: AiRole::Enemy,
             behaviour: None,
             protect: false,
+            priority: false,
             state: None,
             hull: 1.0,
             hulls: Vec::new(),
@@ -442,6 +446,7 @@ impl MissionDef {
                 ai,
                 behaviour: r.str("behaviour").map(str::to_string),
                 protect: r.bool("protect").unwrap_or(false),
+                priority: r.bool("priority").unwrap_or(false),
                 state: r.str("state").map(str::to_ascii_lowercase),
                 hull: r.qty("hull", Unit::Fraction).unwrap_or(1.0).clamp(0.01, 1.0),
                 hulls: Vec::new(),
@@ -673,6 +678,18 @@ impl MissionDef {
 }
 
 impl MissionDef {
+    /// Whether the campaign's ship or station of `class` can stand in this mission's protected
+    /// role: a station only for a station (a colony or a mine attacked near a base is not the
+    /// base), a capital ship for anything. Without such a role it is an error to report.
+    pub fn takes_ship(&self, rules: &crate::content::rules::Ruleset, class: &str) -> bool {
+        let kind = |c: &str| rules.ship_id(c).map(|id| rules.ship(id).kind);
+        let station = Some(crate::content::rules::ShipKind::Station);
+        if kind(class) != station {
+            return true;
+        }
+        self.stand_in_role().is_some_and(|r| self.roles[r].classes.first().is_some_and(|c| kind(c) == station))
+    }
+
     /// The mission with the campaign's capital ships in it: the one `attacked` in the first
     /// protected role, and each of `escorts` beside the first protected role (or the player)
     /// as a role of its own, for each has its own modules and damage.

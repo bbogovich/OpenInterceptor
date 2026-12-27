@@ -91,8 +91,12 @@ impl StrategyScreen {
                 Ok(Some("Click the new target, or a region to patrol"))
             }
             Act::Patrol(to) => {
-                let craft = self.targeting.take().unwrap_or_default();
-                self.campaign.patrol(def, &craft, to).map(|_| Some("On patrol"))
+                // (Refused, the question stays open: another place may be in reach.)
+                let craft = self.targeting.clone().unwrap_or_default();
+                self.campaign.patrol(def, &craft, to).map(|_| {
+                    self.targeting = None;
+                    Some("On patrol")
+                })
             }
             Act::PatrolHere(k) => self.campaign.patrol_from_here(def, k, None).map(|_| Some("On patrol")),
             _ => return false,
@@ -161,10 +165,16 @@ impl StrategyScreen {
             Act::Intercept(id) => self.campaign.intercept(def, id, &craft),
             _ => Ok(()),
         };
-        self.cancel_mission();
         match sent {
-            Ok(()) => self.say(format!("{} craft launched", craft.len())),
-            Err(e) => self.say(e),
+            Ok(()) => {
+                self.cancel_mission();
+                self.say(format!("{} craft launched", craft.len()));
+            }
+            // The dialog stays, with its craft: leaving one out may be all it takes.
+            Err(e) => {
+                self.picked = craft;
+                self.say(e);
+            }
         }
     }
 

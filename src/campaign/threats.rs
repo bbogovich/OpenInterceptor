@@ -274,12 +274,13 @@ impl Campaign {
     /// arrived wear it down, and what nobody attacks is mended.
     pub(super) fn step_threats(&mut self, def: &StrategyDef, dt: f32, events: &mut Vec<Event>) {
         let (Some(r), Some(l)) = (response(def), def.logistics.as_ref()) else { return };
-        // From the back of each list: a loss moves only those already seen to.
+        // From the back of each list: a loss moves only those already seen to. Facilities come
+        // last, because one that is lost takes the convoys bound for it with it.
         let of = |n: usize, f: fn(usize) -> Prey| (0..n).rev().map(f);
-        let all: Vec<Prey> = of(self.logistics.facilities.len(), Prey::Facility)
-            .chain(of(self.logistics.convoys.len(), Prey::Convoy))
+        let all: Vec<Prey> = of(self.logistics.convoys.len(), Prey::Convoy)
             .chain(of(self.logistics.surveys.len(), Prey::Survey))
             .chain(of(self.colonies.ships.len(), Prey::Colony))
+            .chain(of(self.logistics.facilities.len(), Prey::Facility))
             .collect();
         for prey in all {
             let (at, condition, raider) = self.prey_now(prey);
@@ -475,6 +476,7 @@ impl Campaign {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::campaign::logistics::Dest;
     use crate::content::strategy::tests::{build, SAMPLE};
 
     const MORE: &str = "
@@ -530,6 +532,33 @@ logistics: {ambush_chance: 0%, survey_attack_chance: 0%, response: {raid: band, 
         // Nobody comes: it is lost, and its raiders leave the map.
         run(&mut c, &d, 12.0);
         assert!(c.logistics.facilities.is_empty() && c.contacts.iter().all(|k| k.id != id));
+    }
+
+    /// A facility that is lost takes the convoys bound for it with it, in the same slice.
+    #[test]
+    fn a_facility_is_lost_while_convoys_are_on_their_way_to_it() {
+        let (d, mut c) = mine();
+        attack(&d, &mut c);
+        run(&mut c, &d, 5.0);
+        let far = [9.0e6, 0.0];
+        for to in [Dest::Facility(0), Dest::Base(0), Dest::Facility(0)] {
+            c.logistics.convoys.push(super::super::logistics::Convoy {
+                cargo: vec![("iron".into(), 5.0)],
+                to,
+                pos: far,
+                route: vec![[0.0, 0.0]],
+                vessels: 2,
+                ambush_in: None,
+                held: false,
+                escorted: false,
+                condition: 1.0,
+                raider: None,
+                owner: None,
+            });
+        }
+        run(&mut c, &d, 12.0);
+        assert!(c.logistics.facilities.is_empty());
+        assert_eq!(c.logistics.convoys.len(), 1, "the one for the base flies on");
     }
 
     #[test]

@@ -25,3 +25,11 @@ objects:
     model_set: visitor_probe
     hit_points: 260
     probe: {sensors: 8km}
+  # The transmitter that drowns the laboratories' radio traffic (strategy/raids.yaml): a buoy
+  # the size of a house.
+  static_buoy:
+    inherit: jammer_buoy
+    name: "@object.static_buoy.name"
+    model_scale: 4
+    hit_points: 1000
+    armor: 100

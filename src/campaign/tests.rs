@@ -1032,6 +1032,7 @@ fn the_default_campaign_runs_six_months() {
     assert!(c.money > 0.0, "solvent after six months: {:.0}", c.money);
     // And it saves and loads. (What a screen has still to hear of is not saved.)
     c.removed_craft.clear();
+    c.removed_facilities.clear();
     c.notices.clear();
     c.tally = None;
     let packs = [save::PackRef { id: "default".into(), version: "test".into() }];

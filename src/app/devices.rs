@@ -22,6 +22,37 @@ pub struct Devices {
     trackpad: super::widgets::Trackpad,
     /// Each joystick as it was last frame.
     sticks: Vec<LastStick>,
+    /// What was down when the window lost the keyboard and mouse.
+    stale: Stale,
+}
+
+/// The keys (and the mouse button) that were down when the player went to another window. The
+/// system does not tell us when they are let go there, so they count as up until they are
+/// pressed again: otherwise the craft would go on turning by itself.
+#[derive(Debug, Default)]
+struct Stale {
+    keys: std::collections::HashSet<String>,
+    mouse: bool,
+}
+
+impl Stale {
+    /// Takes out of this frame's keys what is not really down. `active`: ours is the window
+    /// in use.
+    fn hide(&mut self, active: bool, held: &mut Vec<String>, pressed: &mut Vec<String>) {
+        if !active {
+            self.keys.extend(held.drain(..));
+            pressed.clear();
+            return;
+        }
+        self.keys.retain(|k| held.contains(k) && !pressed.contains(k));
+        held.retain(|k| !self.keys.contains(k));
+    }
+
+    /// The same for the mouse button; returns whether it is down.
+    fn hide_mouse(&mut self, active: bool, down: bool, pressed: bool) -> bool {
+        self.mouse = down && !pressed && (self.mouse || !active);
+        down && active && !self.mouse
+    }
 }
 
 /// What is remembered of a joystick from frame to frame.
@@ -60,7 +91,13 @@ impl LastStick {
 impl Devices {
     /// Finds the connected input devices.
     pub fn new() -> Devices {
-        Devices { pads: Gamepads::new(), previous_pad: None, trackpad: Default::default(), sticks: Vec::new() }
+        Devices {
+            pads: Gamepads::new(),
+            previous_pad: None,
+            trackpad: Default::default(),
+            sticks: Vec::new(),
+            stale: Default::default(),
+        }
     }
 
     /// The mouse and keys of the menu screens, and the trackpad. Once a frame.
@@ -99,19 +136,24 @@ impl Devices {
     /// This frame's keys, mouse, gamepad and joysticks, as plain data. (`bindings` gains the
     /// profile of a joystick that is new.)
     pub fn read(&mut self, bindings: &mut Bindings) -> RawInput {
-        let held = get_keys_down().into_iter().map(key_name).collect();
-        let pressed = get_keys_pressed().into_iter().map(key_name).collect();
+        let mut held: Vec<String> = get_keys_down().into_iter().map(key_name).collect();
+        let mut pressed: Vec<String> = get_keys_pressed().into_iter().map(key_name).collect();
+        let active = crate::platform::active();
+        self.stale.hide(active, &mut held, &mut pressed);
+        let left = (is_mouse_button_down(MouseButton::Left), is_mouse_button_pressed(MouseButton::Left));
+        let mouse_left = self.stale.hide_mouse(active, left.0, left.1);
+        let shift = held.iter().any(|k| k == "leftshift" || k == "rightshift");
         let (mx, my) = mouse_position();
         let pad = self.pads.poll();
         let before = self.previous_pad.unwrap_or_default();
         let pad_used = pad.is_some_and(|p| p.buttons & !before.buttons != 0);
         let sticks = self.read_sticks(bindings, pad_used);
         let mut raw = RawInput {
-            held,
-            pressed,
-            shift: is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift),
+            held: held.into_iter().collect(),
+            pressed: pressed.into_iter().collect(),
+            shift,
             mouse_offset: (mx - screen_width() * 0.5, my - screen_height() * 0.5),
-            mouse_left: is_mouse_button_down(MouseButton::Left),
+            mouse_left,
             mouse_right_pressed: is_mouse_button_pressed(MouseButton::Right),
             pad,
             pad_previous: self.previous_pad,
@@ -158,6 +200,24 @@ mod tests {
         assert!(last.step(s, false).in_use);
         let f = last.step(s, false);
         assert_eq!((f.now.buttons, f.before.buttons), (1, 1));
+    }
+
+    #[test]
+    fn keys_held_while_the_player_looks_elsewhere_are_up_until_pressed_again() {
+        let mut s = Stale::default();
+        // One frame: which keys the system says are down, and which were just pressed.
+        let mut frame = |active: bool, held: &[&str], pressed: &[&str]| {
+            let list = |k: &[&str]| k.iter().map(|k| k.to_string()).collect::<Vec<_>>();
+            let (mut h, mut p) = (list(held), list(pressed));
+            s.hide(active, &mut h, &mut p);
+            h.join(" ")
+        };
+        assert_eq!(frame(true, &["a"], &["a"]), "a");
+        assert_eq!(frame(false, &["a"], &[]), "");
+        assert_eq!(frame(true, &["a", "b"], &["b"]), "b", "back again; nobody said that a went up");
+        assert_eq!(frame(true, &["a"], &["a"]), "a", "pressed again");
+        assert!(s.hide_mouse(true, true, true) && !s.hide_mouse(false, true, false));
+        assert!(!s.hide_mouse(true, true, false) && s.hide_mouse(true, true, true));
     }
 
     #[test]

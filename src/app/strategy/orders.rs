@@ -17,6 +17,12 @@ fn with(text: &str, value: &str) -> String {
     text.replacen("%s", value, 1).replacen("%d", value, 1)
 }
 
+/// `text` with `{foe}` as the words call faction `id`: its `called`, else its name.
+fn with_foe(text: &str, rules: &crate::content::rules::Ruleset, id: &str) -> String {
+    let faction = rules.faction_id(id).map(|f| rules.faction(f));
+    text.replace("{foe}", faction.map_or("the enemy", |f| f.called.as_deref().unwrap_or(&f.name)))
+}
+
 /// The hostile ships a mission can bring, a line for each class: `RAIDER`, `RAIDER x3`,
 /// `RAIDER x2-4`. `stances` are the campaign's relations, over the factions' own.
 fn expected(
@@ -110,7 +116,7 @@ impl StrategyScreen {
         let contact = self.campaign.contacts.iter().find(|c| c.id == id)?;
         let (pos, raid) = (contact.pos, &def.raids[contact.raid]);
         let w = &def.words;
-        let text = raid.sighted.as_ref().unwrap_or(&w.alert_text).clone();
+        let text = with_foe(raid.sighted.as_ref().unwrap_or(&w.alert_text), &ctx.content.rules, &raid.faction);
         let mut buttons = vec![w.launch_mission.clone(), w.centre_on_site.clone()];
         // (Where every notice drops the clock there is nothing to choose.)
         let asks = def.clock.notices != NoticeClock::Drop;
@@ -244,7 +250,7 @@ impl StrategyScreen {
                     self.campaign.bases[b].name,
                     party.len()
                 ),
-                None => with(&w.in_range, &name),
+                None => with(&with_foe(&w.in_range, &ctx.content.rules, self.flown_for(def, id)), &name),
             },
             heading: name,
             framed: true,
@@ -275,6 +281,11 @@ impl StrategyScreen {
             Do::Leave => self.break_off(def, id),
         }
         Some(Next::Stay)
+    }
+
+    /// The faction whose craft contact `id` is.
+    fn flown_for<'a>(&self, def: &'a StrategyDef, id: u32) -> &'a str {
+        self.campaign.contacts.iter().find(|c| c.id == id).map_or("", |c| def.raids[c.raid].faction.as_str())
     }
 
     /// Lets contact `id` go.
@@ -402,5 +413,22 @@ mod tests {
         assert_eq!(with("%s has arrived", "Fleet 1"), "Fleet 1 has arrived");
         assert_eq!(with("Fleet #%d", "2"), "Fleet #2");
         assert_eq!(with("Cost: $%s", &money(1500.0)), "Cost: $1,500");
+    }
+
+    /// The words name whoever flies there, not always the rival; an unknown id is "the enemy".
+    #[test]
+    fn a_sighting_names_the_faction_that_flies_there() {
+        let content = crate::content::Content::load(&crate::content::ContentConfig {
+            pack_dirs: crate::content::checkout_dirs(),
+            no_original: true,
+            ..Default::default()
+        });
+        let rules = content.unwrap().rules;
+        let words = &rules.strategy.as_ref().unwrap().words;
+        let met = |id: &str| with(&with_foe(&words.in_range, &rules, id), "Squadron 1");
+        assert_eq!(met("raiders"), "Squadron 1 has the Black Comet in its sights. Your orders?");
+        assert_eq!(met("visitors"), "Squadron 1 has craft of unknown make in its sights. Your orders?");
+        assert!(met("dominion").contains("the Dominion"));
+        assert!(met("nobody").contains("the enemy"));
     }
 }

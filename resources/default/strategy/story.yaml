@@ -7,6 +7,7 @@
 arcs:
   serial:
     gap: 4d          # a chapter has its days, even when the next one is ready at once
+    retry: 3d        # one that was lost or declined is offered once more
     steps: [ch01, ch02, ch03, ch04, ch05, ch06, ch07, ch08, ch09, ch10, ch11, ch12]
 
 events:

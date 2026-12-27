@@ -261,9 +261,24 @@ impl Campaign {
     pub(super) fn digs(&self, l: &LogisticsDef, f: usize, goods: &str) -> bool {
         let fac = &self.logistics.facilities[f];
         let left = &self.logistics.reserves[fac.system];
-        amount(&fac.store, goods) > 0.0
+        // (A crumb is not something to give.)
+        amount(&fac.store, goods) > CRUMB
             || (l.systems[fac.system].deposits.iter().zip(left))
                 .any(|(d, r)| d.resource == goods && r.is_none_or(|r| r > 0.0))
+    }
+
+    /// Whether mine `f` will never have more of `goods` than it has now: nothing is left in the
+    /// ground, or its share of the store is full.
+    pub(super) fn dug_out(&self, l: &LogisticsDef, f: usize, goods: &str) -> bool {
+        let fac = &self.logistics.facilities[f];
+        let ft = &l.facility_types[fac.ftype];
+        if ft.role != Role::Mining {
+            return false;
+        }
+        let deposits = &l.systems[fac.system].deposits;
+        let left = &self.logistics.reserves[fac.system];
+        let more = deposits.iter().zip(left).any(|(d, r)| d.resource == goods && r.is_none_or(|r| r > 0.0));
+        !more || amount(&fac.store, goods) + 1e-4 >= share(ft, deposits.len())
     }
 
     /// Room left in facility `f`'s store (R-STR-014): its `storage` less what it holds,
@@ -522,6 +537,10 @@ impl Campaign {
         if self.known[topic] || !self.holds(def, def.research[topic].requires.as_ref()) {
             return Err("not available".into());
         }
+        let others = self.logistics.facilities.iter().enumerate().filter(|(f, _)| *f != facility);
+        if others.filter_map(|(_, x)| x.project).any(|(t, _)| t == topic) {
+            return Err("another station is working on this".into());
+        }
         self.logistics.facilities[facility].project = Some((topic, false));
         Ok(())
     }
@@ -599,6 +618,15 @@ fn roll_strikes(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, now: f64,
 /// The largest part of its supplier's storage that one order of a base asks for.
 const ORDER_PART: f32 = 1.0 / 8.0;
 
+/// Less than this of anything is not worth a convoy.
+const CRUMB: f32 = 0.01;
+
+/// How much of a mine's store each of its `deposits` may fill. With one store for all, the
+/// deposit nobody orders from would fill it, and leave no room to dig what is wanted.
+fn share(ft: &FacilityType, deposits: usize) -> f32 {
+    ft.storage / deposits.max(1) as f32
+}
+
 /// Bases order the parts their jobs lack: first for each job's next unit, then for all the
 /// units after it, so that a long job does not wait for a convoy per unit.
 fn order_components(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef) {
@@ -642,7 +670,8 @@ fn work_facilities(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, dtf: f
 fn mine(c: &mut Campaign, l: &LogisticsDef, f: usize, ft: &FacilityType, dtf: f32) {
     let sys = c.logistics.facilities[f].system;
     for (k, d) in l.systems[sys].deposits.iter().enumerate() {
-        let room = (ft.storage - total(&c.logistics.facilities[f].store)).max(0.0);
+        let full = share(ft, l.systems[sys].deposits.len());
+        let room = (full - amount(&c.logistics.facilities[f].store, &d.resource)).max(0.0);
         let left = c.logistics.reserves[sys][k].unwrap_or(f32::MAX);
         let got = (d.rate / 24.0 * dtf).min(room).min(left);
         if got > 0.0 {
@@ -713,6 +742,11 @@ fn station_work(
     let now = c.hours;
     let Some((topic, started)) = c.logistics.facilities[f].project else { return };
     let Some(st) = l.station_topics.get(topic).cloned().flatten() else { return };
+    // (Learned another way in the meantime.)
+    if c.known[topic] {
+        c.logistics.facilities[f].project = None;
+        return;
+    }
     if !started {
         let ready = st.start_cost.iter().all(|(g, a)| amount(&c.logistics.facilities[f].store, g) >= *a);
         if ready {
@@ -746,9 +780,18 @@ fn dispatch_convoys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef) {
     let per_convoy = l.cargo_capacity.map_or(f32::INFINITY, |c| c * l.vessels as f32);
     let mut k = 0;
     while k < c.logistics.orders.len() {
-        let o = c.logistics.orders[k].clone();
-        let src = &c.logistics.facilities[o.source];
-        if amount(&src.store, &o.goods) + 1e-4 >= o.amount {
+        let mut o = c.logistics.orders[k].clone();
+        let have = amount(&c.logistics.facilities[o.source].store, &o.goods);
+        // What the mine will never have more of leaves now. The rest is ordered anew, from
+        // whoever can deliver it then.
+        if have < o.amount && c.dug_out(l, o.source, &o.goods) {
+            o.amount = have;
+            if have <= CRUMB {
+                c.logistics.orders.remove(k);
+                continue;
+            }
+        }
+        if have + 1e-4 >= o.amount {
             add(&mut c.logistics.facilities[o.source].store, &o.goods, -o.amount);
             let from = c.logistics.facilities[o.source].system;
             let to = c.dest_system(o.to);
@@ -1107,6 +1150,7 @@ impl Campaign {
             return;
         }
         self.logistics.facilities.remove(f);
+        self.removed_facilities.push(f);
         let shift = |d: &mut Dest| {
             if let Dest::Facility(x) = d {
                 if *x > f {
@@ -1662,6 +1706,44 @@ logistics: {vessels: 4, ambush_chance: 0%, survey_attack_chance: 0%, survey_spee
         assert!(c.messages.iter().any(|m| m.text.contains("ambushed")), "every convoy is ambushed here");
         // Losses only shrink deliveries; more orders follow until the cost is met.
         assert!(c.known[theremin], "researched once its iron arrived: {:?}", c.logistics.facilities[1]);
+    }
+
+    /// A mine with two deposits, and an order for more than the wanted one still holds.
+    #[test]
+    fn a_mine_keeps_room_for_each_deposit_and_an_empty_one_ships_what_is_left() {
+        let text = SAMPLE
+            .replace("{iron: {rate: 240, reserve: 100000}}", "{iron: {rate: 1, reserve: 5}, gold: {rate: 240}}")
+            .replace("{iron: {name: Iron, unit: t}}", "{iron: {name: Iron, unit: t}, gold: {name: Gold}}");
+        let (d, errors) = build(&text);
+        assert!(errors.is_empty(), "{errors:?}");
+        let d = d.unwrap();
+        let mut c = Campaign::new(&d, 0, 5);
+        c.logistics.surveyed[1] = true;
+        c.build_facility(&d, 0, 1).unwrap();
+        run(&mut c, &d, 60.0);
+        let store = &c.logistics.facilities[0].store;
+        assert!((amount(store, "gold") - 200.0).abs() < 0.1, "half the store, and no more: {store:?}");
+        assert!(amount(store, "iron") > 1.0, "the slow one is still dug");
+        c.logistics.orders.push(Order { goods: "iron".into(), amount: 30.0, to: Dest::Base(0), source: 0 });
+        run(&mut c, &d, 24.0 * 5.0);
+        assert!(c.logistics.orders.is_empty(), "nothing waits for iron that will never be dug");
+        let got = amount(&c.logistics.base_goods[0], "iron");
+        assert!((got - 5.0).abs() < 0.05, "all there was: {got}");
+    }
+
+    #[test]
+    fn two_stations_do_not_work_on_the_same_topic() {
+        let d = build(SAMPLE).0.unwrap();
+        let mut c = Campaign::new(&d, 0, 5);
+        for _ in 0..2 {
+            c.logistics.facilities.push(Facility::new(2, 2, 0.0, None));
+        }
+        let t = d.topic("theremin").unwrap();
+        c.start_station_research(&d, 0, t).unwrap();
+        assert!(c.start_station_research(&d, 1, t).unwrap_err().contains("another station"));
+        c.known[t] = true;
+        run(&mut c, &d, 1.0);
+        assert_eq!(c.logistics.facilities[0].project, None, "learned another way");
     }
 
     #[test]

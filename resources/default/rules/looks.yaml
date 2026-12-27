@@ -400,6 +400,14 @@ debris:
     life: 40s
     chunks: {models: [models/chunk1.obj, models/chunk2.obj, models/chunk3.obj], count: 16, speed: [20, 80]}
 
+  dominion_launch:
+    pieces: [models/dominion_launch_debris1.obj, models/dominion_launch_debris2.obj, models/dominion_launch_debris3.obj, models/dominion_launch_debris4.obj]
+    pick: [3, 4]
+    speed: [10, 45]
+    spin: [10, 60]
+    life: 25s
+    chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 8, speed: [30, 100]}
+
 modelsets:
   cargo_orb:
     intact: models/cargo_orb.obj
@@ -768,3 +776,21 @@ modelsets:
     lights:
       - {at: [0, -1.2, -5.8], size: 2.6, color: [0.7, 0.5, 1.0], pulse: 4s}
       - {at: [0, -1.2, 5.8], size: 2.6, color: [0.7, 0.5, 1.0], pulse: 4s}
+  # A Guard base's modules (their pieces are the depot's and the radar's).
+  base_hangar: {intact: models/base_hangar.obj, debris: guard_depot, destroyed_effect: explosion_small}
+  base_quarters: {intact: models/base_quarters.obj, debris: guard_depot, destroyed_effect: explosion_small}
+  base_radar: {intact: models/base_radar.obj, debris: guard_radar, destroyed_effect: explosion_small}
+  base_deep_radar: {intact: models/base_deep_radar.obj, debris: guard_radar, destroyed_effect: explosion_small}
+  base_laboratory: {intact: models/base_laboratory.obj, debris: guard_depot, destroyed_effect: explosion_small}
+  base_workshop: {intact: models/base_workshop.obj, debris: guard_depot, destroyed_effect: explosion_small}
+  base_shipyard: {intact: models/base_shipyard.obj, debris: guard_depot, destroyed_effect: explosion_small}
+  base_refinery: {intact: models/base_refinery.obj, debris: guard_depot, destroyed_effect: explosion_small}
+  base_depot: {intact: models/base_depot.obj, debris: guard_depot, destroyed_effect: explosion_small}
+  base_battery: {intact: models/base_battery.obj, debris: guard_turret, destroyed_effect: explosion_small}
+  dominion_launch:
+    intact: models/dominion_launch.obj
+    damage:
+      - {below: 66%, textures: {dominion_hull: textures/dominion_hull_scorched.png}}
+      - {below: 33%, textures: {dominion_hull: textures/dominion_hull_burnt.png}}
+    debris: dominion_launch
+    destroyed_effect: explosion_large

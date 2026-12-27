@@ -154,7 +154,13 @@ impl StrategyScreen {
         let mission = mission.and_then(|id| ctx.content.rules.missions.iter().find(|m| m.id == id));
         let mut ours: Vec<&str> = party.iter().map(|&k| def.hulls[self.campaign.craft[k].hull].id.as_str()).collect();
         // The capital ships that would be there count too.
-        let (_, escorts) = self.ships_there(def, PendingBattle::Contact(id));
+        let (attacked, escorts) = self.ships_there(def, PendingBattle::Contact(id));
+        // So do the guns of the base that is attacked, even when no craft is there.
+        let guns = attacked
+            .iter()
+            .flat_map(|s| &s.modules)
+            .filter(|(_, _, m)| attacked.as_ref().is_some_and(|s| self.campaign.is_defence(def, s.base, *m)));
+        ours.extend(guns.map(|(_, class, _)| class.as_str()));
         if !ours.is_empty() {
             ours.extend(escorts.iter().map(|s| s.class.as_str()));
         }
@@ -288,11 +294,12 @@ impl StrategyScreen {
         let no_keys = Input { enter: false, escape: false, ..*input };
         if let Some(k) = ask(ctx, &no_keys, "choice", "A decision", "Choose:", &labels).or(typed) {
             self.choice = None;
-            for e in self.campaign.choose(def, ev, k) {
-                if let crate::campaign::Event::Ending { ending } = e {
-                    self.reach_ending(def, ending);
-                }
+            let events = self.campaign.choose(def, ev, k);
+            // A mission taken here is the chapter's; without one its name is done with.
+            if !events.iter().any(|e| matches!(e, crate::campaign::Event::Mission { .. })) {
+                self.card_title = None;
             }
+            self.hear(def, events);
         }
         Some(Next::Stay)
     }
@@ -323,7 +330,7 @@ impl StrategyScreen {
                     }
                     (None, None) => {
                         if let Some(c) = self.chapter.take() {
-                            self.campaign.chapter_flown(&c, "no craft");
+                            self.campaign.chapter_flown(def, &c, &m, "no craft");
                         }
                         self.say("No ready craft to fly it.");
                     }
@@ -333,7 +340,7 @@ impl StrategyScreen {
             Some(_) => {
                 self.offer = None;
                 if let Some(c) = self.chapter.take() {
-                    self.campaign.chapter_flown(&c, "declined");
+                    self.campaign.chapter_flown(def, &c, &m, "declined");
                 }
                 self.say("Declined.");
             }

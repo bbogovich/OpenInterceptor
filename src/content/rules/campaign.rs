@@ -160,7 +160,7 @@ fn check_campaign(s: &StrategyDef, battle: &Battle, errors: &mut Vec<String>) {
             }
         }
         let Some(v) = &bt.view else { continue };
-        for c in std::iter::once(&v.class).chain(v.modules.iter().map(|(_, c)| c)) {
+        for c in std::iter::once(&v.class).chain(v.modules.iter().chain(&v.fixed).map(|(_, c)| c)) {
             // `none`: a module inside the hull, with nothing to show or shoot at.
             if c != "none" && !battle.has_class(c) {
                 errors.push(format!("base_types.{}.view: no ship or object class '{c}'", bt.id));

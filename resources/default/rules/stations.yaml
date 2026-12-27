@@ -94,3 +94,26 @@ objects:
     armor: 360
     shield_generator: true
     shielded_by_hub: true
+
+  # The other modules of a Guard base, on its hull in a battle over it. One that is shot off is
+  # a wreck at the base until it is repaired.
+  base_hangar: {name: "@object.base_hangar.name", model_set: base_hangar, faction: guard, hit_points: 2600, armor: 500}
+  base_quarters: {name: "@object.base_quarters.name", model_set: base_quarters, faction: guard, hit_points: 1600, armor: 500}
+  base_radar: {name: "@object.base_radar.name", model_set: base_radar, faction: guard, hit_points: 900, armor: 500}
+  base_deep_radar: {name: "@object.base_deep_radar.name", model_set: base_deep_radar, faction: guard, hit_points: 1100, armor: 500}
+  base_laboratory: {name: "@object.base_laboratory.name", model_set: base_laboratory, faction: guard, hit_points: 1400, armor: 500}
+  base_workshop: {name: "@object.base_workshop.name", model_set: base_workshop, faction: guard, hit_points: 1800, armor: 500}
+  base_shipyard: {name: "@object.base_shipyard.name", model_set: base_shipyard, faction: guard, hit_points: 2200, armor: 500}
+  base_refinery: {name: "@object.base_refinery.name", model_set: base_refinery, faction: guard, hit_points: 1800, armor: 500}
+  base_depot: {name: "@object.base_depot.name", model_set: base_depot, faction: guard, hit_points: 1800, armor: 500}
+  base_battery: {name: "@object.base_battery.name", model_set: base_battery, faction: guard, hit_points: 1400, armor: 500, beams: [heat_ray, heat_ray], turret_arc: 180, behaviour: station_turret}
+
+  # The gun under a Dominion courier's belly.
+  courier_gun:
+    inherit: dominion_turret_pod
+    name: "@object.courier_gun.name"
+    model_scale: 0.4
+    hit_points: 260
+    armor: 60
+    beams: [paralyzer_ray]
+    shielded_by_hub: false

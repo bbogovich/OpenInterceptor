@@ -808,6 +808,8 @@ pub enum DamageMode {
 pub struct Faction {
     pub id: String,
     pub name: String,
+    /// What a sentence calls it (`called: the Dominion`), if the texts name it.
+    pub called: Option<String>,
     /// Colour used on radar and HUD.
     pub color: [f32; 3],
     /// Ids of factions this one fights.

@@ -12,3 +12,8 @@ text:
   faction.visitors.name: "Unknown origin"
   faction.neutral.name: "Uncharted"
   faction.colonists.name: "Colonists"
+  # What a sentence calls them: "Scouts report the Black Comet!"
+  faction.dominion.called: "the Dominion"
+  faction.raiders.called: "the Black Comet"
+  faction.visitors.called: "craft of unknown make"
+  faction.cartel.called: "the Cartel"

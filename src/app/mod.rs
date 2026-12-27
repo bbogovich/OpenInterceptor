@@ -114,7 +114,7 @@ pub struct AppContext {
 }
 
 /// What a campaign battle starts with besides its mission and craft.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct CampaignCarry {
     /// The craft's pilot record (its health with `damage.pilot_injury`).
     pub pilot: Option<crate::content::behaviour::PilotStats>,
@@ -232,12 +232,19 @@ enum Screen {
 /// file to edit.
 fn load_bindings() -> Bindings {
     let Some(dir) = crate::cli::user_data_dir() else { return Bindings::default() };
-    if let Ok(text) = std::fs::read_to_string(dir.join("bindings.yaml")) {
-        match crate::formats::yaml::parse(&text) {
-            Ok(doc) => return Bindings::from_yaml(&doc),
-            Err(e) => eprintln!("bindings.yaml: {e}; using the default controls"),
+    match std::fs::read_to_string(dir.join("bindings.yaml")) {
+        Ok(text) => {
+            return crate::formats::yaml::parse(&text).map(|doc| Bindings::from_yaml(&doc)).unwrap_or_else(|e| {
+                eprintln!("bindings.yaml: {e}; using the default controls");
+                Bindings::default()
+            });
         }
-        return Bindings::default();
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        // It is there, but cannot be read: it must not be replaced.
+        Err(e) => {
+            eprintln!("bindings.yaml: {e}; using the default controls");
+            return Bindings::default();
+        }
     }
     let b = match std::fs::read(dir.join("bindings.ini")) {
         Ok(bytes) => {
@@ -256,6 +263,7 @@ pub fn save_bindings(b: &Bindings) -> Result<std::path::PathBuf, String> {
     let dir = crate::cli::user_data_dir().ok_or("no user data folder on this system")?;
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let path = dir.join("bindings.yaml");
+    crate::settings::keep_broken(&path)?;
     crate::settings::write_whole(&path, b.to_yaml_text().as_bytes()).map_err(|e| format!("{}: {e}", path.display()))?;
     Ok(path)
 }
@@ -284,6 +292,7 @@ pub fn save_profile(p: &crate::input::stick::Profile) -> Result<std::path::PathB
     let dir = crate::cli::user_data_dir().ok_or("no user data folder on this system")?.join(PROFILES);
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let path = dir.join(p.model.file_name());
+    crate::settings::keep_broken(&path)?;
     crate::settings::write_whole(&path, p.to_yaml_text().as_bytes()).map_err(|e| format!("{}: {e}", path.display()))?;
     Ok(path)
 }
@@ -304,6 +313,8 @@ fn remember_choice(id: &str, difficulty: Option<&str>) {
 /// console that pairs gets the catalogue at once, and a "not flying" status twice a
 /// second, so the page never sits waiting. Input is ignored until a battle starts.
 pub fn console_idle(ctx: &mut AppContext, screen: &str) {
+    // What was held when the last battle ended is not held in the next.
+    ctx.remote = Default::default();
     let Some(server) = &ctx.console else { return };
     for e in server.poll() {
         if let crate::remote::server::Event::Paired(_) = e {

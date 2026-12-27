@@ -43,12 +43,12 @@ words:
   outpost_destroyed: "The Dominion outpost at {system} is destroyed"
   freighter_attacked: "The Dominion is attacking a freighter bound for {base}"
   alert_title: Red alert
-  alert_text: "Dominion rockets sighted!~Your orders, Commander?"
+  alert_text: "Radar reports {foe}!~Your orders, Commander?"
   launch_mission: Scramble the rockets
   centre_on_site: Show me
   orders_title: Squadron orders
   squadron: "Guard squadron %d"
-  in_range: "%s has the Dominion in its sights. Your orders?"
+  in_range: "%s has {foe} in its sights. Your orders?"
   ship_status: The rockets
   sound: Shipshape
   attack: Attack!

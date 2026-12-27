@@ -24,6 +24,7 @@
 
 pub mod aliens;
 pub mod autoresolve;
+mod berths;
 pub mod capital;
 pub mod colony;
 pub mod corporations;
@@ -403,6 +404,8 @@ pub struct Campaign {
     /// Where in `craft` a craft was when it was removed, in order. Whoever remembers a craft by
     /// its place follows them ([`follow_craft`]) and empties the list. Not saved.
     pub removed_craft: Vec<usize>,
+    /// The same for `logistics.facilities`.
+    pub removed_facilities: Vec<usize>,
     /// The account of the last battle, for the debriefing, which takes it. Not saved.
     pub tally: Option<debrief::Tally>,
     /// How what the last battle was fought over came out of it (`threats`). Not saved.
@@ -732,6 +735,7 @@ impl Campaign {
         let mut c = Campaign {
             notices: Vec::new(),
             removed_craft: Vec::new(),
+            removed_facilities: Vec::new(),
             hours: 0.0,
             money: def.start.money as f64,
             difficulty,
@@ -2094,9 +2098,19 @@ impl Campaign {
         // A rescue needs somewhere to put the people: a transport flies along, with its own
         // crew.
         let transport = match self.is_prison(contact) {
-            true => Some(self.free_transport(def).ok_or("a rescue needs a transport: buy one, or wait for yours")?),
+            true => {
+                Some(self.free_transport(def, target).ok_or("a rescue needs a transport: buy one, or wait for yours")?)
+            }
             false => None,
         };
+        // (Those that would go: a craft out already is passed over below.)
+        let squad: Vec<usize> = craft
+            .iter()
+            .chain(&transport)
+            .copied()
+            .filter(|&k| self.craft.get(k).is_some_and(|c| c.away.is_none()))
+            .collect();
+        self.in_reach(def, &squad, target)?;
         let mut sent = 0;
         for &k in craft.iter().chain(&transport) {
             // (The transport comes last, and does not go alone.)
@@ -2159,7 +2173,9 @@ impl Campaign {
         if !c.detected {
             return Err("not detected".into());
         }
-        let to = self.nearest_system(self.meeting_point(def, c));
+        let target = self.meeting_point(def, c);
+        self.in_reach(def, &squad, target)?;
+        let to = self.nearest_system(target);
         if self.is_prison(contact) && !squad.iter().any(|&j| self.is_transport(def, j)) {
             return Err("a rescue needs a transport: send one from its hangar".into());
         }
@@ -3051,6 +3067,13 @@ impl Campaign {
         let Some(k) = self.offscreen.iter().position(|o| o.contact == contact) else { return false };
         let o = self.offscreen.remove(k);
         let out = o.outcome();
+        // (What it did to the station stays too. The notices go with those of the battle.)
+        let mut events = Vec::new();
+        self.station_damage(def, &out, &mut events);
+        self.notices.extend(events.into_iter().filter_map(|e| match e {
+            Event::Notice(t, _) => Some(t),
+            _ => None,
+        }));
         self.apply_craft_states(def, &out.craft);
         true
     }
@@ -3085,9 +3108,8 @@ impl Campaign {
         }
     }
 
-    /// A finished off-screen battle: wrecked station modules, the craft, then the
-    /// mission's outcome through [`Campaign::battle_result`].
-    fn offscreen_result(&mut self, def: &StrategyDef, out: autoresolve::Outcome, events: &mut Vec<Event>) {
+    /// What an off-screen battle did to the base it was fought over: wrecked modules, hull.
+    fn station_damage(&mut self, def: &StrategyDef, out: &autoresolve::Outcome, events: &mut Vec<Event>) {
         if let Some(b) = self.contacts.iter().find(|c| c.id == out.contact).and_then(|c| c.target_base) {
             for &m in &out.wrecked {
                 if b < self.bases.len() && m < self.bases[b].modules.len() && !self.bases[b].modules[m].wrecked {
@@ -3101,6 +3123,12 @@ impl Campaign {
                 }
             }
         }
+    }
+
+    /// A finished off-screen battle: wrecked station modules, the craft, then the
+    /// mission's outcome through [`Campaign::battle_result`].
+    fn offscreen_result(&mut self, def: &StrategyDef, out: autoresolve::Outcome, events: &mut Vec<Event>) {
+        self.station_damage(def, &out, events);
         self.apply_craft_states(def, &out.craft);
         // Craft that came through fly home (battle_result sends the party home).
         let result = if out.station_lost { "lose" } else { out.result.as_str() };
@@ -3364,12 +3392,17 @@ pub fn autoplay(def: &StrategyDef, seed: u64, days: f64) -> Campaign {
     autoplay_from(def, Campaign::new(def, 1, seed), days)
 }
 
-/// Plays a campaign automatically until its first arc reaches `step` (a chapter of the
-/// story) or it is `max_days` old — the testbed's start-at-chapter.
+/// Plays a campaign automatically until just before its first arc takes step number `step`
+/// (the first is 1), or until it is `max_days` old: the testbed's start-at-chapter. The chapter
+/// is then the next thing to happen, within hours.
 pub fn autoplay_to_chapter(def: &StrategyDef, mut c: Campaign, step: usize, max_days: f64) -> Campaign {
-    while def.story.arcs.first().is_some_and(|_| c.story.arc_step[0] < step) && c.hours < max_days * 24.0 {
-        let days = c.hours / 24.0 + 5.0;
-        c = autoplay_from(def, c, days);
+    while !def.story.arcs.is_empty() && c.hours < max_days * 24.0 {
+        // A little at a time, on a copy: the one that has gone too far is thrown away.
+        let next = autoplay_from(def, c.clone(), c.hours / 24.0 + 0.25);
+        if next.story.arc_step[0] >= step {
+            break;
+        }
+        c = next;
     }
     c
 }

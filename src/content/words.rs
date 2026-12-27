@@ -59,14 +59,15 @@ words! {
     outpost_destroyed: "The enemy outpost at {system} is destroyed", "message; {system}";
     freighter_attacked: "A freighter bound for {base} is under attack", "notice; {base}";
     alert_title: "Alert", "the title of the box that reports a sighting";
-    alert_text: "Enemy craft detected! Orders?", "what it says; `~` starts a new line";
+    alert_text: "Enemy craft detected! Orders?", "what it says; `~` starts a new line; {foe} is whose craft they are";
+    second_call: "The call comes a second time, and it will not come again.", "the card of a chapter offered once more (`retry`)";
     launch_mission: "Launch mission", "its button that chooses craft against the contact";
     centre_on_site: "Centre on it", "its button that shows the contact in the middle of the map";
     alert_slow: "OK (slowest)", "its button that drops the clock to the slowest";
     ignore: "Ignore", "its button that lets the contact be";
     orders_title: "Squadron orders", "the title of the box with a squadron's orders";
     squadron: "Squadron %d", "a squadron's name; %d is its number";
-    in_range: "%s is within range of the enemy. What are your orders?", "%s is the squadron's name";
+    in_range: "%s is within range of the enemy. What are your orders?", "%s is the squadron's name, {foe} whose craft they have met";
     ship_status: "Ship status", "the heading over its craft";
     sound: "Fully functional", "the state of a craft without damage";
     attack: "Attack", "the order to fly the battle it has reached";

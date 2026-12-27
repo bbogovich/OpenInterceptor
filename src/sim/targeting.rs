@@ -145,6 +145,18 @@ pub fn marked(w: &World, me: ShipId) -> Option<ShipId> {
     known.then_some(id)
 }
 
+/// The craft the mission turns on (`priority`) that `me` can be told about, wherever they
+/// are: they are announced when they come, so only a cloak hides them.
+pub fn priorities(w: &World, me: ShipId) -> Vec<ShipId> {
+    let Some(ship) = w.get(me) else { return Vec::new() };
+    let mut ids = w.live_ids();
+    ids.retain(|&id| {
+        let s = &w.ships[id.index as usize];
+        s.priority && id != me && super::systems::detectable(w, ship, s)
+    });
+    ids
+}
+
 /// Angle in degrees between `me`'s nose and the direction to `other`.
 pub fn off_nose_angle(w: &World, me: ShipId, other: ShipId) -> Option<f32> {
     let a = w.get(me)?;

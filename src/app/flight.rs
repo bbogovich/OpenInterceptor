@@ -956,6 +956,9 @@ impl FlightSession {
             ctx.remote.apply(&e, get_time());
         }
         if resend {
+            // The page builds its buttons anew, so none is held; and what was touched before the
+            // battle's first frame was meant for another screen.
+            ctx.remote = Default::default();
             server.broadcast(&protocol::catalogue(&self.world.rules, &self.world, self.player));
             // The console takes the look of the campaign and of this craft's cockpit.
             let cockpit = class.and_then(|c| self.world.rules.ship(c).cockpit.clone());
@@ -1127,9 +1130,10 @@ fn save_layout(
          # mod to ship the layout with it.\n\
          id: {campaign}-cockpit-{cockpit}\nname: Cockpit layout ({cockpit})\nkind: addon\ntargets: [{campaign}]\nformat: 2\n"
     );
-    std::fs::write(dir.join("pack.yaml"), pack).map_err(|e| e.to_string())?;
+    crate::settings::write_whole(&dir.join("pack.yaml"), pack.as_bytes()).map_err(|e| e.to_string())?;
     let path = dir.join("rules").join("cockpit-layout.yaml");
-    std::fs::write(&path, layout::layout_yaml(cockpit, instruments, anchors)).map_err(|e| e.to_string())?;
+    crate::settings::write_whole(&path, layout::layout_yaml(cockpit, instruments, anchors).as_bytes())
+        .map_err(|e| e.to_string())?;
     Ok(path)
 }
 

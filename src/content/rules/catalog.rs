@@ -12,6 +12,7 @@ pub(super) fn factions(resolved: &Resolved) -> Vec<Faction> {
             let g = Get(&e.node);
             Faction {
                 name: g.str("name").unwrap_or(id).to_string(),
+                called: g.str("called").map(str::to_string),
                 color: rgb(g, "color", [0.8, 0.8, 0.8]),
                 hostile: g.list("hostile").iter().map(|h| h.to_ascii_lowercase()).collect(),
                 id: id.clone(),

@@ -1,11 +1,12 @@
 // macOS platform shim for OpenInterceptor.
 //
 // Compiled by build.rs only when targeting macOS (xcrun clang + ar, no extra crates) and
-// called from src/platform/macos.rs. It exposes four C functions: one reads a game
+// called from src/platform/macos.rs. It exposes five C functions: one reads a game
 // controller through GameController.framework (Xbox, PlayStation, Switch Pro and MFi
 // pads with an extended-gamepad profile) and reports it in XInput's layout; one
 // reads joysticks, which GameController does not know, through the HID manager; one
-// adds up the trackpad's movements; the last keeps
+// adds up the trackpad's movements; one tells
+// whether the game is the active program; the last keeps
 // the window out of sight for scripted runs.
 //
 // Adapted from the Looking Glass macOS port's lg_platform.m (MIT licence).
@@ -328,6 +329,11 @@ static NSUInteger oi_visible(id self, SEL cmd) { return NSWindowOcclusionStateVi
 static void oi_replace(Class c, SEL name, IMP with) {
     Method m = class_getInstanceMethod(c, name);
     if (m) method_setImplementation(m, with);
+}
+
+// Whether this is the active program (1), the one that gets the keys.
+int32_t oi_active(void) {
+    return NSApp == nil || NSApp.active;
 }
 
 void oi_background(void) {

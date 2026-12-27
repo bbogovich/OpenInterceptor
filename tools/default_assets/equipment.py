@@ -560,6 +560,62 @@ def module_supply_depot():
     return m
 
 
+def mounted(name, source, size=1.3):
+    """A module as it stands on a station: laid down, its deck on the hull and its top out along
+    -Z, and a little larger, for a station is seen from far off."""
+    m = Model(name, source.materials, SHOWPIECE)
+    lay = rot_x(-90)
+    for p in source.parts:
+        m.add(p.transformed(scale_m(size, size, size)).transformed(lay))
+    return m
+
+
+def base_hangar():
+    """The hangar on the end of an arm: a long half-round shed, its back to the pod and its open
+    doors outward, with a rocket on the way out."""
+    m = Model("hangar", PLACE, SHOWPIECE)
+    bend = lambda r: [(r * math.cos(math.pi * k / 14), r * math.sin(math.pi * k / 14)) for k in range(15)]
+    y = -5.0  # the floor, below the middle of the pod
+    m.add(prism("shell", bend(8.5) + bend(7.7)[::-1], 21.0, "cream", origin=(0, y, -8.5)))
+    m.add(prism("back", bend(7.8), 1.0, "red", origin=(0, y, 1.0)))
+    for z in (-18.4, -12.0, -5.6, 0.8):
+        m.add(prism("rib", bend(9.0) + bend(8.4)[::-1], 0.9, "red" if z < -18 else "chrome", origin=(0, y, z)))
+    m.add(box("floor", -9.0, 9.0, y - 1.2, y, -23.0, 1.5, "steel"))
+    for s in (-1, 1):
+        m.add(box("kerb", s * 8.2 - 0.5, s * 8.2 + 0.5, y, y + 0.5, -23.0, -19.2, "yellow"))
+        for k in range(5):
+            m.add(sphere("lamp", 0.42, "lights", 8, 5).transformed(IDENTITY, (s * 6.2, y + 0.2, -22.2 + 4.4 * k)))
+    c = (0, y + 3.0, 0)
+    body = ogive(-22.0, -16.0, 1.7, 5, "chrome") + [(-8.5, 1.9, "red"), (-7.8, 1.8, "teal"), (-4.6, 1.0, "teal")]
+    m.add(lathe("rocket", body, "teal", 16).transformed(IDENTITY, c))
+    for a in (0, 120, 240):
+        m.add(fin("fin", a, [(1.0, -8.5), (1.0, -4.8), (3.0, -3.6), (3.0, -5.6)], "red", 0.3, 0.12).transformed(IDENTITY, c))
+    m.add(box("cradle", -1.3, 1.3, y, y + 1.4, -13.5, -7.0, "steel"))
+    # Built at 18 m across, and mounted half as large again: room for a flight of rockets.
+    big = Model("base_hangar", m.materials, SHOWPIECE)
+    for p in m.parts:
+        big.add(p.transformed(scale_m(1.4, 1.4, 1.4)))
+    return big
+
+
+def base_battery():
+    """The base's own gun: the station turret, large enough to be seen on the whole station."""
+    source = guard_turret()
+    m = Model("base_battery", source.materials, SHOWPIECE)
+    for p in source.parts:
+        m.add(p.transformed(scale_m(2.2, 2.2, 2.2)))
+    return m
+
+
+# What stands on a base's hull (`base_types.guard_base.view`), by the name of its model.
+ON_THE_HULL = [base_hangar, base_battery] + [
+    (lambda n=n, b=b: mounted(n, b()))
+    for n, b in (("base_quarters", module_quarters), ("base_radar", module_radar), ("base_deep_radar", module_deep_radar),
+                 ("base_laboratory", module_laboratory), ("base_workshop", module_workshop), ("base_shipyard", module_shipyard),
+                 ("base_refinery", module_cosmium_refinery), ("base_depot", module_supply_depot))
+]
+
+
 ALL = [item_blaster, item_heat_ray, item_ion_ray, item_magnet_ray, item_disintegrator, item_seeker, item_atomic_torpedo,
        item_cluster_rocket, item_watch_hound, item_deflector_screen, item_force_field, item_steel_plating, item_saucer_alloy,
        item_power_cell, item_rocket_motor, chart_hyperspace_lanes, item_plasma_lance, item_still_field, item_visitor_skin,
@@ -570,8 +626,8 @@ ALL = [item_blaster, item_heat_ray, item_ion_ray, item_magnet_ray, item_disinteg
 def build_all():
     """Builds, validates and writes every model; returns report rows like `models.build_all`."""
     rows = []
-    for builder in ALL:
-        model = centred(builder())
+    # (A mounted module keeps its origin: that is where it is fixed to the hull.)
+    for model in [centred(b()) for b in ALL] + [b() for b in ON_THE_HULL]:
         # Only the materials it uses go into its .mtl.
         used = {f.mat for p in model.parts for f in p.faces}
         model.materials = {k: v for k, v in model.materials.items() if k in used}

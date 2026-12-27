@@ -50,6 +50,7 @@ fn faction() -> Ty {
     Ty::Def(vec![
         f("name", Ty::Text, "display name"),
         f("color", rgb(), "radar and HUD colour, 0..1"),
+        f("called", Ty::Text, "what a sentence calls it (the Dominion): {foe} in words, and a contact's owner"),
         f("hostile", names(), "faction ids this faction fights"),
     ])
 }
@@ -814,6 +815,7 @@ fn mission() -> Ty {
         ),
         f("flight", Ty::Bool, "they fly in formation until the enemy is near (the behaviour's tactics:)"),
         f("protect", Ty::Bool, "an objective the player must keep alive"),
+        f("priority", Ty::Bool, "what the mission turns on (a grappler, a courier): the radar rings its members"),
         f("state", name(), "model-set state (a construction stage)"),
         f(
             "modules",
@@ -1694,6 +1696,7 @@ pub fn scenario() -> Ty {
             Ty::Bool,
             "an objective the player must keep alive: marked on the HUD, skipped by nearest-enemy targeting",
         ),
+        f("priority", Ty::Bool, "what the battle turns on: ringed on the radar"),
         f("hull", Ty::Qty(Unit::Fraction), "starting hull fraction"),
         f("behaviour", name(), "behaviour id instead of the class's"),
         f("goal", goal(), "whom it attacks or guards (objects)"),

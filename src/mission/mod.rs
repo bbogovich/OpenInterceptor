@@ -104,7 +104,8 @@ pub struct Debrief {
 
 /// A mission in progress.
 pub struct MissionRun {
-    pub def: MissionDef,
+    /// (Shared, so that a tick can read it while it changes the rest.)
+    pub def: std::sync::Arc<MissionDef>,
     pub player: ShipId,
     pub roles: Vec<RoleRun>,
     waves_done: Vec<bool>,
@@ -395,7 +396,7 @@ impl MissionRun {
         player_class: Option<crate::content::rules::ShipClassId>,
     ) -> Result<(World, MissionRun), String> {
         let mut run = MissionRun {
-            def: def.clone(),
+            def: std::sync::Arc::new(def.clone()),
             player: ShipId { index: 0, generation: 0 },
             roles: vec![RoleRun::default(); def.roles.len()],
             waves_done: vec![false; def.waves.len()],
@@ -586,6 +587,7 @@ impl MissionRun {
                 hull: role.hulls.get(k as usize).copied().unwrap_or(role.hull),
                 modules: role.modules.clone(),
                 protect: role.protect,
+                priority: role.priority,
                 state: role.state.clone(),
                 behaviour: match role.personalities.as_slice() {
                     [] => role.behaviour.clone(),
@@ -775,10 +777,10 @@ impl MissionRun {
         // 2. Arrivals, waves, chatter and optional objectives.
         self.second_part(w, &mut lines);
         let check = MissionRun::holds;
+        let def = self.def.clone();
         for i in 0..self.def.roles.len() {
-            let arrive = self.def.roles[i].arrive.clone();
-            if let Some(cond) = arrive.filter(|_| !self.roles[i].arrived) {
-                if check(self, w, &cond) {
+            if let Some(cond) = def.roles[i].arrive.as_ref().filter(|_| !self.roles[i].arrived) {
+                if check(self, w, cond) {
                     if let Err(e) = self.spawn_role(w, i, None, None) {
                         lines.push(format!("MISSION ERROR: {e}"));
                     }
@@ -786,7 +788,7 @@ impl MissionRun {
             }
         }
         for k in 0..self.def.waves.len() {
-            let wave = self.def.waves[k].clone();
+            let wave = &def.waves[k];
             // A repeating wave may come again once its interval has passed.
             let again = wave.every.is_some() && w.time >= self.waves_again[k];
             if self.waves_done[k] && !again {
@@ -803,16 +805,15 @@ impl MissionRun {
             }
         }
         for k in 0..self.def.chatter.len() {
-            let c = self.def.chatter[k].clone();
+            let c = &def.chatter[k];
             if !self.chatter_done[k] && check(self, w, &c.when) {
                 self.chatter_done[k] = true;
-                lines.push(c.line);
+                lines.push(c.line.clone());
                 self.voices.extend(c.voice_clip.map(|clip| (clip, c.speaker_set)));
             }
         }
         for k in 0..self.def.optional.len() {
-            let cond = self.def.optional[k].1.clone();
-            if !self.optional_met[k] && check(self, w, &cond) {
+            if !self.optional_met[k] && check(self, w, &def.optional[k].1) {
                 self.optional_met[k] = true;
             }
         }
@@ -824,7 +825,7 @@ impl MissionRun {
         // new ship later, and that ship's state says nothing about the player.
         // A dead pilot (`damage.pilot_injury`) loses the craft as surely as its hull.
         let player_killed = !w.same_slot(self.player) || !me.alive || me.pilot_health.is_some_and(|h| h < 0.0);
-        if !self.secured && self.def.secured.clone().is_some_and(|c| check(self, w, &c)) {
+        if !self.secured && def.secured.as_ref().is_some_and(|c| check(self, w, c)) {
             self.secured = true;
         }
         let over = w.battle_over_at.is_some_and(|t| w.time >= t);
@@ -838,11 +839,11 @@ impl MissionRun {
             // actually happened ("your craft was destroyed"), not the lose text, which
             // usually describes the objective failing (e.g. the base falling).
             Some("killed")
-        } else if self.def.lose.clone().is_some_and(|c| check(self, w, &c)) {
+        } else if def.lose.as_ref().is_some_and(|c| check(self, w, c)) {
             Some("lose")
-        } else if self.def.win.clone().is_some_and(|c| check(self, w, &c)) {
+        } else if def.win.as_ref().is_some_and(|c| check(self, w, c)) {
             Some("win")
-        } else if self.def.draw.clone().is_some_and(|c| check(self, w, &c)) {
+        } else if def.draw.as_ref().is_some_and(|c| check(self, w, c)) {
             Some("draw")
         } else if let Some(t) = self.def.timer.as_ref().filter(|(after, _)| time >= *after) {
             Some(t.1.as_str())

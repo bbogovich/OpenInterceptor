@@ -12,10 +12,10 @@ raids:
   comet_ambush: {name: Black Comet ambush, mission: pocket_ambush, faction: raiders, every: 6d, chance: 30%, target: system, speed: 300, requires: day >= 15}
   # The Eclipse Engine's cosmium shipments: launched by the plan (plans.eclipse_engine),
   # never by the raid roll itself.
-  eclipse_shipment: {name: Eclipse Engine shipment, mission: intercept_scouts, faction: dominion, every: 30d, chance: 0%, target: system, speed: 180}
+  eclipse_shipment: {name: Eclipse Engine shipment, mission: engine_shipment, faction: dominion, every: 30d, chance: 0%, target: system, speed: 180}
   # A transmitter that drowns the laboratories' radio traffic in noise: a base within its
   # radius does half the research until the buoy is shot down or its batteries are flat.
-  static_buoy: {name: Dominion static buoy, mission: intercept_scouts, faction: dominion, every: 9d, chance: 30%, target: system, stays: 6d, strikes: false, requires: day >= 18,
+  static_buoy: {name: Dominion static buoy, mission: buoy_hunt, faction: dominion, every: 9d, chance: 30%, target: system, stays: 6d, strikes: false, requires: day >= 18,
                 jams: {radius: 2800, share: 50%}}
   # The raiders that go for facilities, convoys and lone ships (logistics.response): they are
   # sent by that rule, never by the raid roll.
@@ -42,7 +42,7 @@ goodies:
 
 # The most rockets one mission takes, how long they fly before they must turn back, and how far
 # their pilots see on the way or on patrol.
-launch: {max_craft: 4, endurance: 48h, empty_speed: 75%, sensors: 800}
+launch: {max_craft: 4, range: 3, endurance: 30h, empty_speed: 75%, sensors: 800}
 
 # Raiders with a target do not stop for whoever comes to meet them. Now and then a squadron
 # catches them at the first meeting; otherwise they run for it a little faster than the rockets

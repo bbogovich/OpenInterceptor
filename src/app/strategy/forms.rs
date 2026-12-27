@@ -754,7 +754,10 @@ impl StrategyScreen {
                     let have = self.here(i);
                     let mut row = Row::new(it.name.clone(), Act::Fit(i))
                         .cells(vec![it.name.clone(), have.to_string()])
-                        .detail(format!("{}\n{have} in store", it.name));
+                        .detail(match it.range {
+                            0 => format!("{}\n{have} in store", it.name),
+                            n => format!("{}\n{have} in store\nReaches {n} systems from base", it.name),
+                        });
                     row.icon = Some(i);
                     rows.push(row);
                 }

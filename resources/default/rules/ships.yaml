@@ -324,24 +324,39 @@ ships:
     missiles: {}
     behaviour: courier_run
   dominion_courier:
-    inherit: scout_saucer
+    # A small transport, not a saucer: it cannot dogfight, so it runs behind its escort, with
+    # one gun to keep off whoever sits on its tail.
     name: "@ship.dominion_courier.name"
     description: "@ship.dominion_courier.desc"
-    hit_points: 700
-    shields: 400
-    max_speed: 190
-    beams: []
+    model_set: dominion_launch
+    voice: dominion_pilot
+    faction: dominion
+    kind: freighter
+    hit_points: 900
+    shields: 300
+    shield_recharge: 1
+    shield_delay: 15s
+    armor: 200
+    max_speed: 125
+    acceleration: 45
+    roll_rate: 40
+    pitch_rate: 25
+    yaw_rate: 25
+    angular_damp: 4
+    lock_speed: 600
     behaviour: courier_run
-    personalities: {courier_run: 1, saucer_scout: 0, saucer_shy_scout: 0, saucer_bold: 0}   # not a scout's
+    engine_color: [0.5, 1.0, 0.3]
+    modules:
+      - {slot: tail, class: courier_gun}
   dominion_messenger:
     # The Regent's own messenger: hull enough to be stopped without being blown up.
     inherit: dominion_courier
     name: "@ship.dominion_messenger.name"
     description: "@ship.dominion_messenger.desc"
-    hit_points: 1800
-    max_speed: 160           # weighed down by it: there is time to stop it with care
+    hit_points: 2000
+    max_speed: 120           # weighed down by it: there is time to stop it with care
     behaviour: supply_run
-    personalities: {supply_run: 1, courier_run: 0}
+    modules: []              # nobody shoots at those who come alongside
   dominion_hauler:
     inherit: cartel_freighter
     name: "@ship.dominion_hauler.name"

@@ -290,6 +290,11 @@ fn write_story(st: &story::StoryState) -> Node {
         ("side_next", n(st.side_next)),
         ("alien", f(&st.alien.to_nums())),
         ("assignments", seq(st.assignments.iter().map(s).collect())),
+        // The event and the hour (-1: it has been offered again).
+        (
+            "retries",
+            seq(st.retries.iter().map(|r| nums(&[r.event as f64, r.at.unwrap_or(-1.0), r.mission as f64])).collect()),
+        ),
     ])
 }
 
@@ -308,6 +313,16 @@ fn read_story(node: Option<&Node>, def: &StrategyDef) -> Result<story::StoryStat
     st.fired = fired.iter().map(|x| *x as u32).collect();
     st.last_fired = last.iter().map(|x| if *x <= -1e12 { f64::NEG_INFINITY } else { *x }).collect();
     st.arc_step = arcs.iter().map(|x| *x as usize).collect();
+    st.retries = list(g, "retries")
+        .iter()
+        .map(numbers)
+        .filter(|r| r.len() >= 2 && (r[0] as usize) < st.fired.len())
+        .map(|r| super::story::Retry {
+            event: r[0] as usize,
+            at: (r[1] >= 0.0).then_some(r[1]),
+            mission: r.get(2).map_or(0, |m| *m as usize),
+        })
+        .collect();
     let (done, next, warned) = (nums_of("plan_done"), nums_of("plan_next"), nums_of("plan_warned"));
     let started = g.node("plan_started").and_then(|n| n.as_seq()).map_or(0, |s| s.len());
     if [done.len(), next.len(), warned.len(), started].iter().any(|n| *n != st.plan_done.len()) {
@@ -742,6 +757,7 @@ pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRe
                 })
                 .collect()),
         ),
+        ("guns", s(true)),
         ("chases", seq(c.chases.iter().map(chase_node).collect())),
         ("colonies", colonies_node(&c.colonies)),
         ("probes", probes_node(&c.probes)),
@@ -963,6 +979,7 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         chases: list(g, "chases").iter().map(records::chase).collect(),
         notices: changed,
         removed_craft: Vec::new(),
+        removed_facilities: Vec::new(),
         logistics,
         story: read_story(g.node("story"), def)?,
         hours: field(g, "hours"),
@@ -1018,6 +1035,27 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
     {
         let n = def.start.stock.iter().filter(|(x, _)| def.item(x) == Some(i)).map(|(_, n)| n).sum();
         campaign.add_stock(0, i, n);
+    }
+    // Saves from before 0.22.114: every station had guns in a battle, built or not. A base
+    // without any is given the one that new bases come with, once (`guns:` marks the save).
+    for b in 0..if g.bool("guns").is_some() { 0 } else { campaign.bases.len() } {
+        let bt = &def.base_types[campaign.bases[b].base_type];
+        let Some(v) = bt.view.as_ref().filter(|v| v.fights) else { continue };
+        let gun = |m: usize| v.defences.contains(&def.modules[m].group);
+        if campaign.bases[b].modules.iter().any(|m| gun(m.module)) {
+            continue;
+        }
+        if let Some(module) = campaign.template_modules(def, campaign.bases[b].base_type).into_iter().find(|&m| gun(m))
+        {
+            let ready_at = campaign.bases[b].ready_at;
+            campaign.bases[b].modules.push(super::ModuleInst {
+                module,
+                ready_at,
+                wrecked: false,
+                slot: None,
+                upgrade: None,
+            });
+        }
     }
     // (A save from before the corporations: they set up now.)
     campaign.found_corporations(def);
@@ -1525,6 +1563,31 @@ mod tests {
         let old = new.replace("  materials: true\n", "");
         assert_ne!(old, new);
         assert_eq!(read(&old, &d, &packs).unwrap().goods_at(&d, 0, "iron"), 7.0);
+    }
+
+    /// A save from before a base fought with its own guns is given the first one, but only once;
+    /// and a chapter that is to be offered again is remembered.
+    #[test]
+    fn an_older_save_is_given_one_gun_and_retries_are_kept() {
+        let content = crate::content::Content::load(&crate::content::ContentConfig {
+            pack_dirs: crate::content::checkout_dirs(),
+            no_original: true,
+            ..Default::default()
+        });
+        let rules = content.unwrap().rules;
+        let d = rules.strategy.as_ref().unwrap();
+        let mut c = Campaign::new(d, 1, 7);
+        let guns = |c: &Campaign| c.bases[0].modules.iter().filter(|m| d.modules[m.module].group == "defence").count();
+        assert_eq!(guns(&c), 1);
+        c.bases[0].modules.retain(|m| d.modules[m.module].group != "defence");
+        let retry = |event, at, mission| super::super::story::Retry { event, at, mission };
+        c.story.retries = vec![retry(2, Some(99.5), 1), retry(3, None, 0)];
+        let new = write(&c, d, "default", &[]);
+        let back = read(&new, d, &[]).unwrap();
+        assert_eq!((guns(&back), &back.story.retries), (0, &c.story.retries));
+        let old = new.replace("guns: true\n", "");
+        assert_ne!(old, new);
+        assert_eq!(guns(&read(&old, d, &[]).unwrap()), 1);
     }
 
     /// Damage of every kind a hand edit or a changed mod can do to a save: each number in

@@ -30,6 +30,19 @@ pub fn run_in_background() -> bool {
     cfg!(target_os = "macos")
 }
 
+/// Whether the game is the program in use, the one that gets the keys. Always true where the
+/// platform layer cannot tell (all but macOS).
+pub fn active() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        macos::active()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        true
+    }
+}
+
 /// What two fingers did on a trackpad since the last frame.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Touch {

@@ -792,6 +792,9 @@ fn resolve_text(t: &text::TextTable, rules: &mut rules::Ruleset, scenarios: &mut
     }
     for f in &mut rules.factions {
         fix(&mut f.name, &format!("factions.{}.name", f.id));
+        if let Some(called) = &mut f.called {
+            fix(called, &format!("factions.{}.called", f.id));
+        }
     }
     // The strategy layer and the story: names, messages, choices, endings, entries.
     if let Some(s) = &mut rules.strategy {

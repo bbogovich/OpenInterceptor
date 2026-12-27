@@ -55,6 +55,10 @@ pub fn decode(data: &[u8]) -> FResult<Pcm> {
     let tag = r.u16(f)?;
     let channels = r.u16(f + 2)?;
     let sample_rate = r.u32(f + 4)?;
+    // (No recording has such a rate; it would overflow the sums made with it.)
+    if !(1..=768_000).contains(&sample_rate) {
+        return Err(FormatError::Invalid(format!("WAV sample rate {sample_rate}")));
+    }
     let block_align = r.u16(f + 12)? as usize;
     let bits = r.u16(f + 14)?;
     if channels == 0 || channels > 2 {

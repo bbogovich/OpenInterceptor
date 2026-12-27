@@ -62,6 +62,17 @@ impl Host for CampaignHost<'_> {
     }
 }
 
+/// A chapter whose mission was not won: it is offered once more.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Retry {
+    /// Index into `story.events`.
+    pub event: usize,
+    /// The hour it is offered again; `None`: it has been.
+    pub at: Option<f64>,
+    /// Which of the event's missions ([`StoryEventDef::missions`]) it was.
+    pub mission: usize,
+}
+
 /// The story's state in a campaign.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct StoryState {
@@ -95,6 +106,9 @@ pub struct StoryState {
     pub alien: AlienState,
     /// Missions that wait for the player (`assignment(<mission>)`), until they are won.
     pub assignments: Vec<String>,
+    /// Chapters whose mission was not won: the event, and the hour it is offered once more
+    /// (`None`: that has been done).
+    pub retries: Vec<Retry>,
 }
 
 /// The aliens' money and tech level (RQ-S-14, strategy README §6.1).
@@ -376,8 +390,9 @@ impl Campaign {
         self.battle_result(def, u32::MAX - 1, result, actions, kills);
     }
 
-    /// Writes in the log how a chapter's mission ended.
-    pub fn chapter_flown(&mut self, chapter: &str, result: &str) {
+    /// Writes in the log how a chapter's mission ended. Where its arc says so (`retry`), one that
+    /// was lost, left or declined is offered a second time, but not a third.
+    pub fn chapter_flown(&mut self, def: &StrategyDef, chapter: &str, mission: &str, result: &str) {
         let how = match result {
             "win" => "won",
             "draw" => "undecided",
@@ -387,6 +402,19 @@ impl Campaign {
             _ => "lost",
         };
         self.log(format!("{chapter}: {how}"));
+        if matches!(result, "win" | "draw") {
+            return;
+        }
+        // (With a choice of missions, the one that was taken comes round again, not another.)
+        let named = |e: &crate::content::story::EventDef| e.card_title() == Some(chapter);
+        let Some(e) = def.story.events.iter().position(named) else { return };
+        let ev = &def.story.events[e];
+        let Some(m) = ev.missions().position(|m| m == mission) else { return };
+        let Some(hours) = ev.arc.and_then(|a| def.story.arcs[a].retry) else { return };
+        if self.story.retries.iter().all(|r| r.event != e) {
+            self.story.retries.push(Retry { event: e, at: Some(self.hours + hours as f64), mission: m });
+            self.log(format!("{chapter}: it will be offered once more"));
+        }
     }
 
     /// The waiting mission `mission` has been flown; won, it waits no more.
@@ -553,6 +581,22 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
         match ev.delay {
             Some([lo, hi]) => c.story.pending_at[e] = Some(now + (lo + c.roll() * (hi - lo)) as f64),
             None => fire(c, def, e, events),
+        }
+    }
+    // 1a. Chapters that were not won come round once more: the card and the mission, not what
+    // else the event did.
+    for k in 0..c.story.retries.len() {
+        let r = c.story.retries[k];
+        if r.at.is_none_or(|at| at > now) {
+            continue;
+        }
+        c.story.retries[k].at = None;
+        let ev = &s.events[r.event];
+        if let (Some(title), Some(mission)) = (ev.card_title(), ev.missions().nth(r.mission)) {
+            let text = def.words.second_call.clone();
+            c.log(format!("{title}: offered once more"));
+            events.push(Event::Card { title: title.to_string(), text });
+            events.push(Event::Mission { mission: mission.to_string() });
         }
     }
     // 1b. The side-mission scheduler (RQ-S-13): every few days the first entry of its list
@@ -787,10 +831,33 @@ encyclopaedia: {e1: {title: Act one, text: It began, unlock: arc(main) >= 1}}
     fn a_chapters_mission_is_named_in_the_log() {
         let d = build(&story_sample().replace("saved_flag_never", "paid_never")).0.unwrap();
         let mut c = Campaign::new(&d, 0, 4);
-        c.chapter_flown("Chapter 1", "killed");
-        c.chapter_flown("Chapter 1", "win");
+        c.chapter_flown(&d, "Chapter 1", "m1", "killed");
+        c.chapter_flown(&d, "Chapter 1", "m1", "win");
         let said: Vec<&str> = c.messages.iter().rev().take(2).map(|m| m.text.as_str()).collect();
         assert_eq!(said, ["Chapter 1: won", "Chapter 1: lost"]);
+    }
+
+    /// A chapter that was not won comes round once more, and only once; one that was won does not.
+    #[test]
+    fn a_lost_chapter_is_offered_once_more() {
+        let text = story_sample()
+            .replace("do: [\"mission(m1)\"]", "do: [\"card(Chapter 1 | It begins)\", \"money(5)\", \"mission(m1)\"]")
+            .replace("steps: [act_one, act_two]}", "steps: [act_one, act_two], retry: 3d}");
+        let d = build(&text).0.unwrap();
+        let mut c = Campaign::new(&d, 0, 4);
+        let offers = |events: &[Event]| events.iter().filter(|e| matches!(e, Event::Mission { .. })).count();
+        assert_eq!(offers(&run(&mut c, &d, 96.0)), 1);
+        c.chapter_flown(&d, "Chapter 1", "m1", "win");
+        c.chapter_flown(&d, "Chapter 1", "another", "lose");
+        assert!(c.story.retries.is_empty(), "won, and a mission that is not its own");
+        c.chapter_flown(&d, "Chapter 1", "m1", "declined");
+        assert_eq!(offers(&run(&mut c, &d, 70.0)), 0, "not yet");
+        let again = run(&mut c, &d, 4.0);
+        assert_eq!(offers(&again), 1);
+        assert!(again.iter().any(|e| matches!(e, Event::Card { title, .. } if title == "Chapter 1")));
+        assert_eq!(c.story.arc_step[0], 2, "the story does not step back");
+        c.chapter_flown(&d, "Chapter 1", "m1", "lose");
+        assert_eq!(offers(&run(&mut c, &d, 240.0)), 0, "there is no third time");
     }
 
     /// Two steps whose conditions both hold keep the arc's `gap` between them.
@@ -865,7 +932,9 @@ encyclopaedia: {e1: {title: Act one, text: It began, unlock: arc(main) >= 1}}
         assert_eq!(c.story.fired[e], 1);
         assert!(events.iter().any(|x| matches!(x, Event::Choice { .. })), "its choice is offered: {events:?}");
         let c = crate::campaign::autoplay_to_chapter(&d, Campaign::new(&d, 0, 4), 2, 400.0);
-        assert!(c.story.arc_step[0] >= 2 || c.hours >= 400.0 * 24.0, "played to chapter 2: {:?}", c.story.arc_step);
+        assert!(c.story.arc_step[0] < 2, "chapter 2 has not come yet");
+        let c = crate::campaign::autoplay_from(&d, c.clone(), c.hours / 24.0 + 0.25);
+        assert!(c.story.arc_step[0] >= 2, "but it is the next thing to happen");
     }
 
     #[test]

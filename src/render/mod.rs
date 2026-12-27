@@ -229,7 +229,7 @@ fn nebula_sphere(n: &crate::content::environment::Nebula) -> (Vec<Vertex>, Vec<u
 }
 
 /// A planet hanging in the sky (orbit): a disc lit from the sun's side, with a soft limb.
-fn draw_planet(p: &crate::content::environment::Planet, sun: Vec3) {
+fn planet_disc(p: &crate::content::environment::Planet, sun: Vec3) -> (Vec<Vertex>, Vec<u16>) {
     let d = SKY_DISTANCE * 0.8;
     let centre = p.direction * d;
     let radius = d * (p.size.to_radians() * 0.5).tan();
@@ -269,8 +269,11 @@ fn draw_planet(p: &crate::content::environment::Planet, sun: Vec3) {
             indices.extend([a, c, b, b, c, d]);
         }
     }
-    draw_mesh(&Mesh { vertices, indices, texture: None });
+    (vertices, indices)
 }
+
+/// A planet and the direction its light comes from: what its picture depends on.
+type Lit = (crate::content::environment::Planet, Vec3);
 
 /// Distance at which sky objects are drawn (inside the far plane).
 const SKY_DISTANCE: f32 = 150_000.0;
@@ -298,6 +301,8 @@ pub struct Renderer {
     pub nebula: Option<crate::content::environment::Nebula>,
     /// Its sky sphere, built once per nebula: (the nebula it was built for, vertices, indices).
     nebula_mesh: Option<(crate::content::environment::Nebula, Vec<Vertex>, Vec<u16>)>,
+    /// The planet's disc in the same way, built once per planet and direction of the sun.
+    planet_mesh: Option<(Lit, Vec<Vertex>, Vec<u16>)>,
     /// The terrain mesh of the current battle, with the height field it was built from: after
     /// a content reload the same id is another field.
     /// (Normal and X-mirrored meshes, for the mirror-image tiles to the horizon.)
@@ -489,6 +494,7 @@ impl Renderer {
             planet: None,
             nebula: None,
             nebula_mesh: None,
+            planet_mesh: None,
             terrain: None,
             scatter: None,
             stars: Vec::new(),
@@ -637,7 +643,16 @@ impl Renderer {
         self.sky_indices = mesh.indices;
         gl_use_default_material();
         if let Some(p) = self.planet {
-            draw_planet(&p, sun_dir);
+            if self.planet_mesh.as_ref().is_none_or(|(built, ..)| *built != (p, sun_dir)) {
+                let (v, i) = planet_disc(&p, sun_dir);
+                self.planet_mesh = Some(((p, sun_dir), v, i));
+            }
+            if let Some((key, vertices, indices)) = self.planet_mesh.take() {
+                // Moved into a Mesh for drawing and back, as with the stars above.
+                let mesh = Mesh { vertices, indices, texture: None };
+                draw_mesh(&mesh);
+                self.planet_mesh = Some((key, mesh.vertices, mesh.indices));
+            }
         }
         if let Some(n) = self.nebula {
             if self.nebula_mesh.as_ref().is_none_or(|(built, ..)| *built != n) {

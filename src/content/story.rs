@@ -135,6 +135,21 @@ pub struct IntelEntry {
 const NOT_IN_INTEL: [&str; 8] =
     ["mission", "assignment", "video", "play_cutscene", "card", "victory", "defeat", "intel"];
 
+impl EventDef {
+    /// The title of its card, if it shows one: what a chapter is known by.
+    pub fn card_title(&self) -> Option<&str> {
+        let card = self.actions.iter().find(|a| a.name == "card")?.args.first()?;
+        Some(card.split_once('|').map_or(card.as_str(), |(title, _)| title).trim())
+    }
+
+    /// The missions it offers: at once, then with each of its choices.
+    pub fn missions(&self) -> impl Iterator<Item = &str> {
+        let chosen = self.choices.iter().flat_map(|c| &c.actions);
+        let all = self.actions.iter().chain(chosen).filter(|a| a.name == "mission");
+        all.filter_map(|a| a.args.first()).map(String::as_str)
+    }
+}
+
 /// `arcs.<id>`: events that fire in order.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ArcDef {
@@ -143,6 +158,9 @@ pub struct ArcDef {
     pub steps: Vec<usize>,
     /// Least hours between one step and the next, whatever their conditions say.
     pub gap: f32,
+    /// Hours after which a step's mission that was lost, left or declined is offered once more
+    /// (`None`: never).
+    pub retry: Option<f32>,
 }
 
 /// One stage of a rival plan.
@@ -485,6 +503,7 @@ fn arcs(rd: &Reader, events: &[EventDef], errors: &mut Vec<String>) -> Vec<ArcDe
                 })
                 .collect(),
             gap: hours_of(g, "gap").unwrap_or(0.0).max(0.0),
+            retry: hours_of(g, "retry"),
         })
         .collect()
 }
@@ -773,6 +792,11 @@ pub fn sections() -> Vec<super::schema::Field> {
             dict(Ty::Def(vec![
                 f("steps", Ty::List(Box::new(Ty::Name)), "events in order"),
                 f("gap", Ty::Qty(Unit::Time), "least time between a step and the next (0)"),
+                f(
+                    "retry",
+                    Ty::Qty(Unit::Time),
+                    "offer a step's lost or declined mission once more after this (default: never)",
+                ),
             ])),
             "story arcs",
         ),

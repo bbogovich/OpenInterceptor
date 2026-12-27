@@ -14,10 +14,11 @@ use glam::{Quat, Vec3};
 impl MissionRun {
     /// One tick of `jump:`: opens the way, makes the jump, and guards the way home.
     pub(super) fn second_part(&mut self, w: &mut World, lines: &mut Vec<String>) {
-        // Taken out for the time being, so that `self` is free to be changed.
-        let Some(j) = self.def.jump.take() else { return };
+        // A second handle on the definition (not a copy), so that `self` is free to be changed.
+        let def = self.def.clone();
+        let Some(j) = &def.jump else { return };
         if self.jumped {
-            self.guard_way_home(w, &j, lines);
+            self.guard_way_home(w, j, lines);
         } else {
             if !self.jump_ready && self.holds(w, &j.when) {
                 self.jump_ready = true;
@@ -25,10 +26,9 @@ impl MissionRun {
                 lines.push(j.ready.clone());
             }
             if w.events.iter().any(|e| matches!(e, SimEvent::JumpHeld { ship } if *ship == self.player)) {
-                self.make_jump(w, &j, lines);
+                self.make_jump(w, j, lines);
             }
         }
-        self.def.jump = Some(j);
     }
 
     /// Too far from the ship that takes the player home, the countdown is broken off.
@@ -60,7 +60,7 @@ impl MissionRun {
         if let Err(e) = w.set_place(j.environment.as_deref()) {
             lines.push(format!("MISSION ERROR: {e}"));
         }
-        self.def.player_position = j.at;
+        std::sync::Arc::make_mut(&mut self.def).player_position = j.at;
 
         // The player in the middle, the others alternately to the right and the left. Big
         // ships need more room than the spacing gives.

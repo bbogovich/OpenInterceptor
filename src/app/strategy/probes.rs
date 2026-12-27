@@ -158,8 +158,14 @@ impl StrategyScreen {
                 return true;
             }
         };
-        self.targeting = None;
-        self.say(sent.map_or_else(|e| e, |_| format!("{} craft launched", craft.len())));
+        match sent {
+            Ok(()) => {
+                self.targeting = None;
+                self.say(format!("{} craft launched", craft.len()));
+            }
+            // (Refused, the question stays open: another target may be in reach.)
+            Err(e) => self.say(e),
+        }
         true
     }
 

@@ -814,6 +814,11 @@ def socket(kind):
         for r, a in ((11, 0.35), (8.5, 0.6), (6, 0.9)):
             p.disc(17, 17, r, TEAL, a, inner=r - 1.4)
         p.disc(17, 17, 2.4, CREAM)
+    elif kind == "engine":
+        p.poly([(13, 7), (21, 7), (19, 14), (15, 14)], CHROME)
+        p.poly([(15, 14), (19, 14), (24, 20), (10, 20)], BRASS)
+        p.poly([(12, 21), (22, 21), (17, 28)], ENAMEL)
+        p.poly([(14.5, 21), (19.5, 21), (17, 25)], CREAM)
     elif kind == "none":
         p.poly([(10, 11.5), (11.5, 10), (24, 22.5), (22.5, 24)], (110, 40, 40))
         p.poly([(24, 11.5), (22.5, 10), (10, 22.5), (11.5, 24)], (110, 40, 40))
@@ -1021,7 +1026,7 @@ def build_all():
     names = [*PICTURES, "options", "simulator", *GLASSES, "slider", "pointer", "badge_raider"]
     names += [f"{k}_{look}" for k in ("plate", "bar", "lever") for look in LOOKS]
     names += [f"arrow_{k}{on}" for k in ("up", "down", "left", "right") for on in ("", "_on")]
-    names += [f"socket_{k}" for k in ("beam", "missile", "armor", "shield", "empty", "none", "chosen")]
+    names += [f"socket_{k}" for k in ("beam", "missile", "armor", "shield", "engine", "empty", "none", "chosen")]
     names += [f"face_{k}" for k in (*range(len(FACES)), "empty", "chosen")]
     names += [f"menu_{look}" for look in LOOKS]
     names += [f"lamps_{n}" for n in range(6)]

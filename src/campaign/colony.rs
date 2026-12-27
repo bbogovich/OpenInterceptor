@@ -376,9 +376,11 @@ impl Campaign {
         self.notices.clear();
     }
 
-    /// A transport at home, for a rescue.
-    pub fn free_transport(&self, def: &StrategyDef) -> Option<usize> {
-        (0..self.craft.len()).find(|&k| self.is_transport(def, k) && self.craft[k].away.is_none())
+    /// A transport at home, for a rescue at `to`: one that can get there, if there is one.
+    pub fn free_transport(&self, def: &StrategyDef, to: [f32; 2]) -> Option<usize> {
+        let free = |k: &usize| self.is_transport(def, *k) && self.craft[*k].away.is_none();
+        let all = || (0..self.craft.len()).filter(free);
+        all().find(|&k| self.in_reach(def, &[k], to).is_ok()).or_else(|| all().next())
     }
 
     /// Takes out the transports a battle destroyed (`lost(<class>)` among its `actions`).

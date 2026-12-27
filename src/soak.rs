@@ -235,6 +235,21 @@ pub fn run_mission(
     wing: usize,
 ) -> Result<(SoakReport, Option<String>), String> {
     let def = content.rules.missions.iter().find(|m| m.id == id).ok_or(format!("no mission '{id}'"))?;
+    run_def(content, def, ship, seconds, pilot, seed, log, wing)
+}
+
+/// [`run_mission`] with a mission made up already, such as one with a campaign's base in it.
+#[allow(clippy::too_many_arguments)]
+pub fn run_def(
+    content: &Content,
+    def: &crate::content::mission::MissionDef,
+    ship: Option<&str>,
+    seconds: f32,
+    pilot: SoakPilot,
+    seed: Option<u64>,
+    log: Option<f32>,
+    wing: usize,
+) -> Result<(SoakReport, Option<String>), String> {
     let rules = Arc::new(content.rules.clone());
     let choice = match ship {
         Some(s) => Some(rules.ship_id(s).ok_or(format!("no ship class '{s}'"))?),
@@ -467,6 +482,21 @@ mod tests {
         let (r, result) =
             run_mission(&content("cadet"), "defend_station", None, 150.0, SoakPilot::Idle, None, None, 0).unwrap();
         assert_eq!(result, None, "still running at 150 s, not {result:?} ({})", r.summary());
+    }
+
+    /// And so does a new campaign's base, which has a single gun of its own.
+    #[test]
+    fn at_cadet_a_new_base_with_one_gun_holds_too() {
+        let content = content("cadet");
+        let def = content.rules.strategy.as_ref().unwrap();
+        let base = crate::campaign::Campaign::new(def, 0, 1).ship_in_battle(def, 0);
+        let m = content.rules.missions.iter().find(|m| m.id == "defend_station").unwrap();
+        let m = m.with_ships(base.as_ref(), &[], None).unwrap();
+        for seed in 1..4 {
+            let (r, result) = run_def(&content, &m, None, 150.0, SoakPilot::Idle, Some(seed), None, 0).unwrap();
+            println!("seed {seed}: {}", r.summary());
+            assert_eq!(result, None, "still running at 150 s, not {result:?} ({})", r.summary());
+        }
     }
 
     /// The default campaign's Tier 2 example: the scripted saucer ace taunts once, and

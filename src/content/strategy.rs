@@ -428,6 +428,8 @@ pub struct Item {
     /// Hours a craft with it fitted can fly before it must turn back (an engine; 0: the
     /// campaign's `launch.endurance`).
     pub endurance: f32,
+    /// How many systems from its base a craft with it fitted reaches (0: `launch.range`).
+    pub range: u32,
     /// How far a craft with it fitted sees on the strategic map (0: `launch.sensors`).
     pub sensors: f32,
     /// Nobody can fit it before the topic that unlocks it is known, even with one in store.
@@ -743,6 +745,8 @@ pub struct Hull {
     /// It carries people, not guns: it has its own crew, flies along on rescues and is
     /// never the player's own craft.
     pub transport: bool,
+    /// How many systems from its base it reaches by itself, if more than `launch.range`.
+    pub range: u32,
 }
 
 /// `base_modules.<id>`.
@@ -851,6 +855,11 @@ pub struct BaseView {
     /// Attachment point → the module ids or groups it takes. One not listed takes any. Where a
     /// base type lists any, a module needs a free point that takes it to be built.
     pub takes: Vec<(String, Vec<String>)>,
+    /// What is part of the hub itself, not a module of the player's: attachment point → class.
+    pub fixed: Vec<(String, String)>,
+    /// A battle over this base has the base as it is: its own modules where they stand, and its
+    /// damage. (Capital ships always do.)
+    pub fights: bool,
     /// Module id, module group or `default` → the class that stands for it.
     pub modules: Vec<(String, String)>,
     /// The module groups that defend the base (pointed out by `overlay(defences)`).
@@ -877,6 +886,8 @@ impl BaseView {
             takes: v
                 .node("takes")
                 .map_or(vec![], |t| v.map("takes").iter().map(|(k, _)| (k.clone(), Get(t).list(k))).collect()),
+            fixed: v.map("fixed").iter().filter_map(|(k, n)| n.as_str().map(|c| (k.clone(), c.to_string()))).collect(),
+            fights: v.bool("fights").unwrap_or(false),
             defences: v.list("defences"),
             chosen: v.nums("chosen").and_then(|c| c.try_into().ok()),
             defence_marks: v
@@ -902,47 +913,14 @@ impl BaseView {
         self.defence_marks.iter().find(|(g, _)| g == group).map(|(_, c)| Some(*c))
     }
 
-    /// Whether attachment point `slot` (an index into `slots`) is made for a module.
+    /// Whether attachment point `slot` (an index into `slots`) is made for a module. `takes` may
+    /// name one point (`dock3`) or, without its number, all of a kind (`dock`).
     pub fn takes(&self, slot: usize, m: &ModuleDef) -> bool {
         let Some(name) = self.slots.get(slot) else { return false };
-        let only = self.takes.iter().find(|(s, _)| s == name);
+        let kind = name.trim_end_matches(|c: char| c.is_ascii_digit());
+        let find = |key: &str| self.takes.iter().find(|(s, _)| s == key);
+        let only = find(name).or_else(|| find(kind).filter(|_| !kind.is_empty()));
         only.is_none_or(|(_, kinds)| kinds.iter().any(|k| *k == m.id || *k == m.group))
-    }
-
-    /// Whether a base with these modules has room for one more: always, unless the points are
-    /// made for certain modules (`takes`) and none of those left is made for this one. A
-    /// module without a class to show stands inside the hub and needs no point.
-    pub fn has_room(&self, defs: &[ModuleDef], modules: &[crate::campaign::ModuleInst], m: &ModuleDef) -> bool {
-        if self.takes.is_empty() || self.class_of(m).is_none_or(|c| c == "none") {
-            return true;
-        }
-        let used = self.places(defs, modules);
-        (0..self.slots.len()).any(|s| self.takes(s, m) && !used.contains(&Some(s)))
-    }
-
-    /// Where each module of a base stands, as indices into `slots`: where it was put (if the
-    /// point takes it: an older save may know better places than its pack), else the first
-    /// point free that takes it. A module without a class to show, or left over when the
-    /// points run out, has none.
-    pub fn places(&self, defs: &[ModuleDef], modules: &[crate::campaign::ModuleInst]) -> Vec<Option<usize>> {
-        let mut used = vec![false; self.slots.len()];
-        let mut out = vec![None; modules.len()];
-        // Those with a point of their own first, so nobody else is given it.
-        for (k, m) in modules.iter().enumerate() {
-            if let Some(s) = m.slot.filter(|&s| self.takes(s, &defs[m.module]) && !used[s]) {
-                (used[s], out[k]) = (true, Some(s));
-            }
-        }
-        for (k, m) in modules.iter().enumerate() {
-            let def = &defs[m.module];
-            if out[k].is_some() || self.class_of(def).is_none_or(|c| c == "none") {
-                continue;
-            }
-            if let Some(s) = (0..used.len()).find(|&s| !used[s] && self.takes(s, def)) {
-                (used[s], out[k]) = (true, Some(s));
-            }
-        }
-        out
     }
 
     /// The class standing for a module: by its id, else its group, else `default`.
@@ -973,6 +951,9 @@ pub struct ShipmentRules {
 pub struct FlightRules {
     /// Hours a squadron flies before it is sent home (`None`: no limit).
     pub endurance: Option<f32>,
+    /// How many systems away from its base a craft's own motor takes it, along the lanes
+    /// (`None`: anywhere). A fitted engine may reach farther ([`ItemDef::range`]).
+    pub range: Option<u32>,
     /// The share of its speed a craft keeps once that time is up.
     pub empty_speed: f32,
     /// How far a craft under way sees, unless something it carries sees farther.

@@ -489,6 +489,8 @@ pub struct Ship {
     /// A scenario objective protected by this faction (the player's): its pilots never
     /// pick it as the nearest enemy, and the HUD marks it.
     pub protected_by: Option<FactionId>,
+    /// What the mission turns on (`priority: true`): the radar rings it. Only shown.
+    pub priority: bool,
 }
 
 impl Ship {
@@ -1166,6 +1168,7 @@ impl World {
             look_state: None,
             mount: None,
             protected_by: None,
+            priority: false,
             dodge_push: Vec3::ZERO,
             dodge_fade: 0.0,
             since_dodge: 999.0,
@@ -1330,12 +1333,13 @@ impl World {
     fn update_modules(&mut self) {
         for i in 0..self.ships.len() {
             let Some((hub, at, local)) = self.ships[i].mount.filter(|_| self.ships[i].alive) else { continue };
-            match self.get(hub).map(|h| (h.position, h.rotation)) {
-                Some((p, r)) => {
+            match self.get(hub).map(|h| (h.position, h.rotation, h.velocity)) {
+                Some((p, r, v)) => {
                     let s = &mut self.ships[i];
                     s.position = p + r * at;
                     s.rotation = r * local;
-                    s.velocity = Vec3::ZERO;
+                    // (Who aims at it has to lead it as much as its ship.)
+                    s.velocity = v;
                 }
                 None => {
                     let id = self.id_of(i);
@@ -1566,6 +1570,7 @@ impl World {
             let mine = self.get(player).map(|s| s.faction);
             self.get_mut(id).expect("just spawned").protected_by = mine;
         }
+        self.get_mut(id).expect("just spawned").priority = p.priority;
         self.get_mut(id).expect("just spawned").look_state = p.state.clone();
         for name in &p.destroyed_systems {
             let kind = crate::content::equipment::SystemKind::parse(name);

@@ -424,25 +424,33 @@ impl Campaign {
     /// Ship `b` as a battle needs it: its class, and which class stands on which of its
     /// attachment points for each working module (the base type's `view:`).
     pub fn ship_in_battle(&self, def: &StrategyDef, b: usize) -> Option<ShipInBattle> {
-        let cap = self.capital(def, b)?;
-        let (base, bt) = (&self.bases[b], &def.base_types[self.bases[b].base_type]);
+        let (base, bt) = (self.bases.get(b)?, &def.base_types[self.bases[b].base_type]);
+        let class = match self.capital(def, b) {
+            Some(cap) => cap.class.clone(),
+            None => bt.view.as_ref().filter(|v| v.fights)?.class.clone(),
+        };
         let mut modules = Vec::new();
         if let Some(v) = &bt.view {
             // A module without a class of its own (`none`) is inside the hull and takes no point.
             let places = v.places(&def.modules, &base.modules);
             for (k, m) in base.modules.iter().enumerate().filter(|(_, m)| m.working(self.hours)) {
-                let md = &def.modules[m.module];
-                let class = [&md.id, &md.group, "default"]
-                    .iter()
-                    .find_map(|key| v.modules.iter().find(|(x, _)| x == key).map(|(_, c)| c.clone()));
-                if let Some(class) = class.filter(|c| c != "none") {
+                if let Some(class) = v.class_of(&def.modules[m.module]).filter(|c| *c != "none") {
                     let Some(slot) = places[k].and_then(|s| v.slots.get(s)) else { continue };
-                    modules.push((slot.clone(), class, k));
+                    modules.push((slot.clone(), class.to_string(), k));
                 }
             }
+            // What belongs to the hub: no module of the base, so its loss is not one either.
+            modules.extend(v.fixed.iter().map(|(slot, class)| (slot.clone(), class.clone(), usize::MAX)));
         }
         let hull = if bt.hull > 0.0 { (base.hull / bt.hull).clamp(0.05, 1.0) } else { 1.0 };
-        Some(ShipInBattle { base: b, name: base.name.clone(), class: cap.class.clone(), modules, hull })
+        Some(ShipInBattle { base: b, name: base.name.clone(), class, modules, hull })
+    }
+
+    /// Whether base `b` is itself in a battle over it: a capital ship, or a base whose `view`
+    /// says so (`fights`).
+    pub fn fights_itself(&self, def: &StrategyDef, b: usize) -> bool {
+        let view = def.base_types[self.bases[b].base_type].view.as_ref();
+        self.capital(def, b).is_some() || view.is_some_and(|v| v.fights)
     }
 
     /// The mission that fights contact `id`: its raid's, or that of the capital ship it is
@@ -489,17 +497,23 @@ impl Campaign {
         escorts.iter().filter_map(|&b| self.capital(def, b)).map(|c| 1.0 - c.guard).product()
     }
 
-    /// Applies what a battle did to the ships that were in it.
+    /// Applies what a battle did to the ships and stations that were in it.
+    /// Whether module `m` of base `b` is one of its guns.
+    pub fn is_defence(&self, def: &StrategyDef, b: usize, m: usize) -> bool {
+        self.bases[b].modules.get(m).is_some_and(|m| def.modules[m.module].group == "defence")
+    }
+
     pub fn ships_result(&mut self, def: &StrategyDef, reports: &[ShipReport]) {
         // The highest index first: losing a ship moves the ones after it down.
         let mut reports: Vec<&ShipReport> = reports.iter().collect();
         reports.sort_by_key(|r| std::cmp::Reverse(r.base));
         for r in reports {
-            if self.capital(def, r.base).is_none() {
+            if r.base >= self.bases.len() || !self.fights_itself(def, r.base) {
                 continue;
             }
             let mut events = Vec::new();
-            if r.lost {
+            // (A station is shot to pieces, but not off the map: it can be repaired.)
+            if r.lost && self.capital(def, r.base).is_some() {
                 self.lose_ship(def, r.base, &mut events);
             } else {
                 let full = def.base_types[self.bases[r.base].base_type].hull;
@@ -871,6 +885,32 @@ mod tests {
             "the wreck is gone but keeps its point; nothing for the depot"
         );
         assert!(c.ship_in_battle(&def, 0).is_none(), "a base is no ship");
+    }
+
+    /// What a battle did to a base that fights as it is: its hull and its modules, but it is
+    /// never lost.
+    #[test]
+    fn a_base_that_fights_keeps_its_damage_but_is_not_lost() {
+        let (mut def, mut c) = navy();
+        let t = c.bases[0].base_type;
+        def.base_types[t].hull = 200.0;
+        let g = crate::formats::yaml::parse(
+            "x: {view: {class: hub, fights: yes, slots: [a, b], modules: {default: pod}}}\n",
+        );
+        let g = g.unwrap();
+        let of = g.as_map().unwrap()[0].1.clone();
+        def.base_types[t].view = crate::content::strategy::BaseView::of(&of);
+        c.bases[0].modules.iter_mut().for_each(|m| m.ready_at = 0.0);
+        c.hours = 1.0;
+        let n = c.ship_in_battle(&def, 0).unwrap().modules.len();
+        assert!(n > 0);
+        let report = |lost| ShipReport { base: 0, lost, hull: 0.25, wrecked: vec![0, usize::MAX] };
+        c.ships_result(&def, &[report(false)]);
+        assert!((c.bases[0].hull - 50.0).abs() < 1e-3 && c.bases[0].modules[0].wrecked);
+        assert_eq!(c.ship_in_battle(&def, 0).unwrap().modules.len(), n - 1);
+        let bases = c.bases.len();
+        c.ships_result(&def, &[ShipReport { hull: 0.0, ..report(true) }]);
+        assert_eq!((c.bases.len(), c.bases[0].hull), (bases, 0.0));
     }
 
     #[test]

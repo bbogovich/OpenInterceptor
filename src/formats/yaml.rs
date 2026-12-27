@@ -135,17 +135,60 @@ struct Line {
     number: u32,
 }
 
+/// Follows a text character by character and tells what stands in quotes. A quote opens
+/// only where a value or key begins: in `The pilot's ship` it is an apostrophe.
+#[derive(Default)]
+struct Quotes {
+    /// The quote that is open.
+    open: Option<char>,
+    /// The next character is escaped (`\"`).
+    escaped: bool,
+    /// The character before, and the last one that was not a space.
+    prev: Option<char>,
+    last: Option<char>,
+    /// The character before closed a `'`: another one now is `''`, a quote in the text.
+    closed: bool,
+}
+
+impl Quotes {
+    /// Takes in the next character; whether it belongs to quoted text.
+    fn step(&mut self, c: char) -> bool {
+        let mut closed = false;
+        let inside = match self.open {
+            Some(q) => {
+                if self.escaped {
+                    self.escaped = false;
+                } else if c == '\\' && q == '"' {
+                    self.escaped = true;
+                } else if c == q {
+                    (self.open, closed) = (None, q == '\'');
+                }
+                true
+            }
+            None => {
+                let begins =
+                    self.prev.is_none_or(|p| " [{,".contains(p)) && self.last.is_none_or(|l| ":-,[{".contains(l));
+                let opens = (c == '"' && begins) || (c == '\'' && (begins || self.closed));
+                self.open = opens.then_some(c);
+                opens
+            }
+        };
+        self.closed = closed;
+        self.prev = Some(c);
+        if c != ' ' {
+            self.last = Some(c);
+        }
+        inside
+    }
+}
+
 /// Removes a `#` comment (one that starts the line or follows a space, outside quotes).
 fn strip_comment(s: &str) -> &str {
-    let bytes = s.as_bytes();
-    let (mut single, mut double) = (false, false);
-    let mut prev = b' ';
-    for (i, &c) in bytes.iter().enumerate() {
-        match c {
-            b'\'' if !double => single = !single,
-            b'"' if !single && prev != b'\\' => double = !double,
-            b'#' if !single && !double && (prev == b' ' || i == 0) => return &s[..i],
-            _ => {}
+    let mut quotes = Quotes::default();
+    let mut prev = ' ';
+    for (i, c) in s.char_indices() {
+        if !quotes.step(c) && c == '#' && prev == ' ' {
+            return &s[..i];
         }
         prev = c;
     }
@@ -154,16 +197,14 @@ fn strip_comment(s: &str) -> &str {
 
 /// Net bracket depth of `[`/`{` minus `]`/`}` outside quotes (for multi-line flows).
 fn bracket_depth(s: &str) -> i32 {
-    let (mut depth, mut single, mut double, mut prev) = (0, false, false, ' ');
+    let (mut depth, mut quotes) = (0, Quotes::default());
     for c in s.chars() {
         match c {
-            '\'' if !double => single = !single,
-            '"' if !single && prev != '\\' => double = !double,
-            '[' | '{' if !single && !double => depth += 1,
-            ']' | '}' if !single && !double => depth -= 1,
+            _ if quotes.step(c) => {}
+            '[' | '{' => depth += 1,
+            ']' | '}' => depth -= 1,
             _ => {}
         }
-        prev = c;
     }
     depth
 }
@@ -702,6 +743,21 @@ mod tests {
             assert!(e.message.contains("too deeply"), "{}: {}", &text[..12], e.message);
         }
         assert!(parse(&format!("a: {}{}", "[".repeat(50), "]".repeat(50))).is_ok());
+    }
+
+    #[test]
+    fn an_apostrophe_is_not_a_quote() {
+        let doc = parse(
+            "a: The pilot's ship # a note\nb: {name: Raider's den, x: 'it''s # {', y: \"a \\\" } #\"}\nc: ['one', don't]\nd: 5\n",
+        )
+        .unwrap();
+        let text = |k: &str| doc.get(k).unwrap().as_str().unwrap().to_string();
+        assert_eq!((text("a").as_str(), text("d").as_str()), ("The pilot's ship", "5"));
+        let b = doc.get("b").unwrap();
+        assert_eq!(s(b.get("name").unwrap()), "Raider's den");
+        assert_eq!(s(b.get("x").unwrap()), "it's # {");
+        assert_eq!(s(b.get("y").unwrap()), "a \" } #");
+        assert_eq!(s(&doc.get("c").unwrap().as_seq().unwrap()[1]), "don't");
     }
 
     #[test]

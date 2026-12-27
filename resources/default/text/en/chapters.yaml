@@ -2,12 +2,12 @@
 # The chapter missions' names, briefings, radio chatter and debriefs (English).
 text:
   mission.regents_message.name: "The Regent's Ultimatum"
-  mission.regents_message.brief: "One saucer is crossing the Reach with a sealed message from Regent Vexor. We need it in one piece: a wreck tells us nothing. Shoot the messenger down to half its hull and it will give up. Then hold your fire, keep it targeted and stay within 300 metres for four seconds to take the message off."
-  chat.message_seen: "That's the messenger, in the middle. Stop it, but don't blow it up!"
+  mission.regents_message.brief: "A lone dispatch boat, a small transport with a saucer for escort, is crossing the Reach with a sealed message from Regent Vexor. We need it in one piece: a wreck tells us nothing. Shoot the messenger down to half its hull and it will give up. Then hold your fire, keep it targeted and stay within 300 metres for four seconds to take the message off."
+  chat.message_seen: "That's the messenger, the transport. Stop it, but don't blow it up!"
   chat.message_stopped: "The messenger has given up! Hold your fire and pull in close to it."
   chat.message_taken: "We have the message! Good flying."
   ship.dominion_messenger.name: "Regent's messenger"
-  ship.dominion_messenger.desc: "A scout saucer with a strengthened hull and the Regent's seal on its door."
+  ship.dominion_messenger.desc: "A dispatch boat with a strengthened hull, no guns and the Regent's seal on its door."
   chat.message_heralds: "The Regent's own raiders! They want that message through."
   debrief.message.win: "The message is ours: the Regent demands the Reach, and names the weapon that will take it. An Eclipse Engine."
   debrief.message.lose: "The message is lost to us. The Guard hears of the Eclipse Engine all the same: the Regent reads his ultimatum on every radio in the Reach."
@@ -50,6 +50,7 @@ text:
   chat.site_seen: "The works are dead ahead, behind the flak. Target them and get in close."
   chat.site_photographed: "Pictures taken! That's what we came for."
   debrief.site.win: "The pictures are drying on the line, and the Guard knows where the Engine will rise."
+  debrief.site.lose: "There is nothing left to photograph, and the Dominion knows we have found the place. The Engine will rise somewhere else."
   mission.test_beam.name: "The Eclipse Begins!"
   mission.test_beam.brief: "The Engine's first test beam is aimed at a colony, and the Dominion has sent saucers and robots to keep its people from leaving. Hold them off until the last is down, so that the ships can lift."
   chat.beam_hello: "Colony control: the sky's going dark and there are saucers in it. Get us time to lift off!"

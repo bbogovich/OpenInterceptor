@@ -324,6 +324,28 @@ fn later_packs_merge_delete_and_edit_lists() {
     );
 }
 
+/// A heading whose lines are all commented out must not wipe what an earlier file says.
+#[test]
+fn an_empty_heading_in_a_later_file_changes_nothing() {
+    let lookup = original_lookup();
+    let patch = "ships:\n  interceptor:\nflight:\n";
+    let plain = build(&[source(0, BASE)], &lookup);
+    let patched = build(&[source(0, BASE), source(1, patch)], &lookup);
+    assert_eq!(plain.1, patched.1);
+    let speed = |r: &Ruleset| r.ship(r.ship_id("interceptor").unwrap()).max_speed;
+    assert_eq!(speed(&plain.0), speed(&patched.0));
+    assert_eq!(format!("{:?}", plain.0.flight), format!("{:?}", patched.0.flight));
+}
+
+/// An id may have a dot of its own.
+#[test]
+fn a_definition_with_a_dot_in_its_name_can_be_inherited() {
+    let patch = "ships:\n  comet.mk2: {inherit: interceptor, max_speed: 77}\n  comet.mk3: {inherit: comet.mk2}\n";
+    let (r, e) = build(&[source(0, BASE), source(1, patch)], &original_lookup());
+    assert!(e.is_empty(), "{e:?}");
+    assert_eq!(r.ship(r.ship_id("comet.mk3").unwrap()).max_speed, 77.0);
+}
+
 #[test]
 fn difficulty_variants_and_per_level_values() {
     let lookup = original_lookup();

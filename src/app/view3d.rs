@@ -192,7 +192,11 @@ pub fn base_subject(
             ring: view.chosen.filter(|_| chosen == Some(k)),
         })
     });
-    let modules = shown.collect();
+    // What is part of the hub is there whatever has been built.
+    let fixed = view.fixed.iter().filter_map(|(slot, class)| {
+        Some(Mounted { slot: slot.clone(), class: rules.ship_id(class)?, tint: [0.0; 3], mark: None, ring: None })
+    });
+    let modules = shown.chain(fixed).collect();
     let spots = view.slots.iter().enumerate().filter_map(|(i, name)| {
         let used = places.contains(&Some(i));
         let mark = match placed {
@@ -454,7 +458,8 @@ mod tests {
             base_subject(&content.rules, base, &def.modules, &full, 1.0, Overlay::Normal, None, chosen).unwrap()
         };
         let Subject::Base { modules, .. } = subject(None) else { panic!("a base") };
-        assert_eq!(modules.len(), full.len(), "none is left without a place");
+        let fixed = base.view.as_ref().unwrap().fixed.len();
+        assert_eq!(modules.len(), full.len() + fixed, "none is left without a place");
         assert!(modules.iter().all(|m| m.ring.is_none()));
         for (k, m) in full.iter().enumerate() {
             let Subject::Base { modules, .. } = subject(Some(k)) else { panic!("a base") };
@@ -462,6 +467,8 @@ mod tests {
             assert_eq!(ringed, [k]);
             let gun = def.modules[m.module].group == "defence";
             assert_eq!(modules[k].slot.starts_with("turret"), gun, "the turrets' points are for guns alone");
+            let hangar = def.modules[m.module].group == "hangar";
+            assert_eq!(modules[k].slot.starts_with("bay"), hangar, "and the pods are for hangars");
         }
         // Every point named exists on the model.
         let view = base.view.as_ref().unwrap();

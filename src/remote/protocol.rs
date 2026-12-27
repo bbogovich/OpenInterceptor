@@ -314,6 +314,7 @@ pub fn contacts(world: &World, player: ShipId) -> String {
                 .bool("station", class.kind.is_static())
                 .bool("target", me.target == Some(id))
                 .bool("marked", me.marked == Some(id))
+                .bool("priority", s.priority)
                 .nums("pos", &to_body(s.position - me.position))
                 .nums("vel", &to_body(s.velocity - me.velocity))
                 .end(),

@@ -31,7 +31,7 @@ missions:
     starfield_seed: 141
     player: {class: choose}
     roles:
-      capsule: {class: visitor_probe, ai: idle, at: {distance: 5km, bearing: [0, 2]}}
+      capsule: {priority: true, class: visitor_probe, ai: idle, at: {distance: 5km, bearing: [0, 2]}}
       cubes: {class: visitor_drone, count: {per_level: [2, 3, 4, 5]}, goal: {guard: capsule, respond: 3km, leash: 4km}, at: {distance: 500m, from: capsule, bearing: random, spread: 250m}}
     objectives:
       lose: not player_alive

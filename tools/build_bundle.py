@@ -85,7 +85,10 @@ def update_settings(original: Path):
             text = "paths:\n" + line + "\n" + text
     else:
         text = f"# OpenInterceptor settings (written by tools/build_bundle.py)\npaths:\n{line}\n"
-    path.write_text(text)
+    # Written beside it and then renamed, so that a stop half-way leaves the old file whole.
+    part = path.with_suffix(".yaml.part")
+    part.write_text(text)
+    os.replace(part, path)
     print(f"Settings: {path} -> original = {original}")
 
 

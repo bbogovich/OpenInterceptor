@@ -232,12 +232,16 @@ pub(super) fn translate(doc: &mut Node, def: &StrategyDef) -> Result<(), String>
     if let Some(story) = at(doc, "story") {
         let new = super::story::StoryState::new(def);
         number_at(table("endings"), story, "ending")?;
+        let (events, plans) = (table("events"), table("plans"));
+        // A chapter to be offered again; of an event that is gone, nothing is left to offer.
+        if let Some(Y::Seq(v)) = at(story, "retries").map(|x| &mut x.value) {
+            v.retain_mut(|r| first(r).is_some_and(|k| events.number(k).is_ok()));
+        }
         let mut reorder = |key: &str, t: &Table, fresh: &dyn Fn(usize) -> Node| {
             if let Some(x) = at(story, key) {
                 t.reorder(x, fresh);
             }
         };
-        let (events, plans) = (table("events"), table("plans"));
         reorder("fired", events, &zero);
         reorder("last_fired", events, &|_| n(-1e12));
         reorder("pending_at", events, &|_| n(-1.0));
@@ -309,6 +313,23 @@ mod tests {
             let at = now.raids.iter().position(|x| x.id == r.id).unwrap();
             assert_eq!(back.next_raid[at], c.next_raid[k]);
         }
+    }
+
+    /// A chapter that is to be offered again is found by its name, not by its place.
+    #[test]
+    fn a_waiting_chapter_follows_its_event() {
+        let events =
+            "events:\n  one: {when: day >= 90, do: [\"news(a)\"]}\n  two: {when: day >= 90, do: [\"news(b)\"]}\n";
+        let def = rules(&format!("{SAMPLE}{events}"));
+        let mut c = Campaign::new(&def, 0, 5);
+        let retry = |event| crate::campaign::story::Retry { event, at: Some(9.0), mission: 1 };
+        c.story.retries = vec![retry(0), retry(1)];
+        let text = write(&c, &def, "t", &packs());
+        let mut now = def.clone();
+        now.story.events.reverse();
+        assert_eq!(read(&text, &now, &packs()).unwrap().story.retries, [retry(1), retry(0)]);
+        now.story.events.remove(0);
+        assert_eq!(read(&text, &now, &packs()).unwrap().story.retries, [retry(0)], "the other is gone");
     }
 
     #[test]

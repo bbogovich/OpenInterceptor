@@ -86,6 +86,9 @@ pub struct Placement {
     /// An objective the player must keep alive (`protect: true`): marked on the HUD and
     /// skipped by "nearest enemy" for the player's side.
     pub protect: bool,
+    /// What the mission turns on: the craft that comes for the cargo, the courier to stop
+    /// (`priority: true`). The radar rings it.
+    pub priority: bool,
     /// The model-set state to show it in (`state: build_25` — a station under
     /// construction); `None` = intact.
     pub state: Option<String>,
@@ -267,6 +270,7 @@ impl Scenario {
                 hull: o.qty("hull", Unit::Fraction).unwrap_or(1.0).clamp(0.01, 1.0),
                 modules: None,
                 protect: o.bool("protect").unwrap_or(false),
+                priority: o.bool("priority").unwrap_or(false),
                 state: o.str("state").map(str::to_ascii_lowercase),
                 behaviour: o.str("behaviour").map(str::to_string),
                 pilot: o.node("pilot").map(|n| super::behaviour::PilotStats::parse(Get(n))),

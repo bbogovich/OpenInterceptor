@@ -71,7 +71,7 @@ fn gaps(lo: f32, hi: f32, spans: &mut [(f32, f32)], mut each: impl FnMut(f32, f3
 impl StrategyScreen {
     /// The map's own look, where things are to stand apart: not on the minimap or in the
     /// picture of one system.
-    fn apart(&self) -> Option<&MapLook> {
+    pub(super) fn apart(&self) -> Option<&MapLook> {
         self.look.as_ref().filter(|l| l.apart > 0.0 && !self.minimap && !self.inside_one())
     }
 

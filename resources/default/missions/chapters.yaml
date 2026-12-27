@@ -3,7 +3,7 @@
 # mission and change its cast, its text and what decides it.
 
 missions:
-  # Chapter 3: one saucer carries the Regent's message. It has to be taken whole: shot down to
+  # Chapter 3: a dispatch boat carries the Regent's message. It has to be taken whole: shot down to
   # half its hull it gives up, and a craft that holds close to it takes the message off.
   regents_message:
     inherit: courier_hunt
@@ -16,6 +16,7 @@ missions:
         class: dominion_messenger
         yields: {hull: 50%, line: "@chat.message_stopped"}
         inspect: {range: 300m, time: 4s, disabled: yes, line: "@chat.message_taken"}
+      escort: {class: scout_saucer, count: {per_level: [1, 2, 2, 3]}}
       heralds:
         class: raider_saucer
         flight: true
@@ -25,7 +26,7 @@ missions:
         at: {distance: 3km, from: courier, bearing: random, spread: 150m}
     objectives:
       lose: destroyed_all(courier) or retreated_all(courier)
-      win: inspected(courier) >= 1 or captured_any(courier)
+      win: inspected(courier) >= 1
     chatter:
       - {when: "time > 2s", line: "@chat.message_seen"}
       - {when: arrived(heralds), line: "@chat.message_heralds"}
@@ -145,7 +146,7 @@ missions:
     starfield_seed: 127
     player: {class: choose}
     roles:
-      traitor: {class: agent_rocket, faction: dominion, ai: enemy, speed: 150, at: {distance: 4km, bearing: [14, 3]}}
+      traitor: {priority: true, class: agent_rocket, faction: dominion, ai: enemy, speed: 150, at: {distance: 4km, bearing: [14, 3]}}
       welcome:
         class: [scout_saucer, raider_saucer]
         flight: true
@@ -155,7 +156,8 @@ missions:
         at: {distance: 3km, from: traitor, bearing: random, spread: 200m}
     objectives:
       lose: retreated_all(traitor)
-      win: destroyed_all(traitor) or captured_any(traitor)
+      win: destroyed_all(traitor)
+      secured: captured_any(traitor)
     outcomes:
       win: [score(courier_caught), "relation(guard, +5)"]
       lose: [score(courier_escaped)]
@@ -173,17 +175,18 @@ missions:
     starfield_seed: 128
     player: {class: choose, position: [0, 2200, 7000]}
     roles:
-      works: {class: prison_fort, ai: idle, at: {distance: 6km, bearing: [0, 0]}, inspect: {range: 900m, time: 3s, line: "@chat.site_photographed"}}
+      works: {priority: true, class: prison_fort, ai: idle, at: {distance: 6km, bearing: [0, 0]}, inspect: {range: 900m, time: 3s, line: "@chat.site_photographed"}}
       flak: {class: dominion_flak, ai: enemy, count: {per_level: [2, 3, 4, 5]}, at: {distance: 1.8km, from: works, bearing: [180, 0], spread: 1100m}}
       patrol: {class: scout_saucer, flight: true, goal: {guard: works, respond: 4km, leash: 5km}, count: {per_level: [1, 2, 2, 3]}, arrive: "time > 45s", at: {distance: 5km, from: works, bearing: random}}
     objectives:
       win: inspected(works) >= 1
+      lose: destroyed(works)
     outcomes:
       win: [score(agent_saved)]
     chatter:
       - {when: "time > 3s", line: "@chat.site_seen"}
       - {when: arrived(patrol), line: "@chat.saucers_inbound"}
-    debrief: {win: "@debrief.site.win", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+    debrief: {win: "@debrief.site.win", lose: "@debrief.site.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   # Chapter 11: the colony the Engine is aimed at, and the fleet sent to hold the Guard off.
   test_beam:

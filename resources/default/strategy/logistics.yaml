@@ -68,7 +68,7 @@ corporations:
              makes: {sky_eye: 3, watch_hound: 2, steel_plating: 4, saucer_alloy: 2}}
   # Fine work: a third of the others' pace.
   faraday: {name: Faraday Labs, trade: Shields and engines, money: 800000, income: 240000, rate: 3, max_sites: 2,
-            makes: {deflector_screen: 3, force_field: 2, rocket_motor: 4}}
+            makes: {deflector_screen: 3, force_field: 2, rocket_motor: 4, cosmium_motor: 2, hum_drive: 1}}
 
 trade:
   rival: the Dominion

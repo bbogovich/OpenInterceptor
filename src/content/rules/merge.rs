@@ -100,6 +100,8 @@ pub(super) fn merge_files(sources: &[RulesSource]) -> (Vec<Def>, Vec<Global>) {
                 for (id, def) in body.as_map().unwrap_or(&[]) {
                     let id = id.to_ascii_lowercase();
                     match defs.iter_mut().find(|(s, i, _)| s == section && *i == id) {
+                        // (An empty one adds nothing: `delete: true` is what removes.)
+                        Some(_) if def.is_null() => {}
                         Some((_, _, e)) => {
                             merge_into(&mut e.node, def);
                             e.pack = src.pack;
@@ -114,6 +116,8 @@ pub(super) fn merge_files(sources: &[RulesSource]) -> (Vec<Def>, Vec<Global>) {
                 }
             } else {
                 match globals.iter_mut().find(|(s, _)| s == section) {
+                    // A heading with nothing (left) under it must not wipe what is there.
+                    Some(_) if body.is_null() => {}
                     Some((_, e)) => {
                         merge_into(&mut e.node, body);
                         e.pack = src.pack;
@@ -219,7 +223,9 @@ pub fn merge_into(base: &mut Node, over: &Node) {
                     if adding {
                         list.extend(items);
                     } else {
-                        list.retain(|x| !items.iter().any(|i| i.as_str() == x.as_str()));
+                        // Compared as text, so that whole mappings can be named too.
+                        let gone: Vec<String> = items.iter().map(Node::to_yaml).collect();
+                        list.retain(|x| !gone.contains(&x.to_yaml()));
                     }
                 }
                 // No list to edit yet: keep the edit (merging with an earlier one) so it
@@ -271,7 +277,10 @@ fn resolve(
         original_section(parent_ref, section, original)?
     } else {
         // `inherit: meteor`, or `inherit: ships.meteor` for another section.
-        let (psec, pid) = parent_ref.split_once('.').unwrap_or((section, parent_ref));
+        // (An id may have a dot of its own, so one of this section comes first.)
+        let whole = parent_ref.to_ascii_lowercase();
+        let here = defs.iter().any(|(s, i, _)| s == section && *i == whole);
+        let (psec, pid) = parent_ref.split_once('.').filter(|_| !here).unwrap_or((section, parent_ref));
         let mut p = resolve(defs, psec, &pid.to_ascii_lowercase(), original, depth + 1).map_err(|e| {
             if e.starts_with("unknown") {
                 format!("inherits from {e}")
@@ -400,5 +409,20 @@ pub(super) fn pick_levels(node: &mut Node, index: usize) {
         Value::Map(m) => m.iter_mut().for_each(|(_, v)| pick_levels(v, index)),
         Value::Seq(s) => s.iter_mut().for_each(|v| pick_levels(v, index)),
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::formats::yaml::parse;
+
+    #[test]
+    fn a_minus_list_takes_out_only_what_it_names() {
+        let mut base = parse("waves: [{role: a}, {role: b}, [1, 2], c]").unwrap();
+        merge_into(&mut base, &parse("waves-: [{role: a}, c]").unwrap());
+        let left = base.get("waves").unwrap().as_seq().unwrap();
+        assert_eq!(left.len(), 2, "{left:?}");
+        assert_eq!(left[0].get("role").unwrap().as_str(), Some("b"));
     }
 }

@@ -362,12 +362,24 @@ pub struct Parser<'a> {
     locals: Vec<stmt::LocalVar>,
     /// Script functions callable from here (those compiled before the current one).
     funcs: Vec<stmt::FuncSig>,
+    /// How deep the expression being read is nested, and how many operators it has so far
+    /// ([`MAX_DEPTH`], [`MAX_OPERATORS`]).
+    depth: usize,
+    operators: usize,
 }
+
+/// Expressions and script blocks may be nested this deep. The parser calls itself for each
+/// level, so without a limit a damaged file could use up the stack, which ends the program.
+pub(crate) const MAX_DEPTH: usize = 64;
+
+/// The most operators in one expression: `1 + 1 + 1 …` grows a tree one level deeper with
+/// each, and evaluating it goes down all of them.
+const MAX_OPERATORS: usize = 1000;
 
 impl<'a> Parser<'a> {
     /// A parser over `tokens` (with their `lines`, possibly empty) for `schema`.
     pub fn new(tokens: Vec<Token>, lines: Vec<u32>, schema: &'a Schema) -> Parser<'a> {
-        Parser { tokens, lines, pos: 0, schema, locals: Vec::new(), funcs: Vec::new() }
+        Parser { tokens, lines, pos: 0, schema, locals: Vec::new(), funcs: Vec::new(), depth: 0, operators: 0 }
     }
 
     fn peek(&self) -> Option<&Token> {
@@ -404,13 +416,40 @@ impl<'a> Parser<'a> {
         }
     }
 
+    /// Reads a part that may hold others like itself, unless it is nested too deeply.
+    fn deeper(&mut self, read: fn(&mut Self) -> Result<(Expr, Type), String>) -> Result<(Expr, Type), String> {
+        if self.depth >= MAX_DEPTH {
+            return Err("nested too deeply".into());
+        }
+        if self.depth == 0 {
+            self.operators = 0;
+        }
+        self.depth += 1;
+        let r = read(self);
+        self.depth -= 1;
+        r
+    }
+
+    /// Joins two operands.
+    fn join(&mut self, op: Op, a: Expr, b: Expr) -> Result<Expr, String> {
+        self.operators += 1;
+        if self.operators > MAX_OPERATORS {
+            return Err(format!("more than {MAX_OPERATORS} operators in one expression"));
+        }
+        Ok(Expr::Binary(op, Box::new(a), Box::new(b)))
+    }
+
     fn or(&mut self) -> Result<(Expr, Type), String> {
+        self.deeper(Self::or_inside)
+    }
+
+    fn or_inside(&mut self) -> Result<(Expr, Type), String> {
         let (mut e, mut t) = self.and()?;
         while self.eat_word("or") {
             let (r, rt) = self.and()?;
             Self::want(Type::Bool, t, "'or'")?;
             Self::want(Type::Bool, rt, "'or'")?;
-            e = Expr::Binary(Op::Or, Box::new(e), Box::new(r));
+            e = self.join(Op::Or, e, r)?;
             t = Type::Bool;
         }
         Ok((e, t))
@@ -423,7 +462,7 @@ impl<'a> Parser<'a> {
             let (r, rt) = self.not()?;
             Self::want(Type::Bool, t, "'and'")?;
             Self::want(Type::Bool, rt, "'and'")?;
-            e = Expr::Binary(Op::And, Box::new(e), Box::new(r));
+            e = self.join(Op::And, e, r)?;
             t = Type::Bool;
         }
         Ok((e, t))
@@ -431,7 +470,7 @@ impl<'a> Parser<'a> {
 
     fn not(&mut self) -> Result<(Expr, Type), String> {
         if self.eat_word("not") {
-            let (e, t) = self.not()?;
+            let (e, t) = self.deeper(Self::not)?;
             Self::want(Type::Bool, t, "'not'")?;
             return Ok((Expr::Not(Box::new(e)), Type::Bool));
         }
@@ -469,7 +508,7 @@ impl<'a> Parser<'a> {
             let (r, rt) = self.term()?;
             Self::want(Type::Num, t, "arithmetic")?;
             Self::want(Type::Num, rt, "arithmetic")?;
-            e = Expr::Binary(op, Box::new(e), Box::new(r));
+            e = self.join(op, e, r)?;
         }
     }
 
@@ -486,13 +525,13 @@ impl<'a> Parser<'a> {
             let (r, rt) = self.unary()?;
             Self::want(Type::Num, t, "arithmetic")?;
             Self::want(Type::Num, rt, "arithmetic")?;
-            e = Expr::Binary(op, Box::new(e), Box::new(r));
+            e = self.join(op, e, r)?;
         }
     }
 
     fn unary(&mut self) -> Result<(Expr, Type), String> {
         if self.eat_sym("-") {
-            let (e, t) = self.unary()?;
+            let (e, t) = self.deeper(Self::unary)?;
             Self::want(Type::Num, t, "'-'")?;
             return Ok((Expr::Neg(Box::new(e)), Type::Num));
         }
@@ -722,6 +761,18 @@ mod tests {
         assert!(check("-hull < 0"));
         assert!(check("captain >= 2 and true"));
         assert!(check("not (hull > 1)"));
+    }
+
+    #[test]
+    fn endless_nesting_is_an_error_not_a_crash() {
+        let n = 100_000;
+        for text in
+            ["(".repeat(n) + "1", "not ".repeat(n) + "true", "-".repeat(n) + "1", "1".to_string() + &" + 1".repeat(n)]
+        {
+            assert!(parse(&text, &schema()).is_err());
+        }
+        let fine = format!("{}1{} + {}", "(".repeat(20), ")".repeat(20), vec!["1"; 200].join(" + "));
+        assert!(parse(&fine, &schema()).is_ok());
     }
 
     #[test]

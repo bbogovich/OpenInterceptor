@@ -455,6 +455,11 @@ pub struct PilotClamp {
     pub per_level: f32,
 }
 
+/// Two limits, the lower one first, however the file has them.
+fn ordered([a, b]: [f32; 2]) -> [f32; 2] {
+    [a.min(b), a.max(b)]
+}
+
 impl PilotClamp {
     /// The accuracy (%) a pilot with `accuracy` flies with at `level`, `own` side or not.
     pub fn apply(&self, accuracy: f32, level: usize, own: bool) -> f32 {
@@ -467,7 +472,8 @@ impl PilotClamp {
             let up = self.per_level * level as f32;
             [self.others[0] + up, self.others[1] + up]
         };
-        accuracy.clamp(lo, hi)
+        // (`clamp` would end the program on limits that make no sense.)
+        accuracy.max(lo).min(hi)
     }
 }
 
@@ -720,7 +726,7 @@ impl RetreatRule {
                         + w.stamina * (100.0 - r.stamina)
                         + w.add
                 });
-                p.clamp(self.clamp[0], self.clamp[1])
+                p.max(self.clamp[0]).min(self.clamp[1])
             }
         };
         (p / 100.0).clamp(0.0, 1.0)
@@ -753,7 +759,7 @@ impl RetreatRule {
             every: g.qty("every", Unit::Time).unwrap_or(5.0).max(0.0),
             settle: g.qty("settle", Unit::Time).unwrap_or(5.0).max(0.0),
             rows,
-            clamp: pair("clamp", [0.0, 100.0]),
+            clamp: ordered(pair("clamp", [0.0, 100.0])),
             no_pilot: pair("no_pilot", [50.0, 75.0]),
         })
     }
@@ -969,7 +975,7 @@ impl BehaviourDef {
                     pilot_clamp: sk.node("pilot_clamp").map(|n| {
                         let c = Get(n);
                         let pair = |k: &str, dflt: [f32; 2]| match c.nums(k).as_deref() {
-                            Some([a, b]) => [*a, *b],
+                            Some([a, b]) => ordered([*a, *b]),
                             _ => dflt,
                         };
                         PilotClamp {
@@ -1050,6 +1056,14 @@ impl BehaviourDef {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn limits_the_wrong_way_round_are_put_right() {
+        assert_eq!(ordered([85.0, 5.0]), [5.0, 85.0]);
+        let c = PilotClamp { below_level: 9, own: [f32::NAN, f32::NAN], others: ordered([50.0, 25.0]), per_level: 0.0 };
+        assert_eq!(c.apply(90.0, 0, false), 50.0);
+        assert_eq!(c.apply(90.0, 0, true), 90.0, "no limits, and no crash");
+    }
     use crate::formats::yaml;
     use crate::script::object;
 

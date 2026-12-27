@@ -47,7 +47,7 @@ screens:
             details: {font: body, colour: [0.87, 0.71, 0.35], bright: [1, 0.96, 0.8],
                       # On the plate at the upper left, not over the map: each line's left, foot and width.
                       lines: ["{object}", "{class}", "{owner}"], places: [[15, 51, 138], [15, 69, 128], [15, 87, 86]],
-                      names: {own: The Guard, rival: The Dominion, rival_installation: Dominion installation, rival_squadron: Dominion raiders, visitor: Unknown make, unknown: Nobody knows}},
+                      names: {own: The Guard, rival: The Dominion, rival_installation: Dominion installation, rival_squadron: Raiders, visitor: Unknown make, unknown: Nobody knows}},
             # Small stars, and what is at one stands round it, to be chosen by itself. Darker: what
             # our radar does not see, and darker still what is too far for a new base.
             objects: {star: 1.7, apart: 11, zoom: 2.2, unseen: [0, 0.01, 0.04, 0.4], unreached: [0, 0.01, 0.04, 0.3]},
@@ -92,7 +92,7 @@ screens:
     widgets:
       title: {text: "BASES"}
       nav_bases: {selected: true}
-      view: {kind: model, source: base, rect: [18, 38, 290, 218], spin: 8, pitch: 22, zoom: 1.1}
+      view: {kind: model, source: base, rect: [18, 38, 290, 218], spin: 8, pitch: 22, zoom: 0.86}
       view_normal: {kind: button, rect: [14, 268, 98, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: PLAN, font: body, group: overlay, selected: true, action: overlay(normal)}
       view_defences: {kind: button, rect: [114, 268, 98, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: DEFENCES, font: body, group: overlay, action: overlay(defences)}
       view_damage: {kind: button, rect: [214, 268, 98, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: DAMAGE, font: body, group: overlay, action: overlay(damage)}
@@ -190,13 +190,13 @@ screens:
       fit: {kind: list, source: fit, rect: [336, 56, 268, 172], font: body, style: compact, bar: [0.62, 0.20, 0.12], header: 14, title_font: body, columns: "FITS THE SOCKET               ~IN STORE", kinds: [beam, missile],
             detail: [336, 250, 284, 52], buttons: [336, 304, 284, 16], up: {rect: [608, 74, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [608, 212, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]},
             slots: [[47, 52], [81, 52], [115, 52], [149, 52], [183, 52], [217, 52], [251, 52], [285, 52]], slot_size: [30, 30], slot_unusable: textures/ui_socket_none.png, slot_selected: textures/ui_socket_chosen.png, slot_empty: textures/ui_socket_empty.png,
-            slot_icons: {beam: textures/ui_socket_beam.png, missile: textures/ui_socket_missile.png, armor: textures/ui_socket_armor.png, shield: textures/ui_socket_shield.png}}
+            slot_icons: {beam: textures/ui_socket_beam.png, missile: textures/ui_socket_missile.png, armor: textures/ui_socket_armor.png, shield: textures/ui_socket_shield.png, engine: textures/ui_socket_engine.png}}
       best: {kind: button, rect: [46, 226, 56, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: BEST, font: body, action: craft(best), tip: "Fit the best in store"}
       remove: {kind: button, rect: [105, 226, 56, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: REMOVE, font: body, action: craft(remove), tip: "Empty the chosen socket"}
       clear: {kind: button, rect: [164, 226, 56, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: STRIP, font: body, action: craft(clear), tip: "Empty every socket"}
       name: {kind: button, rect: [223, 226, 56, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: RENAME, font: body, action: craft(rename), tip: "Give the rocket a name"}
       hangar: {kind: button, rect: [330, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: WEAPONS, font: body, group: tabs, selected: true, action: replace(hangar)}
-      armour: {kind: button, rect: [399, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: ARMOUR, font: body, group: tabs, action: replace(armour)}
+      armour: {kind: button, rect: [399, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: SYSTEMS, font: body, group: tabs, action: replace(armour)}
       crew: {kind: button, rect: [468, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: CREW, font: body, group: tabs, action: replace(crew)}
       fits: {kind: button, rect: [537, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: FITS, font: body, group: tabs, action: replace(fits)}
 
@@ -205,7 +205,7 @@ screens:
     widgets:
       hangar: {selected: false}
       armour: {selected: true}
-      fit: {kinds: [armor, shield]}
+      fit: {kinds: [armor, shield, engine]}
 
   # Fits saved under a name for the rocket's class, and the rocket's own name.
   fits:
@@ -526,7 +526,7 @@ screens:
           ward: [300, 138]
           wards: {from: [262, 116], limit: 340, step: 54, gap: 18}
           words: {dominion: SAUCER, dreadnought: DREADNOUGHT, robot_sentinel: ROBOT, grappler: GRAPPLER, cargo_orb: CARGO ORB, dominion_courier: COURIER, dominion_messenger: MESSENGER, dominion_hauler: HAULER, dominion_outpost: OUTPOST, raiders: RAIDER,
-                  prospector_hauler: HAULER, visitor_triangle: TRIANGLE, visitor_wedge: WEDGE, visitor_sphere: SPHERE, visitor_drone: CUBE, visitor_probe: CAPSULE,
+                  prospector_hauler: HAULER, visitor_triangle: TRIANGLE, visitor_wedge: WEDGE, visitor_sphere: SPHERE, visitor_drone: CUBE, visitor_probe: CAPSULE, static_buoy: BUOY,
                   cartel_freighter: FREIGHTER, guard_station: STATION, supply_ship: CLIPPER}
           badges: {raiders: textures/ui_badge_raider.png}
           badge_at: [20, 0]

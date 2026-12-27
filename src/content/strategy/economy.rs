@@ -59,6 +59,7 @@ pub(super) fn flight_rules(src: &Source) -> FlightRules {
     let g = n.as_ref().map(Get);
     FlightRules {
         endurance: g.and_then(|g| hours(g, "endurance")).filter(|h| *h > 0.0),
+        range: g.and_then(|g| g.num("range")).filter(|n| *n >= 1.0).map(|n| n as u32),
         empty_speed: g.and_then(|g| g.qty("empty_speed", Unit::Fraction)).unwrap_or(0.75).clamp(0.05, 1.0),
         sensors: g.and_then(|g| g.num("sensors")).unwrap_or(0.0),
         orders_need: g.and_then(|g| g.str("orders_need").map(str::to_string)),

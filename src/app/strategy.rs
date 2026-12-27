@@ -1238,12 +1238,11 @@ impl StrategyScreen {
             }
             Some(PendingBattle::Story) => {
                 self.campaign.mission_result(def, &report.result, &report.actions, report.kills);
-                if let Some(m) = self.story_mission.take() {
-                    self.campaign.assignment_flown(&m, &report.result);
-                }
+                let flown = self.story_mission.take().unwrap_or_default();
+                self.campaign.assignment_flown(&flown, &report.result);
                 let chapter = self.chapter.take();
                 if let Some(c) = &chapter {
-                    self.campaign.chapter_flown(c, &report.result);
+                    self.campaign.chapter_flown(def, c, &flown, &report.result);
                 }
                 let what = chapter.as_deref().unwrap_or("Mission");
                 self.banner = Some(format!("{what}: {} ({} destroyed)", report.result.to_uppercase(), report.kills));
@@ -1288,7 +1287,10 @@ impl StrategyScreen {
         }
         match self.told.pop_front() {
             Some(Event::Card { title, text }) => {
-                self.card_title = Some(title.clone());
+                // The title is for the mission or the choice that comes with it. A card on its
+                // own must not lend its name to some later mission.
+                let more = matches!(self.told.front(), Some(Event::Mission { .. } | Event::Choice { .. }));
+                self.card_title = more.then(|| title.clone());
                 self.card = Some((title, text));
             }
             Some(Event::Choice { event }) => self.choice = Some(event),
@@ -1299,6 +1301,23 @@ impl StrategyScreen {
                 self.offer = Some(mission);
             }
             _ => {}
+        }
+    }
+
+    /// Takes in what an answer or the event debugger set off: told before anything that waits
+    /// already, because it belongs to what the player has just seen.
+    fn hear(&mut self, def: &StrategyDef, events: Vec<crate::campaign::Event>) {
+        use crate::campaign::Event;
+        for ev in events.into_iter().rev() {
+            match ev {
+                Event::Notice(t, k) => {
+                    self.banner = Some(t);
+                    self.banner_kind = k;
+                }
+                Event::Choice { .. } | Event::Mission { .. } | Event::Card { .. } => self.told.push_front(ev),
+                Event::Ending { ending } => self.reach_ending(def, ending),
+                _ => {}
+            }
         }
     }
 
@@ -1433,17 +1452,8 @@ impl StrategyScreen {
             Act::NextPriority(j) => c.next_priority(def, base, j),
             Act::CancelJob(j) => c.cancel_job(base, j),
             Act::FireEvent(e) => {
-                for ev in c.fire_event(def, e) {
-                    match ev {
-                        Event::Notice(t, k) => {
-                            self.banner = Some(t);
-                            self.banner_kind = k;
-                        }
-                        Event::Choice { .. } | Event::Mission { .. } | Event::Card { .. } => self.told.push_back(ev),
-                        Event::Ending { ending } => self.reach_ending(def, ending),
-                        _ => {}
-                    }
-                }
+                let events = c.fire_event(def, e);
+                self.hear(def, events);
                 Ok(())
             }
             Act::Hire(i) => c.hire(def, i),
@@ -1489,7 +1499,7 @@ impl StrategyScreen {
         let at = |s: usize| c.systems[s].pos;
         let (attacked, place, convoy) = match pending {
             PendingBattle::Contact(id) => {
-                let ship = |b: &usize| c.capital(def, *b).is_some() && !c.on_its_way(def, id);
+                let ship = |b: &usize| c.fights_itself(def, *b) && !c.on_its_way(def, id);
                 let target = contact(id).and_then(|x| x.target_base).filter(ship);
                 // An assault on a place of the enemy's is where the contact is, too.
                 (target, target.map(|b| c.base_pos(b)).or(contact(id).map(|x| x.pos)), false)
@@ -2292,6 +2302,13 @@ impl StrategyScreen {
     /// The craft this screen remembers by their place in the list, after some were lost (in an
     /// off-screen battle, with a dismantled base) and the others moved up.
     fn follow_removed(&mut self) {
+        // Facilities too.
+        let gone = std::mem::take(&mut self.campaign.removed_facilities);
+        let place = |f: usize| crate::campaign::follow_craft(f, &gone);
+        self.strike = self.strike.and_then(place);
+        if let Some(Sel::Facility(f)) = self.sel {
+            self.sel = place(f).map(Sel::Facility);
+        }
         let removed = std::mem::take(&mut self.campaign.removed_craft);
         if removed.is_empty() {
             return;
@@ -3187,13 +3204,8 @@ impl StrategyScreen {
         centre: Vec2,
         radius: f32,
     ) {
-        let Some(sheet) = cfg.font.as_deref().and_then(|f| ui.sheet(f)) else { return };
-        let face = sheet.face();
         // The cursor, or `--hover`'s design-space point (for screenshots).
-        let (mx, my) = match self.hover {
-            Some([x, y]) => (layout.offset.x + x * layout.scale, layout.offset.y + y * layout.scale),
-            None => mouse_position(),
-        };
+        let (mx, my) = self.map_cursor().into();
         // From here on everything is measured in the text's own pixels (`labels.size`).
         let layout = &layout.resized(cfg.size);
         let px = |v: i32| v as f32 / cfg.size;
@@ -3261,13 +3273,74 @@ impl StrategyScreen {
         }
         let ticks = (get_time() * 60.0) as u64;
         let (text_s, d, rise, colour) = &queued[maplabel::turn(queued.len(), ticks, cfg.cycle)];
-        let w = text::width(&face, text_s, false) as f32;
-        let y = d[1] - px(*rise);
-        let (dc, dr) = (to_design(centre), radius / layout.scale);
-        let x = if self.map_round { maplabel::chord_x(d[0], y, w, dc, dr, px(cfg.margin)) } else { d[0] };
+        self.draw_label(ui, cfg, layout, text_s, *d, *rise, *colour, (centre, radius));
+    }
+
+    /// One label of the map: centred `rise` above the point `d`, and kept inside a round map
+    /// (`circle`: its middle and radius on the screen). `layout` and `d` are in the label's own
+    /// pixels (`labels.size`).
+    #[allow(clippy::too_many_arguments)]
+    fn draw_label(
+        &self,
+        ui: &Ui,
+        cfg: &crate::content::screens::MapLabels,
+        layout: &crate::hud::Layout,
+        name: &str,
+        d: [f32; 2],
+        rise: i32,
+        colour: [f32; 4],
+        circle: (Vec2, f32),
+    ) {
+        let Some(sheet) = cfg.font.as_deref().and_then(|f| ui.sheet(f)) else { return };
+        let (face, name) = (sheet.face(), name.to_uppercase());
+        let px = |v: i32| v as f32 / cfg.size;
+        let w = text::width(&face, &name, false) as f32;
+        let y = d[1] - px(rise);
+        let dc = (circle.0 - layout.offset) / layout.scale;
+        let dr = circle.1 / layout.scale;
+        let x = if self.map_round { maplabel::chord_x(d[0], y, w, [dc.x, dc.y], dr, px(cfg.margin)) } else { d[0] };
         let mut buf = Vec::new();
-        text::draw_text(&face, text_s, x as i32, y as i32, text::Align::Centre, false, &mut buf);
+        text::draw_text(&face, &name, x as i32, y as i32, text::Align::Centre, false, &mut buf);
         ui.draw_glyphs(sheet, &buf, layout, Color::new(colour[0], colour[1], colour[2], colour[3]));
+    }
+
+    /// The cursor over the map, or `--hover`'s point (for screenshots).
+    fn map_cursor(&self) -> Vec2 {
+        match (self.hover, &self.map_labels) {
+            (Some([x, y]), Some((_, layout))) => layout.offset + vec2(x, y) * layout.scale,
+            _ => mouse_position().into(),
+        }
+    }
+
+    /// What the map calls one of its objects.
+    fn name_of(&self, def: &StrategyDef, sel: Sel) -> String {
+        let c = &self.campaign;
+        match sel {
+            // The player's base stands at its star, and is chosen with it.
+            Sel::System(i) => match c.bases.iter().find(|b| b.system == i && b.ship.is_none()) {
+                Some(b) if b.ready_at > c.hours => format!("{} - {} (building)", c.systems[i].name, b.name),
+                Some(b) => format!("{} - {}", c.systems[i].name, b.name),
+                None => c.systems[i].name.clone(),
+            },
+            Sel::Contact(id) if c.fighting(id) => "Attack in progress".into(),
+            Sel::Contact(id) => {
+                let raid = c.contacts.iter().find(|x| x.id == id).map(|x| def.raids[x.raid].name.clone());
+                raid.unwrap_or_default()
+            }
+            Sel::Convoy(_) => "Supply convoy".into(),
+            Sel::Survey(_) => "Survey ship".into(),
+            Sel::Facility(f) => self.facility_name(def, f).unwrap_or_default(),
+            Sel::Probe(i) => c.probes.list.get(i).map(|x| x.name.clone()).unwrap_or_default(),
+            Sel::Colony(i) => c.colonies.ships.get(i).map(|x| x.name.clone()).unwrap_or_default(),
+            Sel::Craft(k) => c.craft.get(k).map(|x| x.name.clone()).unwrap_or_default(),
+            Sel::Ship(b) => match c.bases.get(b) {
+                Some(x) if x.ready_at > c.hours => format!("{} (building)", x.name),
+                Some(x) => x.name.clone(),
+                None => String::new(),
+            },
+            Sel::Alien(AlienPlace::Base(_)) => def.words.rival_base.clone(),
+            Sel::Alien(AlienPlace::Outpost(_)) => def.words.rival_outpost.clone(),
+        }
     }
 
     /// One centred line over the map at the pixel `p`, in the map's label font or the skin's own.
@@ -3968,8 +4041,9 @@ impl StrategyScreen {
                 }
             }
         }
-        // Labels the original's way: only near the cursor, upper-cased, taking turns.
-        if let (Some((cfg, layout)), false) = (&self.map_labels, self.minimap) {
+        // Labels the original's way: only near the cursor, upper-cased, taking turns. (Where things
+        // stand apart, `objects`, the one under the pointer is named instead, below.)
+        if let (Some((cfg, layout)), false) = (&self.map_labels, self.minimap || self.apart().is_some()) {
             self.draw_map_labels(ui, def, cfg, layout, &at, centre, radius);
         }
         for kk in c.contacts.iter().filter(|kk| kk.detected) {
@@ -4093,32 +4167,48 @@ impl StrategyScreen {
         if !self.minimap {
             self.draw_threats(ui, def, r, &at, k);
         }
-        // Hover: the name of what is under the mouse.
-        let (mx, my) = mouse_position();
-        if inside(vec2(mx, my)) {
-            if let Some(sel) = self.pick(def, vec2(mx, my), s, origin, 18.0) {
-                let name = match sel {
-                    Sel::System(i) => c.systems[i].name.clone(),
-                    Sel::Contact(id) => c
-                        .contacts
-                        .iter()
-                        .find(|x| x.id == id)
-                        .map(|x| def.raids[x.raid].name.clone())
-                        .unwrap_or_default(),
-                    Sel::Convoy(_) => "Supply convoy".into(),
-                    Sel::Survey(_) => "Survey ship".into(),
-                    Sel::Facility(f) => self.facility_name(def, f).unwrap_or_default(),
-                    Sel::Probe(i) => c.probes.list.get(i).map(|x| x.name.clone()).unwrap_or_default(),
-                    Sel::Colony(i) => c.colonies.ships.get(i).map(|x| x.name.clone()).unwrap_or_default(),
-                    Sel::Craft(kk) => c.craft.get(kk).map(|x| x.name.clone()).unwrap_or_default(),
-                    Sel::Ship(b) => c.bases.get(b).map(|x| x.name.clone()).unwrap_or_default(),
-                    Sel::Alien(AlienPlace::Base(_)) => def.words.rival_base.clone(),
-                    Sel::Alien(AlienPlace::Outpost(_)) => def.words.rival_outpost.clone(),
-                };
-                let tw = ui.measure(&name, 15.0 * k) + 12.0;
-                draw_rectangle(mx + 14.0, my - 4.0, tw, 22.0 * k, Color::new(0.0, 0.0, 0.0, 0.8));
-                ui.text_in(&name, mx + 20.0, my + 13.0 * k, 15.0 * k, WHITE);
+        // Hover: the name of what is under the mouse. A map with `labels` that sets things apart
+        // writes it over the thing itself; any other puts it in a box beside the pointer.
+        let mouse = self.map_cursor();
+        let under = if inside(mouse) { self.pick(def, mouse, s, origin, 18.0) } else { None };
+        match (under, self.map_labels.as_ref().filter(|_| self.apart().is_some())) {
+            (Some(_), Some(_)) if self.minimap => {}
+            (Some(sel), Some((cfg, layout))) => {
+                let mut place = None;
+                self.each_placed(def, s, |q, x, _, by| {
+                    if x == sel {
+                        place = Some((at(q) + by, by.y > 0.0));
+                    }
+                });
+                if let Some((p, below)) = place {
+                    let (rise, colour) = match sel {
+                        Sel::System(_) => (cfg.rise, cfg.colour),
+                        Sel::Contact(id) if !c.is_visitor(id) => (cfg.rise, [1.0, 0.45, 0.4, 1.0]),
+                        _ => (cfg.rise, cfg.base_colour),
+                    };
+                    // What stands below its star has its name below it, clear of the star.
+                    let rise = if below { -cfg.base_rise } else { rise };
+                    let layout = &layout.resized(cfg.size);
+                    let d = (p - layout.offset) / layout.scale;
+                    self.draw_label(
+                        ui,
+                        cfg,
+                        layout,
+                        &self.name_of(def, sel),
+                        [d.x, d.y],
+                        rise,
+                        colour,
+                        (centre, radius),
+                    );
+                }
             }
+            (Some(sel), None) => {
+                let name = self.name_of(def, sel);
+                let tw = ui.measure(&name, 15.0 * k) + 12.0;
+                draw_rectangle(mouse.x + 14.0, mouse.y - 4.0, tw, 22.0 * k, Color::new(0.0, 0.0, 0.0, 0.8));
+                ui.text_in(&name, mouse.x + 20.0, mouse.y + 13.0 * k, 15.0 * k, WHITE);
+            }
+            _ => {}
         }
         // Legend (not over a campaign's own art).
         if !self.art {

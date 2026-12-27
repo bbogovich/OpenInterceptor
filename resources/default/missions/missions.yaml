@@ -65,7 +65,7 @@ missions:
         count: {per_level: [[1, 1], [1, 2], [2, 2], [2, 3]]}
         arrive: "time > 30s"
         at: {distance: 5km, from: clippers, bearing: random}
-      tugs: {class: grappler, arrive: "time > 45s", at: {distance: 5km, from: clippers, bearing: random}}
+      tugs: {priority: true, class: grappler, arrive: "time > 45s", at: {distance: 5km, from: clippers, bearing: random}}
       escorts:
         class: scout_saucer
         behaviour: tug_escort
@@ -277,6 +277,7 @@ missions:
     player: {class: choose, position: [0, 2500, 7000]}
     roles:
       flak:
+        priority: true
         class: dominion_flak
         ai: enemy
         count: {per_level: [[3, 3], [4, 4], [5, 5], [6, 6]]}
@@ -299,7 +300,7 @@ missions:
     starfield_seed: 47
     player: {class: choose}
     roles:
-      outpost: {class: dominion_outpost, ai: enemy, at: {distance: 5km, bearing: [0, 0]}}
+      outpost: {priority: true, class: dominion_outpost, ai: enemy, at: {distance: 5km, bearing: [0, 0]}}
       wing: {class: meteor, ai: wingman, count: 2, at: {distance: 0m, spread: 80m}}
       guards:
         class: [raider_saucer, robot_sentinel]
@@ -396,11 +397,11 @@ missions:
     starfield_seed: 62
     player: {class: choose}
     roles:
-      courier: {class: dominion_courier, ai: enemy, speed: 150, at: {distance: 5km, bearing: [-12, 4]}}
+      courier: {priority: true, class: dominion_courier, ai: enemy, speed: 150, at: {distance: 5km, bearing: [-12, 4]}}
       escort:
-        class: scout_saucer
+        class: [raider_saucer, scout_saucer]
         goal: {guard: courier, respond: 2.5km, leash: 3km}
-        count: {per_level: [[1, 1], [1, 2], [2, 3], [3, 3]]}
+        count: {per_level: [[1, 2], [2, 2], [2, 3], [3, 4]]}
         at: {distance: 200m, from: courier, bearing: random, spread: 100m}
     objectives:
       lose: retreated_all(courier)
@@ -457,7 +458,7 @@ missions:
     starfield_seed: 64
     player: {class: choose}
     roles:
-      haulers: {class: dominion_hauler, faction: dominion, ai: enemy, count: 2, speed: 100, at: {distance: 5km, bearing: [8, -3], spread: 500m}}
+      haulers: {priority: true, class: dominion_hauler, faction: dominion, ai: enemy, count: 2, speed: 100, at: {distance: 5km, bearing: [8, -3], spread: 500m}}
       wing: {class: comet, ai: wingman, at: {distance: 0m, spread: 80m}}
       guards:
         class: [raider_saucer, scout_saucer]
@@ -474,6 +475,54 @@ missions:
     chatter:
       - {when: "time > 2s", line: "@chat.supply_raid"}
     debrief: {win: "@debrief.supply.win", draw: "@debrief.supply.draw", lose: "@debrief.supply.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  # Parts for the Eclipse Engine on their way: the campaign's plan sends them (plans, story.yaml).
+  engine_shipment:
+    inherit: supply_raid
+    name: "@mission.engine_shipment.name"
+    briefing: "@mission.engine_shipment.brief"
+    order: 19
+    starfield_seed: 76
+    roles:
+      haulers: {class: cargo_orb, behaviour: supply_run, count: 1, speed: 90}
+      guards:
+        class: raider_saucer
+        count: {per_level: [[1, 2], [2, 3], [3, 3], [3, 4]]}
+    outcomes:
+      win: [score(supplies_destroyed), salvage]
+    chatter:
+      - {when: "time > 2s", line: "@chat.engine_shipment"}
+    debrief: {win: "@debrief.shipment.win", lose: "@debrief.shipment.lose"}
+
+  # The buoy that jams the laboratories' radio: it cannot run or shoot, but it is watched.
+  buoy_hunt:
+    name: "@mission.buoy_hunt.name"
+    briefing: "@mission.buoy_hunt.brief"
+    order: 20
+    starfield_seed: 77
+    player: {class: choose}
+    roles:
+      buoy: {priority: true, class: static_buoy, ai: idle, at: {distance: 5km, bearing: [10, 3]}}
+      watch:
+        class: scout_saucer
+        goal: {guard: buoy, respond: 3km, leash: 4km}
+        count: {per_level: [1, 2, 2, 3]}
+        at: {distance: 500m, from: buoy, bearing: random, spread: 200m}
+      relief:
+        class: [scout_saucer, raider_saucer]
+        flight: true
+        count: {per_level: [1, 1, 2, 2]}
+        arrive: "time > 50s and alive(buoy)"
+        at: {distance: 5km, from: buoy, bearing: random, spread: 200m}
+    objectives:
+      lose: not player_alive
+      win: destroyed(buoy)
+    outcomes:
+      win: [score(buoy_silenced)]
+    chatter:
+      - {when: "time > 2s", line: "@chat.buoy_seen"}
+      - {when: arrived(relief), line: "@chat.buoy_relief"}
+    debrief: {win: "@debrief.buoy.win", lose: "@debrief.buoy.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   # --- Capital ships and the colonists ----------------------------------------------------
   # In a campaign the ship under attack takes the first protected role, with the modules it
@@ -523,6 +572,7 @@ missions:
         count: {per_level: [[1, 2], [2, 2], [2, 3], [3, 4]]}
         at: {distance: 5km, from: colony, bearing: random}
       boarders:
+        priority: true
         class: comet_boarder
         goal: {attack: colony}
         count: {per_level: [2, 2, 3, 4]}
@@ -561,7 +611,7 @@ missions:
         flight: true
         count: {per_level: [[1, 2], [2, 2], [2, 3], [3, 4]]}
         at: {distance: 5km, from: colony, bearing: random}
-      tugs: {class: grappler, count: {per_level: [1, 1, 2, 2]}, arrive: "time > 25s", at: {distance: 5km, from: colony, bearing: random, spread: 600m}}
+      tugs: {priority: true, class: grappler, count: {per_level: [1, 1, 2, 2]}, arrive: "time > 25s", at: {distance: 5km, from: colony, bearing: random, spread: 600m}}
       raiders:
         class: raider_saucer
         flight: true
@@ -597,7 +647,7 @@ missions:
     starfield_seed: 74
     player: {class: choose}
     roles:
-      prison: {class: prison_station, ai: idle, at: {distance: 6km, bearing: [0, 0]}}
+      prison: {priority: true, class: prison_station, ai: idle, at: {distance: 6km, bearing: [0, 0]}}
       guards:
         class: [scout_saucer, raider_saucer]
         goal: {guard: prison, respond: 3km, leash: 4km}
@@ -658,7 +708,7 @@ missions:
     player: {class: choose}
     roles:
       pickets: {class: [raider_saucer, scout_saucer], count: {per_level: [[2, 2], [2, 3], [3, 3], [3, 4]]}, flight: true, at: {distance: 5km, bearing: [0, 3], spread: 200m}}
-      engine: {class: dominion_outpost, ai: enemy, arrive: jumped, at: {distance: 6km, bearing: [0, 0]}}
+      engine: {priority: true, class: dominion_outpost, ai: enemy, arrive: jumped, at: {distance: 6km, bearing: [0, 0]}}
       wing: {class: thunderbolt, ai: wingman, count: 3, at: {distance: 0m, spread: 90m}}
       guard_fleet:
         class: [raider_saucer, robot_sentinel, scout_saucer]

@@ -232,8 +232,15 @@ function makeButton(a) {
     lit = setTimeout(() => b.classList.remove("down"), left);
   };
   b.addEventListener("pointerdown", press);
+  b.letGo = release;
   for (const t of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(t, release);
   return b;
+}
+
+/** Lets go of the buttons held inside `root`, before they are replaced: a button that is
+ *  taken off the page never hears that the finger was lifted. */
+function letGo(root) {
+  for (const b of root.querySelectorAll("button.down")) b.letGo?.();
 }
 
 /** All-in-one mode: every action group expanded as a grid of buttons. */
@@ -244,6 +251,7 @@ class OiActions extends HTMLElement {
   }
 
   build(cat) {
+    letGo(this);
     this.innerHTML = "";
     for (const g of cat.groups) {
       const section = document.createElement("section");
@@ -622,6 +630,7 @@ class OiMap extends HTMLElement {
         c.station ? g.fillRect(s[0] - size, s[1] - size, size * 2, size * 2)
           : (g.beginPath(), g.arc(s[0], s[1], size, 0, Math.PI * 2), g.fill());
         if (c.target) { g.beginPath(); g.arc(s[0], s[1], 9, 0, Math.PI * 2); g.stroke(); }
+        if (c.priority) { for (const r of [7, 12]) { g.beginPath(); g.arc(s[0], s[1], r, 0, Math.PI * 2); g.stroke(); } }
         if (c.marked) {
           g.strokeStyle = "#ff8cff"; g.beginPath();
           for (const [x, y] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { g.moveTo(s[0] + x * 7, s[1] + y * 7); g.lineTo(s[0] + x * 14, s[1] + y * 14); }
@@ -746,6 +755,7 @@ class OiTiles extends HTMLElement {
 
   render() {
     if (!catalogue) return;
+    letGo(this);
     this.innerHTML = `<div class="cards"></div><div class="strip" hidden></div>`;
     const cards = this.querySelector(".cards");
     for (const g of catalogue.groups) {
@@ -768,6 +778,7 @@ class OiTiles extends HTMLElement {
     for (const c of this.querySelectorAll(".card")) c.classList.toggle("on", c.dataset.g === this.open);
     const strip = this.querySelector(".strip");
     strip.hidden = this.open === null;
+    letGo(strip);
     strip.innerHTML = "";
     if (this.open === null) return;
     if (this.open === "throttle") strip.appendChild(document.createElement("oi-throttle"));

@@ -324,6 +324,20 @@ pub fn draw_instrument(f: &HudFrame, me: &crate::sim::Ship, name: &str, r: [f32;
                     }
                 }
             }
+            // What the mission turns on has two rings in its own colour, the outer one pulsing, so
+            // that it is noticed when it arrives. Beyond the radar's range they stand alone.
+            for id in crate::sim::targeting::priorities(f.world, f.player) {
+                let s = &f.world.ships[id.index as usize];
+                let Some(p) = radar_point(me.rotation.inverse() * (s.position - me.position), front) else { continue };
+                let at = c + p * radius * 0.92;
+                let size = if rules.ship(s.class).kind.is_static() { blip * 1.7 } else { blip };
+                let color = col(super::contact_color(rules, me.faction, s));
+                let thick = f.text_scale.max(1.0);
+                draw_circle_lines(at.x, at.y, size * 2.6, thick, color);
+                let pulse = (f.now * 1.5).fract() as f32;
+                let outer = size * (2.6 + 2.6 * pulse);
+                draw_circle_lines(at.x, at.y, outer, thick, Color::new(color.r, color.g, color.b, 1.0 - pulse * 0.8));
+            }
             // The marked craft has cross-hairs, where the target has a box, so that both can be
             // told apart, even on one craft. They show it beyond the radar's range too.
             let marked = crate::sim::targeting::marked(f.world, f.player).map(|id| &f.world.ships[id.index as usize]);

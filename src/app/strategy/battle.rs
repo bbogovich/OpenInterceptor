@@ -114,7 +114,9 @@ pub fn mission_of(
         Some(band) => m.with_band(band),
         None => m,
     };
-    let m = m.with_ships(carry.attacked.as_ref(), &carry.escorts, None)?;
+    // (A battle over a base that is not about the base itself has no place for it.)
+    let attacked = carry.attacked.as_ref().filter(|s| m.takes_ship(rules, &s.class));
+    let m = m.with_ships(attacked, &carry.escorts, None)?;
     let mates: Vec<(String, String)> = carry.squadron.iter().map(|m| (m.class.clone(), m.name.clone())).collect();
     let mut m = m.with_squadron(&mates);
     m.names.clone_from(&carry.names);
@@ -570,6 +572,68 @@ mod tests {
         let peace: Vec<(String, bool)> = rules.factions.iter().map(|f| (f.id.clone(), false)).collect();
         let calm = ships(&rules, &m.settled(5), Some("comet"), &peace);
         assert!(calm.iter().all(|s| s.side != Side::Theirs));
+    }
+
+    /// A battle over a base has the base's own guns, and one over something else near it has none
+    /// of it.
+    #[test]
+    fn a_battle_over_a_base_has_the_base_as_it_stands() {
+        let content = crate::content::Content::load(&crate::content::ContentConfig {
+            pack_dirs: crate::content::checkout_dirs(),
+            no_original: true,
+            ..Default::default()
+        });
+        let rules = content.unwrap().rules;
+        let def = rules.strategy.as_ref().unwrap();
+        let c = crate::campaign::Campaign::new(def, 0, 1);
+        let base = c.ship_in_battle(def, 0).expect("a Guard base fights as it is");
+        let at =
+            |class: &str| -> Vec<&str> { base.modules.iter().filter(|m| m.1 == class).map(|m| m.0.as_str()).collect() };
+        assert_eq!(at("base_battery"), ["turret1"], "one gun to begin with, at the top");
+        assert_eq!(at("base_hangar"), ["bay1"], "the hangar is on a pod");
+        assert_eq!(at("guard_shield_generator").len(), 2);
+        // Each kind of module looks like nothing else.
+        let view = def.base_types[c.bases[0].base_type].view.as_ref().unwrap();
+        let mut looks: Vec<&str> = def.modules.iter().filter_map(|m| view.class_of(m)).collect();
+        looks.sort_unstable();
+        looks.dedup();
+        assert_eq!(looks.len(), def.modules.len());
+        let carry = CampaignCarry { attacked: Some(base), ..Default::default() };
+        let role = |mission: &str| {
+            let m = mission_of(&rules, mission, None, &carry).unwrap();
+            m.roles.into_iter().find(|r| r.ship.is_some())
+        };
+        let station = role("defend_station").expect("the base is in it");
+        assert_eq!(station.named.as_deref(), Some("Gatehouse"));
+        assert_eq!(station.modules.unwrap().iter().filter(|m| m.1 == "base_battery").count(), 1);
+        assert!(role("convoy_ambush").is_none(), "a convoy is not the base");
+    }
+
+    /// The grapplers of a convoy battle are what the radar rings, and nothing else in it.
+    #[test]
+    fn the_craft_a_mission_turns_on_are_told_to_the_radar() {
+        let content = crate::content::Content::load(&crate::content::ContentConfig {
+            pack_dirs: crate::content::checkout_dirs(),
+            no_original: true,
+            ..Default::default()
+        })
+        .unwrap();
+        let rules = std::sync::Arc::new(content.rules.clone());
+        let def = rules.missions.iter().find(|m| m.id == "convoy_ambush").unwrap();
+        let shapes = std::sync::Arc::new(crate::soak::collision_shapes(&content));
+        let (mut w, mut run) = crate::mission::MissionRun::start(def, rules.clone(), shapes, None).unwrap();
+        let told = |w: &crate::sim::World| crate::sim::targeting::priorities(w, run.player);
+        assert!(told(&w).is_empty(), "none is there yet");
+        for _ in 0..60 * 50 {
+            w.step();
+            run.update(&mut w);
+            if !crate::sim::targeting::priorities(&w, run.player).is_empty() {
+                break;
+            }
+        }
+        let ringed = crate::sim::targeting::priorities(&w, run.player);
+        assert!(!ringed.is_empty());
+        assert!(ringed.iter().all(|id| rules.ship(w.ships[id.index as usize].class).id == "grappler"));
     }
 
     #[test]

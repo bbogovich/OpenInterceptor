@@ -54,6 +54,8 @@ extern "C" {
     fn oi_pad_state(index: u32, out: *mut OiPad) -> i32;
     /// Keeps the window about to be opened out of sight. Call it on the main thread.
     fn oi_background();
+    /// 1 while the game is the active program.
+    fn oi_active() -> i32;
 }
 
 /// See [`super::run_in_background`].
@@ -61,6 +63,13 @@ pub fn run_in_background() {
     // SAFETY: takes and returns nothing; `main` calls it once, on the main thread, before
     // the window library starts, as AppKit requires.
     unsafe { oi_background() }
+}
+
+/// See [`super::active`].
+pub fn active() -> bool {
+    // SAFETY: takes nothing and only reads a property of the program; called on the main
+    // thread, like everything else here.
+    unsafe { oi_active() != 0 }
 }
 
 /// See [`super::touch`].

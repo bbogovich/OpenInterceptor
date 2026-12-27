@@ -524,7 +524,8 @@ fn buy_material(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, f: usize,
         if !mine || !c.facility_works(l, m) || !c.digs(l, m, goods) || c.defected(seller) != c.defected(owner) {
             continue;
         }
-        dug = true;
+        // (One with nothing left in the ground is no reason to wait for it.)
+        dug |= !c.dug_out(l, m, goods) || amount(&x.store, goods) >= least.min(MINE_KEEPS);
         let far = distance(c.systems[x.system].pos, c.systems[to].pos);
         if amount(&x.store, goods) >= least.min(MINE_KEEPS) && best.is_none_or(|(_, d)| far < d) {
             best = Some((m, far));

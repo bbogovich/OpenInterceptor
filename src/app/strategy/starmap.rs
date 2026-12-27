@@ -180,6 +180,15 @@ impl StrategyScreen {
         })
     }
 
+    /// What the texts call the faction that sent a contact (`factions.<id>.called`). Nothing for a
+    /// visitor: who they are is not known.
+    fn sender(&self, on: &AppContext, def: &StrategyDef, sel: Sel) -> Option<String> {
+        let Sel::Contact(id) = sel else { return None };
+        let c = self.campaign.contacts.iter().find(|c| c.id == id && !self.campaign.is_visitor(id))?;
+        let rules = &on.content.rules;
+        rules.faction(rules.faction_id(&def.raids[c.raid].faction)?).called.clone()
+    }
+
     /// The lines about the chosen object, on the half of the map away from it, a brighter
     /// letter running along each (the original's, 0x43ef74).
     pub(super) fn draw_details(
@@ -194,10 +203,14 @@ impl StrategyScreen {
         let Some(sheet) = d.font.as_deref().and_then(|f| on.ui.sheet(f)) else { return };
         let Some(what) = self.describe(def, sel) else { return };
         let say = |t: &str| on.content.text.resolve(t).unwrap_or_else(|k| k);
-        let [object, class, owner] = what.map(|w| match w {
+        let [object, class, mut owner] = what.map(|w| match w {
             Ok(kind) => say(d.name(kind)),
             Err(text) => say(&text),
         });
+        // Not every raider is the rival's: it belongs to whoever sent it, where they have a name.
+        if let Some(called) = self.sender(on, def, sel) {
+            owner = called;
+        }
         let (s, origin) = self.map_view(r);
         let mut at = None;
         self.each_object(def, |q, x, _| {

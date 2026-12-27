@@ -406,6 +406,8 @@ struct Compiler<'a> {
     /// The return type seen so far: `None` before any `return`, `Some(None)` for a
     /// bare `return`, `Some(Some(t))` for `return <t>`.
     result: Option<Option<Type>>,
+    /// How many blocks the current one is inside.
+    depth: usize,
 }
 
 fn compile_def(
@@ -437,7 +439,7 @@ fn compile_def(
         }
         p.locals.push(LocalVar { name: name.clone(), slot: k as u16, ty: *ty });
     }
-    let mut c = Compiler { p, actions, context, slots: d.params.len() as u16, result: None };
+    let mut c = Compiler { p, actions, context, slots: d.params.len() as u16, result: None, depth: 0 };
     let body = c.statements(false)?;
     Ok(Func { params: d.params.len() as u16, slots: c.slots, body, result: c.result.flatten() })
 }
@@ -533,7 +535,13 @@ impl Compiler<'_> {
         if !self.p.eat_sym("{") {
             return Err(self.err("expected '{'"));
         }
-        self.statements(true)
+        if self.depth >= super::MAX_DEPTH {
+            return Err(self.err("blocks nested too deeply"));
+        }
+        self.depth += 1;
+        let r = self.statements(true);
+        self.depth -= 1;
+        r
     }
 
     fn statement(&mut self) -> Result<Stmt, CErr> {

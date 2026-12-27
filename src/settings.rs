@@ -286,13 +286,40 @@ fn read_valid(path: &Path) -> Result<String, String> {
     }
 }
 
+/// Before `path` is replaced: if the player's file there cannot be read (a slip made while
+/// editing it by hand), a copy is kept beside it, as `<name>.bak`, `<name>.bak2`, …
+pub fn keep_broken(path: &Path) -> Result<(), String> {
+    let good = match std::fs::read(path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => true,
+        Err(e) => return Err(format!("{}: {e}", path.display())),
+        Ok(bytes) => std::str::from_utf8(&bytes).is_ok_and(|t| crate::formats::yaml::parse(t).is_ok()),
+    };
+    if good {
+        return Ok(());
+    }
+    let name = |n: u32| {
+        let mut p = path.as_os_str().to_owned();
+        p.push(if n == 1 { ".bak".to_string() } else { format!(".bak{n}") });
+        std::path::PathBuf::from(p)
+    };
+    // (`1..` never ends, so there is always a first name that is free.)
+    let free = (1..).map(name).find(|p| !p.exists()).ok_or("no free name for a copy")?;
+    std::fs::copy(path, &free).map_err(|e| format!("{}: {e}", free.display()))?;
+    eprintln!("{} could not be read; it is kept as {}", path.display(), free.display());
+    Ok(())
+}
+
 /// Writes a file so that it is never half written: into a new file beside it, which then
 /// takes its place in one step. A crash or a full disk leaves the old file as it was.
 pub fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut name = path.file_name().unwrap_or_default().to_os_string();
     name.push(".new");
     let new = path.with_file_name(name);
-    std::fs::write(&new, bytes)?;
+    let mut f = std::fs::File::create(&new)?;
+    std::io::Write::write_all(&mut f, bytes)?;
+    // On the disk before it takes the old one's place: a power cut must not leave an empty file.
+    f.sync_all()?;
+    drop(f);
     std::fs::rename(&new, path)
 }
 
@@ -366,6 +393,23 @@ mod tests {
         s.save(&dir).unwrap();
         assert_eq!(Settings::load(&dir), s);
         assert!(!dir.join("settings.yaml.new").exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_broken_file_is_kept_before_it_is_replaced() {
+        let dir = std::env::temp_dir().join(format!("oi-keep-broken-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("bindings.yaml");
+        keep_broken(&path).unwrap(); // nothing there
+        std::fs::write(&path, "a: 1\n").unwrap();
+        keep_broken(&path).unwrap();
+        assert!(!dir.join("bindings.yaml.bak").exists(), "a good file needs no copy");
+        for (text, copy) in [("a: [1\n", "bindings.yaml.bak"), ("b: [2\n", "bindings.yaml.bak2")] {
+            std::fs::write(&path, text).unwrap();
+            keep_broken(&path).unwrap();
+            assert_eq!(std::fs::read_to_string(dir.join(copy)).unwrap(), text);
+        }
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

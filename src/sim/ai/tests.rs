@@ -1095,6 +1095,7 @@ fn wingmen_start_with_the_campaigns_standing_order() {
         hull: 1.0,
         modules: None,
         protect: false,
+        priority: false,
         state: None,
         behaviour: None,
         pilot: None,
