@@ -5579,6 +5579,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rules-of-the-original-off-by-default" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rules of the original, off by default
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#trying-a-campaign-out" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8015,6 +8026,17 @@
     <span class="md-ellipsis">
       
         The interceptor campaign from the player's data
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rules-of-the-original-off-by-default" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rules of the original, off by default
       
     </span>
   </a>
@@ -11883,6 +11905,366 @@ own <code>GameSettings.ini</code> and <code>Interceptor.exe</code>; the pack hol
 researches 4 of the 71 topics on the starting base's one downlink (the default campaign: 14 of
 16) and fights one battle (app 0.19.0, main <code>c28fc2c</code>), so the research pace in particular needs
 the developer's judgement.</p>
+<h2 id="rules-of-the-original-off-by-default">Rules of the original, off by default<a class="headerlink" href="#rules-of-the-original-off-by-default" title="Permanent link">&para;</a></h2>
+<p>App 0.22.117. The review of <em>X-COM: Interceptor</em> against its program brought these keys. A campaign that does
+not set them plays as before; the <code>interceptor</code> pack sets them all, with the evidence beside each. The value in
+brackets is what holds without the key. <code>&lt;id&gt;</code> stands for a name of yours, <code>[]</code> for each entry of a list.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ships.&lt;id&gt;.kill_points</code></td>
+<td>added to the kill points of the pilot who shoots it down (by default by its kind)</td>
+</tr>
+<tr>
+<td><code>objects.&lt;id&gt;.kill_points</code></td>
+<td>added to the kill points of the pilot who shoots it down (by default by its kind)</td>
+</tr>
+<tr>
+<td><code>start.clustered</code></td>
+<td>generated maps: the first system (s0) is among near neighbours in a random half of the map (no)</td>
+</tr>
+<tr>
+<td><code>maps.&lt;id&gt;.box_clicks</code></td>
+<td>one click on a squadron opens its orders, a double click an object's box, and no click moves the map (off)</td>
+</tr>
+<tr>
+<td><code>research.&lt;id&gt;.opened_by_item</code></td>
+<td>items (any of them) that open it whatever it requires, once one is recovered and while one is in stock</td>
+</tr>
+<tr>
+<td><code>shipments.replace</code></td>
+<td>time until a freighter shot down is replaced (0)</td>
+</tr>
+<tr>
+<td><code>shipments.refund_no_room</code></td>
+<td>goods with no room on arrival go back for their price (off: they wait)</td>
+</tr>
+<tr>
+<td><code>shipments.lost_score</code></td>
+<td>score for a freighter lost: [player, rival] ([0, 0])</td>
+</tr>
+<tr>
+<td><code>manufacture.pay_order</code></td>
+<td>an order is paid whole when placed, the unmade rest refunded on cancelling (off: unit by unit)</td>
+</tr>
+<tr>
+<td><code>outposts.growth.per_base</code></td>
+<td>by difficulty level: [outposts per base, how far one month may pass that]; none are founded above it (levels past the list: no such limit)</td>
+</tr>
+<tr>
+<td><code>outposts.sensors</code></td>
+<td>how far an outpost's sensors see, in map units (0)</td>
+</tr>
+<tr>
+<td><code>outposts.fallen</code></td>
+<td>out of use for this long after it fell</td>
+</tr>
+<tr>
+<td><code>outposts.fallen.outpost</code></td>
+<td>an outpost</td>
+</tr>
+<tr>
+<td><code>outposts.fallen.platform</code></td>
+<td>one of its platforms</td>
+</tr>
+<tr>
+<td><code>outposts.stations</code></td>
+<td>what defends them in an off-screen battle (<code>auto_resolve.undefended</code>)</td>
+</tr>
+<tr>
+<td><code>outposts.stations.outpost</code></td>
+<td>its station</td>
+</tr>
+<tr>
+<td><code>outposts.stations.outpost.class</code></td>
+<td>the ship class whose hull and shields it has</td>
+</tr>
+<tr>
+<td><code>outposts.stations.outpost.attack</code></td>
+<td>attack C, drawn from [from, to]</td>
+</tr>
+<tr>
+<td><code>outposts.stations.outpost.defence</code></td>
+<td>defence D, likewise</td>
+</tr>
+<tr>
+<td><code>outposts.stations.outpost.offence</code></td>
+<td>offence A, likewise</td>
+</tr>
+<tr>
+<td><code>outposts.stations.outpost.evasion</code></td>
+<td>evasion B, likewise</td>
+</tr>
+<tr>
+<td><code>outposts.stations.platform</code></td>
+<td>its station</td>
+</tr>
+<tr>
+<td><code>outposts.stations.platform.class</code></td>
+<td>the ship class whose hull and shields it has</td>
+</tr>
+<tr>
+<td><code>outposts.stations.platform.attack</code></td>
+<td>attack C, drawn from [from, to]</td>
+</tr>
+<tr>
+<td><code>outposts.stations.platform.defence</code></td>
+<td>defence D, likewise</td>
+</tr>
+<tr>
+<td><code>outposts.stations.platform.offence</code></td>
+<td>offence A, likewise</td>
+</tr>
+<tr>
+<td><code>outposts.stations.platform.evasion</code></td>
+<td>evasion B, likewise</td>
+</tr>
+<tr>
+<td><code>outposts.judged_first</code></td>
+<td>outposts come, go and are re-funded before the month is paid (off)</td>
+</tr>
+<tr>
+<td><code>hulls.&lt;id&gt;.fixed</code></td>
+<td>slot kinds whose item can be exchanged but not taken out</td>
+</tr>
+<tr>
+<td><code>base_types.&lt;id&gt;.replaces</code></td>
+<td>groups whose new module replaces the old at full price</td>
+</tr>
+<tr>
+<td><code>base_types.&lt;id&gt;.prefer</code></td>
+<td>the modules a template's group takes first, best first (then by price)</td>
+</tr>
+<tr>
+<td><code>base_types.&lt;id&gt;.storage_limited</code></td>
+<td>a hub storage of 0 means no room, not no limit (off)</td>
+</tr>
+<tr>
+<td><code>pilots.fee_year_less</code></td>
+<td>hiring costs the recruit's pay for a year less this, in place of recruit_fee</td>
+</tr>
+<tr>
+<td><code>pilots.pool_per_outpost</code></td>
+<td>candidates per outpost, at most pool, made up as they are hired (0: pool, new each month)</td>
+</tr>
+<tr>
+<td><code>pilots.promotion</code></td>
+<td>every pilot who comes back rises when kill points / missions + missions is above the next rank's figure</td>
+</tr>
+<tr>
+<td><code>pilots.promotion.stats</code></td>
+<td _by add: new rank_ stat the times:>stat: [by the new rank] or</td>
+</tr>
+<tr>
+<td><code>pilots.promotion.stats.&lt;id&gt;.add</code></td>
+<td>by the new rank</td>
+</tr>
+<tr>
+<td><code>pilots.promotion.stats.&lt;id&gt;.times</code></td>
+<td>a stat: the gain x stat / 100, truncated</td>
+</tr>
+<tr>
+<td><code>pilots.promotion.health</code></td>
+<td>[from, to]: added to the health and its maximum</td>
+</tr>
+<tr>
+<td><code>pilots.rescue</code></td>
+<td>a pilot shot down: survives by the survive chance, or is brought home only from a won battle</td>
+</tr>
+<tr>
+<td><code>alien_bases.start.queued</code></td>
+<td>ships each base has queued (0)</td>
+</tr>
+<tr>
+<td><code>alien_bases.remembered</code></td>
+<td>a place once seen stays on the map (off)</td>
+</tr>
+<tr>
+<td><code>alien_bases.queue.all</code></td>
+<td>every base queues, not only the first ones (off)</td>
+</tr>
+<tr>
+<td><code>alien_bases.raids.else_outpost</code></td>
+<td>no target yet: any outpost (0)</td>
+</tr>
+<tr>
+<td><code>alien_bases.raids.else_outpost_per_level</code></td>
+<td>+ per level (0)</td>
+</tr>
+<tr>
+<td><code>alien_bases.raids.else_base</code></td>
+<td>still none: any base (0)</td>
+</tr>
+<tr>
+<td><code>alien_bases.raids.else_base_per_level</code></td>
+<td>+ per level (0)</td>
+</tr>
+<tr>
+<td><code>alien_bases.raids.else_base_after</code></td>
+<td>... after this month (0)</td>
+</tr>
+<tr>
+<td><code>auto_resolve.undefended</code></td>
+<td>raiders at a place nobody defends fight its station, and a place whose station falls is lost (off)</td>
+</tr>
+<tr>
+<td><code>auto_resolve.status</code></td>
+<td>what is told while a place is under fire: four texts, for the first hit on its hull and for each quarter lost after it; {place} or %s (nothing)</td>
+</tr>
+<tr>
+<td><code>auto_resolve.status.base</code></td>
+<td>of a base</td>
+</tr>
+<tr>
+<td><code>auto_resolve.status.outpost</code></td>
+<td>of an outpost</td>
+</tr>
+<tr>
+<td><code>auto_resolve.status.platform</code></td>
+<td>of one of its platforms</td>
+</tr>
+<tr>
+<td><code>craft_damage.rounds_spent</code></td>
+<td>missiles fired are gone; landing craft reload from their base's store (off: always full)</td>
+</tr>
+<tr>
+<td><code>craft_damage.banks_on_landing</code></td>
+<td>shields and armour are full as soon as the craft lands (off)</td>
+</tr>
+<tr>
+<td><code>words.ask_switch</code></td>
+<td>asked before a topic is left whose progress would be lost, <code>%s</code> or {topic}: the topic (empty: not asked)</td>
+</tr>
+<tr>
+<td><code>words.ask_buy</code></td>
+<td>asked before a purchase or production order is placed (empty: not asked)</td>
+</tr>
+<tr>
+<td><code>words.ask_sell</code></td>
+<td>asked before the goods on the form are sold (empty: not asked)</td>
+</tr>
+<tr>
+<td><code>words.ask_dismiss</code></td>
+<td>asked before the pilots on the form are dismissed (empty: not asked)</td>
+</tr>
+<tr>
+<td><code>words.ask_replace</code></td>
+<td>asked before a module takes the place of another (base_types.replaces); {group}, %s: the new one (empty: not asked)</td>
+</tr>
+<tr>
+<td><code>words.ask_leave_form</code></td>
+<td>asked before a page is left with goods still on its order form (empty: they are dropped)</td>
+</tr>
+<tr>
+<td><code>words.ask_reassign</code></td>
+<td>asked before a pilot leaves their craft for another, <code>%s</code>: the craft (empty: not asked)</td>
+</tr>
+<tr>
+<td><code>words.ask_dismantle_base</code></td>
+<td>asked before a base is dismantled, <code>%s</code>: the base (empty: a plain question)</td>
+</tr>
+<tr>
+<td><code>words.cannot_remove</code></td>
+<td>why an item of a hull's <code>fixed</code> slots stays</td>
+</tr>
+<tr>
+<td><code>words.attack_text</code></td>
+<td>the alert when raiders engage a place nobody defends; what follows is one of the next three</td>
+</tr>
+<tr>
+<td><code>words.attack_base</code></td>
+<td>a base; {place} or <code>%s</code></td>
+</tr>
+<tr>
+<td><code>words.attack_outpost</code></td>
+<td>an outpost; {place} or <code>%s</code>: its system</td>
+</tr>
+<tr>
+<td><code>words.attack_platform</code></td>
+<td>one of its platforms, likewise</td>
+</tr>
+<tr>
+<td><code>words.ask_drop_fit</code></td>
+<td>asked before a saved configuration is deleted (empty: not asked)</td>
+</tr>
+<tr>
+<td><code>clock.calendar_months</code></td>
+<td>months end with the calendar's, not every 30 days (no)</td>
+</tr>
+<tr>
+<td><code>economy.craft_equipment</code></td>
+<td>share of what it comes fitted with that is added to a new craft's price (0 %)</td>
+</tr>
+<tr>
+<td><code>economy.craft_sale</code></td>
+<td>what a craft sells for: [share of its hull's cost, share of its equipment's] (not sold)</td>
+</tr>
+<tr>
+<td><code>events.&lt;id&gt;.latest</code></td>
+<td>checked daily: once it holds the event fires for certain, whatever <code>check</code>, <code>when</code> and <code>chance</code> say</td>
+</tr>
+<tr>
+<td><code>plans.&lt;id&gt;.stages[].topic</code></td>
+<td>with <code>container</code>: the topic (hidden until then) a captured piece of the stage opens</td>
+</tr>
+<tr>
+<td><code>plans.&lt;id&gt;.stages[].ship_when</code></td>
+<td>finished pieces wait for this before they are shipped (<code>rebuild</code>)</td>
+</tr>
+<tr>
+<td><code>plans.&lt;id&gt;.stages[].half_until</code></td>
+<td>until this holds only half of the stage's pieces count on arrival</td>
+</tr>
+<tr>
+<td><code>plans.&lt;id&gt;.container</code></td>
+<td>the ship class that carries the pieces; capturing one opens its stage's <code>topic</code></td>
+</tr>
+<tr>
+<td><code>plans.&lt;id&gt;.decoys</code></td>
+<td>with <code>rebuild</code>: convoys carrying a piece the player lacks, which add nothing to the plan</td>
+</tr>
+<tr>
+<td><code>plans.&lt;id&gt;.decoys.after_piece</code></td>
+<td>chance of a decoy after each real shipment</td>
+</tr>
+<tr>
+<td><code>plans.&lt;id&gt;.decoys.idle</code></td>
+<td>chance at each work update while no convoy is out</td>
+</tr>
+<tr>
+<td><code>plans.&lt;id&gt;.decoys.give_up</code></td>
+<td>after more decoys than this for a stage its topic opens by itself (0: never)</td>
+</tr>
+<tr>
+<td><code>plans.&lt;id&gt;.rebuild</code></td>
+<td>with <code>work</code>: one piece is under way at a time, and a lost one is made again (off)</td>
+</tr>
+<tr>
+<td><code>plans.&lt;id&gt;.warnings[].left</code></td>
+<td>or: the pieces still to come</td>
+</tr>
+<tr>
+<td><code>side_missions.first_check</code></td>
+<td>[min, max] time to the first check (the least of <code>check_every</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>A script can also ask <code>sees(&lt;class&gt;)</code>: whether a base or probe sees the map's first system of that star class.</p>
+<div class="admonition example">
+<p class="admonition-title">Craft that are sold, and priced with what they carry</p>
+<div class="highlight"><pre><span></span><code><span class="nt">economy</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">craft_equipment</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">90%</span><span class="w">      </span><span class="c1"># a new craft costs its hull and 90 % of what the works fit</span>
+<span class="w">  </span><span class="nt">craft_sale</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">80%</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">72%</span><span class="p p-Indicator">]</span><span class="w">    </span><span class="c1"># and is sold for 80 % of that</span>
+</code></pre></div>
+<p>Use the two together. With <code>craft_sale</code> alone a craft whose equipment is worth more than its hull is sold
+for more than it cost.</p>
+</div>
 <h2 id="trying-a-campaign-out">Trying a campaign out<a class="headerlink" href="#trying-a-campaign-out" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>openinterceptor --campaign &lt;id&gt; --strategy-soak &lt;days&gt;</code> (app 0.8.0) plays the strategy layer
