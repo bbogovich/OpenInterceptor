@@ -303,6 +303,7 @@ impl StrategyScreen {
             detected: true,
             route: Vec::new(),
             plan: None,
+            piece: None,
             leaves_at: None,
         });
         for k in craft {

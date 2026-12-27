@@ -405,7 +405,7 @@ missions:
         at: {distance: 600m, from: freighters, bearing: random}
         goal: {guard: freighters, near_me: 3500m, leash: 40km}
     objectives:
-      win: destroyed_all(freighters)
+      win: destroyed_all(freighters) or captured_any(freighters)
     debrief: {win: "@orig.DEBRIEF_AFREIGHT_WIN", lose: "@orig.DEBRIEF_AFREIGHT_LOSE", draw: "@orig.DEBRIEF_AFREIGHT_DRAW"}
     debrief_names: {win: [system], lose: [system], draw: [system]}
     timer: {after: 5min, then: draw}
@@ -425,7 +425,7 @@ missions:
         at: {distance: 600m, from: freighters, bearing: random}
         goal: {guard: freighters, near_me: 3500m, leash: 40km}
     objectives:
-      win: destroyed_all(freighters)
+      win: destroyed_all(freighters) or captured_any(freighters)
     debrief: {win: "@orig.DEBRIEF_AFREIGHT_WIN", lose: "@orig.DEBRIEF_AFREIGHT_LOSE", draw: "@orig.DEBRIEF_AFREIGHT_DRAW"}
     debrief_names: {win: [system], lose: [system], draw: [system]}
     timer: {after: 5min, then: draw}

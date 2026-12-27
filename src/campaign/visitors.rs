@@ -134,6 +134,7 @@ impl Campaign {
             detected: false,
             route: Vec::new(),
             plan: None,
+            piece: None,
             leaves_at: None,
         });
         self.visitors.tours.push(Tour { contact: id, stops, home, until: None, leaving: false });

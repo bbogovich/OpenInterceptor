@@ -96,6 +96,7 @@ fn artefact_topics_open_with_their_salvage_and_close_when_it_is_gone() {
         detected: true,
         route: Vec::new(),
         plan: None,
+        piece: None,
         leaves_at: None,
     });
     c.battle_result(&d, 7, "win", &["salvage".into()], 1);
@@ -131,6 +132,7 @@ fn hired_pilots_arrive_by_freighter() {
         founded: 0.0,
         opps: vec![(1, 0)],
         freighter_free: 0.0,
+        ..Default::default()
     });
     c.refresh_recruits(&d);
     let before = c.pilots.len();
@@ -164,6 +166,7 @@ fn soak_tooling_captures_and_keeps_the_fleet() {
         detected: true,
         route: Vec::new(),
         plan: None,
+        piece: None,
         leaves_at: None,
     };
     // Off: a destroyed saucer opens nothing.
@@ -213,6 +216,7 @@ fn battle_events_open_special_topics_and_fits_drive_salvage() {
         detected: true,
         route: Vec::new(),
         plan: None,
+        piece: None,
         leaves_at: None,
     };
     // A won battle where a saucer was destroyed: its fit yields the torpedo round, which
@@ -274,6 +278,7 @@ fn bases_price_from_the_template_repair_and_technicians_manufacture() {
             founded: 0.0,
             opps: vec![(1, 0); 2],
             freighter_free: 0.0,
+            ..Default::default()
         });
     }
     let _ = rules;
@@ -472,7 +477,7 @@ fn queues_reorder_and_cancel_and_deliveries_can_be_lost() {
     c.raise_job(0, 1).unwrap();
     assert!(matches!(c.bases[0].jobs[0].product, Product::Hull(0)), "moved up");
     assert!(c.raise_job(0, 0).is_err(), "the first cannot move up");
-    c.cancel_job(0, 1).unwrap();
+    c.cancel_job(&d, 0, 1).unwrap();
     assert_eq!(c.bases[0].jobs.len(), 1, "an unstarted job is cancelled outright");
     // Every delivery lost.
     let text = format!("{}\neconomy: {{delivery_loss: 100%}}\n", crate::content::strategy::tests::SAMPLE);
@@ -827,6 +832,7 @@ fn a_seen_contact_may_turn_on_the_base_that_saw_it() {
         detected: false,
         route: Vec::new(),
         plan: None,
+        piece: None,
         leaves_at: None,
     };
     // Out of range: unseen, on course.
@@ -900,6 +906,7 @@ fn raids_are_detected_intercepted_and_fought() {
         detected: true,
         route: Vec::new(),
         plan: None,
+        piece: None,
         leaves_at: None,
     });
     c.craft[1].away = Some((99, [0.0, 0.0]));
@@ -969,6 +976,7 @@ fn a_squadron_can_be_called_home_or_sent_after_another_contact() {
             detected: id == 71,
             route: Vec::new(),
             plan: None,
+            piece: None,
             leaves_at: None,
         });
     }
@@ -1002,7 +1010,11 @@ fn interceptions_are_fought_off_screen_by_the_hour() {
     let mut def = content.rules.strategy.clone().unwrap();
     let doc = crate::formats::yaml::parse("model: hourly\noffence: {gunnery: 1, divisor: 100}\n").unwrap();
     def.auto_resolve = crate::content::autoresolve::AutoResolveDef::parse(Some(crate::content::schema::Get(&doc)));
-    def.craft_damage = Some(crate::content::autoresolve::CraftDamage { repair_per_day: 0.1 });
+    def.craft_damage = Some(crate::content::autoresolve::CraftDamage {
+        repair_per_day: 0.1,
+        banks_on_landing: false,
+        rounds_spent: false,
+    });
     let c = super::autoplay_with(&def, Some(&content.rules), Campaign::new(&def, 1, 11), 120.0);
     let fought = c.messages.iter().filter(|m| m.text.starts_with("Auto-resolved battle")).count();
     assert!(fought >= 3, "{fought} off-screen battles");
@@ -1035,6 +1047,7 @@ fn the_default_campaign_runs_six_months() {
     c.removed_facilities.clear();
     c.notices.clear();
     c.tally = None;
+    c.field_held = false;
     let packs = [save::PackRef { id: "default".into(), version: "test".into() }];
     let text = save::write(&c, def, "default", &packs);
     assert_eq!(save::read(&text, def, &packs).unwrap(), c);
@@ -1129,6 +1142,7 @@ fn testbed_cheats_do_what_they_say() {
         detected: true,
         route: Vec::new(),
         plan: None,
+        piece: None,
         leaves_at: None,
     });
     let k = c.cheat_jump(5).unwrap();
@@ -1157,6 +1171,7 @@ fn manufacture_is_paid_per_unit_and_salvage_names_the_raid_by_id() {
         detected: true,
         route: Vec::new(),
         plan: None,
+        piece: None,
         leaves_at: None,
     });
     c.battle_result(&d, 7, "win", &["salvage".into()], 1);
@@ -1383,6 +1398,7 @@ fn a_whole_base_is_dismantled_with_its_craft_and_stock_moved() {
         detected: false,
         route: Vec::new(),
         plan: None,
+        piece: None,
         leaves_at: None,
     });
     let money = c.money;
@@ -1599,4 +1615,413 @@ fn the_eclipse_engine_is_reached_with_the_drive_that_needs_no_lanes() {
     let id = contact(&c, "cargo_pod").expect("a pod");
     c.battle_result(def, id, "win", &["recover(cosmium_115, 2)".into()], 0);
     assert_eq!(c.stock_of(metal), 2);
+}
+
+/// Leaving a topic that only this base studies loses what was done (`switching: lose_progress`),
+/// and the campaign says so beforehand; with a second base on it nothing is lost.
+#[test]
+fn a_topic_left_behind_loses_its_progress() {
+    let (d, errors) = build(SAMPLE);
+    assert!(errors.is_empty(), "{errors:?}");
+    let mut d = d.unwrap();
+    d.research_model.switching_loses = true;
+    let mut c = Campaign::new(&d, 0, 1);
+    let now = c.researchable(&d)[0];
+    let old = (0..d.research.len()).find(|t| *t != now).expect("the sample has two topics");
+    c.bases[0].research = Some(old);
+    assert_eq!(c.lost_by_switching(&d, 0, now), None, "not begun yet");
+    c.progress[old] = 5.0;
+    assert_eq!(c.lost_by_switching(&d, 0, old), None, "the same topic");
+    assert_eq!(c.lost_by_switching(&d, 0, now), Some(old));
+    c.start_research(&d, 0, now).unwrap();
+    assert_eq!(c.progress[old], 0.0);
+}
+
+/// `pilots.promotion` and `rescue: field_held`: every pilot who comes back is judged by their
+/// own record, and one shot down is only brought home from a field that was held.
+#[test]
+fn pilots_rise_by_their_record_and_are_picked_up_from_a_held_field() {
+    let text = SAMPLE.replace(
+        "ranks: {rookie: 0, ensign: 3}",
+        "ranks: {rookie: 0, ensign: 3, captain: 8}, promotion: {stats: {flying: [0, 5, 9]}, health: [0, 0]}, rescue: field_held",
+    );
+    let (d, errors) = build(&text);
+    assert!(errors.is_empty(), "{errors:?}");
+    let d = d.unwrap();
+    let mut c = Campaign::new(&d, 0, 3);
+    let p = c.pilots.iter().position(|p| p.craft == Some(0)).expect("a pilot in the first craft");
+    c.pilots[p].stats[0] = 50.0;
+    // (A recruit comes with a record of their own; this one starts from nothing.)
+    (c.pilots[p].kills, c.pilots[p].missions, c.pilots[p].points) = (0, 0, 0.0);
+    // Two points in one mission: 2 / 1 + 1 = 3, not above 3.
+    c.pilots_flew(&d, &[(0, 2, 2.0)]);
+    assert_eq!((Campaign::rank(&d, &c.pilots[p]), c.pilots[p].missions, c.pilots[p].kills), (0, 1, 2));
+    // Two more: 4 / 2 + 2 = 4.
+    c.pilots_flew(&d, &[(0, 2, 2.0)]);
+    assert_eq!((Campaign::rank(&d, &c.pilots[p]), c.pilots[p].stats[0]), (1, 55.0));
+    // A battle's result adds nothing on top.
+    c.battle_result(&d, 999, "win", &[], 5);
+    assert_eq!((c.pilots[p].missions, c.pilots[p].kills), (2, 4));
+    // Shot down: picked up when the field was held, else missing.
+    let mut lost = c.clone();
+    (c.field_held, lost.field_held) = (true, false);
+    c.squadron_result(&d, &[(0, None, None)]);
+    lost.squadron_result(&d, &[(0, None, None)]);
+    assert_eq!((c.pilots[p].state, c.pilots[p].craft), (PilotState::Ready, None));
+    assert_eq!(lost.pilots[p].state, PilotState::Dead);
+}
+
+/// `opened_by_item`: a recovered item opens its topic although the requirements do not hold,
+/// and only while one is in stock.
+#[test]
+fn a_recovered_item_opens_its_topic_early() {
+    let text = SAMPLE.replace(
+        "requires: research(basics), unlocks: [items.plasma]",
+        "requires: research(basics), opened_by_item: laser",
+    );
+    let (d, errors) = build(&text);
+    assert!(errors.is_empty(), "{errors:?}");
+    let d = d.unwrap();
+    let mut c = Campaign::new(&d, 0, 3);
+    let (topic, item) = (d.topic("plasma").unwrap(), d.item("laser").unwrap());
+    c.known.iter_mut().for_each(|k| *k = false);
+    c.bases.iter_mut().for_each(|b| b.stock.clear());
+    assert!(!c.researchable(&d).contains(&topic));
+    c.recover_artefact(&d, 0, item);
+    assert!(c.researchable(&d).contains(&topic));
+    c.bases.iter_mut().for_each(|b| b.stock.clear());
+    assert!(!c.researchable(&d).contains(&topic));
+}
+
+/// A platform or an outpost that fell pays nothing and gives no technicians until it is back.
+#[test]
+fn a_fallen_outpost_is_out_of_use_for_a_time() {
+    let mut o = outposts::Outpost { opps: vec![(1, 0), (1, 0)], platforms_down: vec![0.0, 50.0], ..Default::default() };
+    assert!(o.platform_stands(0, 10.0) && !o.platform_stands(1, 10.0) && o.platform_stands(1, 50.0));
+    assert!(!o.platform_stands(2, 10.0), "it has no third platform");
+    o.down_until = 30.0;
+    assert!(!o.stands(10.0) && !o.platform_stands(0, 10.0) && o.platform_stands(0, 30.0));
+}
+
+/// `auto_resolve.undefended`: a base whose station falls is gone, with the craft in its hangars
+/// and their pilots; without the rule a lost battle leaves it standing.
+#[test]
+fn a_base_falls_when_its_defence_is_lost() {
+    let text = format!("{SAMPLE}\nauto_resolve: {{undefended: yes}}\n");
+    let (d, errors) = build(&text);
+    assert!(errors.is_empty(), "{errors:?}");
+    let d = d.unwrap();
+    let raid = |c: &Campaign, away: f32| Contact {
+        id: 77,
+        raid: 0,
+        pos: [c.base_pos(0)[0] + away, c.base_pos(0)[1]],
+        dest: c.base_pos(0),
+        target_base: Some(0),
+        detected: true,
+        route: Vec::new(),
+        plan: None,
+        piece: None,
+        leaves_at: None,
+    };
+    let mut c = Campaign::new(&d, 0, 3);
+    let pilot = c.pilots.iter().position(|p| p.craft == Some(0)).expect("a pilot in the first craft");
+    // Lost far from the base: the raid flies on and the base stands.
+    c.contacts.push(raid(&c, 5000.0));
+    c.battle_result(&d, 77, "lose", &[], 0);
+    assert_eq!(c.bases.len(), 1);
+    c.contacts.clear();
+    c.contacts.push(raid(&c, 0.0));
+    // What is told of it while it holds (`auto_resolve.status`).
+    let mut told = d.clone();
+    told.auto_resolve.as_mut().unwrap().status[0] = vec!["%s is hit".into(), "{place} is burning".into()];
+    let name = c.bases[0].name.clone();
+    assert_eq!(c.station_told(&told, 77, 1), Some(format!("{name} is hit")));
+    assert_eq!(c.station_told(&told, 77, 2), Some(format!("{name} is burning")));
+    assert_eq!((c.station_told(&told, 77, 3), c.station_told(&d, 77, 1)), (None, None));
+    c.battle_result(&d, 77, "lose", &[], 0);
+    assert!(c.bases.is_empty() && c.craft.is_empty() && c.contacts.is_empty());
+    assert_eq!(c.pilots[pilot].state, PilotState::Dead);
+    // It goes on without a base, until the story ends it.
+    c.advance(&d, 48.0);
+}
+
+/// `manufacture.pay_order`: an order is paid whole when placed, the money must be there, and
+/// cancelling gives back what has not been made.
+#[test]
+fn a_whole_order_can_be_paid_when_it_is_placed() {
+    let text = format!("{SAMPLE}\nmanufacture: {{per_outpost: 0, per_opp: 0, pay_order: yes}}\n");
+    let (d, errors) = build(&text);
+    assert!(errors.is_empty(), "{errors:?}");
+    let mut d = d.unwrap();
+    let i = d.item("laser").unwrap();
+    d.items[i].prod_time = 10.0;
+    let mut c = Campaign::new(&d, 0, 3);
+    let price = production::unit_cost(&c, &d, Product::Item(i));
+    assert!(price > 0.0);
+    c.money = price * 3.0;
+    assert!(c.manufacture(&d, 0, Product::Item(i), 4).is_err(), "too dear");
+    c.manufacture(&d, 0, Product::Item(i), 3).unwrap();
+    assert_eq!(c.money, 0.0);
+    c.bases[0].jobs[0].count = 2; // one of them has been made since
+    c.cancel_job(&d, 0, 0).unwrap();
+    assert_eq!(c.money, price * 2.0);
+    assert!(c.bases[0].jobs.is_empty());
+}
+
+/// `storage_limited`: a hub that holds nothing means no room, not room without end.
+#[test]
+fn a_store_can_be_limited_to_its_modules() {
+    let mut d = build(SAMPLE).0.unwrap();
+    let b = d.base_types.iter().position(|_| true).unwrap();
+    d.base_types[b].storage = 0.0;
+    let c = Campaign::new(&d, 0, 3);
+    assert_eq!(c.storage(&d, 0).0, None);
+    d.base_types[b].storage_limited = true;
+    assert_eq!(c.storage(&d, 0).0, Some(c.effect(&d, 0, "storage")));
+}
+
+/// `pool_per_outpost` and `fee_year_less`: candidates by the number of outposts, made up as
+/// they are hired, each at a price from their own pay.
+#[test]
+fn recruits_come_by_outposts_and_cost_by_their_pay() {
+    let mut d = build(SAMPLE).0.unwrap();
+    let p = d.pilots.as_mut().unwrap();
+    (p.pool, p.pool_per_outpost, p.fee_year_less) = (5, 2, Some(1000.0));
+    let mut c = Campaign::new(&d, 0, 3);
+    c.outposts = vec![outposts::Outpost::default(); 2];
+    c.recruits.clear();
+    assert!(c.top_up_recruits(&d));
+    assert_eq!(c.recruits.len(), 4);
+    c.outposts.push(outposts::Outpost::default());
+    c.top_up_recruits(&d);
+    assert_eq!(c.recruits.len(), 5, "at most the pool");
+    let fee = Campaign::hire_fee(&d, &c.recruits[0]);
+    assert_eq!(fee, 12.0 * Campaign::salary(&d, &c.recruits[0]) - 1000.0);
+    (c.money, d.shipments) = (fee as f64, None);
+    c.hire(&d, 0).unwrap();
+    assert_eq!((c.money, c.recruits.len()), (0.0, 5), "another took the place");
+}
+
+/// `craft_damage.rounds_spent`: missiles fired are missing until the craft lands, when they
+/// come out of the base's store; a rack can be loaded in part, and gives back what is in it.
+#[test]
+fn fired_missiles_are_replaced_from_the_store() {
+    let mut d = build(SAMPLE).0.unwrap();
+    d.craft_damage = Some(crate::content::autoresolve::CraftDamage {
+        repair_per_day: 1.0,
+        banks_on_landing: true,
+        rounds_spent: true,
+    });
+    let i = d.item("laser").unwrap();
+    d.items[i].rounds = 5;
+    let mut c = Campaign::new(&d, 0, 3);
+    let hull = c.craft[0].hull;
+    d.hulls[hull].slots = vec![("missile".into(), 1)];
+    d.items[i].kind = "missile".into();
+    c.craft[0].fit.clear();
+    let stock = |c: &Campaign| c.bases[0].stock.iter().find(|(x, _)| *x == i).map_or(0, |(_, n)| *n);
+    let had = stock(&c);
+    if had > 0 {
+        c.take_stock(0, i, had);
+    }
+    let rounds = |c: &Campaign, d: &StrategyDef| c.loadout(d, 0).missiles.first().map_or(0, |(_, n)| *n);
+    // Three in store: the rack takes them all and is two short.
+    c.add_stock(0, i, 3);
+    c.fit_point(&d, 0, "missile", 0, Some(i)).unwrap();
+    assert_eq!((rounds(&c, &d), stock(&c)), (3, 0));
+    // One left after a battle. It is still short on the way home, and is saved so.
+    c.rounds_left(&d, 0, &[("laser".into(), 1)]);
+    assert_eq!(rounds(&c, &d), 1);
+    // With two in store the rack is filled up as far as that goes.
+    c.add_stock(0, i, 2);
+    c.reload(&d, 0);
+    assert_eq!((rounds(&c, &d), stock(&c)), (3, 0));
+    // Taken off, only what is in it goes back.
+    c.fit_point(&d, 0, "missile", 0, None).unwrap();
+    assert_eq!((stock(&c), c.craft[0].short.len()), (3, 0));
+}
+
+/// A slot the hull declares `fixed` can have its item exchanged, never taken out
+/// (the original's engines and targeting computers).
+#[test]
+fn a_fixed_slot_is_never_left_empty() {
+    let mut d = build(SAMPLE).0.unwrap();
+    let i = d.item("laser").unwrap();
+    d.items[i].kind = "engine".into();
+    let mut c = Campaign::new(&d, 0, 3);
+    let hull = c.craft[0].hull;
+    d.hulls[hull].slots = vec![("engine".into(), 1)];
+    d.hulls[hull].fixed = vec!["engine".into()];
+    c.craft[0].fit = vec![("engine".into(), i)];
+    assert!(c.fit_point(&d, 0, "engine", 0, None).is_err());
+    c.clear_fit(&d, 0).unwrap();
+    assert_eq!(c.craft[0].fit, [("engine".to_string(), i)], "emptying the ship leaves it in");
+    d.hulls[hull].fixed.clear();
+    c.fit_point(&d, 0, "engine", 0, None).unwrap();
+    assert!(c.craft[0].fit.is_empty());
+}
+
+/// A craft sells for a share of its hull and of what it carries, and its pilot stays; the
+/// others keep their places on the form although the first one sold moves them up.
+#[test]
+fn craft_are_sold_for_a_share_of_their_worth() {
+    use orders::OrderKind;
+    let mut d = build(SAMPLE).0.unwrap();
+    let mut c = Campaign::new(&d, 0, 3);
+    let both = [(Product::Craft(0), 1), (Product::Craft(1), 1)];
+    assert!(c.place_order(&d, 0, OrderKind::Sell, &both).is_err(), "not sold in this campaign");
+    d.craft_sale = [0.8, 0.5];
+    let laser = d.item("laser").unwrap();
+    c.craft[0].fit = vec![("beam".into(), laser)];
+    c.craft[1].fit.clear();
+    let hull = d.hulls[c.craft[1].hull].cost as f64;
+    let (a, b) = (c.craft_value(&d, 0), c.craft_value(&d, 1));
+    assert!((b - hull * 0.8).abs() < 1.0);
+    assert!((a - b - d.items[laser].cost as f64 * 0.5).abs() < 1.0, "the laser counts too");
+    let (had, pilots) = (c.money, c.pilots.len());
+    c.place_order(&d, 0, OrderKind::Sell, &both).unwrap();
+    assert_eq!((c.craft.len(), c.pilots.len()), (0, pilots));
+    assert!((c.money - had - a - b).abs() < 1.0);
+}
+
+/// `economy.craft_equipment` — a new craft is priced with what it comes with, so one bought and
+/// sold again is always a loss.
+#[test]
+fn a_new_craft_is_priced_with_its_equipment() {
+    let mut d = build(SAMPLE).0.unwrap();
+    let mut c = Campaign::new(&d, 0, 3);
+    let h = c.craft[0].hull;
+    let laser = d.item("laser").unwrap();
+    d.items[laser].requires = None;
+    d.research.iter_mut().for_each(|t| t.unlocks.clear());
+    d.factory_fit = vec![("beam".into(), vec![laser])];
+    d.hulls[h].factory = vec![("beam".into(), vec![1, 1])];
+    let (hull, gun) = (d.hulls[h].cost as f64, d.items[laser].cost as f64);
+    assert!(gun > 0.0);
+    assert!((c.hull_price(&d, h) - hull).abs() < 1.0, "the equipment comes free unless told");
+    d.craft_equipment = 0.9;
+    let price = c.hull_price(&d, h);
+    assert!((price - hull - 2.0 * gun * 0.9).abs() < 1.0);
+    assert_eq!(c.purchase_cost(&d, 0, Product::Hull(h), 2), price * 2.0);
+    d.craft_sale = [0.8, 0.72];
+    c.add_craft(&d, h, 0);
+    let value = c.craft_value(&d, c.craft.len() - 1);
+    assert!((value - price * 0.8).abs() < 1.0, "sold for 80 % of the price");
+}
+
+/// `replaces:` — a new module of a full group takes the old one's place, at the full price,
+/// and works only when it is finished.
+#[test]
+fn a_module_takes_the_place_of_another_of_its_group() {
+    let mut d = build(SAMPLE).0.unwrap();
+    let mut c = Campaign::new(&d, 0, 3);
+    let old = c.bases[0].modules[0].module;
+    let mut better = d.modules[old].clone();
+    better.id = "better".into();
+    better.requires = None;
+    better.upgrades = None;
+    d.modules.push(better);
+    let new = d.modules.len() - 1;
+    let (group, t) = (d.modules[old].group.clone(), c.bases[0].base_type);
+    d.base_types[t].limits = vec![(group.clone(), 1)];
+    d.base_types[t].view = None;
+    assert!(c.build_module(&d, 0, new).is_err(), "refused at the limit");
+    d.base_types[t].replaces = vec![group];
+    assert_eq!(c.module_replaced(&d, 0, new), Some(0));
+    assert_eq!(c.module_replaced(&d, 0, old), None, "the same again gains nothing");
+    c.money = 1e9;
+    let n = c.bases[0].modules.len();
+    c.build_module(&d, 0, new).unwrap();
+    assert_eq!((c.bases[0].modules.len(), c.bases[0].modules[0].module), (n, new));
+    assert!(!c.bases[0].modules[0].working(c.hours), "not ready yet");
+    assert!((c.money - (1e9 - d.modules[new].cost as f64)).abs() < 1.0);
+}
+
+/// `clock.calendar_months`: months are as long as the calendar's.
+#[test]
+fn months_can_follow_the_calendar() {
+    let mut d = build(SAMPLE).0.unwrap();
+    assert_eq!(Campaign::month_after(&d, 0.0), MONTH);
+    d.clock.calendar_months = true;
+    d.start.date = crate::content::strategy::Date { year: 2067, month: 1, day: 1 };
+    let c = Campaign::new(&d, 0, 3);
+    assert_eq!(c.next_month, 31.0 * 24.0, "January");
+    let february = Campaign::month_after(&d, c.next_month);
+    let days = (february - c.next_month) / 24.0;
+    assert!(days == 28.0 || days == 29.0, "{days}");
+    assert_eq!((c.month_index(&d, c.next_month - 1.0), c.month_index(&d, february)), (0, 2));
+}
+
+/// `start.clustered`: the first system has near neighbours.
+#[test]
+fn a_clustered_start_has_near_neighbours() {
+    let (d, _) = sample();
+    let crowding = |m: &[StarSystem]| {
+        let mut v: Vec<f32> = m[1..].iter().map(|s| distance(s.pos, m[0].pos)).collect();
+        v.sort_by(f32::total_cmp);
+        v[0] + v[1]
+    };
+    let (mut before, mut after) = (0.0, 0.0);
+    for seed in 1..40u64 {
+        let mut rng = seed * 977 + 1;
+        let mut m = generate_map(&d, [10000.0, 10000.0], (20, 20), &[], 1, &mut rng);
+        before += crowding(&m);
+        start_among_neighbours(&mut m, [10000.0, 10000.0], &mut rng);
+        after += crowding(&m);
+        assert_eq!((m[0].id.as_str(), m[0].class == "black_hole"), ("s0", false));
+    }
+    assert!(after < before * 0.8, "{after} against {before}");
+}
+
+/// `shipments.refund_no_room`: what finds no room in the store on arrival goes back for its
+/// price; without the key it waits.
+#[test]
+fn goods_without_room_go_back_for_their_price() {
+    for refund in ["yes", "no"] {
+        let text = format!("{SAMPLE}\nshipments: {{capacity: 100, speed: 100, refund_no_room: {refund}}}\n");
+        let (d, errors) = build(&text);
+        assert!(errors.is_empty(), "{errors:?}");
+        let mut d = d.unwrap();
+        d.incomes.clear();
+        let mut c = Campaign::new(&d, 0, 3);
+        d.base_types[c.bases[0].base_type].storage = 0.0;
+        d.base_types[c.bases[0].base_type].storage_limited = true;
+        d.modules.iter_mut().for_each(|m| m.effects.retain(|(e, _)| e != "storage"));
+        let i = d.item("laser").unwrap();
+        d.items[i].size = 5.0;
+        let had = c.stock_of(i);
+        let money = c.money;
+        c.deliveries.push(Delivery {
+            product: Product::Item(i),
+            base: 0,
+            count: 2,
+            arrive_at: c.hours,
+            held: false,
+            from_parts: false,
+            from: None,
+        });
+        c.advance(&d, 0.5);
+        assert_eq!(c.stock_of(i), had, "there is no room");
+        assert_eq!(c.deliveries.is_empty(), refund == "yes");
+        let back = if refund == "yes" { d.items[i].cost as f64 * 2.0 } else { 0.0 };
+        assert!((c.money - money - back).abs() < 1.0, "{refund}: {} back", c.money - money);
+    }
+}
+
+/// `outposts.sensors`: an outpost sees what is near it while it stands.
+#[test]
+fn an_outpost_sees_only_while_it_stands() {
+    let (d, errors) = build(&format!("{SAMPLE}\noutposts: {{sensors: 1000}}\n"));
+    assert!(errors.is_empty(), "{errors:?}");
+    let mut d = d.unwrap();
+    let mut c = Campaign::new(&d, 0, 3);
+    c.outposts = vec![outposts::Outpost { system: 1, ..Default::default() }];
+    let at = c.systems[1].pos;
+    let near = [at[0] + 900.0, at[1]];
+    assert!(c.outpost_sees(&d, near) && !c.outpost_sees(&d, [at[0] + 1100.0, at[1]]));
+    c.outposts[0].down_until = c.hours + 10.0;
+    assert!(!c.outpost_sees(&d, near), "it has fallen");
+    c.outposts[0].down_until = 0.0;
+    d.outposts.as_mut().unwrap().sensors = 0.0;
+    assert!(!c.outpost_sees(&d, at), "no sensors unless the rules give them");
 }

@@ -198,6 +198,16 @@ impl Campaign {
                         }
                     }
                     d.count -= fits;
+                    if def.shipments.as_ref().is_some_and(|s| s.refund_no_room) {
+                        let refund = def.items[i].cost as f64 * d.count as f64;
+                        self.money += refund;
+                        let t = format!(
+                            "{}: no room in store for {} x {}; returned, {refund:.0} refunded",
+                            self.bases[d.base].name, d.count, def.items[i].name
+                        );
+                        self.notice(t, NoticeKind::Delivery, events);
+                        continue;
+                    }
                     d.arrive_at = now + 1.0;
                     if !d.held {
                         d.held = true;
@@ -230,7 +240,7 @@ impl Campaign {
                 }
                 if room < d.count {
                     let back = d.count - room;
-                    let refund = def.hulls[h].cost as f64 * back as f64;
+                    let refund = self.hull_price(def, h) * back as f64;
                     self.money += refund;
                     let t = format!(
                         "{}: no hangar bay for {back} x {}; returned, {refund:.0} refunded",
@@ -391,16 +401,23 @@ impl Campaign {
             let mut k = 0;
             while k < self.offscreen.len() {
                 let mut o = self.offscreen[k].clone();
+                let was = o.station_state();
                 let mut rng = self.rng;
                 let done = o.step(ar, now, &mut || next_random(&mut rng));
                 self.rng = rng;
                 match done {
                     Some(out) => {
                         self.offscreen.remove(k);
+                        self.offscreen_rounds(def, &o);
                         self.offscreen_result(def, out, events);
                     }
                     None => {
+                        let state = o.station_state();
+                        let told = (state > was).then(|| self.station_told(def, o.contact, state)).flatten();
                         self.offscreen[k] = o;
+                        if let Some(text) = told {
+                            self.notice(text, NoticeKind::Damage, events);
+                        }
                         k += 1;
                     }
                 }
@@ -415,6 +432,11 @@ impl Campaign {
             let mend = cd.repair_per_day * (dt / 24.0) as f32;
             for c in self.craft.iter_mut().filter(|c| c.away.is_none()) {
                 if let Some(v) = c.condition.as_mut() {
+                    // (`[hull, shield fore, aft, armour fore, aft]`: some campaigns only mend the
+                    // hull by the hour and make the rest good on landing.)
+                    if cd.banks_on_landing {
+                        v[1..].fill(1.0);
+                    }
                     v.iter_mut().for_each(|x| *x = (*x + mend).min(1.0));
                     if v.iter().all(|x| *x >= 1.0) {
                         c.condition = None;
@@ -428,7 +450,7 @@ impl Campaign {
     fn end_month(&mut self, def: &StrategyDef, now: f64, events: &mut Vec<Event>) {
         // The month: maintenance, upkeep and salaries; the report; new recruits.
         if now >= self.next_month {
-            self.next_month += MONTH;
+            self.next_month = Self::month_after(def, self.next_month);
             let maintenance: f32 = self
                 .bases
                 .iter()
@@ -559,7 +581,7 @@ impl Campaign {
             }
             let pos = self.contacts[k].pos;
             let seer = (0..self.bases.len()).find(|&b| distance(self.base_pos(b), pos) <= self.sensor_range(def, b));
-            if seer.is_some() || self.probe_sees(def, pos) || self.craft_see(def, pos) {
+            if seer.is_some() || self.probe_sees(def, pos) || self.craft_see(def, pos) || self.outpost_sees(def, pos) {
                 self.contacts[k].detected = true;
                 // Alien activity: a sighting the player is alerted to, at the fleet (§14.7).
                 self.count_activity(def, pos, 0);

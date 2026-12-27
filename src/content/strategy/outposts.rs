@@ -37,6 +37,35 @@ pub(super) fn outpost_rules(n: &Node) -> OutpostRules {
         growth: growth_table(gr),
         growth_per_month: gr.and_then(|e| e.num("max_per_month")).map_or(3, |v| v as u32),
         growth_max: gr.and_then(|e| e.num("max")).map_or(16, |v| v as u32),
+        growth_per_base: gr
+            .and_then(|e| e.node("per_base"))
+            .and_then(|t| t.as_seq())
+            .map(|rows| {
+                let row = |r: &Node| -> Option<[u32; 2]> {
+                    let v: Vec<u32> = r.as_seq()?.iter().filter_map(|v| v.as_str()?.trim().parse().ok()).collect();
+                    Some([*v.first()?, *v.get(1)?])
+                };
+                rows.iter().filter_map(row).collect()
+            })
+            .unwrap_or_default(),
+        judged_first: g.bool("judged_first").unwrap_or(false),
+        sensors: g.num("sensors").unwrap_or(0.0).max(0.0),
+        fallen: ["outpost", "platform"]
+            .map(|k| g.node("fallen").and_then(|n| hours(Get(n), k)).unwrap_or(0.0).max(0.0)),
+        stations: ["outpost", "platform"].map(|k| {
+            let s = Get(Get(g.node("stations")?).node(k)?);
+            let range = |k: &str| match s.nums(k).as_deref() {
+                Some([a, b]) => [*a, *b],
+                _ => [0.0, 0.0],
+            };
+            Some(PlaceStation {
+                class: s.str("class")?.to_string(),
+                attack: range("attack"),
+                defence: range("defence"),
+                offence: range("offence"),
+                evasion: range("evasion"),
+            })
+        }),
         start_count: pair("start", [0.0, 0.0]).map(|v| v.max(0.0) as u32),
         min_opps: g.num("min_opps").map_or(1, |v| v.max(0.0) as u32),
         // (Never below the least, or there would be no number to pick.)

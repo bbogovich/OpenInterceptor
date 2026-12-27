@@ -313,6 +313,13 @@ fn ship_class(
         debris: g.list("debris"),
         engine_color: rgb(g, "engine_color", [0.5, 0.7, 1.0]),
         towable: g.bool("towable").unwrap_or(false),
+        kill_points: g.num("kill_points").unwrap_or(match kind {
+            ShipKind::Fighter | ShipKind::Freighter => 1.0,
+            ShipKind::Station => 5.0,
+            ShipKind::Drone | ShipKind::Probe => 0.5,
+            ShipKind::Mine => 0.25,
+            _ => 0.0,
+        }),
         cargo: g.bool("cargo").unwrap_or(false),
         pilot_grade: g.num("pilot_grade").map(|n| n.clamp(0.0, 255.0) as u8),
         auto_resolve: crate::content::autoresolve::Weights::parse(g),

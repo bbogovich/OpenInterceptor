@@ -130,17 +130,11 @@ pub(super) fn market(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<Ro
     }
     for (h, hu) in def.hulls.iter().enumerate() {
         if Campaign::sold_ready(def, Product::Hull(h)) && c.available(def, &format!("hulls.{}", hu.id)) {
+            let price = money(c.hull_price(def, h));
             rows.push(
-                Row::new(
-                    format!("{} (craft) - {}", crate::content::label(&hu.id), money(hu.cost as f64)),
-                    Act::Buy(Product::Hull(h), 1),
-                )
-                .order(Product::Hull(h))
-                .cells(vec![
-                    format!("{} (craft)", crate::content::label(&hu.id)),
-                    String::new(),
-                    money(hu.cost as f64),
-                ]),
+                Row::new(format!("{} (craft) - {price}", crate::content::label(&hu.id)), Act::Buy(Product::Hull(h), 1))
+                    .order(Product::Hull(h))
+                    .cells(vec![format!("{} (craft)", crate::content::label(&hu.id)), String::new(), price]),
             );
         }
     }
@@ -247,7 +241,7 @@ pub(super) fn factory(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<R
     let priced = def.manufacture.as_ref().is_some_and(|m| m.exclusive);
     let middle = |c: &Campaign, p: Product, size: String, cost: f32| match priced {
         true => [size, money(cost as f64)],
-        false => [making::cost_cell(def, p), making::time_cell(c, def, base, p)],
+        false => [making::cost_cell(c, def, p), making::time_cell(c, def, base, p)],
     };
     for (i, it) in def.items.iter().enumerate() {
         if it.prod_time > 0.0 && c.available(def, &format!("items.{}", it.id)) {
@@ -269,7 +263,7 @@ pub(super) fn factory(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<R
                 Row::new(making::line(c, def, base, Product::Hull(h)), Act::Make(Product::Hull(h), 1))
                     .order(Product::Hull(h))
                     .cells({
-                        let [a, b] = middle(c, Product::Hull(h), String::new(), hu.cost);
+                        let [a, b] = middle(c, Product::Hull(h), String::new(), c.hull_price(def, h) as f32);
                         vec![format!("{} (craft)", crate::content::label(&hu.id)), a, b]
                     })
                     .detail(making::needs(c, def, base, Product::Hull(h))),
@@ -281,7 +275,7 @@ pub(super) fn factory(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<R
             let what = match j.product {
                 Product::Item(i) => def.items[i].name.clone(),
                 Product::Hull(h) => def.hulls[h].name.clone(),
-                Product::Pilot(_) => "pilot".into(),
+                Product::Pilot(_) | Product::Craft(_) => "pilot".into(),
             };
             let row = Row::new(
                 format!("   queued: {} x {what} ({})", j.count, making::progress(c, def, base, ji)),
@@ -368,10 +362,12 @@ fn hangar_pilots(c: &Campaign, def: &StrategyDef) -> Vec<Row> {
 /// The recruits on offer.
 fn hangar_recruits(c: &Campaign, def: &StrategyDef) -> Vec<Row> {
     let mut rows = Vec::new();
-    let fee = def.pilots.as_ref().map_or(0.0, |p| p.recruit_fee);
     for (i, p) in c.recruits.iter().enumerate() {
         let stats: Vec<String> = p.stats.iter().map(|s| format!("{s:.0}")).collect();
-        rows.push(Row::new(format!("Hire {} ({}) - {}", p.name, stats.join("/"), money(fee as f64)), Act::Hire(i)));
+        rows.push(Row::new(
+            format!("Hire {} ({}) - {}", p.name, stats.join("/"), money(Campaign::hire_fee(def, p) as f64)),
+            Act::Hire(i),
+        ));
     }
     rows
 }

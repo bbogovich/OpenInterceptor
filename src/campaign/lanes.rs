@@ -224,10 +224,15 @@ impl Campaign {
     /// secret lane, or at a star that is still hidden. It is known by the leg it is flying, so
     /// one that crosses an ordinary lane there does not flash up.
     pub(super) fn out_of_sight(&self, def: &StrategyDef, c: &Contact) -> bool {
+        // Without lanes there are no secrets: a contact at a star the player has not found yet (a
+        // black hole of the `interceptor` map) is detected like any other.
+        if !Self::by_lanes(def) {
+            return false;
+        }
         let near = self.nearest_system(c.pos);
         match self.systems.get(near) {
             Some(s) if distance(s.pos, c.pos) <= ON => s.hidden,
-            _ => Self::by_lanes(def) && self.secret_way(def, c.pos, c.route.first().copied().unwrap_or(c.dest)),
+            _ => self.secret_way(def, c.pos, c.route.first().copied().unwrap_or(c.dest)),
         }
     }
 
@@ -585,6 +590,7 @@ mod tests {
                 detected: true,
                 route,
                 plan: None,
+                piece: None,
                 leaves_at: Some(1.0e6),
             });
             c.intercept(d, id, &[0]).unwrap();
@@ -626,6 +632,7 @@ mod tests {
             detected: true,
             route: Vec::new(),
             plan: None,
+            piece: None,
             leaves_at: None,
         };
         // Either way along it, and at the hidden star itself; not at the star everybody knows.

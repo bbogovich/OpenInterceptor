@@ -880,6 +880,10 @@ pub struct World {
     /// Ships whose bolts and missiles do no damage (a cutscene's `harmless` entities: a
     /// show of fire). Hits still land, so the effects and sounds play.
     pub harmless: Vec<ShipId>,
+    /// Whose shot is landing right now, so that a ship it destroys is theirs.
+    pub striker: Option<ShipId>,
+    /// Every ship shot down, and by whom: `(the shooter, the ship)`.
+    pub credits: Vec<(ShipId, ShipId)>,
     /// When a Nova bomb went off (world time), if one has (`fuse` missiles).
     pub nova_at: Option<f64>,
     /// When the battle is over (a Nova's `ends_battle_after`); the `battle_over` mission
@@ -922,6 +926,8 @@ impl World {
             rules,
             shapes,
             harmless: Vec::new(),
+            striker: None,
+            credits: Vec::new(),
             nova_at: None,
             battle_over_at: None,
             jump_held: None,

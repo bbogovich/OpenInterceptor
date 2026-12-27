@@ -17,7 +17,7 @@ fn name(def: &StrategyDef, p: Product) -> String {
     match p {
         Product::Item(i) => def.items[i].name.clone(),
         Product::Hull(h) => def.hulls[h].name.clone(),
-        Product::Pilot(_) => "pilot".into(),
+        Product::Pilot(_) | Product::Craft(_) => "pilot".into(),
     }
 }
 
@@ -50,13 +50,13 @@ fn work_of(def: &StrategyDef, p: Product) -> f32 {
     match p {
         Product::Item(i) => def.items[i].prod_time,
         Product::Hull(h) => def.hulls[h].prod_time,
-        Product::Pilot(_) => 0.0,
+        Product::Pilot(_) | Product::Craft(_) => 0.0,
     }
 }
 
 /// The cost column: the money, and whether parts are used too.
-pub(super) fn cost_cell(def: &StrategyDef, p: Product) -> String {
-    let cost = unit_cost(def, p);
+pub(super) fn cost_cell(c: &Campaign, def: &StrategyDef, p: Product) -> String {
+    let cost = unit_cost(c, def, p);
     match (parts_of(def, p).is_empty(), cost > 0.0) {
         (true, _) => money(cost),
         (false, true) => format!("{} + parts", money(cost)),
@@ -72,7 +72,7 @@ pub(super) fn time_cell(c: &Campaign, def: &StrategyDef, b: usize, p: Product) -
 /// A plain list's row: name, cost and time.
 pub(super) fn line(c: &Campaign, def: &StrategyDef, b: usize, p: Product) -> String {
     let craft = if matches!(p, Product::Hull(_)) { " (craft)" } else { "" };
-    format!("{}{craft} - {}, {}", name(def, p), cost_cell(def, p), time_cell(c, def, b, p))
+    format!("{}{craft} - {}, {}", name(def, p), cost_cell(c, def, p), time_cell(c, def, b, p))
 }
 
 /// Where goods that a job lacks come from, in words; `None`: only from the player's own works.
@@ -121,7 +121,7 @@ fn bill(c: &Campaign, def: &StrategyDef, b: usize, parts: &[(String, f32)]) -> O
 /// Everything making one takes, with what the base has of each part.
 pub(super) fn needs(c: &Campaign, def: &StrategyDef, b: usize, p: Product) -> String {
     let parts = parts_of(def, p);
-    let cost = unit_cost(def, p);
+    let cost = unit_cost(c, def, p);
     let pay = match (cost > 0.0, parts.is_empty()) {
         (true, true) => money(cost),
         (true, false) => format!("{} for labour", money(cost)),

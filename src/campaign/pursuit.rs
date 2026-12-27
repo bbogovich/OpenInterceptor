@@ -319,6 +319,7 @@ impl Campaign {
         let raiders = self.besieger(b).filter(|&id| self.fights(def, k) && !self.fighting(id));
         let Some(id) = raiders else {
             self.craft[k].away = None;
+            self.reload(def, k);
             return;
         };
         self.craft[k].away = Some((id, self.base_pos(b)));
@@ -397,6 +398,7 @@ mod tests {
             detected: true,
             route: Vec::new(),
             plan: None,
+            piece: None,
             leaves_at: None,
         });
         (d, c)

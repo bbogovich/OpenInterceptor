@@ -83,6 +83,9 @@ pub struct EventDef {
     /// `delay: [min, max]` hours: once it would fire, it fires that much later instead
     /// (the MacArthur's 24 – 48 hours, RQ-S-15).
     pub delay: Option<[f32; 2]>,
+    /// `latest`: checked every day whatever `check` says; once it holds the event fires, chance
+    /// or no chance (what a battle may bring early comes by itself in the end).
+    pub latest: Option<Expr>,
 }
 
 /// One entry of the side-mission scheduler: a `scheduled` event, the months it may fire
@@ -99,6 +102,8 @@ pub struct SideMission {
 #[derive(Debug, Clone, PartialEq)]
 pub struct SideMissions {
     pub every: [f32; 2],
+    /// Hours to the first check (`first_check`; else the least of `every`).
+    pub first: [f32; 2],
     pub list: Vec<SideMission>,
 }
 
@@ -168,6 +173,24 @@ pub struct ArcDef {
 pub struct Stage {
     pub name: String,
     pub count: u32,
+    /// Finished pieces of the stage wait for this before they are shipped.
+    pub ship_when: Option<Expr>,
+    /// Until this holds, no more than half of the stage's pieces count when they arrive.
+    pub half_until: Option<Expr>,
+    /// The research topic a captured container of this stage opens.
+    pub topic: Option<String>,
+}
+
+/// `plans.<id>.decoys`: with `rebuild` and `container`, convoys sent only to be caught, so that a
+/// player who let the real pieces through can still find one to study.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Decoys {
+    /// The chance of one after each real shipment.
+    pub after_piece: f32,
+    /// The chance at each work update while no convoy is out.
+    pub idle: f32,
+    /// After more than this many decoys for a stage its topic opens by itself (0: never).
+    pub give_up: u32,
 }
 
 /// `plans.<id>`: a rival's project, built from shipments the player can intercept.
@@ -184,9 +207,15 @@ pub struct PlanDef {
     /// outposts' technicians work on it every 20 h) and is shipped when done, instead of the
     /// `every` / `chance` rolls. 0: the rolls.
     pub work: f32,
+    /// With `work`: one piece under way at a time, and one that is lost is made again.
+    pub rebuild: bool,
+    /// The ship class that carries the pieces: capturing one opens its stage's `topic`.
+    pub container: Option<String>,
+    /// Decoy convoys, carrying a piece the player still lacks.
+    pub decoys: Option<Decoys>,
     /// The raid (index into the strategy's raids) a shipment flies as.
     pub raid: Option<usize>,
-    /// `(fraction, actions)`, in order.
+    /// `(fraction, actions)`, in order. (`left: n` is written as the fraction that leaves `n`.)
     pub warnings: Vec<(f32, Vec<action::Action>)>,
     pub complete: Vec<action::Action>,
 }
@@ -195,6 +224,18 @@ impl PlanDef {
     /// Components in all.
     pub fn total(&self) -> u32 {
         self.stages.iter().map(|s| s.count).sum::<u32>().max(1)
+    }
+
+    /// The stage piece number `n` (from 0) belongs to, and how many of its pieces come before it.
+    pub fn stage_of(&self, n: u32) -> Option<(usize, u32)> {
+        let mut before = n;
+        for (k, s) in self.stages.iter().enumerate() {
+            if before < s.count {
+                return Some((k, before));
+            }
+            before -= s.count;
+        }
+        None
     }
 }
 
@@ -462,6 +503,7 @@ fn event(rd: &Reader, id: &str, g: Get, arc_ids: &[String], errors: &mut Vec<Str
         cooldown: g.qty("cooldown", Unit::Time).map(|s| s / 3600.0).unwrap_or(0.0),
         arc: arc.filter(|a| *a != usize::MAX),
         delay: event_delay(g, &at, errors),
+        latest: rd.cond(g.str("latest"), &format!("{at}.latest"), errors),
     }
 }
 
@@ -511,9 +553,19 @@ fn arcs(rd: &Reader, events: &[EventDef], errors: &mut Vec<String>) -> Vec<ArcDe
 /// One rival plan of `plans:`. `raids` are the strategy's raid ids.
 fn plan(rd: &Reader, id: &str, g: Get, raids: &[String], errors: &mut Vec<String>) -> PlanDef {
     let at = format!("plans.{id}");
-    PlanDef {
+    let mut p = PlanDef {
         id: id.to_string(),
         owner: g.str("owner").unwrap_or("").to_string(),
+        rebuild: g.bool("rebuild").unwrap_or(false),
+        container: g.str("container").map(str::to_string),
+        decoys: g.node("decoys").map(|n| {
+            let d = Get(n);
+            Decoys {
+                after_piece: d.qty("after_piece", Unit::Fraction).unwrap_or(0.0).clamp(0.0, 1.0),
+                idle: d.qty("idle", Unit::Fraction).unwrap_or(0.0).clamp(0.0, 1.0),
+                give_up: d.num("give_up").unwrap_or(0.0).max(0.0) as u32,
+            }
+        }),
         stages: g
             .node("stages")
             .and_then(|n| n.as_seq())
@@ -522,6 +574,9 @@ fn plan(rd: &Reader, id: &str, g: Get, raids: &[String], errors: &mut Vec<String
             .map(|s| Stage {
                 name: Get(s).str("name").unwrap_or("").to_string(),
                 count: Get(s).num("count").unwrap_or(1.0).max(1.0) as u32,
+                ship_when: rd.cond(Get(s).str("ship_when"), &format!("{at}.stages.ship_when"), errors),
+                topic: Get(s).str("topic").map(str::to_string),
+                half_until: rd.cond(Get(s).str("half_until"), &format!("{at}.stages.half_until"), errors),
             })
             .collect(),
         start_when: rd.cond(g.str("start_when"), &format!("{at}.start_when"), errors),
@@ -535,18 +590,24 @@ fn plan(rd: &Reader, id: &str, g: Get, raids: &[String], errors: &mut Vec<String
             }
             k
         }),
-        warnings: g
-            .node("warnings")
-            .and_then(|n| n.as_seq())
-            .unwrap_or(&[])
-            .iter()
-            .map(|w| {
-                let wg = Get(w);
-                (wg.qty("at", Unit::Fraction).unwrap_or(0.5), rd.actions(wg, "do", &format!("{at}.warnings"), errors))
-            })
-            .collect(),
+        warnings: Vec::new(),
         complete: rd.actions(g, "complete", &at, errors),
-    }
+    };
+    let total = p.total() as f32;
+    p.warnings = g
+        .node("warnings")
+        .and_then(|n| n.as_seq())
+        .unwrap_or(&[])
+        .iter()
+        .map(|w| {
+            let wg = Get(w);
+            // (A hair under the exact share, so rounding cannot hold the warning back.)
+            let by_left = wg.num("left").map(|n| ((total - n) / total - 1e-4).clamp(0.0, 1.0));
+            let share = by_left.or_else(|| wg.qty("at", Unit::Fraction)).unwrap_or(0.5);
+            (share, rd.actions(wg, "do", &format!("{at}.warnings"), errors))
+        })
+        .collect();
+    p
 }
 
 /// The `relations:` section.
@@ -655,13 +716,13 @@ fn encyclopaedia(rd: &Reader, errors: &mut Vec<String>) -> Vec<Entry> {
 /// `side_missions:`: how often one is offered and which events they are.
 fn side_missions(n: &Node, events: &[EventDef], errors: &mut Vec<String>) -> SideMissions {
     let g = Get(n);
-    let every = match g.node("check_every").and_then(|n| n.as_seq()) {
-        Some([a, b]) => {
-            let h = |n: &Node| n.as_str().and_then(|t| quantity(t, Unit::Time).ok()).map(|s| s / 3600.0);
-            [h(a).unwrap_or(144.0), h(b).unwrap_or(216.0)]
-        }
-        _ => [144.0, 216.0],
+    let hours = |n: &Node| n.as_str().and_then(|t| quantity(t, Unit::Time).ok()).map(|s| s / 3600.0);
+    let range = |key: &str, or: [f32; 2]| match g.node(key).and_then(|n| n.as_seq()) {
+        Some([a, b]) => [hours(a).unwrap_or(or[0]), hours(b).unwrap_or(or[1])],
+        _ => or,
     };
+    let every = range("check_every", [144.0, 216.0]);
+    let first = range("first_check", [every[0]; 2]);
     let list = g
         .node("list")
         .and_then(|n| n.as_seq())
@@ -681,7 +742,7 @@ fn side_missions(n: &Node, events: &[EventDef], errors: &mut Vec<String>) -> Sid
             Some(SideMission { event: k, months, chance: e.qty("chance", Unit::Fraction).unwrap_or(1.0) })
         })
         .collect();
-    SideMissions { every, list }
+    SideMissions { every, first, list }
 }
 
 /// `intelligence:`: the tables `intel(<table>)` draws from.
@@ -784,6 +845,7 @@ pub fn sections() -> Vec<super::schema::Field> {
                     Ty::List(Box::new(Ty::Qty(Unit::Time))),
                     "[min, max]: once it would fire, it fires this much later",
                 ),
+                f("latest", Ty::Condition, "checked daily: once it holds the event fires for certain, whatever `check`, `when` and `chance` say"),
             ])),
             "story events",
         ),
@@ -809,6 +871,9 @@ pub fn sections() -> Vec<super::schema::Field> {
                     Ty::List(Box::new(Ty::Struct(vec![
                         f("name", Ty::Text, "stage name"),
                         f("count", Ty::Num, "components"),
+                        f("topic", Ty::Name, "with `container`: the topic (hidden until then) a captured piece of the stage opens"),
+                        f("ship_when", Ty::Condition, "finished pieces wait for this before they are shipped (`rebuild`)"),
+                        f("half_until", Ty::Condition, "until this holds only half of the stage's pieces count on arrival"),
                     ]))),
                     "stages",
                 ),
@@ -819,12 +884,24 @@ pub fn sections() -> Vec<super::schema::Field> {
                     Ty::Num,
                     "with alien_bases: technician-hours of work per piece, shipped when done (0: the rolls)",
                 ),
+                f("container", Ty::Name, "the ship class that carries the pieces; capturing one opens its stage's `topic`"),
+                f(
+                    "decoys",
+                    Ty::Struct(vec![
+                        f("after_piece", Ty::Qty(Unit::Fraction), "chance of a decoy after each real shipment"),
+                        f("idle", Ty::Qty(Unit::Fraction), "chance at each work update while no convoy is out"),
+                        f("give_up", Ty::Num, "after more decoys than this for a stage its topic opens by itself (0: never)"),
+                    ]),
+                    "with `rebuild`: convoys carrying a piece the player lacks, which add nothing to the plan",
+                ),
+                f("rebuild", Ty::Bool, "with `work`: one piece is under way at a time, and a lost one is made again (off)"),
                 f("chance", Ty::Qty(Unit::Fraction), "chance per roll"),
                 f("raid", Ty::Name, "the raid a shipment flies as"),
                 f(
                     "warnings",
                     Ty::List(Box::new(Ty::Struct(vec![
                         f("at", Ty::Qty(Unit::Fraction), "progress"),
+                        f("left", Ty::Num, "or: the pieces still to come"),
                         f("do", actions(), "actions"),
                     ]))),
                     "warnings",
@@ -911,6 +988,7 @@ pub fn sections() -> Vec<super::schema::Field> {
             "side_missions",
             Ty::Struct(vec![
                 f("check_every", Ty::List(Box::new(Ty::Qty(Unit::Time))), "[min, max] time between checks"),
+                f("first_check", Ty::List(Box::new(Ty::Qty(Unit::Time))), "[min, max] time to the first check (the least of `check_every`)"),
                 f(
                     "list",
                     Ty::List(Box::new(Ty::Struct(vec![

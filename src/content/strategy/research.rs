@@ -22,6 +22,10 @@ pub(super) fn topics(src: &Source, errors: &mut Vec<String>) -> Vec<Topic> {
                 Some(one) => vec![one.to_string()],
                 None => g.list("requires_item"),
             },
+            opened_by_item: match g.str("opened_by_item") {
+                Some(one) => vec![one.to_string()],
+                None => g.list("opened_by_item"),
+            },
             unlock_on: g.list("unlock_on"),
             complete_on: g.list("complete_on"),
             shows: g.str("shows").map(str::to_string),

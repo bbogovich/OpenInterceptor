@@ -9,6 +9,8 @@ economy:
   sell_scale: 1             # but SellPrice is in dollars (notes/re/strategy §3)
   module_time: days         # module ProdTime is days
   delivery: 72h             # DERIVED
+  craft_equipment: 90%       # a ship on sale is priced with what it comes with (VERIFIED, 0x40a5f1, 0x40a992)
+  craft_sale: [80%, 72%]    # 80 % of the hull and 0.9 of its equipment (VERIFIED, 0x40a7ff)
   salvage_per_kill: 20000   # DERIVED (the original's salvage tables, *Goodies, come later)
 
 # Craft in one mission: "Select a maximum of 5 to launch" (S_CSD_CHOOSESHIP, VERIFIED).
@@ -37,6 +39,7 @@ clock:
   # killed), 0xb (module built) and 0xc (base built), research complete, the reports,
   # deliveries, sightings and the like; every other box is a plain OK.
   notices: ask
+  calendar_months: yes   # (0x41276c, 0x4122fc, VERIFIED)
   notice_buttons: ["@orig.S_OK", "@orig.S_OK5SECS"]
   ask_for: [base_built, module_built, research_complete, delivery, report, contact, damage, transmission]
   # Its transmission and research prompts lead to the research screen and the UFOpedia
@@ -48,13 +51,14 @@ clock:
   first_key: 0                              # keys 1-6 pick the six speeds (VERIFIED, OnCommand 49-54)
 
 start:
-  date: 2067-01-01                          # DERIVED from the manual's opening
+  date: 2067-01-01                          # VERIFIED (0x411cb4)
   money_from: original:GameSettings.ini/StartingTreasury
   map: frontier
-  pilots: 4                                 # DERIVED
-  bases: [{type: xcom, system: s0, name: Frontier Base One, modules: [hangar]}]
-  craft: [{hull: lightning, base: 0, count: 3}]   # DERIVED
-  stock: {laser_cannon: 6, xwinder: 16, sensor_probe: 3}     # DERIVED (the manual: a few sensor probes)
+  pilots: 5                                 # VERIFIED (0x42ba41)
+  clustered: yes                            # near three neighbours, in a random half (0x44579b, 0x5f37c7)
+  bases: [{type: xcom, system: s0, name: Frontier Base One}]   # one hangar, the template's (VERIFIED, 0x42b7b0)
+  craft: [{hull: lightning, base: 0, count: 3}]   # VERIFIED (0x42bdbe)
+  stock: {xwinder: 10, sensor_probe: 5}      # VERIFIED (0x42bdbe)
 
 # Probes (VERIFIED from the program unless noted): a base with a probe launch module sends one to
 # any point within 30,000 units of the map's middle; both kinds see 1,000 units, fly 10 units a
@@ -77,6 +81,7 @@ maps:
     # A new base stands within 130 px of another at the present zoom (VERIFIED, 0x4431ad): at
     # the widest (45 units a pixel) 5,850. The disc's colour is SpritesDLL 1005's.
     base_reach: 5850
+    box_clicks: yes   # (0x443d8a, 0x44738e, VERIFIED)
     reach_colour: [0.07, 0.122, 0.004]
     size: [60000, 60000]      # the executable's MAX_GRIDRANGE
     # The count rolled as the original does (VERIFIED, unknowns-2026-11.md §13.5: rand % 100
@@ -112,25 +117,141 @@ star_classes:
   black_hole: {color: [0.5, 0.2, 0.7], weight: 0, icon: "original:sprite#901"}
 
 # Research is downloaded from Earth through each base's downlinks (30/35/40 work units an
-# hour by type). Progress belongs to the topic, so switching away keeps it (verified:
-# notes/re/strategy/README.md section 4.1).
+# hour by type). Leaving a topic no other base downloads asks first and loses its progress
+# (VERIFIED, 0x46b147, 0x40655b).
 research_model:
   mode: download
   rate: module_count(downlink_type1) * 30 + module_count(downlink_type2) * 35 + module_count(downlink_type3) * 40
-  switching: keep_progress
+  switching: lose_progress
   links: downlink   # the module group the Research screen lists
-  # Score for a finished topic by its Level (VERIFIED, README §2.4 / §4.1: +250, +500,
-  # +750 for Levels 1-3; Level 0 taking 250 too is DERIVED).
-  score_by_level: [250, 250, 500, 750]
+  # A topic finished in a laboratory gives no score (0x422840, 0x4063cb, VERIFIED): the 250, 500
+  # and 750 by Level belong to topics learnt in the field (0x406584).
 
-# What a destroyed alien ship may yield (unknowns-2026-11.md §15.2, the fits by class, VERIFIED;
-# the special topics' items only; tech levels are not modelled, so a class lists every such
-# weapon it carries at any level: DERIVED). Rolled per destroyed ship with the goodies chance.
+# What a destroyed fighter may yield, pirates' too (0x4e01ef, VERIFIED): each beam, launcher and
+# its rounds, engine, sensor, shield and special system, each by its own table. The original
+# reads the very ship's fit; here a class lists what it can carry (unknowns-2026-11.md §15.2):
+# DERIVED.
 salvage_fits:
-  wraith: [{item: plasma_cannon, goodies: beam}, {item: phase_cannon, goodies: beam}]
-  spectre: [{item: plasma_cannon, goodies: beam}, {item: phase_cannon, goodies: beam}, {item: elerium_torpedo, goodies: missile}, {item: parallax_torpedo, goodies: missile}]
-  phantasm: [{item: phase_cannon, goodies: beam}, {item: plasma_cannon, goodies: beam}, {item: psi_blaster, goodies: beam}, {item: enveloping_torpedo, goodies: missile}]
-  shade: [{item: phase_cannon, goodies: beam}, {item: psi_blaster, goodies: beam}]
+  wraith:
+    - {item: plasma_cannon, goodies: beam}
+    - {item: phase_cannon, goodies: beam}
+    - {item: shield_type2, goodies: shield}
+  spectre:
+    - {item: plasma_cannon, goodies: beam}
+    - {item: phase_cannon, goodies: beam}
+    - {item: elerium_torpedo_launcher, goodies: missile}
+    - {item: elerium_torpedo, goodies: missile}
+    - {item: parallax_torpedo_launcher, goodies: missile}
+    - {item: parallax_torpedo, goodies: missile}
+    - {item: shield_type2, goodies: shield}
+    - {item: cloaking_device, goodies: cloak}
+  phantasm:
+    - {item: phase_cannon, goodies: beam}
+    - {item: plasma_cannon, goodies: beam}
+    - {item: psi_blaster, goodies: beam}
+    - {item: enveloping_fusion_torpedo_launcher, goodies: missile}
+    - {item: enveloping_torpedo, goodies: missile}
+    - {item: shield_type2, goodies: shield}
+    - {item: shield_type3, goodies: shield}
+    - {item: cloaking_device, goodies: cloak}
+  shade:
+    - {item: phase_cannon, goodies: beam}
+    - {item: tracer_cannon, goodies: beam}
+    - {item: psi_blaster, goodies: beam}
+    - {item: passive_cloaking_torpedo_launcher, goodies: missile}
+    - {item: cloaking_torpedo, goodies: missile}
+    - {item: fusion_missile_launcher, goodies: missile}
+    - {item: fusion, goodies: missile}
+    - {item: shield_type3, goodies: shield}
+  pirate_lightning:
+    - {item: laser_cannon, goodies: beam}
+    - {item: gatling_laser, goodies: beam}
+    - {item: xwinder_missile_launcher, goodies: missile}
+    - {item: xwinder, goodies: missile}
+    - {item: engine_type1, goodies: engine}
+    - {item: sensor_targeting_system1, goodies: sensor}
+    - {item: shield_type1, goodies: shield}
+  pirate_firestar:
+    - {item: laser_cannon, goodies: beam}
+    - {item: gatling_laser, goodies: beam}
+    - {item: xwinder_missile_launcher, goodies: missile}
+    - {item: xwinder, goodies: missile}
+    - {item: permeator_missile_launcher, goodies: missile}
+    - {item: permeator, goodies: missile}
+    - {item: engine_type2, goodies: engine}
+    - {item: sensor_targeting_system1, goodies: sensor}
+    - {item: shield_type1, goodies: shield}
+  pirate_avenger:
+    - {item: laser_cannon, goodies: beam}
+    - {item: gatling_laser, goodies: beam}
+    - {item: xwinder_missile_launcher, goodies: missile}
+    - {item: xwinder, goodies: missile}
+    - {item: fusion_missile_launcher, goodies: missile}
+    - {item: fusion, goodies: missile}
+    - {item: engine_type3, goodies: engine}
+    - {item: sensor_targeting_system1, goodies: sensor}
+    - {item: shield_type1, goodies: shield}
+# A captured or towed craft gives up everything, without a roll (0x4e01ef, VERIFIED).
+capture_fits:
+  wraith:
+    - {item: plasma_cannon, goodies: certain}
+    - {item: phase_cannon, goodies: certain}
+    - {item: shield_type2, goodies: certain}
+  spectre:
+    - {item: plasma_cannon, goodies: certain}
+    - {item: phase_cannon, goodies: certain}
+    - {item: elerium_torpedo_launcher, goodies: certain}
+    - {item: elerium_torpedo, goodies: certain}
+    - {item: parallax_torpedo_launcher, goodies: certain}
+    - {item: parallax_torpedo, goodies: certain}
+    - {item: shield_type2, goodies: certain}
+    - {item: cloaking_device, goodies: certain}
+  phantasm:
+    - {item: phase_cannon, goodies: certain}
+    - {item: plasma_cannon, goodies: certain}
+    - {item: psi_blaster, goodies: certain}
+    - {item: enveloping_fusion_torpedo_launcher, goodies: certain}
+    - {item: enveloping_torpedo, goodies: certain}
+    - {item: shield_type2, goodies: certain}
+    - {item: shield_type3, goodies: certain}
+    - {item: cloaking_device, goodies: certain}
+  shade:
+    - {item: phase_cannon, goodies: certain}
+    - {item: tracer_cannon, goodies: certain}
+    - {item: psi_blaster, goodies: certain}
+    - {item: passive_cloaking_torpedo_launcher, goodies: certain}
+    - {item: cloaking_torpedo, goodies: certain}
+    - {item: fusion_missile_launcher, goodies: certain}
+    - {item: fusion, goodies: certain}
+    - {item: shield_type3, goodies: certain}
+  pirate_lightning:
+    - {item: laser_cannon, goodies: certain}
+    - {item: gatling_laser, goodies: certain}
+    - {item: xwinder_missile_launcher, goodies: certain}
+    - {item: xwinder, goodies: certain}
+    - {item: engine_type1, goodies: certain}
+    - {item: sensor_targeting_system1, goodies: certain}
+    - {item: shield_type1, goodies: certain}
+  pirate_firestar:
+    - {item: laser_cannon, goodies: certain}
+    - {item: gatling_laser, goodies: certain}
+    - {item: xwinder_missile_launcher, goodies: certain}
+    - {item: xwinder, goodies: certain}
+    - {item: permeator_missile_launcher, goodies: certain}
+    - {item: permeator, goodies: certain}
+    - {item: engine_type2, goodies: certain}
+    - {item: sensor_targeting_system1, goodies: certain}
+    - {item: shield_type1, goodies: certain}
+  pirate_avenger:
+    - {item: laser_cannon, goodies: certain}
+    - {item: gatling_laser, goodies: certain}
+    - {item: xwinder_missile_launcher, goodies: certain}
+    - {item: xwinder, goodies: certain}
+    - {item: fusion_missile_launcher, goodies: certain}
+    - {item: fusion, goodies: certain}
+    - {item: engine_type3, goodies: certain}
+    - {item: sensor_targeting_system1, goodies: certain}
+    - {item: shield_type1, goodies: certain}
 
 # Salvage chances by difficulty: the original's *Goodies tables, read from its INI
 # (per cent, Beginner ... Superhuman; unknowns-2026-11.md §11.2).
@@ -139,6 +260,11 @@ goodies:
   missile: {inherit: original:GameSettings.ini/MissileGoodies}
   freighter: {inherit: original:GameSettings.ini/FreighterGoodies}
   alien_corpse: {inherit: original:GameSettings.ini/AlienCorpseGoodies}
+  cloak: {inherit: original:GameSettings.ini/CloakGoodies}
+  engine: {inherit: original:GameSettings.ini/EngineGoodies}
+  sensor: {inherit: original:GameSettings.ini/SensorGoodies}
+  shield: {inherit: original:GameSettings.ini/ShieldGoodies}
+  certain: {chances: [100, 100, 100, 100, 100]}
 
 # Special topics (RQ-S-03; the original's Prereq 127, README §4.2, VERIFIED; unknowns-2026-11.md
 # §15). Eleven need an item in some base's stores (the exe's table 0x66f768, VERIFIED): the
@@ -174,9 +300,10 @@ research:
   alien_missile_mine: {unlock_on: ["destroyed(alien_missile_mine)"]}
   poltergeist_examination: {hidden: true}
   alien_drone: {hidden: true}
-  alien_structural_component_piece_1: {unlock_on: ["won(doomsday_convoy#1)"]}
-  alien_weapon_component_piece_2: {unlock_on: ["won(doomsday_convoy#2)"]}
-  alien_drive_component_piece_3: {unlock_on: ["won(doomsday_convoy#3)"]}
+  # The pieces: from a captured container of a Doomsday convoy (story.yaml, plans.doomsday).
+  alien_structural_component_piece_1: {hidden: true}
+  alien_weapon_component_piece_2: {hidden: true}
+  alien_drive_component_piece_3: {hidden: true}
   # The alien messages open only when intercepted (story.yaml, RQ-S-12).
   alien_message_1: {hidden: true}
   alien_message_2: {hidden: true}
@@ -185,6 +312,33 @@ research:
   alien_message_5: {hidden: true}
   # Nova Bomb's five extra prerequisites, which the exe adds to its INI ones (VERIFIED, §4.2).
   nova_bomb: {requires_all: [synthetic_elerium, fusion_missile, advanced_autonomous_targeting_system, enveloping_fusion_torpedo, alien_drive_component_piece_3]}
+  # Recovered equipment opens its own topic at once, whatever the topic asks for (0x415d3f, table
+  # 0x66f768, VERIFIED). (Accumulator Shields point at item 66, which this pack does not have.)
+  advanced_autonomous_targeting_system: {opened_by_item: sensor_targeting_system3}
+  advanced_ecm: {opened_by_item: ecmpod_type2}
+  cloaking_device: {opened_by_item: cloaking_device}
+  dimension_jump_drive: {opened_by_item: dimension_jump_drive}
+  doppelganger_missile: {opened_by_item: [doppelganger_missile_launcher, doppelganger]}
+  ecm: {opened_by_item: ecmpod_type1}
+  electroplasmic_shields_type_2: {opened_by_item: shield_type2}
+  emissions_targeting_system_type_2: {opened_by_item: sensor_targeting_system2}
+  fusion_missile: {opened_by_item: [fusion_missile_launcher, fusion]}
+  gatling_lasers: {opened_by_item: gatling_laser}
+  graviton_pulse_drive_type_3: {opened_by_item: engine_type3}
+  gravity_induction_drive_type_2: {opened_by_item: engine_type2}
+  heavy_lasers: {opened_by_item: heavy_laser}
+  passive_cloaking_torpedo: {opened_by_item: [passive_cloaking_torpedo_launcher, cloaking_torpedo]}
+  permeator_missile: {opened_by_item: [permeator_missile_launcher, permeator]}
+  sidestep_missile: {opened_by_item: [sidestep_missile_launcher, sidestep]}
+  ship_damage_control_computer: {opened_by_item: ship_damage_control_computer}
+  tachyon_pulser: {opened_by_item: tachyon_pulser}
+  tracer_cannon: {opened_by_item: tracer_cannon}
+  tracking_tracer_cannon: {opened_by_item: tracking_tracer_cannon}
+  tractor_beam: {opened_by_item: tractor_beam}
+  trans_dermal_armor_type_3: {opened_by_item: armor_type3}
+  trans_dimensional_shields_type_3: {opened_by_item: shield_type3}
+  tri_titanium_armor_type_2: {opened_by_item: armor_type2}
+  vector_control_thrusters: {opened_by_item: vector_control_thrusters}
 
 # The best equipment first, as the original looks for it when a ship is delivered (VERIFIED,
 # 0x408c68 beams, 0x408ee5 missiles, 0x409e42 the rest). The psi blaster, tachyon pulser and Nova
@@ -208,16 +362,20 @@ hulls:
   # Avenger after Alien Hull Alloys. The INI's TechRequired of a hull is read but never used.
   # What a new one carries (VERIFIED, 0x409e42): the best equipment researched, and on the
   # inner mounts the next best; the Avenger's third missile mount comes empty.
+  # `fixed`: exchanged, never removed (VERIFIED, 0x53bed5, 0x53bf3f).
   lightning: {inherit: original:GameSettings.ini/Ship_IntType1, name: "@orig.S_S3_INT1", speed: 3000, mass: 6700, slots: {shield: 1, armor: 1, engine: 1, sensor: 1, special: 2},
     sockets: {weapons: [none, missile 1, beam 1, none, none, none, beam 2, missile 2, none], systems: [none, none, special 1, armor 1, engine 1, sensor 1, shield 1, special 2, none]},
+    fixed: [engine, sensor],
     factory: {beam: [1, 1], missile: [1, 1], shield: [1], armor: [1], engine: [1], sensor: [1]}}
   firestar: {inherit: original:GameSettings.ini/Ship_IntType2, name: "@orig.S_S3_INT2", speed: 3600, mass: 12700, slots: {shield: 1, armor: 1, engine: 1, sensor: 1, special: 2},
     sockets: {weapons: [none, missile 1, beam 3, beam 1, missile 3, beam 2, beam 4, missile 2, none], systems: [none, none, special 1, armor 1, engine 1, sensor 1, shield 1, special 2, none]},
     requires: research(tri_titanium_construction),
+    fixed: [engine, sensor],
     factory: {beam: [1, 1, 2, 2], missile: [1, 1, 2], shield: [1], armor: [1], engine: [1], sensor: [1]}}
   avenger: {inherit: original:GameSettings.ini/Ship_IntType3, name: "@orig.S_S3_INT3", speed: 4200, mass: 22700, slots: {shield: 1, armor: 1, engine: 1, sensor: 1, special: 3},
     sockets: {weapons: [missile 2, beam 2, missile 1, beam 1, missile 3, beam 4, missile 4, beam 3, missile 5], systems: [none, special 1, special 2, armor 1, engine 1, sensor 1, shield 1, special 3, none]},
     requires: research(alien_hull_alloys),
+    fixed: [engine, sensor],
     factory: {beam: [1, 2, 2, 1], missile: [1, 2, 0, 1, 2], shield: [1], armor: [1], engine: [1], sensor: [1]}}
 
 # Missile racks: rounds per missile slot, the launchers' Rounds (VERIFIED,
@@ -271,16 +429,16 @@ base_modules:
   downlink_type1: {name: "@orig.S_XDOWNLINKTYPE1", group: downlink, auto_resolve: {hit_points: 300}}
   downlink_type2: {name: "@orig.S_XDOWNLINKTYPE2", group: downlink, auto_resolve: {hit_points: 350}}
   downlink_type3: {name: "@orig.S_XDOWNLINKTYPE3", group: downlink, auto_resolve: {hit_points: 400}}
-  shield_generator_type1: {name: "@orig.S_XSHIELDTYPE1", group: shield, effects: {defence: 1}, auto_resolve: {hit_points: 400}}
-  shield_generator_type2: {name: "@orig.S_XSHIELDTYPE2", group: shield, effects: {defence: 2}, auto_resolve: {hit_points: 450}}
-  shield_generator_type3: {name: "@orig.S_XSHIELDTYPE3", group: shield, effects: {defence: 3}, auto_resolve: {hit_points: 500}}
+  shield_generator_type1: {name: "@orig.S_XSHIELDTYPE1", group: shield, auto_resolve: {hit_points: 400}}
+  shield_generator_type2: {name: "@orig.S_XSHIELDTYPE2", group: shield, auto_resolve: {hit_points: 450}}
+  shield_generator_type3: {name: "@orig.S_XSHIELDTYPE3", group: shield, auto_resolve: {hit_points: 500}}
   sensor_type1: {name: "@orig.S_XSENSORTYPE1", group: sensor, effects: {sensor_range: 2000}, auto_resolve: {hit_points: 400}}
   sensor_type2: {name: "@orig.S_XSENSORTYPE2", group: sensor, effects: {sensor_range: 4000}, auto_resolve: {hit_points: 450}}
   sensor_type3: {name: "@orig.S_XSENSORTYPE3", group: sensor, effects: {sensor_range: 6000}, auto_resolve: {hit_points: 500}}
   ecmtype1: {name: "@orig.S_XECMTYPE1", group: ecm, auto_resolve: {defence: 100, hit_points: 150}}
   ecmtype2: {name: "@orig.S_XECMTYPE_2", group: ecm, auto_resolve: {hit_points: 150}}
   training: {name: "@orig.S_XTRAINING", group: training, effects: {training: 5}, auto_resolve: {hit_points: 250}}  # 5 trainees each (§5.1, VERIFIED)
-  advanced_damage_control: {name: "@orig.S_XADVANCEDAMAGE", group: special, auto_resolve: {hit_points: 150}}
+  advanced_damage_control: {name: "@orig.S_XADVANCEDAMAGE", group: damage_control, auto_resolve: {hit_points: 150}}
   missile_defense_xwinder: {name: "@orig.S_XMISSILEXWINDER", group: missile_defense, auto_resolve: {attack: 5, hit_points: 100}}
   missile_defense_permeator: {name: "@orig.S_XMISSILEPERMEATOR", group: missile_defense, auto_resolve: {attack: 15, hit_points: 100}}
   missile_defense_elerium_torp: {name: "@orig.S_XMISSILEELERIUMTORP", group: missile_defense, auto_resolve: {attack: 25, hit_points: 100}}
@@ -378,14 +536,18 @@ base_types:
     # zoom level DERIVED) and 30,000 units (5 ly) of the map's centre (VERIFIED).
     placement: base_distance(system) <= 5850 and centre_distance(system) <= 30000
     sensor_range: 0                 # the hub sees nothing itself (README §3.2, VERIFIED)
-    limits: {shield: 1, sensor: 1, comms: 1, hangar: 3, downlink: 3, beam_defense: 10, missile_defense: 10}   # hangar and downlink: as many as there are points for them (VERIFIED); the others DERIVED
+    storage_limited: yes            # the hub has no cargo room, a cargo module 1,000 (0x41d75b, VERIFIED)
+    limits: {shield: 1, sensor: 1, comms: 1, probe: 1, ecm: 1, damage_control: 1, hangar: 3, downlink: 3}   # VERIFIED (0x480805); the turrets share their 15 points (0x420aaf)
     # The new base gets the priced template ("best" = the costliest available: DERIVED,
     # the exe picks by research).
+    replaces: [shield, sensor]     # after a question (VERIFIED, 0x47e4ec, 0x47e2bc, 0x421271)
+    # The guns of a new base by a fixed order, not by price (VERIFIED, 0x42b6bf-0x42b74b).
+    prefer: [beam_defense_phase, beam_defense_tracking_tracer, beam_defense_gatling_laser, beam_defense_plasma_pulse, beam_defense_heavy_laser, beam_defense_laser]
     template: [shield, downlink, sensor, hangar, personnel, cargo, communications, probe_launch, beam_defense, beam_defense]
     # The hub's hull, the station chart's HP1 (XCOMBaseHP, VERIFIED), repaired by
-    # max(5, 2 a minute), doubled with Advanced Damage Control (RQ-S-16, README §3.2, VERIFIED).
+    # max(5, 25 a minute), doubled with Advanced Damage Control (0x422513, VERIFIED).
     hull: 6000
-    repair: {per_minute: 2, min_step: 5, boost: {advanced_damage_control: 2}}
+    repair: {per_minute: 25, min_step: 5, boost: {advanced_damage_control: 2}}
     strike_damage: 1500             # DERIVED: an unopposed strike's hull damage
     # Its station in an off-screen battle (flight README §13.2-13.4, VERIFIED): the hull above,
     # D 1,000 + ECM + its pool, A and B from 0.65-0.95, return fire 25-124. The pool is the
@@ -396,7 +558,7 @@ base_types:
 # and manufactured goods queue at the outposts; an idle freighter loads 100 units (a ship fills
 # it), flies at 0.0375 units a second (135 an hour, its 157,000 mass), unloads 30 minutes and
 # refuels an hour. Its return trip home is DERIVED.
-shipments: {capacity: 100, speed: 135, unload: 30min, refuel: 1h}
+shipments: {capacity: 100, speed: 135, unload: 30min, refuel: 1h, replace: 7d, refund_no_room: yes, lost_score: [-500, 500]}   # replace: a lost freighter (0x40d47d, VERIFIED)
 
 # Map speed by mass (unknowns §2.3, VERIFIED): [upper mass bound, map units a second].
 speed_by_mass: [[7001, 0.1875], [15001, 0.165], [25001, 0.15], [50001, 0.135], [75001, 0.075], [100000, 0.06], [1000000000, 0.0375]]
@@ -405,7 +567,9 @@ speed_by_mass: [[7001, 0.1875], [15001, 0.165], [25001, 0.15], [50001, 0.135], [
 # and 10 per OPP; a job gains a work unit (the INI's ProdTime is in technician-hours) per
 # technician-hour.
 # exclusive (VERIFIED, 0x5684fe and 0x568c5e): Purchase lists what has ProdTime 0, Manufacture the rest.
-manufacture: {per_outpost: 10, per_opp: 10, exclusive: true}
+# pay_order (0x56bb23, VERIFIED): paid whole. The original refunds even what was already made
+# (0x412fb9); here only the rest is.
+manufacture: {per_outpost: 10, per_opp: 10, exclusive: true, pay_order: yes}
 
 # The corporate outposts pay the player (RQ-S-04/05/06; strategy README §2.2 - §2.3, VERIFIED):
 # round(ExchangeRate x sum of OPP yields x funding) a month once 0.95 x 28 days old; funding
@@ -415,6 +579,13 @@ manufacture: {per_outpost: 10, per_opp: 10, exclusive: true}
 # in all. DERIVED: 3 outposts at the start in the systems nearest the base, one OPP per planet
 # with a random body class and richness.
 outposts:
+  sensors: 1000   # 0x425f1d, 0x42a744, VERIFIED
+  # Out of use after a raid destroyed it (0x425b4c, 0x425bc6, VERIFIED), and its station's
+  # ratings in an off-screen battle (0x484de0, 0x485549, VERIFIED).
+  fallen: {outpost: 49d, platform: 28d}
+  stations:
+    outpost: {class: xcom_outpost, attack: [150, 250], defence: [350, 1000], offence: [0.5, 0.95], evasion: [0.75, 0.9]}
+    platform: {class: xcom_opp, attack: [100, 150], defence: [250, 750], offence: [0.5, 0.95], evasion: [0.5, 0.8]}
   exchange_rate_from: original:GameSettings.ini/ExchangeRate
   owners: ["original:starcorp1.txt/CORPORATIONS"]
   yield_table: [[200, 400, 600, 800, 800], [300, 600, 900, 1200, 1200], [400, 700, 1000, 1300, 1600]]
@@ -422,12 +593,13 @@ outposts:
   max_funding: 0.95
   min_age: 638.4h
   withdraw_below: 0.03
-  withdraw_cost: 1500
-  withdraw_score: 1000
+  withdraw_cost: 0             # VERIFIED (0x406a1a): only the score moves
+  withdraw_score: 1500
   evaluation:
     pool_weights: [0.1, 0.2]
     steps: [[-1000, -21], [-501, -11], [-251, -6], [-1, -2], [0, 0], [250, 2], [500, 6], [1000000000, 11]]
-  growth: {per_level: [[1, 4], [1, 4], [0, 2], [1, 1], [1, 1]], max_per_month: 3, max: 16}
+  growth: {per_level: [[1, 4], [1, 4], [0, 2], [1, 1], [1, 1]], max_per_month: 3, max: 16, per_base: [[5, 0], [5, 0], [5, 2]]}   # per_base: VERIFIED (0x42978e, 0x429dc0)
+  judged_first: yes                         # VERIFIED (0x55369f)
   start: [3, 3]
   min_opps: 1
 
@@ -440,36 +612,39 @@ raids:
   # race is DERIVED).
   # Alien flights seen by a base's sensors turn on that base with 25 + 10 x level %
   # (react_on_detect; strategy README §6.3: the chance VERIFIED, the re-tasking DERIVED).
-  alien_probe: {name: Alien probe, mission: destroy_alien_probe, faction: alien, every: 3d, chance: 60%, target: system, speed: 574, react_on_detect: {per_level: [25%, 35%, 45%, 55%, 65%]},
-                kinds: [communications_probe, comm_jammer_probe, ecm_probe, intel_probe, hunter_probe, sensor_probe]}
+  alien_probe: {name: Alien probe, mission: destroy_alien_probe, faction: alien, every: 9d, chance: 22%, target: system, speed: 574,
+                kinds: [sensor_probe]}
   # An intel jammer probe on station cuts off one downlink of a base within 2,000 map units, the
   # first still free, until it is shot down (VERIFIED: 0x4b7b6f, 0x4b7d2c). How often one comes
   # (a seventh of the probes) and how long it lasts are DERIVED.
-  intel_jammer: {name: Alien probe, mission: destroy_alien_probe, faction: alien, every: 21d, chance: 60%, target: system, stays: 21d, strikes: false,
+  intel_jammer: {name: Alien probe, mission: destroy_alien_probe, faction: alien, every: 9d, chance: 10%, requires: day >= 7, target: system, stays: 21d, strikes: false,
                  kinds: [intel_jammer_probe], jams: {radius: 2000, links: 1}}
-  deep_space_contact: {name: Alien squadron, mission: deep_space_encounter, faction: alien, every: 4d, chance: 50%, target: system, speed: 505, react_on_detect: {per_level: [25%, 35%, 45%, 55%, 65%]},
+  # The minor flights (0x57fbd3, 0x57f0b5, VERIFIED): one can go 11.7 + (6 - d) x 0.83 days after
+  # the last, at 0.65 of their speed, near a base and home again without an attack. The
+  # original counts at most four in a game; here they go on (DERIVED).
+  deep_space_contact: {name: Alien squadron, mission: deep_space_encounter, faction: alien, every: 15d, chance: 100%, strikes: false, target: system, speed: 373,
                    salvage_items: [{item: sectoid_corpse, goodies: alien_corpse}, {item: muton_corpse, goodies: alien_corpse}, {item: aereon_corpse, goodies: alien_corpse},
                      {item: ethereal_corpse, goodies: alien_corpse}, {item: psilord_corpse, goodies: alien_corpse}]}
-  base_attack: {name: Alien strike on a base, mission: xcom_base_defense, faction: alien, every: 7d, chance: 40%, target: base, speed: 505, requires: day >= 14, react_on_detect: {per_level: [25%, 35%, 45%, 55%, 65%]},
+  base_attack: {name: Alien strike on a base, mission: xcom_base_defense, faction: alien, every: 7d, chance: 40%, target: base, speed: 505, requires: day >= 14,
                    salvage_items: [{item: sectoid_corpse, goodies: alien_corpse}, {item: muton_corpse, goodies: alien_corpse}, {item: aereon_corpse, goodies: alien_corpse},
                      {item: ethereal_corpse, goodies: alien_corpse}, {item: psilord_corpse, goodies: alien_corpse}]}
-  heavy_base_attack: {name: Alien assault on a base, mission: xcom_base_defense_heavy, faction: alien, every: 10d, chance: 30%, target: base, speed: 505, requires: day >= 60, react_on_detect: {per_level: [25%, 35%, 45%, 55%, 65%]},
+  heavy_base_attack: {name: Alien assault on a base, mission: xcom_base_defense_heavy, faction: alien, every: 10d, chance: 30%, target: base, speed: 505, requires: day >= 60,
                    salvage_items: [{item: sectoid_corpse, goodies: alien_corpse}, {item: muton_corpse, goodies: alien_corpse}, {item: aereon_corpse, goodies: alien_corpse},
                      {item: ethereal_corpse, goodies: alien_corpse}, {item: psilord_corpse, goodies: alien_corpse}]}
-  alien_freighters: {name: Alien freighter convoy, mission: ambush_alien_freighters, faction: alien, every: 6d, chance: 40%, target: system, speed: 115, requires: day >= 20, react_on_detect: {per_level: [25%, 35%, 45%, 55%, 65%]}}
+  alien_freighters: {name: Alien freighter convoy, mission: ambush_alien_freighters, faction: alien, every: 6d, chance: 0%, target: system, speed: 115, requires: day >= 20}
   # The Doomsday component convoys: launched by the plan (plans.doomsday), not by the roll.
   doomsday_convoy: {name: Alien Doomsday convoy, mission: ambush_alien_freighters_escorted, faction: alien, every: 30d, chance: 0%, target: system, speed: 115}
   # Sent only by the raid planner (alien_bases.raids): at a corporate outpost or a platform.
-  outpost_attack: {name: Alien strike on an outpost, mission: defend_corporate_outpost, faction: alien, every: 30d, chance: 0%, target: system, speed: 1600}
-  opp_attack: {name: Alien strike on a platform, mission: defend_opp, faction: alien, every: 30d, chance: 0%, target: system, speed: 1600}
+  outpost_attack: {name: Alien strike on an outpost, mission: defend_corporate_outpost, faction: alien, every: 30d, chance: 0%, target: system, speed: 574}
+  opp_attack: {name: Alien strike on a platform, mission: defend_opp, faction: alien, every: 30d, chance: 0%, target: system, speed: 574}
   # The player's attacks on the rival's places (alien_bases.assault) and the rival's scouts:
   # used by the planner only.
   assault_alien_outpost: {name: Alien outpost, mission: attack_alien_outpost, faction: alien, every: 30d, chance: 0%, target: system, speed: 0}
   assault_alien_base: {name: Alien base, mission: attack_alien_base, faction: alien, every: 30d, chance: 0%, target: system, speed: 0}
-  alien_scout: {name: Alien scouts, mission: deep_space_encounter, faction: alien, every: 30d, chance: 0%, target: system, speed: 1600}
+  alien_scout: {name: Alien scouts, mission: deep_space_encounter, faction: alien, every: 30d, chance: 0%, target: system, speed: 574}
   # Sent after a freighter near the rival's places (RQ-S-23): escort the convoy to save it.
-  freighter_attack: {name: Alien raiders after a freighter, mission: defend_freighter_convoy, faction: alien, every: 30d, chance: 0%, target: system, speed: 1600}
-  pirates: {name: Pirate squadron, sighted: "@orig.S_PIRATESIGHTED_1", mission: ambush_pirate_squadron, faction: pirate, every: 8d, chance: 35%, target: system, speed: 459, requires: day >= 10}
+  freighter_attack: {name: Alien raiders after a freighter, mission: defend_freighter_convoy, faction: alien, every: 30d, chance: 0%, target: system, speed: 574}
+  pirates: {name: Pirate squadron, sighted: "@orig.S_PIRATESIGHTED_1", mission: ambush_pirate_squadron, faction: pirate, every: 8d, chance: 0%, target: system, speed: 459, requires: day >= 10}
 
 # The rival's bases and outposts (RQ-S-23..26; unknowns §3, §11.3, §12.1, VERIFIED unless
 # marked): two variant-A bases at the start (they queue a ship every 6 h and send the raids),
@@ -482,13 +657,14 @@ raids:
 # distances (15,000), the queue cap (6 = 3 x two hangars), an outpost's pay (the README's
 # example outpost, 455,625 a period), the 3 ships a raid takes.
 alien_bases:
-  start: {bases: 2, outposts: 2}
+  remembered: yes   # known for good once seen (0x563400, 0x4221f6, 0x42a80d, VERIFIED)
+  start: {bases: 2, outposts: 6, queued: 3}   # three outposts and three ships a base (0x57cf9c, VERIFIED)
   base_distance: 15000
   outpost_range: 15000
   expansion: {every: 20h, max_bases: 8, min_gap: 300h}
   refound: {every: 5d, second: 10%, second_per_level: 7%, grow: 50%, grow_per_level: 5%}
   outposts: {every: 25d}
-  queue: {every: 6h, max: 6}
+  queue: {every: 6h, max: 6, all: yes}   # every base (0x57c0b8, 0x57d707, VERIFIED)
   raids:
     interval: [[2, 9, 12], [6, 8, 12], [10, 7, 11], [16, 7, 10], [100000, 6, 9]]
     base_chance: [[3, 5%], [6, 25%], [100000, 40%]]
@@ -497,6 +673,12 @@ alien_bases:
     outpost_only_chance: 25%
     richest: 40%
     richest_per_level: 10%
+    # No target yet: 35 + 5d % any outpost, after month 6 10 + 15d % any base (0x5745e6, VERIFIED).
+    else_outpost: 35%
+    else_outpost_per_level: 5%
+    else_base: 10%
+    else_base_per_level: 15%
+    else_base_after: 6
     min_queued: 3
     base: [heavy_base_attack, base_attack]
     outpost: outpost_attack
@@ -541,6 +723,22 @@ alien_bases:
 # disables or captures a ship.
 auto_resolve:
   model: hourly
+  # A place nobody defends fights with its station, and is lost when that falls (0x5787b5, 0x4dcc6a, VERIFIED).
+  undefended: yes
+  # COMBAT STATUS (0x5e30fc): told at the first hit on the hull and at each quarter lost after it
+  # (VERIFIED, 0x485e9d-0x485efd). The original names an outpost's company; ours have none.
+  status:
+    base: ["@orig.S_GREP_36", "@orig.S_GREP_37", "@orig.S_GREP_38", "@orig.S_GREP_39"]
+    outpost:
+      - "The outpost at {place} has suffered light damage."
+      - "The outpost at {place} has suffered moderate damage. They ask for our help."
+      - "The outpost at {place} has suffered heavy damage. Without help it may be lost."
+      - "The outpost at {place} has suffered critical damage. It may be too late to help."
+    platform:
+      - "The platform under attack at {place} has suffered light damage."
+      - "The platform under attack at {place} has suffered moderate damage. They ask for our help."
+      - "The platform under attack at {place} has suffered heavy damage. Without help it may be lost."
+      - "The platform under attack at {place} has suffered critical damage. It may be too late to help."
   first_round: 5h
   round: 1h
   offence: {flying: 0.6, bravery: 0.7, intelligence: 0.5, stamina: 0.35, aggression: 0.75, accuracy: 0.95, divisor: 385}
@@ -549,9 +747,12 @@ auto_resolve:
   # VCT; D: +50 VCT, +75 cloak, +75 damage control, +60 ECM.
   system_attack: {sensors: 50, vct: 25}
   system_defence: {vct: 50, cloak: 75, damage_control: 75, ecm: 60, advanced_ecm: 60}
-# Battle damage stays on the craft (flight README §14, derived); the strategy layer's
-# repair rate was not traced (10 % of each bank a day: DERIVED).
-craft_damage: {persist: true, repair_per_day: 10%}
+# Battle damage stays on the craft (flight README §14, derived); in a hangar every part
+# mends its whole maximum in a day (0x41d5b5, 0x40d574, VERIFIED).
+craft_damage: {persist: true, repair_per_day: 100%, banks_on_landing: yes, rounds_spent: yes}
+# (0x40c875, VERIFIED: on landing shields and armour are full at once, and every launcher is
+# loaded up to its Rounds from that base's store, missile by missile, while there are any. The
+# original also replaces shot-away guns, launchers and equipment there; here they are repaired.)
 
 # Pilots (the original's generator 0x40e8b6, training 0x40f55c, salary 0x410297; read from
 # the player's exe, VERIFIED; strategy README §5): Intelligence and Stamina 50 + rand % 50,
@@ -573,7 +774,21 @@ pilots:
     - {names: ["original:Names1.txt/MaleFirst"], faces: ["original:SpritesDLL.dll#27000", "original:SpritesDLL.dll#27001", "original:SpritesDLL.dll#27002", "original:SpritesDLL.dll#27003", "original:SpritesDLL.dll#27004", "original:SpritesDLL.dll#27005", "original:SpritesDLL.dll#27006", "original:SpritesDLL.dll#27007", "original:SpritesDLL.dll#27008", "original:SpritesDLL.dll#27009", "original:SpritesDLL.dll#27010", "original:SpritesDLL.dll#27011", "original:SpritesDLL.dll#27012", "original:SpritesDLL.dll#27013", "original:SpritesDLL.dll#27014", "original:SpritesDLL.dll#27015"]}
     - {names: ["original:Names1.txt/FemaleFirst"], faces: ["original:SpritesDLL.dll#27020", "original:SpritesDLL.dll#27021", "original:SpritesDLL.dll#27022", "original:SpritesDLL.dll#27023", "original:SpritesDLL.dll#27024", "original:SpritesDLL.dll#27025", "original:SpritesDLL.dll#27026", "original:SpritesDLL.dll#27027", "original:SpritesDLL.dll#27028"]}
   stat_max: 100                      # training and bonuses stop at 100
-  ranks: {rookie: 0, ensign: 2, lieutenant: 10, lt_commander: 24, commander: 38}   # experience: DERIVED
+  # RankAdvancement<Level> in GameSettings.ini (VERIFIED). After a mission every pilot who came
+  # back is judged by kill points / missions + missions (0x4e5ab1-0x4e5b66) and rises one rank at
+  # most, with these gains (0x4e5b63-0x4e5e8c, VERIFIED; the stats' names by the generator's
+  # offsets, DERIVED).
+  ranks: {rookie: 0, ensign: {per_level: [1, 2, 2, 3, 4]}, lieutenant: {per_level: [8, 10, 12, 15, 17]}, lt_commander: {per_level: [20, 24, 27, 30, 33]}, commander: {per_level: [35, 38, 40, 43, 45]}}
+  promotion:
+    stats:
+      stamina: [0, 3, 3, 3, 3]
+      accuracy: {add: [0, 5, 10, 15, 20], times: intelligence}
+      flying: {add: [0, 5, 15, 20, 30], times: intelligence}
+      aggression: [0, 5, 5, 10, 15]
+      bravery: [0, 10, 10, 15, 25]
+    health: [1, 5]
+  # Shot down: picked up when the field was held, missing when not (0x4e1da3-0x4e21eb, VERIFIED).
+  rescue: field_held
   generate:
     rank_roll: [0, 41, 61, 81, 96]
     bonus:
@@ -603,8 +818,11 @@ pilots:
     # The exe adds this table's bonus unsigned: the -50 below 5 is 65,486 (never met:
     # the least maximum health is 5).
     max_health: [[0, -50], [5, 0], [11, 100], [15, 200], [20, 300]]
-  recruit_fee: 34000
-  pool: 10
+  # The recruit's own yearly figure (0x410698), and 3 on offer per outpost, 25 at most
+  # (0x566ed0). VERIFIED.
+  fee_year_less: 24000
+  pool_per_outpost: 3
+  pool: 25
   heal_days: 14
   survive: 60%
 

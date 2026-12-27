@@ -271,6 +271,17 @@ enum Act {
     Dismiss(usize),
     /// Dismantle module `m` of the current base.
     Dismantle(usize),
+    /// Place the order on the form, delete a saved configuration, or change the topic: the
+    /// "Yes" to the question asked first (`words.ask_…`).
+    PlaceOrder,
+    DropConfig(usize),
+    /// Builds a module in the place of the one there is.
+    ReplaceModule(usize),
+    /// Leaves a page although there are goods on its order form.
+    LeaveForm,
+    /// Puts a pilot into the chosen craft although they have another.
+    MovePilot(usize),
+    StudyInstead(usize),
     /// Repair wrecked module `m` of the current base.
     Repair(usize),
     /// Dismantle the whole current base.
@@ -367,7 +378,9 @@ impl Row {
             Act::None => return Row { text, ..Default::default() },
             Act::SelectBase(_) => "Select",
             Act::NewBase(..) | Act::Build(_) | Act::BuildAt(..) | Act::BuildFacility(..) => "Build",
-            Act::Research(_) => "Research",
+            Act::Research(_) | Act::StudyInstead(_) => "Research",
+            Act::PlaceOrder => "Order",
+            Act::LeaveForm => "Continue",
             Act::Buy(..) => "Buy 1",
             Act::Make(..) => "Make 1",
             Act::Sell(_) => "Sell 1",
@@ -390,7 +403,9 @@ impl Row {
             Act::Patrol(_) | Act::PatrolHere(_) => "Patrol here",
             Act::NextPriority(_) => "Priority",
             Act::ApplyConfig(_) => "Fit",
-            Act::DeleteConfig(_) => "Delete",
+            Act::DeleteConfig(_) | Act::DropConfig(_) => "Delete",
+            Act::MovePilot(_) => "Assign pilot",
+            Act::ReplaceModule(_) => "Build",
             Act::RenamePilot(_) => "Rename",
             Act::Ship(order) => order.label(),
             Act::Probe(_) | Act::SendProbe(..) => "Launch",
@@ -554,6 +569,10 @@ pub struct BattleReport {
     pub ward: Option<f32>,
     /// The player's pilot's health at the end (`damage.pilot_injury`).
     pub pilot_health: Option<f32>,
+    /// What the player shot down, and its kill points.
+    pub credit: (u32, f32),
+    /// The missiles left in its racks, by id.
+    pub missiles: Vec<(String, u32)>,
     /// The player's craft's state at the end, `[hull, shield fore, aft, armour fore, aft]`
     /// as fractions (`craft_damage`).
     pub condition: Option<[f32; 5]>,
@@ -594,6 +613,8 @@ pub struct StrategyScreen {
     /// The mouse, while a report lies over the screen it opened (the entry of a finished
     /// topic): it may scroll the text there and nothing else.
     reading: Option<Input>,
+    /// The button that would leave a page with goods on its form, and whether it may.
+    leaving: Option<(crate::content::screens::UiAction, bool)>,
     /// Where and when the map was last clicked, to tell a double click: the first one may
     /// have moved the map, so the second is not over the same star any more.
     map_click: (Vec2, f64),
@@ -766,6 +787,9 @@ pub struct StrategyScreen {
     dest: Option<usize>,
     /// `--hover`: where the map's labels take the cursor to be (design space; testbed).
     pub hover: Option<[f32; 2]>,
+    /// What was under the mouse when the map was last drawn (the value `hover`).
+    /// A `Cell`, which can be set through a shared reference: drawing only borrows the screen.
+    under_mouse: std::cell::Cell<Option<Sel>>,
     /// `--map-demo`: every rival place is drawn as known (testbed).
     reveal_all: bool,
     /// The freighters in flight this frame (filled once per frame, read by the map and
@@ -780,6 +804,10 @@ pub struct StrategyScreen {
     banner: Option<String>,
     /// What the banner's notice is about (which ones offer "OK (5 secs)").
     banner_kind: NoticeKind,
+    /// The notices behind it, each with the contact a sighting is about.
+    waiting: std::collections::VecDeque<(String, NoticeKind, Option<u32>)>,
+    /// The contact the next sighting notice is about (`Event::Sighted` comes before it).
+    sighted_next: Option<u32>,
     /// The reports and boxed notices to be read.
     reports: report::Reports,
     /// What the databank is to turn to when it is drawn next.
@@ -999,6 +1027,7 @@ impl StrategyScreen {
             sel: None,
             last_click: (usize::MAX, 0.0),
             reading: None,
+            leaving: None,
             map_click: (Vec2::ZERO, f64::MIN),
             debug: false,
             saving: None,
@@ -1074,6 +1103,7 @@ impl StrategyScreen {
             map_half: 0.0,
             sky: None,
             hover: None,
+            under_mouse: Default::default(),
             reveal_all: false,
             flights: Vec::new(),
             socket: 0,
@@ -1095,6 +1125,8 @@ impl StrategyScreen {
             system: None,
             banner: None,
             banner_kind: NoticeKind::Other,
+            waiting: Default::default(),
+            sighted_next: None,
             reports: Default::default(),
             entry_about: None,
             look_up: None,
@@ -1159,7 +1191,18 @@ impl StrategyScreen {
                 self.campaign.pilot_back(def, k, h);
             }
         }
+        // What everyone fired is gone (before the losses change the craft's numbers).
+        let racks = report.squadron.iter().map(|m| (m.craft, &m.missiles)).chain(lead.map(|k| (k, &report.missiles)));
+        for (k, left) in racks {
+            self.campaign.rounds_left(def, k, left);
+        }
+        // The record of everyone who came back; and whether those shot down can be picked up.
+        self.campaign.field_held = report.result == "win";
+        let back = report.squadron.iter().filter(|m| m.condition.is_some()).map(|m| (m.craft, m.kills.0, m.kills.1));
+        let mut flown: Vec<(usize, u32, f32)> = back.collect();
+        flown.extend(lead.filter(|_| !report.player_lost).map(|k| (k, report.credit.0, report.credit.1)));
         let noted = self.campaign.messages.len();
+        self.campaign.pilots_flew(def, &flown);
         let mut mates: Vec<crate::campaign::MateResult> =
             report.squadron.iter().map(|m| (m.craft, m.condition, m.pilot_health)).collect();
         // A battle won or drawn although the player was shot down: the craft is lost all the
@@ -1398,6 +1441,56 @@ impl StrategyScreen {
         rows
     }
 
+    /// Asks before something that cannot be taken back, where the campaign has a question for
+    /// it (`words.ask_…`). `true`: the question is up, and its "Yes" does the rest.
+    fn asks_first(&mut self, def: &StrategyDef, act: Act) -> bool {
+        let w = &def.words;
+        let (text, yes) = match act {
+            Act::Research(t) => match self.campaign.lost_by_switching(def, self.base, t) {
+                Some(old) => {
+                    let name = &def.research[old].name;
+                    (w.ask_switch.replace("{topic}", name).replace("%s", name), Act::StudyInstead(t))
+                }
+                None => return false,
+            },
+            Act::Build(m) | Act::BuildAt(m, _) if self.campaign.module_replaced(def, self.base, m).is_some() => {
+                let new = &def.modules[m];
+                (w.ask_replace.replace("{group}", &new.group).replace("%s", &new.name), Act::ReplaceModule(m))
+            }
+            Act::DeleteConfig(i) => (w.ask_drop_fit.clone(), Act::DropConfig(i)),
+            Act::PutInCraft(p) => match self.campaign.pilots.get(p).and_then(|x| x.craft) {
+                Some(old) if self.chosen_craft().is_some_and(|k| k != old) => {
+                    (w.ask_reassign.replace("%s", &self.campaign.craft[old].name), Act::MovePilot(p))
+                }
+                _ => return false,
+            },
+            _ => return false,
+        };
+        if text.is_empty() {
+            return false;
+        }
+        self.confirm = Some((text, yes));
+        true
+    }
+
+    /// Puts a notice up, or in the line behind the one that is up. A sighting's notice
+    /// carries the contact it is about, so each alert keeps its own.
+    fn tell(&mut self, text: String, kind: NoticeKind) {
+        let contact = self.sighted_next.take().filter(|_| kind == NoticeKind::Contact);
+        if self.banner.is_some() {
+            self.waiting.push_back((text, kind, contact));
+        } else {
+            (self.banner, self.banner_kind, self.sighted) = (Some(text), kind, contact);
+        }
+    }
+
+    /// Drops the newest notice: a prompt that says the same is about to open.
+    fn untell(&mut self) {
+        if self.waiting.pop_back().is_none() {
+            self.banner = None;
+        }
+    }
+
     fn act(&mut self, def: &StrategyDef, act: Act) {
         // Joining an off-screen battle: its simulation stops and the battle is flown, as
         // when an interception arrives (RQ-C-21, `Campaign::join_offscreen`).
@@ -1417,6 +1510,24 @@ impl StrategyScreen {
             self.ship_act(def, order);
             return;
         }
+        if self.asks_first(def, act) {
+            return;
+        }
+        let act = match act {
+            Act::PlaceOrder => return self.place_form(def),
+            Act::LeaveForm => {
+                self.cancel_order();
+                if let Some(l) = self.leaving.as_mut() {
+                    l.1 = true;
+                }
+                return;
+            }
+            Act::DropConfig(i) => Act::DeleteConfig(i),
+            Act::MovePilot(p) => Act::PutInCraft(p),
+            Act::ReplaceModule(m) => Act::Build(m),
+            Act::StudyInstead(t) => Act::Research(t),
+            other => other,
+        };
         if let Some(r) = self.form_act(def, act) {
             if let Err(e) = r {
                 self.say(e);
@@ -1450,7 +1561,7 @@ impl StrategyScreen {
             Act::DismantleBase => c.dismantle_base(def, base).map(|()| self.order = Default::default()),
             Act::RaiseJob(j) => c.raise_job(base, j),
             Act::NextPriority(j) => c.next_priority(def, base, j),
-            Act::CancelJob(j) => c.cancel_job(base, j),
+            Act::CancelJob(j) => c.cancel_job(def, base, j),
             Act::FireEvent(e) => {
                 let events = c.fire_event(def, e);
                 self.hear(def, events);
@@ -1471,7 +1582,14 @@ impl StrategyScreen {
             Act::HireEscorts(on) => c.set_hire_escorts(def, on),
             Act::BuildFacility(t, s) => c.build_facility(def, t, s),
             Act::StationResearch(f, t) => c.start_station_research(def, f, t),
-            Act::JoinBattle(_) => Ok(()), // handled above
+            // Handled above.
+            Act::JoinBattle(_)
+            | Act::PlaceOrder
+            | Act::LeaveForm
+            | Act::DropConfig(_)
+            | Act::MovePilot(_)
+            | Act::ReplaceModule(_)
+            | Act::StudyInstead(_) => Ok(()),
             // Handled by `launch_act`.
             Act::Pick(_) | Act::Recall(..) | Act::Retarget(_) | Act::Patrol(_) | Act::PatrolHere(_) => Ok(()),
             Act::ApplyConfig(_) | Act::DeleteConfig(_) | Act::RenamePilot(_) => Ok(()), // by `form_act`
@@ -1532,7 +1650,7 @@ impl StrategyScreen {
         // The craft's pilot record, and the campaign month (`grade_rise`).
         let pilot = self.campaign.battle_pilot(def, k);
         let condition = self.campaign.craft[k].condition;
-        let month = (self.campaign.hours / crate::campaign::MONTH).max(0.0) as u32;
+        let month = self.campaign.month_index(def, self.campaign.hours) as u32;
         // A planned raid's size and escort (`alien_bases.raids.sizes`).
         let size = match pending {
             PendingBattle::Contact(id) => {
@@ -2005,6 +2123,12 @@ impl StrategyScreen {
             self.assignments = self.campaign.story.assignments.iter().map(name).collect();
         }
         self.fleet_tabs = def.base_types.iter().any(|t| t.capital.is_some());
+        // The next notice in line.
+        if self.banner.is_none() {
+            if let Some((text, kind, contact)) = self.waiting.pop_front() {
+                (self.banner, self.banner_kind, self.sighted) = (Some(text), kind, contact);
+            }
+        }
         // Notices raised outside the clock (a debrief's change of stance), one at a time.
         if self.banner.is_none() && !self.campaign.notices.is_empty() {
             self.banner = Some(self.campaign.notices.remove(0));
@@ -2144,11 +2268,16 @@ impl StrategyScreen {
                         // panel, the CSD).
                         // On a screen set without an info panel the object's menu opens;
                         // so it does on the first click while choosing a base's site.
-                        let site = self.placing && matches!(sel, Sel::System(_));
+                        let boxes = def.map.box_clicks;
+                        let site = self.placing && matches!(sel, Sel::System(_))
+                            || boxes && self.sailing.is_none() && matches!(sel, Sel::Craft(_));
                         let again = self.sel == Some(sel);
                         self.sel = Some(sel);
                         let plain = self.sailing.is_none() && !self.placing;
-                        if double && again && plain && set_mode && self.look_closer(def, sel) {
+                        let own = self.system_of(def, sel).filter(|_| matches!(sel, Sel::System(_)));
+                        let own = own.is_some_and(|s| self.campaign.bases.iter().any(|b| b.system == s));
+                        let closer = own || !boxes;
+                        if double && again && plain && set_mode && closer && self.look_closer(def, sel) {
                             return Next::Stay;
                         }
                         if self.sailing.is_some() {
@@ -2174,7 +2303,7 @@ impl StrategyScreen {
                             self.system = Some(sys);
                             // Fixed levels: the system is centred. Its picture (level 2) is
                             // the wheel's or the view knob's next step.
-                            if !self.levels.0.is_empty() && self.level < self.levels.0.len() {
+                            if !boxes && !self.levels.0.is_empty() && self.level < self.levels.0.len() {
                                 self.view_at = Some(self.campaign.systems[sys].pos);
                                 self.pan = Vec2::ZERO;
                             }
@@ -2230,6 +2359,8 @@ impl StrategyScreen {
             let events = self.campaign.advance(def, dt);
             self.keep_probe(probe);
             self.follow_removed();
+            // (A base may have fallen: the one on show must still be there.)
+            self.base = self.base.min(self.campaign.bases.len().saturating_sub(1));
             // A contact that has gone out of sight is no longer chosen.
             if let Some(Sel::Contact(id)) = self.sel {
                 let c = &self.campaign;
@@ -2237,6 +2368,9 @@ impl StrategyScreen {
                     self.sel = None;
                 }
             }
+            // Whether this step has already told something: a prompt that opens in the same
+            // step takes the place of the notice that announced it, and of no other.
+            let mut told_now = false;
             for e in events {
                 // A notice drops the clock unless the campaign keeps it or asks (RQ-S-18);
                 // every other event (a battle, a choice …) drops it.
@@ -2262,23 +2396,29 @@ impl StrategyScreen {
                         if kind == NoticeKind::ResearchComplete {
                             ctx.music.stinger(&ctx.sounds, &ctx.content.rules, "good");
                         }
-                        self.banner = Some(t);
-                        self.banner_kind = kind;
+                        self.tell(t, kind);
+                        told_now = true;
                     }
-                    Event::Sighted { contact } => self.sighted = Some(contact),
+                    Event::Sighted { contact } => self.sighted_next = Some(contact),
                     Event::Battle { contact } => {
-                        self.banner = None;
+                        if std::mem::take(&mut told_now) {
+                            self.untell();
+                        }
                         self.battle = Some(contact);
                         self.sel = Some(Sel::Contact(contact));
                     }
                     // The prompt comes from the convoy itself (`prompt_held`).
-                    Event::Convoy { .. } => self.banner = None,
+                    Event::Convoy { .. } if std::mem::take(&mut told_now) => self.untell(),
                     Event::Choice { .. } | Event::Mission { .. } => {
-                        self.banner = None;
+                        if std::mem::take(&mut told_now) {
+                            self.untell();
+                        }
                         self.told.push_back(e);
                     }
                     Event::Ending { ending } => {
-                        self.banner = None;
+                        if std::mem::take(&mut told_now) {
+                            self.untell();
+                        }
                         self.ending = Some(ending);
                         let mood = if def.story.endings[ending].victory { "good" } else { "bad" };
                         ctx.music.stinger(&ctx.sounds, &ctx.content.rules, mood);
@@ -2289,10 +2429,13 @@ impl StrategyScreen {
                     Event::Video { reference } => video = Some(reference),
                     Event::Cutscene { id } => cutscene = Some(id),
                     Event::Strike { facility } => {
-                        self.banner = None;
+                        if std::mem::take(&mut told_now) {
+                            self.untell();
+                        }
                         self.strike = Some(facility);
                     }
-                    Event::Survey { .. } | Event::Colony { .. } => self.banner = None,
+                    Event::Survey { .. } | Event::Colony { .. } if std::mem::take(&mut told_now) => self.untell(),
+                    Event::Convoy { .. } | Event::Survey { .. } | Event::Colony { .. } => {}
                 }
             }
             // A video takes the whole screen; the campaign waits here.
@@ -2699,6 +2842,7 @@ impl StrategyScreen {
                 .unwrap_or_default(),
             "speed" => def.clock.labels.get(self.speed).cloned().unwrap_or_default(),
             "selection" => self.info(def).0,
+            "hover" => self.under_mouse.get().map(|s| self.name_of(def, s)).unwrap_or_default(),
             // (For a widget that is only its `fill` and `line`.)
             "none" => String::new(),
             other => {
@@ -3058,6 +3202,7 @@ impl StrategyScreen {
             let id = match p {
                 Product::Item(i) => &def.items[i].id,
                 Product::Hull(h) => &def.hulls[h].id,
+                Product::Craft(k) => &def.hulls[self.campaign.craft.get(k)?.hull].id,
                 Product::Pilot(_) => return None,
             };
             style.pictures.iter().find(|(k, _)| k == id).map(|(_, v)| v.clone())
@@ -3807,6 +3952,7 @@ impl StrategyScreen {
             detected: true,
             route: Vec::new(),
             plan: None,
+            piece: None,
             leaves_at: None,
         });
         if c.cheat_jump(id).is_ok() {
@@ -4174,6 +4320,9 @@ impl StrategyScreen {
         // writes it over the thing itself; any other puts it in a box beside the pointer.
         let mouse = self.map_cursor();
         let under = if inside(mouse) { self.pick(def, mouse, s, origin, 18.0) } else { None };
+        if !self.minimap {
+            self.under_mouse.set(under);
+        }
         match (under, self.map_labels.as_ref().filter(|_| self.apart().is_some())) {
             (Some(_), Some(_)) if self.minimap => {}
             (Some(sel), Some((cfg, layout))) => {
@@ -4263,7 +4412,11 @@ fn report_rows(c: &mut Campaign, def: &StrategyDef, k: u8, month: Option<usize>)
     match k {
         // Income: the monthly reports, newest first.
         0 => {
-            for m in c.messages.iter().rev().filter(|m| m.kind == MessageKind::Monthly && period::within(m.hour, month))
+            for m in c
+                .messages
+                .iter()
+                .rev()
+                .filter(|m| m.kind == MessageKind::Monthly && period::within(c, def, m.hour, month))
             {
                 let d = def.start.date.plus_days((m.hour / 24.0) as u32);
                 rows.push(line(format!("{d}  {}", m.text.trim_start_matches("Monthly report: "))));
@@ -4300,7 +4453,7 @@ fn report_rows(c: &mut Campaign, def: &StrategyDef, k: u8, month: Option<usize>)
                 .messages
                 .iter()
                 .rev()
-                .filter(|m| period::within(m.hour, month))
+                .filter(|m| period::within(c, def, m.hour, month))
                 .filter(|m| m.kind == MessageKind::Raid)
                 .take(20)
             {

@@ -37,6 +37,31 @@ pub struct MateReport {
     /// `[hull, shield fore, aft, armour fore, aft]` as fractions; `None`: it was lost.
     pub condition: Option<[f32; 5]>,
     pub pilot_health: Option<f32>,
+    /// The enemies its pilot shot down, and their kill points.
+    pub kills: (u32, f32),
+    /// The missiles left in its racks, by id.
+    pub missiles: Vec<(String, u32)>,
+}
+
+/// The missiles ship `id` has left, by id (racks of one kind together).
+pub fn missiles_left(w: &World, id: ShipId) -> Vec<(String, u32)> {
+    let mut left: Vec<(String, u32)> = Vec::new();
+    for (m, n) in w.ships.get(id.index as usize).map(|s| s.missiles.as_slice()).unwrap_or_default() {
+        let name = &w.rules.missile(*m).id;
+        match left.iter_mut().find(|(x, _)| x == name) {
+            Some((_, sum)) => *sum += n,
+            None => left.push((name.clone(), *n)),
+        }
+    }
+    left
+}
+
+/// The enemies ship `id` shot down, and what they are worth (`kill_points`).
+pub fn credit(w: &World, id: ShipId) -> (u32, f32) {
+    let Some(me) = w.ships.get(id.index as usize).map(|s| s.faction) else { return (0, 0.0) };
+    let mine = w.credits.iter().filter(|(by, _)| *by == id).filter_map(|(_, v)| w.ships.get(v.index as usize));
+    mine.filter(|v| w.rules.hostile(me, v.faction))
+        .fold((0, 0.0), |(n, points), v| (n + 1, points + w.rules.ship(v.class).kill_points))
 }
 
 /// The ship that mate `k` flies.
@@ -90,6 +115,8 @@ pub fn report(w: &World, run: &MissionRun, mates: &[Mate]) -> Vec<MateReport> {
             craft: mate.craft,
             condition: ship.filter(|s| s.alive || s.departed).map(|s| state_of(w, s)),
             pilot_health: ship.and_then(|s| s.pilot_health),
+            kills: credit(w, id),
+            missiles: missiles_left(w, id),
         })
     };
     mates.iter().enumerate().filter_map(one).collect()

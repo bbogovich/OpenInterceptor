@@ -23,6 +23,8 @@ pub(super) fn pilot_rules(n: &Node) -> PilotRules {
         ranks,
         salary: g.num("salary").unwrap_or(0.0),
         recruit_fee: g.num("recruit_fee").unwrap_or(0.0),
+        fee_year_less: g.num("fee_year_less"),
+        pool_per_outpost: g.num("pool_per_outpost").unwrap_or(0.0).max(0.0) as u32,
         pool: g.num("pool").unwrap_or(6.0) as u32,
         names: g.list("names"),
         faces: g.list("faces"),
@@ -55,6 +57,14 @@ pub(super) fn pilot_rules(n: &Node) -> PilotRules {
         salary_table: g.node("salary").filter(|n| n.as_map().is_some()).map(salary_table),
         generate: g.node("generate").map(generate),
         stat_max: g.num("stat_max"),
+        promotion: g.node("promotion").map(Get).map(|t| Promotion {
+            stats: stat_gains(t, "stats"),
+            health: match t.nums("health").as_deref() {
+                Some([lo, hi]) => [*lo, *hi],
+                _ => [0.0; 2],
+            },
+        }),
+        rescue: g.str("rescue") == Some("field_held"),
         health: g.node("health").map(health_rules),
     }
 }
@@ -84,27 +94,18 @@ fn salary_table(n: &Node) -> SalaryTable {
 /// `generate:`: how a new recruit's statistics are rolled.
 fn generate(n: &Node) -> Generate {
     let t = Get(n);
-    Generate {
-        rank_roll: t.nums("rank_roll").unwrap_or_default(),
-        // `stat: [..]` is the `add` list; `stat: {add, times}` scales it.
-        bonus: t
-            .map("bonus")
-            .iter()
-            .map(|(k, v)| {
-                let list = |n: &Node| -> Vec<f32> {
-                    n.as_seq().unwrap_or(&[]).iter().filter_map(|x| x.as_str()?.parse().ok()).collect()
-                };
-                match v.as_seq() {
-                    Some(_) => (k.clone(), list(v), None),
-                    None => (
-                        k.clone(),
-                        Get(v).node("add").map(list).unwrap_or_default(),
-                        Get(v).str("times").map(str::to_string),
-                    ),
-                }
-            })
-            .collect(),
-    }
+    Generate { rank_roll: t.nums("rank_roll").unwrap_or_default(), bonus: stat_gains(t, "bonus") }
+}
+
+/// Stat gains by rank: `stat: [..]` is the `add` list; `stat: {add, times}` scales it.
+fn stat_gains(t: Get, key: &str) -> Vec<(String, Vec<f32>, Option<String>)> {
+    let list =
+        |n: &Node| -> Vec<f32> { n.as_seq().unwrap_or(&[]).iter().filter_map(|x| x.as_str()?.parse().ok()).collect() };
+    let one = |(k, v): &(String, Node)| match v.as_seq() {
+        Some(_) => (k.clone(), list(v), None),
+        None => (k.clone(), Get(v).node("add").map(list).unwrap_or_default(), Get(v).str("times").map(str::to_string)),
+    };
+    t.map(key).iter().map(one).collect()
 }
 
 /// `health:`: hit points, healing and fitness to fly.

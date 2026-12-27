@@ -1,5 +1,7 @@
 # Reverse-engineering notes: the strategy layer's game logic
 
+> **Newer:** `audit-2026-12-27.md` beside this file corrects several facts below.
+
 Facts read from the player's own `Interceptor.exe` (CD release: 3,008,512 bytes, built 28 May 1998) and
 `GameSettings.ini` / `Think.ini` (2026-11-22). Formulas, constants, table layouts and addresses only; no
 code, text or file content from the originals is reproduced. **Verified** = read from the machine code.

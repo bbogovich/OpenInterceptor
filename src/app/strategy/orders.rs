@@ -71,6 +71,7 @@ impl StrategyScreen {
             detected: true,
             route: Vec::new(),
             plan: None,
+            piece: None,
             leaves_at: None,
         });
         self.sel = Some(Sel::Contact(id));
@@ -117,6 +118,7 @@ impl StrategyScreen {
         let (pos, raid) = (contact.pos, &def.raids[contact.raid]);
         let w = &def.words;
         let text = with_foe(raid.sighted.as_ref().unwrap_or(&w.alert_text), &ctx.content.rules, &raid.faction);
+        let text = self.campaign.attack_text(def, id).unwrap_or(text);
         let mut buttons = vec![w.launch_mission.clone(), w.centre_on_site.clone()];
         // (Where every notice drops the clock there is nothing to choose.)
         let asks = def.clock.notices != NoticeClock::Drop;

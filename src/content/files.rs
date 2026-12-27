@@ -460,6 +460,7 @@ fn ship() -> Ty {
             Ty::Bool,
             "can be towed away even when not disabled (cargo containers); a mounted one is torn off",
         ),
+        f("kill_points", Ty::Num, "added to the kill points of the pilot who shoots it down (by default by its kind)"),
         f("cargo", Ty::Bool, "a cargo container: counted by the cargo(role) mission query"),
         f("behaviour", name(), "AI behaviour id"),
         f(

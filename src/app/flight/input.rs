@@ -207,6 +207,8 @@ impl FlightSession {
                 cargo: d.cargo,
                 ward: d.ward,
                 pilot_health,
+                credit: super::squadron::credit(&self.world, self.player),
+                missiles: super::squadron::missiles_left(&self.world, self.player),
                 condition: self.condition(),
                 squadron: self.squadron_report(),
                 ships: d.ships.clone(),

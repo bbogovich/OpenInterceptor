@@ -31,7 +31,7 @@ impl StrategyScreen {
     /// How many of each kind the order form holds: craft (`true`) or pilots.
     fn ordered_kind(&self, craft: bool) -> u32 {
         let is = |p: &Product| match p {
-            Product::Hull(_) => craft,
+            Product::Hull(_) | Product::Craft(_) => craft,
             Product::Pilot(_) => !craft,
             Product::Item(_) => false,
         };
@@ -58,7 +58,11 @@ impl StrategyScreen {
             "module_cost" => module.map(|(_, (cost, _))| money(cost as f64)),
             "module_days" => module.map(|(_, (_, time))| format!("{:.0}", time / 24.0)),
             "item" => item.map(|i| i.name.clone()).or(hull.map(|h| h.name.clone())),
-            "item_price" => item.map(|i| i.cost).or(hull.map(|h| h.cost)).map(|v| format!("${}", money(v as f64))),
+            "item_price" => match self.product {
+                Some(Product::Hull(h)) if h < def.hulls.len() => Some(c.hull_price(def, h)),
+                _ => item.map(|i| i.cost as f64),
+            }
+            .map(|v| format!("${}", money(v))),
             "item_size" => item.map(|i| format!("{}", i.size)).or(hull.map(|_| "1".into())),
             "item_work" => item.map(|i| i.prod_time).or(hull.map(|h| h.prod_time)).map(|v| money(v as f64)),
             "room" => Some(match c.room(def, self.base) {

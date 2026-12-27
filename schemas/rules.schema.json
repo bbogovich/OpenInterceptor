@@ -211,6 +211,7 @@
           "repair_rate": {"description": "hit points per second the crew repairs", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "capturable": {"description": "can be captured with a tractor beam when disabled", "type": "boolean"},
           "towable": {"description": "can be towed away even when not disabled (cargo containers); a mounted one is torn off", "type": "boolean"},
+          "kill_points": {"description": "added to the kill points of the pilot who shoots it down (by default by its kind)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "cargo": {"description": "a cargo container: counted by the cargo(role) mission query", "type": "boolean"},
           "behaviour": {"description": "AI behaviour id", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "personalities": {"description": "behaviours its AI pilots are drawn from, with weights: {bold: 3, cautious: 1}", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
@@ -357,6 +358,7 @@
           "repair_rate": {"description": "hit points per second the crew repairs", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "capturable": {"description": "can be captured with a tractor beam when disabled", "type": "boolean"},
           "towable": {"description": "can be towed away even when not disabled (cargo containers); a mounted one is torn off", "type": "boolean"},
+          "kill_points": {"description": "added to the kill points of the pilot who shoots it down (by default by its kind)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "cargo": {"description": "a cargo container: counted by the cargo(role) mission query", "type": "boolean"},
           "behaviour": {"description": "AI behaviour id", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "personalities": {"description": "behaviours its AI pilots are drawn from, with weights: {bold: 3, cautious: 1}", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
@@ -2299,6 +2301,7 @@
         "pilots": {"description": "pilots the player starts with", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "research": {"description": "topics already known", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
         "stock": {"description": "items in stock at the first base", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+        "clustered": {"description": "generated maps: the first system (s0) is among near neighbours in a random half of the map (no)", "type": "boolean"},
         "materials": {"description": "logistics: resources and components in the first base's store", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
         "money_from": {"description": "original:<file>/<key>: starting money from the difficulty level's section", "type": "string"}
       }},
@@ -2326,6 +2329,7 @@
               }}},
           "travel": {"description": "straight lines anywhere, or only along lanes", "enum": ["free", "lanes"]},
           "uncharted": {"description": "the player starts with only the lanes of bases and facilities; probes find the others (no)", "type": "boolean"},
+          "box_clicks": {"description": "one click on a squadron opens its orders, a double click an object's box, and no click moves the map (off)", "type": "boolean"},
           "base_reach": {"description": "how far from a base of the player's a new one may be built (0: anywhere)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "frontier": {"description": "raids and hidden places keep to systems this near a base (0: anywhere)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "reach_colour": {"description": "the disc that shows it, RGBA", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
@@ -2371,6 +2375,7 @@
           "hidden": {"description": "not offered until an event's discover(<topic>)", "type": "boolean"},
           "level": {"description": "the original's Level: the score its completion earns", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "requires_item": {"description": "artefact items (any of them): offered once one is recovered, while one is in a base's stores", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
+          "opened_by_item": {"description": "items (any of them) that open it whatever it requires, once one is recovered and while one is in stock", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
           "unlock_on": {"description": "battle events that open it: destroyed(class), captured(class), won(raid), won(raid#n)", "type": "array", "items": {"type": "string"}},
           "complete_on": {"description": "battle events that finish it outright", "type": "array", "items": {"type": "string"}},
           "shows": {"description": "what a 3D view shows for it: a ship or object class or a model set (default: the first hull it unlocks)", "type": "string"},
@@ -2387,12 +2392,16 @@
         "capacity": {"description": "cargo units a freighter holds (100)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "speed": {"description": "a freighter's map units an hour (135)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "unload": {"description": "unloading time (30 min)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
-        "refuel": {"description": "refuelling time (1 h)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+        "refuel": {"description": "refuelling time (1 h)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "replace": {"description": "time until a freighter shot down is replaced (0)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "refund_no_room": {"description": "goods with no room on arrival go back for their price (off: they wait)", "type": "boolean"},
+        "lost_score": {"description": "score for a freighter lost: [player, rival] ([0, 0])", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}
       }},
     "speed_by_mass": {"description": "[mass bound, map units a second] bands, rising", "type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}},
     "manufacture": {"description": "production by outpost technicians", "type": "object", "additionalProperties": false, "properties": {
         "per_outpost": {"description": "technicians an outpost gives (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "per_opp": {"description": "technicians each of its OPPs adds (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "pay_order": {"description": "an order is paid whole when placed, the unmade rest refunded on cancelling (off: unit by unit)", "type": "boolean"},
         "exclusive": {"description": "goods and craft with a prod_time are only made, never bought (default false)", "type": "boolean"}
       }},
     "factory_fit": {"description": "slot kind: the items new ships are fitted with, best first; the last is what a ship carries with nothing fitted", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
@@ -2422,8 +2431,31 @@
         "growth": {"description": "new outposts after a month the player out-scored the aliens", "type": "object", "additionalProperties": false, "properties": {
             "per_level": {"description": "[min, max] new outposts by difficulty level", "type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}},
             "max_per_month": {"description": "new outposts a month at most", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
-            "max": {"description": "outposts in all at most", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+            "max": {"description": "outposts in all at most", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "per_base": {"description": "by difficulty level: [outposts per base, how far one month may pass that]; none are founded above it (levels past the list: no such limit)", "type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}}
           }},
+        "sensors": {"description": "how far an outpost's sensors see, in map units (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "fallen": {"description": "out of use for this long after it fell", "type": "object", "additionalProperties": false, "properties": {
+            "outpost": {"description": "an outpost", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "platform": {"description": "one of its platforms", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+          }},
+        "stations": {"description": "what defends them in an off-screen battle (`auto_resolve.undefended`)", "type": "object", "additionalProperties": false, "properties": {
+            "outpost": {"description": "its station", "type": "object", "additionalProperties": false, "properties": {
+                "class": {"description": "the ship class whose hull and shields it has", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                "attack": {"description": "attack C, drawn from [from, to]", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                "defence": {"description": "defence D, likewise", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                "offence": {"description": "offence A, likewise", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                "evasion": {"description": "evasion B, likewise", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}
+              }},
+            "platform": {"description": "its station", "type": "object", "additionalProperties": false, "properties": {
+                "class": {"description": "the ship class whose hull and shields it has", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                "attack": {"description": "attack C, drawn from [from, to]", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                "defence": {"description": "defence D, likewise", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                "offence": {"description": "offence A, likewise", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                "evasion": {"description": "evasion B, likewise", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}
+              }}
+          }},
+        "judged_first": {"description": "outposts come, go and are re-funded before the month is paid (off)", "type": "boolean"},
         "start": {"description": "[min, max] outposts at the start", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
         "min_opps": {"description": "OPPs per outpost at least (one per planet otherwise)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "max_opps": {"description": "OPPs per outpost at most (20)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
@@ -2468,6 +2500,7 @@
           "speed": {"description": "map units per hour", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "mass": {"description": "mass, for speed_by_mass (0: speed)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "slots": {"description": "slot kind: count", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+          "fixed": {"description": "slot kinds whose item can be exchanged but not taken out", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
           "sockets": {"description": "ring layouts for a list's sockets: per socket none or '<slot kind> <number>'", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
           "standard": {"description": "slot kind: the items its hard points carry while nothing of that kind is fitted (shown, not stored)", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
           "factory": {"description": "slot kind: per hard point of a new ship, which of the available factory_fit items it gets (1 the best, 2 the next, 0 none)", "type": "object", "additionalProperties": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}}},
@@ -2508,9 +2541,12 @@
           "build_time": {"description": "time to build", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
           "max_bases": {"description": "most bases of this type", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "limits": {"description": "group: most modules", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+          "replaces": {"description": "groups whose new module replaces the old at full price", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+          "prefer": {"description": "the modules a template's group takes first, best first (then by price)", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
           "template": {"description": "modules a new base comes with; a module group gives the best available module of it", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
           "sensor_range": {"description": "the hub's sensor range, map units", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "hangar": {"description": "craft the hub houses", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+          "storage_limited": {"description": "a hub storage of 0 means no room, not no limit (off)", "type": "boolean"},
           "storage": {"description": "store capacity of the hub (item sizes; 0 = no limit at this base type)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "quarters": {"description": "pilots the hub houses", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "placement": {"description": "where a base may be built: a condition over the candidate system (anywhere)", "type": "string"},
@@ -2624,6 +2660,8 @@
               "max_health": {"description": "[[maximum health from, a year's bonus], ...]", "type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}}
             }}]},
         "recruit_fee": {"description": "cost to hire", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "fee_year_less": {"description": "hiring costs the recruit's pay for a year less this, in place of recruit_fee", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "pool_per_outpost": {"description": "candidates per outpost, at most pool, made up as they are hired (0: pool, new each month)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "pool": {"description": "candidates offered", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "names": {"description": "names to draw from", "type": "array", "items": {"type": "string"}},
         "faces": {"description": "pilots' pictures: the k-th name has the k-th face", "type": "array", "items": {"type": "string"}},
@@ -2653,6 +2691,14 @@
                     "times": {"description": "a stat: the bonus x stat / 100, truncated", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
                   }}]}}
           }},
+        "promotion": {"description": "every pilot who comes back rises when kill points / missions + missions is above the next rank's figure", "type": "object", "additionalProperties": false, "properties": {
+            "stats": {"description": "stat: [by the new rank] or {add: [by the new rank], times: stat}", "type": "object", "additionalProperties": {"anyOf": [{"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}}, {"type": "object", "additionalProperties": false, "properties": {
+                    "add": {"description": "by the new rank", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                    "times": {"description": "a stat: the gain x stat / 100, truncated", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+                  }}]}},
+            "health": {"description": "[from, to]: added to the health and its maximum", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}
+          }},
+        "rescue": {"description": "a pilot shot down: survives by the survive chance, or is brought home only from a won battle", "enum": ["chance", "field_held"]},
         "health": {"description": "pilot health: battle injuries, healing and death", "type": "object", "additionalProperties": false, "properties": {
             "max": {"description": "a recruit's maximum health", "type": "object", "additionalProperties": false, "properties": {
                 "base": {"description": "whole-number range", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
@@ -2891,8 +2937,10 @@
     "alien_bases": {"description": "the rival's bases and outposts, its raid planner and expansion", "type": "object", "additionalProperties": false, "properties": {
         "start": {"description": "what the rival holds at the start", "type": "object", "additionalProperties": false, "properties": {
             "bases": {"description": "variant-A bases (2)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
-            "outposts": {"description": "outposts (2)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+            "outposts": {"description": "outposts (2)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "queued": {"description": "ships each base has queued (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
           }},
+        "remembered": {"description": "a place once seen stays on the map (off)", "type": "boolean"},
         "base_distance": {"description": "a new base this far at least from every player base (15000)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "outpost_range": {"description": "a new outpost within this of an alien base (15000)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "piece_every": {"description": "between updates of the work on plan pieces (20h)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -2913,12 +2961,18 @@
           }},
         "queue": {"description": "ship queues", "type": "object", "additionalProperties": false, "properties": {
             "every": {"description": "an A base queues a ship (6h)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
-            "max": {"description": "most queued (6)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+            "max": {"description": "most queued (6)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "all": {"description": "every base queues, not only the first ones (off)", "type": "boolean"}
           }},
         "raids": {"description": "the raid planner (it replaces the schedules of the raids it names)", "type": "object", "additionalProperties": false, "properties": {
             "interval": {"description": "[[below month, min days, max days], ...]", "type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}},
             "base_chance": {"description": "[[below month, chance], ...]: a raid at a player base", "type": "array", "items": {"type": "array", "items": {"type": "string"}}},
             "base_per_level": {"description": "+ per level (5 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "else_outpost": {"description": "no target yet: any outpost (0)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "else_outpost_per_level": {"description": "+ per level (0)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "else_base": {"description": "still none: any base (0)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "else_base_per_level": {"description": "+ per level (0)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "else_base_after": {"description": "... after this month (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
             "outpost_chance": {"description": "else at an outpost or a platform (45 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
             "outpost_only_chance": {"description": "else at an outpost (25 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
             "richest": {"description": "the richest outpost, else a random one (40 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -2990,13 +3044,21 @@
         "offence": {"description": "offence A: stat weights and divisor", "type": "object", "additionalProperties": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}, {"type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}}]}},
         "evasion": {"description": "evasion B: stat weights, divisor and aggression_penalty", "type": "object", "additionalProperties": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}, {"type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}}]}},
         "give_up_after": {"description": "an undecided battle ends as a retreat after this (72h; 0 = never)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "undefended": {"description": "raiders at a place nobody defends fight its station, and a place whose station falls is lost (off)", "type": "boolean"},
+        "status": {"description": "what is told while a place is under fire: four texts, for the first hit on its hull and for each quarter lost after it; {place} or %s (nothing)", "type": "object", "additionalProperties": false, "properties": {
+            "base": {"description": "of a base", "type": "array", "items": {"type": "string"}},
+            "outpost": {"description": "of an outpost", "type": "array", "items": {"type": "string"}},
+            "platform": {"description": "of one of its platforms", "type": "array", "items": {"type": "string"}}
+          }},
         "system_attack": {"description": "system id: attack C bonus", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
         "system_defence": {"description": "system id: defence D bonus", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
         "defence_weights": {"description": "D weights: hull, armor, shields", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}}
       }},
     "craft_damage": {"description": "battle damage stays on craft and is repaired a day at a time", "type": "object", "additionalProperties": false, "properties": {
         "persist": {"description": "battle damage stays on the craft (true)", "type": "boolean"},
-        "repair_per_day": {"description": "share of each bank's maximum repaired a day (10 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+        "repair_per_day": {"description": "share of each bank's maximum repaired a day (10 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "rounds_spent": {"description": "missiles fired are gone; landing craft reload from their base's store (off: always full)", "type": "boolean"},
+        "banks_on_landing": {"description": "shields and armour are full as soon as the craft lands (off)", "type": "boolean"}
       }},
     "scores": {"description": "mission score names (score(x) in outcomes): points", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
     "debrief": {"description": "what a battle is worth: the debriefing's table and rating", "type": "object", "additionalProperties": false, "properties": {
@@ -3090,6 +3152,20 @@
         "lab_link_idle": {"description": "or that its base has no topic", "type": "string"},
         "lab_link_down": {"description": "or that it is wrecked", "type": "string"},
         "lab_link_empty": {"description": "a place for a further one", "type": "string"},
+        "ask_switch": {"description": "asked before a topic is left whose progress would be lost, `%s` or {topic}: the topic (empty: not asked)", "type": "string"},
+        "ask_buy": {"description": "asked before a purchase or production order is placed (empty: not asked)", "type": "string"},
+        "ask_sell": {"description": "asked before the goods on the form are sold (empty: not asked)", "type": "string"},
+        "ask_dismiss": {"description": "asked before the pilots on the form are dismissed (empty: not asked)", "type": "string"},
+        "ask_replace": {"description": "asked before a module takes the place of another (base_types.replaces); {group}, %s: the new one (empty: not asked)", "type": "string"},
+        "ask_leave_form": {"description": "asked before a page is left with goods still on its order form (empty: they are dropped)", "type": "string"},
+        "ask_reassign": {"description": "asked before a pilot leaves their craft for another, `%s`: the craft (empty: not asked)", "type": "string"},
+        "ask_dismantle_base": {"description": "asked before a base is dismantled, `%s`: the base (empty: a plain question)", "type": "string"},
+        "cannot_remove": {"description": "why an item of a hull's `fixed` slots stays", "type": "string"},
+        "attack_text": {"description": "the alert when raiders engage a place nobody defends; what follows is one of the next three", "type": "string"},
+        "attack_base": {"description": "a base; {place} or `%s`", "type": "string"},
+        "attack_outpost": {"description": "an outpost; {place} or `%s`: its system", "type": "string"},
+        "attack_platform": {"description": "one of its platforms, likewise", "type": "string"},
+        "ask_drop_fit": {"description": "asked before a saved configuration is deleted (empty: not asked)", "type": "string"},
         "freighter_caught": {"description": "notice; {base}", "type": "string"}
       }},
     "clock": {"description": "the time controls (default: a pause, then 1 h, 6 h, 1 d and 5 d per second)", "type": "object", "additionalProperties": false, "properties": {
@@ -3099,6 +3175,7 @@
         "run": {"description": "the speed the Space key toggles to", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "notices": {"description": "what a notice does to the speed: drop to on_event (default), keep it, or ask with two buttons", "enum": ["drop", "keep", "ask"]},
         "notice_buttons": {"description": "with ask: the two captions [keep the speed, drop to on_event]", "type": "array", "items": {"type": "string"}},
+        "calendar_months": {"description": "months end with the calendar's, not every 30 days (no)", "type": "boolean"},
         "first_key": {"description": "the speed the number key 1 picks (default: the one after on_event)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "ask_for": {"description": "with ask: the notice kinds that ask (default: all)", "type": "array", "items": {"enum": ["base_built", "module_built", "research_complete", "delivery", "report", "contact", "damage", "transmission", "other"]}},
         "notice_titles": {"description": "notice kind: the title of its prompt (default Report)", "type": "object", "additionalProperties": {"type": "string"}},
@@ -3112,6 +3189,8 @@
         "dismantle": {"description": "share of a module's or base's cost refunded when dismantled (50 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
         "repair": {"description": "share of a module's cost and build time a repair takes (50 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
         "defence_point": {"description": "share of unopposed raids each point of defence turns away (15 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "craft_equipment": {"description": "share of what it comes fitted with that is added to a new craft's price (0 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "craft_sale": {"description": "what a craft sells for: [share of its hull's cost, share of its equipment's] (not sold)", "type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}},
         "delivery_loss": {"description": "chance a purchase is lost on the way (0 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
         "salvage_per_kill": {"description": "money per enemy destroyed when an outcome says salvage", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "sell_scale": {"description": "multiplies sale prices instead of cost_scale (the original's are in whole dollars: 1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -3284,6 +3363,7 @@
           "once": {"description": "fires only once (default true)", "type": "boolean"},
           "cooldown": {"description": "repeating events: time between firings", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
           "delay": {"description": "[min, max]: once it would fire, it fires this much later", "type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}},
+          "latest": {"description": "checked daily: once it holds the event fires for certain, whatever `check`, `when` and `chance` say", "type": "string"},
           "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
           "delete": {"type": "boolean"},
           "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
@@ -3300,15 +3380,26 @@
           "owner": {"description": "the faction", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "stages": {"description": "stages", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
                 "name": {"description": "stage name", "type": "string"},
-                "count": {"description": "components", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                "count": {"description": "components", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                "topic": {"description": "with `container`: the topic (hidden until then) a captured piece of the stage opens", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                "ship_when": {"description": "finished pieces wait for this before they are shipped (`rebuild`)", "type": "string"},
+                "half_until": {"description": "until this holds only half of the stage's pieces count on arrival", "type": "string"}
               }}},
           "start_when": {"description": "when work begins", "type": "string"},
           "every": {"description": "time between shipment rolls", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
           "work": {"description": "with alien_bases: technician-hours of work per piece, shipped when done (0: the rolls)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+          "container": {"description": "the ship class that carries the pieces; capturing one opens its stage's `topic`", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+          "decoys": {"description": "with `rebuild`: convoys carrying a piece the player lacks, which add nothing to the plan", "type": "object", "additionalProperties": false, "properties": {
+              "after_piece": {"description": "chance of a decoy after each real shipment", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "idle": {"description": "chance at each work update while no convoy is out", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "give_up": {"description": "after more decoys than this for a stage its topic opens by itself (0: never)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+            }},
+          "rebuild": {"description": "with `work`: one piece is under way at a time, and a lost one is made again (off)", "type": "boolean"},
           "chance": {"description": "chance per roll", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
           "raid": {"description": "the raid a shipment flies as", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "warnings": {"description": "warnings", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
                 "at": {"description": "progress", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                "left": {"description": "or: the pieces still to come", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "do": {"description": "actions", "type": "array", "items": {"type": "string"}}
               }}},
           "complete": {"description": "actions when complete", "type": "array", "items": {"type": "string"}},
@@ -3366,6 +3457,7 @@
       }},
     "side_missions": {"description": "the side-mission scheduler", "type": "object", "additionalProperties": false, "properties": {
         "check_every": {"description": "[min, max] time between checks", "type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}},
+        "first_check": {"description": "[min, max] time to the first check (the least of `check_every`)", "type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}},
         "list": {"description": "in order: the first that qualifies fires", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
               "event": {"description": "a scheduled event", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
               "months": {"description": "[first, last] whole months since the start", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},

@@ -293,6 +293,7 @@ impl Campaign {
             Product::Item(i) => def.items[i].name.clone(),
             Product::Hull(h) => def.hulls[h].name.clone(),
             Product::Pilot(p) => self.pilots.get(p).map_or_else(String::new, |x| x.name.clone()),
+            Product::Craft(k) => self.craft.get(k).map_or_else(String::new, |x| x.name.clone()),
         }
     }
 
@@ -317,7 +318,7 @@ impl Campaign {
             let name = self.product_name(def, l.product);
             let (name, line) = match l.product {
                 Product::Item(_) => (name, &r.item),
-                Product::Pilot(_) => (name, &r.pilot),
+                Product::Pilot(_) | Product::Craft(_) => (name, &r.pilot),
                 Product::Hull(_) if l.count > 1 => (format!("{} x {name}", l.count), &r.ship),
                 Product::Hull(_) => (name, &r.ship),
             };
@@ -734,6 +735,7 @@ reports:
             founded,
             opps: vec![(1, 0)],
             freighter_free: 0.0,
+            ..Default::default()
         };
         c.outposts = vec![outpost(0, 0.0), outpost(1, 0.0)];
         c.hours = MONTH;

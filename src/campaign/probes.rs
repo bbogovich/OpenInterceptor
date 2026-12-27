@@ -56,6 +56,7 @@ impl Campaign {
         (0..self.bases.len()).any(|b| distance(self.base_pos(b), at) <= self.sensor_range(def, b))
             || self.probe_sees(def, at)
             || self.craft_see(def, at)
+            || self.outpost_sees(def, at)
     }
 
     /// Whether base `b` can launch a probe of `kind` now; the error says why not.

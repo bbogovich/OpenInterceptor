@@ -101,6 +101,20 @@ words! {
     lab_link_idle: "Idle", "or that its base has no topic";
     lab_link_down: "Out of order", "or that it is wrecked";
     lab_link_empty: "Empty", "a place for a further one";
+    ask_switch: "", "asked before a topic is left whose progress would be lost, `%s` or {topic}: the topic (empty: not asked)";
+    ask_buy: "", "asked before a purchase or production order is placed (empty: not asked)";
+    ask_sell: "", "asked before the goods on the form are sold (empty: not asked)";
+    ask_dismiss: "", "asked before the pilots on the form are dismissed (empty: not asked)";
+    ask_replace: "Replace the current {group} module with %s?", "asked before a module takes the place of another (base_types.replaces); {group}, %s: the new one (empty: not asked)";
+    ask_leave_form: "", "asked before a page is left with goods still on its order form (empty: they are dropped)";
+    ask_reassign: "", "asked before a pilot leaves their craft for another, `%s`: the craft (empty: not asked)";
+    ask_dismantle_base: "", "asked before a base is dismantled, `%s`: the base (empty: a plain question)";
+    cannot_remove: "This can be exchanged but not removed", "why an item of a hull's `fixed` slots stays";
+    attack_text: "Enemy craft are attacking ", "the alert when raiders engage a place nobody defends; what follows is one of the next three";
+    attack_base: "{place}!", "a base; {place} or `%s`";
+    attack_outpost: "the outpost at {place}!", "an outpost; {place} or `%s`: its system";
+    attack_platform: "a platform at {place}!", "one of its platforms, likewise";
+    ask_drop_fit: "", "asked before a saved configuration is deleted (empty: not asked)";
     freighter_caught: "A freighter bound for {base} was caught: its cargo is lost", "notice; {base}";
 }
 

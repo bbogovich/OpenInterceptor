@@ -1025,7 +1025,7 @@ fn start_jobs_with_parts(c: &mut Campaign, def: &StrategyDef) {
             for (g, a) in need {
                 c.use_goods(def, b, g, *a);
             }
-            c.money -= super::production::unit_cost(def, product);
+            c.money -= super::production::unit_cost(c, def, product);
             c.bases[b].jobs[j].started = true;
         }
     }

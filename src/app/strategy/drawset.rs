@@ -230,7 +230,7 @@ impl StrategyScreen {
                     v = words.replace("%s", bare);
                 }
                 // An object can have a long name: it keeps inside its readout.
-                if let (Some("selection"), Some(sheet)) =
+                if let (Some("selection" | "hover"), Some(sheet)) =
                     (wd.source.as_deref(), wd.font.as_deref().and_then(|f| ctx.ui.sheet(f)))
                 {
                     v = caption::ellipsize(&sheet.face(), &v, wd.rect[2] as i32);
@@ -301,7 +301,8 @@ impl StrategyScreen {
         let there = self.campaign.module_places(def, self.base).iter().position(|p| *p == Some(slot));
         if let Some(m) = there {
             let name = &def.modules[self.campaign.bases[self.base].modules[m].module].name;
-            self.confirm = Some((format!("Dismantle {name}?"), Act::Dismantle(m)));
+            let back = money(self.campaign.module_refund(def, self.base, m));
+            self.confirm = Some((format!("Dismantle {name}? It brings {back}."), Act::Dismantle(m)));
         }
     }
 
@@ -885,6 +886,7 @@ impl StrategyScreen {
 
     /// Carries out what a fired widget asks for. Returns what the app is to do next.
     fn apply_action(&mut self, ctx: &AppContext, def: &StrategyDef, action: Option<UiAction>) -> Option<Next> {
+        let action = self.leave_form(def, action);
         let rules = &ctx.content.rules;
         let mut next = None;
         match action {
@@ -974,7 +976,9 @@ impl StrategyScreen {
             Some(UiAction::BaseName) => self.ask_name(naming::Naming::Base(self.base)),
             Some(UiAction::BaseGone) => {
                 if let Some(b) = self.campaign.bases.get(self.base) {
-                    self.confirm = Some((format!("Dismantle {}?", b.name), Act::DismantleBase));
+                    let ask = &def.words.ask_dismantle_base;
+                    let ask = if ask.is_empty() { "Dismantle %s?" } else { ask };
+                    self.confirm = Some((ask.replace("%s", &b.name), Act::DismantleBase));
                 }
             }
             Some(UiAction::Craft(op)) => self.craft_op(def, op),

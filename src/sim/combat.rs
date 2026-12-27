@@ -607,11 +607,13 @@ fn move_bolts(w: &mut World, dt: f32) {
             continue;
         }
         let dmg = roll_damage(w, dmg) * beam_factor(w, b.owner, id);
+        w.striker = Some(b.owner);
         if b.mode == DamageMode::Systems {
             tachyon_hit(w, id, dmg, pos, b.repair_slowdown);
         } else {
             apply_hit(w, id, dmg, pos, b.mode, b.shield_factor);
         }
+        w.striker = None;
         knock(w, id, pos, b.knock);
     }
 }
@@ -967,6 +969,7 @@ fn hit_chain(
     w.events.push(SimEvent::Hit { ship: id, position: at, shield: shield_only });
     if destroyed {
         w.events.push(SimEvent::Destroyed { ship: id, position: pos, radius });
+        w.credits.extend(w.striker.map(|by| (by, id)));
         forget_ship(w, id);
     } else if to_system > 0.0 {
         super::systems::damage_system(w, id, to_system);

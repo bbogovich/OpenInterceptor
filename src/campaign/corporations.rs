@@ -293,8 +293,8 @@ impl Campaign {
                 Some(plan) => return plan.iter().map(|o| o.each * o.count as f64).sum(),
                 None => def.items[i].cost,
             },
-            Product::Hull(h) => def.hulls[h].cost,
-            Product::Pilot(_) => 0.0,
+            Product::Hull(h) => return self.hull_price(def, h) * count as f64,
+            Product::Pilot(_) | Product::Craft(_) => 0.0,
         };
         list as f64 * count as f64
     }
@@ -402,6 +402,7 @@ impl Campaign {
             detected: true,
             route,
             plan: None,
+            piece: None,
             leaves_at,
         });
         id

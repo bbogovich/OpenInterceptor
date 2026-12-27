@@ -180,7 +180,7 @@ impl StoryState {
             standing: s.relations.as_ref().map(|r| r.start.clone()).unwrap_or_default(),
             aggression: s.strategist.start,
             pending_at: vec![None; s.events.len()],
-            side_next: s.side_missions.as_ref().map_or(0.0, |m| m.every[0] as f64),
+            side_next: s.side_missions.as_ref().map_or(0.0, |m| m.first[0] as f64),
             alien: match &s.alien_economy {
                 Some(e) => AlienState {
                     tech: 1,
@@ -357,6 +357,13 @@ impl Campaign {
         let total = p.total();
         if self.story.plan_done[plan] >= total {
             return;
+        }
+        // A stage held at half (`half_until`): the piece is wasted, and made again.
+        if let Some((k, before)) = p.stage_of(self.story.plan_done[plan]) {
+            let s = &p.stages[k];
+            if s.half_until.is_some() && before >= s.count / 2 && !self.holds(def, s.half_until.as_ref()) {
+                return;
+            }
         }
         self.story.plan_done[plan] = (self.story.plan_done[plan] + n).min(total);
         let progress = self.story.plan_progress(def, plan);
@@ -566,7 +573,15 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
             }
             continue;
         }
-        if !due(ev.check, c) || (ev.once && c.story.fired[e] > 0) || now - c.story.last_fired[e] < ev.cooldown as f64 {
+        // Its last date has come: as good as due, and certain.
+        let overdue = ev.latest.is_some()
+            && due(Check::Daily, c)
+            && !(ev.once && c.story.fired[e] > 0)
+            && c.holds(def, ev.latest.as_ref());
+        if !(due(ev.check, c) || overdue)
+            || (ev.once && c.story.fired[e] > 0)
+            || now - c.story.last_fired[e] < ev.cooldown as f64
+        {
             continue;
         }
         if let Some(a) = ev.arc {
@@ -580,7 +595,7 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
                 continue;
             }
         }
-        if !c.holds(def, ev.when.as_ref()) || c.roll() >= ev.chance {
+        if !overdue && (!c.holds(def, ev.when.as_ref()) || c.roll() >= ev.chance) {
             continue;
         }
         match ev.delay {
@@ -609,10 +624,15 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
     // whose months, event condition and chance pass fires.
     if let Some(sm) = &s.side_missions {
         // (In quiet times it waits: the first check after them comes at once.)
+        // (The first date is rolled when its earliest hour has come.)
+        let [soonest, latest] = sm.first;
+        if latest > soonest && c.story.side_next == soonest as f64 && now >= c.story.side_next {
+            c.story.side_next += (0.001 + c.roll() * (latest - soonest)) as f64;
+        }
         if now >= c.story.side_next && !c.calm(def) {
             let [lo, hi] = sm.every;
             c.story.side_next = now + (lo + c.roll() * (hi - lo)) as f64;
-            let month = (now / super::MONTH).floor() as f32;
+            let month = c.month_index(def, now) as f32;
             for m in &sm.list {
                 let ev = &s.events[m.event];
                 if month < m.months[0] || month > m.months[1] || (ev.once && c.story.fired[m.event] > 0) {
@@ -672,8 +692,8 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
         };
         c.story.month_wins = 0;
     }
-    // 4. Victory and defeat.
-    if crossed(24.0) || events.iter().any(|e| matches!(e, Event::Ending { .. })) {
+    // 4. Victory and defeat: every day, and at once when the last base has fallen.
+    if crossed(24.0) || c.bases.is_empty() || events.iter().any(|e| matches!(e, Event::Ending { .. })) {
         check_end(c, def, events);
     }
 }
@@ -770,6 +790,45 @@ encyclopaedia: {e1: {title: Act one, text: It began, unlock: arc(main) >= 1}}
         let later = run(&mut c, &d, 60.0);
         assert!(later.iter().any(|e| matches!(e, Event::Notice(t, _) if t == "Arrived")));
         assert_eq!(c.story.fired[0], 1);
+    }
+
+    /// `latest`: what a battle may bring early comes by itself on its last date, and once only.
+    #[test]
+    fn an_event_comes_for_certain_on_its_last_date() {
+        let text = SAMPLE.to_string()
+            + "events:\n  signal: {when: day >= 0, chance: 0%, check: after_battle, latest: day >= 5, do: [\"message(Signal)\"]}\n";
+        let (d, errors) = build(&text);
+        assert!(errors.is_empty(), "{errors:?}");
+        let d = d.unwrap();
+        let mut c = Campaign::new(&d, 0, 9);
+        run(&mut c, &d, 24.0 * 4.0);
+        assert_eq!(c.story.fired[0], 0);
+        run(&mut c, &d, 24.0 * 4.0);
+        assert_eq!(c.story.fired[0], 1);
+    }
+
+    /// A stage held at half wastes what arrives above that; `left:` warns by pieces to come.
+    #[test]
+    fn a_held_stage_counts_no_more_than_half() {
+        let text = story_sample()
+            .replace("saved_flag_never", "paid")
+            .replace("{name: Core, count: 2}", "{name: Core, count: 4, half_until: flag(built)}")
+            .replace("{at: 50%, do: [\"message(Half built)\"]}", "{left: 1, do: [\"message(One to go)\"]}");
+        let (d, errors) = build(&text);
+        assert!(errors.is_empty(), "{errors:?}");
+        let d = d.unwrap();
+        let mut c = Campaign::new(&d, 0, 4);
+        let mut ev = Vec::new();
+        for _ in 0..5 {
+            c.add_plan_progress(&d, 0, 1, &mut ev);
+        }
+        assert_eq!(c.story.plan_done[0], 2);
+        assert!(ev.is_empty(), "{ev:?}");
+        c.flags.push("built".into());
+        c.add_plan_progress(&d, 0, 1, &mut ev);
+        assert!(ev.iter().any(|e| matches!(e, Event::Notice(t, _) if t == "One to go")), "{ev:?}");
+        c.add_plan_progress(&d, 0, 1, &mut ev);
+        assert_eq!(c.story.plan_done[0], 4, "complete");
     }
 
     #[test]

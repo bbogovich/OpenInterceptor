@@ -820,6 +820,7 @@ mod tests {
             detected: true,
             route: Vec::new(),
             plan: None,
+            piece: None,
             leaves_at: None,
         };
         c.contacts = vec![contact(1, b), contact(2, b + 1)];

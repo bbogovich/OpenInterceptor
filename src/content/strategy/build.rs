@@ -126,6 +126,12 @@ impl StrategyDef {
             evaluations,
             delivery_loss: economy::share(economy.as_ref(), "delivery_loss", 0.0),
             dismantle_refund: economy::share(economy.as_ref(), "dismantle", 0.5),
+            craft_equipment: economy::share(economy.as_ref(), "craft_equipment", 0.0),
+            craft_sale: {
+                let shares = economy.as_ref().map(|n| Get(n).list("craft_sale")).unwrap_or_default();
+                let at = |k: usize| shares.get(k).and_then(|s| economy::percent(s)).unwrap_or(0.0);
+                [at(0), at(1)]
+            },
             defence_point: economy::share(economy.as_ref(), "defence_point", 0.15),
             repair_share: economy::share(economy.as_ref(), "repair", 0.5),
             delivery,

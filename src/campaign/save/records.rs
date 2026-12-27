@@ -233,6 +233,7 @@ pub(super) fn pilot(p: &Node, def: &StrategyDef) -> Pilot {
         health: field(p, "health") as f32,
         max_health: field(p, "max_health") as f32,
         trained: field(p, "trained") as f32,
+        points: p.str("points").and_then(|t| t.parse().ok()).unwrap_or_else(|| field(p, "kills") as f32),
         // (Saves before app 0.22.67 have no faces.)
         face: match p.num("face") {
             Some(k) => k as usize,
@@ -372,6 +373,13 @@ pub(super) fn craft(k: &Node, def: &StrategyDef, bases: usize) -> Result<Craft, 
         fit,
         away,
         route: k.node("route").map(waypoints).unwrap_or_default(),
+        short: list(k, "short")
+            .iter()
+            .filter_map(|x| {
+                let item = def.item(Get(x).str("item")?)?;
+                Some((item, Get(x).num("count")? as u32))
+            })
+            .collect(),
         fuel: k.num("fuel"),
         leads: k.bool("leads").unwrap_or(false),
         patrol: k
@@ -403,6 +411,11 @@ pub(super) fn contact(k: &Node, def: &StrategyDef) -> Result<Contact, String> {
         detected: k.bool("detected").unwrap_or(false),
         route: k.node("route").map(waypoints).unwrap_or_default(),
         plan: optional(k, "plan").filter(|p| *p < def.story.plans.len()),
+        piece: k
+            .nums("piece")
+            .filter(|v| v.len() == 2)
+            .map(|v| (v[0] as usize, v[1] as usize))
+            .filter(|(p, s)| def.story.plans.get(*p).is_some_and(|x| *s < x.stages.len())),
         leaves_at: k.str("leaves_at").and_then(|t| t.parse().ok()),
     })
 }
@@ -455,6 +468,8 @@ pub(super) fn outpost(o: &Node, systems: usize) -> super::super::outposts::Outpo
         funding: field(g, "funding") as f32,
         founded: field(g, "founded"),
         freighter_free: field(g, "freighter_free"),
+        down_until: field(g, "down_until"),
+        platforms_down: g.node("platforms_down").map(numbers).unwrap_or_default(),
         opps: g
             .node("opps")
             .and_then(|n| n.as_seq())

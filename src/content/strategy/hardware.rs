@@ -78,6 +78,7 @@ pub(super) fn hulls(src: &Source, scale: f32, errors: &mut Vec<String>) -> Vec<H
                 upkeep: g.num("upkeep").or_else(|| g.num("maint_cost")).unwrap_or(0.0) * scale,
                 speed: g.num("speed").unwrap_or(1000.0).max(1.0),
                 slots,
+                fixed: g.list("fixed"),
                 sockets: sockets(g, id, errors),
                 standard: g
                     .node("standard")
@@ -201,11 +202,14 @@ pub(super) fn base_types(src: &Source, errors: &mut Vec<String>) -> Vec<BaseType
             build_time: hours(g, "build_time").unwrap_or(168.0),
             max_bases: g.num("max_bases").unwrap_or(8.0) as u32,
             limits: pairs(g, "limits").into_iter().map(|(k, v)| (k, v as u32)).collect(),
+            replaces: g.list("replaces"),
             template: g.list("template"),
+            prefer: g.list("prefer"),
             sensor_range: g.num("sensor_range").unwrap_or(0.0),
             hangar: g.num("hangar").unwrap_or(0.0),
             quarters: g.num("quarters").unwrap_or(0.0),
             storage: g.num("storage").unwrap_or(0.0),
+            storage_limited: g.bool("storage_limited").unwrap_or(false),
             placement: src.cond(g.str("placement"), &format!("base_types.{id}.placement"), errors),
             price_share: g.num("price_share").unwrap_or(0.0).max(0.0),
             hub_cost: g.num("hub_cost").unwrap_or(0.0),

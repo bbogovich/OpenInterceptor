@@ -4,6 +4,9 @@
 //! month lies "to date", every month together, where the reports start. The choice is one
 //! small value with its arithmetic here, tested without a window.
 
+use crate::campaign::Campaign;
+use crate::content::strategy::StrategyDef;
+
 /// How far back from "to date" the reports look: 0 to date, 1 the running month, 2 the
 /// month before it ...
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -35,8 +38,8 @@ pub(super) fn window_end(months: usize, window: usize, chosen: Option<usize>) ->
 
 /// Whether something that happened at `hour` belongs to `month` (`None`: to any). What is
 /// written at the very end of a month, as its report is, belongs to that month.
-pub(super) fn within(hour: f64, month: Option<usize>) -> bool {
-    month.is_none_or(|m| ((hour / crate::campaign::MONTH).ceil() as usize).saturating_sub(1) == m)
+pub(super) fn within(c: &Campaign, def: &StrategyDef, hour: f64, month: Option<usize>) -> bool {
+    month.is_none_or(|m| c.month_index(def, (hour - 0.001).max(0.0)) == m)
 }
 
 #[cfg(test)]
@@ -68,7 +71,15 @@ mod tests {
 
     #[test]
     fn events_fall_in_their_month() {
-        assert!(within(0.0, Some(0)) && within(720.0, Some(0)), "the month's report is its own");
-        assert!(within(721.0, Some(1)) && !within(721.0, Some(0)) && within(5000.0, None));
+        let mut def = crate::content::strategy::tests::build(crate::content::strategy::tests::SAMPLE).0.unwrap();
+        let c = Campaign::new(&def, 0, 1);
+        let mut within = |calendar, hour, month| {
+            def.clock.calendar_months = calendar;
+            super::within(&c, &def, hour, month)
+        };
+        assert!(within(false, 0.0, Some(0)) && within(false, 720.0, Some(0)), "the month's report is its own");
+        assert!(within(false, 721.0, Some(1)) && !within(false, 721.0, Some(0)) && within(false, 5000.0, None));
+        // By the calendar the sample's first month has a 31st day.
+        assert!(within(true, 744.0, Some(0)) && within(true, 745.0, Some(1)));
     }
 }

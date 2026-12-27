@@ -91,8 +91,8 @@ screens:
       # 385 / 386 and 383 / 384).
       # Ours: the original has its Game menu in a menu bar over every strategy screen.
       game: {kind: button, rect: [404, 8, 84, 18], label: "GAME MENU", font: readout, at: [446, 17], align: centre, action: game_menu, sound: ui_beep22, tip: "Save, load or leave the game (F10)"}
-      launch_probe: {kind: button, centre: [460, 385], images: {sprite: "original:sprite#385", states: 2}, action: open(probe), sound: ui_beep22, tip: "@orig.S_CSD_LAUNCHPROBE"}
-      launch_mission: {kind: button, centre: [460, 429], images: {sprite: "original:sprite#383", states: 2}, action: mission(choose), sound: ui_beep22, tip: "@orig.S_CSD_LAUNCHMISSION"}
+      launch_probe: {kind: button, centre: [460, 385], images: {sprite: "original:sprite#385", states: 2}, action: open(probe), sound: ui_beep29b, tip: "@orig.S_CSD_LAUNCHPROBE"}
+      launch_mission: {kind: button, centre: [460, 429], images: {sprite: "original:sprite#383", states: 2}, action: mission(choose), sound: ui_beep29b, tip: "@orig.S_CSD_LAUNCHMISSION"}
       # The time dial (TimeDial 0x4cca65, VERIFIED): six 20x20 holes centred on these
       # points, the original's six speeds slowest first (no pause; see clock: in
       # strategy/campaign.yaml), each with its S_TIME_* help and the RotarySwitch sound;
@@ -119,9 +119,8 @@ screens:
       lamp_bl: {kind: anim, pos: [59, 354], frames: ["original:SpritesDLL.dll#1900", "original:SpritesDLL.dll#1901", "original:SpritesDLL.dll#1902", "original:SpritesDLL.dll#1903", "original:SpritesDLL.dll#1904", "original:SpritesDLL.dll#1905", "original:SpritesDLL.dll#1906", "original:SpritesDLL.dll#1907", "original:SpritesDLL.dll#1908", "original:SpritesDLL.dll#1909"], interval: 4}
       status_lamp: {kind: anim, pos: [618, 453], frames: ["original:WrappersDLL.dll#5060", "original:WrappersDLL.dll#5061", "original:WrappersDLL.dll#5062", "original:WrappersDLL.dll#5063", "original:WrappersDLL.dll#5064"], interval: 6}
       # The status bar [344,457,620,472] (VERIFIED, 0x447921: font 23010, centred,
-      # DrawTextRect). The original shows the map object under the cursor; here: what is
-      # selected.
-      status: {kind: value, value: selection, rect: [344, 457, 276, 15], font: readout, align: centre}
+      # DrawTextRect). It shows the map object under the cursor.
+      status: {kind: value, value: hover, rect: [344, 457, 276, 15], font: readout, align: centre}
 
   # 6: Bases - the base, its modules and the module list.
   bases:

@@ -636,6 +636,8 @@ pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRe
         Product::Item(i) => format!("item:{i}"),
         Product::Hull(h) => format!("hull:{h}"),
         Product::Pilot(p) => format!("pilot:{p}"),
+        // (Only ever on an order form, which is not saved.)
+        Product::Craft(k) => format!("craft:{k}"),
     };
     let pilot = |p: &Pilot| {
         let state = match p.state {
@@ -656,6 +658,7 @@ pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRe
             ("health", s(p.health)),
             ("max_health", s(p.max_health)),
             ("trained", s(p.trained)),
+            ("points", s(p.points)),
             ("face", n(p.face as f64)),
         ])
     };
@@ -739,6 +742,14 @@ pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRe
                         ("fit", fit_node(&k.fit)),
                         ("away", k.away.map_or(Node::null(0), |(id, p)| nums(&[id as f64, p[0] as f64, p[1] as f64]))),
                         ("route", route(&k.route)),
+                        (
+                            "short",
+                            seq(k
+                                .short
+                                .iter()
+                                .map(|(i, x)| map(vec![("item", s(&def.items[*i].id)), ("count", n(*x as f64))]))
+                                .collect()),
+                        ),
                         ("fuel", k.fuel.map_or(Node::null(0), |h| n(h as f64))),
                         ("patrol", k.patrol.map_or(Node::null(0), |p| nums(&[p[0] as f64, p[1] as f64]))),
                         ("leads", s(k.leads)),
@@ -778,6 +789,7 @@ pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRe
                         ("detected", s(k.detected)),
                         ("route", route(&k.route)),
                         ("plan", k.plan.map_or(Node::null(0), |p| n(p as f64))),
+                        ("piece", k.piece.map_or(Node::null(0), |(p, s)| nums(&[p as f64, s as f64]))),
                         ("leaves_at", k.leaves_at.map_or(Node::null(0), n)),
                     ])
                 })
@@ -861,6 +873,8 @@ pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRe
                         ("funding", n(o.funding as f64)),
                         ("founded", n(o.founded)),
                         ("freighter_free", n(o.freighter_free)),
+                        ("down_until", n(o.down_until)),
+                        ("platforms_down", nums(&o.platforms_down)),
                         ("opps", seq(o.opps.iter().map(|(k, r)| nums(&[*k as f64, *r as f64])).collect())),
                     ])
                 })
@@ -1007,6 +1021,7 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
     let (system_count, base_count) = (systems.len(), bases.len());
     let mut campaign = Campaign {
         tally: None,
+        field_held: false,
         relief: Default::default(),
         enemies_left: None,
         chases: list(g, "chases").iter().map(records::chase).collect(),
@@ -1480,6 +1495,7 @@ fn write_aliens(a: &super::aliens::AlienState) -> Node {
                 a.piece_clock,
             ]),
         ),
+        ("decoys", seq(a.decoys.iter().map(|((p, s), n)| nums(&[*p as f64, *s as f64, *n as f64])).collect())),
         ("pieces", seq(a.piece_work.iter().map(|(w, b)| nums(&[*w, *b as f64])).collect())),
         (
             "sizes",
@@ -1504,6 +1520,15 @@ fn write_aliens(a: &super::aliens::AlienState) -> Node {
                 .collect()),
         ),
         ("scouts", nums(&a.scouts.iter().map(|x| *x as f64).collect::<Vec<_>>())),
+        ("found", nums(&a.found.iter().map(|x| *x as f64).collect::<Vec<_>>())),
+        (
+            "strikes",
+            seq(a
+                .strikes
+                .iter()
+                .map(|x| nums(&[x.contact as f64, x.system as f64, x.platform.map_or(-1.0, |k| k as f64)]))
+                .collect()),
+        ),
         (
             "hunts",
             seq(a
@@ -1582,6 +1607,15 @@ fn read_aliens(node: &Node, systems: usize, bases: usize) -> super::aliens::Alie
             })
             .collect(),
         scouts: g.node("scouts").map(row).unwrap_or_default().into_iter().map(|x| x as u32).collect(),
+        found: g.node("found").map(row).unwrap_or_default().into_iter().map(|x| x as usize).collect(),
+        strikes: rows("strikes")
+            .iter()
+            .map(|v| super::aliens::Strike {
+                contact: at(v, 0) as u32,
+                system: at(v, 1) as usize,
+                platform: (at(v, 2) >= 0.0).then_some(at(v, 2) as usize),
+            })
+            .collect(),
         hunts: rows("hunts")
             .iter()
             .filter(|v| (at(v, 2) as usize) < bases)
@@ -1593,6 +1627,7 @@ fn read_aliens(node: &Node, systems: usize, bases: usize) -> super::aliens::Alie
                 met: at(v, 4) > 0.5,
             })
             .collect(),
+        decoys: rows("decoys").iter().map(|v| ((at(v, 0) as usize, at(v, 1) as usize), at(v, 2) as u32)).collect(),
         piece_work: rows("pieces").iter().map(|v| (at(v, 0), at(v, 1) as u32)).collect(),
     }
 }

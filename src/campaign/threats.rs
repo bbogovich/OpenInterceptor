@@ -264,6 +264,7 @@ impl Campaign {
             detected: true,
             route,
             plan: None,
+            piece: None,
             leaves_at: None,
         });
         *self.prey_mut(prey).1 = Some(id);

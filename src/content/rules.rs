@@ -405,6 +405,8 @@ pub struct ShipClass {
     /// Can be towed away even when not disabled (a cargo container); a mounted one is
     /// torn off its hub (`towable: true`).
     pub towable: bool,
+    /// What shooting one down adds to a pilot's kill points (`pilots.promotion`).
+    pub kill_points: f32,
     /// A cargo container, counted by the `cargo(role)` mission query (`cargo: true`).
     pub cargo: bool,
     /// The class's look: model, damage textures, states, debris, explosion.

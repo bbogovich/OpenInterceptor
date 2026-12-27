@@ -187,11 +187,13 @@ struct Burst {
     spin: f32,
     /// The way the missile was flying when it struck; zero for one that went off nearby.
     along: Vec3,
+    /// Who fired it.
+    owner: Option<ShipId>,
 }
 
 impl Burst {
     fn of(class: &MissileClass, along: Vec3) -> Burst {
-        Burst { effect: class.explosion, knock: class.knock, spin: class.spin, along }
+        Burst { effect: class.explosion, knock: class.knock, spin: class.spin, along, owner: None }
     }
 
     /// Shoves and spins ship `id`, which took `dmg` from this burst at `at`.
@@ -229,7 +231,11 @@ pub fn step(w: &mut World, dt: f32, rules: &Ruleset) {
     let decoys: Vec<(ShipId, Vec3)> = w.missiles.iter().filter(|m| m.decoy).map(|m| (m.owner, m.position)).collect();
     // `take` the list so the loop can use `w` (for targets and its random numbers) freely.
     for m in std::mem::take(&mut w.missiles) {
+        let (owner, blasts, areas) = (Some(m.owner), out.blasts.len(), out.areas.len());
         advance(w, m, dt, rules, &decoys, &mut out);
+        // Whatever went off in this step was this missile.
+        out.blasts[blasts..].iter_mut().for_each(|b| b.4.owner = owner);
+        out.areas[areas..].iter_mut().for_each(|a| a.burst.owner = owner);
     }
     out.keep.extend(out.spawned);
     w.missiles = out.keep;
@@ -685,7 +691,9 @@ fn burst_areas(w: &mut World, areas: Vec<Area>) {
             .collect();
         for (id, dmg) in hits {
             let dmg = roll_damage(w, dmg);
+            w.striker = burst.owner;
             apply_damage_mode(w, id, dmg, at, mode);
+            w.striker = None;
             burst.shake(w, id, at, dmg);
         }
     }
@@ -699,7 +707,9 @@ fn burst(w: &mut World, blasts: Vec<Blast>) {
             let id = w.id_of(j);
             // Missile damage varies like beam damage (`damage.spread`).
             let dmg = roll_damage(w, dmg);
+            w.striker = burst.owner;
             apply_damage_mode(w, id, dmg, pos, mode);
+            w.striker = None;
             burst.shake(w, id, pos, dmg);
         }
     }

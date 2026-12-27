@@ -13,6 +13,12 @@ pub(super) fn shipments(src: &Source) -> Option<ShipmentRules> {
             speed: g.num("speed").unwrap_or(135.0).max(1.0),
             unload: hours(g, "unload").unwrap_or(0.5),
             refuel: hours(g, "refuel").unwrap_or(1.0),
+            replace: hours(g, "replace").unwrap_or(0.0).max(0.0),
+            refund_no_room: g.bool("refund_no_room").unwrap_or(false),
+            lost_score: match g.nums("lost_score").as_deref() {
+                Some([ours, theirs]) => [*ours, *theirs],
+                _ => [0.0, 0.0],
+            },
         }
     })
 }
@@ -49,6 +55,7 @@ pub(super) fn manufacture(src: &Source) -> Option<ManufactureRules> {
             per_outpost: g.num("per_outpost").unwrap_or(10.0),
             per_opp: g.num("per_opp").unwrap_or(10.0),
             exclusive: g.bool("exclusive").unwrap_or(false),
+            pay_order: g.bool("pay_order").unwrap_or(false),
         }
     })
 }
@@ -250,6 +257,9 @@ pub(super) fn check_item_names(
         for item in t.requires_item.iter().filter(|i| !items.iter().any(|x| &x.id == *i)) {
             errors.push(format!("research.{}.requires_item: no item '{item}'", t.id));
         }
+        for item in t.opened_by_item.iter().filter(|i| !items.iter().any(|x| &x.id == *i)) {
+            errors.push(format!("research.{}.opened_by_item: no item '{item}'", t.id));
+        }
     }
 }
 
@@ -311,6 +321,10 @@ pub(super) fn scores(src: &Source) -> Vec<(String, f32)> {
 }
 
 /// A share in `economy:` (a fraction, 0 to 1), `default` when it is not written.
+pub(super) fn percent(s: &str) -> Option<f32> {
+    crate::content::schema::quantity(s, Unit::Fraction).ok().map(|v| v.clamp(0.0, 1.0))
+}
+
 pub(super) fn share(economy: Option<&Node>, key: &str, default: f32) -> f32 {
     economy.and_then(|n| Get(n).qty(key, Unit::Fraction)).unwrap_or(default).clamp(0.0, 1.0)
 }

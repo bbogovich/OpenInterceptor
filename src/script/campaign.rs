@@ -57,6 +57,7 @@ pub mod id {
     pub const ALIEN_OUTPOSTS: u16 = 33;
     pub const CAPITAL_SHIPS: u16 = 34;
     pub const SYSTEMS_HELD: u16 = 35;
+    pub const SEES: u16 = 48;
     pub const COLONIES: u16 = 36;
     pub const PRISONERS_HELD: u16 = 37;
     pub const PRISONERS_LOST: u16 = 38;
@@ -245,6 +246,12 @@ pub const QUERIES: &[QueryDef] = &[
         result: Type::Num,
         doc: "how many of this item were lost with craft so far",
     },
+    QueryDef {
+        name: "sees",
+        args: &[Arg::Num],
+        result: Type::Bool,
+        doc: "whether a base or probe sees the map's first system of a star class: sees(black_hole)",
+    },
 ];
 
 /// The campaign schema: every id in `names` is a constant (its index), then the
@@ -315,6 +322,7 @@ mod tests {
             (id::BASES_RESEARCHING, "bases_researching"),
             (id::FITTED, "fitted"),
             (id::LOST, "lost"),
+            (id::SEES, "sees"),
         ];
         assert_eq!(names.len(), QUERIES.len());
         for (i, n) in names {

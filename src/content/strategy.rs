@@ -168,6 +168,8 @@ pub struct Start {
     pub money: f32,
     pub map: String,
     pub bases: Vec<StartBase>,
+    /// Generated maps: the first system is one with near neighbours, in a random half.
+    pub clustered: bool,
     pub craft: Vec<StartCraft>,
     pub pilots: u32,
     /// Topics already known.
@@ -247,6 +249,9 @@ pub struct MapDef {
     /// and the colour of the disc that shows it.
     pub base_reach: f32,
     pub reach_colour: [f32; 4],
+    /// Clicks open boxes: one on a squadron its orders, a double click on anything but a base
+    /// what is known of it. A click then never moves the map.
+    pub box_clicks: bool,
     /// Raids and hidden places keep to the systems this near a base, map units (0: anywhere).
     pub frontier: f32,
 }
@@ -291,6 +296,9 @@ pub struct Topic {
     /// of these items has been recovered, and only while one stays in some base's stores
     /// (a launcher or its torpedoes both count in the original). Empty: no item.
     pub requires_item: Vec<String>,
+    /// Items (any of them) that open the topic whatever its other requirements, once one is
+    /// recovered and while one is in a base's stores: the short cut by salvage.
+    pub opened_by_item: Vec<String>,
     /// A special topic opened by a battle event instead (§15.3): offered once any of these
     /// happened — `destroyed(<class>)`, `captured(<class>)` (captured or disabled),
     /// `won(<raid>)`, `won(<raid>#<n>)` (that raid's n-th win), `kind(<kind>)` (a won
@@ -331,6 +339,17 @@ pub struct ResearchModel {
     pub score_by_level: Vec<f32>,
 }
 
+/// An outpost's or a platform's station for the off-screen battle: its hull and shields are
+/// ship class `class`'s; the four ratings are drawn from `[from, to]`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlaceStation {
+    pub class: String,
+    pub attack: [f32; 2],
+    pub defence: [f32; 2],
+    pub offence: [f32; 2],
+    pub evasion: [f32; 2],
+}
+
 /// `outposts:` — corporate outposts as campaign objects (RQ-S-04/05; strategy README
 /// §2.2 – §2.3, verified): each pays the player monthly from its OPPs' yields, its funding
 /// drifts with the month's scores in its system, it withdraws when funding falls too low,
@@ -365,6 +384,18 @@ pub struct OutpostRules {
     pub growth: Vec<[u32; 2]>,
     pub growth_per_month: u32,
     pub growth_max: u32,
+    /// By difficulty level, `[outposts per base, how far a month may pass that]`: none are
+    /// founded once there are more than so many for each of the player's bases.
+    pub growth_per_base: Vec<[u32; 2]>,
+    /// The month is judged, and outposts come and go, before the accounts are paid.
+    pub judged_first: bool,
+    /// How far an outpost's sensors see (map units; 0 = not at all).
+    pub sensors: f32,
+    /// Hours an outpost, and one of its platforms, is out of use after it fell
+    /// (`fallen: {outpost, platform}`).
+    pub fallen: [f32; 2],
+    /// Their stations in an off-screen battle (`stations: {outpost, platform}`).
+    pub stations: [Option<PlaceStation>; 2],
     /// Outposts at the start, in the systems nearest the first base (`[min, max]`).
     pub start_count: [u32; 2],
     /// OPPs per outpost: one per planet of its system, at least `min_opps`, at most `max_opps`.
@@ -491,6 +522,8 @@ pub struct ClockDef {
     /// `on_event` (with a pause first, 1 is the first running speed); the original's
     /// keys 1-6 pick its six speeds from the first (`first_key: 0`).
     pub first_key: usize,
+    /// Months end with the calendar's, not every 30 days.
+    pub calendar_months: bool,
     /// With `NoticeClock::Ask`: the Report's two buttons — keep the speed, or drop it
     /// to `on_event` (the original: "OK" and "OK (5 secs)").
     pub notice_buttons: [String; 2],
@@ -567,6 +600,7 @@ impl Default for ClockDef {
             notices: NoticeClock::Drop,
             notice_buttons: ["OK".into(), "OK (slow)".into()],
             first_key: 1,
+            calendar_months: false,
             ask_for: Vec::new(),
             notice_titles: Vec::new(),
             notice_links: Vec::new(),
@@ -668,6 +702,7 @@ impl ClockDef {
             notices,
             notice_buttons,
             first_key,
+            calendar_months: g.bool("calendar_months").unwrap_or(false),
             ask_for,
             notice_titles,
             notice_links,
@@ -741,6 +776,8 @@ pub struct Hull {
     /// {weapons: [none, missile 1, beam 1, ...]}`): slot kind and number within its kind,
     /// from 0; `None`: a closed socket.
     pub sockets: Vec<(String, Ring)>,
+    /// Slot kinds that are never left empty: what is in them can be exchanged, not taken out.
+    pub fixed: Vec<String>,
     /// What the class carries where nothing of a slot kind is fitted, as item ids in the order
     /// of its hard points (`standard: {beam: [laser_cannon, laser_cannon]}`), for the screens
     /// to show.
@@ -811,16 +848,24 @@ pub struct BaseType {
     pub max_bases: u32,
     /// Most modules per group.
     pub limits: Vec<(String, u32)>,
+    /// Module groups in which a new module takes the old one's place, at its full price and
+    /// time, instead of being refused at the limit.
+    pub replaces: Vec<String>,
     /// Modules a new base comes with. An entry names a module, or a module **group**:
     /// then the best module of that group available when the base is ordered (the
     /// costliest; see `Campaign::template_modules`).
     pub template: Vec<String>,
+    /// Which modules a `template` group takes first, best first; one that is not named here
+    /// comes after all that are, by its price.
+    pub prefer: Vec<String>,
     /// The hub alone: map units of sensor range, craft and pilots housed.
     pub sensor_range: f32,
     pub hangar: f32,
     pub quarters: f32,
     /// Store capacity of the hub (item sizes); 0 = a base type without a store limit.
     pub storage: f32,
+    /// The store has a limit even where the hub itself holds nothing (`storage_limited`).
+    pub storage_limited: bool,
     /// Where a base may be built: a campaign condition over the candidate `system`
     /// (`base_distance(system) <= 9000`); `None` = anywhere.
     pub placement: Option<Expr>,
@@ -955,6 +1000,14 @@ pub struct ShipmentRules {
     pub speed: f32,
     pub unload: f32,
     pub refuel: f32,
+    /// Hours until an outpost has another freighter for one that was shot down (0: the lost
+    /// one's place in the timetable is taken at once).
+    pub replace: f32,
+    /// Goods that find no room on arrival are sent back for their price, not kept waiting.
+    pub refund_no_room: bool,
+    /// A freighter lost to raiders scores this for the player and for the rival, where its
+    /// outpost is.
+    pub lost_score: [f32; 2],
 }
 
 /// `launch:` — the rules of craft under way (all optional: a campaign without them has
@@ -1039,6 +1092,8 @@ pub struct ManufactureRules {
     pub per_opp: f32,
     /// What takes work to make (`prod_time`) is only made, never bought ready.
     pub exclusive: bool,
+    /// The whole order is paid when it is placed; what is not made of it is refunded.
+    pub pay_order: bool,
 }
 
 /// What a raid heads for.
@@ -1128,6 +1183,11 @@ pub struct PilotRules {
     /// Per month.
     pub salary: f32,
     pub recruit_fee: f32,
+    /// Hiring costs the recruit's own pay for a year less this, in place of `recruit_fee`.
+    pub fee_year_less: Option<f32>,
+    /// Candidates on offer per outpost, at most `pool`; they are then not exchanged each
+    /// month, only made up to that number (0: `pool` new ones every month).
+    pub pool_per_outpost: u32,
     /// Candidates offered at a time.
     pub pool: u32,
     pub names: Vec<String>,
@@ -1161,6 +1221,23 @@ pub struct PilotRules {
     /// The most a stat can reach by training or a generator bonus (`stat_max:`; `None`:
     /// each stat's own range maximum).
     pub stat_max: Option<f32>,
+    /// The original's promotions (`promotion:`): see [`Promotion`]. `None`: the leader alone
+    /// gains, a point for the mission and one for each ship destroyed.
+    pub promotion: Option<Promotion>,
+    /// A pilot shot down is brought home from a field that was won, and missing from one that
+    /// was not (`rescue: field_held`), instead of the `survive` chance.
+    pub rescue: bool,
+}
+
+/// `pilots.promotion: {stats: {stamina: [0, 3, 3, 3, 3], ...}, health: [1, 5]}`: after each
+/// mission every pilot who came back is judged by `kill points / missions + missions`; above
+/// the next rank's `ranks` figure they rise, one rank a mission.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Promotion {
+    /// What each stat gains, by the new rank; with a stat named, scaled by it / 100.
+    pub stats: Vec<(String, Vec<f32>, Option<String>)>,
+    /// Added to the health and its maximum, rolled.
+    pub health: [f32; 2],
 }
 
 impl PilotRules {
@@ -1246,6 +1323,10 @@ pub struct StrategyDef {
     /// RQ-S-22): a craft whose hull has a `mass` moves at its band's speed × 3600 an hour,
     /// times its fitted engines' best `strategic_factor`. Empty: hull `speed`.
     pub speed_by_mass: Vec<[f32; 2]>,
+    /// How much of its equipment's price a new craft's own price takes in (0: it comes free).
+    pub craft_equipment: f32,
+    /// What a craft sells for: the share of its hull's price, and of its equipment's (0: not sold).
+    pub craft_sale: [f32; 2],
     /// Production by outpost technicians (`manufacture:`), if the campaign has it.
     pub manufacture: Option<ManufactureRules>,
     /// Outposts as campaign objects (`outposts:`), if the campaign has them.

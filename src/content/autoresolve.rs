@@ -98,6 +98,12 @@ pub struct AutoResolveDef {
     /// An engine safeguard: a battle still undecided this many hours after it began
     /// ends with the enemy breaking off (`retreat`; 0 = never, as the original).
     pub give_up_after: f32,
+    /// Raiders that reach a place nobody defends fight its station (`undefended: yes`), and a
+    /// place whose station falls is lost; without it one roll settles what they damage.
+    pub undefended: bool,
+    /// What is told as a place loses its hull: for a base, an outpost and a platform, one
+    /// text for the first hit and one for each quarter after it; `{place}` or `%s`.
+    pub status: [Vec<String>; 3],
     /// Ship attack `C` and defence `D` bonuses: `{sensor: [..] by sensor kind?}` are kept
     /// simple here: every system id with a bonus.
     pub system_attack: Vec<(String, f32)>,
@@ -142,6 +148,11 @@ impl AutoResolveDef {
                 Rating { weights: Vec::new(), divisor: 235.0, aggression_penalty: Vec::new() },
             ),
             give_up_after: g.qty("give_up_after", Unit::Time).map_or(72.0, |s| s / 3600.0).max(0.0),
+            undefended: g.bool("undefended").unwrap_or(false),
+            status: {
+                let texts = g.node("status");
+                ["base", "outpost", "platform"].map(|k| texts.map(|n| Get(n).list(k)).unwrap_or_default())
+            },
             system_attack: pairs("system_attack"),
             system_defence: pairs("system_defence"),
             defence_weights: [w("hull", 0.75), w("armor", 0.85), w("shields", 0.95)],
@@ -176,6 +187,20 @@ impl AutoResolveDef {
                 "give_up_after",
                 Ty::Qty(Unit::Time),
                 "an undecided battle ends as a retreat after this (72h; 0 = never)",
+            ),
+            f(
+                "undefended",
+                Ty::Bool,
+                "raiders at a place nobody defends fight its station, and a place whose station falls is lost (off)",
+            ),
+            f(
+                "status",
+                Ty::Struct(vec![
+                    f("base", Ty::List(Box::new(Ty::Text)), "of a base"),
+                    f("outpost", Ty::List(Box::new(Ty::Text)), "of an outpost"),
+                    f("platform", Ty::List(Box::new(Ty::Text)), "of one of its platforms"),
+                ]),
+                "what is told while a place is under fire: four texts, for the first hit on its hull and for each quarter lost after it; {place} or %s (nothing)",
             ),
             f("system_attack", Ty::Dict(Box::new(Ty::Num)), "system id: attack C bonus"),
             f("system_defence", Ty::Dict(Box::new(Ty::Num)), "system id: defence D bonus"),
@@ -265,6 +290,11 @@ impl StationDef {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CraftDamage {
     pub repair_per_day: f32,
+    /// Shields and armour are made good as soon as the craft is home; only the hull takes time.
+    pub banks_on_landing: bool,
+    /// Missiles fired in a battle are gone: a craft that lands is loaded again from its base's
+    /// store, as far as that goes.
+    pub rounds_spent: bool,
 }
 
 impl CraftDamage {
@@ -274,7 +304,11 @@ impl CraftDamage {
         if g.bool("persist") == Some(false) {
             return None;
         }
-        Some(CraftDamage { repair_per_day: g.qty("repair_per_day", Unit::Fraction).unwrap_or(0.1).clamp(0.0, 1.0) })
+        Some(CraftDamage {
+            repair_per_day: g.qty("repair_per_day", Unit::Fraction).unwrap_or(0.1).clamp(0.0, 1.0),
+            banks_on_landing: g.bool("banks_on_landing").unwrap_or(false),
+            rounds_spent: g.bool("rounds_spent").unwrap_or(false),
+        })
     }
 
     /// The schema of the damage keys.
@@ -282,6 +316,12 @@ impl CraftDamage {
         Ty::Struct(vec![
             f("persist", Ty::Bool, "battle damage stays on the craft (true)"),
             f("repair_per_day", Ty::Qty(Unit::Fraction), "share of each bank's maximum repaired a day (10 %)"),
+            f(
+                "rounds_spent",
+                Ty::Bool,
+                "missiles fired are gone; landing craft reload from their base's store (off: always full)",
+            ),
+            f("banks_on_landing", Ty::Bool, "shields and armour are full as soon as the craft lands (off)"),
         ])
     }
 }

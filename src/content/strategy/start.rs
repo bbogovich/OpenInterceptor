@@ -50,5 +50,6 @@ pub(super) fn start(node: &Node, maps: &[MapDef], errors: &mut Vec<String>) -> S
         research: s.list("research"),
         stock: pairs(s, "stock").into_iter().map(|(k, v)| (k, v as u32)).collect(),
         materials: pairs(s, "materials"),
+        clustered: s.bool("clustered").unwrap_or(false),
     }
 }

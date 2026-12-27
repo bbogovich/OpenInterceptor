@@ -86,7 +86,7 @@ fn headless(options: &cli::Options) -> Option<i32> {
         // Day by day, so the stores can be checked against their capacity throughout.
         // At the level the content resolved its `per_level` values at (`--difficulty`, else
         // the campaign's default), so the soak's numbers are that level's.
-        let mut c = openinterceptor::campaign::Campaign::new(def, content.rules.difficulty, 7);
+        let mut c = openinterceptor::campaign::Campaign::new(def, content.rules.difficulty, options.seed.unwrap_or(7));
         // The fleet it keeps: `--soak-fleet`, else the craft the campaign starts with.
         let start_craft = def.start.craft.iter().map(|k| k.count as usize).sum::<usize>().max(1);
         let play = openinterceptor::campaign::Autoplay {

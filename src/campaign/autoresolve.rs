@@ -144,6 +144,36 @@ pub struct Entry<'a> {
     pub pilot: Option<&'a dyn Fn(&str) -> f32>,
 }
 
+impl Station {
+    /// The station of an outpost or a platform: hull and shields from its ship class, the
+    /// ratings drawn from the pack's ranges.
+    pub fn of_place(
+        rules: &Ruleset,
+        kind: &crate::content::strategy::PlaceStation,
+        roll: &mut dyn FnMut() -> f32,
+    ) -> Option<Station> {
+        let id = rules.ship_id(&kind.class)?;
+        let class = rules.ship(id);
+        let pool = protection(rules, id, class.faction, (None, None)).0;
+        let mut draw = |r: [f32; 2]| r[0] + (r[1] - r[0]) * roll();
+        Some(Station {
+            base: 0,
+            hull: class.hull,
+            hull_max: class.hull,
+            pool,
+            attack: draw(kind.attack),
+            defence: draw(kind.defence),
+            offence: draw(kind.offence),
+            evasion: draw(kind.evasion),
+            // (As a base's: [25, 124], flight README §13.)
+            return_fire: [25.0, 124.0],
+            modules: Vec::new(),
+            stage: 0,
+            alive: true,
+        })
+    }
+}
+
 impl Offscreen {
     /// Sets up a battle against `contact` at campaign hour `now`: the units from their
     /// classes and fits, the station when given. `rng` draws the station's ratings.
@@ -424,6 +454,12 @@ impl Offscreen {
         }
     }
 
+    /// How badly the station is hit: 0 not at all, 1 from the first damage to its hull, and
+    /// one more for each quarter lost, up to 4 (`0x485e9d`).
+    pub fn station_state(&self) -> usize {
+        self.station.as_ref().map_or(0, |s| if s.hull < s.hull_max { (s.stage as usize + 1).min(4) } else { 0 })
+    }
+
     /// The result once it is over (or as it stands).
     pub fn outcome(&self) -> Outcome {
         let mine = self.count(0);
@@ -648,8 +684,10 @@ mod tests {
         let st = b.station.as_ref().unwrap();
         assert_eq!((st.hull, st.modules[0].1, b.wrecked.clone()), (1000.0, 0.0, vec![4]));
         // A roll of 0.9 misses the module places: the hull, a stage per quarter crossed.
+        assert_eq!(b.station_state(), 0, "its hull is whole");
         b.hit_station(&ar, 300.0, &mut || 0.9);
         assert_eq!(b.station.as_ref().unwrap().stage, 1);
+        assert_eq!(b.station_state(), 2, "the first quarter is gone");
         b.hit_station(&ar, 300.0, &mut || 0.9);
         assert_eq!(b.station.as_ref().unwrap().stage, 2);
         b.hit_station(&ar, 500.0, &mut || 0.9);

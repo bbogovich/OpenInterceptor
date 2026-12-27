@@ -69,6 +69,8 @@ pub struct AlienState {
     pub last_founded: f64,
     /// Per plan (`plans.<id>.work`): work done on the current piece, pieces built.
     pub piece_work: Vec<(f64, u32)>,
+    /// Decoy convoys sent so far, by plan and stage (`plans.<id>.decoys`).
+    pub decoys: Vec<((usize, usize), u32)>,
     /// The hour of the last piece-work update (every 20 h).
     pub piece_clock: f64,
     /// Raid sizes the planner rolled (`raids.sizes`), for the raid's battle.
@@ -79,6 +81,19 @@ pub struct AlienState {
     pub assaults: Vec<Assault>,
     /// Scout flights out (their contacts).
     pub scouts: Vec<u32>,
+    /// Raids on their way to an outpost, or to one of its platforms.
+    pub strikes: Vec<Strike>,
+    /// Systems of the rival's places the player has seen (`remembered`).
+    pub found: Vec<usize>,
+}
+
+/// A raid at a corporate outpost: its contact, the outpost's system and the platform it is
+/// after (an index into the outpost's `opps`), if not the outpost itself.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Strike {
+    pub contact: u32,
+    pub system: usize,
+    pub platform: Option<usize>,
 }
 
 /// The player's attack on an alien base (`base`) or outpost in `system`: its contact sits
@@ -125,6 +140,7 @@ impl Campaign {
             detected: true,
             route: Vec::new(),
             plan: None,
+            piece: None,
             leaves_at: None,
         });
         self.aliens.assaults.push(Assault { contact: id, base: is_base, system });
@@ -214,7 +230,7 @@ pub fn technicians(c: &Campaign, def: &StrategyDef) -> f64 {
 /// range of one of the player's bases or probes (DERIVED: the original shows only places "known to
 /// the player", `0x422107`, whose rule was not traced).
 pub fn known(c: &Campaign, def: &StrategyDef, sys: usize) -> bool {
-    c.sees(def, c.systems[sys].pos)
+    c.aliens.found.contains(&sys) || c.sees(def, c.systems[sys].pos)
 }
 
 /// Whether plan `p` is built by piece work (`plans.<id>.work` with `alien_bases`): its
@@ -244,6 +260,31 @@ fn piece_work(c: &mut Campaign, def: &StrategyDef) {
             continue;
         }
         let (mut done, mut built) = c.aliens.piece_work[p];
+        if plan.rebuild {
+            // `built` counts the finished piece that waits for its convoy. Work goes on only
+            // while pieces are missing: lost ones no longer count, so they are made again.
+            let flying = c.contacts.iter().filter(|x| x.plan == Some(p)).count() as u32;
+            let got = c.story.plan_done.get(p).copied().unwrap_or(0);
+            built = built.min(1);
+            if built == 0 && flying == 0 && got < plan.total() {
+                done += elapsed * techs;
+                if done >= plan.work as f64 {
+                    (done, built) = (0.0, 1);
+                }
+            }
+            if built == 1 && flying == 0 {
+                let gate = plan.stage_of(got).and_then(|(k, _)| plan.stages[k].ship_when.as_ref());
+                if c.holds(def, gate) {
+                    built = 0;
+                    ship_piece(c, def, p);
+                    decoy(c, def, p, true);
+                }
+            } else if flying == 0 {
+                decoy(c, def, p, false);
+            }
+            c.aliens.piece_work[p] = (done, built);
+            continue;
+        }
         if built >= plan.total() {
             continue;
         }
@@ -251,18 +292,60 @@ fn piece_work(c: &mut Campaign, def: &StrategyDef) {
         while done >= plan.work as f64 && built < plan.total() {
             done -= plan.work as f64;
             built += 1;
-            if let Some(r) = plan.raid {
-                c.launch(def, r);
-                let from = c.aliens.bases.first().map(|b| c.systems[b.system].pos);
-                if let Some(k) = c.contacts.last_mut() {
-                    k.plan = Some(p);
-                    if let Some(pos) = from {
-                        (k.pos, k.route) = (pos, Vec::new());
-                    }
-                }
-            }
+            ship_piece(c, def, p);
         }
         c.aliens.piece_work[p] = (done, built);
+    }
+}
+
+/// The first stage of plan `p` that is being shipped and whose piece the player lacks.
+fn lacking(c: &mut Campaign, def: &StrategyDef, p: usize) -> Option<usize> {
+    def.story.plans[p].stages.iter().position(|s| {
+        let Some(t) = &s.topic else { return false };
+        let found = c.flags.iter().any(|f| f.strip_prefix("discovered.") == Some(t.as_str()));
+        !found && def.topic(t).is_some_and(|t| !c.known[t]) && c.holds(def, s.ship_when.as_ref())
+    })
+}
+
+/// Perhaps sends a decoy convoy (`plans.<id>.decoys`): after a real shipment (`shipped`), or
+/// while none is out. After enough of them in vain the topic opens by itself.
+fn decoy(c: &mut Campaign, def: &StrategyDef, p: usize, shipped: bool) {
+    let Some(d) = &def.story.plans[p].decoys else { return };
+    let Some(stage) = lacking(c, def, p) else { return };
+    let mut sent = c.aliens.decoys.iter().find(|(x, _)| *x == (p, stage)).map_or(0, |(_, n)| *n);
+    let out = c.contacts.iter().any(|k| k.plan.is_none() && k.piece.is_some_and(|(x, _)| x == p));
+    let chance = if shipped { d.after_piece } else { d.idle };
+    if !out && chance > 0.0 && c.roll() < chance {
+        let before = c.contacts.len();
+        ship_piece(c, def, p);
+        if let Some(k) = c.contacts.get_mut(before) {
+            (k.plan, k.piece) = (None, Some((p, stage)));
+            sent += 1;
+            c.aliens.decoys.retain(|(x, _)| *x != (p, stage));
+            c.aliens.decoys.push(((p, stage), sent));
+        }
+    }
+    if d.give_up > 0 && sent > d.give_up {
+        if let Some(t) = &def.story.plans[p].stages[stage].topic {
+            c.find_topic(def, t);
+        }
+    }
+}
+
+/// Sends a finished piece of plan `p` on its way, from the rival's first base.
+fn ship_piece(c: &mut Campaign, def: &StrategyDef, p: usize) {
+    let Some(r) = def.story.plans[p].raid else { return };
+    let before = c.contacts.len();
+    c.launch(def, r);
+    let from = c.aliens.bases.first().map(|b| c.systems[b.system].pos);
+    // (Nothing may have been launched: the last contact is then another flight.)
+    let stage = def.story.plans[p].stage_of(c.story.plan_done.get(p).copied().unwrap_or(0));
+    if let Some(k) = c.contacts.get_mut(before) {
+        k.plan = Some(p);
+        k.piece = stage.map(|(s, _)| (p, s));
+        if let Some(pos) = from {
+            (k.pos, k.route) = (pos, Vec::new());
+        }
     }
 }
 
@@ -295,6 +378,9 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, events: &mut Vec<Event>) {
         for _ in 0..a.start_outposts {
             found_outpost(c, def, a);
         }
+        for b in &mut c.aliens.bases {
+            b.queued = a.start_queued;
+        }
         // The outposts it starts with are old enough to pay at once.
         for o in &mut c.aliens.outposts {
             o.founded = now - a.income_after as f64;
@@ -306,6 +392,18 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, events: &mut Vec<Event>) {
         c.aliens.piece_clock = now;
         schedule_raid(c, a);
     }
+    // What the player sees of its places stays known; strikes whose raid is over are forgotten.
+    if a.remembered {
+        let places: Vec<usize> =
+            c.aliens.bases.iter().map(|b| b.system).chain(c.aliens.outposts.iter().map(|o| o.system)).collect();
+        for s in places {
+            if !c.aliens.found.contains(&s) && c.sees(def, c.systems[s].pos) {
+                c.aliens.found.push(s);
+            }
+        }
+    }
+    let out: Vec<u32> = c.contacts.iter().map(|x| x.id).collect();
+    c.aliens.strikes.retain(|s| out.contains(&s.contact));
     // Ship queues: each A base one ship a period, up to the cap (with `growth`, its
     // hangars × `queue_per_hangar`).
     for b in 0..c.aliens.bases.len() {
@@ -314,7 +412,7 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, events: &mut Vec<Event>) {
             None => a.queue_max,
         };
         let base = &mut c.aliens.bases[b];
-        while base.variant == 1 && now >= base.next_queue {
+        while (base.variant == 1 || a.all_queue) && now >= base.next_queue {
             base.next_queue += a.queue_every as f64;
             if base.queued < cap {
                 base.queued += 1;
@@ -340,13 +438,13 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, events: &mut Vec<Event>) {
         for b in 0..c.aliens.bases.len() {
             while now >= c.aliens.bases[b].next_scout {
                 c.aliens.bases[b].next_scout += sc.every as f64;
-                if c.aliens.bases[b].variant == 1 && c.aliens.bases[b].queued >= sc.min_queued {
+                if (a.all_queue || c.aliens.bases[b].variant == 1) && c.aliens.bases[b].queued >= sc.min_queued {
                     send_scout(c, def, sc, b);
                 }
             }
         }
     }
-    let month = (now / super::MONTH).floor() as f32;
+    let month = c.month_index(def, now) as f32;
     let d = c.difficulty as f32;
     // The 20-hour check: a new base (B).
     while now >= c.aliens.next_expand {
@@ -425,6 +523,7 @@ fn send_scout(c: &mut Campaign, def: &StrategyDef, sc: &crate::content::aliens::
         detected: false,
         route: Vec::new(),
         plan: None,
+        piece: None,
         leaves_at: None,
     });
     c.aliens.sizes.push(RaidSize { contact: id, ships, escort: None });
@@ -534,6 +633,8 @@ fn plan_raid(c: &mut Campaign, def: &StrategyDef, a: &AlienBasesDef, month: f32,
     let d = c.difficulty as f32;
     // (raid id, target base, target position)
     let mut choice: Option<(usize, Option<usize>, [f32; 2])> = None;
+    // The outpost's system and platform, when it is one of those.
+    let mut strike: Option<(usize, Option<usize>)> = None;
     let raid_id = |id: &str| def.raids.iter().position(|r| r.id == id);
     if !c.bases.is_empty() && c.roll() < a.base_raid_chance(month, c.difficulty) {
         let at: Vec<usize> = (0..c.bases.len()).filter(|&b| c.can_be_raided(def, b)).collect();
@@ -562,11 +663,28 @@ fn plan_raid(c: &mut Campaign, def: &StrategyDef, a: &AlienBasesDef, month: f32,
             // A random one of the platform places (`max_opps`): the platform there, if any.
             let places = def.outposts.as_ref().map_or(20, |o| o.max_opps);
             let slot = (c.roll() * places as f32) as usize;
-            let at_opp = opp_too && slot < c.outposts[o].opps.len();
+            let at_opp = opp_too && c.outposts[o].platform_stands(slot, c.hours);
             let id = if at_opp { a.opp_raid.as_deref() } else { a.outpost_raid.as_deref() };
-            if let Some(r) = id.and_then(raid_id) {
+            if let Some(r) = id.and_then(raid_id).filter(|_| c.outposts[o].stands(c.hours)) {
                 choice = Some((r, None, c.systems[c.outposts[o].system].pos));
+                strike = Some((c.outposts[o].system, at_opp.then_some(slot)));
             }
+        }
+    }
+    // Nothing chosen: any outpost, and later in the war any base.
+    if choice.is_none() && !c.outposts.is_empty() && c.roll() < a.else_outpost[0] + a.else_outpost[1] * d {
+        let o = ((c.roll() * c.outposts.len() as f32) as usize).min(c.outposts.len() - 1);
+        if let Some(r) = a.outpost_raid.as_deref().and_then(raid_id).filter(|_| c.outposts[o].stands(c.hours)) {
+            choice = Some((r, None, c.systems[c.outposts[o].system].pos));
+            strike = Some((c.outposts[o].system, None));
+        }
+    }
+    if choice.is_none() && month > a.else_base_after && c.roll() < a.else_base[0] + a.else_base[1] * d {
+        let at: Vec<usize> = (0..c.bases.len()).filter(|&b| c.can_be_raided(def, b)).collect();
+        let b = at.get(((c.roll() * at.len() as f32) as usize).min(at.len().saturating_sub(1))).copied();
+        let r = a.base_raids.iter().filter_map(|i| raid_id(i)).find(|&r| c.holds(def, def.raids[r].requires.as_ref()));
+        if let (Some(r), Some(b)) = (r, b) {
+            choice = Some((r, Some(b), c.systems[c.bases[b].system].pos));
         }
     }
     let Some((r, target_base, dest)) = choice else { return };
@@ -579,7 +697,7 @@ fn plan_raid(c: &mut Campaign, def: &StrategyDef, a: &AlienBasesDef, month: f32,
     };
     // The nearest A base with enough ships queued sends it, and they leave the queue.
     let source = (0..c.aliens.bases.len())
-        .filter(|&k| c.aliens.bases[k].variant == 1 && c.aliens.bases[k].queued >= a.min_queued.max(1))
+        .filter(|&k| (a.all_queue || c.aliens.bases[k].variant == 1) && c.aliens.bases[k].queued >= a.min_queued.max(1))
         .min_by(|&x, &y| {
             let dist = |k: usize| distance(c.systems[c.aliens.bases[k].system].pos, dest);
             dist(x).total_cmp(&dist(y))
@@ -609,11 +727,15 @@ fn plan_raid(c: &mut Campaign, def: &StrategyDef, a: &AlienBasesDef, month: f32,
         detected: false,
         route: Vec::new(),
         plan: None,
+        piece: None,
         leaves_at: None,
     });
     c.count_activity(def, dest, 0);
     let escort = roll_escort(c, a, kind, month);
     c.aliens.sizes.push(RaidSize { contact: id, ships, escort });
+    if let Some((system, platform)) = strike {
+        c.aliens.strikes.push(Strike { contact: id, system, platform });
+    }
     let _ = events; // the contact shows once a sensor sees it
 }
 
@@ -736,6 +858,15 @@ fn caught(c: &mut Campaign, def: &StrategyDef, h: &Hunt, events: &mut Vec<Event>
         }
     }
     c.deliveries.retain(|d| !aboard(d));
+    // The freighter itself is gone: the outpost waits for another (`shipments.replace`).
+    if let Some(s) = def.shipments.as_ref().filter(|s| s.replace > 0.0) {
+        if let Some(o) = c.outposts.get_mut(h.outpost) {
+            o.freighter_free = c.hours + s.replace as f64;
+        }
+        // It counts where its outpost is.
+        let at = c.outposts.get(h.outpost).map(|o| o.system);
+        c.score_both(s.lost_score.map(f64::from), at);
+    }
     if c.deliveries.len() < before {
         let t = fill(&def.words.freighter_caught, "base", &c.bases[h.base].name);
         c.log(t.clone());
@@ -784,7 +915,9 @@ fn harass(c: &mut Campaign, def: &StrategyDef, events: &mut Vec<Event>) {
             continue;
         };
         let source = (0..c.aliens.bases.len())
-            .filter(|&k| c.aliens.bases[k].variant == 1 && c.aliens.bases[k].queued >= a.min_queued.max(1))
+            .filter(|&k| {
+                (a.all_queue || c.aliens.bases[k].variant == 1) && c.aliens.bases[k].queued >= a.min_queued.max(1)
+            })
             .min_by(|&x, &y| {
                 let dist = |k: usize| distance(c.systems[c.aliens.bases[k].system].pos, f.pos);
                 dist(x).total_cmp(&dist(y))
@@ -808,6 +941,7 @@ fn harass(c: &mut Campaign, def: &StrategyDef, events: &mut Vec<Event>) {
             detected: false,
             route: Vec::new(),
             plan: None,
+            piece: None,
             leaves_at: None,
         });
         c.aliens.sizes.push(RaidSize { contact: id, ships, escort: None });
@@ -955,6 +1089,54 @@ mod tests {
         assert_eq!(c.aliens.piece_work[0].1, 2);
     }
 
+    /// `rebuild`: one piece flies at a time, a lost one is made again, and a stage's
+    /// `ship_when` holds the finished piece back.
+    #[test]
+    fn a_lost_piece_is_made_again() {
+        let (d, mut c) = rival(
+            "plans:\n  engine: {owner: enemy, rebuild: yes, stages: [{name: Core, count: 2, ship_when: day >= 3}], every: 1d, raid: raid, work: 1200}\n",
+        );
+        let shipped = |c: &Campaign| c.contacts.iter().filter(|k| k.plan == Some(0)).count();
+        c.advance(&d, 60.0);
+        assert_eq!((shipped(&c), c.aliens.piece_work[0].1), (0, 1), "finished, and waiting");
+        c.advance(&d, 24.0);
+        assert_eq!(shipped(&c), 1);
+        c.advance(&d, 20.0);
+        assert!(shipped(&c) <= 1, "one at a time");
+        // Two were made; both are lost, and yet more come.
+        for _ in 0..3 {
+            c.contacts.retain(|k| k.plan != Some(0));
+            c.advance(&d, 44.0);
+            assert_eq!(shipped(&c), 1);
+        }
+    }
+
+    /// A captured container opens its piece's topic, a destroyed one does not; and after
+    /// enough decoys in vain the topic opens by itself.
+    #[test]
+    fn a_captured_container_opens_its_pieces_topic() {
+        let (d, mut c) = rival(
+            "plans:\n  engine: {owner: enemy, rebuild: yes, container: hauler, decoys: {after_piece: 100%, give_up: 1}, stages: [{name: Core, count: 9, topic: plasma}], every: 1d, raid: raid, work: 1200}\n",
+        );
+        // (The rival's outposts are founded in the first step; the update is at hour 20.)
+        c.advance(&d, 1.0);
+        c.advance(&d, 20.0);
+        let carried = |c: &Campaign| c.contacts.iter().filter(|k| k.piece == Some((0, 0))).count();
+        assert_eq!(carried(&c), 2, "a real one and a decoy");
+        assert_eq!(c.contacts.iter().filter(|k| k.plan == Some(0)).count(), 1);
+        let found = |c: &Campaign| c.flags.iter().any(|f| f == "discovered.plasma");
+        let id = c.contacts.iter().find(|k| k.piece.is_some()).unwrap().id;
+        let mut other = c.clone();
+        c.battle_result(&d, id, "win", &["destroyed(hauler)".into()], 1);
+        assert!(!found(&c));
+        other.battle_result(&d, id, "win", &["captured(hauler)".into()], 0);
+        assert!(found(&other));
+        // The second decoy is one more than `give_up`.
+        c.contacts.clear();
+        c.advance(&d, 40.0);
+        assert!(found(&c));
+    }
+
     #[test]
     fn freighters_near_the_rivals_places_are_attacked() {
         // A freighter from an outpost at system b (3,000 units east) to the base at a;
@@ -973,6 +1155,7 @@ mod tests {
             founded: 0.0,
             opps: vec![(1, 0)],
             freighter_free: 0.0,
+            ..Default::default()
         });
         let laser = d.item("laser").unwrap();
         c.buy(&d, 0, crate::campaign::Product::Item(laser), 1).unwrap();
@@ -1029,6 +1212,7 @@ mod tests {
             founded: 0.0,
             opps: vec![(1, 0)],
             freighter_free: 0.0,
+            ..Default::default()
         });
         let laser = d.item("laser").unwrap();
         c.buy(&d, 0, crate::campaign::Product::Item(laser), 1).unwrap();
@@ -1141,6 +1325,7 @@ mod tests {
                 detected: true,
                 route: Vec::new(),
                 plan: None,
+                piece: None,
                 leaves_at: None,
             });
             c.aliens.assaults.push(Assault { contact: 77, base: false, system: target });
@@ -1160,6 +1345,7 @@ mod tests {
             detected: true,
             route: Vec::new(),
             plan: None,
+            piece: None,
             leaves_at: None,
         });
         c.aliens.assaults.push(Assault { contact: 78, base: true, system: b });

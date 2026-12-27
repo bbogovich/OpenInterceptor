@@ -32,6 +32,17 @@ pub struct AlienBasesDef {
     /// Bases (variant A) and outposts founded at the start.
     pub start_bases: u32,
     pub start_outposts: u32,
+    /// Ships each of the first bases already has queued.
+    pub start_queued: u32,
+    /// Every base queues, raids and scouts, not only those of the start (`queue.all`).
+    pub all_queue: bool,
+    /// A place the player has once seen stays known (`remembered`).
+    pub remembered: bool,
+    /// When the planner found no target: the chance of any outpost, and after month
+    /// `else_base_after` of any base (each plus its share per level).
+    pub else_outpost: [f32; 2],
+    pub else_base: [f32; 2],
+    pub else_base_after: f32,
     /// A base is founded at least this far from every player base (map units).
     pub base_distance: f32,
     /// An outpost is founded within this of an alien base.
@@ -142,6 +153,12 @@ impl AlienBasesDef {
         Some(AlienBasesDef {
             start_bases: num(start, "bases", 2.0).max(0.0) as u32,
             start_outposts: num(start, "outposts", 2.0).max(0.0) as u32,
+            start_queued: num(start, "queued", 0.0).max(0.0) as u32,
+            all_queue: queue.and_then(|q| q.bool("all")).unwrap_or(false),
+            remembered: g.bool("remembered").unwrap_or(false),
+            else_outpost: [frac(raids, "else_outpost", 0.0), frac(raids, "else_outpost_per_level", 0.0)],
+            else_base: [frac(raids, "else_base", 0.0), frac(raids, "else_base_per_level", 0.0)],
+            else_base_after: num(raids, "else_base_after", 0.0),
             base_distance: g.num("base_distance").unwrap_or(15000.0).max(0.0),
             outpost_range: g.num("outpost_range").unwrap_or(15000.0).max(0.0),
             piece_every: hours(Some(g), "piece_every", 20.0),
@@ -259,9 +276,11 @@ impl AlienBasesDef {
         Ty::Struct(vec![
             f(
                 "start",
-                Ty::Struct(vec![f("bases", Ty::Num, "variant-A bases (2)"), f("outposts", Ty::Num, "outposts (2)")]),
+                Ty::Struct(vec![f("bases", Ty::Num, "variant-A bases (2)"), f("outposts", Ty::Num, "outposts (2)"),
+                    f("queued", Ty::Num, "ships each base has queued (0)")]),
                 "what the rival holds at the start",
             ),
+            f("remembered", Ty::Bool, "a place once seen stays on the map (off)"),
             f("base_distance", Ty::Num, "a new base this far at least from every player base (15000)"),
             f("outpost_range", Ty::Num, "a new outpost within this of an alien base (15000)"),
             f("piece_every", Ty::Qty(Unit::Time), "between updates of the work on plan pieces (20h)"),
@@ -291,6 +310,7 @@ impl AlienBasesDef {
                 Ty::Struct(vec![
                     f("every", Ty::Qty(Unit::Time), "an A base queues a ship (6h)"),
                     f("max", Ty::Num, "most queued (6)"),
+                    f("all", Ty::Bool, "every base queues, not only the first ones (off)"),
                 ]),
                 "ship queues",
             ),
@@ -300,6 +320,11 @@ impl AlienBasesDef {
                     f("interval", rows(3), "[[below month, min days, max days], ...]"),
                     f("base_chance", Ty::List(Box::new(Ty::List(Box::new(Ty::Text)))), "[[below month, chance], ...]: a raid at a player base"),
                     f("base_per_level", Ty::Qty(Unit::Fraction), "+ per level (5 %)"),
+                    f("else_outpost", Ty::Qty(Unit::Fraction), "no target yet: any outpost (0)"),
+                    f("else_outpost_per_level", Ty::Qty(Unit::Fraction), "+ per level (0)"),
+                    f("else_base", Ty::Qty(Unit::Fraction), "still none: any base (0)"),
+                    f("else_base_per_level", Ty::Qty(Unit::Fraction), "+ per level (0)"),
+                    f("else_base_after", Ty::Num, "... after this month (0)"),
                     f("outpost_chance", Ty::Qty(Unit::Fraction), "else at an outpost or a platform (45 %)"),
                     f("outpost_only_chance", Ty::Qty(Unit::Fraction), "else at an outpost (25 %)"),
                     f("richest", Ty::Qty(Unit::Fraction), "the richest outpost, else a random one (40 %)"),

@@ -300,6 +300,7 @@ impl StrategyScreen {
             detected: true,
             route: Vec::new(),
             plan: None,
+            piece: None,
             leaves_at: None,
         });
         self.picked = ready(&self.campaign, def, self.base);

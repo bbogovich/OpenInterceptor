@@ -43,11 +43,18 @@ impl Campaign {
         // half-done order by hand would repeat every rule backwards; putting the campaign
         // back as it was cannot go wrong, and orders are rare enough for the copy.
         let before = self.clone();
-        for &(product, count) in lines.iter().filter(|(_, n)| *n > 0) {
+        // Craft from the last to the first: each one sold moves up those after it.
+        let mut lines: Vec<(Product, u32)> = lines.iter().copied().filter(|(_, n)| *n > 0).collect();
+        lines.sort_by_key(|(p, _)| match p {
+            Product::Craft(k) => std::cmp::Reverse(*k),
+            _ => std::cmp::Reverse(0),
+        });
+        for (product, count) in lines {
             let done = match (kind, product) {
                 (OrderKind::Buy, _) => self.buy(def, base, product, count),
                 (OrderKind::Make, _) => self.manufacture(def, base, product, count),
                 (OrderKind::Sell, Product::Item(i)) => self.sell(def, base, i, count),
+                (OrderKind::Sell, Product::Craft(k)) => self.sell_craft(def, k),
                 (OrderKind::Transfer(to), Product::Item(i)) => self.transfer(def, base, to, i, count),
                 _ => Err("only items in store can be sold or transferred".into()),
             };
@@ -57,10 +64,33 @@ impl Campaign {
                     Product::Item(i) => def.items[i].name.as_str(),
                     Product::Hull(h) => def.hulls[h].id.as_str(),
                     Product::Pilot(_) => "pilot",
+                    Product::Craft(_) => "craft",
                 };
                 return Err(format!("{what}: {e}"));
             }
         }
+        Ok(())
+    }
+
+    /// What selling craft `k` as it stands brings (`economy.craft_sale`: the share of its
+    /// hull's price, and of its equipment's); 0 where craft are not sold.
+    pub fn craft_value(&self, def: &StrategyDef, k: usize) -> f64 {
+        let Some(c) = self.craft.get(k) else { return 0.0 };
+        let fitted = self.fit_worth(def, &c.fit);
+        let [hull, equipment] = def.craft_sale;
+        def.hulls[c.hull].cost as f64 * hull as f64 + fitted * equipment as f64
+    }
+
+    /// Sells craft `k` with what it carries. Its pilot stays.
+    fn sell_craft(&mut self, def: &StrategyDef, k: usize) -> Result<(), String> {
+        let value = self.craft_value(def, k);
+        match self.craft.get(k) {
+            Some(c) if c.away.is_some() => return Err(format!("{} is not at its base", c.name)),
+            Some(_) if value > 0.0 => {}
+            _ => return Err("only items in store can be sold".into()),
+        }
+        self.money += value;
+        self.remove_craft(k);
         Ok(())
     }
 
@@ -78,6 +108,7 @@ impl Campaign {
             .map(|&(p, n)| match (kind, p) {
                 (OrderKind::Buy, _) => self.purchase_cost(def, base, p, n),
                 (OrderKind::Sell, Product::Item(i)) => def.items[i].sell_price as f64 * n as f64,
+                (OrderKind::Sell, Product::Craft(k)) => self.craft_value(def, k),
                 _ => 0.0,
             })
             .sum()
@@ -165,7 +196,12 @@ impl Campaign {
         let at = cr.fit.iter().enumerate().filter(|(_, (k, _))| k == kind).map(|(i, _)| i).nth(n);
         let old = at.map(|i| self.craft[craft].fit[i].1);
         if old == item {
+            // (The same missile again fills up its racks.)
+            self.reload(def, craft);
             return Ok(());
+        }
+        if item.is_none() && def.hulls[self.craft[craft].hull].fixed.iter().any(|f| f == kind) {
+            return Err(def.words.cannot_remove.clone());
         }
         if let Some(new) = item {
             if def.items[new].kind != kind {
@@ -175,8 +211,16 @@ impl Campaign {
                 return Err(format!("nobody knows yet how to work a {}", def.items[new].name));
             }
             // Taken first: when there is not enough, nothing has changed yet.
-            if !self.take_stock(base, new, def.items[new].rounds.max(1)) {
+            // With `rounds_spent` a rack can also be loaded in part.
+            let full = def.items[new].rounds.max(1);
+            let have = self.bases[base].stock.iter().find(|(i, _)| *i == new).map_or(0, |(_, n)| *n);
+            let part = def.craft_damage.is_some_and(|c| c.rounds_spent) && have > 0;
+            let load = if part { full.min(have) } else { full };
+            if !self.take_stock(base, new, load) {
                 return Err(format!("not enough {} in store", def.items[new].name));
+            }
+            if load < full {
+                self.craft[craft].add_short(new, full - load);
             }
         }
         match (at, item) {
@@ -188,7 +232,7 @@ impl Campaign {
             (None, None) => {}
         }
         if let Some(old) = old {
-            self.add_stock(base, old, def.items[old].rounds.max(1));
+            self.stow(def, craft, old);
         }
         Ok(())
     }
@@ -200,9 +244,12 @@ impl Campaign {
         if cr.away.is_some() {
             return Err(format!("{} is away", cr.name));
         }
-        let base = cr.base;
-        for (_, item) in std::mem::take(&mut cr.fit) {
-            self.add_stock(base, item, def.items[item].rounds.max(1));
+        let fixed = &def.hulls[cr.hull].fixed;
+        let (keep, out): (Vec<_>, Vec<_>) =
+            std::mem::take(&mut cr.fit).into_iter().partition(|(k, _)| fixed.contains(k));
+        cr.fit = keep;
+        for (_, item) in out {
+            self.stow(def, craft, item);
         }
         Ok(())
     }

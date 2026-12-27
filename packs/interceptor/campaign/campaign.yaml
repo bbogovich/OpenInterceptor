@@ -18,6 +18,22 @@ campaign:
 
 # What the strategy texts call the two sides.
 words:
+  # The original's questions before something that cannot be taken back (0x46b147, 0x56a90b,
+  # 0x56ae87, 0x56ab25, 0x53bf76, VERIFIED).
+  ask_switch: "@orig.S_RES_RESETTQ"
+  ask_buy: "@orig.S_SUMBITQUERY"
+  ask_sell: "@orig.S_S6B_AREYOUSURESELL"
+  ask_dismiss: "@orig.S_S6B_AREYOUSURESACK"
+  ask_drop_fit: "@orig.S_ES_DELETESELCONFIG"
+  ask_leave_form: "@orig.S_S6B_CANCELORDER"   # 0x569eb0
+  ask_reassign: "@orig.S_ES_PILOTALREADYASSIGN"   # 0x53cd26
+  ask_dismantle_base: "@orig.S_AREYOUSUREDISMANTLE"
+  # Raiders at a place (0x5e2a30, texts 0x5e3a44, VERIFIED). The original names the outpost's
+  # company as well; ours have none, so its system stands for it.
+  attack_text: "@orig.S_ALIENSATTACKING"
+  attack_base: "@orig.S_ALIENSATTACK_BASE2"
+  attack_outpost: "@orig.S_ALIENSATTACK_OUTPOST"
+  attack_platform: "@orig.S_ALIENSATTACK_OPP"
   rival_base: Alien base
   rival_outpost: Alien outpost
   rival_place: "Held by the aliens in the {system} system."

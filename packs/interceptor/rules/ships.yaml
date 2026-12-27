@@ -277,6 +277,8 @@ ships:
     description: Cargo towed by a Harbinger (class mapping derived).
     model_set: alien_container
     kind: freighter
+    capturable: yes
+    towable: yes
     fitted: {shield: original:GameSettings.ini/ShieldType1, armor: original:GameSettings.ini/ArmorType1}   # (README §15, VERIFIED)
     max_speed: 150
     acceleration: 20

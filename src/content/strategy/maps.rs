@@ -37,6 +37,7 @@ fn map_def(id: &str, g: Get, errors: &mut Vec<String>) -> MapDef {
         uncharted: g.bool("uncharted").unwrap_or(false),
         unit_ly: g.num("unit_ly").unwrap_or(0.001),
         base_reach: g.num("base_reach").unwrap_or(0.0).max(0.0),
+        box_clicks: g.bool("box_clicks").unwrap_or(false),
         reach_colour,
         frontier: g.num("frontier").unwrap_or(0.0).max(0.0),
     }

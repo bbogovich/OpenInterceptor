@@ -62,6 +62,11 @@ fn start_field() -> Field {
             f("pilots", Ty::Num, "pilots the player starts with"),
             f("research", Ty::List(Box::new(Ty::Name)), "topics already known"),
             f("stock", nums(), "items in stock at the first base"),
+            f(
+                "clustered",
+                Ty::Bool,
+                "generated maps: the first system (s0) is among near neighbours in a random half of the map (no)",
+            ),
             f("materials", nums(), "logistics: resources and components in the first base's store"),
             f("money_from", Ty::Text, "original:<file>/<key>: starting money from the difficulty level's section"),
         ]),
@@ -116,6 +121,11 @@ fn map_fields() -> Vec<Field> {
                     "uncharted",
                     Ty::Bool,
                     "the player starts with only the lanes of bases and facilities; probes find the others (no)",
+                ),
+                f(
+                    "box_clicks",
+                    Ty::Bool,
+                    "one click on a squadron opens its orders, a double click an object's box, and no click moves the map (off)",
                 ),
                 f("base_reach", Ty::Num, "how far from a base of the player's a new one may be built (0: anywhere)"),
                 f("frontier", Ty::Num, "raids and hidden places keep to systems this near a base (0: anywhere)"),
@@ -184,6 +194,11 @@ fn supply_fields() -> Vec<Field> {
                     "artefact items (any of them): offered once one is recovered, while one is in a base's stores",
                 ),
                 f(
+                    "opened_by_item",
+                    Ty::Either(Box::new(Ty::Name), Box::new(Ty::List(Box::new(Ty::Name)))),
+                    "items (any of them) that open it whatever it requires, once one is recovered and while one is in stock",
+                ),
+                f(
                     "unlock_on",
                     Ty::List(Box::new(Ty::Text)),
                     "battle events that open it: destroyed(class), captured(class), won(raid), won(raid#n)",
@@ -209,6 +224,9 @@ fn supply_fields() -> Vec<Field> {
                 f("speed", Ty::Num, "a freighter's map units an hour (135)"),
                 f("unload", Ty::Qty(Unit::Time), "unloading time (30 min)"),
                 f("refuel", Ty::Qty(Unit::Time), "refuelling time (1 h)"),
+                f("replace", Ty::Qty(Unit::Time), "time until a freighter shot down is replaced (0)"),
+                f("refund_no_room", Ty::Bool, "goods with no room on arrival go back for their price (off: they wait)"),
+                f("lost_score", Ty::Numbers(2), "score for a freighter lost: [player, rival] ([0, 0])"),
             ]),
             "deliveries carried by the outposts' freighters",
         ),
@@ -218,6 +236,7 @@ fn supply_fields() -> Vec<Field> {
             Ty::Struct(vec![
                 f("per_outpost", Ty::Num, "technicians an outpost gives (10)"),
                 f("per_opp", Ty::Num, "technicians each of its OPPs adds (10)"),
+                f("pay_order", Ty::Bool, "an order is paid whole when placed, the unmade rest refunded on cancelling (off: unit by unit)"),
                 f("exclusive", Ty::Bool, "goods and craft with a prod_time are only made, never bought (default false)"),
             ]),
             "production by outpost technicians",
@@ -292,9 +311,42 @@ fn outpost_and_model_fields() -> Vec<Field> {
                         ),
                         f("max_per_month", Ty::Num, "new outposts a month at most"),
                         f("max", Ty::Num, "outposts in all at most"),
+                        f(
+                            "per_base",
+                            Ty::List(Box::new(Ty::Numbers(2))),
+                            "by difficulty level: [outposts per base, how far one month may pass that]; none are founded above it (levels past the list: no such limit)",
+                        ),
                     ]),
                     "new outposts after a month the player out-scored the aliens",
                 ),
+                f("sensors", Ty::Num, "how far an outpost's sensors see, in map units (0)"),
+                f(
+                    "fallen",
+                    Ty::Struct(vec![
+                        f("outpost", Ty::Qty(Unit::Time), "an outpost"),
+                        f("platform", Ty::Qty(Unit::Time), "one of its platforms"),
+                    ]),
+                    "out of use for this long after it fell",
+                ),
+                f(
+                    "stations",
+                    Ty::Struct(
+                        ["outpost", "platform"]
+                            .map(|k| {
+                                let ratings = Ty::Struct(vec![
+                                    f("class", Ty::Name, "the ship class whose hull and shields it has"),
+                                    f("attack", Ty::Numbers(2), "attack C, drawn from [from, to]"),
+                                    f("defence", Ty::Numbers(2), "defence D, likewise"),
+                                    f("offence", Ty::Numbers(2), "offence A, likewise"),
+                                    f("evasion", Ty::Numbers(2), "evasion B, likewise"),
+                                ]);
+                                f(k, ratings, "its station")
+                            })
+                            .into(),
+                    ),
+                    "what defends them in an off-screen battle (`auto_resolve.undefended`)",
+                ),
+                f("judged_first", Ty::Bool, "outposts come, go and are re-funded before the month is paid (off)"),
                 f("start", Ty::Numbers(2), "[min, max] outposts at the start"),
                 f("min_opps", Ty::Num, "OPPs per outpost at least (one per planet otherwise)"),
                 f("max_opps", Ty::Num, "OPPs per outpost at most (20)"),
@@ -366,6 +418,7 @@ fn hardware_fields() -> Vec<Field> {
                 f("speed", Ty::Num, "map units per hour"),
                 f("mass", Ty::Num, "mass, for speed_by_mass (0: speed)"),
                 f("slots", nums(), "slot kind: count"),
+                f("fixed", Ty::List(Box::new(Ty::Name)), "slot kinds whose item can be exchanged but not taken out"),
                 f("sockets", dict(Ty::List(Box::new(Ty::Text))), "ring layouts for a list's sockets: per socket none or '<slot kind> <number>'"),
                 f("standard", dict(Ty::List(Box::new(Ty::Name))), "slot kind: the items its hard points carry while nothing of that kind is fitted (shown, not stored)"),
                 f("factory", dict(Ty::List(Box::new(Ty::Num))), "slot kind: per hard point of a new ship, which of the available factory_fit items it gets (1 the best, 2 the next, 0 none)"),
@@ -412,6 +465,8 @@ fn hardware_fields() -> Vec<Field> {
                 f("build_time", Ty::Qty(Unit::Time), "time to build"),
                 f("max_bases", Ty::Num, "most bases of this type"),
                 f("limits", nums(), "group: most modules"),
+                f("replaces", Ty::List(Box::new(Ty::Name)), "groups whose new module replaces the old at full price"),
+                f("prefer", Ty::List(Box::new(Ty::Name)), "the modules a template's group takes first, best first (then by price)"),
                 f(
                     "template",
                     Ty::List(Box::new(Ty::Name)),
@@ -419,6 +474,7 @@ fn hardware_fields() -> Vec<Field> {
                 ),
                 f("sensor_range", Ty::Num, "the hub's sensor range, map units"),
                 f("hangar", Ty::Num, "craft the hub houses"),
+                f("storage_limited", Ty::Bool, "a hub storage of 0 means no room, not no limit (off)"),
                 f("storage", Ty::Num, "store capacity of the hub (item sizes; 0 = no limit at this base type)"),
                 f("quarters", Ty::Num, "pilots the hub houses"),
                 f("placement", expr(), "where a base may be built: a condition over the candidate system (anywhere)"),
@@ -574,6 +630,8 @@ fn pilot_fields() -> Vec<Field> {
                 "per month: a number, or the original's table (base + bonuses / 12)",
             ),
             f("recruit_fee", Ty::Num, "cost to hire"),
+            f("fee_year_less", Ty::Num, "hiring costs the recruit's pay for a year less this, in place of recruit_fee"),
+            f("pool_per_outpost", Ty::Num, "candidates per outpost, at most pool, made up as they are hired (0: pool, new each month)"),
             f("pool", Ty::Num, "candidates offered"),
             f("names", Ty::List(Box::new(Ty::Text)), "names to draw from"),
             f("faces", Ty::List(Box::new(Ty::Asset)), "pilots' pictures: the k-th name has the k-th face"),
@@ -625,6 +683,29 @@ fn pilot_fields() -> Vec<Field> {
                     ),
                 ]),
                 "the original's recruit generator: starting rank and rank bonuses",
+            ),
+            f(
+                "promotion",
+                Ty::Struct(vec![
+                    f(
+                        "stats",
+                        Ty::Dict(Box::new(Ty::Either(
+                            Box::new(Ty::List(Box::new(Ty::Num))),
+                            Box::new(Ty::Struct(vec![
+                                f("add", Ty::List(Box::new(Ty::Num)), "by the new rank"),
+                                f("times", Ty::Name, "a stat: the gain x stat / 100, truncated"),
+                            ])),
+                        ))),
+                        "stat: [by the new rank] or {add: [by the new rank], times: stat}",
+                    ),
+                    f("health", Ty::Numbers(2), "[from, to]: added to the health and its maximum"),
+                ]),
+                "every pilot who comes back rises when kill points / missions + missions is above the next rank's figure",
+            ),
+            f(
+                "rescue",
+                Ty::Enum(&["chance", "field_held"]),
+                "a pilot shot down: survives by the survive chance, or is brought home only from a won battle",
             ),
             f(
                 "health",
@@ -796,6 +877,7 @@ fn clock_and_economy_fields() -> Vec<Field> {
                     Ty::List(Box::new(Ty::Text)),
                     "with ask: the two captions [keep the speed, drop to on_event]",
                 ),
+                f("calendar_months", Ty::Bool, "months end with the calendar's, not every 30 days (no)"),
                 f("first_key", Ty::Num, "the speed the number key 1 picks (default: the one after on_event)"),
                 f(
                     "ask_for",
@@ -838,6 +920,16 @@ fn clock_and_economy_fields() -> Vec<Field> {
                     "defence_point",
                     Ty::Qty(Unit::Fraction),
                     "share of unopposed raids each point of defence turns away (15 %)",
+                ),
+                f(
+                    "craft_equipment",
+                    Ty::Qty(Unit::Fraction),
+                    "share of what it comes fitted with that is added to a new craft's price (0 %)",
+                ),
+                f(
+                    "craft_sale",
+                    Ty::List(Box::new(Ty::Qty(Unit::Fraction))),
+                    "what a craft sells for: [share of its hull's cost, share of its equipment's] (not sold)",
                 ),
                 f("delivery_loss", Ty::Qty(Unit::Fraction), "chance a purchase is lost on the way (0 %)"),
                 f("salvage_per_kill", Ty::Num, "money per enemy destroyed when an outcome says salvage"),

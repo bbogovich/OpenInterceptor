@@ -92,6 +92,7 @@ impl StrategyScreen {
             Product::Item(i) => item(i),
             Product::Hull(h) => def.hulls.get(h).map(|x| format!("hulls.{}", x.id)),
             Product::Pilot(_) => None,
+            Product::Craft(k) => craft(k),
         };
         let by_act = |a: Act| match a {
             Act::Buy(p, _) | Act::Make(p, _) => product(p),
@@ -357,6 +358,7 @@ impl StrategyScreen {
             }
             // What the base costs a month, as the month's end charges it.
             (Tab::BaseCosts, Some(b)) => {
+                let first = rows.len();
                 let mut total = 0.0;
                 let mut add = |rows: &mut Vec<Row>, name: String, cost: f32| {
                     if cost > 0.0 {
@@ -371,13 +373,15 @@ impl StrategyScreen {
                 for cr in c.craft.iter().filter(|x| x.base == self.base) {
                     add(&mut rows, cr.name.clone(), def.hulls[cr.hull].upkeep);
                 }
-                // Pilots belong to the campaign, not to a base: the ones flying from here.
-                for p in &c.pilots {
-                    if p.craft.and_then(|k| c.craft.get(k)).is_some_and(|x| x.base == self.base) {
+                // Pilots belong to the campaign, not to a base: the ones flying from here, and at
+                // the first base those without a craft, who are paid as well.
+                for p in c.pilots.iter().filter(|p| p.state != crate::campaign::PilotState::Dead) {
+                    if p.craft.and_then(|k| c.craft.get(k)).map_or(0, |x| x.base) == self.base {
                         add(&mut rows, p.name.clone(), Campaign::salary(def, p));
                     }
                 }
-                rows.push(line("Total a month", money(total)));
+                // First, where a long list cannot push it off the page.
+                rows.insert(first, line("Total a month", money(total)));
             }
             // The modules that can be built: name, cost, days.
             (Tab::Construct, Some(_)) => {
@@ -506,6 +510,24 @@ mod tests {
     }
 
     #[test]
+    fn leaving_a_page_with_goods_on_its_form_asks_first() {
+        use crate::content::screens::UiAction;
+        let (content, mut s) = screen();
+        let mut def = content.rules.strategy.clone().unwrap();
+        let away = || Some(UiAction::Back);
+        s.change_order(Product::Item(0), 1);
+        assert_eq!(s.leave_form(&def, away()), away(), "a campaign without the question lets go");
+        def.words.ask_leave_form = "Leave?".into();
+        assert_eq!(s.leave_form(&def, away()), None, "held back");
+        assert!(matches!(s.confirm, Some((_, Act::LeaveForm))));
+        assert_eq!(s.leave_form(&def, None), None, "still unanswered");
+        s.act(&def, Act::LeaveForm);
+        assert!(s.order.lines.is_empty(), "the order is dropped");
+        assert_eq!(s.leave_form(&def, None), away(), "and the page is left");
+        assert_eq!(s.leave_form(&def, None), None, "once");
+    }
+
+    #[test]
     fn everything_the_default_campaign_sells_or_builds_has_a_page_once_it_is_known() {
         let (content, mut s) = screen();
         let def = content.rules.strategy.as_ref().unwrap();
@@ -538,10 +560,10 @@ mod tests {
     #[test]
     fn the_default_campaigns_equipment_is_cheaper_made_than_bought_but_not_to_sell() {
         use crate::campaign::{parts_of, production::unit_cost};
-        let (content, _) = screen();
+        let (content, s) = screen();
         let def = content.rules.strategy.as_ref().unwrap();
         for (i, item) in def.items.iter().enumerate().filter(|(_, it)| it.prod_time > 0.0 && it.cost > 0.0) {
-            let cost = unit_cost(def, Product::Item(i));
+            let cost = unit_cost(&s.campaign, def, Product::Item(i));
             assert!(!parts_of(def, Product::Item(i)).is_empty(), "{} is made from parts", item.id);
             assert!(cost < item.cost as f64 * 0.6, "{} is cheaper to make", item.id);
             // (Probes cost no money; they sell for a token sum.)

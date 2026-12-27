@@ -21,7 +21,7 @@ use super::*;
 use crate::content::strategy::OutpostRules;
 
 /// One outpost: where it is, how well funded, when it was founded, and its OPPs.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Outpost {
     /// Index into `Campaign::systems`.
     pub system: usize,
@@ -33,15 +33,30 @@ pub struct Outpost {
     pub opps: Vec<(u8, u8)>,
     /// The hour its freighter is back and idle at the outpost (`shipments:`).
     pub freighter_free: f64,
+    /// Destroyed in a raid: out of use until this hour (`fallen`).
+    pub down_until: f64,
+    /// The same for its platforms, in the order of `opps` (none listed: never fallen).
+    pub platforms_down: Vec<f64>,
 }
 
 impl Outpost {
+    /// Whether the outpost itself is in use at hour `now`.
+    pub fn stands(&self, now: f64) -> bool {
+        now >= self.down_until
+    }
+
+    /// Whether it has a platform `k` and that is in use.
+    pub fn platform_stands(&self, k: usize, now: f64) -> bool {
+        k < self.opps.len() && self.stands(now) && self.platforms_down.get(k).is_none_or(|until| now >= *until)
+    }
+
     /// The outpost's monthly income at `rules`' exchange rate (0 before `min_age`).
     pub fn income(&self, rules: &OutpostRules, now: f64) -> f64 {
-        if now - self.founded < rules.min_age as f64 {
+        if now - self.founded < rules.min_age as f64 || !self.stands(now) {
             return 0.0;
         }
-        let yields: f32 = self.opps.iter().map(|(c, r)| rules.opp_yield(*c, *r)).sum();
+        let working = self.opps.iter().enumerate().filter(|(k, _)| self.platform_stands(*k, now));
+        let yields: f32 = working.map(|(_, (c, r))| rules.opp_yield(*c, *r)).sum();
         (rules.exchange_rate as f64 * yields as f64 * self.funding as f64).round()
     }
 }
@@ -152,11 +167,116 @@ impl Campaign {
         }
     }
 
+    /// Scores for both sides at once, `[player, rival]`, in system `sys` (when it has an
+    /// outpost) or in the pool; the player's also goes into the campaign's totals.
+    pub(crate) fn score_both(&mut self, v: [f64; 2], sys: Option<usize>) {
+        self.score += v[0];
+        self.month_score += v[0];
+        let row = match sys.filter(|s| self.outposts.iter().any(|o| o.system == *s)) {
+            Some(s) => {
+                if self.system_scores.len() < self.systems.len() {
+                    self.system_scores.resize(self.systems.len(), [0.0, 0.0]);
+                }
+                &mut self.system_scores[s]
+            }
+            None => &mut self.pool_scores,
+        };
+        row[0] += v[0];
+        row[1] += v[1];
+    }
+
+    /// Whether an outpost's sensors see `at`.
+    pub(crate) fn outpost_sees(&self, def: &StrategyDef, at: [f32; 2]) -> bool {
+        let far = def.outposts.as_ref().map_or(0.0, |r| r.sensors);
+        let near = |o: &Outpost| o.stands(self.hours) && distance(self.systems[o.system].pos, at) <= far;
+        far > 0.0 && self.outposts.iter().any(near)
+    }
+
+    /// The station that defends what raid `s` is after, if the pack gives it one.
+    pub(crate) fn place_station(
+        &mut self,
+        def: &StrategyDef,
+        rules: &crate::content::rules::Ruleset,
+        s: &super::aliens::Strike,
+    ) -> Option<super::autoresolve::Station> {
+        let o = self.outposts.iter().find(|o| o.system == s.system)?;
+        let up = s.platform.map_or(o.stands(self.hours), |k| o.platform_stands(k, self.hours));
+        let kind = def.outposts.as_ref()?.stations[usize::from(s.platform.is_some())].as_ref().filter(|_| up)?;
+        super::autoresolve::Station::of_place(rules, kind, &mut || next_random(&mut self.rng))
+    }
+
+    /// Raiders beat what defended the place contact `contact` was at: an outpost or platform is
+    /// out of use for a time, a base is gone with all in it. The raiders left go home.
+    pub(crate) fn place_falls(&mut self, def: &StrategyDef, contact: u32, kills: u32) {
+        /// How near its target a raid must be for the battle to have been over the place.
+        const AT_PLACE: f32 = 100.0;
+        if !def.auto_resolve.as_ref().is_some_and(|a| a.undefended) {
+            return;
+        }
+        let Some(c) = self.contacts.iter().find(|c| c.id == contact).cloned() else { return };
+        let strike = self.aliens.strikes.iter().find(|s| s.contact == contact).cloned();
+        if distance(c.pos, c.dest) > AT_PLACE || (strike.is_none() && c.target_base.is_none()) {
+            return;
+        }
+        self.contacts.retain(|x| x.id != contact);
+        // Those who are left rejoin the queue of the nearest base.
+        let left = super::aliens::size_of(self, contact).map_or(0, |s| s.ships.saturating_sub(kills));
+        let systems = &self.systems;
+        let far = |b: &super::aliens::AlienBase| distance(systems[b.system].pos, c.dest);
+        if let Some(home) = self.aliens.bases.iter_mut().min_by(|x, y| far(x).total_cmp(&far(y))) {
+            home.queued += left;
+        }
+        let text = match (strike, c.target_base) {
+            (Some(s), _) => {
+                let fallen = def.outposts.as_ref().map_or([0.0; 2], |r| r.fallen);
+                let now = self.hours;
+                let place = self.systems[s.system].name.clone();
+                let Some(o) = self.outposts.iter_mut().find(|o| o.system == s.system) else { return };
+                match s.platform {
+                    Some(k) => {
+                        o.platforms_down.resize(o.opps.len().max(k + 1), 0.0);
+                        o.platforms_down[k] = now + fallen[1] as f64;
+                        format!("A platform of the {place} outpost has been destroyed")
+                    }
+                    None => {
+                        o.down_until = now + fallen[0] as f64;
+                        format!("The outpost in {place} has been destroyed")
+                    }
+                }
+            }
+            (None, Some(b)) => {
+                let name = self.bases[b].name.clone();
+                self.base_falls(def, b);
+                format!("{name} has been destroyed")
+            }
+            _ => return,
+        };
+        self.log_as(super::MessageKind::Raid, text.clone());
+        self.notices.push(text);
+    }
+
+    /// Base `b` is gone: the craft in its hangars with their pilots, its stores, its work.
+    /// Craft in flight and goods under way go to the nearest base that is left.
+    fn base_falls(&mut self, def: &StrategyDef, b: usize) {
+        while let Some(k) = self.craft.iter().position(|c| c.base == b && c.away.is_none()) {
+            for p in self.pilots.iter_mut().filter(|p| p.craft == Some(k)) {
+                p.state = super::PilotState::Dead;
+            }
+            self.remove_craft(k);
+        }
+        let heir = self.bases_by_distance(b).into_iter().find(|&x| self.workplace(def, x));
+        self.forget_base(b, heir);
+    }
+
     /// The technicians the outposts give (RQ-S-09, README §2.5): `per_outpost` + `per_opp`
-    /// × its OPPs each (every OPP works: the engine has no OPP damage yet).
+    /// × its OPPs each, those out of use after a raid not counted.
     pub fn technicians(&self, rules: &crate::content::strategy::ManufactureRules) -> f32 {
         // (Folded from 0: the sum of no floats at all is -0, which would be shown so.)
-        self.outposts.iter().fold(0.0, |n, o| n + rules.per_outpost + rules.per_opp * o.opps.len() as f32)
+        let now = self.hours;
+        self.outposts.iter().filter(|o| o.stands(now)).fold(0.0, |n, o| {
+            let platforms = (0..o.opps.len()).filter(|&k| o.platform_stands(k, now)).count();
+            n + rules.per_outpost + rules.per_opp * platforms as f32
+        })
     }
 
     /// The outposts' freighters (RQ-S-21, unknowns §2.1 – §2.2): each one idle at its
@@ -172,8 +292,9 @@ impl Campaign {
             let base = self.deliveries[first].base;
             let to = self.systems[self.bases[base].system].pos;
             let now = self.hours;
-            let Some(o) =
-                (0..self.outposts.len()).filter(|&o| self.outposts[o].freighter_free <= now).min_by(|&a, &b| {
+            let Some(o) = (0..self.outposts.len())
+                .filter(|&o| self.outposts[o].freighter_free <= now && self.outposts[o].stands(now))
+                .min_by(|&a, &b| {
                     let d = |o: usize| distance(self.systems[self.outposts[o].system].pos, to);
                     d(a).total_cmp(&d(b))
                 })
@@ -193,7 +314,7 @@ impl Campaign {
                 }
                 match d.product {
                     // A pilot takes one unit (unknowns §2.2).
-                    Product::Pilot(_) => {
+                    Product::Pilot(_) | Product::Craft(_) => {
                         if room < 1.0 {
                             break;
                         }
@@ -249,6 +370,7 @@ impl Campaign {
             founded: self.hours,
             opps,
             freighter_free: 0.0,
+            ..Default::default()
         });
     }
 
@@ -282,16 +404,25 @@ impl Campaign {
         }
     }
 
+    /// Pays the month's income of the outposts, and says how much it was.
+    fn outpost_income(&mut self, rules: &OutpostRules) -> f64 {
+        let income: f64 = self.outposts.iter().map(|o| o.income(rules, self.hours)).sum();
+        self.money += income;
+        self.this_month.income += income;
+        income
+    }
+
     /// The month's outposts (README §2.2 – §2.3): their income; the evaluation that moves
     /// each outpost's funding with the scores in its system; withdrawals; new outposts
     /// after a month the player out-scored the aliens; then the scores reset. Returns
     /// the income and a line for the monthly report.
     pub(crate) fn outpost_month(&mut self, def: &StrategyDef) -> (f64, String) {
         let Some(rules) = def.outposts.clone() else { return (0.0, String::new()) };
-        // 1. Income, from the outposts old enough to pay.
-        let income: f64 = self.outposts.iter().map(|o| o.income(&rules, self.hours)).sum();
-        self.money += income;
-        self.this_month.income += income;
+        // 1. Income, from the outposts old enough to pay (`judged_first`: after all the rest).
+        let mut income = 0.0;
+        if !rules.judged_first {
+            income = self.outpost_income(&rules);
+        }
         // 2. The evaluation: e = X[i] + X·w0 − (A[i] + A·w1) per system with outposts.
         self.system_scores.resize(self.systems.len(), [0.0, 0.0]);
         let x: f64 = self.system_scores.iter().map(|s| s[0]).sum::<f64>() + self.pool_scores[0];
@@ -334,7 +465,12 @@ impl Campaign {
         let mut founded = 0;
         if x > a && !rules.growth.is_empty() {
             let [lo, hi] = rules.growth[self.difficulty.min(rules.growth.len() - 1)];
-            let room = rules.growth_max.saturating_sub(self.outposts.len() as u32);
+            let have = self.outposts.len() as u32;
+            let mut room = rules.growth_max.saturating_sub(have);
+            if let Some([each, over]) = rules.growth_per_base.get(self.difficulty) {
+                let most = each * self.bases.len() as u32;
+                room = if have > most { 0 } else { room.min(most + over - have) };
+            }
             let n = roll(&mut self.rng, lo, hi).min(rules.growth_per_month).min(room);
             for _ in 0..n {
                 let Some(&s) = self.outpost_candidates().first() else { break };
@@ -345,6 +481,9 @@ impl Campaign {
                 let name = self.systems[s].name.clone();
                 self.log(format!("A new outpost is founded in {name}"));
             }
+        }
+        if rules.judged_first {
+            income = self.outpost_income(&rules);
         }
         // 5. The month's system scores start again.
         self.system_scores.iter_mut().for_each(|s| *s = [0.0, 0.0]);
@@ -382,7 +521,14 @@ mod tests {
         // Three class-2, richness-2 OPPs at Veteran: 225 × 2,700 × 0.75 = 455,625.
         let (d, mut c) = with_outposts("");
         let rules = d.outposts.clone().unwrap();
-        c.outposts.push(Outpost { system: 1, funding: 0.75, founded: 0.0, opps: vec![(2, 2); 3], freighter_free: 0.0 });
+        c.outposts.push(Outpost {
+            system: 1,
+            funding: 0.75,
+            founded: 0.0,
+            opps: vec![(2, 2); 3],
+            freighter_free: 0.0,
+            ..Default::default()
+        });
         assert_eq!(c.outposts[0].income(&rules, 10.0), 0.0, "too young to pay");
         assert_eq!(c.outposts[0].income(&rules, 700.0), 455_625.0);
         let before = c.money;
@@ -417,7 +563,14 @@ mod tests {
     #[test]
     fn scores_go_to_systems_with_outposts_else_to_the_pool() {
         let (_, mut c) = with_outposts("");
-        c.outposts.push(Outpost { system: 1, funding: 0.75, founded: 0.0, opps: vec![(1, 0)], freighter_free: 0.0 });
+        c.outposts.push(Outpost {
+            system: 1,
+            funding: 0.75,
+            founded: 0.0,
+            opps: vec![(1, 0)],
+            freighter_free: 0.0,
+            ..Default::default()
+        });
         c.credit_score(100.0, Some(1));
         c.credit_score(-40.0, Some(1));
         c.credit_score(50.0, Some(0));
@@ -430,7 +583,14 @@ mod tests {
     fn a_bad_month_lowers_funding_and_withdraws_and_a_good_one_grows() {
         let (d, mut c) =
             with_outposts(", growth: {per_level: [[1, 4], [1, 4], [0, 2], [1, 1], [1, 1]], max_per_month: 3, max: 16}");
-        c.outposts.push(Outpost { system: 1, funding: 0.04, founded: 0.0, opps: vec![(1, 0)], freighter_free: 0.0 });
+        c.outposts.push(Outpost {
+            system: 1,
+            funding: 0.04,
+            founded: 0.0,
+            opps: vec![(1, 0)],
+            freighter_free: 0.0,
+            ..Default::default()
+        });
         // The aliens dominate system 1: e far below −1000, a step of −21.
         c.credit_score(-5000.0, Some(1));
         let money = c.money;
@@ -444,11 +604,43 @@ mod tests {
         assert_eq!(c.pool_scores, [0.0, 0.0], "scores reset each month");
         // Funding never passes the ceiling.
         let rules = d.outposts.clone().unwrap();
-        c.outposts.push(Outpost { system: 2, funding: 0.94, founded: 0.0, opps: vec![(1, 0)], freighter_free: 0.0 });
+        c.outposts.push(Outpost {
+            system: 2,
+            funding: 0.94,
+            founded: 0.0,
+            opps: vec![(1, 0)],
+            freighter_free: 0.0,
+            ..Default::default()
+        });
         c.credit_score(5000.0, Some(2));
         c.outpost_month(&d);
         let o = c.outposts.iter().find(|o| o.system == 2).unwrap();
         assert!(o.funding <= rules.max_funding);
+    }
+
+    /// `growth.per_base`: above so many outposts a base, a good month founds none; and with
+    /// `judged_first` this month's change is already in this month's pay.
+    #[test]
+    fn outposts_need_bases_to_grow_and_are_judged_before_they_pay() {
+        let (d, mut c) = with_outposts(
+            ", judged_first: yes, growth: {per_level: [[2, 2], [2, 2], [2, 2]], max_per_month: 3, max: 16, per_base: [[0, 0], [0, 0], [0, 0]]}",
+        );
+        c.credit_score(500.0, None);
+        c.outpost_month(&d);
+        assert!(c.outposts.is_empty(), "no room at 0 a base");
+        let old = -10_000.0; // hours: long founded, so it pays
+        c.outposts.push(Outpost {
+            system: 1,
+            funding: 0.5,
+            founded: old,
+            opps: vec![(1, 0)],
+            freighter_free: 0.0,
+            ..Default::default()
+        });
+        c.credit_score(500.0, Some(1));
+        let before = c.outposts[0].income(d.outposts.as_ref().unwrap(), c.hours);
+        let (paid, _) = c.outpost_month(&d);
+        assert!(paid > before, "paid at the new funding: {paid} after {before}");
     }
 
     #[test]
@@ -464,7 +656,14 @@ mod tests {
         assert!(errors.is_empty(), "{errors:?}");
         let d = d.unwrap();
         let mut c = Campaign::new(&d, 0, 5);
-        c.outposts.push(Outpost { system: 1, funding: 0.75, founded: 0.0, opps: vec![(1, 0)], freighter_free: 0.0 });
+        c.outposts.push(Outpost {
+            system: 1,
+            funding: 0.75,
+            founded: 0.0,
+            opps: vec![(1, 0)],
+            freighter_free: 0.0,
+            ..Default::default()
+        });
         let laser = d.item("laser").unwrap();
         let rocket = d.hull("rocket").unwrap();
         // Five lasers (20 units: two loads split 2 + 2 + 1), then a hull (a load of its own).
@@ -504,7 +703,14 @@ mod tests {
         assert!(errors.is_empty(), "{errors:?}");
         let d = d.unwrap();
         let mut c = Campaign::new(&d, 0, 5);
-        c.outposts.push(Outpost { system: 1, funding: 0.75, founded: 0.0, opps: vec![(1, 0)], freighter_free: 0.0 });
+        c.outposts.push(Outpost {
+            system: 1,
+            funding: 0.75,
+            founded: 0.0,
+            opps: vec![(1, 0)],
+            freighter_free: 0.0,
+            ..Default::default()
+        });
         let rocket = d.hull("rocket").unwrap();
         // Fill the hangar (the hub houses 4; the sample starts with 2 craft).
         while (c.craft.iter().filter(|k| k.base == 0).count() as u32) < c.hangar(&d, 0) {

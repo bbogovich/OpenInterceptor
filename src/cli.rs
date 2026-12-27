@@ -54,7 +54,7 @@ OPTIONS:
     --map-demo          With --strategy (testbed): put the rival's first base and
                         outpost next to yours, reveal them, send a freighter with a
                         purchase and start an off-screen battle nearby (screenshots)
-    --seed <N>          With --strategy (testbed): the new campaign's random seed, for
+    --seed <N>          With --strategy or --strategy-soak (testbed): the new campaign's random seed, for
                         the same galaxy each time (default: from the clock)
     --battle-result <R> (Testbed) End every campaign battle a second after it starts with
                         this result: win, lose, draw, killed or retreat

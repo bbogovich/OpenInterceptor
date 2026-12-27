@@ -15,6 +15,7 @@
 
 use super::*;
 use crate::campaign::orders::OrderKind;
+use crate::content::screens::UiAction;
 
 /// One list's own state, kept while other lists are drawn.
 #[derive(Debug, Clone, Default)]
@@ -117,7 +118,7 @@ fn carried(def: &StrategyDef, cr: &crate::campaign::Craft, kind: &str, n: usize)
 pub(super) fn grouped(def: &StrategyDef, rows: Vec<Row>, groups: &[(String, Vec<String>)]) -> Vec<Row> {
     let kind = |r: &Row| match r.order {
         Some(Product::Item(i)) => Some(def.items[i].kind.as_str()),
-        Some(Product::Hull(_)) => Some("craft"),
+        Some(Product::Hull(_) | Product::Craft(_)) => Some("craft"),
         _ => None,
     };
     let named = |k: &str| groups.iter().any(|(_, kinds)| kinds.iter().any(|x| x == k));
@@ -631,7 +632,7 @@ impl StrategyScreen {
         let max = match (self.tab, p) {
             (Tab::Sell | Tab::Transfer, Product::Item(i)) => self.here(i),
             // A person is one.
-            (_, Product::Pilot(_)) => 1,
+            (_, Product::Pilot(_) | Product::Craft(_)) => 1,
             _ => MOST,
         };
         self.order.change(p, by, max);
@@ -642,8 +643,25 @@ impl StrategyScreen {
         self.campaign.stock_at(self.base, item)
     }
 
-    /// Submits the form; it is emptied only when the order was taken.
+    /// Submits the form, after the campaign's question if it has one (`words.ask_…`).
     pub(super) fn submit_order(&mut self, def: &StrategyDef) {
+        let w = &def.words;
+        let text = match self.order.of.map(|(tab, _)| tab) {
+            _ if self.order.lines.is_empty() => "",
+            Some(Tab::Pilots) => &w.ask_dismiss,
+            Some(Tab::Sell) => &w.ask_sell,
+            Some(Tab::Transfer) | None => "",
+            Some(_) => &w.ask_buy,
+        };
+        if text.is_empty() {
+            self.place_form(def);
+        } else {
+            self.confirm = Some((text.to_string(), Act::PlaceOrder));
+        }
+    }
+
+    /// Carries out the form; it is emptied only when the order was taken.
+    pub(super) fn place_form(&mut self, def: &StrategyDef) {
         if let Some((tab @ (Tab::Recruits | Tab::Pilots), _)) = self.order.of {
             return self.submit_pilots(def, tab);
         }
@@ -696,6 +714,27 @@ impl StrategyScreen {
         });
     }
 
+    /// Holds back `action` when it leaves the page with goods still on the form, and asks
+    /// (`words.ask_leave_form`); lets the one held back go once the answer was yes.
+    pub(super) fn leave_form(&mut self, def: &StrategyDef, action: Option<UiAction>) -> Option<UiAction> {
+        if let Some((held, true)) = &self.leaving {
+            let held = held.clone();
+            self.leaving = None;
+            return Some(held);
+        }
+        let leaves = matches!(
+            action,
+            Some(UiAction::Open(_) | UiAction::MenuOpen(_) | UiAction::Replace(_) | UiAction::Back | UiAction::Base(_))
+        );
+        let ask = &def.words.ask_leave_form;
+        if !leaves || ask.is_empty() || self.order.lines.is_empty() {
+            return action;
+        }
+        self.confirm = Some((ask.clone(), Act::LeaveForm));
+        self.leaving = action.map(|a| (a, false));
+        None
+    }
+
     pub(super) fn cancel_order(&mut self) {
         self.order.lines.clear();
     }
@@ -703,8 +742,12 @@ impl StrategyScreen {
     /// The money the form comes to.
     pub(super) fn order_total(&self, def: &StrategyDef) -> f64 {
         if matches!(self.order.of, Some((Tab::Recruits, _))) {
-            let fee = def.pilots.as_ref().map_or(0.0, |p| p.recruit_fee) as f64;
-            return fee * self.order.lines.len() as f64;
+            // (Each candidate may have a price of their own.)
+            let fee = |(p, _): &(Product, u32)| match p {
+                Product::Pilot(i) => self.campaign.recruits.get(*i).map_or(0.0, |p| Campaign::hire_fee(def, p) as f64),
+                _ => 0.0,
+            };
+            return self.order.lines.iter().map(fee).sum();
         }
         let kind = self.order.of.and_then(|(tab, _)| self.order_kind(def, tab));
         kind.map_or(0.0, |k| self.campaign.order_total(def, self.base, k, &self.order.lines))
@@ -813,8 +856,8 @@ impl StrategyScreen {
             }
             Tab::Recruits => {
                 let rules = def.pilots.as_ref();
-                let fee = rules.map_or(0.0, |p| p.recruit_fee);
                 for (i, p) in c.recruits.iter().enumerate() {
+                    let fee = Campaign::hire_fee(def, p);
                     let mut detail = p.name.clone();
                     for ((name, _), v) in rules.map(|r| r.stats.as_slice()).unwrap_or_default().iter().zip(&p.stats) {
                         detail += &format!("\n{} {v:.0}", name.replace('_', " "));
@@ -837,6 +880,14 @@ impl StrategyScreen {
                     let row = Row::new(it.name.clone(), Act::None).order(Product::Item(i));
                     rows.push(row.cells(vec![it.name.clone(), n.to_string(), String::new(), last]));
                 }
+                // The craft standing here, each with what it carries.
+                for (k, x) in c.craft.iter().enumerate().filter(|(_, x)| x.base == self.base && x.away.is_none()) {
+                    let value = c.craft_value(def, k);
+                    if self.tab == Tab::Sell && value > 0.0 {
+                        let row = Row::new(x.name.clone(), Act::None).order(Product::Craft(k));
+                        rows.push(row.cells(vec![x.name.clone(), "1".into(), String::new(), money(value)]));
+                    }
+                }
                 if rows.is_empty() {
                     rows.push(Row::new("The store is empty".into(), Act::None));
                 }
@@ -849,7 +900,7 @@ impl StrategyScreen {
                     let what = match j.product {
                         Product::Item(i) => def.items[i].name.clone(),
                         Product::Hull(h) => def.hulls[h].name.clone(),
-                        Product::Pilot(_) => "pilot".into(),
+                        Product::Pilot(_) | Product::Craft(_) => "pilot".into(),
                     };
                     let sooner = if ji > 0 { Act::RaiseJob(ji) } else { Act::None };
                     let mut text = format!("{} x {what}", j.count);

@@ -106,7 +106,8 @@ impl Campaign {
             }
         }
         // (What costs nothing is made even by a campaign in debt.)
-        let cost = unit_cost(def, job.product);
+        let paid = def.manufacture.as_ref().is_some_and(|m| m.pay_order);
+        let cost = if paid { 0.0 } else { unit_cost(self, def, job.product) };
         (cost > 0.0 && self.money < cost).then_some(JobWait::Money)
     }
 
@@ -127,7 +128,9 @@ impl Campaign {
             if !self.job_can_go_on(def, b, j) {
                 break;
             }
-            let cost = unit_cost(def, self.bases[b].jobs[j].product);
+            // (An order paid when it was placed costs nothing more.)
+            let paid = def.manufacture.as_ref().is_some_and(|m| m.pay_order);
+            let cost = if paid { 0.0 } else { unit_cost(self, def, self.bases[b].jobs[j].product) };
             let job = &mut self.bases[b].jobs[j];
             if !job.started {
                 job.started = true;
@@ -145,7 +148,7 @@ impl Campaign {
             job.left = match product {
                 Product::Item(i) => def.items[i].prod_time,
                 Product::Hull(h) => def.hulls[h].prod_time,
-                Product::Pilot(_) => 0.0, // never a job
+                Product::Pilot(_) | Product::Craft(_) => 0.0, // never a job
             };
             let done = job.count == 0;
             if done {
@@ -188,13 +191,17 @@ pub enum JobWait {
 }
 
 /// What one unit costs in money to make: its labour when it is made from parts, else its price.
-pub fn unit_cost(def: &StrategyDef, product: Product) -> f64 {
-    let (cost, labour) = match product {
-        Product::Item(i) => (def.items[i].cost, def.items[i].labour),
-        Product::Hull(h) => (def.hulls[h].cost, def.hulls[h].labour),
-        Product::Pilot(_) => (0.0, 0.0), // never a job
+pub fn unit_cost(c: &Campaign, def: &StrategyDef, product: Product) -> f64 {
+    let (cost, labour): (f64, f32) = match product {
+        Product::Item(i) => (def.items[i].cost as f64, def.items[i].labour),
+        Product::Hull(h) => (c.hull_price(def, h), def.hulls[h].labour),
+        Product::Pilot(_) | Product::Craft(_) => (0.0, 0.0), // never a job
     };
-    (if needs_parts(def, product) { labour } else { cost }) as f64
+    if needs_parts(def, product) {
+        labour as f64
+    } else {
+        cost
+    }
 }
 
 /// The shares of jobs at these `levels`, first job first (the original's `0x413443`): each
