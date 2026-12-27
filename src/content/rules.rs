@@ -668,6 +668,9 @@ pub struct MissileClass {
     /// How hard its explosion shoves the ships it damages (`knock:`): m/s for a 10-tonne
     /// ship, per point of damage.
     pub knock: f32,
+    /// How hard its explosion sends the craft it damages spinning (`spin:`): degrees a second
+    /// for a 10-tonne ship, per point of damage ([`crate::sim::combat::spin_out`]).
+    pub spin: f32,
     /// Distance at which the proximity fuse triggers, metres.
     pub proximity_radius: f32,
     /// Kilograms each round adds to the carrying ship's mass (`flight.drive` only).

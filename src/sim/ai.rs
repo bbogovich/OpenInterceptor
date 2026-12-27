@@ -208,6 +208,8 @@ pub struct AiState {
     pub docking: Option<ShipId>,
     pub alongside: f32,
     pub docked: bool,
+    /// Stays that are over (`stops:`).
+    pub stops: u32,
 }
 
 impl AiState {
@@ -260,6 +262,7 @@ impl AiState {
             docking: None,
             alongside: 0.0,
             docked: false,
+            stops: 0,
             bomb: None,
         }
     }
@@ -1719,8 +1722,17 @@ fn stand_off(w: &World, me: ShipId, st: &AiState, p: &Params) -> Controls {
 /// `duration`. After that the ship leaves by hyperspace.
 fn dock(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> Controls {
     let ship = w.get(me).expect("think only visits live ships");
-    let object = st.goal.and_then(|g| super::tactics::objective(w, me, &g)).filter(|_| !st.docked);
+    // With several stops to make it takes the goal's ships in turn, each pilot from another one
+    // on; else the nearest.
+    let object = match p.stops {
+        0 | 1 => st.goal.and_then(|g| super::tactics::objective(w, me, &g)),
+        _ => st.goal.and_then(|g| super::tactics::in_turn(w, &g, (me.index + st.stops) as usize)),
+    };
+    let object = object.filter(|_| !st.docked);
     let Some((id, o)) = object.and_then(|id| w.get(id).map(|o| (id, o))) else {
+        if p.waits {
+            return Controls { hold_speed: Some(0.0), ..Default::default() };
+        }
         st.docking = None;
         return retreat(w, me, true);
     };
@@ -1747,7 +1759,13 @@ fn dock(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> Controls {
     let there = far < gap.max(12.0) * 2.5;
     if there {
         st.alongside += TICK;
-        st.docked = st.alongside >= p.duration;
+        if st.alongside >= p.duration {
+            st.stops += 1;
+            st.docked = st.stops >= p.stops;
+            if !st.docked {
+                st.alongside = 0.0;
+            }
+        }
     }
     // The velocity that brings it there: the other ship's own, plus a part of the way that
     // is left a second. The nose follows it; once it is all but nothing the ship keeps still.

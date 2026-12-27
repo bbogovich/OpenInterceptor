@@ -1099,14 +1099,14 @@ fn the_default_maps_stars_keep_their_numbers() {
     let ids: Vec<&str> = def.map.systems.iter().map(|s| s.id.as_str()).collect();
     let first = ["mercury_gate", "ajax", "cinder", "vesta_reach", "tycho_drift", "nebula_haven", "dark_moon"];
     assert_eq!(ids[..7], first);
-    assert_eq!((ids[7], ids[ids.len() - 1], ids.len()), ("halley_post", "last_light", 41));
+    assert_eq!((ids[7], ids[ids.len() - 1], ids.len()), ("halley_post", "umbra", 47));
     // A save of the first seven gains the rest.
     let mut c = Campaign::new(def, 1, 3);
     c.systems.truncate(7);
     c.logistics.surveyed.truncate(7);
     c.logistics.reserves.truncate(7);
     let c = save::read(&save::write(&c, def, "default", &[]), def, &[]).unwrap();
-    assert_eq!((c.systems.len(), c.logistics.reserves.len(), c.logistics.surveyed.len()), (41, 41, 41));
+    assert_eq!((c.systems.len(), c.logistics.reserves.len(), c.logistics.surveyed.len()), (47, 47, 47));
 }
 
 #[test]
@@ -1528,4 +1528,75 @@ fn a_module_is_upgraded_in_place_and_works_meanwhile() {
     let last = c.bases[0].modules.len() - 1;
     c.bases[0].modules[last].wrecked = true;
     assert!(c.module_to_upgrade(&d, 0, big).is_none(), "a wreck is repaired first");
+}
+
+/// The way to the Eclipse Engine: cosmium-115 from the mining station, a drive made of it,
+/// charts from the flagship, and then a star that no lane leads to.
+#[test]
+fn the_eclipse_engine_is_reached_with_the_drive_that_needs_no_lanes() {
+    let content = crate::content::Content::load(&crate::content::ContentConfig {
+        pack_dirs: crate::content::checkout_dirs(),
+        no_original: true,
+        campaign: Some("default".into()),
+        ..Default::default()
+    })
+    .unwrap();
+    let def = content.rules.strategy.as_ref().unwrap();
+    let mut c = Campaign::new(def, 1, 3);
+    let topic = |id: &str| def.topic(id).unwrap();
+    let contact = |c: &Campaign, raid: &str| c.contacts.iter().find(|x| def.raids[x.raid].id == raid).map(|x| x.id);
+    let (metal, drive) = (def.item("cosmium_115").unwrap(), def.item("void_drive").unwrap());
+    let system = |c: &Campaign, id: &str| c.systems.iter().position(|s| s.id == id).unwrap();
+    let (moon, umbra) = (system(&c, "dark_moon"), system(&c, "umbra"));
+    assert!(c.systems[moon].hidden && c.systems[umbra].hidden, "nobody knows of them");
+    assert!(!c.available(def, "items.void_drive") && !c.researchable(def).contains(&topic("cosmium_115")));
+
+    // Chapter 10 waits on the map until the vessel is taken whole.
+    c.fire_event(def, def.story.event("harvest").unwrap());
+    let id = contact(&c, "belt_harvest").expect("a place on the map");
+    assert!(c.contacts.iter().any(|x| x.id == id && x.detected));
+    c.battle_result(def, id, "lose", &[], 0);
+    let id = contact(&c, "belt_harvest").expect("still there after a defeat");
+    c.battle_result(def, id, "win", &["recover(cosmium_115, 8)".into()], 0);
+    assert_eq!((c.stock_of(metal), contact(&c, "belt_harvest")), (8, None));
+    assert!(c.researchable(def).contains(&topic("cosmium_115")));
+
+    // The drive wants every visitor's craft understood, and every engine and rocket known.
+    let all: Vec<usize> = (0..def.research.len()).collect();
+    let kept = ["lane_free_drive", "visitor_wedges", "engine_location"].map(topic);
+    all.iter().filter(|t| !kept.contains(t)).for_each(|t| c.known[*t] = true);
+    assert!(!c.researchable(def).contains(&kept[0]), "one of the three craft is missing");
+    c.known[kept[1]] = true;
+    assert!(c.researchable(def).contains(&kept[0]));
+    c.learn(kept[0]);
+    assert!(c.available(def, "items.void_drive"));
+    let two = parts_of(def, Product::Item(drive)).iter().find(|(g, _)| g == "cosmium_115").unwrap().1;
+    assert_eq!(8.0 / two, 4.0, "enough for four craft");
+
+    // The charts of the flagship, and no other ship's.
+    assert!(!c.researchable(def).contains(&kept[2]));
+    c.fire_event(def, def.story.event("flagship").unwrap());
+    let id = contact(&c, "flagship").unwrap();
+    c.battle_result(def, id, "win", &["set_flag(flagship_taken)".into()], 0);
+    assert!(c.researchable(def).contains(&kept[2]));
+    c.known[kept[2]] = true;
+    c.fire_event(def, def.story.event("ch10").unwrap());
+    assert!(!c.systems[moon].hidden && contact(&c, "engine_works").is_some());
+    let (from, to) = (c.systems[c.bases[0].system].pos, c.systems[moon].pos);
+    assert!(c.can_reach(def, from, to).is_err(), "no lane leads there");
+    assert!(!c.flies_straight(def, &[0]));
+    c.craft[0].fit.retain(|(slot, _)| slot != "engine");
+    c.craft[0].fit.push(("engine".into(), drive));
+    assert!(c.flies_straight(def, &[0]));
+
+    // A drive that is shot down brings a pod within reach, on the next day's check.
+    c.take_stock(0, metal, 8);
+    c.lose_craft(0);
+    c.story.arc_step[0] = u16::MAX as _;
+    for _ in 0..30 {
+        c.advance(def, 1.0);
+    }
+    let id = contact(&c, "cargo_pod").expect("a pod");
+    c.battle_result(def, id, "win", &["recover(cosmium_115, 2)".into()], 0);
+    assert_eq!(c.stock_of(metal), 2);
 }

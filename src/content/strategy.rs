@@ -187,6 +187,8 @@ pub struct SystemDef {
     pub class: String,
     /// Hidden until found (a black hole).
     pub hidden: bool,
+    /// Hidden from every sensor as well: only an event's `reveal(<system>)` puts it on the map.
+    pub secret: bool,
     /// People can live here (`None`: the star class says).
     pub habitable: Option<bool>,
     /// What is on its orbits, from the star out (`belt`, `none`, `planet 2`; empty: drawn from
@@ -233,7 +235,12 @@ pub struct MapDef {
     pub kind: MapKind,
     pub systems: Vec<SystemDef>,
     pub lanes: Vec<(String, String)>,
+    /// The lanes (indices into `lanes`) that only the rival flies: the player never learns of
+    /// them (`secret: yes`).
+    pub secret_lanes: Vec<usize>,
     pub travel: Travel,
+    /// The player starts without most of the lanes on the chart (`campaign::lanes`).
+    pub uncharted: bool,
     /// Light years per map unit (display only).
     pub unit_ly: f32,
     /// How far from a base of the player's a new one may be built, map units (0: anywhere),
@@ -434,6 +441,9 @@ pub struct Item {
     pub sensors: f32,
     /// Nobody can fit it before the topic that unlocks it is known, even with one in store.
     pub study: bool,
+    /// An engine that needs no lanes: a craft with it flies straight across a map with
+    /// `travel: lanes`.
+    pub off_lanes: bool,
 }
 
 /// The protection an item of `kind` gives when fitted: shield points per facing for a
@@ -747,6 +757,8 @@ pub struct Hull {
     pub transport: bool,
     /// How many systems from its base it reaches by itself, if more than `launch.range`.
     pub range: u32,
+    /// Hours it can fly by itself, if more than `launch.endurance`.
+    pub endurance: f32,
 }
 
 /// `base_modules.<id>`.
@@ -951,6 +963,9 @@ pub struct ShipmentRules {
 pub struct FlightRules {
     /// Hours a squadron flies before it is sent home (`None`: no limit).
     pub endurance: Option<f32>,
+    /// A craft goes only where its fuel takes it there and back, and turns home while it still
+    /// has enough for the way.
+    pub round_trip: bool,
     /// How many systems away from its base a craft's own motor takes it, along the lanes
     /// (`None`: anywhere). A fitted engine may reach farther ([`ItemDef::range`]).
     pub range: Option<u32>,
@@ -960,6 +975,28 @@ pub struct FlightRules {
     pub sensors: f32,
     /// The module group its home base needs working to give it orders in flight.
     pub orders_need: Option<String>,
+}
+
+/// `tempo:` — how many operations the enemy flies a month, instead of dice for every raid
+/// (`campaign::tempo`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Tempo {
+    /// Operations in the first month, the second, …; the last number stays.
+    pub months: Vec<f32>,
+    /// Hours of peace after an alarm, and at the start.
+    pub gap: f32,
+    pub first: f32,
+    pub climax: Option<Climax>,
+}
+
+/// The great attack that may end a month (`tempo.climax`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Climax {
+    pub chance: f32,
+    /// The first and the last day of the month for it.
+    pub days: [f32; 2],
+    /// Ids of raids.
+    pub raids: Vec<String>,
 }
 
 /// `pursuit:` — raiders with a target do not stop for whoever comes to meet them
@@ -1041,6 +1078,14 @@ pub struct Raid {
     /// It does not fly: it is at one system for this many hours (`stays: 20d`), such as a
     /// hidden outpost the player has learnt of.
     pub stays: Option<f32>,
+    /// The system it stays at or flies to (`at`; `None`: any that suits).
+    pub at: Option<String>,
+    /// The system it sets out from (`from`; `None`: from far away).
+    pub from: Option<String>,
+    /// The player knows of it from the moment it is there, whatever the sensors see (`known`).
+    pub known: bool,
+    /// Craft sent there take a transport along (`transport`), as on a rescue.
+    pub transport: bool,
     /// It disturbs the research of bases near it (`jams`).
     pub jams: Option<Jams>,
     /// Artefacts a won battle may recover: `(item, goodies table)` — each
@@ -1228,6 +1273,7 @@ pub struct StrategyDef {
     pub max_launch: usize,
     pub flights: FlightRules,
     pub pursuit: Option<Pursuit>,
+    pub tempo: Option<Tempo>,
     pub priorities: Option<Priorities>,
     /// The rival's bases and outposts (`alien_bases:`); `None`: raids by their schedules.
     pub alien_bases: Option<super::aliens::AlienBasesDef>,
@@ -1299,7 +1345,9 @@ impl StrategyDef {
                 let ship = |t: usize| self.base_types[t].capital.is_some();
                 (self.base_type(name).is_some_and(ship), "capital ship")
             }
-            "track" => (self.raids.iter().any(|r| &r.id == name), "raid"),
+            "track" | "raid" => (self.raids.iter().any(|r| &r.id == name), "raid"),
+            "recover" => (self.item(name).is_some(), "item"),
+            "reveal" => (self.map.systems.is_empty() || self.map.systems.iter().any(|s| &s.id == name), "system"),
             "intel" => (self.story.intelligence.iter().any(|(t, _)| t == name), "intelligence table"),
             "advance" => (self.topic(name).is_some(), "research topic"),
             _ => return None,

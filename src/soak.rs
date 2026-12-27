@@ -452,6 +452,63 @@ mod tests {
         }
     }
 
+    /// Plays `cargo_inspection` with nobody shooting. At 5 s the player knows who has the
+    /// defector if `found`; `rob`: the pirates' shuttle is shot to a drifting hull once it has
+    /// them. Returns the result, the time, and whether the pirates' shuttle ever had them.
+    fn fetch_the_defector(c: &Content, seed: u64, found: bool, rob: bool) -> (String, f32, bool) {
+        let rules = Arc::new(c.rules.clone());
+        let def = rules.missions.iter().find(|m| m.id == "cargo_inspection").unwrap();
+        let shapes = Arc::new(collision_shapes(c));
+        let (mut w, mut run) = crate::mission::MissionRun::start(def, rules.clone(), shapes, None).unwrap();
+        w.reseed(Some(seed));
+        let role = |n: &str| def.roles.iter().position(|r| r.name == n).unwrap();
+        let (ours, theirs, saucers) = (role("shuttle"), role("raider_shuttle"), role("saucers"));
+        let mut robbed = false;
+        for k in 0..(900.0 / TICK) as usize {
+            passive_controls(&mut w, run.player);
+            // Nobody's guns do any harm: only the errand itself is under test.
+            for s in &mut w.ships {
+                s.hull = s.hull.max(rules.ship(s.class).hull);
+            }
+            if found && k == 300 {
+                run.passenger.found = true;
+            }
+            let has = run.passenger.carrier.filter(|id| run.roles[theirs].members.contains(id));
+            robbed |= has.is_some();
+            if let Some(s) = has.filter(|_| rob).and_then(|id| w.get_mut(id)) {
+                s.yielded = true;
+            }
+            w.step();
+            run.update(&mut w);
+            let docked = [ours, theirs].iter().any(|&r| {
+                run.roles[r]
+                    .members
+                    .iter()
+                    .any(|m| matches!(&w.ships[m.index as usize].pilot, Pilot::Ai(a) if a.alongside > 0.0))
+            });
+            assert!(docked || !run.roles[saucers].arrived || k > 600, "saucers before anybody docked");
+            if let Some(d) = &run.debrief {
+                return (d.result.clone(), k as f32 * TICK, robbed);
+            }
+        }
+        ("nothing".into(), 900.0, robbed)
+    }
+
+    /// The defector is fetched by whoever finds them, and can be taken back from the pirates.
+    #[test]
+    fn the_defector_is_fetched_by_the_shuttles() {
+        let c = content("cadet");
+        for seed in 1..=2 {
+            let found = fetch_the_defector(&c, seed, true, true);
+            let theirs = fetch_the_defector(&c, seed, false, false);
+            let back = fetch_the_defector(&c, seed, false, true);
+            println!("found {found:?}, left to the pirates {theirs:?}, taken back {back:?}");
+            assert_eq!((found.0.as_str(), back.0.as_str()), ("win", "win"), "{found:?} {back:?}");
+            assert!(theirs.0 == "lose" && theirs.2 && back.2, "{theirs:?} {back:?}");
+            assert!(back.1 > 30.0 && theirs.1 > 60.0);
+        }
+    }
+
     /// Wingmen help to disable a ship and do not destroy it: in `capture-trial` one of them
     /// has only ordinary guns and rockets, and the saucer lives through every battle.
     #[test]

@@ -72,6 +72,12 @@ pub fn objective(w: &World, me: ShipId, goal: &Goal) -> Option<ShipId> {
         .map(|(id, _)| id)
 }
 
+/// The `n`th ship of the goal's group still in the battle, counted round and round.
+pub fn in_turn(w: &World, goal: &Goal, n: usize) -> Option<ShipId> {
+    let here = || w.groups.get(goal.group).into_iter().flatten().copied().filter(|id| w.get(*id).is_some());
+    here().nth(n % here().count().max(1))
+}
+
 /// How many AI pilots hostile to `target` have it as their target, `me` not counted.
 pub fn attackers_on(w: &World, target: ShipId, me: Option<ShipId>) -> usize {
     let Some(t) = w.get(target) else { return 0 };

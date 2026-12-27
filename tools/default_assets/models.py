@@ -640,6 +640,106 @@ def dominion_launch():
     return m
 
 
+def shuttle(name, palette, body, trim, tip, dark, glass):
+    """A shuttle, ~20 m: a stubby box of a boat with a rounded nose and a big window, an
+    airlock collar on its bow to dock with, two engine drums and a gun ring on its back."""
+    m = Model(name, dict(palette, **SLOT), FIGHTER)
+    prof = ogive(-9.0, -5.4, 2.4, 5, trim) + [(-5.0, 2.7, "chrome"), (-4.5, 2.7, "hull"), (5.5, 2.7, "hull"),
+                                              (6.0, 2.8, "chrome"), (6.5, 2.4, body), (8.2, 1.7, body)]
+    # Wider than it is high: people, not cargo.
+    m.add(lathe("hull", prof, "hull", 18, uv=(0, 1, 0, 1), u_repeat=2).transformed(scale_m(1.25, 0.9, 1)))
+    m.add(ellipsoid("window", (0, 1.15, -6.0), (1.9, 1.0, 1.7), glass))
+    m.add(torus("collar", 1.0, 0.28, "chrome", 18, 6, phase=0.0).transformed(IDENTITY, (0, -0.2, -8.3)))
+    for s in (-1, 1):
+        x = s * 4.1
+        m.add(cylinder_between("strut", (s * 2.6, -0.2, 3.6), (x, -0.2, 3.6), 0.6, dark, 8))
+        drum = ogive(-0.2, 1.6, 1.25, 4, tip) + [(6.8, 1.3, "chrome"), (7.4, 1.1, "chrome")]
+        m.add(lathe("drum", drum, body, 14).transformed(IDENTITY, (x, -0.2, 0)))
+        m.add(bell("engine", 7.2, 1.7, 0.8, 1.2, 14, "chrome", "dark", "exhaust").transformed(IDENTITY, (x, -0.2, 0)))
+        m.add(box("skid", x - 0.2, x + 0.2, -2.5, -1.2, 0.5, 6.0, dark))
+    m.add(fin("tail", 0, [(1.8, 4.6), (1.8, 8.0), (4.9, 9.4), (4.9, 8.0)], trim, 0.4, 0.15))
+    m.add(slot("slot_tail", (0, 2.45, 0.5), (0, 1, 0)))
+    return m
+
+
+def guard_shuttle():
+    return shuttle("guard_shuttle", GUARD, "cream", "red", "red", "teal", "glass")
+
+
+def raider_shuttle():
+    return shuttle("raider_shuttle", RAIDER, "black", "flame", "flame", "black", "glass")
+
+
+def dominion_harvester():
+    """Dominion mining ship, ~46 m: a fat ore drum between chrome hoops, a violet cab high on
+    its shoulder and four hooked claws round a glowing maw at the bow, to hold on to a rock."""
+    m = Model("dominion_harvester", DOMINION, FIGHTER + 1800)
+    prof = [(-12.0, 3.4, "black"), (-10.0, 5.6, "chrome"), (-9.2, 6.8, "hull"), (12.0, 6.8, "hull"),
+            (12.8, 6.4, "chrome"), (13.6, 5.2, "violet"), (17.0, 3.6, "violet")]
+    m.add(lathe("drum", prof, "hull", 24, uv=(0, 1, 0, 1), u_repeat=3))
+    for z in (-5.5, 1.4, 8.3):
+        m.add(torus("hoop", 6.95, 0.45, "chrome", 24, 5).transformed(IDENTITY, (0, 0, z)))
+    m.add(lathe("maw", [(-13.4, 2.2, "glow"), (-12.0, 3.0, "chrome"), (-11.4, 3.2, "chrome")], "glow", 18))
+    for a in (45, 135, 225, 315):
+        r = math.radians(a)
+        d = (math.sin(r), math.cos(r), 0)
+        elbow = add(mul(d, 8.6), (0, 0, -16.0))
+        m.add(cylinder_between("arm", add(mul(d, 5.6), (0, 0, -9.0)), elbow, 0.75, "black", 8))
+        m.add(sphere("joint", 1.15, "chrome", 10, 6).transformed(IDENTITY, elbow))
+        m.add(cylinder_between("claw", elbow, add(mul(d, 3.6), (0, 0, -22.5)), 0.8, "violet", 8, radius_b=0.1))
+    m.add(box("neck", -1.2, 1.2, 6.0, 8.2, 4.0, 8.0, "black"))
+    m.add(ellipsoid("cab", (0, 9.0, 5.0), (2.3, 1.7, 3.6), "violet"))
+    m.add(ellipsoid("cab_window", (0, 9.5, 2.6), (1.5, 1.0, 1.7), "dome"))
+    for s in (-1, 1):
+        m.add(bell("engine", 16.6, 3.6, 1.2, 1.9, 14, "chrome", "dark", "glow").transformed(IDENTITY, (s * 1.9, 0, 0)))
+    return m
+
+
+def dominion_science():
+    """Dominion research ship, ~34 m: a slim spine with a glowing glass observatory at the bow,
+    a great dish on its back and three ringed instrument booms round its waist."""
+    m = Model("dominion_science", dict(DOMINION, **SLOT), FIGHTER + 1800)
+    prof = [(-10.0, 1.6, "chrome"), (-9.4, 2.0, "violet"), (-4.0, 2.2, "hull"), (9.0, 2.2, "hull"), (9.6, 2.4, "chrome"),
+            (10.2, 2.1, "violet"), (14.0, 1.4, "black")]
+    m.add(lathe("spine", prof, "hull", 18, uv=(0, 1, 0, 1), u_repeat=2))
+    m.add(sphere("observatory", 3.2, "dome", 18, 10).transformed(IDENTITY, (0, 0, -12.0)))
+    m.add(torus("sill", 3.25, 0.25, "chrome", 22, 5).transformed(IDENTITY, (0, 0, -12.0)))
+    m.add(cylinder_between("mast", (0, 2.0, 3.0), (0, 5.6, 3.0), 0.45, "chrome", 8))
+    dish = [(0.0, 0.5, "black"), (0.6, 2.8, "violet"), (2.0, 4.8, "chrome"), (2.2, 4.8, "glow"), (1.0, 2.6, "glow"), (0.6, 0.0, "glow")]
+    m.add(lathe("dish", dish, "violet", 22).transformed(Z_TO_Y, (0, 5.4, 3.0)))
+    m.add(cylinder_between("feed", (0, 6.0, 3.0), (0, 9.4, 3.0), 0.16, "chrome", 6))
+    for a in (90, 180, 270):
+        r = math.radians(a)
+        d = (math.sin(r), math.cos(r), 0)
+        end = add(mul(d, 7.6), (0, 0, 2.0))
+        m.add(cylinder_between("boom", add(mul(d, 1.8), (0, 0, 2.0)), end, 0.32, "chrome", 8))
+        m.add(ellipsoid("pod", end, (1.0, 1.0, 2.2), "black"))
+        m.add(torus("ring", 1.7, 0.2, "glow", 18, 5).transformed(IDENTITY, end))
+    m.add(bell("engine", 13.6, 3.0, 1.2, 2.0, 16, "chrome", "dark", "glow"))
+    m.add(slot("slot_tail", (0, -2.4, 7.0), (0, -1, 0)))
+    return m
+
+
+def dominion_resonator():
+    """The scholars' ring, ~150 m across: a black hoop studded with violet coils, and in the
+    middle a green star held by six thin needles. Nobody knows what it is for."""
+    m = Model("dominion_resonator", DOMINION, 6000)
+    m.add(torus("hoop", 68.0, 4.2, "hull", 40, 8, uv=(0, 12, 0, 1)))
+    m.add(torus("inner", 62.6, 0.9, "glow", 40, 5))
+    m.add(torus("outer", 73.0, 0.8, "chrome", 40, 4))
+    for k in range(12):
+        r = math.radians(30 * k)
+        d = (math.sin(r), math.cos(r), 0)
+        m.add(cylinder_between("coil", add(mul(d, 68.0), (0, 0, -8.0)), add(mul(d, 68.0), (0, 0, 8.0)), 3.2, "violet", 12))
+        for z in (-8.0, 8.0):
+            m.add(sphere("cap", 3.3, "chrome", 9, 5).transformed(IDENTITY, add(mul(d, 68.0), (0, 0, z))))
+        if k % 2 == 0:
+            m.add(cylinder_between("needle", mul(d, 63.0), mul(d, 11.5), 1.1, "chrome", 8, radius_b=0.1))
+    m.add(sphere("star", 9.0, "glow", 20, 10))
+    m.add(torus("halo", 12.5, 0.5, "dome", 32, 6).transformed(Z_TO_Y, (0, 0, 0)))
+    return m
+
+
 # ---------------------------------------------------------------------------------------
 # Third parties
 # ---------------------------------------------------------------------------------------
@@ -857,6 +957,41 @@ def dominion_outpost():
         normal = norm((p[0] / a_r ** 2, p[1] / b_r ** 2, p[2] / a_r ** 2))  # the gradient
         m.add(slot(f"slot_pod{k + 1}", p, normal))
     m.add(slot("slot_shield1", (0, 30.5, 0), (0, 1, 0)))
+    return m
+
+
+def dominion_minehead():
+    """Dominion mining station, ~170 m: a black hub under a violet crown, an ore drum on a
+    gantry to either side, and a crusher with a glowing throat hanging below it on three legs."""
+    m = Model("dominion_minehead", dict(DOMINION, **SLOT), CAPITAL)
+    m.add(upright(sphere("hub", 26, "hull", 26, 12, uv=(0, 1, 0, 1), u_repeat=3).transformed(scale_m(1, 1, 0.75))))
+    m.add(upright(dome("crown", 0, 16, 9, "violet", 20), y=15))
+    m.add(upright(torus("belt", 26.5, 2.0, "chrome", 34, 6)))
+    for s in (-1, 1):
+        for z in (-9, 9):
+            m.add(cylinder_between("gantry", (s * 20, 0, z), (s * 48, 0, z), 1.8, "chrome", 8))
+        prof = [(-26, 6, "black"), (-23, 13, "chrome"), (-21, 15, "hull"), (21, 15, "hull"), (23, 13, "chrome"), (26, 6, "black")]
+        m.add(lathe("drum", prof, "hull", 22, uv=(0, 1, 0, 1), u_repeat=3).transformed(IDENTITY, (s * 62, 0, 0)))
+        for z in (-12, 0, 12):
+            m.add(torus("hoop", 15.3, 0.9, "violet", 24, 5).transformed(IDENTITY, (s * 62, 0, z)))
+        m.add(cylinder_between("jib", (s * 62, 14, 0), (s * 40, 44, -14), 1.4, "chrome", 8, radius_b=0.7))
+        m.add(sphere("lamp", 2.2, "glow", 10, 6).transformed(IDENTITY, (s * 40, 44, -14)))
+    m.add(upright(torus("throat", 15, 4.0, "chrome", 28, 8), y=-52))
+    m.add(upright(torus("throat_glow", 11, 1.6, "glow", 28, 6), y=-51))
+    for a in (30, 150, 270):
+        d = horizontal(a)
+        m.add(cylinder_between("leg", add(mul(d, 15), (0, -12, 0)), add(mul(d, 15), (0, -52, 0)), 1.8, "black", 8))
+        m.add(cylinder_between("tooth", add(mul(d, 14), (0, -54, 0)), add(mul(d, 8), (0, -70, 0)), 3.0, "violet", 7, radius_b=0.2))
+    # Module mounts: four pods round the hub between the gantries, one shield mount on the crown.
+    a_r, b_r = 26.0, 26.0 * 0.75
+    for k, a in enumerate((35, 145, 215, 325)):
+        el = math.radians(28 if k % 2 == 0 else -28)
+        h = horizontal(a)
+        d = (h[0] * math.cos(el), math.sin(el), h[2] * math.cos(el))
+        t = 1 / math.sqrt((d[0] ** 2 + d[2] ** 2) / a_r ** 2 + d[1] ** 2 / b_r ** 2)
+        p = mul(d, t)
+        m.add(slot(f"slot_pod{k + 1}", p, norm((p[0] / a_r ** 2, p[1] / b_r ** 2, p[2] / a_r ** 2))))
+    m.add(slot("slot_shield1", (0, 24.0, 0), (0, 1, 0)))
     return m
 
 
@@ -2013,6 +2148,10 @@ SHIPS = [
     (visitor_triangle, 4), (visitor_wedge, 5), (visitor_sphere, 4), (visitor_drone, 2), (visitor_probe, 3),
     # The courier's boat.
     (dominion_launch, 4),
+    # Shuttles, and what the Dominion's own errands are flown with.
+    (guard_shuttle, 4), (raider_shuttle, 4), (dominion_harvester, 5), (dominion_science, 4), (dominion_resonator, 6),
+    # The mining station of chapter 10.
+    (dominion_minehead, 5),
 ]
 
 

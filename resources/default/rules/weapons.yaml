@@ -165,6 +165,8 @@ missiles:
   # --- Rockets ----------------------------------------------------------------------------
   seeker:
     name: "@missile.seeker.name"
+    # Degrees a second of spin per point of damage: a direct hit throws a fighter out of control.
+    spin: 1.2
     knock: 0.02
     speed: 900
     duration: 8
@@ -176,6 +178,7 @@ missiles:
     sound: sounds/seeker_launch.wav
   atomic_torpedo:
     name: "@missile.atomic_torpedo.name"
+    spin: 0.6
     speed: 600
     duration: 12
     impact_damage: 600
@@ -187,6 +190,7 @@ missiles:
     sound: sounds/seeker_launch.wav
   cluster_rocket:
     name: "@missile.cluster_rocket.name"
+    spin: 1.2
     guidance: cluster        # splits into six seekers near the target
     cluster: {missile: seeker, count: 6, at: 700m}
     speed: 750
@@ -199,6 +203,7 @@ missiles:
     sound: sounds/seeker_launch.wav
   decoy_rocket:
     name: "@missile.decoy_rocket.name"
+    spin: 1.2
     guidance: parallax       # two flares that draw enemy rockets
     decoys: 2
     speed: 850
@@ -211,6 +216,7 @@ missiles:
     sound: sounds/seeker_launch.wav
   mine_warhead:
     name: "@missile.mine_warhead.name"
+    spin: 0.8
     guidance: dumbfire
     speed: 0
     impact_damage: 0

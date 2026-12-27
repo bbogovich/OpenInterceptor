@@ -76,6 +76,13 @@ debris:
     spin: [2, 15]
     life: 40s
     chunks: {models: [models/chunk1.obj, models/chunk2.obj, models/chunk3.obj], count: 16, speed: [20, 80]}
+  dominion_minehead:
+    pieces: [models/dominion_minehead_debris1.obj, models/dominion_minehead_debris2.obj, models/dominion_minehead_debris3.obj, models/dominion_minehead_debris4.obj, models/dominion_minehead_debris5.obj]
+    pick: [4, 5]
+    speed: [5, 25]
+    spin: [2, 15]
+    life: 40s
+    chunks: {models: [models/chunk1.obj, models/chunk2.obj, models/chunk3.obj], count: 16, speed: [20, 80]}
   dreadnought:
     pieces: [models/dreadnought_debris1.obj, models/dreadnought_debris2.obj, models/dreadnought_debris3.obj, models/dreadnought_debris4.obj, models/dreadnought_debris5.obj]
     pick: [4, 5]
@@ -400,6 +407,36 @@ debris:
     life: 40s
     chunks: {models: [models/chunk1.obj, models/chunk2.obj, models/chunk3.obj], count: 16, speed: [20, 80]}
 
+  guard_shuttle:
+    pieces: [models/guard_shuttle_debris1.obj, models/guard_shuttle_debris2.obj, models/guard_shuttle_debris3.obj, models/guard_shuttle_debris4.obj]
+    pick: [3, 4]
+    speed: [10, 45]
+    spin: [10, 60]
+    life: 25s
+  raider_shuttle:
+    pieces: [models/raider_shuttle_debris1.obj, models/raider_shuttle_debris2.obj, models/raider_shuttle_debris3.obj, models/raider_shuttle_debris4.obj]
+    pick: [3, 4]
+    speed: [10, 45]
+    spin: [10, 60]
+    life: 25s
+  dominion_harvester:
+    pieces: [models/dominion_harvester_debris1.obj, models/dominion_harvester_debris2.obj, models/dominion_harvester_debris3.obj, models/dominion_harvester_debris4.obj, models/dominion_harvester_debris5.obj]
+    pick: [4, 5]
+    speed: [10, 45]
+    spin: [10, 60]
+    life: 25s
+  dominion_science:
+    pieces: [models/dominion_science_debris1.obj, models/dominion_science_debris2.obj, models/dominion_science_debris3.obj, models/dominion_science_debris4.obj]
+    pick: [3, 4]
+    speed: [10, 45]
+    spin: [10, 60]
+    life: 25s
+  dominion_resonator:
+    pieces: [models/dominion_resonator_debris1.obj, models/dominion_resonator_debris2.obj, models/dominion_resonator_debris3.obj, models/dominion_resonator_debris4.obj, models/dominion_resonator_debris5.obj, models/dominion_resonator_debris6.obj]
+    pick: [5, 6]
+    speed: [10, 45]
+    spin: [10, 60]
+    life: 25s
   dominion_launch:
     pieces: [models/dominion_launch_debris1.obj, models/dominion_launch_debris2.obj, models/dominion_launch_debris3.obj, models/dominion_launch_debris4.obj]
     pick: [3, 4]
@@ -443,6 +480,13 @@ modelsets:
       - {below: 66%, textures: {dominion_hull: textures/dominion_hull_scorched.png}}
       - {below: 33%, textures: {dominion_hull: textures/dominion_hull_burnt.png}}
     debris: dominion_outpost
+    destroyed_effect: explosion_station
+  dominion_minehead:
+    intact: models/dominion_minehead.obj
+    damage:
+      - {below: 66%, textures: {dominion_hull: textures/dominion_hull_scorched.png}}
+      - {below: 33%, textures: {dominion_hull: textures/dominion_hull_burnt.png}}
+    debris: dominion_minehead
     destroyed_effect: explosion_station
   dreadnought:
     intact: models/dreadnought.obj
@@ -787,6 +831,41 @@ modelsets:
   base_refinery: {intact: models/base_refinery.obj, debris: guard_depot, destroyed_effect: explosion_small}
   base_depot: {intact: models/base_depot.obj, debris: guard_depot, destroyed_effect: explosion_small}
   base_battery: {intact: models/base_battery.obj, debris: guard_turret, destroyed_effect: explosion_small}
+  guard_shuttle:
+    intact: models/guard_shuttle.obj
+    damage:
+      - {below: 66%, textures: {guard_hull: textures/guard_hull_scorched.png}}
+      - {below: 33%, textures: {guard_hull: textures/guard_hull_burnt.png}}
+    debris: guard_shuttle
+    destroyed_effect: explosion_large
+  raider_shuttle:
+    intact: models/raider_shuttle.obj
+    damage:
+      - {below: 66%, textures: {raider_hull: textures/raider_hull_scorched.png}}
+      - {below: 33%, textures: {raider_hull: textures/raider_hull_burnt.png}}
+    debris: raider_shuttle
+    destroyed_effect: explosion_large
+  dominion_harvester:
+    intact: models/dominion_harvester.obj
+    damage:
+      - {below: 66%, textures: {dominion_hull: textures/dominion_hull_scorched.png}}
+      - {below: 33%, textures: {dominion_hull: textures/dominion_hull_burnt.png}}
+    debris: dominion_harvester
+    destroyed_effect: explosion_large
+  dominion_science:
+    intact: models/dominion_science.obj
+    damage:
+      - {below: 66%, textures: {dominion_hull: textures/dominion_hull_scorched.png}}
+      - {below: 33%, textures: {dominion_hull: textures/dominion_hull_burnt.png}}
+    debris: dominion_science
+    destroyed_effect: explosion_large
+  dominion_resonator:
+    intact: models/dominion_resonator.obj
+    damage:
+      - {below: 66%, textures: {dominion_hull: textures/dominion_hull_scorched.png}}
+      - {below: 33%, textures: {dominion_hull: textures/dominion_hull_burnt.png}}
+    debris: dominion_resonator
+    destroyed_effect: explosion_large
   dominion_launch:
     intact: models/dominion_launch.obj
     damage:

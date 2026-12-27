@@ -387,7 +387,7 @@ pub(super) fn hangar(c: &Campaign, def: &StrategyDef) -> Vec<Row> {
 /// The contacts on the sensors.
 pub(super) fn contacts(c: &Campaign, def: &StrategyDef) -> Vec<Row> {
     let mut rows = Vec::new();
-    for k in c.contacts.iter().filter(|k| k.detected) {
+    for k in c.contacts.iter().filter(|k| c.in_sight(def, k)) {
         let to = k.target_base.map(|b| format!(" -> {}", c.bases[b].name)).unwrap_or_default();
         // A contact fought off-screen offers to join its battle (RQ-C-21).
         let row = if c.fighting(k.id) {

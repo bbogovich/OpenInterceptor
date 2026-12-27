@@ -237,10 +237,11 @@ impl Campaign {
         if def.map.travel == Travel::Lanes {
             // From between systems, by way of the nearest one.
             let from = self.nearest_system(pos);
+            self.can_travel(def, from, system)?;
             if self.systems[from].pos != pos {
                 route.push(self.systems[from].pos);
             }
-            route.extend(self.lane_route(def, from, system));
+            route.extend(self.own_route(def, from, system));
         } else if pos != dest {
             route.push(dest);
         }
@@ -408,7 +409,8 @@ impl Campaign {
             if def.map.travel == Travel::Lanes {
                 let start = self.nearest_system(from);
                 route.push(self.systems[start].pos);
-                route.extend(self.lane_route(def, start, self.bases[to].system));
+                self.can_travel(def, start, self.bases[to].system)?;
+                route.extend(self.own_route(def, start, self.bases[to].system));
             }
             // `u32::MAX` is "on the way home", and home is now `to`.
             self.craft[k].away = Some((u32::MAX, from));

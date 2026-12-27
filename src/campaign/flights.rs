@@ -15,7 +15,7 @@ impl Campaign {
     /// How long craft `k` can fly, in hours: the best of what it carries, else the
     /// campaign's `launch.endurance` (`None`: for ever).
     pub fn endurance(&self, def: &StrategyDef, k: usize) -> Option<f32> {
-        let least = def.flights.endurance?;
+        let least = def.flights.endurance?.max(def.hulls[self.craft[k].hull].endurance);
         let fitted = self.craft[k].fit.iter().map(|(_, i)| def.items[*i].endurance);
         Some(fitted.fold(least, f32::max))
     }
@@ -32,13 +32,44 @@ impl Campaign {
     /// How many systems craft `k`'s base is from the one nearest `to`, along the lanes.
     fn systems_to(&self, def: &StrategyDef, k: usize, to: [f32; 2]) -> u32 {
         let home = self.nearest_system(self.base_pos(self.craft[k].base));
-        self.lane_route(def, home, self.nearest_system(to)).len() as u32
+        self.own_route(def, home, self.nearest_system(to)).len() as u32
+    }
+
+    /// The hours craft `k` needs from the point `from` to `to`, with fuel to burn.
+    fn hours_between(&self, def: &StrategyDef, k: usize, from: [f32; 2], to: [f32; 2]) -> f32 {
+        self.way_between(def, self.needs_no_lanes(def, k), from, to) / self.craft_speed(def, k).max(1.0)
+    }
+
+    /// Whether craft `k` has the fuel to fly to `to` and then home (`launch.round_trip`).
+    fn there_and_back(&self, def: &StrategyDef, k: usize, to: [f32; 2]) -> Result<(), String> {
+        if !def.flights.round_trip {
+            return Ok(());
+        }
+        let c = &self.craft[k];
+        let home = self.base_pos(c.base);
+        // One that is out has what it has left; one in its hangar leaves with full tanks.
+        let (from, fuel) = match c.away {
+            Some((_, pos)) => (pos, c.fuel),
+            None => (home, self.endurance(def, k)),
+        };
+        let Some(fuel) = fuel else { return Ok(()) };
+        let need = self.hours_between(def, k, from, to) + self.hours_between(def, k, to, home);
+        if need <= fuel {
+            return Ok(());
+        }
+        Err(format!("too far: {need:.0} hours there and back, and {} has fuel for {fuel:.0}", c.name))
     }
 
     /// Whether every craft of `squad` can be sent to `to`; if not, why the first cannot.
     pub(super) fn in_reach(&self, def: &StrategyDef, squad: &[usize], to: [f32; 2]) -> Result<(), String> {
+        let straight = self.flies_straight(def, squad);
         for &k in squad {
-            let Some(reach) = self.reach(def, k) else { continue };
+            let from = self.craft[k].away.map_or(self.base_pos(self.craft[k].base), |(_, pos)| pos);
+            if !straight {
+                self.can_reach(def, from, to)?;
+            }
+            self.there_and_back(def, k, to)?;
+            let Some(reach) = self.reach(def, k).filter(|_| !straight) else { continue };
             let far = self.systems_to(def, k, to);
             if far > reach {
                 let name = &self.craft[k].name;
@@ -73,9 +104,20 @@ impl Campaign {
 
     /// The points craft `k` still flies through: the systems on its lanes, then its target
     /// (the contact, the post it watches, or home). Empty in its hangar.
-    pub fn way_ahead(&self, k: usize) -> Vec<[f32; 2]> {
-        let Some((cr, (id, _))) = self.craft.get(k).and_then(|c| Some((c, c.away?))) else { return Vec::new() };
-        let contact = self.contacts.iter().find(|x| x.id == id).map(|x| x.pos);
+    pub fn way_ahead(&self, def: &StrategyDef, k: usize) -> Vec<[f32; 2]> {
+        let Some((cr, (id, pos))) = self.craft.get(k).and_then(|c| Some((c, c.away?))) else { return Vec::new() };
+        let contact = self.contacts.iter().find(|x| x.id == id);
+        // (No line leads to one that is out of sight.)
+        if contact.is_some_and(|x| self.out_of_sight(def, x)) {
+            return cr.route.clone();
+        }
+        let contact = contact.map(|x| x.pos);
+        // What is after a contact that is on no lane before it goes only as far as its last star.
+        let last = cr.route.last().copied().unwrap_or(pos);
+        let straight = || self.flies_straight(def, &self.squadron(k));
+        if contact.is_some_and(|at| !self.straight_on(def, last, at) && !straight()) {
+            return cr.route.clone();
+        }
         let end = match cr.patrol.filter(|_| id != u32::MAX) {
             Some(post) => post,
             None => contact.unwrap_or_else(|| self.base_pos(cr.base)),
@@ -112,6 +154,8 @@ impl Campaign {
     /// home those that have none left. One that is in battle, or about to be, burns nothing.
     pub(super) fn burn_fuel(&mut self, def: &StrategyDef, dt: f64, events: &mut Vec<Event>) {
         let mut empty: Vec<usize> = Vec::new();
+        // Of those: the ones their contact has led too far.
+        let mut led: Vec<usize> = Vec::new();
         for k in 0..self.craft.len() {
             let Some((id, _)) = self.craft[k].away else { continue };
             if id == u32::MAX || self.fighting(id) || events.contains(&Event::Battle { contact: id }) {
@@ -124,12 +168,20 @@ impl Campaign {
             let led_off =
                 prey.is_some_and(|at| self.reach(def, k).is_some_and(|r| self.systems_to(def, k, at) > r + 1));
             if led_off {
+                led.push(k);
                 empty.push(k);
                 continue;
             }
             let Some(left) = self.craft[k].fuel.as_mut() else { continue };
             *left = (*left - dt as f32).max(0.0);
-            if *left <= 0.0 {
+            let left = *left;
+            // With `round_trip` it turns while it still has enough for the way home.
+            let pos = self.craft[k].away.map_or([0.0; 2], |(_, pos)| pos);
+            let keep = match def.flights.round_trip {
+                true => self.hours_between(def, k, pos, self.base_pos(self.craft[k].base)),
+                false => 0.0,
+            };
+            if left <= keep {
                 empty.push(k);
             }
         }
@@ -140,8 +192,9 @@ impl Campaign {
             let squad = self.squadron(k);
             let others = squad.len() - 1;
             let dry = self.craft[k].fuel.is_some_and(|h| h <= 0.0);
+            let low = def.flights.round_trip && !led.contains(&k);
             for j in squad {
-                let home = self.bases[self.craft[j].base].system;
+                let home = self.base_pos(self.craft[j].base);
                 if dry {
                     self.craft[j].fuel = Some(0.0);
                 }
@@ -149,7 +202,11 @@ impl Campaign {
             }
             self.drop_empty_assault(id);
             let who = if others == 0 { name } else { format!("{name} and {others} more") };
-            let why = if dry { "out of fuel" } else { "the contact is out of range" };
+            let why = match (dry, low) {
+                (true, _) => "out of fuel",
+                (_, true) => "fuel for the way home and no more",
+                _ => "the contact is out of range",
+            };
             self.notice(format!("{who}: {why}, returning to base"), NoticeKind::Report, events);
         }
     }
@@ -177,6 +234,8 @@ impl Campaign {
         };
         let squad: Vec<usize> = craft.iter().copied().filter(ready).collect();
         let first = *squad.first().ok_or("no ready craft with a pilot")?;
+        let straight = self.flies_straight(def, &squad);
+        let to = self.post(def, straight, to);
         self.in_reach(def, &squad, to)?;
         self.count_activity(def, self.base_pos(self.craft[first].base), 1);
         let id = self.new_flight();
@@ -185,11 +244,8 @@ impl Campaign {
             self.craft[k].away = Some((id, home));
             self.craft[k].patrol = Some(to);
             self.craft[k].leads = k == first;
-            // On a lane map, along the lanes to the star nearest the point, and on from there.
-            self.craft[k].route = match def.map.travel {
-                Travel::Lanes => self.lane_route(def, self.nearest_system(home), self.nearest_system(to)),
-                Travel::Free => Vec::new(),
-            };
+            // On a lane map, by the stars on the way.
+            self.craft[k].route = self.course(def, straight, home, to);
         }
         self.fuel_up(def, id);
         Ok(())
@@ -199,6 +255,7 @@ impl Campaign {
     pub fn patrol_from_here(&mut self, def: &StrategyDef, k: usize, to: Option<[f32; 2]>) -> Result<(), String> {
         let (squad, old) = self.at_large(k)?;
         self.can_order(def, k)?;
+        let to = to.map(|p| self.post(def, self.flies_straight(def, &squad), p));
         if let Some(to) = to {
             self.in_reach(def, &squad, to)?;
         }
@@ -206,7 +263,7 @@ impl Campaign {
         for j in squad {
             let Some((_, pos)) = self.craft[j].away else { continue };
             let post = to.unwrap_or(pos);
-            self.turn(def, j, id, self.nearest_system(post));
+            self.turn(def, j, id, post);
             if to.is_none() {
                 self.craft[j].route.clear();
             }
@@ -269,9 +326,10 @@ mod tests {
         assert_eq!(c.craft[0].fuel, Some(10.0), "refuelled");
     }
 
-    /// The default campaign: three systems with a craft's own motor, more with a better engine.
+    /// The default campaign: a craft goes where its fuel takes it there and back, a better
+    /// engine takes it farther, and it turns home in time.
     #[test]
-    fn an_engine_decides_how_many_systems_a_craft_reaches() {
+    fn fuel_decides_how_far_a_craft_can_be_sent() {
         let content = crate::content::Content::load(&crate::content::ContentConfig {
             pack_dirs: crate::content::checkout_dirs(),
             no_original: true,
@@ -280,27 +338,35 @@ mod tests {
         let rules = content.unwrap().rules;
         let d = rules.strategy.as_ref().unwrap();
         let mut c = Campaign::new(d, 0, 1);
-        let home = c.nearest_system(c.base_pos(0));
-        let far = |c: &Campaign, n: usize| {
-            let there = (0..c.systems.len()).find(|&s| c.lane_route(d, home, s).len() == n);
-            c.systems[there.expect("the map is wide enough")].pos
-        };
-        assert_eq!(c.reach(d, 0), Some(3));
-        let (near, beyond) = (far(&c, 3), far(&c, 4));
-        let why = c.patrol(d, &[0], beyond).unwrap_err();
-        assert!(why.contains("4 systems") && why.contains("reaches 3"), "{why}");
-        assert!(c.craft[0].away.is_none(), "it stays in its hangar");
+        c.charted = (0..d.map.lanes.len()).collect();
+        c.contacts.clear();
+        let home = c.base_pos(0);
+        let tank = |c: &Campaign, k: usize| c.endurance(d, k).unwrap();
+        let trip = |c: &Campaign, s: usize| 2.0 * c.hours_between(d, 0, home, c.systems[s].pos);
+        assert_eq!(c.craft_speed(d, 0), c.craft_speed(d, 1), "two of a kind");
         c.craft[1].fit.push(("engine".into(), d.item("cosmium_motor").unwrap()));
+        assert!(tank(&c, 1) > tank(&c, 0));
+        let find = |c: &Campaign, lo: f32, hi: f32| {
+            let fits = |&s: &usize| !c.systems[s].hidden && trip(c, s) > lo && trip(c, s) <= hi;
+            c.systems[(0..c.systems.len()).find(fits).expect("the map is wide enough")].pos
+        };
+        let (near, beyond) = (find(&c, 1.0, tank(&c, 0)), find(&c, tank(&c, 0), tank(&c, 1)));
+        let why = c.patrol(d, &[0], beyond).unwrap_err();
+        assert!(why.contains("there and back") && why.contains("fuel for 18"), "{why}");
+        assert!(c.craft[0].away.is_none(), "it stays in its hangar");
         assert!(c.patrol(d, &[0, 1], beyond).is_err(), "the squadron goes no farther than its shortest legs");
         c.patrol(d, &[1], beyond).unwrap();
         c.patrol(d, &[0], near).unwrap();
-        // There and back is well inside the time it can fly.
-        let hours = |c: &Campaign, k: usize| {
-            let mut at = c.base_pos(0);
-            let way: f32 = c.way_ahead(k).iter().map(|p| distance(std::mem::replace(&mut at, *p), *p)).sum();
-            way / c.craft_speed(d, k)
-        };
-        assert!(hours(&c, 0) < c.endurance(d, 0).unwrap() && hours(&c, 1) < c.endurance(d, 1).unwrap());
+        // It watches its point as long as it can, and is home before the tanks are dry.
+        let (mut said, mut reached) = (Vec::new(), false);
+        while c.craft[0].away.is_some() {
+            c.step(d, 0.25, &mut said);
+            c.contacts.clear();
+            reached |= c.craft[0].away.is_some_and(|(_, p)| p == near);
+            assert!(c.craft[0].fuel.is_none_or(|f| f > 0.0), "never dry");
+            assert!(c.hours < 40.0, "it comes home");
+        }
+        assert!(reached && c.hours <= tank(&c, 0) as f64 + 0.5, "{}", c.hours);
     }
 
     /// Craft are sent to where the raiders are going, so it does not matter how far off those
@@ -391,16 +457,16 @@ mod tests {
     #[test]
     fn a_squadron_is_one_mark_with_its_way_ahead() {
         let (d, mut c) = flying("");
-        assert!(c.squadrons_out().is_empty() && c.way_ahead(0).is_empty(), "all in their hangar");
+        assert!(c.squadrons_out().is_empty() && c.way_ahead(&d, 0).is_empty(), "all in their hangar");
         let home = c.base_pos(c.craft[0].base);
         let post = [home[0] + 2000.0, home[1]];
         c.patrol(&d, &[0, 1], post).unwrap();
         assert_eq!(c.squadrons_out(), [(vec![0, 1], home)], "still over the base");
-        assert_eq!(c.way_ahead(0).last(), Some(&post));
+        assert_eq!(c.way_ahead(&d, 0).last(), Some(&post));
         for cr in &mut c.craft[..2] {
             cr.away = Some((u32::MAX, post));
             cr.route.clear();
         }
-        assert_eq!(c.way_ahead(0), [home], "homeward");
+        assert_eq!(c.way_ahead(&d, 0), [home], "homeward");
     }
 }

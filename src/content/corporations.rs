@@ -55,6 +55,8 @@ pub struct TradeRules {
     pub reputation: f32,
     /// Hours in which half of a demand is forgotten.
     pub demand_fade: f32,
+    /// What a workshop's jobs lack is bought and made for it, unasked.
+    pub supply_jobs: bool,
     /// Chance a day that a corporation sells one of an item on the open market.
     pub sales: f32,
     pub earth_price: f32,
@@ -201,6 +203,7 @@ impl TradeRules {
             swing: share(g, "swing", 0.3).min(0.9),
             reputation: share(g, "reputation", 0.2).min(0.9),
             demand_fade: hours(g, "demand_fade", 240.0).max(1.0),
+            supply_jobs: g.bool("supply_jobs").unwrap_or(false),
             sales: share(g, "sales", 0.1),
             earth_price: share(earth, "price", 1.25),
             earth_time: hours(earth, "time", 120.0),
@@ -302,6 +305,11 @@ pub fn sections() -> Vec<Field> {
                 f("swing", share(), "how far stock and demand move a price (30%)"),
                 f("reputation", share(), "the discount at the best standing, and the surcharge at the worst (20%)"),
                 f("demand_fade", Ty::Qty(Unit::Time), "the time in which half of a demand is forgotten (10d)"),
+                f(
+                    "supply_jobs",
+                    Ty::Bool,
+                    "parts and materials that a base's jobs lack are bought for it, and made first (no)",
+                ),
                 f("sales", share(), "chance a day that one of an item in stock is sold on the open market (10%)"),
                 f(
                     "earth",

@@ -283,8 +283,13 @@ impl Campaign {
                 "advance" => self.advance_topic(def, arg(0), num(1), events),
                 "reveal" => self.reveal_system(arg(0), events),
                 "track" => self.track_raid(def, arg(0), events),
-                "mission" => events.push(Event::Mission { mission: arg(0).to_string() }),
+                "recover" => self.recover_named(def, 0, &format!("{}, {}", arg(0), num(1))),
+                "mission" => {
+                    self.alarmed();
+                    events.push(Event::Mission { mission: arg(0).to_string() });
+                }
                 "assignment" => {
+                    self.alarmed();
                     let mission = arg(0).to_string();
                     if !self.story.assignments.contains(&mission) {
                         self.story.assignments.push(mission.clone());
@@ -597,12 +602,14 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
             c.log(format!("{title}: offered once more"));
             events.push(Event::Card { title: title.to_string(), text });
             events.push(Event::Mission { mission: mission.to_string() });
+            c.alarmed();
         }
     }
     // 1b. The side-mission scheduler (RQ-S-13): every few days the first entry of its list
     // whose months, event condition and chance pass fires.
     if let Some(sm) = &s.side_missions {
-        if now >= c.story.side_next {
+        // (In quiet times it waits: the first check after them comes at once.)
+        if now >= c.story.side_next && !c.calm(def) {
             let [lo, hi] = sm.every;
             c.story.side_next = now + (lo + c.roll() * (hi - lo)) as f64;
             let month = (now / super::MONTH).floor() as f32;

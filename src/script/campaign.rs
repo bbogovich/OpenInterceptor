@@ -67,6 +67,8 @@ pub mod id {
     pub const ALIEN_BASES_KNOWN: u16 = 43;
     pub const ALIEN_OUTPOSTS_KNOWN: u16 = 44;
     pub const BASES_RESEARCHING: u16 = 45;
+    pub const FITTED: u16 = 46;
+    pub const LOST: u16 = 47;
 }
 
 /// Names with a meaning of their own as a system query's argument: in a `placement:`
@@ -231,6 +233,18 @@ pub const QUERIES: &[QueryDef] = &[
         result: Type::Num,
         doc: "the player's bases with a research topic under way",
     },
+    QueryDef {
+        name: "fitted",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "how many of this item the player's craft carry",
+    },
+    QueryDef {
+        name: "lost",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "how many of this item were lost with craft so far",
+    },
 ];
 
 /// The campaign schema: every id in `names` is a constant (its index), then the
@@ -299,6 +313,8 @@ mod tests {
             (id::ALIEN_BASES_KNOWN, "alien_bases_known"),
             (id::ALIEN_OUTPOSTS_KNOWN, "alien_outposts_known"),
             (id::BASES_RESEARCHING, "bases_researching"),
+            (id::FITTED, "fitted"),
+            (id::LOST, "lost"),
         ];
         assert_eq!(names.len(), QUERIES.len());
         for (i, n) in names {

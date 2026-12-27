@@ -208,7 +208,13 @@ impl StrategyScreen {
         if def.probes.as_ref().is_some_and(|r| r.retire) {
             acts.push(("Retire".to_string(), Act::RetireProbe(p)));
         }
-        (probe.name.clone(), format!("{state}. It will last {days:.0} more days."), acts)
+        let mut text = format!("{state}. It will last {days:.0} more days.");
+        if let Some(at) = c.probe_charts_at(def, p) {
+            let when = ((at - c.hours) / 24.0).ceil();
+            let unit = if when == 1.0 { "day" } else { "days" };
+            text += &format!(" It will have charted the lanes here in {when:.0} {unit}.");
+        }
+        (probe.name.clone(), text, acts)
     }
 
     /// The name of the probe that is selected on the map, if one is.

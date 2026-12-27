@@ -85,6 +85,7 @@ fn map_fields() -> Vec<Field> {
                             f("pos", Ty::Numbers(2), "map position"),
                             f("class", Ty::Name, "star class"),
                             f("hidden", Ty::Bool, "not drawn until found"),
+                            f("secret", Ty::Bool, "hidden, and no sensor finds it: only reveal(<system>) does (no)"),
                             f("habitable", Ty::Bool, "people can live here: a colony ship may come (the star class's)"),
                             f("bodies", Ty::List(Box::new(Ty::Text)), "what is on its orbits, from the star out: planet, planet 2 (a picture of its own), belt, none; shown at the map's closest level"),
                             f(
@@ -104,10 +105,18 @@ fn map_fields() -> Vec<Field> {
                 ),
                 f(
                     "lanes",
-                    Ty::List(Box::new(Ty::Struct(vec![f("between", Ty::List(Box::new(Ty::Name)), "two systems")]))),
+                    Ty::List(Box::new(Ty::Struct(vec![
+                        f("between", Ty::List(Box::new(Ty::Name)), "two systems"),
+                        f("secret", Ty::Bool, "only the rival flies it, and the player never learns of it (no)"),
+                    ]))),
                     "lanes",
                 ),
                 f("travel", Ty::Enum(&["free", "lanes"]), "straight lines anywhere, or only along lanes"),
+                f(
+                    "uncharted",
+                    Ty::Bool,
+                    "the player starts with only the lanes of bases and facilities; probes find the others (no)",
+                ),
                 f("base_reach", Ty::Num, "how far from a base of the player's a new one may be built (0: anywhere)"),
                 f("frontier", Ty::Num, "raids and hidden places keep to systems this near a base (0: anywhere)"),
                 f("reach_colour", Ty::List(Box::new(Ty::Num)), "the disc that shows it, RGBA"),
@@ -342,6 +351,7 @@ fn hardware_fields() -> Vec<Field> {
                 f("endurance", Ty::Qty(Unit::Time), "an engine: how long a craft flies with it (launch.endurance)"),
                 f("range", Ty::Num, "an engine: how many systems from its base a craft reaches with it (launch.range)"),
                 f("sensors", Ty::Num, "how far a craft under way sees with it, map units (launch.sensors)"),
+                f("off_lanes", Ty::Bool, "an engine: a craft with it flies straight, without lanes (no)"),
                 f("study", Ty::Bool, "cannot be fitted before the topic that unlocks it is known (no)"),
             ])),
             "equipment and goods",
@@ -360,6 +370,7 @@ fn hardware_fields() -> Vec<Field> {
                 f("standard", dict(Ty::List(Box::new(Ty::Name))), "slot kind: the items its hard points carry while nothing of that kind is fitted (shown, not stored)"),
                 f("factory", dict(Ty::List(Box::new(Ty::Num))), "slot kind: per hard point of a new ship, which of the available factory_fit items it gets (1 the best, 2 the next, 0 none)"),
                 f("range", Ty::Num, "how many systems from its base it reaches by itself, if more than launch.range"),
+                f("endurance", Ty::Qty(Unit::Time), "how long it can fly by itself, if more than launch.endurance"),
                 f("transport", Ty::Bool, "carries people: own crew, goes along on rescues, never the player's craft (no)"),
                 f("components", nums(), "logistics: resources and components a main base builds one from, in place of its cost"),
                 f("labour", Ty::Num, "with components: money to build one (0)"),
@@ -483,6 +494,10 @@ fn flow_fields() -> Vec<Field> {
                 ),
                 f("strikes", Ty::Bool, "attacks what it reaches unopposed (default yes); no: a courier or supply run"),
                 f("stays", Ty::Qty(Unit::Time), "does not fly: it is at one system for this long (a hidden base)"),
+                f("at", Ty::Name, "the system it stays at or flies to (any that suits)"),
+                f("from", Ty::Name, "the system it sets out from (far away)"),
+                f("known", Ty::Bool, "the player knows of it at once, whatever the sensors see (no)"),
+                f("transport", Ty::Bool, "craft sent there take a free transport along, as on a rescue (no)"),
                 f(
                     "jams",
                     Ty::Struct(vec![
@@ -643,6 +658,11 @@ fn rule_fields() -> Vec<Field> {
                 f("max_craft", Ty::Num, "the most craft one mission takes (default: no limit; the original: 5)"),
                 f("endurance", Ty::Qty(Unit::Time), "how long craft fly before they turn back (default: no limit)"),
                 f(
+                    "round_trip",
+                    Ty::Bool,
+                    "craft go only where their endurance takes them there and back, and turn home in time (no)",
+                ),
+                f(
                     "range",
                     Ty::Num,
                     "how many systems from their base craft can be sent, along the lanes (default: anywhere)",
@@ -663,6 +683,28 @@ fn rule_fields() -> Vec<Field> {
                 f("siege", Ty::Qty(Unit::Time), "how long they stay at a base before they strike (4h)"),
             ]),
             "raiders with a target run for it instead of stopping for whoever meets them",
+        ),
+        f(
+            "tempo",
+            Ty::Struct(vec![
+                f(
+                    "months",
+                    Ty::List(Box::new(Ty::Num)),
+                    "operations in the first month, the second ...; the last number stays (4)",
+                ),
+                f("gap", Ty::Qty(Unit::Time), "peace after anything that asks for fighters (2d)"),
+                f("first", Ty::Qty(Unit::Time), "peace at the start of the campaign (none)"),
+                f(
+                    "climax",
+                    Ty::Struct(vec![
+                        f("chance", Ty::Qty(Unit::Fraction), "chance that a month has one (75 %)"),
+                        f("days", Ty::Numbers(2), "between which days of the month (22, 28)"),
+                        f("raids", Ty::List(Box::new(Ty::Name)), "one of these raids"),
+                    ]),
+                    "a great attack that ends a month",
+                ),
+            ]),
+            "the enemy plans so many operations a month; a raid's chance is then its weight, and every: is not used",
         ),
         f(
             "production_priorities",

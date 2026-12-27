@@ -6,6 +6,7 @@
 //! **Their order matters:** the campaign is seeded and deterministic, so moving a call
 //! changes which random number each part gets.
 
+use super::lanes::Pursuit;
 use super::reports::Landed;
 use super::*;
 
@@ -56,6 +57,7 @@ impl Campaign {
         logistics::step(self, def, dt, events);
         self.step_colonies(def, dt, events);
         self.step_probes(def, dt, events);
+        self.chart_lanes(def, events);
         story::step(self, def, dt, events);
     }
 
@@ -495,6 +497,9 @@ impl Campaign {
 
     /// Rolls the raids that are due and launches those that come.
     fn launch_raids(&mut self, def: &StrategyDef, now: f64) {
+        if def.tempo.is_some() {
+            return self.follow_tempo(def);
+        }
         // Raids: roll, and launch a contact from the map's edge towards a target.
         for r in 0..def.raids.len() {
             if now < self.next_raid[r] {
@@ -549,7 +554,7 @@ impl Campaign {
     /// Lets the bases' sensors find new contacts, which may turn on the base that saw them.
     fn detect_contacts(&mut self, def: &StrategyDef, events: &mut Vec<Event>) {
         for k in 0..self.contacts.len() {
-            if self.contacts[k].detected {
+            if self.contacts[k].detected || self.out_of_sight(def, &self.contacts[k]) {
                 continue;
             }
             let pos = self.contacts[k].pos;
@@ -567,11 +572,7 @@ impl Campaign {
                     let to = self.bases[seer].system;
                     // On a lane map it follows the lanes from where it is.
                     let route = match def.map.travel {
-                        Travel::Lanes => {
-                            let mut r = self.lane_route(def, self.nearest_system(pos), to);
-                            r.pop(); // the last stop is `dest` itself
-                            r
-                        }
+                        Travel::Lanes => self.rival_course(def, pos, self.systems[to].pos),
                         Travel::Free => Vec::new(),
                     };
                     let c = &mut self.contacts[k];
@@ -595,6 +596,17 @@ impl Campaign {
         for k in 0..self.craft.len() {
             let Some((id, mut pos)) = self.craft[k].away else { continue };
             let speed = self.craft_speed(def, k) * self.fuel_factor(def, k) * dt as f32;
+            // On a lane map a contact on the lane they are on is met there. Any other is
+            // followed along the lanes: from star to star, and never across between them.
+            if let (Travel::Lanes, Some(c)) = (def.map.travel, self.contacts.iter().find(|c| c.id == id)) {
+                let straight = self.flies_straight(def, &self.squadron(k));
+                match self.pursue(def, straight, pos, c) {
+                    Pursuit::Straight => self.craft[k].route.clear(),
+                    _ if !self.craft[k].route.is_empty() => {}
+                    Pursuit::By(way) => self.craft[k].route = way,
+                    Pursuit::Wait => continue,
+                }
+            }
             // Lane stops first (to the contact's system, or home).
             if let Some(next) = self.craft[k].route.first().copied() {
                 if travel(&mut pos, next, speed) {
@@ -629,14 +641,9 @@ impl Campaign {
                 }
                 None => {
                     // The contact is gone: fly home (along the lanes on a lane map).
-                    let home_sys = self.bases[self.craft[k].base].system;
                     let home = self.base_pos(self.craft[k].base);
                     if def.map.travel == Travel::Lanes && id != u32::MAX {
-                        let from = self.nearest_system(pos);
-                        let mut route = vec![self.systems[from].pos];
-                        route.extend(self.lane_route(def, from, home_sys));
-                        self.craft[k].route = route;
-                        self.craft[k].away = Some((u32::MAX, pos));
+                        self.turn(def, k, u32::MAX, home);
                         continue;
                     }
                     let done = travel(&mut pos, home, speed);

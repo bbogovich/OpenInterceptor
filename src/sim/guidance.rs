@@ -24,7 +24,7 @@
 //! (a chance each second) and from then on chases the nearest decoy instead; when the
 //! decoys are gone it returns to its target.
 
-use super::combat::{apply_damage_mode, first_hit, knock, roll_damage, rotate_towards};
+use super::combat::{apply_damage_mode, first_hit, knock, roll_damage, rotate_towards, spin_out};
 use super::{ai, Missile, Pilot, ShipId, SimEvent, World};
 use crate::content::rules::{DamageMode, Guidance, MissileClass, Ruleset};
 use crate::content::tuning::MissileTuning;
@@ -178,8 +178,28 @@ fn decoy_pulls(w: &mut World) {
 
 /// A warhead going off: `(ship hit, if any; where; damage; how it lands; its effect)`.
 type Blast = (Option<usize>, Vec3, f32, DamageMode, Burst);
-/// What an explosion looks like, and how hard it shoves per point of damage (`knock`).
-type Burst = (Option<crate::content::looks::EffectId>, f32);
+/// What an explosion looks like, and what it does to the motion of a craft it damages.
+#[derive(Clone, Copy)]
+struct Burst {
+    effect: Option<crate::content::looks::EffectId>,
+    /// The missile class's `knock` and `spin`, each per point of damage.
+    knock: f32,
+    spin: f32,
+    /// The way the missile was flying when it struck; zero for one that went off nearby.
+    along: Vec3,
+}
+
+impl Burst {
+    fn of(class: &MissileClass, along: Vec3) -> Burst {
+        Burst { effect: class.explosion, knock: class.knock, spin: class.spin, along }
+    }
+
+    /// Shoves and spins ship `id`, which took `dmg` from this burst at `at`.
+    fn shake(&self, w: &mut World, id: ShipId, at: Vec3, dmg: f32) {
+        knock(w, id, at, dmg * self.knock);
+        spin_out(w, id, at, self.along, dmg * self.spin);
+    }
+}
 
 /// One step of motion under acceleration `a` and drag `k` per second: the exact solution of
 /// `dv/dt = a − k·v`, so the result does not depend on the length of the step.
@@ -253,13 +273,13 @@ fn area_warhead(class: &MissileClass, at: Vec3, radii: (f32, f32), scale: f32) -
         impact: class.impact_damage * scale,
         proximity: class.proximity_damage * scale,
         mode: class.damage_mode,
-        burst: (class.explosion, class.knock),
+        burst: Burst::of(class, Vec3::ZERO),
     }
 }
 
 /// An explosion at `at` that damages nothing.
 fn harmless_blast(class: &MissileClass, at: Vec3) -> Blast {
-    (None, at, 0.0, DamageMode::Normal, (class.explosion, class.knock))
+    (None, at, 0.0, DamageMode::Normal, Burst::of(class, Vec3::ZERO))
 }
 
 /// One missile's tick. It ends up in `out`: still flying, or as a warhead going off (or
@@ -595,7 +615,7 @@ fn impact_or_fly_on(w: &World, mut m: Missile, class: &MissileClass, a: Approach
             m.position.lerp(next, t),
             class.impact_damage * scale,
             class.damage_mode,
-            (class.explosion, class.knock),
+            Burst::of(class, m.velocity),
         ));
         return;
     }
@@ -610,7 +630,7 @@ fn impact_or_fly_on(w: &World, mut m: Missile, class: &MissileClass, a: Approach
                 m.position,
                 class.proximity_damage * scale,
                 class.damage_mode,
-                (class.explosion, class.knock),
+                Burst::of(class, Vec3::ZERO),
             )),
         }
         return;
@@ -625,7 +645,7 @@ fn impact_or_fly_on(w: &World, mut m: Missile, class: &MissileClass, a: Approach
                 m.position,
                 class.proximity_damage * scale,
                 class.damage_mode,
-                (class.explosion, class.knock),
+                Burst::of(class, Vec3::ZERO),
             ));
             return;
         }
@@ -643,8 +663,8 @@ fn impact_or_fly_on(w: &World, mut m: Missile, class: &MissileClass, a: Approach
 /// object within the impact radius, proximity damage out to the radius, no falloff and
 /// no side filter; a station's modules take no proximity damage.
 fn burst_areas(w: &mut World, areas: Vec<Area>) {
-    for Area { at, impact_radius, radius, impact, proximity, mode, burst: (effect, shove) } in areas {
-        w.events.push(SimEvent::MissileExploded { position: at, effect });
+    for Area { at, impact_radius, radius, impact, proximity, mode, burst } in areas {
+        w.events.push(SimEvent::MissileExploded { position: at, effect: burst.effect });
         let hits: Vec<(ShipId, f32)> = (0..w.ships.len())
             .filter(|&i| w.ships[i].alive)
             .filter_map(|i| {
@@ -666,21 +686,21 @@ fn burst_areas(w: &mut World, areas: Vec<Area>) {
         for (id, dmg) in hits {
             let dmg = roll_damage(w, dmg);
             apply_damage_mode(w, id, dmg, at, mode);
-            knock(w, id, at, dmg * shove);
+            burst.shake(w, id, at, dmg);
         }
     }
 }
 
 /// Explodes the other warheads, damaging the ship each one struck.
 fn burst(w: &mut World, blasts: Vec<Blast>) {
-    for (slot, pos, dmg, mode, (effect, shove)) in blasts {
-        w.events.push(SimEvent::MissileExploded { position: pos, effect });
+    for (slot, pos, dmg, mode, burst) in blasts {
+        w.events.push(SimEvent::MissileExploded { position: pos, effect: burst.effect });
         if let Some(j) = slot {
             let id = w.id_of(j);
             // Missile damage varies like beam damage (`damage.spread`).
             let dmg = roll_damage(w, dmg);
             apply_damage_mode(w, id, dmg, pos, mode);
-            knock(w, id, pos, dmg * shove);
+            burst.shake(w, id, pos, dmg);
         }
     }
 }

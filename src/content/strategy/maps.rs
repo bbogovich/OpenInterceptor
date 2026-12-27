@@ -12,7 +12,7 @@ pub(super) fn maps(src: &Source, errors: &mut Vec<String>) -> Vec<MapDef> {
 fn map_def(id: &str, g: Get, errors: &mut Vec<String>) -> MapDef {
     let at = format!("maps.{id}");
     let systems = map_systems(g, &at, errors);
-    let lanes = map_lanes(g, &at, &systems, errors);
+    let (lanes, secret_lanes) = map_lanes(g, &at, &systems, errors);
     let kind = map_kind(g, &at, errors);
     let travel = match g.str("travel").unwrap_or("free") {
         "lanes" => Travel::Lanes,
@@ -32,7 +32,9 @@ fn map_def(id: &str, g: Get, errors: &mut Vec<String>) -> MapDef {
         kind,
         systems,
         lanes,
+        secret_lanes,
         travel,
+        uncharted: g.bool("uncharted").unwrap_or(false),
         unit_ly: g.num("unit_ly").unwrap_or(0.001),
         base_reach: g.num("base_reach").unwrap_or(0.0).max(0.0),
         reach_colour,
@@ -55,7 +57,8 @@ fn map_systems(g: Get, at: &str, errors: &mut Vec<String>) -> Vec<SystemDef> {
                 name: s.str("name").unwrap_or(sid).to_string(),
                 pos: [pos.first().copied().unwrap_or(0.0), pos.get(1).copied().unwrap_or(0.0)],
                 class: s.str("class").unwrap_or("yellow").to_string(),
-                hidden: s.bool("hidden").unwrap_or(false),
+                hidden: s.bool("hidden").unwrap_or(false) || s.bool("secret").unwrap_or(false),
+                secret: s.bool("secret").unwrap_or(false),
                 habitable: s.bool("habitable"),
                 bodies: s.list("bodies"),
             }
@@ -63,19 +66,23 @@ fn map_systems(g: Get, at: &str, errors: &mut Vec<String>) -> Vec<SystemDef> {
         .collect()
 }
 
-/// The `lanes:`; each joins two of the map's systems.
-fn map_lanes(g: Get, at: &str, systems: &[SystemDef], errors: &mut Vec<String>) -> Vec<(String, String)> {
+/// The `lanes:`; each joins two of the map's systems. Second: which of them are `secret`.
+fn map_lanes(g: Get, at: &str, systems: &[SystemDef], errors: &mut Vec<String>) -> (Vec<(String, String)>, Vec<usize>) {
     let mut lanes = Vec::new();
+    let mut secret = Vec::new();
     for l in g.node("lanes").and_then(|n| n.as_seq()).unwrap_or(&[]) {
         let b = Get(l).list("between");
         match b.as_slice() {
             [a, c] if systems.iter().any(|s| &s.id == a) && systems.iter().any(|s| &s.id == c) => {
+                if Get(l).bool("secret").unwrap_or(false) {
+                    secret.push(lanes.len());
+                }
                 lanes.push((a.clone(), c.clone()))
             }
             _ => errors.push(format!("{at}.lanes: between needs two of the map's systems, found {b:?}")),
         }
     }
-    lanes
+    (lanes, secret)
 }
 
 /// `kind:` and, for a generated map, what to generate it from.

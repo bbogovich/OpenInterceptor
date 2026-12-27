@@ -13,6 +13,8 @@ components:
   hull_plating: {name: Hull plating}
   rocket_motor: {name: Rocket motor}
   ray_emitter: {name: Ray emitter}
+  # Never made: taken from the Dominion (missions/chapters.yaml).
+  cosmium_115: {name: Cosmium-115}
 
 recipes:
   hull_plating: {inputs: {iron: 20, cosmium: 2}, time: 24h, output: 4}
@@ -61,11 +63,11 @@ corporations:
   belt_mining: {name: Belt Mining Co., trade: Ore and metals, money: 500000, income: 90000, max_sites: 4,
                 start: [{facility: mining_facility, system: ajax}]}
   vulcan: {name: Vulcan Armaments, trade: Guns and rockets, money: 600000, income: 150000, rate: 10, max_sites: 3,
-           makes: {blaster: 4, heat_ray: 3, ion_ray: 2, magnet_ray: 2, disintegrator: 1, seeker: 24, atomic_torpedo: 6, cluster_rocket: 9},
+           makes: {ray_emitter: 8, blaster: 4, heat_ray: 3, ion_ray: 2, magnet_ray: 2, disintegrator: 1, seeker: 24, atomic_torpedo: 6, cluster_rocket: 9},
            start: [{facility: manufacturing_center, system: cinder}]}
   # These two begin with an office on Earth, and build here when they can pay for it.
   meridian: {name: Meridian Stores, trade: "Probes and plating", money: 1100000, income: 260000, rate: 10, max_sites: 3,
-             makes: {sky_eye: 3, watch_hound: 2, steel_plating: 4, saucer_alloy: 2}}
+             makes: {hull_plating: 24, sky_eye: 3, watch_hound: 2, steel_plating: 4, saucer_alloy: 2}}
   # Fine work: a third of the others' pace.
   faraday: {name: Faraday Labs, trade: Shields and engines, money: 800000, income: 240000, rate: 3, max_sites: 2,
             makes: {deflector_screen: 3, force_field: 2, rocket_motor: 4, cosmium_motor: 2, hum_drive: 1}}
@@ -77,6 +79,9 @@ trade:
   swing: 30%                       # a price moves so far with stock and demand
   reputation: 20%                  # and so far with how they feel about the Guard
   demand_fade: 10d
+  # What a workshop's jobs lack is bought from whoever has it. What nobody has in stock a
+  # factory makes next, before anything for its own shelves.
+  supply_jobs: yes
   sales: 8%
   earth: {price: 125%, time: 5d}
   transports: {speed: 200, unload: 1h, ambush_chance: 5%}
@@ -139,6 +144,12 @@ maps:
       styx_landing: {deposits: {cosmium: {rate: 10, reserve: 1900}}}
       marrow: {deposits: {cosmium: {rate: 11, reserve: 1600}, gold: {rate: 5, reserve: 900}}}
       last_light: {deposits: {iron: {rate: 22, reserve: 4000}}}
+      solitaire: {}
+      hermitage: {deposits: {dilithium: {rate: 14, reserve: 3000}}}
+      lost_anchor: {deposits: {gold: {rate: 7, reserve: 2000}}}
+      cold_comfort: {deposits: {cosmium: {rate: 14, reserve: 5000}}}
+      farewell: {}
+      umbra: {}
 
 # Main bases build hulls from components delivered by the supply chain, and pay for the work
 # on them (labour).

@@ -120,6 +120,8 @@ pub struct Convoy {
 pub struct Survey {
     pub system: usize,
     pub pos: [f32; 2],
+    /// The stars it still passes on the way (a lane map).
+    pub route: Vec<[f32; 2]>,
     /// Where it set out from (`logistics.survey_item`).
     pub home: [f32; 2],
     /// Its work is done: it is on its way back.
@@ -169,6 +171,8 @@ pub struct Logistics {
     pub hire_escorts: bool,
     /// The corporations' money and what is in demand.
     pub firms: Firms,
+    /// Raw materials for the workshops, on their way from Earth.
+    pub imports: Vec<super::supplies::Import>,
 }
 
 impl Logistics {
@@ -230,7 +234,7 @@ impl Campaign {
 
     /// The nearest ready facility of a role that can supply `goods` (a mining facility
     /// needs a deposit of it in its system), by distance from `system`.
-    fn supplier(&self, l: &LogisticsDef, role: Role, goods: &str, system: usize) -> Option<usize> {
+    pub(super) fn supplier(&self, l: &LogisticsDef, role: Role, goods: &str, system: usize) -> Option<usize> {
         let at = self.systems[system].pos;
         (0..self.logistics.facilities.len())
             .filter(|&f| {
@@ -339,7 +343,7 @@ impl Campaign {
             let hint = if survey_helps { " (not surveyed yet)" } else { "" };
             return Err(format!("{name} does not suit a {}{hint}", ft.name));
         }
-        Ok(())
+        self.on_the_chart(def, system)
     }
 
     /// Orders a facility built.
@@ -368,6 +372,7 @@ impl Campaign {
         if self.logistics.surveys.iter().any(|v| v.system == system && !v.returning) {
             return Err("a survey ship is on its way there".into());
         }
+        self.can_travel(def, self.bases[base].system, system)?;
         // One of the player's own ships goes, and comes back.
         if let Some(i) = l.survey_item.as_ref().and_then(|x| def.item(x)) {
             if self.stock_at(base, i) == 0 {
@@ -376,10 +381,15 @@ impl Campaign {
             }
             self.take_stock(base, i, 1);
         }
-        let attacked = self.roll() < l.survey_attack_chance;
+        // (The dice are thrown in quiet times too, so that all that follows stays the same.)
+        let attacked = self.roll() < l.survey_attack_chance && !self.calm(def);
+        if attacked {
+            self.alarmed();
+        }
         self.logistics.surveys.push(Survey {
             system,
             pos: from,
+            route: self.survey_way(def, from, self.systems[system].pos),
             home: from,
             returning: false,
             attacked,
@@ -461,7 +471,9 @@ impl Campaign {
         // Its work done, it flies home; a campaign without `survey_item` thinks no more of it.
         if l.survey_item.is_some() {
             let at = self.systems[sv.system].pos;
-            let back = Survey { pos: at, returning: true, attacked: false, held: false, raider: None, ..sv.clone() };
+            let route = self.survey_way(def, at, self.survey_home(sv));
+            let back =
+                Survey { pos: at, route, returning: true, attacked: false, held: false, raider: None, ..sv.clone() };
             self.logistics.surveys.push(back);
         }
         let deposits: Vec<String> = l.systems[sv.system]
@@ -491,6 +503,17 @@ impl Campaign {
             list(&sites),
             list(&suits)
         )
+    }
+
+    /// The stars between the points `from` and `to` on a survey ship's way: none where ships fly
+    /// straight, and neither end counted.
+    fn survey_way(&self, def: &StrategyDef, from: [f32; 2], to: [f32; 2]) -> Vec<[f32; 2]> {
+        if def.map.travel != crate::content::strategy::Travel::Lanes {
+            return Vec::new();
+        }
+        let mut way = self.own_route(def, self.nearest_system(from), self.nearest_system(to));
+        way.pop();
+        way
     }
 
     /// The base a survey ship returns to: the one it left, or the nearest to it if that is gone.
@@ -556,6 +579,7 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
     announce_finished(c, l, now, dt, events);
     roll_strikes(c, def, l, now, dtf, events);
     order_components(c, def, l);
+    super::supplies::step(c, def, l);
     work_facilities(c, def, l, dtf, events);
     super::corporations::step(c, def, l, dt, events);
     dispatch_convoys(c, def, l);
@@ -583,7 +607,7 @@ fn announce_finished(c: &mut Campaign, l: &LogisticsDef, now: f64, dt: f64, even
 fn roll_strikes(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, now: f64, dtf: f32, events: &mut Vec<Event>) {
     // Strikes on construction sites (R-STR-023): from `from` progress, at most `max`
     // per location, `chance` a day.
-    if let Some(s) = &l.strikes {
+    if let Some(s) = l.strikes.as_ref().filter(|_| !c.calm(def)) {
         for f in 0..c.logistics.facilities.len() {
             let fac = &c.logistics.facilities[f];
             let time = l.facility_types[fac.ftype].time as f64;
@@ -602,6 +626,7 @@ fn roll_strikes(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, now: f64,
             let due = building && progress >= s.from as f64 && here < s.max && c.roll() < s.chance * dtf / 24.0
                 || !building && s.built > 0.0 && c.roll() < s.built * dtf / 24.0;
             if due {
+                c.alarmed();
                 c.logistics.facilities[f].attacks += 1;
                 if let Some(r) = &l.response {
                     let at = c.systems[c.logistics.facilities[f].system].pos;
@@ -640,6 +665,10 @@ fn order_components(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef) {
         let mut needs: Vec<(String, f32)> = Vec::new();
         for (product, count) in units {
             for (goods, n) in super::parts_of(def, product) {
+                // (Else the corporations send it: `supplies`.)
+                if c.supplied(def).is_some() && !c.own_source(l, b, goods) {
+                    continue;
+                }
                 add(&mut needs, goods, n * count as f32);
                 let have = c.goods_at(def, b, goods) + inbound(c, Dest::Base(b), goods);
                 c.want(l, goods, amount(&needs, goods) - have, Dest::Base(b));
@@ -795,7 +824,11 @@ fn dispatch_convoys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef) {
             add(&mut c.logistics.facilities[o.source].store, &o.goods, -o.amount);
             let from = c.logistics.facilities[o.source].system;
             let to = c.dest_system(o.to);
-            let route = c.lane_route(def, from, to);
+            // (A company's ships know its ways.)
+            let route = match c.logistics.facilities[o.source].site {
+                None => c.own_route(def, from, to),
+                Some(_) => c.lane_route(def, from, to),
+            };
             let length: f32 = {
                 let mut p = c.systems[from].pos;
                 route
@@ -812,7 +845,10 @@ fn dispatch_convoys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef) {
                 let load = left.min(per_convoy);
                 left -= load;
                 // Each convoy rolls its own ambush, at its own point on the route.
-                let ambush_in = (c.roll() < l.ambush_chance).then(|| c.roll() * length);
+                let ambush_in = (c.roll() < l.ambush_chance && !c.calm(def)).then(|| c.roll() * length);
+                if ambush_in.is_some() {
+                    c.alarmed();
+                }
                 // The standing order hires an escort for each convoy that can be paid for.
                 let fee = l.escort_fee.filter(|f| c.logistics.hire_escorts && c.money >= *f as f64);
                 c.money -= fee.unwrap_or(0.0) as f64;
@@ -1009,12 +1045,24 @@ fn move_surveys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, dtf: f32,
         let sv = &c.logistics.surveys[s];
         let target = if sv.returning { c.survey_home(sv) } else { c.systems[sv.system].pos };
         if let (Some(r), true, None) = (&l.response, sv.attacked, sv.raider) {
-            let hours = distance(sv.pos, target) / l.survey_speed;
+            let stops = sv.route.iter().copied().chain(std::iter::once(target));
+            let hours = super::lanes::length(sv.pos, stops) / l.survey_speed;
             if hours <= r.warning {
                 c.send_raiders(def, Prey::Survey(s), target, hours, events);
             }
         }
-        if travel(&mut c.logistics.surveys[s].pos, target, l.survey_speed * dtf) {
+        // Along the lanes: what is left of this step's way goes on from each star it passes.
+        let sv = &mut c.logistics.surveys[s];
+        let mut left = l.survey_speed * dtf;
+        while let Some(&next) = sv.route.first() {
+            let leg = distance(sv.pos, next);
+            if !travel(&mut sv.pos, next, left) {
+                break;
+            }
+            left -= leg;
+            sv.route.remove(0);
+        }
+        if sv.route.is_empty() && travel(&mut sv.pos, target, left.max(0.0)) {
             done.push(s);
         }
     }
@@ -1290,6 +1338,24 @@ pub fn autoplay_day(c: &mut Campaign, def: &StrategyDef) {
             }
         }
     }
+    // Somebody has to chart the lanes: a probe to the nearest star with ways out unknown.
+    if let Some(rules) = def.probes.as_ref().filter(|_| def.map.uncharted && c.probes.list.len() < 3) {
+        let home = c.systems[c.bases[0].system].pos;
+        let watched = |c: &Campaign, s: usize| c.probes.list.iter().any(|p| p.dest == c.systems[s].pos);
+        let open = |&s: &usize| {
+            !c.systems[s].hidden && !watched(c, s) && c.has_uncharted(def, s) && c.on_the_chart(def, s).is_ok()
+        };
+        let near = |&s: &usize| distance(c.systems[s].pos, home);
+        let next = (0..c.systems.len()).filter(open).min_by(|a, b| near(a).total_cmp(&near(b)));
+        if let (Some(s), Some(kind)) = (next, rules.kinds.first()) {
+            let to = c.systems[s].pos;
+            if let (Err(_), Some(i)) = (c.launch_probe(def, 0, 0, to), def.item(&kind.item)) {
+                if c.stock_of(i) == 0 && !c.deliveries.iter().any(|d| d.product == super::Product::Item(i)) {
+                    let _ = c.buy(def, 0, super::Product::Item(i), 1);
+                }
+            }
+        }
+    }
     // In supply-chain order: a center gives the hulls' orders somewhere to go, then
     // mines feed it, then a research station. One build a day at most.
     let mut types: Vec<usize> = (0..l.facility_types.len()).collect();
@@ -1335,7 +1401,7 @@ pub fn autoplay_day(c: &mut Campaign, def: &StrategyDef) {
 }
 
 /// Goods already on their way to `to` (in convoys and open orders).
-fn inbound(c: &Campaign, to: Dest, goods: &str) -> f32 {
+pub(super) fn inbound(c: &Campaign, to: Dest, goods: &str) -> f32 {
     c.logistics.convoys.iter().filter(|v| v.to == to).map(|v| amount(&v.cargo, goods)).sum()
 }
 

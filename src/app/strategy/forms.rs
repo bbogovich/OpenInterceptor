@@ -752,11 +752,17 @@ impl StrategyScreen {
                 for i in c.fitting_items(def, k, &kind) {
                     let it = &def.items[i];
                     let have = self.here(i);
-                    let mut row = Row::new(it.name.clone(), Act::Fit(i))
-                        .cells(vec![it.name.clone(), have.to_string()])
-                        .detail(match it.range {
-                            0 => format!("{}\n{have} in store", it.name),
-                            n => format!("{}\n{have} in store\nReaches {n} systems from base", it.name),
+                    let mut row =
+                        Row::new(it.name.clone(), Act::Fit(i)).cells(vec![it.name.clone(), have.to_string()]).detail({
+                            let mut text = format!("{}\n{have} in store", it.name);
+                            if it.range > 0 {
+                                text += &format!("\nReaches {} systems from base", it.range);
+                            }
+                            if it.endurance > 0.0 {
+                                let hours = it.endurance.max(def.flights.endurance.unwrap_or(0.0));
+                                text += &format!("\nFuel for {hours:.0} hours");
+                            }
+                            text
                         });
                     row.icon = Some(i);
                     rows.push(row);

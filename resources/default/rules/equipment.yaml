@@ -18,6 +18,9 @@ modelsets:
   item_steel_plating: {intact: models/item_steel_plating.obj}
   item_saucer_alloy: {intact: models/item_saucer_alloy.obj}
   item_rocket_motor: {intact: models/item_rocket_motor.obj}
+  item_ray_emitter: {intact: models/item_ray_emitter.obj}
+  item_hull_plating: {intact: models/item_hull_plating.obj}
+  item_void_drive: {intact: models/item_void_drive.obj}
   item_power_cell: {intact: models/item_power_cell.obj}
   chart_hyperspace_lanes: {intact: models/chart_hyperspace_lanes.obj}
   item_plasma_lance: {intact: models/item_plasma_lance.obj}

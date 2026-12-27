@@ -1,14 +1,14 @@
 # yaml-language-server: $schema=../../../schemas/rules.schema.json
-# The serial of Perils of the Void (Stage 5.9): twelve chapters, each triggered by the
+# The serial of Perils of the Void (Stage 5.9): fourteen chapters, each triggered by the
 # Guard's progress and the Regent's Eclipse Engine, as in the campaign definition (docs:
-# Definition > Campaigns > Default campaign). Chapters 3 to 11 fly missions of their own
+# Definition > Campaigns > Default campaign). Chapters 3 to 13 fly missions of their own
 # (missions/chapters.yaml), chapters 1 and 2 a colony's and a convoy's defence.
 
 arcs:
   serial:
     gap: 4d          # a chapter has its days, even when the next one is ready at once
     retry: 3d        # one that was lost or declined is offered once more
-    steps: [ch01, ch02, ch03, ch04, ch05, ch06, ch07, ch08, ch09, ch10, ch11, ch12]
+    steps: [ch01, ch02, ch03, ch04, ch05, ch06, ch07, ch08, ch09, harvest, flagship, ch10, ch11, ch12]
 
 events:
   ch01:
@@ -41,15 +41,30 @@ events:
   ch09:
     when: research(saucer_propulsion)
     do: ["card(Chapter 9 - The Traitor in the Guard | A defector has stolen a rocket: stop him before he reaches the Regent!)", "mission(traitor)"]
+  # Chapters 10 to 14 are places on the map (`track`): they wait there until they are won. (The
+  # events' ids are older than the numbers: saves know them by id.)
+  harvest:
+    when: plan(eclipse_engine) >= 0.4 or (research(magnet_rays) and research(saucer_propulsion))
+    do: ["card(Chapter 10 - The Heavy Metal | A Dominion mining station is digging something new out of an asteroid belt, and a science vessel has come to fetch it. Take the vessel whole: magnet rays to stop it, a tractor ray to bring it home.)", "track(belt_harvest)"]
+  flagship:
+    when: plan(eclipse_engine) >= 0.5 or research(cosmium_115)
+    do: ["card(Chapter 11 - The Flagship | Only one ship carries the charts that show where the Eclipse Engine is being built. Disable the flagship, and send a rescue transport along with a boarding party.)", "track(flagship)"]
   ch10:
-    when: plan(eclipse_engine) >= 0.66 or bases >= 4
-    do: ["card(Chapter 10 - Into the Dark Moon's Shadow | Fly low under the fortress guns and photograph the Engine site.)", "mission(engine_site)", "set_flag(engine_site_found)"]
+    when: research(engine_location)
+    do: ["card(Chapter 12 - Into the Dark Moon's Shadow | The charts are read. The Engine rises at the Dark Moon, where no lane leads: only a rocket with the cosmium-115 drive gets there. Fly low under the fortress guns and photograph the site.)", "reveal(dark_moon)", "track(engine_works)"]
   ch11:
-    when: plan(eclipse_engine) >= 0.67
-    do: ["card(Chapter 11 - The Eclipse Begins! | The Engine's test beam is aimed at a colony.)", "mission(test_beam)", "relation(senate, 5)"]
+    when: plan(eclipse_engine) >= 0.67 or flag(engine_site_found)
+    do: ["card(Chapter 13 - The Eclipse Begins! | The Engine's test beam is aimed at a colony.)", "mission(test_beam)", "relation(senate, 5)"]
   ch12:
     when: flag(engine_site_found) and research(victory_design)
-    do: ["card(Chapter 12 - Duel at the Eclipse Engine | The fleet is ready. Strike at the heart!)", "assignment(eclipse_assault)"]
+    do: ["card(Chapter 14 - Duel at the Eclipse Engine | Nobody can follow you to the Dark Moon but those who fly the same drive. Strike at the heart!)", "reveal(dark_moon)", "track(eclipse_engine)"]
+  # A drive that is shot down takes its cosmium-115 with it. The Dominion ships more of it.
+  pod_115:
+    when: research(cosmium_115) and fitted(void_drive) + has(void_drive) + has(cosmium_115) / 2 < 4 and (lost(void_drive) >= 1 or fitted(void_drive) + has(void_drive) + has(cosmium_115) / 2 < 1)
+    check: daily
+    once: false
+    cooldown: 21d
+    do: ["message(A Dominion cargo pod with cosmium-115 aboard is hidden in an asteroid belt. Two units: enough for one more drive.)", "track(cargo_pod)"]
 
   # The settlers' first ship, whatever the surveys have found: the Dominion wants its people.
   pilgrims:
@@ -109,7 +124,7 @@ plans:
     owner: dominion
     stages: [{name: Lens, count: 6}, {name: Coils, count: 6}, {name: Heart, count: 6}]
     start_when: flag(regent_revealed)
-    every: 9d
+    every: 12d
     chance: 70%
     raid: eclipse_shipment
     warnings:
@@ -164,6 +179,8 @@ encyclopaedia:
   watch_hound: {shows: item_watch_hound, category: Guard equipment, title: Watchhound probe, about: [items.watch_hound], text: "The Sky-Eye's big brother, built to listen further and longer. It costs accordingly.", unlock: day >= 0}
   deflector_screen: {shows: item_deflector_screen, category: Guard equipment, title: Deflector screen, about: [items.deflector_screen], text: "A wall of charged air that turns rays aside until its lamps go out. Left alone, it recovers.", unlock: day >= 0}
   steel_plating: {shows: item_steel_plating, category: Guard equipment, title: Steel plating, about: [items.steel_plating], text: "Good inner-world steel, riveted on. What it stops is stopped for good, but what it loses only the workshop can put back.", unlock: day >= 0}
+  ray_emitter: {shows: item_ray_emitter, category: Guard equipment, title: Ray emitter, about: [items.ray_emitter], text: "The part of a ray gun that makes the ray: a gold coil round a dilithium crystal, sealed in glass. Every gun and every shield has one in it, or several. Vulcan Armaments winds them at Cinder. When a workshop is short of them, it sends the order there by itself, and Vulcan puts it before its own work.", unlock: day >= 0}
+  hull_plating: {shows: item_hull_plating, category: Guard equipment, title: Hull plating, about: [items.hull_plating], text: "Steel with a pinch of cosmium rolled into it, cut in sheets. Rockets are built from it and patched with it. Meridian Stores rolls it; until they have a mill out here, it comes from Earth. A workshop that needs some orders it by itself.", unlock: day >= 0}
   rocket_motor: {shows: item_rocket_motor, category: Guard equipment, title: Rocket motor, about: [items.rocket_motor], text: "A cosmium-burning engine, bench-tested and crated. The workshops build one into every new rocket; Faraday Labs makes them slowly and well.", unlock: day >= 0}
   atomic_torpedo: {shows: item_atomic_torpedo, category: Guard equipment, title: Atomic torpedo, about: [items.atomic_torpedo], text: "One is usually enough. Built for hulls too big to dodge, and wasted on anything that can.", unlock: research(saucer_hulls)}
   cluster_rocket: {shows: item_cluster_rocket, category: Guard equipment, title: Cluster rocket, about: [items.cluster_rocket], text: "Six small rockets on the back of one large one, each with a robot's idea of where to go.", unlock: research(robot_brains)}
@@ -187,7 +204,7 @@ encyclopaedia:
   faraday: {shows: item_force_field, category: Powers of the void, title: Faraday Labs, text: "Shields and engines, made slowly. Faraday is a laboratory that discovered, to its embarrassment, that it was also a business. Each deflector screen, force field and rocket motor is built by one team from first valve to last, and signed. It takes three times as long as anybody else would need, and nobody else can do it. The founders left Earth after a disagreement about a crater. They would rather not discuss it.", unlock: day >= 0}
   ruins: {shows: chart_ruins, category: Marvels, title: Is anybody out there?, text: "There is no direct evidence that a mind other than ours exists anywhere. That is the Senate's position, and the Guard's. There are, however, the ruins. Surveyors have found them on eleven worlds across the sector: rings of standing stones, stairs that lead nowhere, a carved eye. They are older than anything on Earth. Whoever raised them was here for a very long time, and has been gone for longer. No grave, no tool and no picture of the builders was ever found, only doorways, and those are the wrong height. Pilots tell other stories, of lights that keep to no lane. The Guard files them.", unlock: day >= 0}
   # Why everything but a probe keeps to the lines on the map (`travel: lanes` in map.yaml).
-  hyperspace_lanes: {shows: chart_hyperspace_lanes, category: Marvels, title: Hyperspace lanes, text: "Under ordinary space lies subspace, and between certain stars it wears thin. There it forms natural channels: the hyperspace lanes. A star drive cannot make a lane. It can only slip into one that is there and ride it to the star at the other end. So rockets, clippers and saucers alike travel from star to star along the lines on our charts, however long the way round. Between the lanes the nearest star is years off. Close to a star a ship may leave the lane and go the last stretch on its rocket motors, to meet a raider or to stand patrol. A probe does without lanes. Its skip coil hops straight through ordinary space, but the coil can carry only a very small mass: a camera and a radio, never a pilot.", unlock: day >= 0}
+  hyperspace_lanes: {shows: chart_hyperspace_lanes, category: Marvels, title: Hyperspace lanes, text: "Under ordinary space lies subspace, and between certain stars it wears thin. There it forms natural channels: the hyperspace lanes. A star drive cannot make a lane. It can only slip into one that is there and ride it to the star at the other end. So rockets, clippers and saucers alike travel from star to star along the lines on our charts, however long the way round. Nobody sees a lane from afar: we know those round our own base and the companies' works, and the rest must be charted. A probe finds them, but it has to listen to a star for half its life first. Between the lanes the nearest star is years off, so nobody leaves a lane between two stars: raiders are met on the lane they fly, or at the star they make for. A few stars have no lane at all. They shine on every chart, and no pilot has ever been to one. A probe does without lanes. Its skip coil hops straight through ordinary space, but the coil can carry only a very small mass: a camera and a radio, never a pilot.", unlock: day >= 0}
   cosmium: {shows: cosmium_asteroid, category: Marvels, title: Cosmium, about: [items.cosmium], text: "A glowing crystal found only in the frontier belts: the power of the inner worlds, and the fuel of the Regent's ambitions.", unlock: day >= 0}
   eclipse_engine: {shows: dreadnought, category: Marvels, title: The Eclipse Engine, text: "A colossal lens that, fed with enough cosmium, will cast the inner worlds into night. Its shipments can be intercepted.", unlock: flag(regent_revealed)}
   cartel: {shows: cartel_freighter, category: Powers of the void, title: The Nebula Cartel, text: "Smugglers who sell to whoever pays - the Regent included, unless the Guard makes them friends.", unlock: fired(ch07) >= 1}

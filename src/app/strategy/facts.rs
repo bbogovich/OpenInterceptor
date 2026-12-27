@@ -540,7 +540,7 @@ mod tests {
         use crate::campaign::{parts_of, production::unit_cost};
         let (content, _) = screen();
         let def = content.rules.strategy.as_ref().unwrap();
-        for (i, item) in def.items.iter().enumerate().filter(|(_, it)| it.prod_time > 0.0) {
+        for (i, item) in def.items.iter().enumerate().filter(|(_, it)| it.prod_time > 0.0 && it.cost > 0.0) {
             let cost = unit_cost(def, Product::Item(i));
             assert!(!parts_of(def, Product::Item(i)).is_empty(), "{} is made from parts", item.id);
             assert!(cost < item.cost as f64 * 0.6, "{} is cheaper to make", item.id);

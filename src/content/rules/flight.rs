@@ -333,6 +333,9 @@ pub struct CollisionRules {
     pub damage_above: f32,
     /// The most one impact can do (`damage_max: 60`; 0 = no limit).
     pub damage_max: f32,
+    /// The least an impact takes from the struck shield, as a share of a full one
+    /// (`shields: 20%`); less for a ship much heavier than what hit it.
+    pub shields: f32,
 }
 
 impl CollisionRules {
@@ -352,7 +355,15 @@ impl CollisionRules {
 
 impl Default for CollisionRules {
     fn default() -> Self {
-        CollisionRules { restitution: 0.5, spin: 1.0, tumble: 2.5, damage: 0.1, damage_above: 10.0, damage_max: 0.0 }
+        CollisionRules {
+            restitution: 0.5,
+            spin: 1.0,
+            tumble: 2.5,
+            damage: 0.1,
+            damage_above: 10.0,
+            damage_max: 0.0,
+            shields: 0.0,
+        }
     }
 }
 
@@ -704,6 +715,7 @@ pub(super) fn flight_rules(node: Option<&Node>, errors: &mut Vec<String>) -> Fli
                     damage: c.num("damage").unwrap_or(d.damage).max(0.0),
                     damage_above: c.num("damage_above").unwrap_or(d.damage_above).max(0.0),
                     damage_max: c.num("damage_max").unwrap_or(d.damage_max).max(0.0),
+                    shields: c.qty("shields", Unit::Fraction).unwrap_or(d.shields).clamp(0.0, 1.0),
                 },
                 None => d,
             }

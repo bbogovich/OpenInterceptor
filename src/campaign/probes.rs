@@ -20,8 +20,16 @@ pub struct Probe {
     pub corner: Option<u32>,
     /// A hazard has caught it: it drifts to `dest`, and is lost there.
     pub caught: bool,
-    /// The hour its time is up.
+    /// The hours it was launched and its time is up.
+    pub launched: f64,
     pub expires: f64,
+}
+
+impl Probe {
+    /// The hour the share `after` of its life is over (`probes.charts_after`).
+    pub fn charts_at(&self, after: f32) -> f64 {
+        self.launched + (self.expires - self.launched) * after as f64
+    }
 }
 
 /// The campaign's probes.
@@ -114,6 +122,7 @@ impl Campaign {
             dest: to,
             corner: None,
             caught: false,
+            launched: self.hours,
             expires,
         });
         self.log(format!("{name} launched from {}", self.bases[b].name));
@@ -196,7 +205,8 @@ impl Campaign {
             let side = if kind % 2 == 0 { 1.0 } else { -1.0 };
             let pos = [at[0] + side * k.sensors * 1.6, at[1] + k.sensors];
             let (name, expires) = (format!("Probe {}", kind + 1), self.hours + 500.0);
-            self.probes.list.push(Probe { name, kind, pos, dest: pos, corner: None, caught: false, expires });
+            let launched = self.hours;
+            self.probes.list.push(Probe { name, kind, pos, dest: pos, corner: None, caught: false, launched, expires });
         }
     }
 }
@@ -337,6 +347,7 @@ mod tests {
             dest: [far, 20.0],
             corner: None,
             caught: false,
+            launched: 0.0,
             expires: 1e6,
         });
         c.probes.list.push(Probe {
@@ -346,6 +357,7 @@ mod tests {
             dest: away,
             corner: Some(2),
             caught: false,
+            launched: 0.0,
             expires: 1e6,
         });
         // One that flies past the hazard to a place beyond it.
@@ -357,6 +369,7 @@ mod tests {
             dest: past,
             corner: None,
             caught: false,
+            launched: 0.0,
             expires: 1e6,
         });
         c.advance(&d, 1.0);

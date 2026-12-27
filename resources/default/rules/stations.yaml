@@ -43,6 +43,18 @@ objects:
     shields: 3600   # the pool's size: the shield pod has no shield_capacity of its own
     shield_pool: {recharge: 5, on_generator_lost: drop}
     armor: 4500
+  dominion_minehead:
+    inherit: dominion_outpost
+    name: "@object.dominion_minehead.name"
+    description: "@object.dominion_minehead.desc"
+    model_set: dominion_minehead
+    modules:
+      - {slot: pod1, class: dominion_turret_pod}
+      - {slot: pod2, class: dominion_turret_pod}
+      - {slot: pod3, class: dominion_turret_pod}
+      - {slot: pod4, class: dominion_turret_pod}
+      - {slot: shield1, class: dominion_shield_pod}
+    hit_points: 14000
   cosmium_asteroid:
     name: "@object.cosmium_asteroid.name"
     description: "@object.cosmium_asteroid.desc"
@@ -108,6 +120,18 @@ objects:
   base_depot: {name: "@object.base_depot.name", model_set: base_depot, faction: guard, hit_points: 1800, armor: 500}
   base_battery: {name: "@object.base_battery.name", model_set: base_battery, faction: guard, hit_points: 1400, armor: 500, beams: [heat_ray, heat_ray], turret_arc: 180, behaviour: station_turret}
 
+  # The one gun of a shuttle.
+  guard_shuttle_gun:
+    inherit: guard_turret
+    name: "@object.guard_shuttle_gun.name"
+    model_scale: 0.4
+    hit_points: 260
+    armor: 60
+    beams: [blaster]
+    shielded_by_hub: false
+  raider_shuttle_gun:
+    inherit: guard_shuttle_gun
+    faction: raiders
   # The gun under a Dominion courier's belly.
   courier_gun:
     inherit: dominion_turret_pod

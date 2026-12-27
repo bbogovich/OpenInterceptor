@@ -1766,7 +1766,7 @@ impl StrategyScreen {
             }
         }
         // Moving things win a near tie: they are smaller targets.
-        for k in c.contacts.iter().filter(|k| k.detected) {
+        for k in c.contacts.iter().filter(|k| c.in_sight(def, k)) {
             consider(k.pos, Sel::Contact(k.id), 4.0);
         }
         for (v, cv) in c.logistics.convoys.iter().enumerate() {
@@ -1898,7 +1898,7 @@ impl StrategyScreen {
                 }
                 (sys.name.clone(), text, acts)
             }
-            Some(Sel::Contact(id)) => match c.contacts.iter().find(|k| k.id == id) {
+            Some(Sel::Contact(id)) => match c.contacts.iter().find(|k| k.id == id && c.in_sight(def, k)) {
                 Some(k) => {
                     let to = k.target_base.map(|b| format!(" Heading for {}.", c.bases[b].name)).unwrap_or_default();
                     let ready = c.craft.iter().filter(|cr| cr.base == base && cr.away.is_none()).count();
@@ -2230,6 +2230,13 @@ impl StrategyScreen {
             let events = self.campaign.advance(def, dt);
             self.keep_probe(probe);
             self.follow_removed();
+            // A contact that has gone out of sight is no longer chosen.
+            if let Some(Sel::Contact(id)) = self.sel {
+                let c = &self.campaign;
+                if !c.contacts.iter().any(|x| x.id == id && c.in_sight(def, x)) {
+                    self.sel = None;
+                }
+            }
             for e in events {
                 // A notice drops the clock unless the campaign keeps it or asks (RQ-S-18);
                 // every other event (a battle, a choice …) drops it.
@@ -3259,7 +3266,7 @@ impl StrategyScreen {
         for f in &self.flights {
             other("FREIGHTER".into(), f.pos, rgb(0, 120, 0));
         }
-        for kk in c.contacts.iter().filter(|kk| kk.detected) {
+        for kk in c.contacts.iter().filter(|kk| c.in_sight(def, kk)) {
             let text = if c.fighting(kk.id) {
                 "ATTACK IN PROGRESS".to_string()
             } else {
@@ -3371,7 +3378,7 @@ impl StrategyScreen {
             return;
         }
         let c = &self.campaign;
-        for x in c.contacts.iter().filter(|x| x.detected && !c.fighting(x.id)) {
+        for x in c.contacts.iter().filter(|x| c.in_sight(def, x) && !c.fighting(x.id)) {
             let here = at(x.pos);
             let (text, hours) = if c.on_its_way(def, x.id) {
                 let h = c.hours_out(def, x);
@@ -3387,7 +3394,7 @@ impl StrategyScreen {
             let beat = (get_time() as f32 * (2.0 + 6.0 * close)).sin() * 0.5 + 0.5;
             let colour = Color::new(1.0, 0.35, 0.3, 0.45 + 0.25 * close + 0.3 * close * beat);
             let mut last = here;
-            for p in x.route.iter().copied().chain(std::iter::once(x.dest)) {
+            for p in c.way_shown(def, x) {
                 let to = at(p);
                 if let Some((p, q)) = clip_segment(last, to, r, self.map_round) {
                     draw_line(p.x, p.y, q.x, q.y, (1.5 * k).max(2.0), colour);
@@ -3863,12 +3870,8 @@ impl StrategyScreen {
             }
         };
         self.draw_reach(def, &at, s, r);
-        for (a, b) in &def.map.lanes {
-            let (Some(i), Some(j)) =
-                (c.systems.iter().position(|s| &s.id == a), c.systems.iter().position(|s| &s.id == b))
-            else {
-                continue;
-            };
+        for l in (0..def.map.lanes.len()).filter(|&l| c.lane_known(def, l)) {
+            let Some((i, j)) = c.lane_ends(def, l) else { continue };
             if c.systems[i].hidden || c.systems[j].hidden {
                 continue;
             }
@@ -4046,13 +4049,13 @@ impl StrategyScreen {
         if let (Some((cfg, layout)), false) = (&self.map_labels, self.minimap || self.apart().is_some()) {
             self.draw_map_labels(ui, def, cfg, layout, &at, centre, radius);
         }
-        for kk in c.contacts.iter().filter(|kk| kk.detected) {
+        for kk in c.contacts.iter().filter(|kk| c.in_sight(def, kk)) {
             // A visitor is nobody's enemy yet: it has a colour of its own.
             let visitor = c.is_visitor(kk.id);
             let tint = if visitor { Color::new(0.75, 0.85, 1.0, 1.0) } else { Color::new(1.0, 0.3, 0.3, 1.0) };
             let mut from = at(kk.pos);
-            for q in kk.route.iter().chain(std::iter::once(&kk.dest)) {
-                let to = at(*q);
+            for q in c.way_shown(def, kk) {
+                let to = at(q);
                 clip_line(from, to, 1.0, Color { a: 0.5, ..tint });
                 from = to;
             }
@@ -4160,7 +4163,7 @@ impl StrategyScreen {
                 }
             }
         }
-        self.draw_squadrons(&at, &inside, &clip_line, k, &shift);
+        self.draw_squadrons(def, &at, &inside, &clip_line, k, &shift);
         if self.traffic && !self.minimap {
             self.draw_traffic(ui, def, r, &at, k);
         }
@@ -4289,7 +4292,7 @@ fn report_rows(c: &mut Campaign, def: &StrategyDef, k: u8, month: Option<usize>)
             }
             // (The contacts are of now.)
             let now = month.is_none_or(|m| m == c.history.len());
-            for kk in c.contacts.iter().filter(|kk| kk.detected && now) {
+            for kk in c.contacts.iter().filter(|kk| c.in_sight(def, kk) && now) {
                 let to = kk.target_base.map(|b| format!(" -> {}", c.bases[b].name)).unwrap_or_default();
                 rows.push(line(format!("{}{to}", def.raids[kk.raid].name)));
             }

@@ -31,6 +31,7 @@ pub mod corporations;
 pub mod debrief;
 mod flights;
 pub mod intel;
+mod lanes;
 pub mod logistics;
 pub mod orders;
 pub mod outposts;
@@ -41,6 +42,8 @@ pub mod reports;
 pub mod save;
 mod step;
 pub mod story;
+pub mod supplies;
+mod tempo;
 pub mod threats;
 pub mod traffic;
 pub mod visitors;
@@ -267,7 +270,8 @@ pub struct Contact {
     pub dest: [f32; 2],
     /// The base it attacks, if any.
     pub target_base: Option<usize>,
-    /// Seen by the player's sensors (stays seen).
+    /// Found by the player's sensors (stays so; on a secret lane it is not shown all the same,
+    /// see [`Campaign::in_sight`]).
     pub detected: bool,
     /// On a lane map: the systems still to pass through before `dest`.
     pub route: Vec<[f32; 2]>,
@@ -442,6 +446,12 @@ pub struct Campaign {
     pub colonies: colony::Colonies,
     /// The player's probes on the map.
     pub probes: probes::Probes,
+    /// The map's lanes the player knows, as indices into its `lanes:` (`maps.<id>.uncharted`).
+    pub charted: std::collections::BTreeSet<usize>,
+    /// What was lost with craft so far, by item (`lost(<item>)`).
+    pub lost_items: std::collections::BTreeMap<usize, u32>,
+    /// The enemy's operations this month (`tempo:`).
+    pub tempo: tempo::Plan,
     /// Craft that only pass through, and where each is going.
     pub visitors: visitors::Visitors,
     /// Per income, then per expense: the hour it next pays.
@@ -611,6 +621,13 @@ impl Context for Cx<'_> {
                 Value::Bool(self.def.topic(name()).is_some_and(|t| c.bases.iter().any(|b| b.research == Some(t))))
             }
             q::HAS => Value::Num(self.def.item(name()).map_or(0.0, |i| c.stock_of(i) as f32)),
+            q::FITTED => Value::Num(
+                self.def
+                    .item(name())
+                    .map_or(0, |i| c.craft.iter().flat_map(|x| &x.fit).filter(|(_, f)| *f == i).count())
+                    as f32,
+            ),
+            q::LOST => Value::Num(self.def.item(name()).and_then(|i| c.lost_items.get(&i)).map_or(0.0, |n| *n as f32)),
             q::MODULE_COUNT => {
                 let m = self.def.module(name());
                 let count = |b: &Base| b.modules.iter().filter(|x| Some(x.module) == m && x.working(c.hours)).count();
@@ -773,6 +790,9 @@ impl Campaign {
             offers: Self::first_offers(def),
             colonies: Default::default(),
             probes: Default::default(),
+            charted: Default::default(),
+            lost_items: Default::default(),
+            tempo: Default::default(),
             visitors: Default::default(),
             reports: Default::default(),
             autoplay_capture: false,
@@ -853,6 +873,7 @@ impl Campaign {
             }
             c.found_corporations(def);
         }
+        c.chart_lanes(def, &mut Vec::new());
         c.log(format!("Campaign begins: {}", def.start.date));
         c
     }
@@ -1398,7 +1419,7 @@ impl Campaign {
                             p.state = PilotState::Injured(self.hours + heal);
                         }
                         lost.push(self.craft[k].name.clone());
-                        self.remove_craft(k);
+                        self.lose_craft(k);
                     }
                 }
                 Loss::Pilots => {
@@ -1610,6 +1631,8 @@ impl Campaign {
             }
         }
         lg.orders.retain(|o| o.to != logistics::Dest::Base(base));
+        lg.imports.retain(|m| m.base != base);
+        lg.imports.iter_mut().filter(|m| m.base > base).for_each(|m| m.base -= 1);
         let redirect = |d: &mut logistics::Dest| {
             if let logistics::Dest::Base(b) = d {
                 *b = if *b == base { to_nearest } else { after(*b) };
@@ -1915,6 +1938,7 @@ impl Campaign {
         if !self.base_in_reach(def, system) {
             return Err(format!("{} is too far from your bases", self.systems[system].name));
         }
+        self.on_the_chart(def, system)?;
         let price = self.base_price(def, base_type);
         if self.money < price {
             return Err(format!("A {} base costs {price:.0}; there is {:.0}", bt.name, self.money));
@@ -2090,17 +2114,15 @@ impl Campaign {
     /// Sends craft from their bases to intercept a contact.
     pub fn intercept(&mut self, def: &StrategyDef, contact: u32, craft: &[usize]) -> Result<(), String> {
         let Some(c) = self.contacts.iter().find(|c| c.id == contact) else { return Err("no such contact".into()) };
-        if !c.detected {
-            return Err("not detected".into());
+        if !self.in_sight(def, c) {
+            return Err("not on the sensors".into());
         }
         // (Raiders are met where they are going.)
         let target = self.meeting_point(def, c);
         // A rescue needs somewhere to put the people: a transport flies along, with its own
         // crew.
-        let transport = match self.is_prison(contact) {
-            true => {
-                Some(self.free_transport(def, target).ok_or("a rescue needs a transport: buy one, or wait for yours")?)
-            }
+        let transport = match self.is_prison(contact) || def.raids[c.raid].transport {
+            true => Some(self.free_transport(def, target).ok_or("this needs a transport: buy one, or wait for yours")?),
             false => None,
         };
         // (Those that would go: a craft out already is passed over below.)
@@ -2111,6 +2133,7 @@ impl Campaign {
             .filter(|&k| self.craft.get(k).is_some_and(|c| c.away.is_none()))
             .collect();
         self.in_reach(def, &squad, target)?;
+        let straight = self.flies_straight(def, &squad);
         let mut sent = 0;
         for &k in craft.iter().chain(&transport) {
             // (The transport comes last, and does not go alone.)
@@ -2118,9 +2141,7 @@ impl Campaign {
             if self.craft.get(k).is_some_and(|c| c.away.is_none())
                 && (crewed || self.pilots.iter().any(|p| p.craft == Some(k) && p.state == PilotState::Ready))
             {
-                // (From a ship under way: the system nearest to it.)
                 let home = self.base_pos(self.craft[k].base);
-                let home_sys = self.nearest_system(home);
                 self.craft[k].away = Some((contact, home));
                 self.craft[k].patrol = None;
                 self.craft[k].leads = sent == 0;
@@ -2128,11 +2149,8 @@ impl Campaign {
                 if sent == 0 {
                     self.count_activity(def, home, 1);
                 }
-                // On a lane map, along the lanes to the system nearest the contact.
-                if def.map.travel == Travel::Lanes {
-                    let to = self.nearest_system(target);
-                    self.craft[k].route = self.lane_route(def, home_sys, to);
-                }
+                // On a lane map, along the lanes to where it is to be met.
+                self.craft[k].route = self.way_to_meet(def, straight, home, target);
                 sent += 1;
             }
         }
@@ -2158,8 +2176,7 @@ impl Campaign {
             return Err("already on the way home".into());
         }
         for j in squad {
-            let home = self.bases[self.craft[j].base].system;
-            self.turn(def, j, u32::MAX, home);
+            self.turn(def, j, u32::MAX, self.base_pos(self.craft[j].base));
         }
         self.drop_empty_assault(id);
         Ok(())
@@ -2170,17 +2187,17 @@ impl Campaign {
         let (squad, id) = self.at_large(k)?;
         self.can_order(def, k)?;
         let Some(c) = self.contacts.iter().find(|c| c.id == contact) else { return Err("no such contact".into()) };
-        if !c.detected {
-            return Err("not detected".into());
+        if !self.in_sight(def, c) {
+            return Err("not on the sensors".into());
         }
         let target = self.meeting_point(def, c);
         self.in_reach(def, &squad, target)?;
-        let to = self.nearest_system(target);
-        if self.is_prison(contact) && !squad.iter().any(|&j| self.is_transport(def, j)) {
-            return Err("a rescue needs a transport: send one from its hangar".into());
+        let needs = self.is_prison(contact) || def.raids[c.raid].transport;
+        if needs && !squad.iter().any(|&j| self.is_transport(def, j)) {
+            return Err("this needs a transport: send one from its hangar".into());
         }
         for j in squad {
-            self.turn(def, j, contact, to);
+            self.turn(def, j, contact, target);
         }
         if id != contact {
             self.drop_empty_assault(id);
@@ -2199,17 +2216,26 @@ impl Campaign {
         Ok((self.squadron(k), id))
     }
 
-    /// Points craft `j` at a contact (`u32::MAX`: home), on a lane map along the lanes to
-    /// system `to` from the system nearest it.
-    fn turn(&mut self, def: &StrategyDef, j: usize, target: u32, to: usize) {
-        let Some((_, pos)) = self.craft[j].away else { return };
-        let mut route = Vec::new();
-        if def.map.travel == Travel::Lanes {
-            let from = self.nearest_system(pos);
-            route.push(self.systems[from].pos);
-            route.extend(self.lane_route(def, from, to));
+    /// The stars a craft at `from` passes on its way to meet a contact at `to` (last of them the
+    /// one the contact is at or nearest, unless it is met on a lane before that).
+    fn way_to_meet(&self, def: &StrategyDef, straight: bool, from: [f32; 2], to: [f32; 2]) -> Vec<[f32; 2]> {
+        if straight {
+            return Vec::new();
         }
-        self.craft[j].route = route;
+        let mut way = self.course(def, false, from, to);
+        let star = self.systems[self.nearest_system(to)].pos;
+        if distance(star, to) < 1.0 && distance(star, from) >= 1.0 {
+            way.push(star);
+        }
+        way
+    }
+
+    /// Points craft `j` at a contact (`u32::MAX`: home), which is at `to`: on a lane map along
+    /// the lanes, from wherever it is.
+    fn turn(&mut self, def: &StrategyDef, j: usize, target: u32, to: [f32; 2]) {
+        let Some((_, pos)) = self.craft[j].away else { return };
+        let straight = self.flies_straight(def, &self.squadron(j));
+        self.craft[j].route = self.way_to_meet(def, straight, pos, to);
         self.craft[j].away = Some((target, pos));
         self.craft[j].patrol = None;
     }
@@ -2247,15 +2273,28 @@ impl Campaign {
     /// The shortest way along the map's lanes from system `from` to system `to`, as the
     /// positions of the systems after `from` (ending with `to`). Dijkstra's algorithm:
     /// repeatedly settle the unsettled system with the shortest known distance and
-    /// relax its lanes. Empty when `from == to`; a straight hop when no lanes join them.
+    /// relax its lanes. Empty when `from == to`; a straight hop when no lanes join them. (The
+    /// rival's secret lanes are not among them.)
     pub fn lane_route(&self, def: &StrategyDef, from: usize, to: usize) -> Vec<[f32; 2]> {
+        let public = |l: usize| !def.map.secret_lanes.contains(&l);
+        self.route_by(def, from, to, public).unwrap_or_else(|| vec![self.systems[to].pos])
+    }
+
+    /// [`Campaign::lane_route`] by only those lanes that `open` allows; `None` when they do not
+    /// lead there.
+    fn route_by(
+        &self,
+        def: &StrategyDef,
+        from: usize,
+        to: usize,
+        open: impl Fn(usize) -> bool,
+    ) -> Option<Vec<[f32; 2]>> {
         if from == to {
-            return Vec::new();
+            return Some(Vec::new());
         }
         let n = self.systems.len();
-        let index = |id: &str| self.systems.iter().position(|s| s.id == id);
         let lanes: Vec<(usize, usize)> =
-            def.map.lanes.iter().filter_map(|(a, b)| Some((index(a)?, index(b)?))).collect();
+            (0..def.map.lanes.len()).filter(|&l| open(l)).filter_map(|l| self.lane_ends(def, l)).collect();
         let mut dist = vec![f32::MAX; n];
         let mut prev = vec![usize::MAX; n];
         let mut settled = vec![false; n];
@@ -2283,7 +2322,7 @@ impl Campaign {
             }
         }
         if prev[to] == usize::MAX {
-            return vec![self.systems[to].pos];
+            return None;
         }
         // Walk back from `to` to `from`, then reverse.
         let mut path = vec![to];
@@ -2292,13 +2331,15 @@ impl Campaign {
             at = prev[at];
             path.push(at);
         }
-        path.iter().rev().map(|&s| self.systems[s].pos).collect()
+        Some(path.iter().rev().map(|&s| self.systems[s].pos).collect())
     }
 
     /// Reveals hidden systems inside the player's sensor range.
     fn reveal(&mut self, def: &StrategyDef) {
         for s in 0..self.systems.len() {
-            if self.systems[s].hidden {
+            // (A secret one is found by no sensor.)
+            let secret = |c: &Self| def.map.systems.iter().any(|d| d.secret && d.id == c.systems[s].id);
+            if self.systems[s].hidden && !secret(self) {
                 let pos = self.systems[s].pos;
                 if self.sees(def, pos) {
                     self.systems[s].hidden = false;
@@ -2310,8 +2351,12 @@ impl Campaign {
     }
 
     /// Whether system `s` is where the campaign plays now: within `times` the map's `frontier`
-    /// of a base (everywhere, on a map without one or for a player without a base).
+    /// of a base (everywhere, on a map without one or for a player without a base). A star that
+    /// no lane leads to is not part of the game's ordinary business.
     fn on_frontier(&self, def: &StrategyDef, s: usize, times: f32) -> bool {
+        if self.off_the_lanes(def, s) {
+            return false;
+        }
         let far = def.map.frontier * times;
         let at = self.systems[s].pos;
         far <= 0.0 || self.bases.is_empty() || (0..self.bases.len()).any(|b| distance(self.base_pos(b), at) <= far)
@@ -2331,6 +2376,8 @@ impl Campaign {
     /// Puts a contact of raid `r` on the map.
     pub(crate) fn launch(&mut self, def: &StrategyDef, r: usize) {
         let raid = &def.raids[r];
+        let place = |id: &Option<String>| self.systems.iter().position(|s| Some(&s.id) == id.as_ref());
+        let (fixed, start) = (place(&raid.at), place(&raid.from));
         // Something that stays in one place (`stays:`) is at a system without a base of
         // the player's, if there is one the player can see.
         let away: Vec<usize> = (0..self.systems.len())
@@ -2353,13 +2400,17 @@ impl Campaign {
             Some(j) => {
                 let b = bases[((self.roll() * bases.len() as f32) as usize).min(bases.len() - 1)];
                 let (at, r) = (self.base_pos(b), j.radius * (0.5 + 0.45 * self.roll()));
+                // (By lane on a map with lanes: there it can be got at.)
+                let spots = self.lane_points(def, at, r);
+                let k = ((self.roll() * spots.len() as f32) as usize).min(spots.len().saturating_sub(1));
                 let a = self.roll() * std::f32::consts::TAU;
-                Some([at[0] + a.cos() * r, at[1] + a.sin() * r])
+                Some(spots.get(k).copied().unwrap_or([at[0] + a.cos() * r, at[1] + a.sin() * r]))
             }
             None => None,
         };
         let away = if near.is_empty() { away } else { near };
         let (target_base, dest) = match raid.target {
+            _ if fixed.is_some() => (None, self.systems[fixed.unwrap_or(0)].pos),
             _ if station.is_some() => (None, station.unwrap_or_default()),
             _ if !away.is_empty() => {
                 let k = ((self.roll() * away.len() as f32) as usize).min(away.len() - 1);
@@ -2384,7 +2435,7 @@ impl Campaign {
         let id = self.next_contact;
         self.next_contact += 1;
         // On a lane map, raiders come in along the lanes from the free system farthest
-        // from their target (often the hidden dark moon).
+        // from their target, or from where they are at home (`from`).
         let (pos, route) = match def.map.travel {
             Travel::Lanes => {
                 let to = self.nearest_system(dest);
@@ -2392,15 +2443,12 @@ impl Campaign {
                     .filter(|s| {
                         !self.bases.iter().any(|b| b.system == *s) && *s != to && self.on_frontier(def, *s, 2.0)
                     })
+                    .filter(|&s| self.rival_reaches(def, s, to))
                     .max_by(|a, b| {
                         distance(self.systems[*a].pos, dest).total_cmp(&distance(self.systems[*b].pos, dest))
                     });
-                match entry {
-                    Some(e) => {
-                        let mut route = self.lane_route(def, e, to);
-                        route.pop(); // the last stop is `dest` itself
-                        (self.systems[e].pos, route)
-                    }
+                match start.filter(|&s| s != to && self.rival_reaches(def, s, to)).or(entry) {
+                    Some(e) => (self.systems[e].pos, self.rival_course(def, self.systems[e].pos, dest)),
                     None => (pos, Vec::new()),
                 }
             }
@@ -2414,7 +2462,7 @@ impl Campaign {
             pos,
             dest,
             target_base,
-            detected: false,
+            detected: raid.known,
             route,
             plan: None,
             leaves_at,
@@ -2576,17 +2624,30 @@ impl Campaign {
     /// Puts a recovered artefact into base `base`'s stores and opens the topics that
     /// need it (their `artefact.<topic>` flag).
     pub fn recover_artefact(&mut self, def: &StrategyDef, base: usize, item: usize) {
-        if base >= self.bases.len() {
+        self.recover_many(def, base, item, 1);
+    }
+
+    /// [`Campaign::recover_artefact`] with `n` of them.
+    fn recover_many(&mut self, def: &StrategyDef, base: usize, item: usize, n: u32) {
+        if base >= self.bases.len() || n == 0 {
             return;
         }
-        self.add_stock(base, item, 1);
+        self.add_stock(base, item, n as _);
         for t in def.research.iter().filter(|t| t.requires_item.contains(&def.items[item].id)) {
             let flag = format!("artefact.{}", t.id);
             if !self.flags.contains(&flag) {
                 self.flags.push(flag);
             }
         }
-        self.log(format!("Recovered: {}", def.items[item].name));
+        let times = if n > 1 { format!(" x{n}") } else { String::new() };
+        self.log(format!("Recovered: {}{times}", def.items[item].name));
+    }
+
+    /// `recover(<item>, <n>)`: so many of an item come home to base `base`.
+    pub(super) fn recover_named(&mut self, def: &StrategyDef, base: usize, args: &str) {
+        let (id, n) = args.split_once(',').unwrap_or((args, "1"));
+        let Some(item) = def.item(id.trim()) else { return };
+        self.recover_many(def, base, item, n.trim().parse::<f32>().unwrap_or(1.0).max(0.0) as u32);
     }
 
     /// Adds score `key` where it happened: system `sys` (its outpost's tally) or the pool.
@@ -2837,6 +2898,10 @@ impl Campaign {
                     }
                 }
                 // What a mission learnt: the same actions as an event's (`campaign::intel`).
+                "recover" => {
+                    let home = party.first().map_or(0, |&k| self.craft[k].base);
+                    self.recover_named(def, home, arg);
+                }
                 "intel" | "advance" | "discover" | "reveal" | "track" => {
                     let table = crate::script::action::EVENT_ACTIONS;
                     if let Ok(action) = crate::script::action::parse(a, table) {
@@ -2867,7 +2932,7 @@ impl Campaign {
         }
         if result == "killed" {
             if let Some(&k) = party.first() {
-                self.remove_craft(k);
+                self.lose_craft(k);
             }
         }
         // Everyone else flies home.
@@ -3104,7 +3169,7 @@ impl Campaign {
             }
             let t = format!("{} was destroyed", self.craft[k].name);
             self.log(t);
-            self.remove_craft(k);
+            self.lose_craft(k);
         }
     }
 
@@ -3170,10 +3235,18 @@ impl Campaign {
                         self.pilots[p].missions += 1;
                         self.shot_down(def, p);
                     }
-                    self.remove_craft(k);
+                    self.lose_craft(k);
                 }
             }
         }
+    }
+
+    /// Craft `k` is destroyed, and what it carried with it.
+    fn lose_craft(&mut self, k: usize) {
+        for (_, i) in &self.craft[k].fit {
+            *self.lost_items.entry(*i).or_default() += 1;
+        }
+        self.remove_craft(k);
     }
 
     fn remove_craft(&mut self, k: usize) {

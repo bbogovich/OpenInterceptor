@@ -415,13 +415,22 @@ missions:
     debrief: {win: "@debrief.courier.win", lose: "@debrief.courier.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   cargo_inspection:
-    # The Guard's own agent is aboard one of these freighters: look at each of them close
-    # up. The Black Comet has had the same tip.
+    # A defector is aboard one of these freighters: look at each of them close up. The Black
+    # Comet has had the same tip. Whoever learns which one it is calls a shuttle; it docks,
+    # takes the defector over and runs. The Dominion comes for everybody.
     name: "@mission.cargo_inspection.name"
     briefing: "@mission.cargo_inspection.brief"
     order: 12
     starfield_seed: 63
     player: {class: choose}
+    # The Dominion does not care who else is shooting at the pirates' shuttle.
+    hostile: [[dominion, raiders]]
+    passenger:
+      aboard: freighters
+      found: "@msg.defector_found"
+      taken: "@msg.defector_taken"
+      shuttles: [shuttle, raider_shuttle]
+      seekers: {role: spotter, range: 400m, time: 20s, line: "@msg.defector_spotted"}
     roles:
       freighters:
         class: prospector_hauler
@@ -432,24 +441,168 @@ missions:
         speed: 45
         at: {distance: 3km, bearing: [0, 3], spread: 900m}
         inspect: {range: 350m, time: 3s, line: "@chat.inspected"}
+      wing: {class: comet, ai: wingman, at: {distance: 0m, spread: 80m}}
+      shuttle:
+        class: guard_shuttle
+        ai: enemy
+        protect: true
+        arrive: passenger_found or passenger_aboard(raider_shuttle)
+        delay: [5s, 12s]
+        at: {distance: 3km, from: freighters, bearing: random, spread: 100m}
+      spotter:
+        class: hotrod
+        behaviour: raider_spotter
+        arrive: "inspected(freighters) >= 1 or time > 60s"
+        at: {distance: 4km, from: freighters, bearing: random, spread: 100m}
       hotrods:
         class: hotrod
-        goal: {attack: freighters, at_least: 1, respond: 2km, leash: 3km}
-        count: {per_level: [[1, 2], [2, 2], [2, 3], [3, 4]]}
-        arrive: "inspected(freighters) >= 1 or time > 90s"
-        at: {distance: 5km, from: freighters, bearing: random, spread: 300m}
+        goal: {guard: spotter, respond: 2km, leash: 3km}
+        count: {per_level: [1, 1, 2, 3]}
+        arrive: arrived(spotter)
+        at: {distance: 200m, from: spotter, bearing: random, spread: 150m}
+      raider_shuttle:
+        class: raider_shuttle
+        ai: enemy
+        yields: {hull: 40%, line: "@msg.shuttle_stopped"}
+        arrive: passenger_spotted
+        delay: [5s, 12s]
+        at: {distance: 3.5km, from: freighters, bearing: random, spread: 100m}
+      saucers:
+        class: [scout_saucer, raider_saucer]
+        flight: true
+        goal: {attack: [shuttle, raider_shuttle, freighters], respond: 2km, leash: 4km}
+        count: {per_level: [2, 2, 3, 4]}
+        arrive: docking(shuttle) > 0 or docking(raider_shuttle) > 0
+        delay: [4s, 25s]
+        at: {distance: 4km, from: freighters, bearing: random, spread: 200m}
     objectives:
-      lose: destroyed_any(freighters) and inspected(freighters) < 3
-      win: inspected(freighters) >= 3 and (count(hotrods) == 0 and arrived(hotrods))
-      # The freighters go their way, but nobody is called off in the middle of a fight.
-      draw: time > 480s and arrived(hotrods) and count(hotrods) == 0
+      win: passenger_away(shuttle)
+      # Lost with their craft, carried off by the pirates or the freighter itself, or nobody
+      # left who could fetch them.
+      lose: passenger_lost or passenger_away(raider_shuttle) or passenger_away(freighters) or destroyed_all(shuttle) or (disabled(shuttle) > 0 and count(raider_shuttle) == 0)
+    timer: {after: 15min, then: lose}
     outcomes:
       win: [score(agent_saved), intel(dominion_files), "relation(prospectors, +5)"]
-      lose: ["relation(prospectors, -5)"]
+      lose: [score(agent_lost), "relation(prospectors, -5)"]
     chatter:
       - {when: "time > 2s", line: "@chat.inspection"}
-      - {when: arrived(hotrods), line: "@chat.inspection_hotrods"}
-    debrief: {win: "@debrief.inspection.win", draw: "@debrief.inspection.draw", lose: "@debrief.inspection.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+      - {when: arrived(spotter), line: "@chat.inspection_hotrods"}
+      - {when: arrived(shuttle), line: "@chat.shuttle_here"}
+      - {when: arrived(raider_shuttle), line: "@chat.raider_shuttle_here"}
+      - {when: arrived(saucers), line: "@chat.defector_saucers"}
+      - {when: passenger_aboard(shuttle), line: "@chat.shuttle_loaded"}
+      - {when: passenger_aboard(raider_shuttle), line: "@chat.raider_shuttle_loaded"}
+    debrief: {win: "@debrief.inspection.win", lose: "@debrief.inspection.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  # --- The Dominion's own errands -----------------------------------------------------------
+  # Harvesters stripping a cosmium field: each digs at three rocks, then leaves with full holds.
+  mining_raid:
+    name: "@mission.mining_raid.name"
+    briefing: "@mission.mining_raid.brief"
+    order: 31
+    starfield_seed: 131
+    player: {class: choose}
+    hazards:
+      asteroids: {class: cosmium_asteroid, count: 24, radius: 4km, center: [0, 0, -7000], spin: 6}
+    roles:
+      rocks: {class: cosmium_asteroid, ai: idle, count: 5, at: {distance: 5km, bearing: [0, 0], spread: 1.2km}}
+      harvesters:
+        class: dominion_harvester
+        ai: enemy
+        priority: true
+        goal: {guard: rocks}
+        count: {per_level: [2, 2, 3, 3]}
+        at: {distance: 4.5km, bearing: [0, 3], spread: 900m}
+      wing: {class: comet, ai: wingman, at: {distance: 0m, spread: 80m}}
+      escorts:
+        class: [scout_saucer, raider_saucer]
+        goal: {guard: harvesters, respond: 2.5km, leash: 3km}
+        count: {per_level: [2, 2, 3, 4]}
+        at: {distance: 400m, from: harvesters, bearing: random, spread: 200m}
+    objectives:
+      lose: retreated_all(harvesters)
+      win: destroyed_all(harvesters) or (count(harvesters) > 0 and count(harvesters) == disabled(harvesters))
+      draw: count(harvesters) == 0
+    outcomes:
+      win: [score(harvesters_stopped), salvage]
+      draw: [score(harvesters_stopped)]
+      lose: [score(harvest_lost)]
+    chatter:
+      - {when: "time > 2s", line: "@chat.mining_seen"}
+      - {when: "time > 75s and count(harvesters) > 0", line: "@chat.mining_hurry"}
+    debrief: {win: "@debrief.mining.win", draw: "@debrief.mining.draw", lose: "@debrief.mining.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  # Research ships round a ring that hums on every frequency. In five minutes it is ready.
+  strange_ring:
+    name: "@mission.strange_ring.name"
+    briefing: "@mission.strange_ring.brief"
+    order: 32
+    environment: pocket
+    starfield_seed: 132
+    player: {class: choose}
+    roles:
+      ring: {class: dominion_resonator, ai: idle, at: {distance: 5km, bearing: [6, 2]}}
+      scholars:
+        class: dominion_science
+        ai: enemy
+        priority: true
+        goal: {guard: ring}
+        count: {per_level: [2, 2, 3, 3]}
+        at: {distance: 350m, from: ring, bearing: random, spread: 100m}
+      wing: {class: comet, ai: wingman, at: {distance: 0m, spread: 80m}}
+      sentinels:
+        class: robot_sentinel
+        goal: {guard: ring, respond: 2.5km, leash: 3km}
+        count: {per_level: [2, 3, 3, 4]}
+        at: {distance: 500m, from: ring, bearing: random, spread: 200m}
+    objectives:
+      # Without its scholars the ring is so much iron; without the ring they have nothing.
+      win: destroyed(ring) or count(scholars) == disabled(scholars)
+    timer: {after: 5min, then: lose}
+    outcomes:
+      win: [score(experiment_stopped), intel(dominion_files)]
+      lose: [score(experiment_done)]
+    chatter:
+      - {when: "time > 2s", line: "@chat.ring_seen"}
+      - {when: "time > 120s", line: "@chat.ring_three"}
+      - {when: "time > 240s", line: "@chat.ring_one"}
+      - {when: "time > 280s", line: "@chat.ring_soon"}
+    debrief: {win: "@debrief.ring.win", lose: "@debrief.ring.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  # A survey ship on its way home with charts of our stars: stop it, and read them.
+  survey_flight:
+    name: "@mission.survey_flight.name"
+    briefing: "@mission.survey_flight.brief"
+    order: 33
+    starfield_seed: 133
+    player: {class: choose}
+    roles:
+      surveyor:
+        class: dominion_surveyor
+        ai: enemy
+        priority: true
+        speed: 120
+        yields: {hull: 50%, line: "@msg.surveyor_stopped"}
+        inspect: {range: 300m, time: 4s, disabled: yes, line: "@msg.charts_taken"}
+        at: {distance: 5km, bearing: [-10, 4]}
+      wing: {class: comet, ai: wingman, at: {distance: 0m, spread: 80m}}
+      robots:
+        class: robot_sentinel
+        goal: {guard: surveyor, respond: 2.5km, leash: 3km}
+        count: {per_level: [1, 2, 3, 4]}
+        at: {distance: 250m, from: surveyor, bearing: random, spread: 120m}
+    objectives:
+      lose: retreated_all(surveyor)
+      win: inspected(surveyor) >= 1
+      # Blown up, its charts are gone - for them as well as for us.
+      draw: destroyed_all(surveyor)
+    outcomes:
+      win: [score(charts_taken), intel(dominion_files)]
+      draw: [score(charts_burnt)]
+      lose: [score(courier_escaped)]
+    chatter:
+      - {when: "time > 2s", line: "@chat.surveyor_seen"}
+    debrief: {win: "@debrief.survey_flight.win", draw: "@debrief.survey_flight.draw", lose: "@debrief.survey_flight.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   supply_raid:
     name: "@mission.supply_raid.name"
@@ -695,7 +848,7 @@ missions:
     roles:
       prison: {class: prison_fort, ai: idle, at: {distance: 5km, bearing: [0, 0]}}
 
-  # The finale (chapter 12): break the Regent's fleet at the Eclipse Engine and destroy it.
+  # The finale (chapter 14): break the Regent's fleet at the Eclipse Engine and destroy it.
   eclipse_assault:
     name: "@mission.eclipse_assault.name"
     briefing: "@mission.eclipse_assault.brief"
@@ -709,7 +862,7 @@ missions:
     roles:
       pickets: {class: [raider_saucer, scout_saucer], count: {per_level: [[2, 2], [2, 3], [3, 3], [3, 4]]}, flight: true, at: {distance: 5km, bearing: [0, 3], spread: 200m}}
       engine: {priority: true, class: dominion_outpost, ai: enemy, arrive: jumped, at: {distance: 6km, bearing: [0, 0]}}
-      wing: {class: thunderbolt, ai: wingman, count: 3, at: {distance: 0m, spread: 90m}}
+      # (No wing: only the craft that flew there without a lane are there.)
       guard_fleet:
         class: [raider_saucer, robot_sentinel, scout_saucer]
         goal: {guard: engine, respond: 3.5km, leash: 5km}

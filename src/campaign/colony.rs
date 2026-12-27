@@ -118,7 +118,7 @@ impl Campaign {
         let system = open[((self.roll() * open.len() as f32) as usize).min(open.len() - 1)];
         let (pos, goal) = (self.systems[from].pos, self.systems[system].pos);
         let mut route = match def.map.travel {
-            Travel::Lanes => self.lane_route(def, from, system),
+            Travel::Lanes => self.own_route(def, from, system),
             Travel::Free => Vec::new(),
         };
         if route.last() != Some(&goal) {

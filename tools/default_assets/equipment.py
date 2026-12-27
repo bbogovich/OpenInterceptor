@@ -266,6 +266,50 @@ def item_rocket_motor():
     return m
 
 
+def item_ray_emitter():
+    """A ray emitter: a glowing crystal in a wire coil, between two sockets with pins."""
+    m = Model("item_ray_emitter", GEAR, SHOWPIECE)
+    m.add(cylinder_between("crystal", (0, -1.2, 0), (0, 1.2, 0), 0.38, "ion", 6))
+    for k in range(7):
+        m.add(upright(torus("coil", 0.66, 0.1, "yellow", 24, 6), y=-0.96 + 0.32 * k))
+    for s in (-1, 1):
+        m.add(cylinder_between("socket", (0, s * 1.2, 0), (0, s * 1.9, 0), 0.8, "steel", 18, radius_b=0.6))
+        for k in range(3):
+            d = mul(horizontal(120 * k), 0.3)
+            m.add(cylinder_between("pin", (d[0], s * 1.8, d[2]), (d[0], s * 2.4, d[2]), 0.08, "chrome", 6))
+    m.parts = [p.transformed(rot_z(30)) for p in m.parts]
+    return m
+
+
+def item_hull_plating():
+    """A stack of hull plates on two sleepers, the top one with its rivets showing."""
+    m = Model("item_hull_plating", GEAR, SHOWPIECE)
+    for x in (-1.3, 1.3):
+        m.add(box("sleeper", x - 0.2, x + 0.2, -1.3, -0.95, -1.5, 1.5, "red"))
+    for k in range(5):
+        shift = 0.12 * (k % 2)
+        m.add(box("plate", -2.2 + shift, 2.2 + shift, -0.95 + 0.3 * k, -0.73 + 0.3 * k, -1.4, 1.4, "steel" if k % 2 else "chrome"))
+    for x in (-1.9, -0.6, 0.6, 1.9):
+        for z in (-1.15, 1.15):
+            m.add(sphere("rivet", 0.12, "yellow", 8, 5).transformed(IDENTITY, (x, 0.48, z)))
+    return m
+
+
+def item_void_drive():
+    """The cosmium-115 drive: a small grey ingot held by three claws inside two crossed rings."""
+    m = Model("item_void_drive", GEAR, SHOWPIECE)
+    m.add(torus("ring", 2.1, 0.2, "chrome", 40, 8))
+    m.add(upright(torus("ring", 1.75, 0.16, "ion", 36, 8)))
+    m.add(sphere("ingot", 0.55, "steel", 14, 8))
+    for k in range(3):
+        d = horizontal(120 * k)
+        out = (d[0], d[2], 0)
+        m.add(cylinder_between("claw", mul(out, 2.1), mul(out, 0.6), 0.2, "red", 8, radius_b=0.07))
+        m.add(sphere("lamp", 0.26, "ion", 10, 6).transformed(IDENTITY, mul(out, 2.4)))
+    m.add(cylinder_between("mount", (0, -2.2, 0), (0, -3.0, 0), 0.5, "steel", 12, radius_b=1.1))
+    return m
+
+
 # ---------------------------------------------------------------------------------------
 # A chart of the lanes
 # ---------------------------------------------------------------------------------------
@@ -620,7 +664,7 @@ ALL = [item_blaster, item_heat_ray, item_ion_ray, item_magnet_ray, item_disinteg
        item_cluster_rocket, item_watch_hound, item_deflector_screen, item_force_field, item_steel_plating, item_saucer_alloy,
        item_power_cell, item_rocket_motor, chart_hyperspace_lanes, item_plasma_lance, item_still_field, item_visitor_skin,
        chart_ruins, module_hangar, module_quarters, module_radar, module_deep_radar, module_laboratory, module_workshop,
-       module_shipyard, module_cosmium_refinery, module_ray_battery, module_supply_depot]
+       module_shipyard, module_cosmium_refinery, module_ray_battery, module_supply_depot, item_void_drive, item_ray_emitter, item_hull_plating]
 
 
 def build_all():

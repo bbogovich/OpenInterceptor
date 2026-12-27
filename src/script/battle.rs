@@ -54,6 +54,13 @@ pub mod id {
     pub const TAKEN: u16 = 27;
     pub const JUMPED: u16 = 28;
     pub const NOVA_BOMBS: u16 = 29;
+    pub const DOCKING: u16 = 30;
+    pub const PASSENGER_FOUND: u16 = 31;
+    pub const PASSENGER_SPOTTED: u16 = 32;
+    pub const PASSENGER_ABOARD: u16 = 33;
+    pub const PASSENGER_AWAY: u16 = 34;
+    pub const PASSENGER_LOST: u16 = 35;
+    pub const DISABLED: u16 = 36;
 }
 
 /// The battle context's queries (index = id above).
@@ -198,6 +205,38 @@ pub static QUERIES: &[QueryDef] = &[
         result: Type::Num,
         doc: "missiles with a fuse the player's side still has, aboard or in flight",
     },
+    QueryDef {
+        name: "docking",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "how many of the role have come alongside (do: dock), their stay over or not",
+    },
+    QueryDef { name: "passenger_found", args: &[], result: Type::Bool, doc: "the player knows who has the passenger" },
+    QueryDef { name: "passenger_spotted", args: &[], result: Type::Bool, doc: "the enemy knows who has the passenger" },
+    QueryDef {
+        name: "passenger_aboard",
+        args: &[Arg::Num],
+        result: Type::Bool,
+        doc: "the passenger is, or left, aboard a craft of the role: passenger_aboard(shuttle)",
+    },
+    QueryDef {
+        name: "passenger_away",
+        args: &[Arg::Num],
+        result: Type::Bool,
+        doc: "a craft of the role has left the battle with the passenger aboard",
+    },
+    QueryDef {
+        name: "passenger_lost",
+        args: &[],
+        result: Type::Bool,
+        doc: "the craft with the passenger was destroyed",
+    },
+    QueryDef {
+        name: "disabled",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "how many of the role are disabled, adrift in the battle",
+    },
 ];
 
 /// The battle schema for a mission: its role names and the campaign's difficulty level
@@ -247,6 +286,13 @@ mod tests {
             (id::TAKEN, "taken"),
             (id::JUMPED, "jumped"),
             (id::NOVA_BOMBS, "nova_bombs"),
+            (id::DOCKING, "docking"),
+            (id::PASSENGER_FOUND, "passenger_found"),
+            (id::PASSENGER_SPOTTED, "passenger_spotted"),
+            (id::PASSENGER_ABOARD, "passenger_aboard"),
+            (id::PASSENGER_AWAY, "passenger_away"),
+            (id::PASSENGER_LOST, "passenger_lost"),
+            (id::DISABLED, "disabled"),
         ];
         assert_eq!(names.len(), QUERIES.len());
         for (i, n) in names {

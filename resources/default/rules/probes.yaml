@@ -25,6 +25,15 @@ objects:
     model_set: visitor_probe
     hit_points: 260
     probe: {sensors: 8km}
+  # The ring the Dominion's scholars experiment with (missions: strange_ring).
+  dominion_resonator:
+    name: "@object.dominion_resonator.name"
+    kind: probe
+    faction: dominion
+    model_set: dominion_resonator
+    hit_points: 4000
+    armor: 300
+    probe: {jamming: 1.5km}
   # The transmitter that drowns the laboratories' radio traffic (strategy/raids.yaml): a buoy
   # the size of a house.
   static_buoy:

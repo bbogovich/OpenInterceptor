@@ -53,3 +53,7 @@ text:
   object.prison_fort.desc: "Four gun bastions around a windowless drum, with a landing pad on the roof."
   object.prison_turret.name: "Prison turret"
   object.visitor_probe.name: "White capsule"
+  object.guard_shuttle_gun.name: "Shuttle turret"
+  object.dominion_resonator.name: "Humming ring"
+  object.dominion_minehead.name: "Dominion mining station"
+  object.dominion_minehead.desc: "Two ore drums and a crusher round a black hub, chewing on a rock."

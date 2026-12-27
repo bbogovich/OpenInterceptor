@@ -52,16 +52,22 @@ items:
   cosmium: {name: Cosmium, kind: goods, cost: 0, sell_price: 9000, size: 0.1}
   # A component one can also buy ready made: jobs use the ones in store.
   rocket_motor: {name: Rocket motor, kind: goods, cost: 32000, sell_price: 6000}
+  ray_emitter: {name: Ray emitter, kind: goods, cost: 15000, sell_price: 4000}
+  hull_plating: {name: Hull plating, kind: goods, cost: 2500, sell_price: 600, size: 0.5}
   # Protection: a fitted shield sets shield points per facing, armour sets armour points
   # (protection:); a craft without them flies its class's own values.
   deflector_screen: {name: Deflector screen, kind: shield, protection: 300, cost: 60000, sell_price: 30000, prod_time: 400, labour: 30000, components: {ray_emitter: 1, iron: 4}}
   force_field: {name: Force field, kind: shield, protection: 480, cost: 140000, sell_price: 70000, prod_time: 900, labour: 70000, components: {ray_emitter: 2, dilithium: 4}}
   steel_plating: {name: Steel plating, kind: armor, protection: 180, cost: 30000, sell_price: 15000, prod_time: 250, labour: 15000, components: {hull_plating: 2}}
   saucer_alloy: {name: Saucer-alloy plating, kind: armor, protection: 380, cost: 110000, sell_price: 55000, prod_time: 800, labour: 55000, components: {hull_plating: 4, cosmium: 3}}
-  # A craft's own motor reaches launch.range systems from its base (raids.yaml); these, fitted
-  # in the engine socket, reach farther and burn longer.
-  cosmium_motor: {name: Cosmium motor, kind: engine, range: 4, endurance: 36h, cost: 120000, sell_price: 60000, prod_time: 800, labour: 60000, components: {rocket_motor: 1, cosmium: 4}}
-  hum_drive: {name: Hum drive, kind: engine, range: 6, endurance: 48h, cost: 280000, sell_price: 140000, prod_time: 1600, labour: 140000, components: {rocket_motor: 2, dilithium: 4, cosmium: 6}}
+  # A craft's own motor has fuel for launch.endurance (raids.yaml); these, fitted in the engine
+  # socket, burn longer, so it can go farther from its base.
+  cosmium_motor: {name: Cosmium motor, kind: engine, endurance: 26h, cost: 120000, sell_price: 60000, prod_time: 800, labour: 60000, components: {rocket_motor: 1, cosmium: 4}}
+  # It needs no lane (off_lanes), and is the only thing that gets a rocket to the Dark Moon. No
+  # price: nobody sells one. Eight units of cosmium-115 are captured, enough for four.
+  void_drive: {name: Cosmium-115 drive, kind: engine, endurance: 72h, off_lanes: yes, prod_time: 2000, labour: 220000, components: {rocket_motor: 2, cosmium_115: 2}}
+  cosmium_115: {name: Cosmium-115, kind: artefact}
+  hum_drive: {name: Hum drive, kind: engine, endurance: 38h, cost: 280000, sell_price: 140000, prod_time: 1600, labour: 140000, components: {rocket_motor: 2, dilithium: 4, cosmium: 6}}
 
 # What new ships are fitted with, best first: each hull's `factory` picks, per hard point, the
 # best (1) or next best (2) of what is researched when it is delivered.
@@ -75,7 +81,7 @@ hulls:
   thunderbolt: {cost: 1100000, prod_time: 14000, upkeep: 20000, speed: 750, slots: {beam: 4, missile: 4, special: 2, shield: 1, armor: 1, engine: 1}, factory: {beam: [1, 1, 2, 2], missile: [1, 1, 2, 2]}}
   victory: {cost: 1900000, prod_time: 22000, upkeep: 30000, speed: 900, slots: {beam: 6, missile: 4, special: 3, shield: 1, armor: 1, engine: 1}, factory: {beam: [1, 1, 1, 1, 2, 2], missile: [1, 1, 2, 2]}}
   # Carries people, not guns: it goes along on a rescue with its own crew (`transport`).
-  rescue_transport: {cost: 650000, prod_time: 9000, upkeep: 10000, speed: 700, transport: yes, range: 6}
+  rescue_transport: {cost: 650000, prod_time: 9000, upkeep: 10000, speed: 700, transport: yes, endurance: 38h}
 
 base_modules:
   # on_destroyed: what has no room once a raid wrecks the module is lost with it.

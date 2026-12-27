@@ -629,6 +629,61 @@ pub fn knock(w: &mut World, id: ShipId, at: Vec3, strength: f32) {
     s.velocity += (s.position - at).normalize_or_zero() * strength * rules.flight.physics.knock_mass / s.mass.max(1.0);
 }
 
+/// The fastest a blow may leave a ship spinning, radians a second.
+const MAX_SPIN: f32 = 6.0;
+
+/// A warhead's blow at `at` sends craft `id` spinning, as a collision does: `strength` degrees
+/// a second for a ship of `flight.physics.knock_mass`, less for a heavier one. `along` is the way
+/// the missile flew; zero for a burst beside the craft.
+///
+/// The push goes the way the missile flew, or straight away from a burst beside the craft. The
+/// spin comes from the **lever**, the line from the craft's centre to the burst: `lever × push`
+/// is the axis such a push turns it about. A hit on the left wing from ahead swings the nose to
+/// the left, one on the tail from the left does too, and one under the nose throws it up.
+///
+/// Homing missiles aim for the centre, where there is no lever. Such a blow from the side
+/// swings the light nose the way it pushes (the rule of [`ship_collisions`]), and one from dead
+/// ahead or astern still turns the craft at half strength about whatever lever there is.
+pub fn spin_out(w: &mut World, id: ShipId, at: Vec3, along: Vec3, strength: f32) {
+    let rules = w.rules.clone();
+    let Some(radius) = w.get(id).map(|s| w.shapes[s.class.0 as usize].radius) else { return };
+    let Some(s) = w.get_mut(id).filter(|_| strength > 0.0) else { return };
+    if rules.ship(s.class).kind.is_static() || s.mount.is_some() {
+        return;
+    }
+    let from = at - s.position;
+    let push = along.normalize_or(-from.normalize_or_zero());
+    let lever = (from / radius.max(1.0)).clamp_length_max(1.0);
+    let hard = (strength.to_radians() * rules.flight.physics.knock_mass / s.mass.max(1.0)).min(MAX_SPIN);
+    let turn = lever.cross(push);
+    let turn = turn + s.forward().cross(push) * (1.0 - turn.length()).max(0.0);
+    // (With no lever at all the nose goes up: any axis would do, and this one is the same in
+    // every replay.)
+    let turn = turn.normalize_or(s.rotation * Vec3::X) * turn.length().clamp(0.5, 1.0);
+    let spin = turn * hard;
+    // World axes into the ship's own (see `Ship::angular_velocity`).
+    let spin = s.rotation.conjugate() * spin;
+    s.angular_velocity = (s.angular_velocity + spin).clamp_length_max(MAX_SPIN);
+    if hard > 0.5 {
+        s.tumble = s.tumble.max((hard * 0.8).min(rules.flight.collision.tumble));
+    }
+}
+
+/// Knocks down the shield of ship `id` on the side of `at` until `share` of a full bank is gone
+/// from what it was (`before`: fore and aft), and no more than there is.
+fn drain_shield(w: &mut World, id: ShipId, at: Vec3, share: f32, before: (f32, f32)) {
+    let rules = w.rules.clone();
+    let Some(s) = w.get_mut(id).filter(|_| share > 0.0) else { return };
+    let delay = rules.ship(s.class).shield_delay;
+    let front = (at - s.position).dot(s.forward()) >= 0.0;
+    let left = if front { before.0 } else { before.1 } - s.shield_max * share;
+    let bank = if front { &mut s.shield_fore } else { &mut s.shield_aft };
+    if *bank > left {
+        *bank = left.max(0.0);
+        s.shield_hold = delay;
+    }
+}
+
 /// Rotates unit vector `from` towards unit vector `to` by at most `max_angle` radians.
 pub fn rotate_towards(from: Vec3, to: Vec3, max_angle: f32) -> Vec3 {
     let angle = from.dot(to).clamp(-1.0, 1.0).acos();
@@ -960,7 +1015,8 @@ pub fn ship_collisions(w: &mut World) {
     let rules = w.rules.clone();
     let cr = rules.flight.collision;
     let n = w.ships.len();
-    let mut damage: Vec<(usize, f32, Vec3)> = Vec::new();
+    // Per ship struck: the damage, the share of a full shield it costs, and where.
+    let mut damage: Vec<(usize, f32, f32, Vec3)> = Vec::new();
     let mut touching: Vec<(u32, u32)> = Vec::new();
     for i in 0..n {
         for j in (i + 1)..n {
@@ -1059,7 +1115,7 @@ pub fn ship_collisions(w: &mut World) {
                 let glancing = lever.cross(friction) / inertia.max(1e-3);
                 let dv = jn * inv_mass; // this ship's change of speed
                 let angled = s.forward().cross(n_k) * cr.spin * 0.5 * dv / radius.max(1.0);
-                let spin = (glancing + angled).clamp_length_max(6.0);
+                let spin = (glancing + angled).clamp_length_max(MAX_SPIN);
                 // World-space spin into the ship's body axes (see `Ship::angular_velocity`).
                 s.angular_velocity += s.rotation.conjugate() * spin;
                 if spin.length() > 0.5 {
@@ -1069,18 +1125,28 @@ pub fn ship_collisions(w: &mut World) {
             if first {
                 let at = (pm + po) * 0.5;
                 let dmg = cr.damage_at(-vn);
-                damage.push((m, dmg, at));
-                damage.push((o, dmg, at));
+                // The whole share between craft of like size (down to an eighth of the mass:
+                // half as long); less for a big ship struck by a small one. A station loses none.
+                let share = if -vn > cr.damage_above { cr.shields } else { 0.0 };
+                let shaken = |own: f32, other: f32| share * (8.0 * own / other).min(1.0);
+                let (by_o, by_m) = if o_static { (share, 0.0) } else { (shaken(im, io), shaken(io, im)) };
+                damage.push((m, dmg, by_o, at));
+                damage.push((o, dmg, by_m, at));
                 let id = w.id_of(m);
                 w.events.push(SimEvent::Collision { ship: id, position: at });
             }
         }
     }
     w.contacts = touching;
-    for (k, dmg, at) in damage {
+    for (k, dmg, share, at) in damage {
+        let id = w.id_of(k);
+        let before = (w.ships[k].shield_fore, w.ships[k].shield_aft);
         if dmg > 0.0 {
-            let id = w.id_of(k);
             apply_damage(w, id, dmg, at);
+        }
+        // (The ordinary damage is part of that share, not on top of it.)
+        drain_shield(w, id, at, share, before);
+        if dmg > 0.0 {
             // A collision may shake the pilot too (`pilot_injury.collision`).
             if let Some(inj) = rules.damage.pilot_injury.as_ref().filter(|i| i.collision[1] > 0.0) {
                 let n = crate::content::behaviour::whole_in(inj.collision, w.random());

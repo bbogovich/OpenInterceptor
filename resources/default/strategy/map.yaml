@@ -1,12 +1,13 @@
 # yaml-language-server: $schema=../../../schemas/rules.schema.json
 # The star map of Perils of the Void (Stage 4.13): a fixed, hand-made map: the frontier
-# systems, forty known stars joined by lanes, and the Regent's dark moon, hidden until the
-# Guard's sensors find it. Map units: 1 unit = 0.001 light years.
+# systems, the known stars, most of them joined by lanes, and two places that only the
+# Dominion can reach. Map units: 1 unit = 0.001 light years.
 
 maps:
   reach:
     kind: fixed
     travel: lanes
+    uncharted: yes     # the lanes of bases and companies are known; probes find the others
     unit_ly: 0.001
     base_reach: 3000   # a new base: one lane away from another
     reach_colour: [0.1, 0.16, 0.3, 0.8]
@@ -18,7 +19,7 @@ maps:
       vesta_reach: {name: Vesta Reach, pos: [5600, 2500], class: white, habitable: yes, bodies: [none, planet 3, planet 5, belt, planet 1]}
       tycho_drift: {name: Tycho Drift, pos: [7400, 1200], class: red_dwarf, habitable: yes, bodies: [belt, planet 4, belt]}
       nebula_haven: {name: Nebula Haven, pos: [7700, 3800], class: blue, habitable: yes, bodies: [planet 4, planet 3, planet 5, none, planet 1]}
-      dark_moon: {name: The Dark Moon, pos: [9800, 2600], class: black_hole, hidden: true}
+      dark_moon: {name: The Dark Moon, pos: [9800, 2600], class: black_hole, secret: yes}
       # The rest of the known stars. (New ones go at the end: saves count on the order.)
       halley_post: {name: Halley Post, pos: [-1100, 3800], class: yellow, bodies: [planet 4, none, planet 5, none, planet 1]}
       lantern: {name: Lantern, pos: [-1250, 1400], class: yellow, bodies: [planet 1, planet 3, belt, planet 3, planet 2]}
@@ -54,6 +55,14 @@ maps:
       styx_landing: {name: Styx Landing, pos: [13200, 1250], class: orange, habitable: yes, bodies: [planet 1, none, none]}
       marrow: {name: Marrow, pos: [12750, 7200], class: white, habitable: yes, bodies: [planet 5, planet 2, planet 2, planet 4, planet 1]}
       last_light: {name: Last Light, pos: [13650, 5150], class: red_dwarf, bodies: [planet 3, planet 1, belt, planet 5]}
+      # Stars that no lane leads to: seen in any telescope, visited by nobody.
+      solitaire: {name: Solitaire, pos: [5600, 5450], class: yellow, bodies: [planet 1, planet 4]}
+      hermitage: {name: Hermitage, pos: [-750, -2650], class: white, habitable: yes, bodies: [none, planet 3, belt]}
+      lost_anchor: {name: Lost Anchor, pos: [8950, 8150], class: red_dwarf, bodies: [planet 5, belt]}
+      cold_comfort: {name: Cold Comfort, pos: [-5500, 1300], class: blue, bodies: [planet 4, none, planet 4]}
+      farewell: {name: Farewell, pos: [12100, -6100], class: orange, bodies: [belt, planet 2, planet 1]}
+      # Where the Regent lives. Like the Dark Moon, no sensor finds it (`secret`).
+      umbra: {name: Umbra, pos: [11400, 1250], class: red_dwarf, secret: yes, bodies: [none, planet 5, planet 2]}
     lanes:
       - {between: [mercury_gate, ajax]}
       - {between: [mercury_gate, cinder]}
@@ -116,6 +125,12 @@ maps:
       - {between: [greywater, styx_landing]}
       - {between: [beacon_hill, ultima]}
       - {between: [marrow, last_light]}
+      # The Dominion's own ways, which are on nobody else's chart.
+      - {between: [umbra, dark_moon], secret: yes}
+      - {between: [umbra, far_harbour], secret: yes}
+      - {between: [umbra, styx_landing], secret: yes}
+      - {between: [dark_moon, nebula_haven], secret: yes}
+      - {between: [dark_moon, tycho_drift], secret: yes}
 
 star_classes:
   yellow: {color: [1.0, 0.92, 0.55], weight: 3, portrait: textures/ui_star_yellow_0.png, portrait_frames: 6}

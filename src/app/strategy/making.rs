@@ -6,6 +6,7 @@
 //! words them.
 
 use crate::campaign::production::{unit_cost, JobWait};
+use crate::campaign::supplies::Source;
 use crate::campaign::{parts_of, Campaign, Product};
 use crate::content::strategy::StrategyDef;
 
@@ -74,6 +75,49 @@ pub(super) fn line(c: &Campaign, def: &StrategyDef, b: usize, p: Product) -> Str
     format!("{}{craft} - {}, {}", name(def, p), cost_cell(def, p), time_cell(c, def, b, p))
 }
 
+/// Where goods that a job lacks come from, in words; `None`: only from the player's own works.
+fn whence(c: &Campaign, def: &StrategyDef, b: usize, id: &str) -> Option<String> {
+    let firm = |k: usize| def.logistics.as_ref().map_or("", |l| l.corporations[k].name.as_str());
+    Some(match c.source_of(def, b, id)? {
+        Source::Coming(Some(h)) => format!("on the way, {}", time(h as f32)),
+        Source::Coming(None) => "on the way".into(),
+        Source::Own => "from your own works".into(),
+        Source::Stock(k, each) => format!("from {}, {} each", firm(k), money(each)),
+        Source::Made(k) => format!("{} is making it", firm(k)),
+        Source::Earth(each, h) => format!("from Earth, {} each, {}", money(each), time(h as f32)),
+        Source::Nobody => "not to be had: it must be captured".into(),
+    })
+}
+
+/// What the missing `parts` for one will cost, and who sends them, in a line; `None`: only the
+/// player's own works do.
+fn bill(c: &Campaign, def: &StrategyDef, b: usize, parts: &[(String, f32)]) -> Option<String> {
+    let l = def.logistics.as_ref()?;
+    let (mut cost, mut from, mut notes) = (0.0, Vec::<String>::new(), Vec::new());
+    for (g, n) in parts {
+        let short = n - c.goods_at(def, b, g);
+        if short <= 0.0 {
+            continue;
+        }
+        let (each, who) = match c.source_of(def, b, g)? {
+            Source::Stock(k, each) => (each, l.corporations[k].name.clone()),
+            Source::Earth(each, h) => (each, format!("Earth ({})", time(h as f32))),
+            _ => {
+                notes.push(format!("{} {}", goods(def, g), whence(c, def, b, g)?));
+                continue;
+            }
+        };
+        cost += each * short.ceil() as f64;
+        if !from.contains(&who) {
+            from.push(who);
+        }
+    }
+    if !from.is_empty() {
+        notes.insert(0, format!("{} of parts from {}", money(cost), from.join(" and ")));
+    }
+    Some(format!("To come: {}", notes.join("; ")))
+}
+
 /// Everything making one takes, with what the base has of each part.
 pub(super) fn needs(c: &Campaign, def: &StrategyDef, b: usize, p: Product) -> String {
     let parts = parts_of(def, p);
@@ -92,7 +136,9 @@ pub(super) fn needs(c: &Campaign, def: &StrategyDef, b: usize, p: Product) -> St
             .collect();
         out += &format!("\nNeeds {}", each.join(", "));
         if parts.iter().any(|(g, n)| c.goods_at(def, b, g) < *n) {
-            out += "\nMines and manufacturing centers send what is missing.";
+            out += "\n";
+            out += &bill(c, def, b, parts)
+                .unwrap_or_else(|| "Mines and manufacturing centers send what is missing.".into());
         }
     }
     out
@@ -102,8 +148,13 @@ pub(super) fn needs(c: &Campaign, def: &StrategyDef, b: usize, p: Product) -> St
 pub(super) fn progress(c: &Campaign, def: &StrategyDef, b: usize, j: usize) -> String {
     match c.job_wait(def, b, j) {
         Some(JobWait::Parts(missing)) => {
-            let list: Vec<String> =
-                missing.iter().map(|(g, n)| format!("{} {}", amount(n.ceil()), goods(def, g))).collect();
+            let list: Vec<String> = missing
+                .iter()
+                .map(|(g, n)| {
+                    let from = whence(c, def, b, g).map_or(String::new(), |w| format!(" ({w})"));
+                    format!("{} {}{from}", amount(n.ceil()), goods(def, g))
+                })
+                .collect();
             format!("waiting for {}", list.join(", "))
         }
         Some(JobWait::Workshop) => "no workshop here to make it".into(),

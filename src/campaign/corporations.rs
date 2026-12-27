@@ -189,6 +189,23 @@ impl Campaign {
         }
     }
 
+    /// For a save from before the corporations made parts: what they would have in stock.
+    pub(super) fn stock_parts(&mut self, def: &StrategyDef) {
+        let Some(l) = &def.logistics else { return };
+        for x in &mut self.logistics.facilities {
+            let Some(site) = &mut x.site else { continue };
+            if l.facility_types[x.ftype].role != Role::Manufacturing {
+                continue;
+            }
+            for &(item, target) in &l.corporations[site.owner].makes {
+                let part = l.components.iter().any(|(c, _)| *c == def.items[item].id);
+                if part && site.has(item) == 0 {
+                    site.change(item, target.div_ceil(2) as i64);
+                }
+            }
+        }
+    }
+
     /// The corporation facility `f` belongs to; `None`: the player.
     pub fn owner_of(&self, f: usize) -> Option<usize> {
         self.logistics.facilities.get(f)?.site.as_ref().map(|s| s.owner)
@@ -366,12 +383,14 @@ impl Campaign {
     /// A contact the player knows of, from `pos` to `dest`. Returns its id.
     fn put_contact(
         &mut self,
+        def: &StrategyDef,
         raid: usize,
         pos: [f32; 2],
         dest: [f32; 2],
         target_base: Option<usize>,
         leaves_at: Option<f64>,
     ) -> u32 {
+        let route = self.rival_course(def, pos, dest);
         let id = self.next_contact;
         self.next_contact += 1;
         self.contacts.push(super::Contact {
@@ -381,7 +400,7 @@ impl Campaign {
             dest,
             target_base,
             detected: true,
-            route: Vec::new(),
+            route,
             plan: None,
             leaves_at,
         });
@@ -472,13 +491,23 @@ fn work(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, f: usize, dt: f32
     for &(item, target) in &corp.makes {
         let full = site.has(item) as f32 / (target as f32 * (1.0 + c.demand(item)));
         let shorter = pick.is_none_or(|(_, _, best)| full < best);
-        if full < 1.0 && shorter && c.available(def, &format!("items.{}", def.items[item].id)) {
+        if full < 1.0
+            && shorter
+            && c.available(def, &format!("items.{}", def.items[item].id))
+            && c.part_has_use(def, item)
+        {
             pick = Some((item, target, full));
         }
     }
+    // What the player's workshops wait for goes before all of that.
+    let wanted = corp.makes.iter().map(|&(i, target)| (i, target, c.parts_wanted(def, i)));
+    let wanted = wanted.filter(|(_, _, n)| *n > 0).max_by_key(|(_, _, n)| *n);
+    if let Some((item, target, _)) = wanted {
+        pick = Some((item, target, 0.0));
+    }
     let Some((item, target, _)) = pick else { return };
     // Small things are made several at a time.
-    let batch = target.div_ceil(6).max(1);
+    let batch = target.div_ceil(6).max(wanted.map_or(1, |(_, target, n)| n.min(target.div_ceil(3))));
     let raw = raw_of(def, l, item);
     let store = &c.logistics.facilities[f].store;
     if raw.iter().all(|(g, n)| amount(store, g) >= n * batch as f32) {
@@ -604,7 +633,7 @@ fn day(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, events: &mut Vec<E
     for k in 0..l.corporations.len() {
         hire_pirates(c, def, l, k, events);
         hangar_attacks(c, def, l, k, events);
-        expand(c, l, k, events);
+        expand(c, def, l, k, events);
     }
 }
 
@@ -682,7 +711,7 @@ fn change_sides(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, k: usize,
     if l.trade.hangar.is_some() && !(0..c.logistics.facilities.len()).any(|f| c.owner_of(f) == Some(k)) {
         let role = if l.corporations[k].makes.is_empty() { Role::Mining } else { Role::Manufacturing };
         let ftype = l.facility_types.iter().position(|x| x.role == role);
-        if let Some((ftype, s)) = ftype.and_then(|t| Some((t, place_for(c, l, t, None)?))) {
+        if let Some((ftype, s)) = ftype.and_then(|t| Some((t, place_for(c, def, l, t, None)?))) {
             c.logistics.facilities.push(Facility::new(
                 ftype,
                 s,
@@ -726,7 +755,7 @@ fn step_hangar(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, k: usize, 
         // Beside the star, each corporation's on its own side, so that all can be picked.
         let a = k as f32 * 2.4;
         let at = [here[0] + a.cos() * BESIDE, here[1] + a.sin() * BESIDE];
-        h.contact = raid(&r.raid).map(|raid| c.put_contact(raid, at, at, None, Some(now + 1.0e6)));
+        h.contact = raid(&r.raid).map(|raid| c.put_contact(def, raid, at, at, None, Some(now + 1.0e6)));
     }
     if h.transfer.is_some_and(|id| !flying(c, id)) {
         h.transfer = None;
@@ -745,8 +774,8 @@ fn step_hangar(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, k: usize, 
     if now >= h.next_transfer.max(h.ready_at) && h.transfer.is_none() && h.craft < r.capacity {
         if let Some(raid) = raid(&r.transfer) {
             h.next_transfer = now + r.every as f64;
-            let from = c.out_there(here, def.raids[raid].speed * r.trip);
-            let id = c.put_contact(raid, from, here, None, None);
+            let from = c.out_there(def, here, def.raids[raid].speed * r.trip);
+            let id = c.put_contact(def, raid, from, here, None, None);
             h.transfer = Some(id);
             events.push(Event::Sighted { contact: id });
             let at = &c.systems[h.system].name;
@@ -783,7 +812,7 @@ fn hangar_attacks(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, k: usiz
                 .filter(|&b| c.can_be_raided(def, b))
                 .min_by(|&a, &b| distance(c.base_pos(a), from).total_cmp(&distance(c.base_pos(b), from)));
             let (Some(b), Some(raid)) = (near, raid(&r.base_attack)) else { return };
-            let id = c.put_contact(raid, from, c.base_pos(b), Some(b), None);
+            let id = c.put_contact(def, raid, from, c.base_pos(b), Some(b), None);
             events.push(Event::Sighted { contact: id });
             let text = format!(
                 "Contact: {} from the hangar of {}, heading for {}",
@@ -809,10 +838,13 @@ fn hire_pirates(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, k: usize,
         return;
     }
     let grudge = c.corp_standing(l, k) < p.below || c.defected(k);
-    let ours = grudge && c.raids_allowed(def, &def.raids[band].faction) && c.roll() < p.against_player;
+    let ours = grudge && c.raids_allowed(def, &def.raids[band].faction) && c.roll() < p.against_player && !c.calm(def);
     let rivals = !ours && c.hours >= l.trade.peace as f64 && c.roll() < p.against_rivals;
     if !ours && !rivals {
         return;
+    }
+    if ours {
+        c.alarmed();
     }
     // One of the player's facilities, or of another corporation's, that nobody attacks yet.
     let targets: Vec<usize> = (0..c.logistics.facilities.len())
@@ -839,7 +871,7 @@ fn hire_pirates(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, k: usize,
 /// A corporation with the money builds: a mining company where something is missing that the
 /// others have to fetch from Earth, a maker its first factory, or another one when it cannot
 /// keep up.
-fn expand(c: &mut Campaign, l: &LogisticsDef, k: usize, events: &mut Vec<Event>) {
+fn expand(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, k: usize, events: &mut Vec<Event>) {
     let (corp, t) = (&l.corporations[k], &l.trade);
     let sites: Vec<usize> = (0..c.logistics.facilities.len()).filter(|&f| c.owner_of(f) == Some(k)).collect();
     let building = sites.iter().any(|&f| c.logistics.facilities[f].ready_at > c.hours);
@@ -869,7 +901,7 @@ fn expand(c: &mut Campaign, l: &LogisticsDef, k: usize, events: &mut Vec<Event>)
     if !need || c.roll() >= t.expand_chance {
         return;
     }
-    let Some(s) = place_for(c, l, ftype, Some(&missing)) else { return };
+    let Some(s) = place_for(c, def, l, ftype, Some(&missing)) else { return };
     c.logistics.firms.list[k].money -= cost;
     let ready = c.hours + l.facility_types[ftype].time as f64;
     c.logistics.facilities.push(Facility::new(ftype, s, ready, Some(Site { owner: k, ..Default::default() })));
@@ -880,7 +912,13 @@ fn expand(c: &mut Campaign, l: &LogisticsDef, k: usize, events: &mut Vec<Event>)
 /// The system nearest one of the player's bases where a facility of type `ftype` can stand:
 /// no other of that type there, and for a mine something to dig (one of the `missing`
 /// resources, when they are given).
-fn place_for(c: &Campaign, l: &LogisticsDef, ftype: usize, missing: Option<&[String]>) -> Option<usize> {
+fn place_for(
+    c: &Campaign,
+    def: &StrategyDef,
+    l: &LogisticsDef,
+    ftype: usize,
+    missing: Option<&[String]>,
+) -> Option<usize> {
     let homes: Vec<[f32; 2]> = (0..c.bases.len()).map(|b| c.base_pos(b)).collect();
     let far = |s: usize| homes.iter().map(|h| distance(*h, c.systems[s].pos)).fold(f32::MAX, f32::min);
     let suits = |s: usize| {
@@ -892,7 +930,12 @@ fn place_for(c: &Campaign, l: &LogisticsDef, ftype: usize, missing: Option<&[Str
             (l.systems[s].deposits.iter().zip(left))
                 .any(|(d, r)| missing.is_none_or(|m| m.contains(&d.resource)) && r.is_none_or(|r| r > 0.0))
         };
-        !star.hidden && star.class != "black_hole" && free && ore && far(s) <= l.trade.expand_reach
+        !star.hidden
+            && star.class != "black_hole"
+            && !c.off_the_lanes(def, s)
+            && free
+            && ore
+            && far(s) <= l.trade.expand_reach
     };
     (0..c.systems.len()).filter(|&s| suits(s)).min_by(|&a, &b| far(a).total_cmp(&far(b)))
 }

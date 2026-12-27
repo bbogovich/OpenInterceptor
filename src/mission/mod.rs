@@ -36,6 +36,7 @@ use std::sync::Arc;
 
 mod after;
 mod jump;
+mod passenger;
 
 /// One role during the battle.
 #[derive(Debug, Clone, Default)]
@@ -43,6 +44,8 @@ pub struct RoleRun {
     /// Every craft that has entered for this role (alive or not).
     pub members: Vec<ShipId>,
     pub arrived: bool,
+    /// The battle time it arrives, once `arrive:` has held and `delay:` runs.
+    pub due: Option<f64>,
     pub destroyed: u32,
     pub retreated: u32,
     pub captured: u32,
@@ -129,6 +132,8 @@ pub struct MissionRun {
     pub jumped: bool,
     /// `objectives.secured` has held: the battle is won and goes on.
     pub secured: bool,
+    /// Somebody aboard one of the craft (`passenger:`).
+    pub passenger: passenger::Passenger,
     /// Set when the battle ends.
     pub debrief: Option<Debrief>,
     /// Voice clips of chatter lines said since the screen last took them (indices into
@@ -207,6 +212,20 @@ impl Context for BattleCx<'_> {
                 };
                 r.members.iter().filter(has).count() as f32
             })),
+            id::DOCKING => n(role(args[0]).map_or(0.0, |r| {
+                let has = |m: &&ShipId| {
+                    w.same_slot(**m)
+                        && matches!(&w.ships[m.index as usize].pilot, Pilot::Ai(a) if a.alongside > 0.0 || a.stops > 0)
+                };
+                r.members.iter().filter(has).count() as f32
+            })),
+            id::DISABLED => n(role(args[0])
+                .map_or(0.0, |r| r.members.iter().filter(|m| w.get(**m).is_some_and(|s| s.disabled)).count() as f32)),
+            id::PASSENGER_FOUND => b(self.run.passenger.found),
+            id::PASSENGER_SPOTTED => b(self.run.passenger.spotted),
+            id::PASSENGER_ABOARD => b(self.run.passenger_with(args[0] as usize)),
+            id::PASSENGER_AWAY => b(self.run.passenger.away && self.run.passenger_with(args[0] as usize)),
+            id::PASSENGER_LOST => b(self.run.passenger.lost),
             id::MODULES_LOST => n(role(args[0]).map_or(0.0, |r| lost_modules(w, r).len() as f32)),
             id::ARMED => n(role(args[0]).map_or(0.0, |r| {
                 let armed = |(_, m): &&(ShipId, ShipId)| w.get(*m).is_some_and(|s| crate::sim::tactics::armed(w, s));
@@ -395,6 +414,15 @@ impl MissionRun {
         shapes: Arc<Vec<Shape>>,
         player_class: Option<crate::content::rules::ShipClassId>,
     ) -> Result<(World, MissionRun), String> {
+        // Enemies made for this battle only: in a copy of the rules, which others share.
+        let rules = match def.hostile.as_slice() {
+            [] => rules,
+            pairs => {
+                let mut own = (*rules).clone();
+                pairs.iter().for_each(|(a, b)| own.set_hostile(a, b, true));
+                Arc::new(own)
+            }
+        };
         let mut run = MissionRun {
             def: std::sync::Arc::new(def.clone()),
             player: ShipId { index: 0, generation: 0 },
@@ -413,6 +441,7 @@ impl MissionRun {
             jump_ready: false,
             jumped: false,
             secured: false,
+            passenger: Default::default(),
             debrief: None,
             voices: Vec::new(),
         };
@@ -451,6 +480,9 @@ impl MissionRun {
                 p.missiles.push((m, 1));
                 p.rack_hp.push(hp);
             }
+        }
+        if def.passenger.is_some() {
+            w.groups.resize(run.passenger_groups().1 + 1, Vec::new());
         }
         for (i, role) in def.roles.iter().enumerate() {
             if role.arrive.is_none() {
@@ -774,13 +806,20 @@ impl MissionRun {
         self.count(w);
         self.give_up(w, &mut lines);
         self.inspect(w, &mut lines);
+        self.carry_passenger(w, &mut lines);
         // 2. Arrivals, waves, chatter and optional objectives.
         self.second_part(w, &mut lines);
         let check = MissionRun::holds;
         let def = self.def.clone();
         for i in 0..self.def.roles.len() {
             if let Some(cond) = def.roles[i].arrive.as_ref().filter(|_| !self.roles[i].arrived) {
-                if check(self, w, cond) {
+                // The condition need hold only once; then the delay runs, whatever comes.
+                if self.roles[i].due.is_none() && check(self, w, cond) {
+                    let (lo, hi) = def.roles[i].delay;
+                    let wait = if hi > 0.0 { lo + (hi - lo) * next(&mut self.rng) } else { 0.0 };
+                    self.roles[i].due = Some(w.time + wait as f64);
+                }
+                if self.roles[i].due.is_some_and(|t| w.time >= t) {
                     if let Err(e) = self.spawn_role(w, i, None, None) {
                         lines.push(format!("MISSION ERROR: {e}"));
                     }

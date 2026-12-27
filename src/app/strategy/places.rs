@@ -100,7 +100,7 @@ impl StrategyScreen {
             }
             let star = match sel {
                 Sel::System(_) => None,
-                _ if !self.at_rest(sel) => None,
+                _ if !self.at_rest(def, sel) => None,
                 _ => c.systems.iter().position(|x| !x.hidden && (x.pos[0] - q[0]).hypot(x.pos[1] - q[1]) <= near),
             };
             let Some(i) = star else { return consider(q, sel, bias, Vec2::ZERO) };
@@ -113,10 +113,10 @@ impl StrategyScreen {
 
     /// Whether something stays where it is. What only passes a star keeps to its course: set
     /// beside the star for a moment, it and the line to it would jump.
-    fn at_rest(&self, sel: Sel) -> bool {
+    fn at_rest(&self, def: &StrategyDef, sel: Sel) -> bool {
         let c = &self.campaign;
         match sel {
-            Sel::Craft(k) => c.craft[k].away.is_none_or(|(_, pos)| c.way_ahead(k).iter().all(|q| same(*q, pos))),
+            Sel::Craft(k) => c.craft[k].away.is_none_or(|(_, pos)| c.way_ahead(def, k).iter().all(|q| same(*q, pos))),
             Sel::Contact(id) => {
                 c.contacts.iter().find(|x| x.id == id).is_none_or(|x| x.route.is_empty() && same(x.pos, x.dest))
             }
@@ -197,7 +197,7 @@ impl StrategyScreen {
         let c = &self.campaign;
         let state = c.facility_state(l, f);
         let colour = state_colour(state);
-        let q = 3.5 * k;
+        let q = self.look.as_ref().map_or(3.5, |l| l.mark) * k;
         let left = match state {
             FacilityState::Building(done) => done,
             _ => c.logistics.facilities[f].condition.clamp(0.0, 1.0),
@@ -206,9 +206,9 @@ impl StrategyScreen {
         if state != FacilityState::Attacked || (get_time() * 4.0) as u64 % 2 == 0 {
             draw_poly(p.x, p.y, 4, q * left, 0.0, Color { a: 0.75, ..colour });
         }
-        draw_poly_lines(p.x, p.y, 4, q, 0.0, (0.75 * k).max(1.0), colour);
+        draw_poly_lines(p.x, p.y, 4, q, 0.0, (0.4 * k).max(1.0), colour);
         if self.sel == Some(Sel::Facility(f)) {
-            draw_circle_lines(p.x, p.y, q + 2.0 * k, 2.0, YELLOW);
+            draw_circle_lines(p.x, p.y, q + 1.5 * k, 1.5, YELLOW);
         }
     }
 

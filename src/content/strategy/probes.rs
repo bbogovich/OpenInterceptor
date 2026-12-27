@@ -28,6 +28,9 @@ pub struct ProbesDef {
     pub hazard_pull: f32,
     /// Whether the player can have one destroy itself, to make room for another.
     pub retire: bool,
+    /// On an `uncharted` map: the share of its life after which one at a star has charted the
+    /// lanes that meet there.
+    pub charts_after: f32,
     pub kinds: Vec<ProbeKind>,
 }
 
@@ -89,6 +92,7 @@ impl ProbesDef {
             hazard_radius: g.num("hazard_radius").unwrap_or(0.0).max(0.0),
             hazard_pull: g.num("hazard_pull").unwrap_or(50.0).max(0.1),
             retire: g.bool("retire").unwrap_or(false),
+            charts_after: g.qty("charts_after", Unit::Fraction).unwrap_or(0.5).clamp(0.0, 1.0),
             kinds,
         })
     }
@@ -107,6 +111,11 @@ impl ProbesDef {
             ),
             f("hazard_radius", Ty::Num, "how near, map units (0)"),
             f("hazard_pull", Ty::Num, "how fast it drifts in, map units an hour (50)"),
+            f(
+                "charts_after",
+                Ty::Qty(Unit::Fraction),
+                "the share of its life after which a probe has charted the lanes of the stars it watches, on an uncharted map (50 %)",
+            ),
             f("retire", Ty::Bool, "whether the player can have one destroy itself, which makes room for another (no)"),
             f(
                 "kinds",

@@ -86,6 +86,13 @@ const TRACK: ActionDef = ActionDef {
     doc: "launch a raid's contact now with its course known, however far from any radar",
 };
 
+const RECOVER: ActionDef = ActionDef {
+    name: "recover",
+    args: &[ArgKind::Name, ArgKind::Num],
+    scope: Scope::Campaign,
+    doc: "so many of an item go into the store of the base the craft came from",
+};
+
 /// The actions a mission outcome may use.
 pub static MISSION_ACTIONS: &[ActionDef] = &[
     ActionDef {
@@ -116,6 +123,7 @@ pub static MISSION_ACTIONS: &[ActionDef] = &[
     DISCOVER,
     REVEAL,
     TRACK,
+    RECOVER,
     ActionDef { name: "cargo_lost", args: &[], scope: Scope::Campaign, doc: "the convoy's cargo never arrives" },
     ActionDef {
         name: "cargo_captured",
@@ -176,6 +184,7 @@ pub static EVENT_ACTIONS: &[ActionDef] = &[
     ADVANCE,
     REVEAL,
     TRACK,
+    RECOVER,
     ActionDef { name: "mission", args: &[ArgKind::Name], scope: Scope::Campaign, doc: "offer a mission to fly now" },
     ActionDef {
         name: "assignment",

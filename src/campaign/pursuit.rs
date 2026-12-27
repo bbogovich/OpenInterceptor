@@ -104,7 +104,7 @@ impl Campaign {
         for k in 0..self.contacts.len() {
             let c = &self.contacts[k];
             let id = c.id;
-            let near = c.detected && self.on_its_way(def, id) && self.hours_out(def, c) <= hours;
+            let near = self.in_sight(def, c) && self.on_its_way(def, id) && self.hours_out(def, c) <= hours;
             if !near || self.fighting(id) || self.chase(id).is_some_and(|x| x.warned) {
                 continue;
             }
@@ -140,7 +140,7 @@ impl Campaign {
     fn hours_to_go(&self, def: &StrategyDef, k: usize) -> f32 {
         let Some((_, mut at)) = self.craft[k].away else { return 0.0 };
         let mut way = 0.0;
-        for p in self.way_ahead(k) {
+        for p in self.way_ahead(def, k) {
             way += distance(at, p);
             at = p;
         }
@@ -199,7 +199,11 @@ impl Campaign {
         }
         match self.contact(id) {
             Some(Contact { target_base: Some(b), .. }) => self.bases[*b].name.clone(),
-            Some(c) => self.systems[self.nearest_system(c.dest)].name.clone(),
+            Some(c) => match &self.systems[self.nearest_system(c.dest)] {
+                // (A star the player does not know of keeps its name to itself.)
+                s if s.hidden => "parts unknown".into(),
+                s => s.name.clone(),
+            },
             None => String::new(),
         }
     }
@@ -213,7 +217,10 @@ impl Campaign {
         self.alarm(def, p.alarm, events);
         for k in 0..self.chases.len() {
             let id = self.chases[k].contact;
-            if self.chases[k].next_try.is_none_or(|t| t > self.hours) || !self.on_its_way(def, id) || self.fighting(id)
+            if self.chases[k].next_try.is_none_or(|t| t > self.hours)
+                || !self.on_its_way(def, id)
+                || self.fighting(id)
+                || self.contact(id).is_some_and(|c| self.out_of_sight(def, c))
             {
                 continue;
             }

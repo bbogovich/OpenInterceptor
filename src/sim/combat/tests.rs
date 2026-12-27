@@ -864,6 +864,64 @@ fn a_hit_shoves_a_light_ship_more_than_a_heavy_one() {
     assert!((w.get(foe).unwrap().velocity.x + 1.0).abs() < 1e-4, "no knock, no shove");
 }
 
+/// A warhead turns a craft about the line from its centre to the hit, and the pilot loses the
+/// stick for a moment; a heavy ship turns less and a station not at all.
+#[test]
+fn a_warhead_spins_a_craft_by_where_it_struck() {
+    let nose_after = |at: Vec3, along: Vec3, mass: f32| {
+        let (mut w, _, foe) = duel();
+        w.get_mut(foe).unwrap().mass = mass;
+        let at = w.get(foe).unwrap().position + at;
+        spin_out(&mut w, foe, at, along, 90.0);
+        let s = w.get(foe).unwrap();
+        assert!(s.angular_velocity.is_finite() && s.angular_velocity.length() <= MAX_SPIN + 1e-4);
+        // Which way the nose moves at first: ω × forward.
+        ((s.rotation * s.angular_velocity).cross(s.forward()), s.tumble)
+    };
+    let (left, right, up) = (Vec3::NEG_X * 5.0, Vec3::X * 5.0, Vec3::Y * 5.0);
+    // On a wing from ahead: that wing goes back and the nose follows it.
+    assert!(nose_after(left, Vec3::Z * 900.0, 1e4).0.x < -0.5);
+    assert!(nose_after(right, Vec3::Z * 900.0, 1e4).0.x > 0.5);
+    // On top from ahead the nose goes up; on the tail from the left the tail goes right.
+    assert!(nose_after(up, Vec3::Z * 900.0, 1e4).0.y > 0.5);
+    assert!(nose_after(Vec3::Z * 5.0, Vec3::X * 900.0, 1e4).0.x < -0.5);
+    // Through the centre from the left, flying or bursting beside it: the nose goes right.
+    assert!(nose_after(left, Vec3::X * 900.0, 1e4).0.x > 0.5);
+    assert!(nose_after(left, Vec3::ZERO, 1e4).0.x > 0.5);
+    // Dead astern, with no lever: still half a spin, and the stick is lost.
+    let (nose, tumble) = nose_after(Vec3::Z * 5.0, Vec3::NEG_Z * 900.0, 1e4);
+    assert!(nose.length() > 0.5 && tumble > 0.5);
+    // Ten times the mass, a tenth of the spin, and no loss of control.
+    let (heavy, tumble) = nose_after(left, Vec3::Z * 900.0, 1e5);
+    assert!(heavy.length() < 0.2 && tumble == 0.0);
+}
+
+#[test]
+fn a_collision_takes_a_share_of_the_struck_shield() {
+    // (the fore bank left, the aft bank left) as shares of a full one, after a bump at 30 m/s.
+    let bump = |share: f32, had: f32| {
+        let (mut w, me, foe) = duel();
+        let mut r = (*w.rules).clone();
+        r.flight.collision.shields = share;
+        w.rules = Arc::new(r);
+        w.get_mut(foe).unwrap().position = Vec3::new(0.0, 0.0, -4.0);
+        let s = w.get_mut(me).unwrap();
+        s.shield_max = 1000.0;
+        (s.shield_fore, s.shield_aft) = (had * 1000.0, 1000.0);
+        s.velocity = Vec3::NEG_Z * 30.0;
+        let hull = s.hull;
+        // A second tick in contact costs nothing more.
+        ship_collisions(&mut w);
+        ship_collisions(&mut w);
+        let s = w.get(me).unwrap();
+        assert_eq!(s.hull, hull, "the shields took it");
+        (s.shield_fore / 1000.0, s.shield_aft / 1000.0)
+    };
+    assert_eq!(bump(0.2, 1.0), (0.8, 1.0), "a fifth, the ordinary damage included");
+    assert_eq!(bump(0.2, 0.1), (0.0, 1.0), "never below nothing");
+    assert_eq!(bump(0.0, 1.0), (0.997, 1.0), "without the rule: 0.1 a m/s");
+}
+
 #[test]
 fn collision_damage_has_a_threshold_a_rate_and_a_limit() {
     let c = crate::content::rules::CollisionRules {

@@ -194,6 +194,46 @@ behaviours:
     states:
       run: {do: travel, range: 30km, speed: 20%}
 
+  # A shuttle that has come for a passenger (missions' `passenger:`). It has no goal to fly to
+  # (goal_distance is then endless) until somebody knows which craft they are aboard; it docks
+  # there, and once it has them it makes for its jump point. Its turret looks after itself.
+  shuttle_pilot:
+    start: wait
+    states:
+      wait: {do: stand_off, keep: 1.5km, range: 3km, speed: 70%}
+      fetch: {do: dock, duration: 15s, waits: yes}
+      away: {do: travel, range: 7km, speed: 100%}
+    transitions:
+      - {from: wait, to: fetch, when: "goal_distance < 500km"}
+      - {from: fetch, to: away, when: docked}
+      - {from: fetch, to: wait, when: "goal_distance > 500km"}
+
+  # The pirate with the good eyes: close by one freighter after another until the passenger is
+  # found (`passenger.seekers`), then into the fight with the rest.
+  raider_spotter:
+    inherit: raider_hotrod
+    start: look
+    states:
+      look: {do: stand_off, keep: 180m, range: 320m, speed: 60%}
+    transitions:
+      # (It is told where to look a moment after it has come in.)
+      - {from: look, to: engage, when: "time_in_state > 2s and goal_distance > 500km or hull < 60%"}
+
+  # A mining ship at work: alongside one rock after another, then home with full holds.
+  harvester_round:
+    states:
+      dig: {do: dock, duration: 45s, stops: 3}
+
+  # The Dominion's scholars, circling whatever it is they have built.
+  ring_tender:
+    states:
+      watch: {do: stand_off, keep: 260m, range: 420m, speed: 50%}
+
+  # A surveyor on the last leg of its round.
+  survey_leg:
+    states:
+      run: {do: travel, range: 22km, speed: 100%}
+
   # The supply ship's point-defence laser: slow to recharge between shots.
   supply_pd:
     states:

@@ -7,7 +7,7 @@
 //! campaign:
 //!   menu:
 //!     title: Perils of the Void          # default: the campaign's name
-//!     subtitle: A serial in twelve chapters
+//!     subtitle: A serial in fourteen chapters
 //!     showcase: comet                    # a ship class turning behind the menu
 //!     starfield_seed: 31
 //!   credits:

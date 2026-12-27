@@ -116,6 +116,7 @@ impl StrategyDef {
                 .map_or(0, |v| v.max(0.0) as usize),
             flights: economy::flight_rules(&src),
             pursuit: economy::pursuit(&src),
+            tempo: economy::tempo(&src, errors),
             priorities: economy::priorities(&src, errors),
             alien_bases: crate::content::aliens::AlienBasesDef::parse(global("alien_bases").as_ref().map(Get)),
             auto_resolve: crate::content::autoresolve::AutoResolveDef::parse(global("auto_resolve").as_ref().map(Get)),

@@ -59,11 +59,38 @@ pub(super) fn flight_rules(src: &Source) -> FlightRules {
     let g = n.as_ref().map(Get);
     FlightRules {
         endurance: g.and_then(|g| hours(g, "endurance")).filter(|h| *h > 0.0),
+        round_trip: g.and_then(|g| g.bool("round_trip")).unwrap_or(false),
         range: g.and_then(|g| g.num("range")).filter(|n| *n >= 1.0).map(|n| n as u32),
         empty_speed: g.and_then(|g| g.qty("empty_speed", Unit::Fraction)).unwrap_or(0.75).clamp(0.05, 1.0),
         sensors: g.and_then(|g| g.num("sensors")).unwrap_or(0.0),
         orders_need: g.and_then(|g| g.str("orders_need").map(str::to_string)),
     }
+}
+
+/// `tempo:`, if the campaign has it.
+pub(super) fn tempo(src: &Source, errors: &mut Vec<String>) -> Option<Tempo> {
+    let n = src.global("tempo")?;
+    let g = Get(&n);
+    let known: Vec<String> = of(src.defs, "raids").map(|(id, _)| id.to_string()).collect();
+    let climax = g.node("climax").map(Get).map(|c| {
+        let raids = c.list("raids");
+        for r in raids.iter().filter(|r| !known.contains(r)) {
+            errors.push(format!("tempo.climax.raids: no raid '{r}'"));
+        }
+        let days = c.nums("days").unwrap_or_default();
+        let from = days.first().copied().unwrap_or(22.0).clamp(0.0, 29.0);
+        Climax {
+            chance: c.qty("chance", Unit::Fraction).unwrap_or(0.75).clamp(0.0, 1.0),
+            days: [from, days.get(1).copied().unwrap_or(28.0).clamp(from, 29.5)],
+            raids,
+        }
+    });
+    Some(Tempo {
+        months: g.nums("months").unwrap_or_else(|| vec![4.0]).iter().map(|m| m.max(0.0)).collect(),
+        gap: hours(g, "gap").unwrap_or(48.0).max(0.0),
+        first: hours(g, "first").unwrap_or(0.0).max(0.0),
+        climax,
+    })
 }
 
 /// `pursuit:`, if the campaign has it.
@@ -137,6 +164,10 @@ pub(super) fn raids(src: &Source, errors: &mut Vec<String>) -> Vec<Raid> {
             react_on_detect: g.qty("react_on_detect", Unit::Fraction).unwrap_or(0.0).clamp(0.0, 1.0),
             strikes: g.bool("strikes").unwrap_or(true),
             stays: hours(g, "stays").filter(|h| *h > 0.0),
+            at: g.str("at").map(str::to_string),
+            from: g.str("from").map(str::to_string),
+            known: g.bool("known").unwrap_or(false),
+            transport: g.bool("transport").unwrap_or(false),
             jams: g.node("jams").map(|n| {
                 let j = Get(n);
                 Jams {

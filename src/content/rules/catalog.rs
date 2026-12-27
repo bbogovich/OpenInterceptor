@@ -126,6 +126,7 @@ fn missile_class(id: &str, e: &Entry, cues: &mut SoundCues) -> MissileClass {
             .collect(),
         drag: g.num("drag").unwrap_or(0.0).max(0.0),
         knock: g.num("knock").unwrap_or(0.0).max(0.0),
+        spin: g.num("spin").unwrap_or(0.0).max(0.0),
         side_thrust: g.node("side_thrust").map(|n| {
             let t = Get(n);
             (t.num("per_degree").unwrap_or(2.5).max(0.0), t.num("beyond").unwrap_or(10.0).clamp(0.0, 180.0))

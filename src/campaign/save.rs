@@ -220,6 +220,20 @@ fn write_logistics(l: &logistics::Logistics, def: &StrategyDef) -> Node {
                 .collect()),
         ),
         ("materials", s(true)),
+        ("parts", s(true)),
+        (
+            "imports",
+            seq((l.imports.iter())
+                .map(|m| {
+                    map(vec![
+                        ("base", n(m.base as f64)),
+                        ("goods", s(&m.goods)),
+                        ("amount", n(m.amount as f64)),
+                        ("at", n(m.at)),
+                    ])
+                })
+                .collect()),
+        ),
         ("survey_ships", s(true)),
         (
             "surveys",
@@ -231,6 +245,7 @@ fn write_logistics(l: &logistics::Logistics, def: &StrategyDef) -> Node {
                         ("system", n(v.system as f64)),
                         ("pos", nums(&[v.pos[0] as f64, v.pos[1] as f64])),
                         ("home", nums(&[v.home[0] as f64, v.home[1] as f64])),
+                        ("route", route(&v.route)),
                         ("returning", s(v.returning)),
                         ("attacked", s(v.attacked)),
                         ("held", s(v.held)),
@@ -526,6 +541,16 @@ fn read_logistics(
             raider: v.num("raider").map(|r| r as u32),
         });
     }
+    for m in list("imports") {
+        let m = Get(&m);
+        out.imports.push(super::supplies::Import {
+            base: num(m, "base") as usize,
+            goods: m.str("goods").unwrap_or("").to_string(),
+            amount: num(m, "amount") as f32,
+            at: num(m, "at"),
+        });
+    }
+    out.imports.retain(|m| m.base < bases);
     for v in list("surveys") {
         let v = Get(&v);
         let p = v.node("pos").map(nums_of).unwrap_or_default();
@@ -535,6 +560,7 @@ fn read_logistics(
         out.surveys.push(logistics::Survey {
             system: num(v, "system") as usize,
             pos,
+            route: v.node("route").map(records::waypoints).unwrap_or_default(),
             home: home.map_or(pos, |h| [h[0] as f32, h[1] as f32]),
             returning: v.bool("returning").unwrap_or(false),
             attacked: v.bool("attacked").unwrap_or(false),
@@ -761,7 +787,14 @@ pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRe
         ("chases", seq(c.chases.iter().map(chase_node).collect())),
         ("colonies", colonies_node(&c.colonies)),
         ("probes", probes_node(&c.probes)),
+        // By their ends: a lane added to the map later moves the others.
+        (
+            "charted",
+            seq(c.charted.iter().filter_map(|&l| def.map.lanes.get(l)).map(|(a, b)| s(format!("{a} {b}"))).collect()),
+        ),
+        ("lost_items", seq(c.lost_items.iter().map(|(i, n)| s(format!("{} {n}", def.items[*i].id))).collect())),
         ("visitors", visitors_node(c, def)),
+        ("tempo", tempo_node(c, def)),
         ("reports", reports_node(&c.reports)),
         (
             "offers",
@@ -1002,6 +1035,16 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         deliveries,
         offers: read_offers(g, def),
         probes: g.node("probes").map(|n| records::probes(n, def)).unwrap_or_default(),
+        charted: strings("charted")
+            .iter()
+            .filter_map(|t| def.map.lanes.iter().position(|(a, b)| t.split_once(' ') == Some((a, b))))
+            .collect(),
+        lost_items: strings("lost_items")
+            .iter()
+            .filter_map(|t| t.split_once(' '))
+            .filter_map(|(id, n)| Some((def.item(id)?, n.parse().ok()?)))
+            .collect(),
+        tempo: g.node("tempo").map(|n| records::tempo(n, def)).unwrap_or_default(),
         visitors: g.node("visitors").map(|n| records::visitors(n, def)).unwrap_or_default(),
         reports: g.node("reports").map(|n| records::reports(n, systems_len)).unwrap_or_default(),
         colonies: g.node("colonies").map(|n| records::colonies(n, systems_len)).unwrap_or_default(),
@@ -1025,7 +1068,19 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         // The activity grid (app NEXT; 0.22.21's per-system `activity` is not read).
         activity: list(g, "activity_grid").iter().filter_map(records::activity).collect(),
     };
+    // A chapter put into the story since the save was made is not passed over.
+    for (a, arc) in def.story.arcs.iter().enumerate() {
+        if let Some(new) = arc.steps.iter().position(|&e| campaign.story.fired.get(e) == Some(&0)) {
+            campaign.story.arc_step[a] = campaign.story.arc_step[a].min(new);
+        }
+    }
+    if g.node("logistics").is_some_and(|n| Get(n).bool("parts").is_none()) {
+        campaign.stock_parts(def);
+    }
     campaign.name_the_nameless(def);
+    if g.node("charted").is_none() {
+        campaign.chart_old_save(def);
+    }
     // Saves from before 0.22.109: survey ships were not counted. The start's is given once
     // (`survey_ships:` marks the save); one already under way comes home and is that ship.
     let counted = g.node("logistics").is_some_and(|n| Get(n).bool("survey_ships").is_some());
@@ -1111,6 +1166,7 @@ fn probes_node(c: &super::probes::Probes) -> Node {
             ("kind", n(x.kind as f64)),
             ("pos", nums(&[x.pos[0] as f64, x.pos[1] as f64])),
             ("dest", nums(&[x.dest[0] as f64, x.dest[1] as f64])),
+            ("launched", n(x.launched)),
             ("expires", n(x.expires)),
         ];
         if let Some(k) = x.corner {
@@ -1138,6 +1194,18 @@ fn chase_node(x: &super::pursuit::Chase) -> Node {
         m.push(("band", seq(band.iter().map(one).collect())));
     }
     map(m)
+}
+
+fn tempo_node(c: &Campaign, def: &StrategyDef) -> Node {
+    let t = &c.tempo;
+    let some = |v: Option<f64>| v.map_or(Node::null(0), n);
+    map(vec![
+        ("month", some(t.month.map(f64::from))),
+        ("due", nums(&t.due)),
+        ("climax", some(t.climax)),
+        ("last", t.last.and_then(|r| def.raids.get(r)).map_or(Node::null(0), |r| s(r.id.as_str()))),
+        ("alarm", some(t.alarm)),
+    ])
 }
 
 fn visitors_node(c: &Campaign, def: &StrategyDef) -> Node {

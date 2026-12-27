@@ -56,7 +56,22 @@ pub(super) fn numbers(node: &Node) -> Vec<f64> {
 }
 
 /// Map points from a flat list of coordinates.
-fn waypoints(node: &Node) -> Vec<[f32; 2]> {
+pub(super) fn tempo(node: &Node, def: &StrategyDef) -> crate::campaign::tempo::Plan {
+    let g = Get(node);
+    let last = g.str("last");
+    // (Hours are written in full: `num` would round them.)
+    let hour = |k: &str| g.str(k).and_then(|t| t.parse::<f64>().ok());
+    crate::campaign::tempo::Plan {
+        month: g.num("month").map(|m| m as u32),
+        due: g.node("due").map(super::numbers).unwrap_or_default(),
+        climax: hour("climax"),
+        last: def.raids.iter().position(|r| Some(r.id.as_str()) == last),
+        alarm: hour("alarm"),
+    }
+}
+
+/// Lane waypoints, `[x0, y0, x1, y1, …]`.
+pub(super) fn waypoints(node: &Node) -> Vec<[f32; 2]> {
     numbers(node).chunks_exact(2).map(|p| [p[0] as f32, p[1] as f32]).collect()
 }
 
@@ -75,6 +90,14 @@ pub(super) fn probes(node: &Node, def: &StrategyDef) -> super::super::probes::Pr
             dest: at("dest")?,
             corner: x.num("corner").map(|v| v as u32),
             caught: field(x, "caught") > 0.0,
+            // (Before 0.22.115 the launch was not kept: as if it had the longest life of its kind.)
+            launched: x.num("launched").map_or_else(
+                || {
+                    let life = def.probes.as_ref().map_or(0.0, |p| p.kinds[field(x, "kind") as usize].life[1]);
+                    field(x, "expires") - life as f64
+                },
+                |v| v as f64,
+            ),
             expires: field(x, "expires"),
         })
     };

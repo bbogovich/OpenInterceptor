@@ -166,7 +166,99 @@ missions:
       - {when: arrived(welcome), line: "@chat.traitor_welcome"}
     debrief: {win: "@debrief.traitor.win", lose: "@debrief.traitor.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
-  # Chapter 10: photograph the works among the craters, under the guns.
+  # Chapter 10: a mining station among the rocks, and the vessel that fetches what it digs.
+  belt_harvest:
+    name: "@mission.belt_harvest.name"
+    briefing: "@mission.belt_harvest.brief"
+    order: 45
+    starfield_seed: 145
+    player: {class: choose}
+    hazards:
+      asteroids: {class: cosmium_asteroid, count: 26, radius: 4.5km, center: [0, 0, -7000], spin: 5}
+    roles:
+      station: {class: dominion_minehead, ai: enemy, at: {distance: 7km, bearing: [0, 0]}}
+      vessel: {priority: true, class: dominion_ore_vessel, ai: enemy, goal: {guard: station}, at: {distance: 900m, from: station, bearing: [180, 10]}}
+      escorts:
+        class: [scout_saucer, raider_saucer]
+        goal: {guard: vessel, respond: 3km, leash: 4km}
+        count: {per_level: [2, 3, 4, 5]}
+        at: {distance: 500m, from: vessel, bearing: random, spread: 200m}
+    objectives:
+      lose: destroyed(vessel)
+      win: captured_any(vessel)
+      secured: captured_any(vessel)
+    outcomes:
+      win: [score(vessel_taken), "recover(cosmium_115, 8)", set_flag(cosmium_115_found)]
+    chatter:
+      - {when: "time > 3s", line: "@chat.harvest_seen"}
+      - {when: "disabled(vessel) > 0", line: "@chat.harvest_stopped"}
+    debrief: {win: "@debrief.harvest.win", lose: "@debrief.harvest.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  # Once a cosmium-115 drive has been lost: a pod of the stuff, left among the rocks.
+  pod_115:
+    name: "@mission.pod_115.name"
+    briefing: "@mission.pod_115.brief"
+    order: 46
+    starfield_seed: 146
+    player: {class: choose}
+    hazards:
+      asteroids: {class: cosmium_asteroid, count: 30, radius: 4km, center: [0, 0, -6000], spin: 5}
+    roles:
+      pod: {priority: true, class: dominion_cargo_pod, ai: idle, at: {distance: 6km, bearing: [0, 0]}}
+      minders:
+        class: [robot_sentinel, scout_saucer]
+        goal: {guard: pod, respond: 3km, leash: 4km}
+        count: {per_level: [2, 3, 3, 4]}
+        at: {distance: 500m, from: pod, bearing: random, spread: 200m}
+    objectives:
+      lose: destroyed(pod)
+      win: captured_any(pod)
+      secured: captured_any(pod)
+    outcomes:
+      win: [score(pod_taken), "recover(cosmium_115, 2)"]
+    chatter:
+      - {when: "time > 3s", line: "@chat.pod_seen"}
+    debrief: {win: "@debrief.pod.win", lose: "@debrief.pod.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  # Chapter 11: stop the flagship, and hold her while a boarding party fetches her charts.
+  flagship:
+    name: "@mission.flagship.name"
+    briefing: "@mission.flagship.brief"
+    order: 47
+    starfield_seed: 147
+    player: {class: choose}
+    roles:
+      flagship: {priority: true, class: dominion_flagship, ai: enemy, at: {distance: 6km, bearing: [0, 2]}}
+      escorts:
+        class: [raider_saucer, scout_saucer]
+        goal: {guard: flagship, respond: 3km, leash: 4km}
+        count: {per_level: [[1, 2], [2, 2], [3, 3], [3, 4]]}
+        at: {distance: 900m, from: flagship, bearing: random, spread: 300m}
+      transport:
+        class: rescue_transport
+        ai: enemy
+        protect: true
+        goal: {guard: flagship}
+        arrive: "disabled(flagship) > 0"
+        at: {distance: 500m, bearing: [170, 0]}
+      relief:
+        class: [raider_saucer, robot_sentinel]
+        goal: {attack: transport, at_least: 1, leash: 4km}
+        count: {per_level: [1, 2, 2, 3]}
+        arrive: arrived(transport)
+        at: {distance: 6km, from: flagship, bearing: random, spread: 300m}
+    objectives:
+      lose: destroyed(transport) or destroyed(flagship)
+      win: docked(transport) > 0 and retreated_all(transport)
+    outcomes:
+      win: [score(flagship_taken), set_flag(flagship_taken)]
+    chatter:
+      - {when: "time > 3s", line: "@chat.flagship_seen"}
+      - {when: arrived(transport), line: "@chat.flagship_boarding"}
+      - {when: "docked(transport) > 0", line: "@chat.flagship_charts"}
+    debrief: {win: "@debrief.flagship.win", lose: "@debrief.flagship.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  # Chapter 12: photograph the works among the craters, under the guns.
   engine_site:
     name: "@mission.engine_site.name"
     briefing: "@mission.engine_site.brief"
@@ -182,13 +274,13 @@ missions:
       win: inspected(works) >= 1
       lose: destroyed(works)
     outcomes:
-      win: [score(agent_saved)]
+      win: [score(agent_saved), set_flag(engine_site_found)]
     chatter:
       - {when: "time > 3s", line: "@chat.site_seen"}
       - {when: arrived(patrol), line: "@chat.saucers_inbound"}
     debrief: {win: "@debrief.site.win", lose: "@debrief.site.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
-  # Chapter 11: the colony the Engine is aimed at, and the fleet sent to hold the Guard off.
+  # Chapter 13: the colony the Engine is aimed at, and the fleet sent to hold the Guard off.
   test_beam:
     inherit: colony_defence
     name: "@mission.test_beam.name"

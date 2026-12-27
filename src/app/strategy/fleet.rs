@@ -406,6 +406,7 @@ impl StrategyScreen {
     /// their base and a brighter one along the way ahead. On the minimap, a point and the lines.
     pub(super) fn draw_squadrons(
         &self,
+        def: &StrategyDef,
         at: &dyn Fn([f32; 2]) -> Vec2,
         inside: &dyn Fn(Vec2) -> bool,
         line: &dyn Fn(Vec2, Vec2, f32, Color),
@@ -417,7 +418,7 @@ impl StrategyScreen {
         for (craft, pos) in c.squadrons_out() {
             let (lead, p) = (craft[0], at(pos) + shift(Sel::Craft(craft[0])));
             let home = c.base_pos(c.craft[lead].base);
-            let ahead = c.way_ahead(lead);
+            let ahead = c.way_ahead(def, lead);
             // On the way home both lines would lie on each other.
             if ahead.last() != Some(&home) {
                 line(at(home), p, 1.0, Color { a: 0.3, ..blue });
@@ -646,6 +647,7 @@ mod tests {
         let survey = crate::campaign::logistics::Survey {
             system: 1,
             pos: [0.0, 0.0],
+            route: Vec::new(),
             home: [0.0, 0.0],
             returning: false,
             attacked: true,
@@ -696,6 +698,7 @@ mod tests {
             dest: [x + 0.5, y],
             corner: None,
             caught: false,
+            launched: 0.0,
             expires: 1e6,
         });
         let probe = Sel::Probe(s.campaign.probes.list.len() - 1);

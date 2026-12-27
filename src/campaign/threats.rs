@@ -216,12 +216,22 @@ impl Campaign {
         hours: f32,
         events: &mut Vec<Event>,
     ) {
-        let from = self.out_there(at, def.raids[raid].speed * hours.max(0.0));
+        let from = self.out_there(def, at, def.raids[raid].speed * hours.max(0.0));
         self.send_from(def, raid, prey, at, from, events);
     }
 
-    /// A point `away` map units from `at`, on the far side from the player's nearest base.
-    pub(super) fn out_there(&mut self, at: [f32; 2], away: f32) -> [f32; 2] {
+    /// A point `away` map units from `at`, on the far side from the player's nearest base. On a
+    /// map with lanes it is on a lane, and as far off as one flies.
+    pub(super) fn out_there(&mut self, def: &StrategyDef, at: [f32; 2], away: f32) -> [f32; 2] {
+        let mut spots = self.lane_points(def, at, away);
+        if !spots.is_empty() {
+            let far =
+                |p: &[f32; 2]| (0..self.bases.len()).map(|b| distance(self.base_pos(b), *p)).fold(f32::MAX, f32::min);
+            // One of the half that is farther from the player.
+            spots.sort_by(|a, b| far(b).total_cmp(&far(a)));
+            let n = spots.len().div_ceil(2);
+            return spots[((self.roll() * n as f32) as usize).min(n - 1)];
+        }
         let bases = (0..self.bases.len()).map(|b| self.base_pos(b));
         let near = bases.min_by(|a, b| distance(*a, at).total_cmp(&distance(*b, at)));
         let out = near.filter(|b| distance(*b, at) > 1.0).map_or(0.0, |b| (at[1] - b[1]).atan2(at[0] - b[0]));
@@ -240,7 +250,9 @@ impl Campaign {
         from: [f32; 2],
         events: &mut Vec<Event>,
     ) -> u32 {
-        let hours = distance(from, at) / def.raids[raid].speed.max(1.0);
+        let route = self.rival_course(def, from, at);
+        let way = super::lanes::length(from, route.iter().copied().chain([at]));
+        let hours = way / def.raids[raid].speed.max(1.0);
         let id = self.next_contact;
         self.next_contact += 1;
         self.contacts.push(Contact {
@@ -250,7 +262,7 @@ impl Campaign {
             dest: at,
             target_base: None,
             detected: true,
-            route: Vec::new(),
+            route,
             plan: None,
             leaves_at: None,
         });

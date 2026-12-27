@@ -88,6 +88,7 @@ objects:
     model_set: habitat_module
     faction: colonists
     kind: freighter
+    mass: 50000
     hit_points: 6000
     armor: 900
     cargo: true
@@ -131,6 +132,7 @@ ships:
     model_set: carrier
     faction: guard
     kind: capital
+    mass: 900000
     playable: false
     point_defence: {range: 1.2km, rate: 3, chance: 40%, energy: 3}
     hit_points: 26000
@@ -195,6 +197,7 @@ ships:
     model_set: colony_ship
     faction: colonists
     kind: freighter
+    mass: 300000
     playable: false
     hit_points: 30000
     shields: 4000
@@ -223,6 +226,7 @@ ships:
     lift: 0
     faction: guard
     kind: freighter
+    mass: 30000
     playable: false
     hit_points: 3200
     shields: 1500
@@ -243,6 +247,7 @@ ships:
     model_set: prospector_hauler
     faction: raiders
     kind: freighter
+    mass: 15000
     playable: false
     hit_points: 1800
     shields: 900
@@ -262,6 +267,7 @@ ships:
     model_set: dominion_prison_ship
     faction: dominion
     kind: capital
+    mass: 300000
     playable: false
     hit_points: 40000
     shields: 2000

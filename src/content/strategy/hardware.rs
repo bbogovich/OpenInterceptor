@@ -30,6 +30,7 @@ pub(super) fn items(src: &Source, scale: f32, sell_scale: f32, errors: &mut Vec<
             range: g.num("range").unwrap_or(0.0).max(0.0) as u32,
             sensors: g.num("sensors").unwrap_or(0.0),
             study: g.bool("study").unwrap_or(false),
+            off_lanes: g.bool("off_lanes").unwrap_or(false),
         })
         .collect()
 }
@@ -93,6 +94,7 @@ pub(super) fn hulls(src: &Source, scale: f32, errors: &mut Vec<String>) -> Vec<H
                 mass: g.num("mass").unwrap_or(0.0),
                 transport: g.bool("transport").unwrap_or(false),
                 range: g.num("range").unwrap_or(0.0).max(0.0) as u32,
+                endurance: hours(g, "endurance").unwrap_or(0.0).max(0.0),
             }
         })
         .collect()

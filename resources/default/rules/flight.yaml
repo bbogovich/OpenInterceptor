@@ -27,6 +27,9 @@ flight:
   # They leave your own target to you while there are others, help you to disable a ship you
   # hit with magnet rays, and mind who is in their line of fire.
   wing: {leaders_target: last, spare_disabled: true, help_disable: true, hold_shields: 15%, careful: true, match_missiles: true}
+  # Running into something costs a fifth of the shield on that side, however slowly it is done
+  # (from 10 m/s).
+  collision: {shields: 20%}
   # On the easier levels shots that pass close by a small craft hit it, from either side.
   physics: {hit_margin: {per_level: [2m, 1m, 0m, 0m]}}
   model: newtonian

@@ -129,6 +129,8 @@ pub struct RoleDef {
     pub settled: bool,
     /// When it arrives: `None` = at the start.
     pub arrive: Option<Expr>,
+    /// The least and the most seconds after that it really does (`delay:`).
+    pub delay: (f32, f32),
 }
 
 impl RoleDef {
@@ -161,6 +163,7 @@ impl RoleDef {
             personalities: Vec::new(),
             settled: false,
             arrive: None,
+            delay: (0.0, 0.0),
         }
     }
 }
@@ -198,6 +201,92 @@ pub struct YieldDef {
     pub hull: f32,
     /// Shown when a member gives up; `{name}` is the craft's name.
     pub line: String,
+}
+
+/// `passenger:`: somebody aboard one craft of a role, whom both sides want
+/// ([`crate::mission`], `passenger.rs`). Roles are indices.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PassengerDef {
+    /// The role one of whose craft they are on; the player finds out which with its `inspect:`.
+    pub aboard: usize,
+    /// The enemy craft that look for them (`seekers:`).
+    pub seekers: Option<SeekersDef>,
+    /// The roles whose craft fetch them (`do: dock` behaviours).
+    pub shuttles: Vec<usize>,
+    /// Said when the player has found them, and when a shuttle has taken them over; `{name}`
+    /// is the craft.
+    pub found: String,
+    pub taken: String,
+}
+
+/// Craft that find the passenger by staying near each craft for a while.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SeekersDef {
+    pub role: usize,
+    /// Metres, and seconds in all near one craft.
+    pub range: f32,
+    pub time: f32,
+    /// Said when they have found them; `{name}` is the craft.
+    pub line: String,
+}
+
+impl PassengerDef {
+    fn parse(g: Get, roles: &[String]) -> Result<PassengerDef, String> {
+        let role = |key: &str, name: &str| {
+            let at = roles.iter().position(|r| r.eq_ignore_ascii_case(name));
+            at.ok_or(format!("passenger.{key}: unknown role '{name}'"))
+        };
+        let seekers = match g.node("seekers").map(Get) {
+            None => None,
+            Some(s) => Some(SeekersDef {
+                role: role("seekers.role", s.str("role").unwrap_or(""))?,
+                range: s.qty("range", Unit::Distance).unwrap_or(400.0),
+                time: s.qty("time", Unit::Time).unwrap_or(8.0),
+                line: s.str("line").unwrap_or("The enemy has found the passenger aboard {name}").to_string(),
+            }),
+        };
+        Ok(PassengerDef {
+            aboard: role("aboard", g.str("aboard").unwrap_or(""))?,
+            seekers,
+            shuttles: g.list("shuttles").iter().map(|r| role("shuttles", r)).collect::<Result<_, _>>()?,
+            found: g.str("found").unwrap_or("The passenger is aboard {name}").to_string(),
+            taken: g.str("taken").unwrap_or("{name} has the passenger aboard").to_string(),
+        })
+    }
+
+    /// Its keys.
+    pub fn schema() -> Vec<crate::content::schema::Field> {
+        use crate::content::schema::{f, Ty};
+        vec![
+            f("aboard", Ty::Name, "the role: they are on one of its craft, drawn by lot, which inspect: tells"),
+            f(
+                "seekers",
+                Ty::Struct(vec![
+                    f("role", Ty::Name, "the enemy craft that look for them"),
+                    f("range", Ty::Qty(Unit::Distance), "how near a craft they must be (400 m)"),
+                    f("time", Ty::Qty(Unit::Time), "for how long, all in all (8 s)"),
+                    f("line", Ty::Text, "the message when they have found them; {name}: the craft"),
+                ]),
+                "how the enemy finds them",
+            ),
+            f("shuttles", Ty::List(Box::new(Ty::Name)), "the roles of either side that dock and take them away"),
+            f("found", Ty::Text, "the message when the player has found them; {name}: the craft"),
+            f("taken", Ty::Text, "the message when a shuttle has them aboard; {name}: the shuttle"),
+        ]
+    }
+}
+
+/// `delay: 20s` or `delay: [10s, 40s]`, in seconds.
+fn delay(g: Get) -> (f32, f32) {
+    let lo_hi = g.list("delay");
+    let one = |t: &String| super::schema::quantity(t, Unit::Time).unwrap_or(0.0).max(0.0);
+    match lo_hi.as_slice() {
+        [lo, hi] => (one(lo).min(one(hi)), one(hi).max(one(lo))),
+        _ => {
+            let t = g.qty("delay", Unit::Time).unwrap_or(0.0).max(0.0);
+            (t, t)
+        }
+    }
 }
 
 /// More craft of a role, when a condition first holds.
@@ -287,6 +376,10 @@ pub struct MissionDef {
     pub jump: Option<JumpDef>,
     /// Once this holds the battle is won, but it goes on until the player leaves.
     pub secured: Option<Expr>,
+    /// Somebody aboard one of its craft (`passenger:`).
+    pub passenger: Option<PassengerDef>,
+    /// Factions that are enemies in this battle, whatever they are elsewhere (`hostile:`).
+    pub hostile: Vec<(String, String)>,
 }
 
 /// The results a mission can end with.
@@ -498,6 +591,7 @@ impl MissionDef {
                     Some(t) => Some(cond(t, &at("arrive".into()))?),
                     None => None,
                 },
+                delay: delay(r),
             });
         }
         let mut waves = Vec::new();
@@ -636,6 +730,20 @@ impl MissionDef {
             flagship: g.str("flagship").map(str::to_string),
             jump: JumpDef::parse(g, &role_names, cond)?,
             secured,
+            passenger: match g.node("passenger") {
+                Some(n) => Some(PassengerDef::parse(Get(n), &role_names)?),
+                None => None,
+            },
+            hostile: match g.node("hostile").and_then(|n| n.as_seq()) {
+                Some(pairs) => pairs
+                    .iter()
+                    .map(|p| match p.as_seq().unwrap_or(&[]) {
+                        [a, b] => Ok((a.as_str().unwrap_or("").into(), b.as_str().unwrap_or("").into())),
+                        _ => Err("hostile: pairs of factions, [[a, b]]".to_string()),
+                    })
+                    .collect::<Result<_, _>>()?,
+                None => Vec::new(),
+            },
         })
     }
 

@@ -45,6 +45,15 @@ scores:
   courier_escaped: -30
   supplies_destroyed: 120
   buoy_silenced: 60
+  harvesters_stopped: 90
+  vessel_taken: 150
+  flagship_taken: 250
+  pod_taken: 60
+  harvest_lost: -40
+  experiment_stopped: 110
+  experiment_done: -60
+  charts_taken: 100
+  charts_burnt: 40
   engine_destroyed: 5000
 
 # What a battle is worth: every line of the debriefing's table, whose sum is the battle's
@@ -57,7 +66,8 @@ debrief:
     scouts: {name: Scout saucers destroyed, group: craft, points: 4, on: [destroyed(scout_saucer), destroyed(robot_sentinel)]}
     fighters: {name: Raiders and grapplers destroyed, group: craft, points: 6, on: [destroyed(raider_saucer), destroyed(grappler)]}
     dreadnoughts: {name: Dreadnoughts destroyed, group: craft, points: 25, on: [destroyed(dreadnought)]}
-    haulers: {name: Dominion cargo craft destroyed, group: craft, points: 8, on: [destroyed(cargo_orb), destroyed(dominion_hauler), destroyed(dominion_courier), destroyed(static_buoy)]}
+    haulers: {name: Dominion cargo craft destroyed, group: craft, points: 8, on: [destroyed(cargo_orb), destroyed(dominion_hauler), destroyed(dominion_courier), destroyed(static_buoy), destroyed(dominion_harvester)]}
+    scholars: {name: Dominion research craft destroyed, group: craft, points: 10, on: [destroyed(dominion_science), destroyed(dominion_surveyor), destroyed(dominion_resonator)]}
     outposts: {name: Dominion outposts destroyed, group: craft, points: 30, on: [destroyed(dominion_outpost)]}
     hotrods: {name: Black Comet hot-rods destroyed, group: craft, points: 4, on: [destroyed(hotrod)]}
     visitors: {name: Craft of unknown make destroyed, group: craft, points: 8, on: [destroyed(visitor_triangle), destroyed(visitor_wedge), destroyed(visitor_sphere), destroyed(visitor_drone), destroyed(visitor_probe)]}

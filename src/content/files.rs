@@ -154,6 +154,11 @@ fn missile() -> Ty {
         f("impact_damage", Ty::Num, "damage on a direct hit"),
         f("proximity_damage", Ty::Num, "damage from the proximity fuse"),
         f("knock", Ty::Num, "how hard it shoves what it damages: m/s for a 10-tonne ship, per point of damage (0)"),
+        f(
+            "spin",
+            Ty::Num,
+            "how hard it sends what it damages spinning: degrees a second for a 10-tonne ship, per point of damage (0)",
+        ),
         f("proximity_radius", dist(), "proximity fuse radius"),
         f("mass", Ty::Num, "kg per round carried (flight.drive)"),
         f(
@@ -829,6 +834,11 @@ fn mission() -> Ty {
         f("speed", Ty::Num, "starting speed, m/s"),
         f("at", at(), "where it enters"),
         f("arrive", Ty::Condition, "when it enters (default: at the start)"),
+        f(
+            "delay",
+            Ty::Either(Box::new(time()), Box::new(Ty::List(Box::new(time())))),
+            "how long after arrive: first held it enters: 20s, or [10s, 40s] for a time drawn by lot",
+        ),
     ]);
     Ty::Def(vec![
         f("name", Ty::Text, "shown in the launcher (a @key)"),
@@ -854,6 +864,16 @@ fn mission() -> Ty {
             "the player's craft",
         ),
         f("roles", Ty::Dict(Box::new(role)), "role name: a group of craft"),
+        f(
+            "passenger",
+            Ty::Struct(super::mission::PassengerDef::schema()),
+            "somebody aboard one craft of a role, whom shuttles of both sides come to fetch",
+        ),
+        f(
+            "hostile",
+            Ty::List(Box::new(names())),
+            "pairs of factions that are enemies in this battle, whatever they are elsewhere: [[dominion, raiders]]",
+        ),
         f(
             "waves",
             Ty::List(Box::new(Ty::Struct(vec![
@@ -995,6 +1015,12 @@ fn behaviour() -> Ty {
         f("burst", time(), "seconds of firing"),
         f("pause", time(), "seconds holding fire between bursts"),
         f("duration", time(), "evade: how long; dock: how long it stays alongside"),
+        f("stops", Ty::Num, "dock: how many of the goal's ships it visits, one after the other (1)"),
+        f(
+            "waits",
+            Ty::Bool,
+            "dock: with nowhere to dock, or when it is done, it keeps still instead of jumping out (no)",
+        ),
         f("speed", Ty::Qty(Unit::Fraction), "fraction of top speed"),
         f("missiles", time(), "seconds between missile launches (0 = none)"),
         f("missile_range", dist(), "launch missiles only this close (default 2.5 × range, at least 2 km)"),
@@ -1314,6 +1340,11 @@ fn flight() -> Ty {
                 f("damage", Ty::Num, "damage to each ship per m/s of closing speed; 0.1"),
                 f("damage_above", Ty::Num, "slower impacts than this (m/s) do no damage; 10"),
                 f("damage_max", Ty::Num, "the most one impact can do; 0 = no limit"),
+                f(
+                    "shields",
+                    Ty::Qty(Unit::Fraction),
+                    "the least an impact takes from the struck shield, as a share of a full one; 0",
+                ),
             ]),
             "how collisions feel",
         ),
