@@ -7992,6 +7992,11 @@ menu's <em>Load game</em> page (<a href="../presentation/#the-main-menu-and-cred
 <td>App 0.22.103: attacks that cross the map. What is attacked holds the raiders' contact number (<code>raider</code>) and what is left of it (<code>condition</code>); the contact knows nothing of its prey. <code>prey_mission</code> picks the battle when craft arrive, and <code>Campaign::relief</code> carries its outcome to <code>relieve</code>.</td>
 </tr>
 <tr>
+<td><code>Pursuit</code>; <code>Chase</code>, <code>Survivor</code>, <code>Campaign::on_its_way</code>, <code>engages</code>, <code>press_chase</code>, <code>besiege</code>, <code>land</code>, <code>fly_on</code>; <code>MissionRun::enemies_alive</code>, <code>MissionDef::with_band</code></td>
+<td><code>content/strategy.rs</code>, <code>campaign/pursuit.rs</code>, <code>mission/after.rs</code>, <code>content/mission.rs</code></td>
+<td>App 0.22.113: raiders that run for their target, wait at a base, and carry their losses from one battle to the next. <code>Campaign::chases</code> is a list beside the contacts, found by contact number.</td>
+</tr>
+<tr>
 <td><code>VisitorsDef</code>, <code>VisitorFlight</code>; <code>Visitors</code>, <code>Tour</code>, <code>Campaign::visitor_mission</code>, <code>visitor_attacks</code>; <code>Survey::returning</code>, <code>Campaign::survey_ships</code></td>
 <td><code>content/strategy/visitors.rs</code>, <code>campaign/visitors.rs</code>, <code>campaign/logistics.rs</code></td>
 <td>App 0.22.109: craft that tour the map and what they meet (a <code>Tour</code> goes with a <code>Contact</code>); survey ships that are items and fly home.</td>

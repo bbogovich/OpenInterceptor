@@ -5027,6 +5027,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#pursuit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pursuit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#production_priorities" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7414,6 +7425,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#pursuit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pursuit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#production_priorities" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9169,6 +9191,12 @@ them home. See <a href="../capital-ships/">Capital ships, colony ships and priso
 <td>The mission flown when it is intercepted (<code>missions.&lt;id&gt;</code>; unknown = load error).</td>
 </tr>
 <tr>
+<td><code>en_route</code></td>
+<td>id</td>
+<td>none</td>
+<td>App 0.22.113: with <a href="#pursuit"><code>pursuit</code></a>, the mission flown when it is met <strong>on its way</strong>; <code>mission</code> is then the battle at its target. The raid makes for that target instead of stopping for whoever meets it. Unknown = load error. <code>default</code>: <code>intercept_raiders</code>, <code>intercept_robots</code>, <code>pocket_ambush</code>.</td>
+</tr>
+<tr>
 <td><code>faction</code></td>
 <td>id</td>
 <td><em>required</em></td>
@@ -9283,6 +9311,63 @@ keeps its workshops.</p>
 never bought</strong>: the market does not list them, and the works list shows their size and price
 instead of the cost to make one and the time it takes. <code>interceptor</code> has it (<strong>verified</strong>: its Purchase list holds what has <code>ProdTime</code> 0, its
 Manufacture list the rest). Without it such goods can be had either way, as in <code>default</code>.</p>
+<h3 id="pursuit"><code>pursuit</code><a class="headerlink" href="#pursuit" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.113.</em> Raiders with a target run for it, and the battle over a place is fought at that place.
+Without this section (<code>interceptor</code>) every meeting is a battle where it happens.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">pursuit</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">catch</span><span class="p">:</span><span class="w"> </span><span class="nv">25%</span><span class="p p-Indicator">,</span><span class="nt"> chase</span><span class="p">:</span><span class="w"> </span><span class="nv">5%</span><span class="p p-Indicator">,</span><span class="nt"> pace</span><span class="p">:</span><span class="w"> </span><span class="nv">105%</span><span class="p p-Indicator">,</span><span class="nt"> alarm</span><span class="p">:</span><span class="w"> </span><span class="nv">1h</span><span class="p p-Indicator">,</span><span class="nt"> siege</span><span class="p">:</span><span class="w"> </span><span class="nv">4h</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>catch</code></td>
+<td>fraction</td>
+<td>25 %</td>
+<td>The chance that the first meeting on the way is a battle. Otherwise the raiders break through.</td>
+</tr>
+<tr>
+<td><code>chase</code></td>
+<td>fraction</td>
+<td>5 %</td>
+<td>After that, the chance per hour that craft within an hour's flight behind them catch them.</td>
+</tr>
+<tr>
+<td><code>pace</code></td>
+<td>fraction</td>
+<td>105 %</td>
+<td>How fast they run then, as a multiple of the fastest craft behind them (at least 100 %; never slower than the raid's own <code>speed</code>).</td>
+</tr>
+<tr>
+<td><code>alarm</code></td>
+<td>time</td>
+<td>1 h</td>
+<td>The player is warned, once, when they are this near their target (0: not).</td>
+</tr>
+<tr>
+<td><code>siege</code></td>
+<td>time</td>
+<td>4 h</td>
+<td>How long raiders stay at a base before they strike it (0: they strike at once).</td>
+</tr>
+</tbody>
+</table>
+<p>It holds for raids with an <code>en_route</code> mission and for those sent after a facility, convoy, survey or colony ship
+(<code>logistics.response</code>), which wear down their target as before instead of using <code>siege</code>. Visitors, <code>stays</code> raids and
+plan shipments are not affected.</p>
+<ul>
+<li><strong>At the base.</strong> Ready craft there take off at once, unless others are due in time to fight with them. Craft that
+  come home during the siege cannot land: they have to fight. If that battle is lost or broken off, the raiders strike.</li>
+<li><strong>Survivors.</strong> Raiders that outlive a lost or abandoned battle fly on. The next battle has exactly those craft, with
+  the hull they have left (shields recover), in the mission's first enemy role; its other enemy roles stay empty and
+  its waves do not come. A battle settled without being flown leaves them as they were.</li>
+</ul>
 <h3 id="production_priorities"><code>production_priorities</code><a class="headerlink" href="#production_priorities" title="Permanent link">&para;</a></h3>
 <p>App 0.22.80. How the jobs of a queue share the workers. Without it the first job takes them all.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">production_priorities</span><span class="p">:</span>
