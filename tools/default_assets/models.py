@@ -94,6 +94,19 @@ RAIDER = {
     "dark": ((0.06, 0.05, 0.05), None),
     "exhaust": ((1.0, 0.75, 0.25), None),
 }
+# The visitors': metals nobody has a name for. The dark ones are greys, never black, or a craft
+# would be a hole in the stars; the lamps are what one sees of it first.
+VISITOR = {
+    "hull": ((1, 1, 1), "visitor_dark.png"),
+    "pearl": ((1, 1, 1), "visitor_pearl.png"),
+    "trim": ((0.50, 0.52, 0.57), None),
+    "rim": ((0.31, 0.32, 0.37), None),
+    "lamp": ((1.0, 1.0, 0.94), None),
+    "heart": ((1.0, 0.26, 0.20), None),
+    "amber": ((1.0, 0.74, 0.30), None),
+    "violet": ((0.70, 0.52, 1.0), None),
+    "glass": ((0.62, 0.84, 1.0), None),
+}
 STATION = dict(GUARD, hull=((1, 1, 1), "guard_station.png"), lights=((1.0, 0.92, 0.55), None))
 ROCK = {
     "rock": ((1, 1, 1), "asteroid_rock.png"),
@@ -1842,6 +1855,109 @@ def write_instruments(rects):
 # ---------------------------------------------------------------------------------------
 
 # Model builder, number of debris pieces, debris seed.
+# ---------------------------------------------------------------------------------------
+# The visitors: no fins, no domes, no exhausts. The shapes are those of the reports: the dark
+# triangle with a lamp at each corner, the wide wedge rimmed with lights, the seamless ball,
+# the cube inside a sphere, and the smooth white capsule.
+# ---------------------------------------------------------------------------------------
+
+def slab(name, outline, half, mat, rim, bevel=0.88, uv=None):
+    """A flat craft seen from above as `outline` ((x, z) points): a wide rim band between two
+    smaller faces, so its edge catches the light. Three prisms, one on another."""
+    small = [(x * bevel, z * bevel) for x, z in outline]
+    parts = []
+    for y, pts, t, m in ((0, outline, half * 0.7, rim), (half * 0.65, small, half * 0.7, mat),
+                         (-half * 0.65, small, half * 0.7, mat)):
+        parts.append(prism(name, pts, t, m, origin=(0, y, 0), s_axis=(1, 0, 0), t_axis=(0, 0, 1), uv=uv, side_mat="trim"))
+    return parts
+
+
+def lamp(m, at, r, mat="lamp", up=False):
+    """A round lamp let into the hull, showing below (and above, with `up`)."""
+    m.add(sphere("lamp", r, mat, 12, 6).transformed(scale_m(1, 0.55, 1), at))
+    if up:
+        m.add(sphere("lamp", r * 0.8, mat, 12, 6).transformed(scale_m(1, 0.55, 1), (at[0], -at[1], at[2])))
+
+
+def visitor_triangle():
+    """~22 m a side: a flat dark triangle with cut corners, a white lamp at each and a red one
+    in the middle. Lighter panels and seams keep it in sight against empty space."""
+    m = Model("visitor_triangle", VISITOR, FIGHTER)
+    corner = [(0.0, -13.0), (11.3, 7.5), (-11.3, 7.5)]
+    outline = []
+    for k, c in enumerate(corner):  # each corner is cut back a little
+        for other in (corner[k - 1], corner[(k + 1) % 3]):
+            d = ((other[0] - c[0]) * 0.09, (other[1] - c[1]) * 0.09)
+            outline.append((c[0] + d[0], c[1] + d[1]))
+    for p in slab("body", outline, 1.5, "hull", "rim", uv=(0, 1, 0, 1)):
+        m.add(p)
+    for x, z in corner:
+        lamp(m, (x * 0.74, -1.5, z * 0.74), 1.25, up=True)
+        # A rib from the middle to each lamp, above and below.
+        for s in (-1, 1):
+            a, b = (x * 0.16, s * 1.48, z * 0.16), (x * 0.64, s * 1.48, z * 0.64)
+            m.add(cylinder_between("rib", a, b, 0.22, "trim", 6))
+    lamp(m, (0, -1.6, 0), 1.7, "heart", up=True)
+    for s in (-1, 1):
+        m.add(torus("eye", 2.1, 0.2, "trim", 24, 5).transformed(Z_TO_Y, (0, s * 1.5, 0)))
+    return m
+
+
+def visitor_wedge():
+    """~46 m across: a broad boomerang, lights along its leading edge, a violet strip behind."""
+    m = Model("visitor_wedge", VISITOR, CAPITAL)
+    half = [(0.0, -11.0), (23.0, 8.0), (22.0, 11.5), (17.5, 11.0), (4.5, 3.2)]
+    outline = half + [(0.0, 2.4)] + [(-x, z) for x, z in reversed(half[1:])]
+    for p in slab("body", outline, 1.9, "hull", "rim", 0.9, uv=(0, 1, 0, 1)):
+        m.add(p)
+    for k in range(6):
+        t = 0.09 + 0.165 * k
+        x, z = 23.0 * t, -11.0 + 19.0 * t
+        for s in (-1, 1):
+            m.add(sphere("light", 0.85, "lamp" if k % 2 == 0 else "amber", 10, 6).transformed(IDENTITY, (s * x, 0, z)))
+    for s in (-1, 1):
+        m.add(cylinder_between("strip", (s * 5.0, 0, 3.6), (s * 16.5, 0, 10.4), 0.5, "violet", 8))
+        m.add(cylinder_between("spine", (0, s * 1.85, -8.0), (0, s * 1.85, 1.2), 0.5, "trim", 8, radius_b=0.3))
+    lamp(m, (0, -2.0, -4.0), 1.6, "heart")
+    return m
+
+
+def visitor_sphere():
+    """~9 m: a seamless ball of pale metal, a hair-thin belt of light about it."""
+    m = Model("visitor_sphere", VISITOR, FIGHTER)
+    m.add(sphere("body", 4.5, "pearl", 28, 16, uv=(0, 1, 0, 1), u_repeat=2))
+    m.add(torus("belt", 4.5, 0.13, "violet", 40, 5).transformed(Z_TO_Y))
+    for z in (-1, 1):
+        m.add(sphere("pole", 0.8, "lamp", 14, 8).transformed(IDENTITY, (0, 0, z * 4.1)))
+    return m
+
+
+def visitor_drone():
+    """~3 m: a dark cube in a clear ball. There is no glass in these models, so the ball is
+    the hoops where light catches it, and the cube's corners just touch them."""
+    m = Model("visitor_drone", VISITOR, FIGHTER)
+    turn = rot_x(35)
+    m.add(box("cube", -0.85, 0.85, -0.85, 0.85, -0.85, 0.85, "rim").transformed(turn))
+    for axis in (IDENTITY, Z_TO_Y, frame_from_z((1, 0, 0))):
+        m.add(torus("hoop", 1.6, 0.09, "glass", 28, 5).transformed(axis))
+    for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
+        m.add(sphere("spark", 0.24, "violet", 8, 5).transformed(IDENTITY, mul(mat_apply(turn, d), 0.88)))
+    return m
+
+
+def visitor_probe():
+    """~12 m: a smooth white capsule, no wings, no windows, two short stubs beneath."""
+    m = Model("visitor_probe", VISITOR, FIGHTER)
+    r, z = 2.0, 4.0
+    prof = [(-z - r * math.cos(a), r * math.sin(a), "pearl") for a in (math.pi / 2 * k / 6 for k in range(7))]
+    prof += [(z + r * math.sin(a), r * math.cos(a), "pearl") for a in (math.pi / 2 * k / 6 for k in range(6))] + [(z + r, 0.0, "pearl")]
+    m.add(lathe("body", prof, "pearl", 24, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=2))
+    for s in (-1, 1):
+        m.add(cylinder_between("stub", (0, -1.8, s * 2.2), (0, -2.7, s * 2.2 + 0.5), 0.3, "trim", 8, radius_b=0.18))
+    m.add(torus("band", 2.02, 0.09, "violet", 28, 5))
+    return m
+
+
 SHIPS = [
     (comet, 4), (meteor, 4), (thunderbolt, 4), (victory, 5),
     (scout_saucer, 4), (raider_saucer, 4), (dreadnought, 5), (robot_sentinel, 3), (grappler, 4), (cargo_orb, 4),
@@ -1862,6 +1978,8 @@ SHIPS = [
     # Capital ships and what the colony missions need (appended, for the same reason).
     (carrier, 5), (destroyer, 5), (frigate, 4), (guard_radar, 3), (guard_depot, 3), (colony_ship, 5), (habitat_module, 3),
     (rescue_transport, 3), (dominion_prison, 4), (dominion_prison_ship, 5),
+    # The visitors.
+    (visitor_triangle, 4), (visitor_wedge, 5), (visitor_sphere, 4), (visitor_drone, 2), (visitor_probe, 3),
 ]
 
 

@@ -41,12 +41,13 @@ screens:
       title: {text: "BRIDGE"}
       nav_bridge: {selected: true}
       # The great porthole: the star map. Click twice on a place for what can be done there.
-      map: {kind: map, shape: round, rect: [59, 85, 230, 230], labels: {font: body, rise: 12, base_rise: 9, box: 30},
+      # Its text is half the size of the other screens' (`size`), and bright enough to be read so.
+      map: {kind: map, shape: round, rect: [59, 85, 230, 230], labels: {font: body, size: 0.5, rise: 9, base_rise: 7, box: 30, colour: [0.94, 0.90, 0.78], base_colour: [0.87, 0.71, 0.35]},
             backdrop: {image: textures/ui_starfield.png, travel: [200], scale: 2},
             details: {font: body, colour: [0.87, 0.71, 0.35], bright: [1, 0.96, 0.8],
                       # On the plate at the upper left, not over the map: each line's left, foot and width.
                       lines: ["{object}", "{class}", "{owner}"], places: [[15, 51, 138], [15, 69, 128], [15, 87, 86]],
-                      names: {own: The Guard, rival: The Dominion, rival_installation: Dominion installation, rival_squadron: Dominion raiders}},
+                      names: {own: The Guard, rival: The Dominion, rival_installation: Dominion installation, rival_squadron: Dominion raiders, visitor: Unknown make, unknown: Nobody knows}},
             # Small stars, and what is at one stands round it, to be chosen by itself. Darker: what
             # our radar does not see, and darker still what is too far for a new base.
             objects: {star: 1.7, apart: 11, zoom: 2.2, unseen: [0, 0.01, 0.04, 0.4], unreached: [0, 0.01, 0.04, 0.3]},
@@ -65,6 +66,8 @@ screens:
       about_object: {kind: text, text: OBJECT, rect: [15, 35, 60, 8], font: small, at: [15, 39], colour: [0.94, 0.90, 0.78]}
       about_class: {kind: text, text: CLASS, rect: [15, 53, 60, 8], font: small, at: [15, 57], colour: [0.94, 0.90, 0.78]}
       about_owner: {kind: text, text: OWNER, rect: [15, 71, 60, 8], font: small, at: [15, 75], colour: [0.94, 0.90, 0.78]}
+      # Only while one of our probes is selected (the panel `own_probe`).
+      retire: {kind: button, panel: own_probe, rect: [15, 97, 54, 15], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: RETIRE, font: body, action: probe(retire), tip: "Have this probe destroy itself, to make room for another"}
       minimap: {kind: map, source: minimap, shape: round, rect: [259, 39, 70, 70], colour: [0.87, 0.71, 0.35], tip: "The whole map: click or drag to look somewhere else"}
       # The two round controls, each in the middle of its fin.
       pan_ball: {kind: pan, centre: [36, 302], rect: [0, 0, 44, 44], pan: {frames: textures/ui_ball_0.png, count: 17, speed: 200, reach: 20}, tip: Steer the map}
@@ -523,7 +526,8 @@ screens:
           ward: [300, 138]
           wards: {from: [262, 116], limit: 340, step: 54, gap: 18}
           words: {dominion: SAUCER, dreadnought: DREADNOUGHT, robot_sentinel: ROBOT, grappler: GRAPPLER, cargo_orb: CARGO ORB, dominion_courier: COURIER, dominion_messenger: MESSENGER, dominion_hauler: HAULER, dominion_outpost: OUTPOST, raiders: RAIDER,
-                  prospector_hauler: HAULER, cartel_freighter: FREIGHTER, guard_station: STATION, supply_ship: CLIPPER}
+                  prospector_hauler: HAULER, visitor_triangle: TRIANGLE, visitor_wedge: WEDGE, visitor_sphere: SPHERE, visitor_drone: CUBE, visitor_probe: CAPSULE,
+                  cartel_freighter: FREIGHTER, guard_station: STATION, supply_ship: CLIPPER}
           badges: {raiders: textures/ui_badge_raider.png}
           badge_at: [20, 0]
           badge_size: [16, 16]

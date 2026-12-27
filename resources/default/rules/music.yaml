@@ -14,3 +14,14 @@ music:
     threat_range: 10km
     battle_range: 3500m
     volume: 55%
+  # Kept for battles with the visitors: theremins and chords that never come home.
+  strange:
+    factions: [visitors]
+    states:
+      cruise: [music/strange_cruise1.wav, music/strange_cruise2.wav]
+      threat: [music/strange_threat1.wav, music/strange_threat2.wav]
+      battle: [music/strange_battle1.wav, music/strange_battle2.wav]
+    stingers: {victory: music/victory.wav, death: music/death.wav}
+    threat_range: 10km
+    battle_range: 3500m
+    volume: 60%

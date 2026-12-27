@@ -26,6 +26,8 @@ pub struct ProbesDef {
     pub hazards: Vec<String>,
     pub hazard_radius: f32,
     pub hazard_pull: f32,
+    /// Whether the player can have one destroy itself, to make room for another.
+    pub retire: bool,
     pub kinds: Vec<ProbeKind>,
 }
 
@@ -86,6 +88,7 @@ impl ProbesDef {
             hazards: g.list("hazards"),
             hazard_radius: g.num("hazard_radius").unwrap_or(0.0).max(0.0),
             hazard_pull: g.num("hazard_pull").unwrap_or(50.0).max(0.1),
+            retire: g.bool("retire").unwrap_or(false),
             kinds,
         })
     }
@@ -104,6 +107,7 @@ impl ProbesDef {
             ),
             f("hazard_radius", Ty::Num, "how near, map units (0)"),
             f("hazard_pull", Ty::Num, "how fast it drifts in, map units an hour (50)"),
+            f("retire", Ty::Bool, "whether the player can have one destroy itself, which makes room for another (no)"),
             f(
                 "kinds",
                 Ty::Dict(Box::new(Ty::Struct(vec![

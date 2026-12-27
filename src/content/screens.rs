@@ -136,6 +136,8 @@ pub struct MapLabels {
     pub box_size: i32,
     pub cycle: u32,
     pub margin: i32,
+    /// How large the text over the map is drawn: 1 is the font's own size, 0.5 half of it.
+    pub size: f32,
 }
 
 impl Default for MapLabels {
@@ -151,6 +153,7 @@ impl Default for MapLabels {
             box_size: 30,
             cycle: 60,
             margin: 3,
+            size: 1.0,
         }
     }
 }
@@ -227,6 +230,8 @@ pub enum UiAction {
     /// `mission(launch)`: sends the craft chosen in the launch dialog; `mission(cancel)`:
     /// none.
     Mission(bool),
+    /// `probe(retire)`: the selected probe destroys itself, once the player has confirmed it.
+    ProbeRetire,
     /// `mission(choose)`: the launch dialog first, its target afterwards on the map.
     MissionChoose,
     /// `mission(lead)`: the next of the chosen craft becomes the one the player flies.
@@ -414,6 +419,10 @@ impl UiAction {
                 "choose" => Ok(UiAction::MissionChoose),
                 "lead" => Ok(UiAction::MissionLead),
                 _ => Err(format!("mission({arg}): expected mission(launch|cancel|choose|lead)")),
+            },
+            "probe" => match arg {
+                "retire" => Ok(UiAction::ProbeRetire),
+                _ => Err(format!("probe({arg}): expected probe(retire)")),
             },
             "title" if TITLE_ITEMS.contains(&arg) => Ok(UiAction::Title(arg.to_string())),
             "title" => Err(format!("title({arg}): expected one of {}", TITLE_ITEMS.join(", "))),
@@ -1013,6 +1022,7 @@ impl WidgetDef {
                         box_size: int("box", d.box_size).max(1),
                         cycle: int("cycle", d.cycle as i32).max(1) as u32,
                         margin: int("margin", d.margin),
+                        size: lg.num("size").filter(|v| *v > 0.0).unwrap_or(d.size),
                     })
                 }
             },
@@ -1371,6 +1381,7 @@ pub fn schema() -> Ty {
                             f("box", Ty::Num, "objects within this square around the cursor are labelled (original: 30)"),
                             f("cycle", Ty::Num, "ticks each of several labels shows (original: 60)"),
                             f("margin", Ty::Num, "px kept inside a round map (original: 3)"),
+                            f("size", Ty::Num, "how large the text over the map is: 1 the font's own size, 0.5 half (1)"),
                         ]),
                         "a map's labels the original's way: on hover, upper-cased, taking turns",
                     ),
@@ -1632,11 +1643,14 @@ mod tests {
         assert_eq!((lamp.kind, lamp.frames.len(), lamp.interval, lamp.with_clock), (WidgetKind::Anim, 2, 4, false));
         let b = anl.items.iter().find(|w| w.name == "b").unwrap();
         assert_eq!((b.sound.as_deref(), b.tip.as_deref()), (Some("ui_click"), Some("@orig.S_CSD_BASES")));
-        let ml = yaml::parse("widgets: {m: {kind: map, rect: [66, 61, 333, 333], labels: {font: caption, rise: 18}}}")
-            .unwrap();
+        let ml = yaml::parse(
+            "widgets: {m: {kind: map, rect: [66, 61, 333, 333], labels: {font: caption, rise: 18, size: 0.5}}}",
+        )
+        .unwrap();
         let mll = ScreenLayout::parse("p", Get(&ml), l.clone(), &[], 0).unwrap();
         let lab = mll.items.iter().find(|w| w.name == "m").unwrap().labels.clone().unwrap();
         assert_eq!((lab.font.as_deref(), lab.rise, lab.base_rise, lab.cycle), (Some("caption"), 18, 8, 60));
+        assert_eq!((lab.size, MapLabels::default().size), (0.5, 1.0));
         let bad_i = yaml::parse("widgets: {a: {kind: anim, rect: [0, 0, 1, 1], interval: 0}}").unwrap();
         assert!(ScreenLayout::parse("p", Get(&bad_i), l.clone(), &[], 0).unwrap_err().contains("interval"));
         let bad_d = yaml::parse("widgets: {l: {kind: list, rect: [0, 0, 1, 1], detail: [1, 2]}}").unwrap();

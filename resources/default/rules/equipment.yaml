@@ -19,6 +19,11 @@ modelsets:
   item_saucer_alloy: {intact: models/item_saucer_alloy.obj}
   item_rocket_motor: {intact: models/item_rocket_motor.obj}
   item_power_cell: {intact: models/item_power_cell.obj}
+  chart_hyperspace_lanes: {intact: models/chart_hyperspace_lanes.obj}
+  item_plasma_lance: {intact: models/item_plasma_lance.obj}
+  item_still_field: {intact: models/item_still_field.obj}
+  item_visitor_skin: {intact: models/item_visitor_skin.obj}
+  chart_ruins: {intact: models/chart_ruins.obj}
   module_hangar: {intact: models/module_hangar.obj}
   module_quarters: {intact: models/module_quarters.obj}
   module_radar: {intact: models/module_radar.obj}

@@ -42,6 +42,7 @@ logistics:
   # survey_ship standing in for the clippers; not flown, it is lost half the time.
   survey_mission: survey_escort
   survey_class: survey_ship
+  survey_item: survey_ship         # the Guard's own: taken from the store, and back when done
   survey_loss: 50%
   survey_speed: 900
   convoy_speed: 450

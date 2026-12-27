@@ -1,0 +1,113 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# Meetings with the visitors (strategy/visitors.yaml). Disable one of their craft, take it in
+# tow and jump: from then on the battle is won (`secured`), and what it carried comes home.
+
+missions:
+  visitor_contact:
+    name: "@mission.visitor_contact.name"
+    briefing: "@mission.visitor_contact.brief"
+    order: 40
+    starfield_seed: 140
+    player: {class: choose}
+    roles:
+      craft: {class: [visitor_triangle, visitor_triangle, visitor_wedge], flight: true, count: 1, at: {distance: 5km, bearing: [0, 4]}}
+      spheres: {class: visitor_sphere, flight: true, count: {per_level: [[1, 1], [1, 2], [2, 2], [2, 3]]}, at: {distance: 300m, from: craft, bearing: random, spread: 150m}}
+    objectives:
+      lose: not player_alive
+      win: count(craft) == 0 and count(spheres) == 0
+      secured: captured_any(craft) or captured_any(spheres)
+    outcomes:
+      win: [score(visitors_met), capture]
+    chatter:
+      - {when: "time > 3s", line: "@chat.visitor_seen"}
+      - {when: "time > 45s", line: "@chat.visitor_silent"}
+    debrief: {win: "@debrief.visitor.win", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  # A capsule and the cubes that mind it.
+  visitor_probe:
+    name: "@mission.visitor_probe.name"
+    briefing: "@mission.visitor_probe.brief"
+    order: 41
+    starfield_seed: 141
+    player: {class: choose}
+    roles:
+      capsule: {class: visitor_probe, ai: idle, at: {distance: 5km, bearing: [0, 2]}}
+      cubes: {class: visitor_drone, count: {per_level: [2, 3, 4, 5]}, goal: {guard: capsule, respond: 3km, leash: 4km}, at: {distance: 500m, from: capsule, bearing: random, spread: 250m}}
+    objectives:
+      lose: not player_alive
+      win: destroyed(capsule) and count(cubes) == 0
+    outcomes:
+      win: [score(visitors_met), capture]
+    chatter:
+      - {when: "time > 3s", line: "@chat.capsule_seen"}
+    debrief: {win: "@debrief.capsule.win", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  # The same with one of their craft beside it.
+  visitor_gathering:
+    inherit: visitor_probe
+    name: "@mission.visitor_gathering.name"
+    briefing: "@mission.visitor_gathering.brief"
+    order: 42
+    roles:
+      craft: {class: [visitor_triangle, visitor_triangle, visitor_wedge], flight: true, count: 1, goal: {guard: capsule, respond: 4km, leash: 5km}, at: {distance: 900m, from: capsule, bearing: random}}
+      spheres: {class: visitor_sphere, flight: true, count: {per_level: [0, 1, 1, 2]}, goal: {guard: capsule, respond: 4km, leash: 5km}, at: {distance: 700m, from: capsule, bearing: random, spread: 200m}}
+    objectives:
+      win: destroyed(capsule) and count(cubes) == 0 and count(craft) == 0 and count(spheres) == 0
+      secured: captured_any(craft) or captured_any(spheres)
+    chatter:
+      - {when: "time > 3s", line: "@chat.gathering_seen"}
+
+  # They have opened fire on a facility (raids.visitor_craft.siege).
+  visitor_siege:
+    name: "@mission.visitor_siege.name"
+    briefing: "@mission.visitor_siege.brief"
+    order: 43
+    starfield_seed: 143
+    player: {class: choose, position: [0, 200, 1200]}
+    roles:
+      site: {class: research_station, ai: idle, protect: true, at: {distance: 1.5km, bearing: [0, -5]}}
+      craft: {class: [visitor_triangle, visitor_triangle, visitor_wedge], flight: true, count: 1, goal: {attack: site, leash: 4km}, at: {distance: 5km, from: site, bearing: random}}
+      spheres: {class: visitor_sphere, flight: true, count: {per_level: [0, 1, 1, 2]}, goal: {attack: site, leash: 4km}, at: {distance: 4km, from: site, bearing: random, spread: 200m}}
+    objectives:
+      lose: destroyed(site) or not player_alive
+      win: count(craft) == 0 and count(spheres) == 0
+      secured: captured_any(craft) or captured_any(spheres)
+    outcomes:
+      win: [score(visitors_met), capture]
+      lose: [score(construction_lost)]
+    chatter:
+      - {when: "time > 2s", line: "@chat.visitor_firing"}
+    debrief: {win: "@debrief.visitor_siege.win", lose: "@debrief.construction.lose", retreat: "@debrief.retreat"}
+
+  # Or on ships that passed too near.
+  visitor_convoy:
+    name: "@mission.visitor_convoy.name"
+    briefing: "@mission.visitor_convoy.brief"
+    order: 44
+    starfield_seed: 144
+    player: {class: choose}
+    roles:
+      clippers: {class: supply_ship, faction: guard, ai: idle, protect: true, count: 2, speed: 90, at: {distance: 700m, bearing: [40, -4], spread: 250m}}
+      craft: {class: [visitor_triangle, visitor_triangle, visitor_wedge], flight: true, count: 1, goal: {attack: clippers, leash: 5km}, at: {distance: 5km, bearing: [0, 6]}}
+      spheres: {class: visitor_sphere, flight: true, count: {per_level: [0, 1, 1, 2]}, goal: {attack: clippers, leash: 5km}, at: {distance: 4.5km, bearing: random, spread: 200m}}
+    objectives:
+      lose: destroyed_all(clippers) or not player_alive
+      win: count(craft) == 0 and count(spheres) == 0
+      secured: captured_any(craft) or captured_any(spheres)
+    outcomes:
+      win: [score(visitors_met), score(convoy_delivered), capture]
+      lose: [score(convoy_lost)]
+    chatter:
+      - {when: "time > 2s", line: "@chat.visitor_firing"}
+    debrief: {win: "@debrief.visitor_convoy.win", lose: "@debrief.convoy.lose", retreat: "@debrief.retreat"}
+  visitor_survey:
+    inherit: visitor_convoy
+    name: "@mission.visitor_survey.name"
+    briefing: "@mission.visitor_survey.brief"
+    order: 45
+    roles:
+      clippers: {class: survey_ship, count: 1}
+    outcomes:
+      win: [score(visitors_met), capture]
+      lose: []
+    debrief: {win: "@debrief.survey.win", lose: "@debrief.survey.lose"}

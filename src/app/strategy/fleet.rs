@@ -646,6 +646,8 @@ mod tests {
         let survey = crate::campaign::logistics::Survey {
             system: 1,
             pos: [0.0, 0.0],
+            home: [0.0, 0.0],
+            returning: false,
             attacked: true,
             held: true,
             condition: 1.0,
@@ -703,6 +705,30 @@ mod tests {
         assert_eq!(s.star_to_open(def), None, "out in space: not the system chosen before");
         s.sel = Some(Sel::System(star));
         assert_eq!(s.star_to_open(def), Some(star));
+    }
+
+    /// A probe is retired only after a yes, and a selected one stays selected when another
+    /// that was sent before it is lost.
+    #[test]
+    fn a_probe_is_retired_by_name_and_after_a_question() {
+        let (content, mut s) = screen();
+        let def = content.rules.strategy.as_ref().unwrap();
+        s.campaign.stage_probes(def);
+        assert_eq!(s.campaign.probes.list.len(), 2);
+        s.sel = Some(Sel::Probe(1));
+        let name = s.chosen_probe();
+        s.campaign.probes.list.remove(0);
+        s.keep_probe(name.clone());
+        assert_eq!(s.sel, Some(Sel::Probe(0)));
+
+        let (_, _, acts) = s.info(def);
+        assert_eq!(acts, [("Retire".to_string(), Act::RetireProbe(0))]);
+        s.act(def, acts[0].1);
+        assert_eq!(s.campaign.probes.list.len(), 1, "it is asked first");
+        let (text, yes) = s.confirm.take().unwrap();
+        assert!(text.contains(&name.unwrap()));
+        s.act(def, yes);
+        assert!(s.campaign.probes.list.is_empty() && s.sel.is_none());
     }
 
     /// Ships chosen for a mission without a target are named for as long as the map waits for

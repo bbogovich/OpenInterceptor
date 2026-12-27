@@ -57,11 +57,16 @@ impl FlightSession {
             }
             if let (false, Some(d)) = (ended, &m.debrief) {
                 self.ended_at = Some(self.world.time);
+                self.decided_at = self.world.time;
                 let name = if d.result == "win" { "mission_accomplished" } else { "mission_failed" };
                 let stinger = if d.result == "win" { "victory" } else { "death" };
                 ctx.music.stinger(&ctx.sounds, &self.world.rules, stinger);
                 ctx.sounds.play(&crate::audio::SoundKey::Named(name), 0.9);
             }
+        }
+        // While enemies are left the wait for the debrief does not begin.
+        if self.enemies_holding() > 0 {
+            self.ended_at = Some(self.world.time);
         }
     }
 

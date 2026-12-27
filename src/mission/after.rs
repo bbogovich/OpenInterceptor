@@ -1,0 +1,59 @@
+//! # After the result
+//!
+//! A mission's result can be in while enemies are still about: the convoy has made its jump,
+//! but its attackers are here yet. With `flight.stay_for_enemies` the battle then goes on
+//! until the last of them is destroyed or gone, or the player leaves. What has been decided
+//! stays decided; only the bookkeeping (kills, losses, the player's craft) keeps counting.
+
+use super::{MissionRun, World};
+use crate::content::rules::ShipKind;
+
+impl MissionRun {
+    /// How many enemies can still fight: armed craft with a pilot of their own. Not those shot
+    /// helpless or given up, nor what never leaves its place (stations, turrets, mines), or a
+    /// battle beside a hostile base would never end.
+    pub fn enemies_left(&self, w: &World) -> usize {
+        let me = w.ships[self.player.index as usize].faction;
+        w.ships
+            .iter()
+            .filter(|s| s.alive && !s.disabled && !s.yielded && s.mount.is_none())
+            .filter(|s| w.rules.hostile(me, s.faction) && matches!(s.pilot, crate::sim::Pilot::Ai(_)))
+            .filter(|s| {
+                let fixed = matches!(
+                    w.rules.ship(s.class).kind,
+                    ShipKind::Station | ShipKind::Ground | ShipKind::Mine | ShipKind::Debris | ShipKind::Probe
+                );
+                !fixed && crate::sim::tactics::armed(w, s)
+            })
+            .count()
+    }
+
+    /// Whether the player's craft has left the battle or been destroyed.
+    pub fn player_out(&self, w: &World) -> bool {
+        w.get(self.player).is_none()
+    }
+
+    /// Whether the player has jumped out, which ends a decided battle at once.
+    pub fn player_departed(&self, w: &World) -> bool {
+        w.same_slot(self.player) && w.ships[self.player.index as usize].departed
+    }
+
+    /// One tick once the result is in: the count goes on, the result does not change.
+    pub(super) fn aftermath(&mut self, w: &World) {
+        if !w.rules.flight.stay_for_enemies || self.debrief.as_ref().is_none_or(|d| d.result == "retreat") {
+            return;
+        }
+        self.count(w);
+        let me = &w.ships[self.player.index as usize];
+        let killed =
+            !w.same_slot(self.player) || (!me.departed && (!me.alive || me.pilot_health.is_some_and(|h| h < 0.0)));
+        let ships = self.ship_reports(w);
+        let destroyed = self.destroyed.iter().chain(&self.mines).cloned().collect();
+        // (Taken out for the time being, so that `self` is free to be read.)
+        let Some(mut d) = self.debrief.take() else { return };
+        d.player_lost |= killed;
+        (d.kills, d.losses) = (self.kills, self.losses);
+        (d.destroyed, d.lost, d.ships) = (destroyed, self.lost.clone(), ships);
+        self.debrief = Some(d);
+    }
+}

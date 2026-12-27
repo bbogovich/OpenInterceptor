@@ -71,7 +71,8 @@ impl Campaign {
             return Err(format!("{} has no {name} in store", base.name));
         }
         if rules.max > 0 && self.probes.list.len() >= rules.max as usize {
-            return Err(format!("There are already {} probes out", rules.max));
+            let hint = if rules.retire { ": retire one to send another" } else { "" };
+            return Err(format!("There are already {} probes out{hint}", rules.max));
         }
         let same = self.probes.list.iter().filter(|p| p.kind == kind).count();
         if k.max > 0 && same >= k.max as usize {
@@ -116,6 +117,20 @@ impl Campaign {
             expires,
         });
         self.log(format!("{name} launched from {}", self.bases[b].name));
+        Ok(name)
+    }
+
+    /// Probe `p` destroys itself on the player's order (`probes.retire`), which makes room for
+    /// another. Nothing of it comes back. Returns its name.
+    pub fn retire_probe(&mut self, def: &StrategyDef, p: usize) -> Result<String, String> {
+        if !def.probes.as_ref().is_some_and(|r| r.retire) {
+            return Err("Probes cannot be retired".into());
+        }
+        if p >= self.probes.list.len() {
+            return Err("That probe is gone".into());
+        }
+        let name = self.probes.list.remove(p).name;
+        self.log(format!("{name} was retired"));
         Ok(name)
     }
 
@@ -237,6 +252,28 @@ mod tests {
     fn beside(c: &Campaign, by: f32) -> [f32; 2] {
         let [x, y] = c.base_pos(0);
         [x + by, y]
+    }
+
+    #[test]
+    fn a_retired_probe_makes_room_for_another() {
+        let (d, mut c) = campaign("  retire: yes\n");
+        c.add_stock(0, d.item("eye").unwrap(), 9);
+        let to = beside(&c, 500.0);
+        for _ in 0..3 {
+            c.launch_probe(&d, 0, 0, to).unwrap();
+        }
+        let full = c.launch_probe(&d, 0, 0, to).unwrap_err();
+        assert!(full.contains("retire one"), "{full}");
+        let name = c.probes.list[1].name.clone();
+        assert_eq!(c.retire_probe(&d, 1).unwrap(), name);
+        assert!(c.probes.list.len() == 2 && c.probes.list.iter().all(|p| p.name != name));
+        c.launch_probe(&d, 0, 0, to).unwrap();
+        assert!(c.retire_probe(&d, 7).is_err());
+
+        // Only where the rules allow it.
+        let (d, mut c) = campaign("");
+        c.launch_probe(&d, 0, 0, to).unwrap();
+        assert!(c.retire_probe(&d, 0).is_err() && c.probes.list.len() == 1);
     }
 
     #[test]

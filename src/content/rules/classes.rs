@@ -392,6 +392,7 @@ fn class_model_set(
                 state_debris: Vec::new(),
                 debris,
                 destroyed_effect: None,
+                lights: Vec::new(),
             });
             ModelSetId(model_sets.len() as u16 - 1)
         }

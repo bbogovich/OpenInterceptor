@@ -56,6 +56,13 @@ impl Layout {
         Layout { scale, offset: (screen - design * scale) * 0.5, design }
     }
 
+    /// The same place on the screen measured in pixels `size` times as large: what is drawn
+    /// with it (text above all) comes out `size` times as large. Design coordinates must be
+    /// divided by `size` first, so that they still mean the same point.
+    pub fn resized(&self, size: f32) -> Layout {
+        Layout { scale: self.scale * size, offset: self.offset, design: self.design / size }
+    }
+
     /// The screen rectangles `[x, y, w, h]` left and right of the design space, from
     /// design-space height `from` down to the bottom of the screen. Empty (zero-width)
     /// when the screen is not wider than the design (R-HUD-013).

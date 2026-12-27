@@ -258,6 +258,22 @@ pub(super) fn model_sets(
     model_sets
 }
 
+/// A model set's `lights:`.
+fn lamps(g: Get) -> Result<Vec<crate::content::looks::Lamp>, String> {
+    let list = g.node("lights").and_then(|n| n.as_seq()).unwrap_or(&[]);
+    let one = |n| {
+        let l = Get(n);
+        let three = |key: &str| l.nums(key).and_then(|v| <[f32; 3]>::try_from(v).ok());
+        Ok(crate::content::looks::Lamp {
+            at: three("at").ok_or("lights: each needs at: [x, y, z]")?,
+            size: l.num("size").unwrap_or(1.0).max(0.0),
+            color: three("color").unwrap_or([1.0; 3]),
+            pulse: l.qty("pulse", Unit::Time).unwrap_or(0.0).max(0.0),
+        })
+    };
+    list.iter().map(one).collect()
+}
+
 /// Parses a `modelsets:` definition.
 fn model_set(id: &str, g: Get, pack: usize, debris: &[DebrisSet], effects: &[EffectDef]) -> Result<ModelSet, String> {
     use crate::content::looks::{swaps, DamageLevel};
@@ -318,5 +334,6 @@ fn model_set(id: &str, g: Get, pack: usize, debris: &[DebrisSet], effects: &[Eff
             .collect(),
         debris,
         destroyed_effect,
+        lights: lamps(g)?,
     })
 }

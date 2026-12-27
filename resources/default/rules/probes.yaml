@@ -17,3 +17,11 @@ objects:
     model_set: jammer_buoy
     hit_points: 80
     probe: {jamming: 2.5km}
+  # The visitors' capsule: smooth, white and wingless.
+  visitor_probe:
+    name: "@object.visitor_probe.name"
+    kind: probe
+    faction: visitors
+    model_set: visitor_probe
+    hit_points: 260
+    probe: {sensors: 8km}

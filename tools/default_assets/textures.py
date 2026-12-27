@@ -542,6 +542,38 @@ def scaffold():
 # Station module textures also get a `_wrecked` variant (a destroyed module left in place).
 MODULE_TEXTURES = {"guard_turret", "guard_shield_generator", "dominion_turret_pod", "dominion_shield_pod"}
 
+def visitor_dark():
+    """The dark craft's skin: charcoal plates with lighter seams, light enough to be told from
+    the sky behind it."""
+    c = Canvas(256, 256)
+    n = noise_grid(1701, c.w, c.h, 48, 4, step=2)
+    c.shade(lambda x, y, p: mix((0.15, 0.155, 0.18), (0.25, 0.26, 0.30), n[y][x]))
+    seam, faint = (0.42, 0.44, 0.50), (0.30, 0.31, 0.36)
+    for k in range(0, 256, 32):  # a net of triangles
+        for i in range(256):
+            for x in (k + i, k - i):
+                c.blend(x % 256, i, seam if k % 64 == 0 else faint, 0.55)
+        c.rect(0, k, 256, k + 1, faint)
+    rng = random.Random(1702)
+    for _ in range(26):  # marks that may be writing
+        x, y = rng.randrange(8, 240), rng.randrange(8, 240)
+        for i in range(rng.randrange(2, 5)):
+            c.rect(x + i * 4, y, x + i * 4 + 2, y + rng.choice((2, 5, 8)), (0.52, 0.48, 0.66))
+    return c
+
+
+def visitor_pearl():
+    """The pale craft's skin: one piece, no seam, a sheen that shifts along it."""
+    c = Canvas(256, 256)
+    def sheen(x, y, p):
+        a = 0.5 + 0.5 * math.sin((x / 256 + 0.25 * math.sin(y / 256 * math.tau)) * math.tau)
+        b = 0.5 + 0.5 * math.sin((y / 256 * 2 + 0.3) * math.tau)
+        base = mix((0.78, 0.80, 0.86), (0.93, 0.92, 0.95), b)
+        return mix(base, (0.84, 0.80, 0.95), a * 0.5)
+    c.shade(sheen)
+    return c
+
+
 TEXTURES = [
     ("guard_hull", guard_hull), ("senate_hull", senate_hull), ("cartel_hull", cartel_hull),
     ("raider_hull", raider_hull), ("dominion_hull", dominion_hull), ("robot_tin", robot_tin),
@@ -551,6 +583,7 @@ TEXTURES = [
     ("sky_eye_probe", sky_eye_probe), ("jammer_buoy", jammer_buoy),
     ("mining_facility", mining_facility), ("research_station", research_station),
     ("manufacturing_center", manufacturing_center), ("cargo_pod", cargo_pod), ("scaffold", scaffold),
+    ("visitor_dark", visitor_dark), ("visitor_pearl", visitor_pearl),
 ]
 
 

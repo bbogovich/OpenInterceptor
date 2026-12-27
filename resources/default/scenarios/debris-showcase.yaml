@@ -22,3 +22,8 @@ objects:
   prospector_hauler: {class: prospector_hauler, faction: neutral, position: [-400, 0, -2600], hull: 0.02}
   dreadnought: {class: dreadnought, faction: neutral, position: [0, 0, -4100], hull: 0.02}
   dominion_outpost: {class: dominion_outpost, faction: neutral, position: [400, 0, -4100], hull: 0.02}
+  visitor_triangle: {class: visitor_triangle, faction: neutral, position: [-800, 0, -4900], hull: 0.02}
+  visitor_wedge: {class: visitor_wedge, faction: neutral, position: [-400, 0, -4900], hull: 0.02}
+  visitor_sphere: {class: visitor_sphere, faction: neutral, position: [0, 0, -4900], hull: 0.02}
+  visitor_drone: {class: visitor_drone, faction: neutral, position: [400, 0, -4900], hull: 0.02}
+  visitor_probe: {class: visitor_probe, faction: neutral, position: [800, 0, -4900], hull: 0.02}

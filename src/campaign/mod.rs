@@ -41,6 +41,7 @@ mod step;
 pub mod story;
 pub mod threats;
 pub mod traffic;
+pub mod visitors;
 
 use crate::content::strategy::{Loss, MapKind, RaidTarget, StrategyDef, Travel};
 use crate::script::{self, Context, Expr, Value};
@@ -432,6 +433,8 @@ pub struct Campaign {
     pub colonies: colony::Colonies,
     /// The player's probes on the map.
     pub probes: probes::Probes,
+    /// Craft that only pass through, and where each is going.
+    pub visitors: visitors::Visitors,
     /// Per income, then per expense: the hour it next pays.
     pub next_flow: Vec<f64>,
     /// Per raid: the hour of its next roll.
@@ -760,6 +763,7 @@ impl Campaign {
             offers: Self::first_offers(def),
             colonies: Default::default(),
             probes: Default::default(),
+            visitors: Default::default(),
             reports: Default::default(),
             autoplay_capture: false,
             tally: None,
@@ -1942,6 +1946,10 @@ impl Campaign {
         if !self.available(def, &what) {
             return Err("not available yet".into());
         }
+        // (A thing without a price is one that nobody sells.)
+        if matches!(product, Product::Item(i) if def.items[i].cost <= 0.0) {
+            return Err("nobody sells this".into());
+        }
         let total = self.purchase_cost(def, base, product, count);
         if self.money < total {
             return Err(format!("costs {total:.0}; there is {:.0}", self.money));
@@ -2285,6 +2293,17 @@ impl Campaign {
         far <= 0.0 || self.bases.is_empty() || (0..self.bases.len()).any(|b| distance(self.base_pos(b), at) <= far)
     }
 
+    /// A point well outside the map's systems, in a random direction.
+    fn outer_point(&mut self) -> [f32; 2] {
+        let (min, max) = self.systems.iter().fold(([f32::MAX; 2], [f32::MIN; 2]), |(lo, hi), s| {
+            ([lo[0].min(s.pos[0]), lo[1].min(s.pos[1])], [hi[0].max(s.pos[0]), hi[1].max(s.pos[1])])
+        });
+        let centre = [(min[0] + max[0]) * 0.5, (min[1] + max[1]) * 0.5];
+        let reach = distance(min, max).max(1000.0) * 0.6;
+        let a = self.roll() * std::f32::consts::TAU;
+        [centre[0] + a.cos() * reach, centre[1] + a.sin() * reach]
+    }
+
     /// Puts a contact of raid `r` on the map.
     pub(crate) fn launch(&mut self, def: &StrategyDef, r: usize) {
         let raid = &def.raids[r];
@@ -2337,14 +2356,7 @@ impl Campaign {
                 (None, self.systems[s].pos)
             }
         };
-        // From a point well outside the map's systems, in a random direction.
-        let (min, max) = self.systems.iter().fold(([f32::MAX; 2], [f32::MIN; 2]), |(lo, hi), s| {
-            ([lo[0].min(s.pos[0]), lo[1].min(s.pos[1])], [hi[0].max(s.pos[0]), hi[1].max(s.pos[1])])
-        });
-        let centre = [(min[0] + max[0]) * 0.5, (min[1] + max[1]) * 0.5];
-        let reach = distance(min, max).max(1000.0) * 0.6;
-        let a = self.roll() * std::f32::consts::TAU;
-        let pos = [centre[0] + a.cos() * reach, centre[1] + a.sin() * reach];
+        let pos = self.outer_point();
         let id = self.next_contact;
         self.next_contact += 1;
         // On a lane map, raiders come in along the lanes from the free system farthest
@@ -2639,6 +2651,7 @@ impl Campaign {
             actions
         };
         let party = self.battle_party(def, contact);
+        let sieged = self.besieging(contact);
         let raid_name =
             self.contacts.iter().find(|c| c.id == contact).map(|c| def.raids[c.raid].name.clone()).unwrap_or_default();
         // `salvaged(x)` names raids by id.
@@ -2695,6 +2708,22 @@ impl Campaign {
                 let id = &def.raids[r].id;
                 tokens.push(format!("won({id})"));
                 tokens.push(format!("won({id}#{})", self.raid_wins[r]));
+            }
+        }
+        // What a captured craft carried comes home with it (`capture_fits`), whatever else the
+        // battle decided.
+        if keep_prizes {
+            let home = party.first().map(|&k| self.craft[k].base).unwrap_or(0);
+            let of = |a: &String| a.strip_prefix("captured(").and_then(|r| r.strip_suffix(')')).map(str::to_string);
+            for class in actions.iter().filter_map(of) {
+                let fits = def.capture_fits.iter().filter(|(c, _)| *c == class).flat_map(|(_, fit)| fit);
+                for (item, table) in fits {
+                    let chance = def.goodies.iter().find(|g| &g.id == table).map_or(0.0, |g| g.chance(self.difficulty));
+                    if let Some(i) = def.item(item).filter(|_| next_random(&mut self.rng) < chance) {
+                        self.recover_artefact(def, home, i);
+                        recovered.push(i);
+                    }
+                }
             }
         }
         self.battle_events(def, &tokens);
@@ -2831,8 +2860,10 @@ impl Campaign {
         }
         self.relieve(def, contact, result);
         self.corps_hear_of_battle(def, result);
+        // Two visitors at one place were one battle.
+        let company = self.visitor_with(contact).filter(|_| result == "win" && !sieged);
         if matches!(result, "win" | "draw") {
-            self.contacts.retain(|c| c.id != contact);
+            self.contacts.retain(|c| c.id != contact && Some(c.id) != company);
         }
         let how = match result {
             "win" => "won",
@@ -3145,7 +3176,9 @@ impl Campaign {
                 let best = self.bases[base]
                     .stock
                     .iter()
-                    .filter(|(i, n)| def.items[*i].kind == slot && *n >= def.items[*i].rounds)
+                    .filter(|(i, n)| {
+                        def.items[*i].kind == slot && *n >= def.items[*i].rounds && self.understood(def, *i)
+                    })
                     .max_by(|a, b| def.items[a.0].cost.total_cmp(&def.items[b.0].cost))
                     .map(|(i, _)| *i);
                 let Some(i) = best else { break };

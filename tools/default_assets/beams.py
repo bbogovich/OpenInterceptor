@@ -82,6 +82,16 @@ def arc(edge, bolt, core):
     return paint(pixel)
 
 
+def plasma(edge, blob, core):
+    """The visitors' plasma: fat drops of light, swelling as they run."""
+    def pixel(u, d, f):
+        near = abs(((u * 2 - f) % 1.0) - 0.5) * 2          # 1 between two drops, 0 in one
+        drop = (1 - near) ** 1.5
+        return layers((edge, bump(d, 0.5 + 0.5 * drop) * 0.8), (blob, bump(d, 0.25 + 0.55 * drop) * drop),
+                      (core, bump(d, 0.12 + 0.3 * drop)))
+    return paint(pixel)
+
+
 TEXTURES = (
     ("beam_ray", lambda: ringed((0.85, 0.05, 0.02), (1.0, 0.55, 0.15), (1.0, 0.95, 0.85))),
     ("beam_heat", lambda: flame((0.75, 0.12, 0.0), (1.0, 0.45, 0.05), (1.0, 0.95, 0.6))),
@@ -89,6 +99,7 @@ TEXTURES = (
     ("beam_atom", lambda: ringed((0.15, 0.35, 0.8), (0.75, 0.95, 1.0), (1.0, 1.0, 1.0))),
     ("beam_mind", lambda: helix((0.4, 0.05, 0.7), (1.0, 0.5, 0.95), (1.0, 0.85, 1.0))),
     ("beam_death", lambda: arc((0.05, 0.5, 0.05), (0.85, 1.0, 0.7), (0.4, 1.0, 0.3))),
+    ("beam_plasma", lambda: plasma((0.25, 0.1, 0.75), (0.65, 0.6, 1.0), (1.0, 0.95, 1.0))),
 )
 
 

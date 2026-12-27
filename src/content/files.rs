@@ -279,6 +279,16 @@ fn modelset() -> Ty {
         ),
         f("debris", name(), "debris set id used when destroyed"),
         f("destroyed_effect", name(), "effect id of the explosion"),
+        f(
+            "lights",
+            Ty::List(Box::new(Ty::Struct(vec![
+                f("at", Ty::Numbers(3), "where, in the model's own space"),
+                f("size", Ty::Num, "metres across the glow (1)"),
+                f("color", rgb(), "0..1 (white)"),
+                f("pulse", time(), "from bright to dim and back (0: steady)"),
+            ]))),
+            "lamps that glow whatever the sun does",
+        ),
     ])
 }
 
@@ -1309,6 +1319,11 @@ fn flight() -> Ty {
             "debrief_delay",
             Ty::Qty(Unit::Time),
             "the battle runs on this long after the result before the debrief; 30s",
+        ),
+        f(
+            "stay_for_enemies",
+            Ty::Bool,
+            "after the result the battle goes on while enemy craft are left to fight; the player may leave (no)",
         ),
         f("formation", Ty::Name, "the formation wingmen fly in when a role names none (formations.<id>; vee)"),
         f(

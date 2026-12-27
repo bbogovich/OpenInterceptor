@@ -276,6 +276,11 @@ impl FlightSession {
         } else if raw.pressed.contains("r") && !self.campaign_battle {
             return Some(self.again());
         } else if (raw.pressed.contains("l") || raw.pressed.contains("q")) && self.campaign_battle {
+            // Once the result is in, leaving changes nothing about it.
+            if self.mission.as_ref().is_some_and(|m| m.debrief.is_some()) {
+                self.report_campaign_result(ctx);
+                return Some(Next::Strategy);
+            }
             // Leaving a campaign battle early is a retreat.
             ctx.battle_report = Some(crate::app::strategy::BattleReport {
                 result: "retreat".into(),

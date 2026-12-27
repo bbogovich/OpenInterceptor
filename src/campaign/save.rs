@@ -220,6 +220,7 @@ fn write_logistics(l: &logistics::Logistics, def: &StrategyDef) -> Node {
                 .collect()),
         ),
         ("materials", s(true)),
+        ("survey_ships", s(true)),
         (
             "surveys",
             seq(l
@@ -229,6 +230,8 @@ fn write_logistics(l: &logistics::Logistics, def: &StrategyDef) -> Node {
                     map(vec![
                         ("system", n(v.system as f64)),
                         ("pos", nums(&[v.pos[0] as f64, v.pos[1] as f64])),
+                        ("home", nums(&[v.home[0] as f64, v.home[1] as f64])),
+                        ("returning", s(v.returning)),
                         ("attacked", s(v.attacked)),
                         ("held", s(v.held)),
                         ("condition", n(v.condition as f64)),
@@ -511,9 +514,14 @@ fn read_logistics(
     for v in list("surveys") {
         let v = Get(&v);
         let p = v.node("pos").map(nums_of).unwrap_or_default();
+        let pos = [p.first().copied().unwrap_or(0.0) as f32, p.get(1).copied().unwrap_or(0.0) as f32];
+        // (Before 0.22.109 they did not come home: the base nearest to where it is will do.)
+        let home = v.node("home").map(nums_of).filter(|h| h.len() == 2);
         out.surveys.push(logistics::Survey {
             system: num(v, "system") as usize,
-            pos: [p.first().copied().unwrap_or(0.0) as f32, p.get(1).copied().unwrap_or(0.0) as f32],
+            pos,
+            home: home.map_or(pos, |h| [h[0] as f32, h[1] as f32]),
+            returning: v.bool("returning").unwrap_or(false),
             attacked: v.bool("attacked").unwrap_or(false),
             held: v.bool("held").unwrap_or(false),
             condition: v.num("condition").unwrap_or(1.0),
@@ -736,6 +744,7 @@ pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRe
         ),
         ("colonies", colonies_node(&c.colonies)),
         ("probes", probes_node(&c.probes)),
+        ("visitors", visitors_node(c, def)),
         ("reports", reports_node(&c.reports)),
         (
             "offers",
@@ -973,6 +982,7 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         deliveries,
         offers: read_offers(g, def),
         probes: g.node("probes").map(|n| records::probes(n, def)).unwrap_or_default(),
+        visitors: g.node("visitors").map(|n| records::visitors(n, def)).unwrap_or_default(),
         reports: g.node("reports").map(|n| records::reports(n, systems_len)).unwrap_or_default(),
         colonies: g.node("colonies").map(|n| records::colonies(n, systems_len)).unwrap_or_default(),
         next_flow,
@@ -996,6 +1006,16 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         activity: list(g, "activity_grid").iter().filter_map(records::activity).collect(),
     };
     campaign.name_the_nameless(def);
+    // Saves from before 0.22.109: survey ships were not counted. The start's is given once
+    // (`survey_ships:` marks the save); one already under way comes home and is that ship.
+    let counted = g.node("logistics").is_some_and(|n| Get(n).bool("survey_ships").is_some());
+    let item = def.logistics.as_ref().and_then(|l| def.item(l.survey_item.as_ref()?));
+    if let (false, Some(i), false, true) =
+        (counted, item, campaign.bases.is_empty(), campaign.logistics.surveys.is_empty())
+    {
+        let n = def.start.stock.iter().filter(|(x, _)| def.item(x) == Some(i)).map(|(_, n)| n).sum();
+        campaign.add_stock(0, i, n);
+    }
     // (A save from before the corporations: they set up now.)
     campaign.found_corporations(def);
     Ok(campaign)
@@ -1061,6 +1081,23 @@ fn probes_node(c: &super::probes::Probes) -> Node {
         map(m)
     };
     map(vec![("sent", n(c.sent as f64)), ("list", seq(c.list.iter().map(one).collect()))])
+}
+
+/// The visitors: when each kind comes next, by its raid's id, and the tours under way.
+fn visitors_node(c: &Campaign, def: &StrategyDef) -> Node {
+    let flights = def.visitors.iter().flat_map(|v| &v.flights);
+    let next = flights.zip(&c.visitors.next).map(|(f, h)| (def.raids[f.raid].id.as_str(), n(*h))).collect();
+    let tour = |t: &super::visitors::Tour| {
+        let mut m = vec![
+            ("contact", n(t.contact as f64)),
+            ("stops", route(&t.stops)),
+            ("home", route(&[t.home])),
+            ("leaving", s(t.leaving)),
+        ];
+        m.extend(t.until.map(|h| ("until", n(h))));
+        map(m)
+    };
+    map(vec![("next", map(next)), ("tours", seq(c.visitors.tours.iter().map(tour).collect()))])
 }
 
 /// The colony ships, the colonies and the prisoners.

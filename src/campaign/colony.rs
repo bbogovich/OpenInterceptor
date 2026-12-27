@@ -78,7 +78,7 @@ impl Campaign {
     }
 
     /// A random time between two, in hours.
-    fn between(&mut self, [least, most]: [f32; 2]) -> f64 {
+    pub(super) fn between(&mut self, [least, most]: [f32; 2]) -> f64 {
         (least + (most - least) * self.roll()) as f64
     }
 

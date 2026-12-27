@@ -909,6 +909,7 @@
           "threat_range": {"description": "an enemy this close: threat", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
           "battle_range": {"description": "an enemy this close: battle", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
           "volume": {"description": "music volume", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+          "factions": {"description": "play it only in battles against these factions (any battle)", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
           "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
           "delete": {"type": "boolean"},
           "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
@@ -1186,7 +1187,8 @@
                       "base_rise": {"description": "px above a base (original: 8)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                       "box": {"description": "objects within this square around the cursor are labelled (original: 30)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                       "cycle": {"description": "ticks each of several labels shows (original: 60)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
-                      "margin": {"description": "px kept inside a round map (original: 3)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      "margin": {"description": "px kept inside a round map (original: 3)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "size": {"description": "how large the text over the map is: 1 the font's own size, 0.5 half (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                     }},
                   "row_height": {"description": "a list in a sheet font: row pitch (default line height + 2)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                   "row_size": {"description": "a list in a sheet font: a row's own height when less than row_height", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1411,7 +1413,9 @@
                           "disabled": {"description": "Disabled", "type": "string"},
                           "repairing": {"description": "Under repair", "type": "string"},
                           "depleted": {"description": "Depleted", "type": "string"},
-                          "working": {"description": "Operational", "type": "string"}
+                          "working": {"description": "Operational", "type": "string"},
+                          "visitor": {"description": "Unknown craft", "type": "string"},
+                          "unknown": {"description": "Unknown", "type": "string"}
                         }},
                       "size": {"description": "the box the lines stand in (180 x 44)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                       "gap": {"description": "px between the map's middle and the box (30)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1560,7 +1564,8 @@
                     "base_rise": {"description": "px above a base (original: 8)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                     "box": {"description": "objects within this square around the cursor are labelled (original: 30)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                     "cycle": {"description": "ticks each of several labels shows (original: 60)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
-                    "margin": {"description": "px kept inside a round map (original: 3)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                    "margin": {"description": "px kept inside a round map (original: 3)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "size": {"description": "how large the text over the map is: 1 the font's own size, 0.5 half (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                   }},
                 "row_height": {"description": "a list in a sheet font: row pitch (default line height + 2)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "row_size": {"description": "a list in a sheet font: a row's own height when less than row_height", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1785,7 +1790,9 @@
                         "disabled": {"description": "Disabled", "type": "string"},
                         "repairing": {"description": "Under repair", "type": "string"},
                         "depleted": {"description": "Depleted", "type": "string"},
-                        "working": {"description": "Operational", "type": "string"}
+                        "working": {"description": "Operational", "type": "string"},
+                        "visitor": {"description": "Unknown craft", "type": "string"},
+                        "unknown": {"description": "Unknown", "type": "string"}
                       }},
                     "size": {"description": "the box the lines stand in (180 x 44)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                     "gap": {"description": "px between the map's middle and the box (30)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1919,6 +1926,12 @@
               }}},
           "debris": {"description": "debris set id used when destroyed", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "destroyed_effect": {"description": "effect id of the explosion", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+          "lights": {"description": "lamps that glow whatever the sun does", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                "at": {"description": "where, in the model's own space", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                "size": {"description": "metres across the glow (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                "color": {"description": "0..1 (white)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                "pulse": {"description": "from bright to dim and back (0: steady)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+              }}},
           "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
           "delete": {"type": "boolean"},
           "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
@@ -2011,6 +2024,7 @@
             "damage_max": {"description": "the most one impact can do; 0 = no limit", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
           }},
         "debrief_delay": {"description": "the battle runs on this long after the result before the debrief; 30s", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "stay_for_enemies": {"description": "after the result the battle goes on while enemy craft are left to fight; the player may leave (no)", "type": "boolean"},
         "formation": {"description": "the formation wingmen fly in when a role names none (formations.<id>; vee)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
         "attackers": {"description": "how many AI pilots go for one target at a time (default: no limit)", "type": "object", "additionalProperties": false, "properties": {
             "player": {"description": "the most AI pilots on the player", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -2361,6 +2375,10 @@
             "item": {"description": "an item the class carries", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
             "goodies": {"description": "the goodies table giving its chance", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
           }}}},
+    "capture_fits": {"description": "what a captured craft of each class yields (the outcome says `capture`)", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+            "item": {"description": "an item the class carries", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+            "goodies": {"description": "the goodies table giving its chance", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+          }}}},
     "outposts": {"description": "corporate outposts as campaign objects", "type": "object", "additionalProperties": false, "properties": {
         "exchange_rate": {"description": "credits per yield point", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "owners": {"description": "who owns the outposts: each system has one of these names (or original:<file>/<section>)", "type": "array", "items": {"type": "string"}},
@@ -2410,6 +2428,7 @@
           "strategic_factor": {"description": "an engine's strategic speed factor", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "endurance": {"description": "an engine: how long a craft flies with it (launch.endurance)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
           "sensors": {"description": "how far a craft under way sees with it, map units (launch.sensors)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+          "study": {"description": "cannot be fitted before the topic that unlocks it is known (no)", "type": "boolean"},
           "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
           "delete": {"type": "boolean"},
           "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
@@ -2633,6 +2652,7 @@
         "hazards": {"description": "star classes that draw in a probe sent near them, and swallow it", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
         "hazard_radius": {"description": "how near, map units (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "hazard_pull": {"description": "how fast it drifts in, map units an hour (50)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "retire": {"description": "whether the player can have one destroy itself, which makes room for another (no)", "type": "boolean"},
         "kinds": {"description": "the kinds, by the item each is while in store", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
               "sensors": {"description": "how far it sees, map units (1000)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
               "life": {"description": "[least, most] time it lasts ([21d, 35d])", "type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}},
@@ -2643,6 +2663,21 @@
                   "points": {"description": "corners of its circle (8)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                   "speed": {"description": "map units an hour while circling (50)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                 }}
+            }}}
+      }},
+    "visitors": {"description": "craft that come from the edge of the map, look round and leave", "type": "object", "additionalProperties": false, "properties": {
+        "notices": {"description": "how near a ship must pass to be met, map units (150)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "flights": {"description": "the kinds of flight, by the raid (raids.<id>) that gives each its name, speed and battle", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
+              "first": {"description": "none come before this time of the campaign (0)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "every": {"description": "[least, most] time between one and the next ([20d, 40d])", "type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}},
+              "stars": {"description": "[least, most] stars it visits ([1, 3])", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+              "stay": {"description": "[least, most] time at each ([8h, 16h])", "type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}},
+              "max": {"description": "the most on the map at once (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "engage": {"description": "chance that it fires on what it meets (0)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "siege": {"description": "for how long, before it goes on (6h)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "convoy": {"description": "mission when it is caught attacking a convoy (logistics.ambush_mission)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "survey": {"description": "mission when it is caught attacking a survey ship (logistics.survey_mission)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "together": {"description": "mission when another visitor is at the same place: both in one battle", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
             }}}
       }},
     "reports": {"description": "the weekly and monthly reports, the advice and the news", "type": "object", "additionalProperties": false, "properties": {
@@ -3077,6 +3112,7 @@
         "escort_guard": {"description": "part of an ambush's losses hired escorts prevent (default 50%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
         "survey_attack_chance": {"description": "chance a survey ship is attacked (25 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
         "survey_mission": {"description": "the battle an attacked survey ship fights at the site (none: auto-resolved)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+        "survey_item": {"description": "the item that is a survey ship: one is taken from the base's store and flies back (none: free, and used up)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
         "survey_class": {"description": "the survey ship's class in that battle (stands in for its first protected role)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
         "survey_loss": {"description": "chance an attacked survey ship is lost when not flown (50 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
         "survey_speed": {"description": "survey ship speed, map units an hour", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},

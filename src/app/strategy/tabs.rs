@@ -419,8 +419,9 @@ pub(super) fn logistics(c: &Campaign, def: &StrategyDef, base: usize, system: Op
             match system {
                 Some(s) => {
                     if !c.logistics.surveyed[s] {
+                        let ready = c.survey_ships(def, base).map(|n| format!(" ({n} ready)")).unwrap_or_default();
                         rows.push(Row::new(
-                            format!("Survey {} from {}", c.systems[s].name, c.bases[base].name),
+                            format!("Survey {} from {}{ready}", c.systems[s].name, c.bases[base].name),
                             Act::Survey(s),
                         ));
                     }

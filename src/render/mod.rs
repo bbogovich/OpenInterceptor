@@ -797,6 +797,32 @@ impl Renderer {
         out
     }
 
+    /// The lamps of the craft and objects near enough to see them (`modelsets.<id>.lights`).
+    fn push_lamps(&mut self, world: &World, cam: &SpaceCamera, hide: Option<ShipId>) {
+        let (right, up) = (cam.rotation * Vec3::X, cam.rotation * Vec3::Y);
+        for i in 0..world.ships.len() {
+            let s = &world.ships[i];
+            let set = world.rules.model_set(world.rules.ship(s.class).model_set);
+            if set.lights.is_empty() || !s.alive || Some(world.id_of(i)) == hide {
+                continue;
+            }
+            for lamp in &set.lights {
+                let at = s.position + s.rotation * (Vec3::from(lamp.at) * set.scale) - cam.position;
+                // Drawn a little nearer to the eye, or the hull it is let into would cut the
+                // glow in half. (A lamp on the far side stays hidden behind the hull.)
+                let near = at - at.normalize_or_zero() * lamp.size * 0.5;
+                // A disabled craft's lamps are almost out.
+                let strength = lamp.strength(world.time) * if s.disabled { 0.25 } else { 1.0 };
+                let color = rgb8(lamp.color, strength);
+                // Twice: a wide halo, and the hot middle.
+                for part in [1.0, 0.45] {
+                    let (v, i) = (&mut self.glow_vertices, &mut self.glow_indices);
+                    push_billboard(v, i, near, lamp.size * part, right, up, color);
+                }
+            }
+        }
+    }
+
     /// Draws engine glows, bolts, missiles, sparks and explosions.
     pub fn draw_glows(
         &mut self,
@@ -841,6 +867,7 @@ impl Renderer {
                 );
             }
         }
+        self.push_lamps(world, cam, hide);
         self.push_distant_dots(world, cam, hide, player);
         // A black hole's accretion disc: a ring of glows turning slowly around it.
         if let Some(b) = world.hazards.black_hole {

@@ -34,6 +34,7 @@ use glam::{Quat, Vec3};
 use std::cell::Cell;
 use std::sync::Arc;
 
+mod after;
 mod jump;
 
 /// One role during the battle.
@@ -705,15 +706,10 @@ impl MissionRun {
         ok
     }
 
-    /// Referees one tick (call after `World::step`). Returns lines for the pilot's
-    /// message display (chatter and battle actions).
-    pub fn update(&mut self, w: &mut World) -> Vec<String> {
-        let mut lines = Vec::new();
-        if self.debrief.is_some() {
-            return lines;
-        }
+    /// Counts what each side has lost so far.
+    fn count(&mut self, w: &World) {
         let me = w.ships[self.player.index as usize].faction;
-        // 1. Losses. Captures come from this tick's events; destroyed and retreated
+        // Captures come from this tick's events; destroyed and retreated
         //    are read from each member's state, so damage dealt outside a tick counts too.
         for e in &w.events {
             if let SimEvent::Destroyed { ship, .. } = e {
@@ -762,6 +758,18 @@ impl MissionRun {
         }
         (self.kills, self.losses) = (kills, losses);
         (self.destroyed, self.lost) = (destroyed_classes, lost_classes);
+    }
+
+    /// Referees one tick (call after `World::step`). Returns lines for the pilot's
+    /// message display (chatter and battle actions).
+    pub fn update(&mut self, w: &mut World) -> Vec<String> {
+        let mut lines = Vec::new();
+        if self.debrief.is_some() {
+            self.aftermath(w);
+            return lines;
+        }
+        // 1. Losses.
+        self.count(w);
         self.give_up(w, &mut lines);
         self.inspect(w, &mut lines);
         // 2. Arrivals, waves, chatter and optional objectives.
@@ -939,6 +947,43 @@ mod tests {
         w.spawn(class, w.ships[0].faction, "late", Vec3::X * 5000.0, Quat::IDENTITY, Pilot::External);
         m.update(&mut w);
         assert_eq!((m.roles[0].retreated, m.roles[0].destroyed, m.kills()), (1, 0, 0));
+    }
+
+    #[test]
+    fn a_decided_battle_keeps_counting_while_enemies_are_left() {
+        let (mut w, mut m) = mission(
+            "player: {class: fighter}\nroles:\n  foes: {class: raider, count: 2, ai: idle, at: {distance: 9km}}\nobjectives: {win: time > 0.5s}\noutcomes: {win: [score(won)]}\n",
+        );
+        std::sync::Arc::make_mut(&mut w.rules).flight.stay_for_enemies = true;
+        run(&mut w, &mut m, 1.0);
+        let foes = m.roles[0].members.clone();
+        assert_eq!((m.debrief.as_ref().unwrap().result.as_str(), m.enemies_left(&w)), ("win", 2));
+        // One is shot down afterwards, the other shot helpless: nobody is left to fight.
+        kill(&mut w, foes[0]);
+        m.update(&mut w);
+        assert_eq!((m.debrief.as_ref().unwrap().kills, m.enemies_left(&w)), (1, 1));
+        w.get_mut(foes[1]).unwrap().disabled = true;
+        assert_eq!(m.enemies_left(&w), 0);
+        // Jumping out is no retreat any more, and what was won is kept.
+        crate::sim::systems::depart_for_test(&mut w, m.player);
+        m.update(&mut w);
+        let d = m.debrief.as_ref().unwrap();
+        assert!(m.player_departed(&w) && !d.player_lost);
+        assert_eq!((d.result.as_str(), d.campaign.clone()), ("win", vec!["score(won)".to_string()]));
+    }
+
+    #[test]
+    fn a_craft_shot_down_after_the_win_is_lost_but_the_win_stands() {
+        let (mut w, mut m) = mission(
+            "player: {class: fighter}\nroles:\n  foes: {class: raider, ai: idle, at: {distance: 9km}}\nobjectives: {win: time > 0.5s}\n",
+        );
+        std::sync::Arc::make_mut(&mut w.rules).flight.stay_for_enemies = true;
+        run(&mut w, &mut m, 1.0);
+        let me = m.player;
+        kill(&mut w, me);
+        m.update(&mut w);
+        let d = m.debrief.as_ref().unwrap();
+        assert!(d.player_lost && d.result == "win" && m.player_out(&w));
     }
 
     #[test]

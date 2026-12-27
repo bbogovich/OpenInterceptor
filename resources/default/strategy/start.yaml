@@ -9,7 +9,7 @@ start:
   bases: [{type: guard_base, system: mercury_gate, name: Gatehouse}]
   craft: [{hull: comet, base: 0, count: 3}]
   research: [rocketry]
-  stock: {blaster: 6, seeker: 12, deflector_screen: 3, steel_plating: 3, sky_eye: 2}
+  stock: {blaster: 6, seeker: 12, deflector_screen: 3, steel_plating: 3, sky_eye: 2, survey_ship: 1}
   materials: {iron: 40, cosmium: 10}      # enough for a few probes before the first mine
 
 # Unmanned watchers, sent from any base to a point on the map. A Sky-Eye stays where it was sent;
@@ -19,6 +19,7 @@ probes:
   hazards: [black_hole]
   hazard_radius: 250
   hazard_pull: 20
+  retire: yes            # a probe can be told to destroy itself, to send another elsewhere
   kinds:
     sky_eye: {sensors: 700, life: [20d, 30d], speed: 400}
     watch_hound: {sensors: 500, life: [30d, 45d], speed: 400, max: 4, patrol: {radius: 500, points: 8, speed: 60}}

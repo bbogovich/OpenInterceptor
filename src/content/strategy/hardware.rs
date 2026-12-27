@@ -28,6 +28,7 @@ pub(super) fn items(src: &Source, scale: f32, sell_scale: f32, errors: &mut Vec<
             strategic_factor: g.num("strategic_factor").unwrap_or(1.0),
             endurance: hours(g, "endurance").unwrap_or(0.0),
             sensors: g.num("sensors").unwrap_or(0.0),
+            study: g.bool("study").unwrap_or(false),
         })
         .collect()
 }

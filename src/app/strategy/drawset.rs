@@ -839,7 +839,9 @@ impl StrategyScreen {
     /// Whether a panel's widgets are shown; `!<panel>`: while that one is not.
     fn panel_shown(&self, panel: &str) -> bool {
         match panel.strip_prefix('!') {
-            Some(p) => self.hidden_panels.iter().any(|x| x == p),
+            Some(p) => !self.panel_shown(p),
+            // One the screen shows by itself: while one of the player's probes is selected.
+            None if panel == "own_probe" => self.chosen_probe().is_some(),
             None => !self.hidden_panels.iter().any(|x| x == panel),
         }
     }
@@ -947,6 +949,11 @@ impl StrategyScreen {
             }
             Some(UiAction::MissionChoose) => self.choose_mission(),
             Some(UiAction::MissionLead) => self.next_leader(def),
+            Some(UiAction::ProbeRetire) => {
+                if let Some(Sel::Probe(p)) = self.sel {
+                    self.act(def, Act::RetireProbe(p));
+                }
+            }
             Some(pose @ (UiAction::View(_) | UiAction::Turn(_) | UiAction::Zoom(_))) => self.pose = Some(pose),
             Some(UiAction::OverlayNext) => {
                 self.overlay = match self.overlay {

@@ -37,6 +37,7 @@ impl Campaign {
         // names, so their own schedules do not roll.
         aliens::step(self, def, events);
         self.launch_raids(def, now);
+        visitors::step(self, def, dt, events);
         let (arrived, fought) = self.move_contacts(def, dt);
         self.detect_contacts(def, events);
         self.reveal(def);
@@ -520,7 +521,10 @@ impl Campaign {
         // Contacts move; sensors find them; unopposed arrivals hit their targets.
         let mut arrived = Vec::new();
         let fought: Vec<u32> = self.offscreen.iter().map(|o| o.contact).collect();
-        for c in self.contacts.iter_mut().filter(|c| !fought.contains(&c.id) && c.leaves_at.is_none()) {
+        // (Visitors have courses of their own.)
+        let tours: Vec<u32> = self.visitors.tours.iter().map(|t| t.contact).collect();
+        let moves = |c: &&mut Contact| !fought.contains(&c.id) && c.leaves_at.is_none() && !tours.contains(&c.id);
+        for c in self.contacts.iter_mut().filter(moves) {
             let step = def.raids[c.raid].speed * dt as f32;
             match c.route.first().copied() {
                 Some(next) => {

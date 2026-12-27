@@ -58,8 +58,16 @@ impl StrategyDef {
         let manufacture = economy::manufacture(&src);
         // 5. Raids, incomes, expenses.
         let raids = economy::raids(&src, errors);
-        let salvage_fits = economy::salvage_fits(&src);
-        economy::check_item_names(&salvage_fits, &raids, &research, &items, &goodies, errors);
+        let salvage_fits = economy::item_fits(&src, "salvage_fits");
+        let capture_fits = economy::item_fits(&src, "capture_fits");
+        economy::check_item_names(
+            &[("salvage_fits", &salvage_fits), ("capture_fits", &capture_fits)],
+            &raids,
+            &research,
+            &items,
+            &goodies,
+            errors,
+        );
         let incomes = economy::flows(&src, "incomes", errors);
         let expenses = economy::flows(&src, "expenses", errors);
         // 6. Pilots and scores.
@@ -71,6 +79,7 @@ impl StrategyDef {
         let salvage = economy.as_ref().and_then(|n| Get(n).num("salvage_per_kill")).unwrap_or(0.0);
         // 7. The start.
         let start = start::start(&start_node, &maps, errors);
+        let visitors = VisitorsDef::parse(global("visitors"), &raids, errors);
         let raid_ids: Vec<String> = raids.iter().map(|r| r.id.clone()).collect();
         let start_map_id = start.map.clone();
         let Some(map) = maps.iter().find(|m| m.id == start.map).cloned() else {
@@ -96,6 +105,8 @@ impl StrategyDef {
             goodies,
             factory_fit,
             salvage_fits,
+            capture_fits,
+            visitors,
             incomes,
             expenses,
             pilots,

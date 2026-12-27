@@ -44,6 +44,7 @@ pub use capital::CapitalDef;
 pub use colony::{ColonyRaider, ColonyShipsDef, PrisonersDef};
 pub use probes::{Patrol, ProbeKind, ProbesDef};
 pub use reports::{About, ReportDef, ReportsDef, Section, Show};
+pub use visitors::{VisitorFlight, VisitorsDef};
 
 mod build;
 mod capital;
@@ -61,6 +62,7 @@ mod reports;
 mod research;
 mod source;
 mod start;
+mod visitors;
 
 /// Hours in a duration written with a time unit (`10d`, `36h`); a plain number is hours.
 fn hours(g: Get, key: &str) -> Option<f32> {
@@ -428,6 +430,8 @@ pub struct Item {
     pub endurance: f32,
     /// How far a craft with it fitted sees on the strategic map (0: `launch.sensors`).
     pub sensors: f32,
+    /// Nobody can fit it before the topic that unlocks it is known, even with one in store.
+    pub study: bool,
 }
 
 /// The protection an item of `kind` gives when fitted: shield points per facing for a
@@ -1213,6 +1217,8 @@ pub struct StrategyDef {
     /// Salvage by destroyed class (`salvage_fits: {<class>: [{item, goodies}]}`, §15.2):
     /// what a destroyed enemy of that class may yield.
     pub salvage_fits: Vec<(String, Vec<(String, String)>)>,
+    /// What a captured craft of a class yields (`capture_fits:`, written like `salvage_fits`).
+    pub capture_fits: Vec<(String, Vec<(String, String)>)>,
     /// Salvage chance tables (`goodies:`).
     pub goodies: Vec<Goodies>,
     pub incomes: Vec<Flow>,
@@ -1257,6 +1263,8 @@ pub struct StrategyDef {
     pub colony_ships: Option<ColonyShipsDef>,
     /// Sensors the player sends to a point on the map (`probes:`).
     pub probes: Option<ProbesDef>,
+    /// Craft that only pass through (`visitors:`).
+    pub visitors: Option<VisitorsDef>,
     /// What becomes of people the enemy takes (`prisoners:`).
     pub prisoners: Option<PrisonersDef>,
     /// The weekly and monthly reports, the advice and the news (`reports:`).

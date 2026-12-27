@@ -606,6 +606,27 @@ mod tests {
         assert!(d.prisoners > 0, "{d:?}");
     }
 
+    /// The capsule has no engine and no guns, so the simulated pilots leave it alone: here the
+    /// player sits behind it and holds the trigger.
+    #[test]
+    fn a_players_guns_destroy_the_visitors_capsule_and_win() {
+        let c = content("cadet");
+        let (mut w, mut run) = started(mission(&c, "visitor_probe"), &c);
+        let (capsule, cubes) = (role(&run, "capsule"), role(&run, "cubes"));
+        play(&mut w, &mut run, 90.0, |w, run| {
+            for id in run.roles[cubes].members.clone() {
+                crate::sim::combat::apply_damage(w, id, 1e6, glam::Vec3::ZERO);
+            }
+            let Some(at) = run.roles[capsule].members.first().and_then(|id| w.get(*id)).map(|s| s.position) else {
+                return;
+            };
+            let me = w.get_mut(run.player).unwrap();
+            (me.position, me.rotation) = (at + glam::Vec3::Z * 300.0, glam::Quat::IDENTITY);
+            me.controls.fire_beams = true;
+        });
+        assert_eq!(run.debrief.map(|d| d.result), Some("win".into()));
+    }
+
     #[test]
     fn a_campaigns_ship_fights_with_its_own_fit_and_its_losses_come_back() {
         use crate::content::mission::ShipInBattle;

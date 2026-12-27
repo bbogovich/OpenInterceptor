@@ -411,6 +411,8 @@ pub struct FlightSession {
     /// World time the mission's result was decided (the debrief waits
     /// `flight.debrief_delay` after it, so the battle can be watched to its end).
     ended_at: Option<f64>,
+    /// World time the result itself came in (`ended_at` moves on while enemies are left).
+    decided_at: f64,
     /// The player asked for the debrief now (Enter during the wait).
     skip_wait: bool,
     /// A simulator mission (a modified copy), kept so "again" flies the same setup.
@@ -571,10 +573,27 @@ impl FlightSession {
     /// is over (or was skipped, or the player left the battle, when there is nothing
     /// left to watch).
     fn debrief_shown(&self) -> bool {
-        let Some(d) = self.mission.as_ref().and_then(|m| m.debrief.as_ref()) else { return false };
+        let Some(m) = &self.mission else { return false };
+        let Some(d) = &m.debrief else { return false };
         self.skip_wait
             || d.result == "retreat"
+            || (self.world.rules.flight.stay_for_enemies && m.player_departed(&self.world))
             || debrief_due(self.ended_at, self.world.time, self.world.rules.flight.debrief_delay)
+    }
+
+    /// How many enemies keep a decided battle going (`flight.stay_for_enemies`): 0 once none
+    /// is left, the player's craft is out of it, or the battle itself is over.
+    fn enemies_holding(&self) -> usize {
+        let w = &self.world;
+        match &self.mission {
+            Some(m) if w.rules.flight.stay_for_enemies && m.debrief.is_some() && !m.player_out(w) => {
+                if w.battle_over_at.is_some_and(|t| w.time >= t) {
+                    return 0;
+                }
+                m.enemies_left(w)
+            }
+            _ => 0,
+        }
     }
 
     /// Starts a mission from a ready-made definition: the simulator's modified copy.
@@ -759,6 +778,7 @@ impl FlightSession {
             campaign_battle: false,
             squadron: Vec::new(),
             ended_at: None,
+            decided_at: 0.0,
             skip_wait: false,
             console_hits: [0, 0],
             console_class: None,
@@ -872,11 +892,16 @@ impl FlightSession {
 
     /// Keeps the battle's music playing.
     fn music_frame(&mut self, ctx: &mut AppContext) {
-        // Music: one of the campaign's sets, chosen by the battle's seed; its state from
-        // the nearest hostile on the radar.
+        // Music: one of the campaign's sets, chosen by who is met here and the battle's seed;
+        // its state from the nearest hostile on the radar.
         {
             let rules = &self.world.rules;
-            let set = (!rules.music.is_empty()).then(|| (self.seed as usize) % rules.music.len());
+            // (Asked once a frame of a few dozen ships, and only when a set is kept for somebody.)
+            let present: Vec<&str> = match rules.music.iter().any(|m| !m.factions.is_empty()) {
+                true => self.world.ships.iter().map(|s| rules.faction(s.faction).id.as_str()).collect(),
+                false => Vec::new(),
+            };
+            let set = crate::content::music::choose_set(&rules.music, self.seed as usize, &present);
             let state = match (set, self.world.get(self.player)) {
                 (Some(s), Some(me)) => {
                     let hostiles = self

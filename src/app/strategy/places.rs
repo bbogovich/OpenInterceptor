@@ -123,7 +123,7 @@ impl StrategyScreen {
             Sel::Convoy(v) => c.logistics.convoys[v].route.is_empty(),
             Sel::Survey(i) => {
                 let s = &c.logistics.surveys[i];
-                same(s.pos, c.systems[s.system].pos)
+                !s.returning && same(s.pos, c.systems[s.system].pos)
             }
             Sel::Colony(i) => c.colonies.ships[i].route.is_empty(),
             Sel::Probe(i) => same(c.probes.list[i].pos, c.probes.list[i].dest),

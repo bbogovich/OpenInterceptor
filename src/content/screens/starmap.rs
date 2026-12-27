@@ -75,7 +75,7 @@ pub struct Details {
 }
 
 /// The words [`Details::names`] can set, with their defaults.
-pub const DETAIL_NAMES: [(&str, &str); 23] = [
+pub const DETAIL_NAMES: [(&str, &str); 25] = [
     ("star", "Star"),
     ("installation", "Installation"),
     ("base", "Base"),
@@ -99,6 +99,8 @@ pub const DETAIL_NAMES: [(&str, &str); 23] = [
     ("repairing", "Under repair"),
     ("depleted", "Depleted"),
     ("working", "Operational"),
+    ("visitor", "Unknown craft"),
+    ("unknown", "Unknown"),
 ];
 
 /// The word for a kind of object when a pack sets none.

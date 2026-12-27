@@ -594,6 +594,7 @@ mod tests {
             state_debris: Vec::new(),
             debris: Some(DebrisId(0)),
             destroyed_effect: None,
+            lights: Vec::new(),
         };
         let looks = looks_of(&set);
         assert_eq!(looks, vec![Look::Intact, Look::Damage(0), Look::Damage(1), Look::State(0), Look::Debris]);

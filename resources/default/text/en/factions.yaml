@@ -9,5 +9,6 @@ text:
   faction.cartel.name: "Nebula Cartel"
   faction.prospectors.name: "Belt Prospectors"
   faction.raiders.name: "Black Comet raiders"
+  faction.visitors.name: "Unknown origin"
   faction.neutral.name: "Uncharted"
   faction.colonists.name: "Colonists"

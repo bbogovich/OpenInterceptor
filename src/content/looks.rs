@@ -57,6 +57,30 @@ pub struct DamageLevel {
     pub swaps: Swaps,
 }
 
+/// A lamp on a model (`lights:`): a glow that is seen whatever the sun does.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Lamp {
+    /// Where, in the model's own space.
+    pub at: [f32; 3],
+    /// Metres across the glow.
+    pub size: f32,
+    pub color: [f32; 3],
+    /// Seconds from bright to dim and back; 0: it burns steadily.
+    pub pulse: f32,
+}
+
+impl Lamp {
+    /// How bright it is at `time` seconds, 0.25 to 1.
+    pub fn strength(&self, time: f64) -> f32 {
+        if self.pulse <= 0.0 {
+            return 1.0;
+        }
+        // (The turn is taken in f64: after an hour an f32 would make the pulse stutter.)
+        let turn = (time / self.pulse as f64).fract() as f32;
+        0.625 + 0.375 * (turn * std::f32::consts::TAU).cos()
+    }
+}
+
 /// Everything needed to draw one object in every state.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ModelSet {
@@ -77,6 +101,7 @@ pub struct ModelSet {
     pub state_debris: Vec<(String, DebrisId)>,
     pub debris: Option<DebrisId>,
     pub destroyed_effect: Option<EffectId>,
+    pub lights: Vec<Lamp>,
 }
 
 impl ModelSet {
@@ -253,6 +278,14 @@ pub fn swaps(g: Get, key: &str) -> Swaps {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_lamp_burns_or_pulses() {
+        let lamp = |pulse| Lamp { at: [0.0; 3], size: 1.0, color: [1.0; 3], pulse };
+        assert_eq!(lamp(0.0).strength(3.3), 1.0);
+        assert_eq!(lamp(2.0).strength(4.0), 1.0);
+        assert!((lamp(2.0).strength(5.0) - 0.25).abs() < 1e-5, "never quite out");
+    }
     use crate::formats::yaml;
 
     #[test]
@@ -275,6 +308,7 @@ mod tests {
             state_debris: vec![("build_25".into(), DebrisId(3))],
             debris: None,
             destroyed_effect: None,
+            lights: Vec::new(),
         };
         assert_eq!(set.swaps_for(1.0, None), vec![("hull".to_string(), "blue.png".to_string())]);
         assert_eq!(set.swaps_for(0.5, None)[0].1, "scorched.png");

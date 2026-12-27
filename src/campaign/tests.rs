@@ -1032,10 +1032,55 @@ fn the_default_campaign_runs_six_months() {
     assert!(c.money > 0.0, "solvent after six months: {:.0}", c.money);
     // And it saves and loads. (What a screen has still to hear of is not saved.)
     c.removed_craft.clear();
+    c.notices.clear();
     c.tally = None;
     let packs = [save::PackRef { id: "default".into(), version: "test".into() }];
     let text = save::write(&c, def, "default", &packs);
     assert_eq!(save::read(&text, def, &packs).unwrap(), c);
+}
+
+/// A craft brought home whole gives what it carried: nobody can fit it before it is
+/// understood, nor ever buy or make it, and what its crew is here for is learned step by step.
+#[test]
+fn a_captured_visitor_gives_what_nobody_sells_and_its_secrets_one_by_one() {
+    let content = crate::content::Content::load(&crate::content::ContentConfig {
+        pack_dirs: crate::content::checkout_dirs(),
+        no_original: true,
+        campaign: Some("default".into()),
+        ..Default::default()
+    })
+    .unwrap();
+    let def = content.rules.strategy.as_ref().unwrap();
+    let mut c = Campaign::new(def, 1, 3);
+    let topic = |id: &str| def.topic(id).unwrap();
+    let chain = ["visitor_recordings", "visitor_engine", "visitor_survey", "visitor_purpose"].map(topic);
+    let open = |c: &mut Campaign| -> Vec<usize> {
+        c.advance(def, 1.0);
+        chain.iter().copied().filter(|t| c.researchable(def).contains(t)).collect()
+    };
+    assert!(open(&mut c).is_empty(), "nothing is known of them at the start");
+    c.launch_visitor(def, &def.visitors.as_ref().unwrap().flights[0]);
+    let id = c.contacts.last().unwrap().id;
+    let actions = ["score(visitors_met)".to_string(), "capture".into(), "captured(visitor_triangle)".into()];
+    c.battle_result(def, id, "win", &actions, 0);
+    let lance = def.item("plasma_lance").unwrap();
+    assert_eq!(c.stock_of(lance), 1);
+    assert!(c.contacts.iter().all(|k| k.id != id));
+
+    // In store, but a mystery.
+    assert!(!c.understood(def, lance));
+    c.fit_best(def, 0).unwrap();
+    assert!(c.craft[0].fit.iter().all(|(_, i)| *i != lance));
+    c.learn(topic("plasma_lances"));
+    assert!(c.understood(def, lance));
+    assert!(c.buy(def, 0, Product::Item(lance), 1).is_err(), "not for sale");
+    assert_eq!(def.items[lance].prod_time, 0.0, "nor made");
+
+    // One answer opens the next question.
+    for (k, t) in chain.iter().enumerate() {
+        assert_eq!(open(&mut c), [*t], "step {k}");
+        c.learn(*t);
+    }
 }
 
 /// Saves name a star by its number: the first seven are those of saves from before 0.22.103,

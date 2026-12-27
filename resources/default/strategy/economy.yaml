@@ -44,6 +44,8 @@ items:
   # Making them is free, so they sell for next to nothing.
   sky_eye: {name: Sky-Eye probe, kind: probe, cost: 45000, sell_price: 1000, prod_time: 250, components: {iron: 4, cosmium: 1}}
   watch_hound: {name: Watchhound probe, kind: probe, cost: 80000, sell_price: 2000, prod_time: 450, components: {iron: 6, cosmium: 2}}
+  # Flies out to a star, reports and comes home to the store (logistics.survey_item).
+  survey_ship: {name: Survey ship, kind: goods, cost: 180000, sell_price: 70000, prod_time: 2500, size: 20, labour: 90000, components: {hull_plating: 3, rocket_motor: 1}}
   seeker: {name: Seeker rocket, kind: missile, cost: 6000, sell_price: 3000, prod_time: 40, size: 0.2, rounds: 4, labour: 3000, components: {iron: 1}}
   atomic_torpedo: {name: Atomic torpedo, kind: missile, cost: 30000, sell_price: 15000, prod_time: 150, size: 0.5, rounds: 2, labour: 15000, components: {iron: 3, cosmium: 1}}
   cluster_rocket: {name: Cluster rocket, kind: missile, cost: 22000, sell_price: 11000, prod_time: 120, size: 0.4, rounds: 3, labour: 11000, components: {iron: 4}}

@@ -7,6 +7,8 @@ flight:
   radar_blip: 2%
   # The missile-lock ring round the sight.
   sight: {dashes: 0, ticks: 8, radius: 45, max_radius: 48, color: [0.35, 0.75, 0.45]}
+  # A battle that is won or lost goes on while enemy craft are left; the player may leave.
+  stay_for_enemies: yes
   # Taunts on the radio; what the enemy answers is in its voice set (voices.yaml).
   taunts:
     texts:

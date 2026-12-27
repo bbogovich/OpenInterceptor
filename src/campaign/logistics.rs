@@ -120,6 +120,10 @@ pub struct Convoy {
 pub struct Survey {
     pub system: usize,
     pub pos: [f32; 2],
+    /// Where it set out from (`logistics.survey_item`).
+    pub home: [f32; 2],
+    /// Its work is done: it is on its way back.
+    pub returning: bool,
     /// Rolled at launch: it will be attacked at the survey site.
     pub attacked: bool,
     /// Attacked and waiting at the site for the player's choice (fly or auto-resolve).
@@ -346,8 +350,28 @@ impl Campaign {
         if self.logistics.surveyed[system] {
             return Err("already surveyed".into());
         }
+        if self.logistics.surveys.iter().any(|v| v.system == system && !v.returning) {
+            return Err("a survey ship is on its way there".into());
+        }
+        // One of the player's own ships goes, and comes back.
+        if let Some(i) = l.survey_item.as_ref().and_then(|x| def.item(x)) {
+            if self.stock_at(base, i) == 0 {
+                let what = def.items[i].name.to_lowercase();
+                return Err(format!("no {what} at {}: wait for yours, or buy another", self.bases[base].name));
+            }
+            self.take_stock(base, i, 1);
+        }
         let attacked = self.roll() < l.survey_attack_chance;
-        self.logistics.surveys.push(Survey { system, pos: from, attacked, held: false, condition: 1.0, raider: None });
+        self.logistics.surveys.push(Survey {
+            system,
+            pos: from,
+            home: from,
+            returning: false,
+            attacked,
+            held: false,
+            condition: 1.0,
+            raider: None,
+        });
         self.logistics.stats.surveys += 1;
         Ok(())
     }
@@ -419,6 +443,12 @@ impl Campaign {
             return format!("Survey ship attacked and lost at {name}");
         }
         self.logistics.surveyed[sv.system] = true;
+        // Its work done, it flies home; a campaign without `survey_item` thinks no more of it.
+        if l.survey_item.is_some() {
+            let at = self.systems[sv.system].pos;
+            let back = Survey { pos: at, returning: true, attacked: false, held: false, raider: None, ..sv.clone() };
+            self.logistics.surveys.push(back);
+        }
         let deposits: Vec<String> = l.systems[sv.system]
             .deposits
             .iter()
@@ -446,6 +476,32 @@ impl Campaign {
             list(&sites),
             list(&suits)
         )
+    }
+
+    /// The base a survey ship returns to: the one it left, or the nearest to it if that is gone.
+    fn survey_dock(&self, sv: &Survey) -> Option<usize> {
+        let far = |b: &usize| distance(self.base_pos(*b), sv.home);
+        (0..self.bases.len()).filter(|&b| self.bases[b].ship.is_none()).min_by(|a, b| far(a).total_cmp(&far(b)))
+    }
+
+    /// Where a returning survey ship is bound.
+    pub fn survey_home(&self, sv: &Survey) -> [f32; 2] {
+        self.survey_dock(sv).map_or(sv.home, |b| self.base_pos(b))
+    }
+
+    /// A survey ship is back: into the store with it, for the next survey.
+    fn dock_survey(&mut self, def: &StrategyDef, l: &LogisticsDef, sv: &Survey) {
+        let item = l.survey_item.as_ref().and_then(|x| def.item(x));
+        if let (Some(b), Some(i)) = (self.survey_dock(sv), item) {
+            self.add_stock(b, i, 1);
+            self.log(format!("{} is back at {}", def.items[i].name, self.bases[b].name));
+        }
+    }
+
+    /// How many survey ships stand ready at `base`; `None` where they are not counted.
+    pub fn survey_ships(&self, def: &StrategyDef, base: usize) -> Option<u32> {
+        let i = def.item(def.logistics.as_ref()?.survey_item.as_ref()?)?;
+        Some(self.stock_at(base, i))
     }
 
     /// Starts a research station on a station-only topic (its start materials are
@@ -907,8 +963,8 @@ fn move_surveys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, dtf: f32,
         if c.logistics.surveys[s].held {
             continue;
         }
-        let target = c.systems[c.logistics.surveys[s].system].pos;
         let sv = &c.logistics.surveys[s];
+        let target = if sv.returning { c.survey_home(sv) } else { c.systems[sv.system].pos };
         if let (Some(r), true, None) = (&l.response, sv.attacked, sv.raider) {
             let hours = distance(sv.pos, target) / l.survey_speed;
             if hours <= r.warning {
@@ -920,6 +976,11 @@ fn move_surveys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, dtf: f32,
         }
     }
     for s in done.into_iter().rev() {
+        if c.logistics.surveys[s].returning {
+            let sv = c.logistics.surveys.remove(s);
+            c.dock_survey(def, l, &sv);
+            continue;
+        }
         let sv = &c.logistics.surveys[s];
         if sv.attacked {
             c.logistics.stats.surveys_attacked += 1;
@@ -1167,6 +1228,13 @@ pub fn autoplay_day(c: &mut Campaign, def: &StrategyDef) {
     let Some(l) = def.logistics.as_ref() else { return };
     if c.bases.is_empty() {
         return;
+    }
+    // A lost survey ship is replaced.
+    if let Some(i) = l.survey_item.as_ref().and_then(|x| def.item(x)) {
+        let ordered = c.deliveries.iter().any(|d| d.product == super::Product::Item(i));
+        if c.logistics.surveys.is_empty() && c.stock_of(i) == 0 && !ordered {
+            let _ = c.buy(def, 0, super::Product::Item(i), 1);
+        }
     }
     if c.logistics.surveys.is_empty() {
         let home = c.systems[c.bases[0].system].pos;
@@ -1659,6 +1727,41 @@ logistics: {vessels: 4, ambush_chance: 0%, survey_attack_chance: 0%, survey_spee
         assert!(errors.is_empty(), "{errors:?}");
         let st = d.unwrap().logistics.unwrap().stages;
         assert_eq!(st, vec![("frame".to_string(), 0.0), ("top".to_string(), 0.7)]);
+    }
+
+    #[test]
+    fn an_owned_survey_ship_is_taken_from_the_store_and_flies_home() {
+        let slow = SAMPLE.replace("survey_speed: 1000", "survey_speed: 50, survey_item: scout_ship");
+        let text = slow + "items: {scout_ship: {name: Scout ship, cost: 10, size: 1}}\n";
+        let (d, errors) = build(&text);
+        assert!(errors.is_empty(), "{errors:?}");
+        let d = d.unwrap();
+        let mut c = Campaign::new(&d, 1, 0);
+        let ship = d.item("scout_ship").unwrap();
+        assert!(c.survey(&d, 0, 1).unwrap_err().contains("no scout ship at"), "none owned");
+        c.add_stock(0, ship, 2);
+        c.survey(&d, 0, 1).unwrap();
+        assert_eq!(c.survey_ships(&d, 0), Some(1));
+        assert!(c.survey(&d, 0, 1).unwrap_err().contains("on its way"), "one is enough");
+        // It reports first, and is on its way home after that.
+        let mut reported = false;
+        for _ in 0..400 {
+            c.advance(&d, 0.25);
+            if c.logistics.surveyed[1] && !reported {
+                reported = true;
+                assert!(c.logistics.surveys[0].returning, "it does not vanish");
+                // A save keeps it on its way.
+                let saved = crate::campaign::save::write(&c, &d, "t", &[]);
+                let back = crate::campaign::save::read(&saved, &d, &[]).unwrap();
+                assert_eq!(back.logistics.surveys, c.logistics.surveys);
+                assert_eq!(back.survey_ships(&d, 0), Some(1), "no gift to a save that counts them");
+            }
+            if reported && c.logistics.surveys.is_empty() {
+                break;
+            }
+        }
+        assert!(reported && c.logistics.surveys.is_empty());
+        assert_eq!(c.survey_ships(&d, 0), Some(2), "home again");
     }
 
     #[test]

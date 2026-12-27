@@ -115,6 +115,9 @@ fn check_campaign(s: &StrategyDef, battle: &Battle, errors: &mut Vec<String>) {
             errors.push(format!("raids.{}: unknown faction '{}'", r.id, r.faction));
         }
     }
+    for (key, m) in s.visitors.iter().flat_map(|v| v.missions()).filter(|(_, m)| !battle.has_mission(m)) {
+        errors.push(format!("visitors.flights: {key}: unknown mission '{m}'"));
+    }
     if let Some(l) = &s.logistics {
         if let Some(r) = l.response.as_ref().filter(|r| !s.raids.iter().any(|x| x.id == r.raid)) {
             errors.push(format!("logistics.response.raid: unknown raid '{}'", r.raid));

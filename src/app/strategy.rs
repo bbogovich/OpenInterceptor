@@ -322,6 +322,9 @@ enum Act {
     /// Choose where a probe of this kind goes; send it to a point on the map.
     Probe(usize),
     SendProbe(usize, [f32; 2]),
+    /// Ask whether a probe shall destroy itself; have it do so.
+    RetireProbe(usize),
+    EndProbe(usize),
     /// Opens the Bases screen on a base (a screen set's star menu).
     OpenBase(usize),
     /// The craft chosen in the launch dialog get their target on the map.
@@ -374,6 +377,7 @@ impl Row {
             Act::Train(_, true) => "Train",
             Act::Train(_, false) => "Stop training",
             Act::Dismiss(_) => "Dismiss",
+            Act::RetireProbe(_) | Act::EndProbe(_) => "Retire",
             Act::Dismantle(_) => "Dismantle",
             Act::Repair(_) => "Repair",
             Act::DismantleBase => "Dismantle base",
@@ -1432,6 +1436,7 @@ impl StrategyScreen {
             // Handled by `launch_act`.
             Act::Pick(_) | Act::Recall(..) | Act::Retarget(_) | Act::Patrol(_) | Act::PatrolHere(_) => Ok(()),
             Act::ApplyConfig(_) | Act::DeleteConfig(_) | Act::RenamePilot(_) => Ok(()), // by `form_act`
+            Act::RetireProbe(_) | Act::EndProbe(_) => Ok(()),                           // by `probe_act`
             Act::Ship(_) => Ok(()),                                                     // by `ship_act`
             // Handled by `form_act`.
             Act::Fit(_) | Act::Unfit | Act::ClearFit(_) | Act::PutInCraft(_) | Act::TakeOut(_) => Ok(()),
@@ -1825,6 +1830,9 @@ impl StrategyScreen {
                     if c.logistics.surveyed.get(s) == Some(&true) {
                         text += " Surveyed.";
                     } else if !c.bases.is_empty() {
+                        if let Some(n) = c.survey_ships(def, base) {
+                            text += &format!(" Survey ships at {}: {n}.", c.bases[base].name);
+                        }
                         acts.push(("Survey".into(), Act::Survey(s)));
                     }
                     let here: Vec<String> = (0..c.logistics.facilities.len())
@@ -1856,7 +1864,7 @@ impl StrategyScreen {
                             vec![("Join the battle".into(), Act::JoinBattle(id))],
                         )
                     } else {
-                        let after = self.raider_info(def, id);
+                        let after = self.raider_info(def, id).or_else(|| c.visitor_info(id));
                         (
                             def.raids[k.raid].name.clone(),
                             format!(
@@ -1891,12 +1899,16 @@ impl StrategyScreen {
                 }
                 None => ("Colony ship arrived".into(), String::new(), Vec::new()),
             },
-            Some(Sel::Probe(p)) => self.probe_info(p),
+            Some(Sel::Probe(p)) => self.probe_info(def, p),
             Some(Sel::Facility(f)) => self.facility_info(def, f),
             Some(Sel::Survey(i)) => {
                 let ship = c.logistics.surveys.get(i);
                 let (more, acts) = ship.map_or_else(Default::default, |x| self.threat_info(x.raider, x.condition));
-                ("Survey ship".into(), "Surveying a system for deposits.".to_string() + &more, acts)
+                let doing = ship.map_or(String::new(), |x| match x.returning {
+                    true => format!("On its way home from {}.", c.systems[x.system].name),
+                    false => format!("On its way to survey {}.", c.systems[x.system].name),
+                });
+                ("Survey ship".into(), doing + &more, acts)
             }
             Some(Sel::Craft(k)) => match c.craft.get(k) {
                 Some(_) => self.squadron_info(def, k),
@@ -2169,7 +2181,9 @@ impl StrategyScreen {
             self.clock_seconds += get_frame_time().min(0.1) as f64;
             let mut video: Option<String> = None;
             let mut cutscene: Option<String> = None;
+            let probe = self.chosen_probe();
             let events = self.campaign.advance(def, dt);
+            self.keep_probe(probe);
             self.follow_removed();
             for e in events {
                 // A notice drops the clock unless the campaign keeps it or asks (RQ-S-18);
@@ -3140,12 +3154,15 @@ impl StrategyScreen {
     ) {
         let Some(sheet) = cfg.font.as_deref().and_then(|f| ui.sheet(f)) else { return };
         let face = sheet.face();
-        let to_design = |p: Vec2| [(p.x - layout.offset.x) / layout.scale, (p.y - layout.offset.y) / layout.scale];
         // The cursor, or `--hover`'s design-space point (for screenshots).
         let (mx, my) = match self.hover {
             Some([x, y]) => (layout.offset.x + x * layout.scale, layout.offset.y + y * layout.scale),
             None => mouse_position(),
         };
+        // From here on everything is measured in the text's own pixels (`labels.size`).
+        let layout = &layout.resized(cfg.size);
+        let px = |v: i32| v as f32 / cfg.size;
+        let to_design = |p: Vec2| [(p.x - layout.offset.x) / layout.scale, (p.y - layout.offset.y) / layout.scale];
         let cursor = to_design(vec2(mx, my));
         if self.map_round && vec2(mx, my).distance(centre) > radius {
             return;
@@ -3154,13 +3171,13 @@ impl StrategyScreen {
         let mut queued: Vec<(String, [f32; 2], i32, [f32; 4])> = Vec::new();
         for sys in c.systems.iter().filter(|s| !s.hidden) {
             let d = to_design(at(sys.pos));
-            if maplabel::in_box(d, cursor, cfg.box_size as f32) {
+            if maplabel::in_box(d, cursor, px(cfg.box_size)) {
                 queued.push((sys.name.to_uppercase(), d, cfg.rise, cfg.colour));
             }
         }
         for (i, b) in c.bases.iter().enumerate() {
             let d = to_design(at(c.base_pos(i)));
-            if maplabel::in_box(d, cursor, cfg.box_size as f32) {
+            if maplabel::in_box(d, cursor, px(cfg.box_size)) {
                 let building = if b.ready_at > c.hours { " BUILDING" } else { "" };
                 queued.push((format!("{}{building}", b.name.to_uppercase()), d, cfg.base_rise, cfg.base_colour));
             }
@@ -3171,7 +3188,7 @@ impl StrategyScreen {
         let rgb = |r: u8, g: u8, b: u8| [r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0, 1.0];
         let mut other = |text: String, p: [f32; 2], colour: [f32; 4]| {
             let d = to_design(at(p));
-            if maplabel::in_box(d, cursor, cfg.box_size as f32) {
+            if maplabel::in_box(d, cursor, px(cfg.box_size)) {
                 queued.push((text, d, cfg.base_rise, colour));
             }
         };
@@ -3210,9 +3227,9 @@ impl StrategyScreen {
         let ticks = (get_time() * 60.0) as u64;
         let (text_s, d, rise, colour) = &queued[maplabel::turn(queued.len(), ticks, cfg.cycle)];
         let w = text::width(&face, text_s, false) as f32;
-        let y = d[1] - *rise as f32;
+        let y = d[1] - px(*rise);
         let (dc, dr) = (to_design(centre), radius / layout.scale);
-        let x = if self.map_round { maplabel::chord_x(d[0], y, w, dc, dr, cfg.margin as f32) } else { d[0] };
+        let x = if self.map_round { maplabel::chord_x(d[0], y, w, dc, dr, px(cfg.margin)) } else { d[0] };
         let mut buf = Vec::new();
         text::draw_text(&face, text_s, x as i32, y as i32, text::Align::Centre, false, &mut buf);
         ui.draw_glyphs(sheet, &buf, layout, Color::new(colour[0], colour[1], colour[2], colour[3]));
@@ -3230,8 +3247,11 @@ impl StrategyScreen {
             }
         };
         // The map's label font, or the skin's own.
-        let labels = self.map_labels.as_ref().and_then(|(cfg, layout)| Some((ui.sheet(cfg.font.as_deref()?)?, layout)));
-        let write = |s: &str, p: Vec2, c: Color| match labels {
+        let labels = self
+            .map_labels
+            .as_ref()
+            .and_then(|(cfg, layout)| Some((ui.sheet(cfg.font.as_deref()?)?, layout.resized(cfg.size))));
+        let write = |s: &str, p: Vec2, c: Color| match &labels {
             Some((sheet, layout)) => {
                 let d = (p - layout.offset) / layout.scale;
                 let mut glyphs = Vec::new();
@@ -3877,10 +3897,13 @@ impl StrategyScreen {
             self.draw_map_labels(ui, def, cfg, layout, &at, centre, radius);
         }
         for kk in c.contacts.iter().filter(|kk| kk.detected) {
+            // A visitor is nobody's enemy yet: it has a colour of its own.
+            let visitor = c.is_visitor(kk.id);
+            let tint = if visitor { Color::new(0.75, 0.85, 1.0, 1.0) } else { Color::new(1.0, 0.3, 0.3, 1.0) };
             let mut from = at(kk.pos);
             for q in kk.route.iter().chain(std::iter::once(&kk.dest)) {
                 let to = at(*q);
-                clip_line(from, to, 1.0, Color::new(1.0, 0.3, 0.3, 0.5));
+                clip_line(from, to, 1.0, Color { a: 0.5, ..tint });
                 from = to;
             }
             let p = at(kk.pos) + shift(Sel::Contact(kk.id));
@@ -3893,13 +3916,17 @@ impl StrategyScreen {
                 Some(t) => {
                     // In a red ring, as the original's.
                     if !self.minimap {
-                        draw_circle_lines(p.x, p.y, 6.0 * k, 1.5 * k, Color::from_rgba(196, 23, 43, 255));
+                        let ring = if visitor { tint } else { Color::from_rgba(196, 23, 43, 255) };
+                        draw_circle_lines(p.x, p.y, 6.0 * k, 1.5 * k, ring);
                     }
                     icon(t, p, 0.0)
                 }
-                None => {
-                    draw_triangle(vec2(p.x, p.y - 7.0), vec2(p.x - 6.0, p.y + 5.0), vec2(p.x + 6.0, p.y + 5.0), RED)
-                }
+                None => draw_triangle(
+                    vec2(p.x, p.y - 7.0),
+                    vec2(p.x - 6.0, p.y + 5.0),
+                    vec2(p.x + 6.0, p.y + 5.0),
+                    if visitor { tint } else { RED },
+                ),
             }
             if self.sel == Some(Sel::Contact(kk.id)) {
                 draw_circle_lines(p.x, p.y, 12.0, 2.0, YELLOW);

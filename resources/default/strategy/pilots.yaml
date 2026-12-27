@@ -40,6 +40,8 @@ scores:
   agent_saved: 120
   agent_lost: -80
   courier_caught: 100
+  visitors_met: 60
+  visitor_taken: 150
   courier_escaped: -30
   supplies_destroyed: 120
   engine_destroyed: 5000
@@ -57,16 +59,17 @@ debrief:
     haulers: {name: Dominion cargo craft destroyed, group: craft, points: 8, on: [destroyed(cargo_orb), destroyed(dominion_hauler), destroyed(dominion_courier)]}
     outposts: {name: Dominion outposts destroyed, group: craft, points: 30, on: [destroyed(dominion_outpost)]}
     hotrods: {name: Black Comet hot-rods destroyed, group: craft, points: 4, on: [destroyed(hotrod)]}
-    prizes: {name: Craft taken in tow, group: craft, points: 12, on: [captured(scout_saucer), captured(raider_saucer), captured(grappler), captured(robot_sentinel), captured(cargo_orb), captured(hotrod)]}
+    visitors: {name: Craft of unknown make destroyed, group: craft, points: 8, on: [destroyed(visitor_triangle), destroyed(visitor_wedge), destroyed(visitor_sphere), destroyed(visitor_drone), destroyed(visitor_probe)]}
+    prizes: {name: Craft taken in tow, group: craft, points: 12, on: [captured(visitor_triangle), captured(visitor_wedge), captured(visitor_sphere), captured(scout_saucer), captured(raider_saucer), captured(grappler), captured(robot_sentinel), captured(cargo_orb), captured(hotrod)]}
     rockets_lost: {name: Our craft lost, group: craft, points: -10, on: [lost(comet), lost(meteor), lost(thunderbolt)]}
     stations_lost: {name: Our stations lost, group: craft, points: -40, on: [lost(guard_station), lost(victory)]}
-  items: {group: goods, each: 3, points: {dominion_power_cell: 8}}
+  items: {group: goods, each: 3, points: {dominion_power_cell: 8, plasma_lance: 12, still_field: 12, visitor_skin: 12, visitor_log: 8}}
   rating:
     result: [1, -1]
     score: [1, -1]
     counts:
       - {of: [rockets_lost], steps: [[0, 0], [1, -0.5], [3, -1]]}
       - {of: [stations_lost], steps: [[0, 0], [1, -1]]}
-      - {of: [scouts, fighters, dreadnoughts, haulers, hotrods], steps: [[0, -0.5], [1, 0], [3, 0.5], [6, 1]]}
+      - {of: [scouts, fighters, dreadnoughts, haulers, hotrods, visitors], steps: [[0, -0.5], [1, 0], [3, 0.5], [6, 1]]}
       - {of: [prizes, outposts], steps: [[0, 0], [1, 1]]}
     grades: [{above: 3, name: "Splendid!"}, {above: 1, name: Well flown}, {above: -1, name: Fair}, {above: -2, name: Poor}, {name: Disgraceful}]

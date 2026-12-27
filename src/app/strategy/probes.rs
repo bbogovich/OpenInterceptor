@@ -74,6 +74,19 @@ impl StrategyScreen {
                 let sent = self.campaign.launch_probe(def, self.base, kind, to);
                 self.say(sent.map_or_else(|e| e, |name| format!("{name} launched")));
             }
+            // Asked first: it cannot be undone.
+            Act::RetireProbe(p) => {
+                if let Some(probe) = self.campaign.probes.list.get(p) {
+                    self.confirm = Some((format!("Have {} destroy itself?", probe.name), Act::EndProbe(p)));
+                }
+            }
+            Act::EndProbe(p) => {
+                let done = self.campaign.retire_probe(def, p);
+                if done.is_ok() {
+                    self.sel = None;
+                }
+                self.say(done.map_or_else(|e| e, |name| format!("{name} has destroyed itself")));
+            }
             Act::OpenBase(b) => {
                 self.base = b;
                 if let Some(h) = self.history.as_mut() {
@@ -174,7 +187,7 @@ impl StrategyScreen {
     }
 
     /// What the map says of probe `p`.
-    pub(super) fn probe_info(&self, p: usize) -> (String, String, Vec<(String, Act)>) {
+    pub(super) fn probe_info(&self, def: &StrategyDef, p: usize) -> (String, String, Vec<(String, Act)>) {
         let c = &self.campaign;
         let Some(probe) = c.probes.list.get(p) else { return ("Probe".into(), "Gone.".into(), Vec::new()) };
         let state = if probe.caught {
@@ -185,7 +198,25 @@ impl StrategyScreen {
             "On its way"
         };
         let days = ((probe.expires - c.hours) / 24.0).max(0.0).ceil();
-        (probe.name.clone(), format!("{state}. It will last {days:.0} more days."), Vec::new())
+        let mut acts = Vec::new();
+        if def.probes.as_ref().is_some_and(|r| r.retire) {
+            acts.push(("Retire".to_string(), Act::RetireProbe(p)));
+        }
+        (probe.name.clone(), format!("{state}. It will last {days:.0} more days."), acts)
+    }
+
+    /// The name of the probe that is selected on the map, if one is.
+    pub(super) fn chosen_probe(&self) -> Option<String> {
+        let Some(Sel::Probe(p)) = self.sel else { return None };
+        self.campaign.probes.list.get(p).map(|x| x.name.clone())
+    }
+
+    /// Selects the probe that was selected before time went on: they are known by their place
+    /// in the list, which moves up when one before them is lost.
+    pub(super) fn keep_probe(&mut self, name: Option<String>) {
+        if let Some(name) = name {
+            self.sel = self.campaign.probes.list.iter().position(|p| p.name == name).map(Sel::Probe);
+        }
     }
 
     /// The probes and what they see, drawn on the map.

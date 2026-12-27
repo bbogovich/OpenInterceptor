@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# The visitors: craft and probes of unknown make that come in from the edge of the map, look
+# round a few stars and leave by the way they came. They own nothing here and want nothing of
+# anybody, but may fire on what they meet. Nothing in the serial's story depends on them.
+# (Modding > Strategy > Visitors.)
+
+visitors:
+  notices: 150
+  flights:
+    visitor_craft: {first: 20d, every: [16d, 34d], stars: [2, 4], stay: [10h, 26h], max: 1, engage: 40%, siege: 6h,
+                    convoy: visitor_convoy, survey: visitor_survey, together: visitor_gathering}
+    visitor_capsule: {first: 12d, every: [14d, 28d], stars: [1, 2], stay: [3d, 6d], max: 2, engage: 0%, together: visitor_gathering}
+
+# Never sent by the raid roll: the rule above brings them.
+raids:
+  visitor_craft: {name: Craft of unknown make, mission: visitor_contact, siege: visitor_siege, faction: visitors, every: 30d, chance: 0%, target: system, speed: 520, strikes: false}
+  visitor_capsule: {name: Unknown capsule, mission: visitor_probe, faction: visitors, every: 30d, chance: 0%, target: system, speed: 420, strikes: false}
+
+goodies:
+  visitor_sure: {chances: [100, 100, 100, 100, 100]}
+  visitor_likely: {chances: [70, 60, 50, 45, 40]}
+
+# What a craft holds when it is brought home whole. A wreck yields nothing: whatever they
+# build with does not outlive the craft.
+capture_fits:
+  visitor_triangle: [{item: plasma_lance, goodies: visitor_sure}, {item: still_field, goodies: visitor_likely}, {item: visitor_log, goodies: visitor_sure}]
+  visitor_sphere: [{item: still_field, goodies: visitor_sure}, {item: visitor_log, goodies: visitor_sure}]
+  visitor_wedge: [{item: plasma_lance, goodies: visitor_sure}, {item: plasma_lance, goodies: visitor_likely}, {item: visitor_skin, goodies: visitor_sure}, {item: visitor_log, goodies: visitor_sure}]
+
+# No price and no work: they cannot be bought or made. `study`: nobody can fit one before its
+# topic is done.
+items:
+  plasma_lance: {name: Plasma lance, kind: beam, study: yes}
+  still_field: {name: Still field, kind: shield, protection: 640, study: yes}
+  visitor_skin: {name: Seamless skin, kind: armor, protection: 520, study: yes}
+  visitor_log: {name: Unknown recording, kind: artefact}
+
+research:
+  # What the prizes are.
+  plasma_lances: {name: Plasma lance, shows: item_plasma_lance, size: 4000, requires_item: plasma_lance, unlocks: [items.plasma_lance], description: "It has no trigger, no wiring and no moving parts, and it fires. We have learned to mount one and to ask it politely. We have not learned to build one."}
+  still_fields: {name: Still field, shows: item_still_field, size: 3500, requires_item: still_field, unlocks: [items.still_field], description: "Inside it nothing moves that was not moving already. Rays go in and do not come out. The ball must not be opened; the last man who tried is well, but he is eleven minutes younger than his twin."}
+  seamless_skins: {name: Seamless skin, shows: item_visitor_skin, size: 3000, requires_item: visitor_skin, unlocks: [items.visitor_skin], description: "One piece, whatever its size. Cut it, and by morning the cut is gone. It can be hung on a rocket's hull, where it slowly takes the rocket's shape."}
+  # What they are here for: one after another, from the recordings. The answers change nothing.
+  visitor_recordings: {name: The recordings, shows: visitor_probe, size: 2500, requires_item: visitor_log, description: "Played at the right speed, the recording is a list. It names stars, and for each the weight of its worlds, the colour of its air and whether anything there answered. Ours are marked with a sign that nobody has read."}
+  visitor_engine: {name: The engine without a lane, shows: visitor_triangle, size: 5000, requires: research(visitor_recordings), requires_item: visitor_log, description: "The craft does not enter a hyperspace lane. As far as our physicists can tell it does not go anywhere: the distance is what moves. Three of them have asked for leave, and one for a priest. It cannot be copied, because nobody can say which part of it is the engine."}
+  visitor_survey: {name: The long survey, shows: visitor_sphere, size: 5000, requires: research(visitor_engine), requires_item: visitor_log, description: "They were here before. The oldest entries describe the frontier as it was when the ruins had roofs. These crews are not soldiers. They count, they measure, they take away a stone and a jar of air, and they shoot when they are startled."}
+  visitor_purpose: {name: What the list is for, shows: visitor_wedge, size: 6000, requires: research(visitor_survey), requires_item: visitor_log, description: "The last column has been read. It is a date for each world, and what it counts down to is settlement. The nearest is four hundred years off. They are not invading. They are choosing where to live, and nobody has told them that we live here."}

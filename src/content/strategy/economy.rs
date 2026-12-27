@@ -147,8 +147,11 @@ pub(super) fn raids(src: &Source, errors: &mut Vec<String>) -> Vec<Raid> {
         .collect()
 }
 
-/// `salvage_fits: {<ship class>: [{item, goodies}]}`.
-pub(super) fn salvage_fits(src: &Source) -> Vec<(String, Vec<(String, String)>)> {
+/// A ship class, and the items found in one with the `goodies` table of each one's chance.
+type ClassFits = (String, Vec<(String, String)>);
+
+/// `salvage_fits:` or `capture_fits:` (the `key`): `{<ship class>: [{item, goodies}]}`.
+pub(super) fn item_fits(src: &Source, key: &str) -> Vec<(String, Vec<(String, String)>)> {
     let item_pairs = |n: &Node| -> Vec<(String, String)> {
         n.as_seq()
             .unwrap_or(&[])
@@ -159,7 +162,7 @@ pub(super) fn salvage_fits(src: &Source) -> Vec<(String, Vec<(String, String)>)>
             })
             .collect()
     };
-    src.global("salvage_fits")
+    src.global(key)
         .map(|n| n.as_map().unwrap_or(&[]).iter().map(|(k, v)| (k.clone(), item_pairs(v))).collect())
         .unwrap_or_default()
 }
@@ -167,20 +170,20 @@ pub(super) fn salvage_fits(src: &Source) -> Vec<(String, Vec<(String, String)>)>
 /// Every salvage entry and research requirement names an item and a goodies table that
 /// exist.
 pub(super) fn check_item_names(
-    salvage_fits: &[(String, Vec<(String, String)>)],
+    fits: &[(&str, &[ClassFits])],
     raids: &[Raid],
     research: &[Topic],
     items: &[Item],
     goodies: &[Goodies],
     errors: &mut Vec<String>,
 ) {
-    for (class, list) in salvage_fits {
+    for (key, class, list) in fits.iter().flat_map(|(key, of)| of.iter().map(move |(class, list)| (key, class, list))) {
         for (item, table) in list {
             if !items.iter().any(|i| &i.id == item) {
-                errors.push(format!("salvage_fits.{class}: no item '{item}'"));
+                errors.push(format!("{key}.{class}: no item '{item}'"));
             }
             if !goodies.iter().any(|g| &g.id == table) {
-                errors.push(format!("salvage_fits.{class}: no goodies table '{table}'"));
+                errors.push(format!("{key}.{class}: no goodies table '{table}'"));
             }
         }
     }

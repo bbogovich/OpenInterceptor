@@ -17,3 +17,5 @@ text:
   missile.decoy_rocket.name: "Decoy rocket"
   missile.mine_warhead.name: "Space mine warhead"
   beam.naval_ray.name: "Naval ray"
+  beam.plasma_bolt.name: "Plasma bolt"
+  beam.plasma_lance.name: "Plasma lance"

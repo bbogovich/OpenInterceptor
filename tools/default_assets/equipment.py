@@ -13,9 +13,9 @@ a hull, and `stood` turns a copy of one up.
 import math
 import os
 
-from common import (Model, PACK, add, box, cylinder_between, frame_from_z, lathe, mul, norm, prism, rot_x, scale_m,
+from common import (Model, PACK, add, box, cylinder_between, frame_from_z, lathe, mul, norm, prism, rot_x, rot_y, scale_m,
                     sphere, torus, validate_model, write_model, IDENTITY)
-from models import (DOMINION, GUARD, STATION, bell, dome, ellipsoid, fin, guard_turret, horizontal, ogive,
+from models import (DOMINION, GUARD, STATION, VISITOR, bell, dome, ellipsoid, fin, guard_turret, horizontal, ogive,
                     upright)
 
 # The triangle budget. One of these is drawn alone, so it may be finer than a fighter.
@@ -205,9 +205,9 @@ def item_force_field():
     return m
 
 
-def plates(name, mat, rivet, edge):
+def plates(name, mat, rivet, edge, materials=GEAR):
     """Three curved hull plates, stepped one behind the other, with their rivets."""
-    m = Model(name, GEAR, SHOWPIECE)
+    m = Model(name, materials, SHOWPIECE)
     for k in range(3):
         z, y, x = 0.9 * (k - 1), 0.5 * k, 0.45 * (k - 1)
         w, h = 1.7, 1.3
@@ -263,6 +263,83 @@ def item_rocket_motor():
         d = mul(horizontal(120 * k), 1.0)
         side = (d[0] * 0.95, d[2] * 0.95)
         m.add(cylinder_between("feed", (side[0], side[1], -1.7), (side[0], side[1], 0.7), 0.09, "red", 8))
+    return m
+
+
+# ---------------------------------------------------------------------------------------
+# A chart of the lanes
+# ---------------------------------------------------------------------------------------
+
+def chart_hyperspace_lanes():
+    """A table model of the lanes: five stars, the glowing ways between them, a rocket on one."""
+    m = Model("chart_hyperspace_lanes", GEAR, SHOWPIECE)
+    stars = [((0, 0, 0), 0.62, "yellow"), ((-3.0, 1.1, 0.8), 0.45, "heat"), ((2.9, 1.5, -0.6), 0.5, "cream"),
+             ((-1.7, -1.8, -1.2), 0.4, "heat"), ((2.2, -1.6, 1.4), 0.45, "ion")]
+    for at, r, mat in stars:
+        m.add(sphere("star", r, mat, 14, 8).transformed(IDENTITY, at))
+    for a, b in ((0, 1), (0, 2), (0, 3), (0, 4), (2, 4), (1, 3)):
+        p, q = stars[a][0], stars[b][0]
+        way = tuple(q[i] - p[i] for i in range(3))
+        turn = frame_from_z(norm(way))
+        m.add(cylinder_between("lane", p, q, 0.07, "teal", 8))
+        for k in range(3):  # hoops along it, as if space were a pipe there
+            m.add(torus("hoop", 0.26, 0.04, "chrome", 12, 3).transformed(turn, add(p, mul(way, 0.32 + k * 0.18))))
+    # The rocket, larger than life, on its way to the white star.
+    p, way = stars[0][0], norm(stars[2][0])
+    body = [(-0.75, 0.0, "red"), (-0.35, 0.15, "red"), (0.1, 0.19, "cream"), (0.5, 0.12, "chrome"), (0.55, 0.0, "heat")]
+    m.add(lathe("rocket", body, "cream", 12).transformed(frame_from_z(mul(way, -1)), add(p, mul(way, 1.9))))
+    return m
+
+
+def item_plasma_lance():
+    """A gun without a barrel: three dark prongs that hold a violet spark between them."""
+    m = Model("item_plasma_lance", VISITOR, SHOWPIECE)
+    m.add(ellipsoid("body", (0, 0, 1.6), (0.75, 0.75, 1.7), "pearl", 24, 14))
+    for k in range(3):
+        d = (math.sin(math.radians(120 * k)), math.cos(math.radians(120 * k)), 0)
+        a, b, c = add(mul(d, 0.6), (0, 0, 0.6)), add(mul(d, 1.05), (0, 0, -1.2)), add(mul(d, 0.42), (0, 0, -2.9))
+        m.add(cylinder_between("prong", a, b, 0.24, "rim", 10, radius_b=0.2))
+        m.add(sphere("knuckle", 0.24, "trim", 10, 6).transformed(IDENTITY, b))
+        m.add(cylinder_between("prong", b, c, 0.18, "rim", 10, radius_b=0.05))
+    m.add(sphere("spark", 0.48, "violet", 16, 10).transformed(IDENTITY, (0, 0, -1.7)))
+    m.add(torus("ring", 0.8, 0.08, "lamp", 28, 5).transformed(IDENTITY, (0, 0, 1.0)))
+    return m
+
+
+def item_still_field():
+    """The visitors' shield: a pale ball that hangs in a ring and touches nothing."""
+    m = Model("item_still_field", VISITOR, SHOWPIECE)
+    m.add(sphere("ball", 1.1, "pearl", 26, 16))
+    m.add(torus("ring", 2.1, 0.16, "rim", 40, 6))
+    m.add(torus("ring", 1.65, 0.07, "violet", 40, 5).transformed(rot_x(55)))
+    for k in range(6):
+        d = (math.sin(math.radians(60 * k)), math.cos(math.radians(60 * k)), 0)
+        m.add(sphere("lamp", 0.17, "lamp", 10, 6).transformed(IDENTITY, mul(d, 2.1)))
+    return m
+
+
+def item_visitor_skin():
+    return plates("item_visitor_skin", "pearl", "violet", "rim", VISITOR)
+
+
+def chart_ruins():
+    """What the surveyors photograph: a ring of leaning stones, a stair to nowhere, a cracked eye."""
+    m = Model("chart_ruins", dict(VISITOR, stone=((0.50, 0.47, 0.42), None), dust=((0.34, 0.28, 0.23), None)), SHOWPIECE)
+    m.add(upright(lathe("ground", [(-0.7, 0.0, "dust"), (-0.6, 4.4, "dust"), (-0.1, 4.8, "dust"), (0.05, 4.4, "dust"),
+                                   (0.1, 0.0, "dust")], "dust", 36)))
+    for k, (h, lean) in enumerate(((3.6, 4), (3.2, -6), (1.3, 3), (3.4, 8), (2.2, -5), (3.7, 2), (0.8, 0), (3.0, -9))):
+        a = 45 * k
+        d = horizontal(a)
+        stone = box("stone", -0.45, 0.45, -0.3, h, -0.28, 0.28, "stone").transformed(rot_x(lean))
+        m.add(stone.transformed(rot_y(-a), mul(d, 3.4)))
+        if h > 3:  # the carved line down its face, that still shines a little
+            mark = box("mark", -0.06, 0.06, 0.7, h - 0.6, -0.33, -0.26, "violet").transformed(rot_x(lean))
+            m.add(mark.transformed(rot_y(-a), mul(d, 3.4)))
+    for k in range(4):
+        w = 1.7 - 0.38 * k
+        m.add(box("stair", -w, w, 0.0 + 0.4 * k, 0.45 + 0.4 * k, -w, w, "stone"))
+    m.add(sphere("eye", 0.75, "rim", 20, 12).transformed(IDENTITY, (0, 2.3, 0)))
+    m.add(torus("lid", 0.8, 0.09, "violet", 28, 5).transformed(rot_x(20), (0, 2.3, 0)))
     return m
 
 
@@ -485,7 +562,8 @@ def module_supply_depot():
 
 ALL = [item_blaster, item_heat_ray, item_ion_ray, item_magnet_ray, item_disintegrator, item_seeker, item_atomic_torpedo,
        item_cluster_rocket, item_watch_hound, item_deflector_screen, item_force_field, item_steel_plating, item_saucer_alloy,
-       item_power_cell, item_rocket_motor, module_hangar, module_quarters, module_radar, module_deep_radar, module_laboratory, module_workshop,
+       item_power_cell, item_rocket_motor, chart_hyperspace_lanes, item_plasma_lance, item_still_field, item_visitor_skin,
+       chart_ruins, module_hangar, module_quarters, module_radar, module_deep_radar, module_laboratory, module_workshop,
        module_shipyard, module_cosmium_refinery, module_ray_battery, module_supply_depot]
 
 

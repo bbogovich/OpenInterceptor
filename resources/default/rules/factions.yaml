@@ -29,6 +29,11 @@ factions:
   colonists:
     name: "@faction.colonists.name"
     color: [0.45, 0.9, 0.55]
+  # Nobody knows. They look for no quarrel, but in a battle they are against everybody.
+  visitors:
+    name: "@faction.visitors.name"
+    color: [0.75, 0.85, 1.0]
+    hostile: [guard, dominion, senate, prospectors, cartel, raiders, colonists]
   neutral:
     name: "@faction.neutral.name"
     color: [0.6, 0.6, 0.6]

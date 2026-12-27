@@ -9,6 +9,8 @@ stingers - all written to resources/default/music/ as 16 kHz mono WAVs:
              serial's warning sound)
 * battle   - faster, a driving bass ostinato, snare and brassy square stabs
 * strategy - slow pads and a glockenspiel figure for the star map
+* strange_* - the same first three for battles with the visitors: unresolved chords, a
+             heartbeat, and theremins that lead instead of warning
 * victory  - a rising major fanfare; death - a falling minor figure into noise
 
 Everything is generated from a short score in this file: no samples, no dependencies
@@ -152,6 +154,66 @@ def strategy(variant):
     return render(4 * bar, notes)
 
 
+# The visitors' music. No key to be at home in: chords of stacked fourths and tritones that do
+# not resolve, and the theremin, which elsewhere only warns, carries the tune.
+STRANGE = [[38, 44, 49], [37, 43, 50], [40, 46, 51], [36, 42, 47]]
+
+
+def strange_cruise(variant):
+    """Nobody about: a slow, hollow chord, a far-off glass note, one theremin breath."""
+    bar = bars(60)
+    notes = []
+    for b, ch in enumerate(STRANGE if variant == 0 else STRANGE[::-1]):
+        for k in ch:
+            notes.append((b * bar, bar * 1.05, midi(k), "pad", 0.2))
+        notes.append((b * bar + bar * (0.3 if b % 2 else 0.55), 1.6, midi(ch[1] + 36), "glock", 0.1))
+        notes.append((b * bar + bar * 0.8, 1.2, midi(ch[2] + 35), "glock", 0.06))
+    sigh = [(1, 73, 0.9), (3, 66, 0.9)] if variant == 0 else [(0, 68, 0.8), (2, 74, 1.1)]
+    for b, m, d in sigh:
+        notes.append((b * bar, bar * d, midi(m), "theremin", 0.15))
+    return render(4 * bar, notes)
+
+
+def strange_threat(variant):
+    """Something is there: a heartbeat under the chord, and two theremins that lean on one
+    another a semitone apart."""
+    bar = bars(72)
+    notes = []
+    for b, ch in enumerate(STRANGE):
+        for k in ch:
+            notes.append((b * bar, bar * 1.05, midi(k), "pad", 0.17))
+        for beat in (0, 0.35, 2, 2.35):
+            notes.append((b * bar + beat * bar / 4, 0.5, midi(ch[0] - 7), "bass", 0.45))
+    line = [68, 74, 73, 67] if variant == 0 else [75, 69, 74, 66]
+    for b, m in enumerate(line):
+        notes.append((b * bar + bar * 0.05, bar * 0.95, midi(m), "theremin", 0.2))
+        notes.append((b * bar + bar * 0.35, bar * 0.6, midi(m - 1), "theremin", 0.11))
+    return render(4 * bar, notes)
+
+
+def strange_battle(variant):
+    """The fight: a limping bass in seven-and-one, snare, and the theremins in full cry: a
+    wide leaping tune, its answer a tritone below, and a wail over the last bar."""
+    bar = bars(138)
+    notes = []
+    for b in range(8):
+        ch = STRANGE[(b // 2 + (2 if variant else 0)) % 4]
+        for i, off in enumerate([0, None, 0, 6, None, 0, 11, 6]):
+            if off is not None:
+                notes.append((b * bar + i * bar / 8, bar / 7, midi(ch[0] - 2 + off), "bass", 0.38))
+        for beat in (1, 2.5, 3.5) if b % 4 == 3 else (1, 3):
+            notes.append((b * bar + beat * bar / 4, 0.2, 0, "snare", 0.2))
+        for k in ch:
+            notes.append((b * bar, bar * 1.05, midi(k), "pad", 0.09))
+    tune = [(0, 1.5, 74), (1.5, 0.5, 80), (2, 2, 73), (4, 1, 79), (5, 1, 70), (6, 2, 76)]
+    if variant:
+        tune = [(0, 1, 81), (1, 1, 75), (2, 1.5, 82), (3.5, 0.5, 74), (4, 2, 78), (6, 1, 72), (7, 1, 84)]
+    for at, dur, m in tune:
+        notes.append((at * bar, dur * bar, midi(m), "theremin", 0.3))
+        notes.append((at * bar + bar * 0.25, dur * bar * 0.9, midi(m - 6), "theremin", 0.15))
+    return render(8 * bar, notes)
+
+
 def victory():
     notes = [(i * 0.18, 0.5 if i < 3 else 1.6, midi(n), "stab", 0.3) for i, n in enumerate([62, 66, 69, 74])]
     notes += [(0.54, 1.6, midi(n), "pad", 0.25) for n in (62, 66, 69)]
@@ -184,11 +246,15 @@ def build_all():
     random.seed(1984)
     os.makedirs(OUT, exist_ok=True)
     out = []
-    for name, fn in (("cruise", cruise), ("threat", threat), ("battle", battle), ("strategy", strategy)):
+    for name, fn in (("cruise", cruise), ("threat", threat), ("battle", battle), ("strategy", strategy),
+                     # (After the others, so that their random noise is as it was.)
+                     ("strange_cruise", strange_cruise), ("strange_threat", strange_threat)):
         for v in (0, 1):
             out.append((f"{name}{v + 1}", write(f"{name}{v + 1}", fn(v))))
     out.append(("victory", write("victory", victory(), fade=True)))
     out.append(("death", write("death", death(), fade=True)))
+    for v in (0, 1):
+        out.append((f"strange_battle{v + 1}", write(f"strange_battle{v + 1}", strange_battle(v))))
     return out
 
 

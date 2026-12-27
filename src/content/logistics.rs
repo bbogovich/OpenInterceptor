@@ -158,6 +158,9 @@ pub struct LogisticsDef {
     /// The survey ship's class in that battle (`survey_class:`): it stands in for the
     /// mission's first protected role.
     pub survey_class: Option<String>,
+    /// The item that is a survey ship (`survey_item:`): a survey takes one from the base's
+    /// store and it flies back there. `None`: there is always one to be had.
+    pub survey_item: Option<String>,
     /// Chance an attacked survey ship is lost when its battle is not flown.
     pub survey_loss: f32,
     pub survey_speed: f32,
@@ -379,6 +382,9 @@ impl LogisticsDef {
         let corporations = {
             let types: Vec<&str> = facility_types.iter().map(|t| t.id.as_str()).collect();
             let item_ids: Vec<&str> = items.iter().map(|(id, _)| *id).collect();
+            if let Some(i) = lg.and_then(|g| g.str("survey_item")).filter(|i| !item_ids.contains(i)) {
+                errors.push(format!("logistics.survey_item: no item '{i}'"));
+            }
             let stars: Vec<&str> = map_systems.iter().map(|(id, _)| id.as_str()).collect();
             super::corporations::corporations(defs, &types, &item_ids, &stars, errors)
         };
@@ -403,6 +409,7 @@ impl LogisticsDef {
             survey_attack_chance: frac("survey_attack_chance", 0.25),
             survey_mission: lg.and_then(|g| g.str("survey_mission")).map(str::to_string),
             survey_class: lg.and_then(|g| g.str("survey_class")).map(str::to_string),
+            survey_item: lg.and_then(|g| g.str("survey_item")).map(str::to_string),
             survey_loss: frac("survey_loss", 0.5),
             survey_speed: num("survey_speed", 900.0).max(1.0),
             convoy_speed: num("convoy_speed", 500.0).max(1.0),
@@ -515,6 +522,7 @@ pub fn sections() -> Vec<super::schema::Field> {
                 f("escort_guard", Ty::Qty(Unit::Fraction), "part of an ambush's losses hired escorts prevent (default 50%)"),
                 f("survey_attack_chance", Ty::Qty(Unit::Fraction), "chance a survey ship is attacked (25 %)"),
                 f("survey_mission", Ty::Name, "the battle an attacked survey ship fights at the site (none: auto-resolved)"),
+                f("survey_item", Ty::Name, "the item that is a survey ship: one is taken from the base's store and flies back (none: free, and used up)"),
                 f("survey_class", Ty::Name, "the survey ship's class in that battle (stands in for its first protected role)"),
                 f("survey_loss", Ty::Qty(Unit::Fraction), "chance an attacked survey ship is lost when not flown (50 %)"),
                 f("survey_speed", Ty::Num, "survey ship speed, map units an hour"),

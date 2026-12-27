@@ -226,6 +226,14 @@ fn supply_fields() -> Vec<Field> {
             ])))),
             "what a destroyed enemy of each class may yield",
         ),
+        f(
+            "capture_fits",
+            dict(Ty::List(Box::new(Ty::Struct(vec![
+                f("item", Ty::Name, "an item the class carries"),
+                f("goodies", Ty::Name, "the goodies table giving its chance"),
+            ])))),
+            "what a captured craft of each class yields (the outcome says `capture`)",
+        ),
     ]
 }
 
@@ -333,6 +341,7 @@ fn hardware_fields() -> Vec<Field> {
                 f("strategic_factor", Ty::Num, "an engine's strategic speed factor"),
                 f("endurance", Ty::Qty(Unit::Time), "an engine: how long a craft flies with it (launch.endurance)"),
                 f("sensors", Ty::Num, "how far a craft under way sees with it, map units (launch.sensors)"),
+                f("study", Ty::Bool, "cannot be fitted before the topic that unlocks it is known (no)"),
             ])),
             "equipment and goods",
         ),
@@ -652,6 +661,7 @@ fn rule_fields() -> Vec<Field> {
             "how the jobs of a production queue share the workers (default: the first takes all)",
         ),
         f("probes", super::ProbesDef::schema(), "sensors the player sends to a point on the map"),
+        f("visitors", super::VisitorsDef::schema(), "craft that come from the edge of the map, look round and leave"),
         f("reports", super::ReportsDef::schema(), "the weekly and monthly reports, the advice and the news"),
         f("colony_ships", super::ColonyShipsDef::schema(), "settlers' ships from Earth, and who attacks them"),
         f("prisoners", super::PrisonersDef::schema(), "people the enemy carries off, and their rescue"),

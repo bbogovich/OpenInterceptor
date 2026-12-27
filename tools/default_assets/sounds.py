@@ -185,6 +185,19 @@ def disintegrator():
     return out
 
 
+def plasma_bolt():
+    """The visitors' plasma: a wet, falling warble over a deep thump."""
+    T = 0.42
+    a, b, v = Phase(), Phase(), Phase()
+    out = []
+    for i in range(n_samples(T)):
+        t = i / RATE
+        f = 1500 * math.exp(-t / 0.09) + 190
+        s = sine(a.step(f * (1 + 0.18 * sine(v.step(38))))) * env_exp(t, 0.11)
+        out.append(s + 0.6 * sine(b.step(95 - 60 * t)) * env_exp(t, 0.16))
+    return out
+
+
 def ion_ray():
     """A pulsed rising buzz: a square wave chopped 30 times a second."""
     T = 0.5
@@ -552,6 +565,7 @@ SOUNDS = [
     ("radio_ack", radio_ack), ("radio_status", radio_status), ("radio_down", radio_down),
     ("radio_taunt", radio_taunt), ("radio_answer", radio_answer),
     ("mission_win", mission_win), ("mission_fail", mission_fail),
+    ("plasma_bolt", plasma_bolt),
 ]
 
 

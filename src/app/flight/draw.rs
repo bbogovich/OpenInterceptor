@@ -208,6 +208,18 @@ impl FlightSession {
                     "killed" => "YOUR CRAFT WAS DESTROYED",
                     _ => "MISSION ENDED",
                 };
+                let holding = self.enemies_holding();
+                if holding > 0 {
+                    // The fight goes on: the verdict large at first, then only a line.
+                    let large = self.world.time - self.decided_at < 6.0;
+                    if large {
+                        draw_centered(verdict, screen.y * 0.22, 36.0, YELLOW);
+                    }
+                    let s = if holding == 1 { "enemy remains" } else { "enemies remain" };
+                    let line = format!("{verdict}  -  {holding} {s}  (jump out or Enter: leave)");
+                    draw_centered(&line, screen.y * 0.22 + 34.0, 22.0, LIGHTGRAY);
+                    return;
+                }
                 draw_centered(verdict, screen.y * 0.22, 36.0, YELLOW);
                 draw_centered(
                     &format!("Debrief in {left:.0} s  (Enter: now)"),

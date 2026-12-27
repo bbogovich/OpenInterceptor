@@ -28,6 +28,8 @@ struct Scene<'a> {
     pack: usize,
     /// The middle of the map, design pixels.
     middle: [f32; 2],
+    /// How large the names are drawn (`labels.size`).
+    text_size: f32,
     /// Sixtieths of a second since the app started: the pictures' clock.
     ticks: u64,
 }
@@ -43,13 +45,15 @@ impl Scene<'_> {
         self.layout.offset + vec2(self.middle[0] + p[0], self.middle[1] + p[1]) * self.layout.scale
     }
 
-    /// A line of text centred on the picture's middle column, `y` from its middle row.
+    /// A line of text centred on the picture's middle column, `y` from its middle row, as
+    /// large as the map's other labels.
     fn say(&self, glyphs: &mut Vec<text::Placed>, font: Option<&str>, c: [f32; 4], s: &str, y: f32) {
+        let size = self.text_size;
         let Some(sheet) = font.and_then(|f| self.ctx.ui.sheet(f)) else { return };
         glyphs.clear();
-        let (x, y) = (self.middle[0].round() as i32, (self.middle[1] + y).round() as i32);
+        let (x, y) = ((self.middle[0] / size).round() as i32, ((self.middle[1] + y) / size).round() as i32);
         text::draw_text(&sheet.face(), s, x, y, text::Align::Centre, false, glyphs);
-        self.ctx.ui.draw_glyphs(sheet, glyphs, &self.layout, colour(c));
+        self.ctx.ui.draw_glyphs(sheet, glyphs, &self.layout.resized(size), colour(c));
     }
 
     fn words(&self, t: &str) -> String {
@@ -201,6 +205,7 @@ impl StrategyScreen {
             layout: *layout,
             pack,
             middle: [wd.rect[0] + wd.rect[2] * 0.5, wd.rect[1] + wd.rect[3] * 0.5],
+            text_size: wd.labels.as_ref().map_or(1.0, |l| l.size),
             ticks: (get_time() * 60.0) as u64,
         };
         let Some(view) = &wd.system else {
@@ -459,14 +464,18 @@ impl StrategyScreen {
             labels.iter().filter(|(_, p, _)| maplabel::in_box(*p, cursor, cfg.box_size as f32 * 0.5)).collect();
         let Some((s, p, c)) = near.get(maplabel::turn(near.len(), on.ticks, cfg.cycle)) else { return };
         let (face, s) = (sheet.face(), s.to_uppercase());
-        let (y, w) = (p[1] - cfg.rise as f32, text::width(&face, &s, false) as f32);
+        // Measured in the text's own pixels (`labels.size`).
+        let px = |v: f32| v / cfg.size;
+        let (y, w) = (px(p[1] - cfg.rise as f32), text::width(&face, &s, false) as f32);
         let x = match wd.round {
-            true => maplabel::chord_x(p[0], y, w, [0.0; 2], wd.rect[2].min(wd.rect[3]) * 0.5, cfg.margin as f32),
-            false => p[0],
+            true => {
+                maplabel::chord_x(px(p[0]), y, w, [0.0; 2], px(wd.rect[2].min(wd.rect[3]) * 0.5), px(cfg.margin as f32))
+            }
+            false => px(p[0]),
         };
         glyphs.clear();
-        let at = ((x + on.middle[0]) as i32, (y + on.middle[1]) as i32);
+        let at = ((x + px(on.middle[0])) as i32, (y + px(on.middle[1])) as i32);
         text::draw_text(&face, &s, at.0, at.1, text::Align::Centre, false, glyphs);
-        on.ctx.ui.draw_glyphs(sheet, glyphs, &on.layout, colour(*c));
+        on.ctx.ui.draw_glyphs(sheet, glyphs, &on.layout.resized(cfg.size), colour(*c));
     }
 }

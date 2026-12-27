@@ -81,6 +81,30 @@ pub(super) fn probes(node: &Node, def: &StrategyDef) -> super::super::probes::Pr
     Probes { list: list(g, "list").iter().filter_map(one).collect(), sent: field(g, "sent") as u32 }
 }
 
+/// The visitors (saves from before 0.22.109 have none). When a kind of flight is new, the
+/// campaign sets its first time itself, and so for all after it: they are kept in order.
+pub(super) fn visitors(node: &Node, def: &StrategyDef) -> super::super::visitors::Visitors {
+    use super::super::visitors::{Tour, Visitors};
+    let g = Get(node);
+    let next = g.map("next");
+    let flights = def.visitors.iter().flat_map(|v| &v.flights);
+    let hour = |raid: &str| next.iter().find(|(id, _)| id == raid)?.1.as_str()?.parse::<f64>().ok();
+    let tour = |x: &Node| {
+        let x = Get(x);
+        Some(Tour {
+            contact: field(x, "contact") as u32,
+            stops: x.node("stops").map(waypoints).unwrap_or_default(),
+            home: x.node("home").map(waypoints)?.first().copied()?,
+            until: x.str("until").and_then(|t| t.parse().ok()),
+            leaving: x.bool("leaving").unwrap_or(false),
+        })
+    };
+    Visitors {
+        next: flights.map_while(|f| hour(&def.raids[f.raid].id)).collect(),
+        tours: list(g, "tours").iter().filter_map(tour).collect(),
+    }
+}
+
 /// What the reports remember (saves from before `reports:` have nothing).
 pub(super) fn reports(node: &Node, systems: usize) -> super::super::reports::ReportLog {
     let g = Get(node);

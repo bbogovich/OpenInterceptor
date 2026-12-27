@@ -83,6 +83,9 @@ pub struct FlightRules {
     /// Seconds the battle runs on after a mission's result before the debrief appears,
     /// so the last explosion can be watched (`flight: {debrief_delay: 30s}`).
     pub debrief_delay: f32,
+    /// A battle whose result is in goes on while enemy craft are left to fight, until the
+    /// last is gone or the player leaves (`flight: {stay_for_enemies: yes}`).
+    pub stay_for_enemies: bool,
     /// The original's motion model (`flight: {drive: {…}}`), if the campaign uses it.
     pub drive: Option<Drive>,
     /// AI pilots' grades (`flight: {pilot_grades: …}`): obstacle look-ahead and the long-range
@@ -714,6 +717,7 @@ pub(super) fn flight_rules(node: Option<&Node>, errors: &mut Vec<String>) -> Fli
         finish_own: fl.and_then(|g| g.qty("finish_own", Unit::Fraction)).unwrap_or(0.0).clamp(0.0, 1.0),
         formation: fl.and_then(|g| g.str("formation")).unwrap_or("vee").to_string(),
         debrief_delay: fl.and_then(|g| g.qty("debrief_delay", Unit::Time)).unwrap_or(30.0).max(0.0),
+        stay_for_enemies: fl.and_then(|g| g.bool("stay_for_enemies")).unwrap_or(false),
         ai: crate::content::tuning::AiTuning::parse(fl.and_then(|g| g.node("ai")).map(Get)),
         missiles: crate::content::tuning::MissileTuning::parse(fl.and_then(|g| g.node("missiles")).map(Get)),
         physics: crate::content::tuning::PhysicsTuning::parse(fl.and_then(|g| g.node("physics")).map(Get)),

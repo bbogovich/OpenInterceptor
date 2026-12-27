@@ -120,13 +120,22 @@ impl Campaign {
         Ok(())
     }
 
+    /// Whether the player's people can use an item they have: one marked `study` only once
+    /// the topic that unlocks it is known.
+    pub fn understood(&self, def: &StrategyDef, item: usize) -> bool {
+        let it = &def.items[item];
+        !it.study || def.unlocked_by(&format!("items.{}", it.id)).is_none_or(|t| self.known[t])
+    }
+
     /// The items a craft's hard points of `kind` can take now: what its base has enough of
     /// in store (a missile point needs a full rack), costliest first.
     pub fn fitting_items(&self, def: &StrategyDef, craft: usize, kind: &str) -> Vec<usize> {
         let mut out: Vec<usize> = self.bases[self.craft[craft].base]
             .stock
             .iter()
-            .filter(|(i, n)| def.items[*i].kind == kind && *n >= def.items[*i].rounds.max(1))
+            .filter(|(i, n)| {
+                def.items[*i].kind == kind && *n >= def.items[*i].rounds.max(1) && self.understood(def, *i)
+            })
             .map(|(i, _)| *i)
             .collect();
         out.sort_by(|a, b| def.items[*b].cost.total_cmp(&def.items[*a].cost));
@@ -161,6 +170,9 @@ impl Campaign {
         if let Some(new) = item {
             if def.items[new].kind != kind {
                 return Err(format!("{} does not go in a {kind} hard point", def.items[new].name));
+            }
+            if !self.understood(def, new) {
+                return Err(format!("nobody knows yet how to work a {}", def.items[new].name));
             }
             // Taken first: when there is not enough, nothing has changed yet.
             if !self.take_stock(base, new, def.items[new].rounds.max(1)) {

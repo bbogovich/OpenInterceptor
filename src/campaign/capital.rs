@@ -448,6 +448,9 @@ impl Campaign {
     /// The mission that fights contact `id`: its raid's, or that of the capital ship it is
     /// after (`capital.mission`).
     pub fn battle_mission(&self, def: &StrategyDef, id: u32) -> Option<String> {
+        if let Some(m) = self.visitor_mission(def, id) {
+            return Some(m);
+        }
         // Raiders at what they came for: the battle is over that.
         let own = self.contacts.iter().find(|c| c.id == id).and_then(|c| def.raids[c.raid].siege.clone());
         let siege = |p| match p {

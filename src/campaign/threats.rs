@@ -123,7 +123,15 @@ impl Campaign {
                 (Some(d), Some(k)) => format!("the {} convoy", d.corporations[k].name),
                 _ => "the supply convoy".into(),
             },
-            Prey::Survey(s) => format!("the survey ship at {}", self.systems[l.surveys[s].system].name),
+            Prey::Survey(s) => {
+                let v = &l.surveys[s];
+                let star = &self.systems[v.system];
+                match (v.returning, distance(v.pos, star.pos) < 1.0) {
+                    (true, _) => format!("the survey ship coming home from {}", star.name),
+                    (false, true) => format!("the survey ship at {}", star.name),
+                    (false, false) => format!("the survey ship bound for {}", star.name),
+                }
+            }
             Prey::Colony(k) => format!("the colony ship {}", self.colonies.ships[k].name),
         }
     }
@@ -133,6 +141,18 @@ impl Campaign {
         let Some(prey) = self.prey_of(id) else { return false };
         let at = self.prey_now(prey).0;
         self.contacts.iter().find(|c| c.id == id).is_some_and(|c| distance(c.pos, at) < 1.0)
+    }
+
+    /// The contact `id` falls on `prey`, which stops where it is. Returns that place.
+    pub(super) fn take_prey(&mut self, prey: Prey, id: u32) -> [f32; 2] {
+        *self.prey_mut(prey).1 = Some(id);
+        match prey {
+            Prey::Facility(_) => {}
+            Prey::Convoy(v) => self.logistics.convoys[v].held = true,
+            Prey::Survey(s) => self.logistics.surveys[s].held = true,
+            Prey::Colony(k) => self.colonies.ships[k].held = true,
+        }
+        self.prey_now(prey).0
     }
 
     /// The raiders `id` and what they are after have reached the same point.
@@ -298,7 +318,9 @@ impl Campaign {
             }
             if left <= 0.0 {
                 let text = self.destroy_prey(def, prey, true);
-                self.contacts.retain(|c| c.id != id);
+                // (Raiders have what they came for. A visitor came for something else.)
+                let stays = self.is_visitor(id);
+                self.contacts.retain(|c| c.id != id || stays);
                 if let Some(text) = text {
                     self.notice(text, NoticeKind::Damage, events);
                 }
@@ -325,7 +347,7 @@ impl Campaign {
     }
 
     /// The raiders are gone: what they were after is free, and goes on with what it did.
-    fn let_go(&mut self, prey: Prey) {
+    pub(super) fn let_go(&mut self, prey: Prey) {
         *self.prey_mut(prey).1 = None;
         match prey {
             Prey::Facility(_) => {}
@@ -348,6 +370,10 @@ impl Campaign {
     /// unless they have been told.
     fn destroy_prey(&mut self, def: &StrategyDef, prey: Prey, alone: bool) -> Option<String> {
         let name = self.prey_name(def, prey);
+        let by = match self.prey_now(prey).2 {
+            Some(id) if self.is_visitor(id) => "a craft of unknown make",
+            _ => "raiders",
+        };
         if let (Some(k), Some(l)) = (self.prey_owner(prey), &def.logistics) {
             self.move_corp(def, k, l.trade.lost);
         }
@@ -366,7 +392,7 @@ impl Campaign {
                 return None;
             }
         }
-        Some(format!("Lost: {name}, destroyed by raiders"))
+        Some(format!("Lost: {name}, destroyed by {by}"))
     }
 
     /// A battle with the raiders `id` is over ([`Campaign::battle_result`] calls this before it
@@ -398,7 +424,8 @@ impl Campaign {
                     self.log(text.clone());
                     self.notices.push(text);
                 }
-                self.contacts.retain(|c| c.id != id);
+                let stays = self.is_visitor(id);
+                self.contacts.retain(|c| c.id != id || stays);
             }
             // Broken off: they go on with what they were doing.
             _ => {}

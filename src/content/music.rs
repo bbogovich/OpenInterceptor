@@ -22,6 +22,9 @@
 //! A battle picks one of the campaign's sets (by the battle's star field seed, so the
 //! same battle always has the same music); the strategy screen plays the first set's
 //! `strategy` state (or its `cruise`).
+//!
+//! A set with `factions:` is kept for battles against those factions: it plays as soon as one
+//! of their craft is there, and never otherwise.
 
 use super::schema::{f, Get, Ty, Unit};
 
@@ -36,6 +39,8 @@ pub struct MusicSet {
     pub threat_range: f32,
     pub battle_range: f32,
     pub volume: f32,
+    /// The factions whose battles it is for (empty: anybody's).
+    pub factions: Vec<String>,
     pub pack: usize,
 }
 
@@ -68,6 +73,7 @@ impl MusicSet {
             threat_range: g.qty("threat_range", Unit::Distance).unwrap_or(12_000.0),
             battle_range: g.qty("battle_range", Unit::Distance).unwrap_or(4_000.0),
             volume: g.qty("volume", Unit::Fraction).unwrap_or(0.6).clamp(0.0, 1.0),
+            factions: g.list("factions"),
             pack,
         })
     }
@@ -82,6 +88,16 @@ impl MusicSet {
             .map(|(_, v)| v.as_slice())
             .unwrap_or(&[])
     }
+}
+
+/// The set (index into `sets`) for a battle with this `seed`, against craft of the factions
+/// `present`: one kept for one of them, else one of the sets kept for nobody.
+pub fn choose_set(sets: &[MusicSet], seed: usize, present: &[&str]) -> Option<usize> {
+    let of =
+        |wanted: &dyn Fn(&MusicSet) -> bool| -> Vec<usize> { (0..sets.len()).filter(|&i| wanted(&sets[i])).collect() };
+    let own = of(&|s| s.factions.iter().any(|f| present.contains(&f.as_str())));
+    let pick = if own.is_empty() { of(&|s| s.factions.is_empty()) } else { own };
+    (!pick.is_empty()).then(|| pick[seed % pick.len()])
 }
 
 /// The state a battle's music should be in: `battle` with a hostile within
@@ -110,6 +126,7 @@ pub fn schema() -> Ty {
         f("threat_range", Ty::Qty(Unit::Distance), "an enemy this close: threat"),
         f("battle_range", Ty::Qty(Unit::Distance), "an enemy this close: battle"),
         f("volume", Ty::Qty(Unit::Fraction), "music volume"),
+        f("factions", Ty::List(Box::new(Ty::Name)), "play it only in battles against these factions (any battle)"),
     ])
 }
 
@@ -129,5 +146,20 @@ mod tests {
         assert_eq!(battle_state(&s, [2_000.0, 8_000.0].into_iter()), "battle");
         assert_eq!(battle_state(&s, std::iter::empty()), "cruise");
         assert!(MusicSet::parse("m", Get(&yaml::parse("{}").unwrap()), 0).is_err());
+    }
+
+    #[test]
+    fn a_set_kept_for_a_faction_plays_against_it_and_never_else() {
+        let set = |id: &str, more: &str| {
+            let n = yaml::parse(&format!("states: {{cruise: a.wav}}\n{more}")).unwrap();
+            MusicSet::parse(id, Get(&n), 0).unwrap()
+        };
+        let sets = [set("a", ""), set("strange", "factions: [visitors]"), set("b", "")];
+        for seed in 0..6 {
+            assert_ne!(choose_set(&sets, seed, &["dominion"]), Some(1));
+            assert_eq!(choose_set(&sets, seed, &["dominion", "visitors"]), Some(1));
+        }
+        assert_eq!((choose_set(&sets, 0, &[]), choose_set(&sets, 1, &[])), (Some(0), Some(2)));
+        assert_eq!(choose_set(&sets[1..2], 0, &[]), None);
     }
 }

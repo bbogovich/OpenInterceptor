@@ -129,6 +129,38 @@ beams:
       trail: {rate: 300, life: 0.2s, spread: 1m, from: [1.0, 0.7, 1.0], to: [0.4, 0.0, 0.5]}
     sound: sounds/ion_ray.wav
 
+  # --- The visitors' plasma ---------------------------------------------------------------
+  plasma_bolt:
+    name: "@beam.plasma_bolt.name"
+    damage: 24
+    energy_cost: 8
+    rate_of_fire: 3
+    speed: 1700
+    range: 2.4km
+    color: [0.7, 0.6, 1.0]
+    look:
+      texture: textures/beam_plasma.png
+      frames: 4
+      width: [0.9, 1.6]
+    sound: sounds/plasma_bolt.wav
+  # The one the Guard can take from a captured craft and mount (items.plasma_lance).
+  plasma_lance:
+    name: "@beam.plasma_lance.name"
+    knock: 2
+    damage: 74
+    energy_cost: 28
+    rate_of_fire: 1.6
+    speed: 1900
+    range: 3.2km
+    color: [0.8, 0.7, 1.0]
+    look:
+      texture: textures/beam_plasma.png
+      frames: 4
+      width: [1.2, 2.6]
+      tip: {size: 5m, color: [0.8, 0.7, 1.0]}
+      sparks: {count: 22, speed: 24, life: 1.1s, size: 0.5m, from: [1.0, 0.95, 1.0], to: [0.3, 0.05, 0.8]}
+    sound: sounds/plasma_bolt.wav
+
 missiles:
   # --- Rockets ----------------------------------------------------------------------------
   seeker:

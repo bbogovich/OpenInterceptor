@@ -391,3 +391,94 @@ ships:
     behaviour: raider_hotrod
     personalities: {raider_hotrod: 3, raider_tailgater: {per_level: [1, 2, 3, 3]}}
     engine_color: [1.0, 0.35, 0.1]
+
+  # --- The visitors -----------------------------------------------------------------------
+  # Craft of no known maker (strategy/visitors.yaml). They turn and gather speed like nothing
+  # built by hands: `vct` and high accelerations stand for an engine nobody understands.
+  visitor_triangle:
+    crew_label: Unknown
+    hover: true
+    lift: 0
+    name: "@ship.visitor_triangle.name"
+    description: "@ship.visitor_triangle.desc"
+    model_set: visitor_triangle
+    faction: visitors
+    hit_points: 560
+    shields: 380
+    shield_recharge: 1
+    shield_delay: 15s
+    armor: 180
+    max_speed: 350
+    acceleration: 260
+    roll_rate: 200
+    pitch_rate: 110
+    yaw_rate: 120
+    angular_damp: 1.5
+    lock_speed: 1000
+    energy: 500
+    energy_recharge: 60
+    vct: true
+    beams: [plasma_bolt, plasma_bolt, plasma_lance]
+    behaviour: visitor_pilot
+    engine_color: [0.7, 0.75, 1.0]
+  visitor_wedge:
+    inherit: visitor_triangle
+    name: "@ship.visitor_wedge.name"
+    description: "@ship.visitor_wedge.desc"
+    model_set: visitor_wedge
+    hit_points: 1500
+    shields: 640
+    armor: 420
+    max_speed: 290
+    acceleration: 150
+    roll_rate: 90
+    pitch_rate: 60
+    yaw_rate: 65
+    angular_damp: 2.5
+    lock_speed: 750
+    energy: 900
+    energy_recharge: 80
+    beams: [plasma_lance, plasma_lance, plasma_bolt, plasma_bolt]
+    behaviour: visitor_watcher
+  visitor_sphere:
+    inherit: visitor_triangle
+    name: "@ship.visitor_sphere.name"
+    description: "@ship.visitor_sphere.desc"
+    model_set: visitor_sphere
+    hit_points: 280
+    shields: 220
+    armor: 60
+    max_speed: 410
+    acceleration: 320
+    roll_rate: 260
+    pitch_rate: 145
+    yaw_rate: 150
+    angular_damp: 1.2
+    lock_speed: 1300
+    energy: 350
+    energy_recharge: 50
+    beams: [plasma_bolt, plasma_bolt]
+  visitor_drone:
+    crew_label: Automaton
+    hover: true
+    lift: 0
+    name: "@ship.visitor_drone.name"
+    description: "@ship.visitor_drone.desc"
+    model_set: visitor_drone
+    faction: visitors
+    kind: drone
+    hit_points: 130
+    armor: 40
+    max_speed: 400
+    acceleration: 300
+    roll_rate: 260
+    pitch_rate: 150
+    yaw_rate: 150
+    angular_damp: 1
+    lock_speed: 1400
+    energy: 250
+    energy_recharge: 40
+    vct: true
+    beams: [plasma_bolt]
+    behaviour: robot
+    engine_color: [0.7, 0.55, 1.0]
