@@ -51,6 +51,7 @@ mod naming;
 mod orders;
 mod period;
 mod places;
+mod popup;
 mod probes;
 mod prompts;
 mod report;
@@ -571,6 +572,10 @@ pub struct BattleReport {
     pub pilot_health: Option<f32>,
     /// What the player shot down, and its kill points.
     pub credit: (u32, f32),
+    /// Its shooting (`Ship::gunnery`).
+    pub gunnery: [u32; 4],
+    /// The classes of everything that was in the battle, each once.
+    pub met: Vec<String>,
     /// The missiles left in its racks, by id.
     pub missiles: Vec<(String, u32)>,
     /// The player's craft's state at the end, `[hull, shield fore, aft, armour fore, aft]`
@@ -707,6 +712,8 @@ pub struct StrategyScreen {
     knob_frame: f32,
     /// The panels `hide(<panel>)` has hidden (`show` brings them back).
     hidden_panels: Vec<String>,
+    /// The databank heading a button asked for (`category(<n>)`).
+    heading: Option<String>,
     /// The screens drawn so far, by index: each one's `hidden` panels start hidden.
     seen_screens: Vec<usize>,
     /// What a button asks of the screen's 3D view (`view`, `turn`, `zoom`), until it is drawn.
@@ -785,6 +792,11 @@ pub struct StrategyScreen {
     /// The order form being filled in, and the base transfers go to.
     order: forms::Order,
     dest: Option<usize>,
+    /// Squadrons that lost their target, each by one of its craft and with the target's name:
+    /// the orders asked for next.
+    lost: std::collections::VecDeque<(usize, String)>,
+    /// The list of names that has popped up on the map (see `popup`).
+    popup: Option<popup::Popup>,
     /// `--hover`: where the map's labels take the cursor to be (design space; testbed).
     pub hover: Option<[f32; 2]>,
     /// What was under the mouse when the map was last drawn (the value `hover`).
@@ -1108,6 +1120,7 @@ impl StrategyScreen {
             flights: Vec::new(),
             socket: 0,
             hidden_panels: Vec::new(),
+            heading: None,
             levels: (Vec::new(), 1.0),
             level: 0,
             view_at: None,
@@ -1130,6 +1143,8 @@ impl StrategyScreen {
             reports: Default::default(),
             entry_about: None,
             look_up: None,
+            popup: None,
+            lost: Default::default(),
             battle: None,
             convoy: None,
             strike: None,
@@ -1182,6 +1197,8 @@ impl StrategyScreen {
         // The pilots as they are now, to tell afterwards what became of them.
         let roll = crate::campaign::debrief::Roll::call(&self.campaign, def);
         self.campaign.tally = None;
+        self.campaign.record_battle(&report.result, &report.actions, report.gunnery);
+        self.campaign.meet_classes(def, &report.met);
         let lead = self.flying_craft.take();
         if let Some(k) = lead {
             if let Some(v) = report.condition {
@@ -2103,6 +2120,82 @@ impl StrategyScreen {
         }
     }
 
+    /// What a click on the map does, at `point` (map units) on `found`: it answers what the map
+    /// was asked for, else it chooses the thing. `double`: the second of two clicks. `true`:
+    /// the frame is done.
+    fn map_answer(
+        &mut self,
+        def: &StrategyDef,
+        point: [f32; 2],
+        found: Option<Sel>,
+        double: bool,
+        set_mode: bool,
+    ) -> bool {
+        if self.answer_on_map(def, point, found) {
+            return true;
+        }
+        if self.redirecting.is_some() {
+            self.redirect_to(def, point, found);
+            return true;
+        }
+        let Some(sel) = found else { return false };
+        // A second click on the selected contact or rival place acts on it —
+        // intercept, join its battle, or attack (screens without an info
+        // panel, the CSD).
+        // On a screen set without an info panel the object's menu opens;
+        // so it does on the first click while choosing a base's site.
+        let boxes = def.map.box_clicks;
+        let site = self.placing && matches!(sel, Sel::System(_))
+            || boxes && self.sailing.is_none() && matches!(sel, Sel::Craft(_));
+        let again = self.sel == Some(sel);
+        self.sel = Some(sel);
+        let plain = self.sailing.is_none() && !self.placing;
+        let own = self.system_of(def, sel).filter(|_| matches!(sel, Sel::System(_)));
+        let own = own.is_some_and(|s| self.campaign.bases.iter().any(|b| b.system == s));
+        let closer = own || !boxes;
+        if double && again && plain && set_mode && closer && self.look_closer(def, sel) {
+            return true;
+        }
+        if self.sailing.is_some() {
+            self.sail_to(def, sel);
+        } else if set_mode && (again || site) {
+            if let Some(s) = self.system_of(def, sel) {
+                self.system = Some(s);
+            }
+            self.price_bases(def);
+            // (A facility's box says how it stands, orders or none.)
+            if self.info(def).2.is_empty() && !matches!(sel, Sel::Facility(_)) {
+                self.say("Nothing to order there");
+            } else {
+                self.menu_open = true;
+                return true;
+            }
+        } else if again && matches!(sel, Sel::Contact(_) | Sel::Alien(_)) {
+            if let Some(a) = self.info(def).2.first().map(|(_, a)| *a) {
+                self.act(def, a);
+            }
+        }
+        if let Some(sys) = self.system_of(def, sel) {
+            self.system = Some(sys);
+            // Fixed levels: the system is centred. Its picture (level 2) is
+            // the wheel's or the view knob's next step.
+            if !boxes && !self.levels.0.is_empty() && self.level < self.levels.0.len() {
+                self.view_at = Some(self.campaign.systems[sys].pos);
+                self.pan = Vec2::ZERO;
+            }
+            // Its base becomes the current one, unless that is a ship lying there
+            // or one being given orders.
+            let bases = &self.campaign.bases;
+            let ship = bases.get(self.base).is_some_and(|b| b.ship.is_some());
+            if let Some(b) = bases.iter().position(|b| b.system == sys && b.ship.is_none()) {
+                if !ship {
+                    self.base = b;
+                }
+            }
+        }
+        false
+    }
+
     /// One frame: input, time, drawing.
     pub fn frame(&mut self, ctx: &mut AppContext) -> Next {
         if let Some(reference) = self.pending_video.take() {
@@ -2162,6 +2255,8 @@ impl StrategyScreen {
             || self.saving.is_some()
             || self.game_menu
             || self.menu_open
+            || self.popup.is_some()
+            || !self.lost.is_empty()
             // (A waiting mission chosen from the star's menu starts from there too.)
             || self.departing.is_some()
             || self.naming.is_some()
@@ -2218,7 +2313,7 @@ impl StrategyScreen {
             }
         }
         // A prompt opening plays the box's sound once (the original's MsgBoxOpen).
-        if prompting && !self.prompt_up {
+        if prompting && !self.prompt_up && self.popup.is_none() {
             play_ui(ctx, None, ctx.ui.skin.sounds.box_open.as_deref());
         }
         self.prompt_up = prompting;
@@ -2246,6 +2341,15 @@ impl StrategyScreen {
                     let now = get_time();
                     let double = now - self.map_click.1 < 0.4 && input.mouse.distance(self.map_click.0) < 8.0;
                     self.map_click = (input.mouse, if double { f64::MIN } else { now });
+                    let point = (input.mouse - origin) / s;
+                    // Several things under the pointer: their names to choose from.
+                    if def.map.name_list && !double {
+                        let there = self.all_at(def, input.mouse, s, origin);
+                        if there.len() > 1 {
+                            self.list_names(def, input.mouse, point.into(), &there);
+                            return Next::Stay;
+                        }
+                    }
                     // The second click of two means what the first chose.
                     let found = match self.sel.filter(|_| double) {
                         Some(sel) => Some(sel),
@@ -2254,69 +2358,8 @@ impl StrategyScreen {
                     // Inside one system (the last fixed level) empty space means that system.
                     let inside_one = self.inside_one();
                     let found = found.or(self.system.filter(|_| inside_one).map(Sel::System));
-                    let point = (input.mouse - origin) / s;
-                    if self.answer_on_map(def, point.into(), found) {
+                    if self.map_answer(def, point.into(), found, double, set_mode) {
                         return Next::Stay;
-                    }
-                    if self.redirecting.is_some() {
-                        self.redirect_to(def, point.into(), found);
-                        return Next::Stay;
-                    }
-                    if let Some(sel) = found {
-                        // A second click on the selected contact or rival place acts on it —
-                        // intercept, join its battle, or attack (screens without an info
-                        // panel, the CSD).
-                        // On a screen set without an info panel the object's menu opens;
-                        // so it does on the first click while choosing a base's site.
-                        let boxes = def.map.box_clicks;
-                        let site = self.placing && matches!(sel, Sel::System(_))
-                            || boxes && self.sailing.is_none() && matches!(sel, Sel::Craft(_));
-                        let again = self.sel == Some(sel);
-                        self.sel = Some(sel);
-                        let plain = self.sailing.is_none() && !self.placing;
-                        let own = self.system_of(def, sel).filter(|_| matches!(sel, Sel::System(_)));
-                        let own = own.is_some_and(|s| self.campaign.bases.iter().any(|b| b.system == s));
-                        let closer = own || !boxes;
-                        if double && again && plain && set_mode && closer && self.look_closer(def, sel) {
-                            return Next::Stay;
-                        }
-                        if self.sailing.is_some() {
-                            self.sail_to(def, sel);
-                        } else if set_mode && (again || site) {
-                            if let Some(s) = self.system_of(def, sel) {
-                                self.system = Some(s);
-                            }
-                            self.price_bases(def);
-                            // (A facility's box says how it stands, orders or none.)
-                            if self.info(def).2.is_empty() && !matches!(sel, Sel::Facility(_)) {
-                                self.say("Nothing to order there");
-                            } else {
-                                self.menu_open = true;
-                                return Next::Stay;
-                            }
-                        } else if again && matches!(sel, Sel::Contact(_) | Sel::Alien(_)) {
-                            if let Some(a) = self.info(def).2.first().map(|(_, a)| *a) {
-                                self.act(def, a);
-                            }
-                        }
-                        if let Some(sys) = self.system_of(def, sel) {
-                            self.system = Some(sys);
-                            // Fixed levels: the system is centred. Its picture (level 2) is
-                            // the wheel's or the view knob's next step.
-                            if !boxes && !self.levels.0.is_empty() && self.level < self.levels.0.len() {
-                                self.view_at = Some(self.campaign.systems[sys].pos);
-                                self.pan = Vec2::ZERO;
-                            }
-                            // Its base becomes the current one, unless that is a ship lying there
-                            // or one being given orders.
-                            let bases = &self.campaign.bases;
-                            let ship = bases.get(self.base).is_some_and(|b| b.ship.is_some());
-                            if let Some(b) = bases.iter().position(|b| b.system == sys && b.ship.is_none()) {
-                                if !ship {
-                                    self.base = b;
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -2377,7 +2420,7 @@ impl StrategyScreen {
                 // A report's own buttons say what becomes of the clock.
                 let asks = match &e {
                     Event::Report(_) => true,
-                    Event::Sighted { .. } => true,
+                    Event::Sighted { .. } | Event::Lost { .. } => true,
                     Event::Notice(_, kind) => report::boxed(ctx, *kind) || def.clock.notices != NoticeClock::Drop,
                     _ => false,
                 };
@@ -2400,6 +2443,10 @@ impl StrategyScreen {
                         told_now = true;
                     }
                     Event::Sighted { contact } => self.sighted_next = Some(contact),
+                    Event::Lost { contact, craft } => {
+                        let raid = self.campaign.contacts.iter().find(|x| x.id == contact).map(|x| x.raid);
+                        self.lost.push_back((craft, raid.map_or(String::new(), |r| def.raids[r].name.clone())));
+                    }
                     Event::Battle { contact } => {
                         if std::mem::take(&mut told_now) {
                             self.untell();
@@ -2771,6 +2818,37 @@ impl StrategyScreen {
         view3d::Subject::named(rules, class)
     }
 
+    /// A line about the outpost chosen in the outpost report (`outpost_place` …); empty while
+    /// there is none.
+    fn outpost_value(&self, def: &StrategyDef, name: &str) -> String {
+        let (c, w) = (&self.campaign, &def.words);
+        let Some(o) = c.outposts.get(self.list.selected) else { return String::new() };
+        let number = |text: &str, n: f32| text.replacen("%d", &format!("{n:.0}"), 1).replace("%%", "%");
+        let up = o.stands(c.hours);
+        match name {
+            "outpost_place" => {
+                let owner = c.outpost_owner(def, o.system);
+                w.outpost_place.replacen("%s", &owner, 1).replacen("%s", &c.systems[o.system].name, 1)
+            }
+            "outpost_platforms" if !up => w.outpost_gone.clone(),
+            _ if !up => String::new(),
+            "outpost_platforms" => {
+                let working = (0..o.opps.len()).filter(|&k| o.platform_stands(k, c.hours)).count();
+                number(&w.outpost_platforms, working as f32)
+            }
+            // (Nothing wears an outpost down between raids: it stands whole, or not at all.)
+            "outpost_shields" => number(&w.outpost_shields, 100.0),
+            "outpost_hull" => number(&w.outpost_hull, 100.0),
+            _ => {
+                let staff = def.manufacture.as_ref().map_or(0.0, |m| {
+                    let working = (0..o.opps.len()).filter(|&k| o.platform_stands(k, c.hours)).count();
+                    m.per_outpost + m.per_opp * working as f32
+                });
+                number(&w.outpost_staff, staff)
+            }
+        }
+    }
+
     /// A named value for a `value` widget.
     fn value(&self, def: &StrategyDef, name: &str) -> String {
         let c = &self.campaign;
@@ -2842,6 +2920,9 @@ impl StrategyScreen {
                 .unwrap_or_default(),
             "speed" => def.clock.labels.get(self.speed).cloned().unwrap_or_default(),
             "selection" => self.info(def).0,
+            "outpost_place" | "outpost_platforms" | "outpost_shields" | "outpost_hull" | "outpost_staff" => {
+                self.outpost_value(def, name)
+            }
             "hover" => self.under_mouse.get().map(|s| self.name_of(def, s)).unwrap_or_default(),
             // (For a widget that is only its `fill` and `line`.)
             "none" => String::new(),
@@ -3086,7 +3167,7 @@ impl StrategyScreen {
                 }
                 let hot = [sr[0], sr[1], layout.scale * (side + 4) as f32, sr[3]];
                 if input.clicked_in(hot) {
-                    self.change_order(product, if on { -1 } else { 1 });
+                    self.change_order(ctx, def, product, if on { -1 } else { 1 });
                     self.list.selected = i;
                     // (Not the first half of a double click.)
                     self.last_click = (usize::MAX, 0.0);
@@ -3151,7 +3232,7 @@ impl StrategyScreen {
                         ui.draw_glyphs(sheet, &glyphs, layout, WHITE);
                         if let Some(by) = self.draw_stepper(ctx, wd, pack, layout, input, cell, product, &mut glyphs) {
                             self.list.selected = i;
-                            self.change_order(product, by);
+                            self.change_order(ctx, def, product, by);
                             // Two quick steps are not a double click on the row, which
                             // would buy one at once.
                             self.last_click = (usize::MAX, 0.0);
@@ -4510,6 +4591,7 @@ fn report_rows(c: &mut Campaign, def: &StrategyDef, k: u8, month: Option<usize>)
             }
         }
         // Player status: the pilots with their skill rank, then the losses (§13.1).
+        _ if def.reports.as_ref().is_some_and(|r| !r.player.is_empty()) => rows = player_report(c, def),
         _ => {
             for p in c.pilots.iter().filter(|p| p.state != PilotState::Dead) {
                 let rank = def
@@ -4523,6 +4605,36 @@ fn report_rows(c: &mut Campaign, def: &StrategyDef, k: u8, month: Option<usize>)
             let dead = c.pilots.iter().filter(|p| p.state == PilotState::Dead).count();
             rows.push(line(format!("Pilots killed in action: {dead}")));
             rows.push(line(format!("Score {:.0} ({:+.0} this month)", shown(c.score), shown(c.month_score))));
+        }
+    }
+    rows
+}
+
+/// The report about the player as the campaign writes it (`reports.player`).
+fn player_report(c: &Campaign, def: &StrategyDef) -> Vec<Row> {
+    use crate::content::strategy::reports::Figure;
+    let mut rows = Vec::new();
+    // (`~` parts the columns of a line; in the original's own texts it has become a new line.)
+    let mut line = |text: String| {
+        let cells: Vec<String> = text.split(['~', '\n']).map(|s| s.trim_end().to_string()).collect();
+        rows.push(Row::new(text.replace(['~', '\n'], " "), Act::None).cells(cells));
+    };
+    for l in def.reports.iter().flat_map(|r| &r.player) {
+        let say = |n: f64| l.text.replacen("%d", &format!("{n:.0}"), 1).replace("%%", "%");
+        match &l.figure {
+            Figure::None => line(l.text.clone()),
+            Figure::Count(of) => line(say(of.iter().map(|k| c.figure(k)).sum())),
+            Figure::Ratio(part, whole) => {
+                let whole = c.figure(whole);
+                line(say(if whole > 0.0 { c.figure(part) * 100.0 / whole } else { 0.0 }));
+            }
+            Figure::Pilots => {
+                for p in c.pilots.iter().filter(|p| p.state != PilotState::Dead) {
+                    let ranks = def.pilots.as_ref().map(|r| &r.ranks);
+                    let rank = ranks.and_then(|r| r.get(Campaign::rank(def, p))).map_or("", |r| r.0.as_str());
+                    line(format!(" ~{}~{rank}", p.name));
+                }
+            }
         }
     }
     rows

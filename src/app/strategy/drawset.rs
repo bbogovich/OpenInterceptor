@@ -839,6 +839,9 @@ impl StrategyScreen {
 
     /// Whether a panel's widgets are shown; `!<panel>`: while that one is not.
     fn panel_shown(&self, panel: &str) -> bool {
+        if let Some((one, others)) = panel.split_once(',') {
+            return self.panel_shown(one.trim()) && self.panel_shown(others.trim());
+        }
         match panel.strip_prefix('!') {
             Some(p) => !self.panel_shown(p),
             // One the screen shows by itself: while one of the player's probes is selected.
@@ -991,6 +994,23 @@ impl StrategyScreen {
                 let n = self.categories(def).len().max(1) as i32;
                 self.category = (self.category as i32 + by).rem_euclid(n) as usize;
                 self.list = ListView::default();
+            }
+            Some(UiAction::Heading(n, screen)) => {
+                if let (Some(to), Some(h)) = (screen, self.history.as_mut()) {
+                    h.push(&to);
+                }
+                // (Counted over all headings of the entries, known or not.)
+                let mut all: Vec<&str> = Vec::new();
+                for e in &def.story.encyclopaedia {
+                    let h = e.category.as_deref().unwrap_or(facts::GENERAL);
+                    if !all.contains(&h) {
+                        all.push(h);
+                    }
+                }
+                self.heading = all.get(n).map(|h| h.to_string());
+                let shown = self.categories(def);
+                self.category = shown.iter().position(|h| Some(h) == self.heading.as_ref()).unwrap_or(0);
+                self.list.selected = 0;
             }
             Some(UiAction::NewBase) => {
                 self.placing = true;

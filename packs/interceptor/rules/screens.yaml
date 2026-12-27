@@ -18,6 +18,7 @@ screens:
     clock: run
     history: 29
     background: original:WrappersDLL.dll#5030
+    hidden: [reports_panel, topics_panel]   # the two plates that slide in
     widgets:
       # Labels as the original's (VERIFIED, notes/re/unknowns-2026-11.md §1.3): only for the
       # objects in a 30 px box around the cursor, upper-cased, in the 6 px font, centred 20 px
@@ -69,8 +70,8 @@ screens:
                          unavailable: "original:sprite#991"}}
       # The ball that pans the map: 17 pictures (SpritesDLL 1800-1816, VERIFIED): at rest, then 16 ways.
       # Its place is measured in a screenshot of the original, its speed DERIVED.
-      pan_ball: {kind: pan, centre: [32, 442], pan: {frames: "original:SpritesDLL.dll#1800", count: 17, speed: 240, reach: 34}, tip: "@orig.S_CSD_PANCONTROL"}
-      minimap: {kind: map, source: minimap, shape: round, rect: [502, 43, 94, 94], colour: [0.16, 0.45, 0.16], tip: "@orig.S_CSD_MINIMAP"}
+      pan_ball: {kind: pan, centre: [32, 442], pan: {frames: "original:SpritesDLL.dll#1800", count: 17, speed: 240, reach: 34, finder: yes}, tip: "@orig.S_CSD_PANCONTROL"}
+      minimap: {kind: map, panel: "!reports_panel,!topics_panel", source: minimap, shape: round, rect: [502, 43, 94, 94], colour: [0.16, 0.45, 0.16], tip: "@orig.S_CSD_MINIMAP"}
       # The four green readouts (VERIFIED, Interceptor.exe 0x43fb0f): font 23010, centred
       # on x 561 at y 370/390/410/430 (glyph tops 363/383/403/423); the time monospaced.
       # Order: time, weekday, date, funds. `rect` is the bar (DERIVED, the art).
@@ -81,12 +82,13 @@ screens:
       # The six screen buttons (VERIFIED, sprite-states.md): SpriteButtonC on these
       # centres, one state each (S = 1: the art shows them up; the sprite - 45x32, rows
       # 372-382 of the exe's sprite table - is the pressed image). They fire on release.
-      bases: {kind: button, centre: [516, 194], images: {sprite: "original:sprite#372", states: 1}, action: open(bases), sound: ui_beep22, tip: "@orig.S_CSD_BASES"}
-      equip_ships: {kind: button, centre: [563, 194], images: {sprite: "original:sprite#380", states: 1}, action: open(equip_ships), sound: ui_beep22, tip: "@orig.S_CSD_EQUIPSHIP"}
-      reports: {kind: button, centre: [609, 194], images: {sprite: "original:sprite#382", states: 1}, action: open(reports), sound: ui_beep22, tip: "@orig.S_CSD_STATUSREPORTS"}
-      research: {kind: button, centre: [516, 226], images: {sprite: "original:sprite#378", states: 1}, action: open(research), sound: ui_beep22, tip: "@orig.S_CSD_RESEARCH"}
-      purchase: {kind: button, centre: [563, 226], images: {sprite: "original:sprite#376", states: 1}, action: open(purchase), sound: ui_beep22, tip: "@orig.S_CSD_EQUIPPERS"}
-      ufopedia: {kind: button, centre: [609, 226], images: {sprite: "original:sprite#374", states: 1}, action: open(ufopedia), sound: ui_beep22, tip: "@orig.S_CSD_DATABANK"}
+      # Status Reports and the UFOpaedia slide a plate in over them (0x4416dc, VERIFIED).
+      bases: {kind: button, panel: "!reports_panel,!topics_panel", centre: [516, 194], images: {sprite: "original:sprite#372", states: 1}, action: open(bases), sound: ui_beep22, tip: "@orig.S_CSD_BASES"}
+      equip_ships: {kind: button, panel: "!reports_panel,!topics_panel", centre: [563, 194], images: {sprite: "original:sprite#380", states: 1}, action: open(equip_ships), sound: ui_beep22, tip: "@orig.S_CSD_EQUIPSHIP"}
+      reports: {kind: button, panel: "!reports_panel,!topics_panel", centre: [609, 194], images: {sprite: "original:sprite#382", states: 1}, action: toggle(reports_panel), sound: ui_slide, tip: "@orig.S_CSD_STATUSREPORTS"}
+      research: {kind: button, panel: "!reports_panel,!topics_panel", centre: [516, 226], images: {sprite: "original:sprite#378", states: 1}, action: open(research), sound: ui_beep22, tip: "@orig.S_CSD_RESEARCH"}
+      purchase: {kind: button, panel: "!reports_panel,!topics_panel", centre: [563, 226], images: {sprite: "original:sprite#376", states: 1}, action: open(purchase), sound: ui_beep22, tip: "@orig.S_CSD_EQUIPPERS"}
+      ufopedia: {kind: button, panel: "!reports_panel,!topics_panel", centre: [609, 226], images: {sprite: "original:sprite#374", states: 1}, action: toggle(topics_panel), sound: ui_slide, tip: "@orig.S_CSD_DATABANK"}
       # Launch a probe (600) and launch a mission (601): centres and sprites VERIFIED (rows
       # 385 / 386 and 383 / 384).
       # Ours: the original has its Game menu in a menu bar over every strategy screen.
@@ -121,6 +123,26 @@ screens:
       # The status bar [344,457,620,472] (VERIFIED, 0x447921: font 23010, centred,
       # DrawTextRect). It shows the map object under the cursor.
       status: {kind: value, value: hover, rect: [344, 457, 276, 15], font: readout, align: centre}
+      # The two plates (WrappersDLL 5057 and 5052) and their buttons (table 0x44562f, VERIFIED).
+      reports_panel: {kind: image, panel: reports_panel, pos: [445, 0], image: original:WrappersDLL.dll#5057}
+      reports_panel_0: {kind: button, panel: reports_panel, centre: [544, 69], images: {sprite: "original:sprite#1018", states: 1}, action: open(reports), sound: ui_beep22, tip: "@orig.S_CSD_INCOME_REPORT"}
+      reports_panel_1: {kind: button, panel: reports_panel, centre: [544, 102], images: {sprite: "original:sprite#1019", states: 1}, action: open(report_finance), sound: ui_beep22, tip: "@orig.S_CSD_FINANCE_REPORT"}
+      reports_panel_2: {kind: button, panel: reports_panel, centre: [544, 135], images: {sprite: "original:sprite#1020", states: 1}, action: open(report_alien), sound: ui_beep22, tip: "@orig.S_CSD_ALIEN_REPORT"}
+      reports_panel_3: {kind: button, panel: reports_panel, centre: [603, 69], images: {sprite: "original:sprite#1021", states: 1}, action: open(report_xcom), sound: ui_beep22, tip: "@orig.S_CSD_XCOM_REPORT"}
+      reports_panel_4: {kind: button, panel: reports_panel, centre: [603, 102], images: {sprite: "original:sprite#1022", states: 1}, action: open(report_outpost), sound: ui_beep22, tip: "@orig.S_CSD_OUTPOST_REPORT"}
+      reports_panel_5: {kind: button, panel: reports_panel, centre: [603, 135], images: {sprite: "original:sprite#1023", states: 1}, action: open(report_player), sound: ui_beep22, tip: "@orig.S_CSD_PLAYER_REPORT"}
+      reports_panel_close: {kind: button, panel: reports_panel, centre: [605, 206], images: {sprite: "original:sprite#1033", states: 1}, action: toggle(reports_panel), sound: ui_slide, tip: "@orig.S_CSD_CLOSEPANEL"}
+      topics_panel: {kind: image, panel: topics_panel, pos: [445, 0], image: original:WrappersDLL.dll#5052}
+      topics_panel_0: {kind: button, panel: topics_panel, centre: [544, 57], images: {sprite: "original:sprite#1024", states: 1}, action: "category(0, ufopedia)", sound: ui_beep22}
+      topics_panel_1: {kind: button, panel: topics_panel, centre: [544, 90], images: {sprite: "original:sprite#1025", states: 1}, action: "category(1, ufopedia)", sound: ui_beep22}
+      topics_panel_2: {kind: button, panel: topics_panel, centre: [544, 123], images: {sprite: "original:sprite#1026", states: 1}, action: "category(2, ufopedia)", sound: ui_beep22}
+      topics_panel_3: {kind: button, panel: topics_panel, centre: [544, 156], images: {sprite: "original:sprite#1027", states: 1}, action: "category(3, ufopedia)", sound: ui_beep22}
+      topics_panel_4: {kind: button, panel: topics_panel, centre: [544, 189], images: {sprite: "original:sprite#1028", states: 1}, action: "category(4, ufopedia)", sound: ui_beep22}
+      topics_panel_5: {kind: button, panel: topics_panel, centre: [603, 57], images: {sprite: "original:sprite#1029", states: 1}, action: "category(5, ufopedia)", sound: ui_beep22}
+      topics_panel_6: {kind: button, panel: topics_panel, centre: [603, 90], images: {sprite: "original:sprite#1030", states: 1}, action: "category(6, ufopedia)", sound: ui_beep22}
+      topics_panel_7: {kind: button, panel: topics_panel, centre: [603, 123], images: {sprite: "original:sprite#1031", states: 1}, action: "category(7, ufopedia)", sound: ui_beep22}
+      topics_panel_8: {kind: button, panel: topics_panel, centre: [603, 156], images: {sprite: "original:sprite#1032", states: 1}, action: "category(8, ufopedia)", sound: ui_beep22}
+      topics_panel_close: {kind: button, panel: topics_panel, centre: [605, 206], images: {sprite: "original:sprite#1033", states: 1}, action: toggle(topics_panel), sound: ui_slide, tip: "@orig.S_CSD_CLOSEPANEL"}
 
   # 6: Bases - the base, its modules and the module list.
   bases:
@@ -976,8 +998,11 @@ screens:
     background: original:WrappersDLL.dll#7700
     widgets:
       title: {kind: text, text: "@orig.S_OUTPOSTREPORT_TITLE", rect: [28, 64, 534, 20], font: readout, at: [296, 74], align: centre}
-      report: {kind: list, source: report_outpost, rect: [40, 96, 400, 330], font: body, style: compact, header: 18, title_font: readout,
+      report: {kind: list, source: report_outpost, rect: [40, 96, 400, 220], font: body, style: compact, header: 18, title_font: readout,
                columns: "OUTPOST      ~SYSTEM          ~OPPS ~FUNDING ~INCOME     ~STATE"}
+      # The chosen outpost (0x496a16, VERIFIED: these lines).
+      chosen: {kind: facts, rect: [40, 330, 400, 96], font: body,
+               facts: {first: 0, step: 16, lines: [{value: outpost_place}, {value: outpost_platforms}, {value: outpost_shields}, {value: outpost_hull}, {value: outpost_staff}]}}
       map: {kind: map, source: minimap, rect: [448, 110, 110, 110]}
       next: {kind: button, centre: [620, 282], images: {sprite: "original:sprite#69", states: 2}, action: replace(report_player)}
       previous: {kind: button, centre: [617, 365], images: {sprite: "original:sprite#66", states: 2}, action: replace(report_xcom)}
@@ -988,8 +1013,8 @@ screens:
     clock: pause
     background: original:WrappersDLL.dll#7700
     widgets:
-      title: {kind: text, text: "PLAYER STATUS", rect: [28, 64, 534, 20], font: readout, at: [296, 74], align: centre}
-      report: {kind: list, source: report_player, rect: [40, 96, 512, 330], font: body, style: compact}
+      title: {kind: text, text: "@orig.S_GREP_277", rect: [28, 64, 534, 20], font: readout, at: [296, 74], align: centre}
+      report: {kind: list, source: report_player, rect: [40, 96, 512, 330], font: body, style: compact, columns: "@orig.S_GREP_244"}
       next: {kind: button, centre: [620, 282], images: {sprite: "original:sprite#69", states: 2}, action: replace(reports)}
       previous: {kind: button, centre: [617, 365], images: {sprite: "original:sprite#66", states: 2}, action: replace(report_outpost)}
       back: {kind: button, rect: [5, 5, 22, 22], action: back}
@@ -1002,6 +1027,7 @@ sounds:
   ui_box_button: cue:MsgBoxBtn    # 3: a capsule
   ui_dial: cue:RotarySwitch       # 4: the time dial
   ui_beep8: cue:Beep8             # 11: list scroll arrows
+  ui_refuse: cue:BeepLow          # 16: a step beyond the money or room, undone
   ui_beep22: cue:sndBeep22        # 17: CSD screen buttons, Bases' side buttons, E&P categories
   ui_beep29b: cue:sndBeep29b      # 18: text buttons
   ui_beep3025: cue:sndBeep3025    # 19: Equip Ships' tabs

@@ -18,7 +18,7 @@ pub enum Overlay {
 
 /// The heading of the known topics no encyclopaedia entry is about, and of entries without
 /// a `category:`.
-const GENERAL: &str = "General";
+pub(super) const GENERAL: &str = "General";
 
 /// Whether an encyclopaedia entry is about topic `t` (which then has no row of its own).
 fn has_entry(def: &StrategyDef, t: usize) -> bool {
@@ -75,6 +75,10 @@ impl StrategyScreen {
         };
         for k in self.campaign.open_entries(def) {
             add(entries[k].category.as_deref().unwrap_or(GENERAL));
+        }
+        // A button's heading is there even while nothing under it is known.
+        if let Some(h) = &self.heading {
+            add(h);
         }
         if (0..def.research.len()).any(|t| self.campaign.known[t] && !has_entry(def, t)) {
             add(GENERAL);
@@ -515,7 +519,7 @@ mod tests {
         let (content, mut s) = screen();
         let mut def = content.rules.strategy.clone().unwrap();
         let away = || Some(UiAction::Back);
-        s.change_order(Product::Item(0), 1);
+        s.set_order(Product::Item(0), 1);
         assert_eq!(s.leave_form(&def, away()), away(), "a campaign without the question lets go");
         def.words.ask_leave_form = "Leave?".into();
         assert_eq!(s.leave_form(&def, away()), None, "held back");

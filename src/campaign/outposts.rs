@@ -226,6 +226,17 @@ impl Campaign {
         if let Some(home) = self.aliens.bases.iter_mut().min_by(|x, y| far(x).total_cmp(&far(y))) {
             home.queued += left;
         }
+        // For the player's record (`career`); a base takes its modules with it.
+        match (&strike, c.target_base) {
+            (Some(s), _) => {
+                self.count(if s.platform.is_some() { "platforms_lost" } else { "outposts_lost" }, 1);
+            }
+            (None, Some(b)) => {
+                self.count("bases_lost", 1);
+                self.count("modules_lost", self.bases[b].modules.len() as u32);
+            }
+            _ => {}
+        }
         let text = match (strike, c.target_base) {
             (Some(s), _) => {
                 let fallen = def.outposts.as_ref().map_or([0.0; 2], |r| r.fallen);

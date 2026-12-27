@@ -2025,3 +2025,47 @@ fn an_outpost_sees_only_while_it_stands() {
     d.outposts.as_mut().unwrap().sensors = 0.0;
     assert!(!c.outpost_sees(&d, at), "no sensors unless the rules give them");
 }
+
+/// Out of the sensors' reach a contact is lost, and the squadron after it flies to where it
+/// was last seen; back in reach it is told of as found again.
+#[test]
+fn contacts_out_of_every_sensors_reach_are_lost_until_found_again() {
+    let (mut d, mut c) = with_bases();
+    d.map.lose_contacts = true;
+    c.advance(&d, 24.0 * 8.0);
+    let home = c.base_pos(0);
+    c.contacts.clear();
+    c.contacts.push(Contact {
+        id: 71,
+        raid: 0,
+        pos: home,
+        dest: [home[0] + 90_000.0, home[1]],
+        target_base: None,
+        detected: false,
+        route: Vec::new(),
+        plan: None,
+        piece: None,
+        leaves_at: None,
+    });
+    let mut events = Vec::new();
+    c.detect_contacts(&d, &mut events);
+    assert!(c.contacts[0].detected && !c.reacquired(71));
+    c.craft[0].away = Some((71, home));
+    // Far from everything the player has.
+    c.contacts[0].pos = [home[0] + 80_000.0, home[1]];
+    events.clear();
+    c.detect_contacts(&d, &mut events);
+    assert!(!c.contacts[0].detected);
+    assert!(events.contains(&Event::Lost { contact: 71, craft: 0 }), "{events:?}");
+    let (flight, _) = c.craft[0].away.unwrap();
+    assert!(flight != 71 && c.craft[0].patrol == Some([home[0] + 80_000.0, home[1]]));
+    // Found again; and never lost where the campaign does not ask for it.
+    c.contacts[0].pos = home;
+    events.clear();
+    c.detect_contacts(&d, &mut events);
+    assert!(c.contacts[0].detected && c.reacquired(71));
+    d.map.lose_contacts = false;
+    c.contacts[0].pos = [home[0] + 80_000.0, home[1]];
+    c.detect_contacts(&d, &mut events);
+    assert!(c.contacts[0].detected);
+}

@@ -11,6 +11,7 @@ economy:
   delivery: 72h             # DERIVED
   craft_equipment: 90%       # a ship on sale is priced with what it comes with (VERIFIED, 0x40a5f1, 0x40a992)
   craft_sale: [80%, 72%]    # 80 % of the hull and 0.9 of its equipment (VERIFIED, 0x40a7ff)
+  order_limits: yes         # a step beyond the money or the room is undone at once (VERIFIED, 0x56c981, 0x56cb2e)
   salvage_per_kill: 20000   # DERIVED (the original's salvage tables, *Goodies, come later)
 
 # Craft in one mission: "Select a maximum of 5 to launch" (S_CSD_CHOOSESHIP, VERIFIED).
@@ -18,7 +19,7 @@ economy:
 # first engine, then home at three quarters of the speed; they see 1,000 units around them with
 # the first targeting system; and their base gives them orders only with a working
 # communications module.
-launch: {max_craft: 5, endurance: 24h, empty_speed: 75%, sensors: 1000, orders_need: comms}
+launch: {max_craft: 5, choose: none, endurance: 24h, empty_speed: 75%, sensors: 1000, orders_need: comms}
 
 # The production manager's levels (§21, VERIFIED; the names are the manual's, but for Low).
 production_priorities:
@@ -82,6 +83,8 @@ maps:
     # the widest (45 units a pixel) 5,850. The disc's colour is SpritesDLL 1005's.
     base_reach: 5850
     box_clicks: yes   # (0x443d8a, 0x44738e, VERIFIED)
+    name_list: yes    # several objects under a click: a menu of their names (0x4431aa, VERIFIED)
+    lose_contacts: yes   # (0x563400 and the box at 0x5e48c8, VERIFIED)
     reach_colour: [0.07, 0.122, 0.004]
     size: [60000, 60000]      # the executable's MAX_GRIDRANGE
     # The count rolled as the original does (VERIFIED, unknowns-2026-11.md §13.5: rand % 100

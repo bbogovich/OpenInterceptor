@@ -689,6 +689,10 @@ fn burst_areas(w: &mut World, areas: Vec<Area>) {
                 }
             })
             .collect();
+        // (One hit, however many ships it caught.)
+        if hits.iter().any(|(id, _)| Some(*id) != burst.owner) {
+            score_hit(w, burst.owner);
+        }
         for (id, dmg) in hits {
             let dmg = roll_damage(w, dmg);
             w.striker = burst.owner;
@@ -699,12 +703,20 @@ fn burst_areas(w: &mut World, areas: Vec<Area>) {
     }
 }
 
+/// A missile that struck something counts for whoever fired it (`Ship::gunnery`).
+fn score_hit(w: &mut World, owner: Option<ShipId>) {
+    if let Some(s) = owner.and_then(|o| w.get_mut(o)) {
+        s.gunnery[3] += 1;
+    }
+}
+
 /// Explodes the other warheads, damaging the ship each one struck.
 fn burst(w: &mut World, blasts: Vec<Blast>) {
     for (slot, pos, dmg, mode, burst) in blasts {
         w.events.push(SimEvent::MissileExploded { position: pos, effect: burst.effect });
         if let Some(j) = slot {
             let id = w.id_of(j);
+            score_hit(w, burst.owner);
             // Missile damage varies like beam damage (`damage.spread`).
             let dmg = roll_damage(w, dmg);
             w.striker = burst.owner;

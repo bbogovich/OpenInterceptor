@@ -171,9 +171,13 @@ pub fn assault_result(c: &mut Campaign, def: &StrategyDef, contact: u32, result:
     let name = c.systems[s.system].name.clone();
     if s.base {
         c.aliens.bases.retain(|b| b.system != s.system);
+        c.count("rival_bases_destroyed", 1);
         c.log(fill(&def.words.base_destroyed, "system", &name));
     } else {
+        let platforms = c.aliens.outposts.iter().find(|o| o.system == s.system).map_or(0, |o| o.opps);
         c.aliens.outposts.retain(|o| o.system != s.system);
+        c.count("rival_outposts_destroyed", 1);
+        c.count("rival_platforms_destroyed", platforms);
         c.log(fill(&def.words.outpost_destroyed, "system", &name));
     }
     true

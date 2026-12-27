@@ -58,7 +58,7 @@ mod maps;
 mod outposts;
 mod pilots;
 mod probes;
-mod reports;
+pub mod reports;
 mod research;
 mod source;
 mod start;
@@ -252,6 +252,10 @@ pub struct MapDef {
     /// Clicks open boxes: one on a squadron its orders, a double click on anything but a base
     /// what is known of it. A click then never moves the map.
     pub box_clicks: bool,
+    /// A click where several things of the map overlap lists their names to choose from.
+    pub name_list: bool,
+    /// A contact no sensor reaches any more is lost again, until one does.
+    pub lose_contacts: bool,
     /// Raids and hidden places keep to the systems this near a base, map units (0: anywhere).
     pub frontier: f32,
 }
@@ -1352,6 +1356,12 @@ pub struct StrategyDef {
     pub pilots: Option<PilotRules>,
     /// The most craft one mission takes (`launch: {max_craft: 5}`); 0: no limit.
     pub max_launch: usize,
+    /// The launch dialog opens with no craft chosen (`launch: {choose: none}`), rather than
+    /// with all that are ready.
+    pub launch_empty: bool,
+    /// A quantity on an order form stops where the money or the room does
+    /// (`economy.order_limits`).
+    pub order_limits: bool,
     pub flights: FlightRules,
     pub pursuit: Option<Pursuit>,
     pub tempo: Option<Tempo>,

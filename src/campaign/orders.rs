@@ -158,14 +158,23 @@ impl Campaign {
         !it.study || def.unlocked_by(&format!("items.{}", it.id)).is_none_or(|t| self.known[t])
     }
 
+    /// How many rounds of missile `item` are missing from the racks of `craft`.
+    pub fn short_of(&self, craft: usize, item: usize) -> u32 {
+        let short = self.craft.get(craft).map_or(&[][..], |c| &c.short);
+        short.iter().find(|(i, _)| *i == item).map_or(0, |(_, n)| *n)
+    }
+
     /// The items a craft's hard points of `kind` can take now: what its base has enough of
     /// in store (a missile point needs a full rack), costliest first.
     pub fn fitting_items(&self, def: &StrategyDef, craft: usize, kind: &str) -> Vec<usize> {
+        // (With `rounds_spent` a rack can also be loaded in part.)
+        let part = def.craft_damage.is_some_and(|c| c.rounds_spent);
         let mut out: Vec<usize> = self.bases[self.craft[craft].base]
             .stock
             .iter()
             .filter(|(i, n)| {
-                def.items[*i].kind == kind && *n >= def.items[*i].rounds.max(1) && self.understood(def, *i)
+                let need = if part { 1 } else { def.items[*i].rounds.max(1) };
+                def.items[*i].kind == kind && *n >= need && self.understood(def, *i)
             })
             .map(|(i, _)| *i)
             .collect();

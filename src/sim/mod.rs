@@ -398,6 +398,9 @@ pub struct Ship {
     pub armor_aft: f32,
     pub shield_fore: f32,
     pub shield_aft: f32,
+    /// Its shooting so far: bolts fired, bolts that hit a ship, missiles fired, missiles
+    /// that hit (the player's record).
+    pub gunnery: [u32; 4],
     /// The most one shield bank holds: the class's shields after its scale and the
     /// difficulty factors (see [`protection_max`]).
     pub shield_max: f32,
@@ -1133,6 +1136,7 @@ impl World {
             armor_aft: 0.0,
             shield_fore: 0.0,
             shield_aft: 0.0,
+            gunnery: [0; 4],
             shield_max: 0.0,
             armor_max: 0.0,
             pool_powered: true,

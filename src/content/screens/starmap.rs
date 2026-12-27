@@ -220,6 +220,8 @@ pub struct PanDef {
     pub speed: f32,
     /// Where it can be pressed: this far around its centre.
     pub reach: f32,
+    /// The right button on it lists the bases and squadrons to go to.
+    pub finder: bool,
 }
 
 impl PanDef {
@@ -229,6 +231,7 @@ impl PanDef {
             count: g.num("count").map_or(17, |v| v.max(1.0) as u32),
             speed: g.num("speed").unwrap_or(240.0).max(0.0),
             reach: g.num("reach").filter(|v| *v > 0.0).unwrap_or(32.0),
+            finder: g.bool("finder").unwrap_or(false),
         })
     }
 
@@ -257,6 +260,7 @@ impl PanDef {
             f("count", Ty::Num, "how many pictures (17)"),
             f("speed", Ty::Num, "design px a second the view moves, pressed at the rim (240)"),
             f("reach", Ty::Num, "px around the centre where it can be pressed (32)"),
+            f("finder", Ty::Bool, "a right click on it lists the bases and squadrons to go to (no)"),
         ]
     }
 }
@@ -286,7 +290,7 @@ mod tests {
 
     #[test]
     fn the_ball_rolls_where_it_is_pressed() {
-        let p = PanDef { frames: String::new(), count: 17, speed: 100.0, reach: 30.0 };
+        let p = PanDef { frames: String::new(), count: 17, speed: 100.0, reach: 30.0, finder: false };
         assert_eq!(p.press(0.0, 0.0), Some((0, [0.0, 0.0])));
         assert_eq!(p.press(0.0, -30.0), Some((1, [0.0, -100.0])), "up is the first rolled picture");
         assert_eq!(p.press(30.0, 0.0).unwrap().0, 5, "a quarter round");

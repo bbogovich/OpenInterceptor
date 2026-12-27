@@ -64,8 +64,10 @@ impl StrategyScreen {
                     self.depart(i, ready(&self.campaign, def, self.base));
                     return true;
                 };
-                self.picked = ready(&self.campaign, def, self.base);
-                if self.picked.is_empty() {
+                let ready = ready(&self.campaign, def, self.base);
+                let none = ready.is_empty();
+                self.picked = if def.launch_empty { Vec::new() } else { ready };
+                if none {
                     Err("No ready craft with a pilot at this base".to_string())
                 } else {
                     self.launching = Some(act);
@@ -140,7 +142,11 @@ impl StrategyScreen {
     /// `mission(launch)`: sends the chosen craft and closes the dialog.
     pub(super) fn launch_mission(&mut self, def: &StrategyDef) {
         if self.picked.is_empty() {
-            self.say("Choose at least one craft");
+            // (With an empty dialog this is an easy slip: a box says so, not a passing line.)
+            match def.launch_empty {
+                true => self.waiting.push_back((def.words.none_chosen.clone(), NoticeKind::Other, None)),
+                false => self.say(def.words.none_chosen.clone()),
+            }
             return;
         }
         let Some(act) = self.launching else { return };
@@ -303,7 +309,7 @@ impl StrategyScreen {
             piece: None,
             leaves_at: None,
         });
-        self.picked = ready(&self.campaign, def, self.base);
+        self.picked = if def.launch_empty { Vec::new() } else { ready(&self.campaign, def, self.base) };
         self.launching = Some(Act::Intercept(id));
     }
 

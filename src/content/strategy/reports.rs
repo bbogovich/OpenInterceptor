@@ -196,6 +196,29 @@ pub struct ReportsDef {
     pub news_heading: String,
     pub news_every: u32,
     pub stories: Vec<Story>,
+    /// The lines of the report about the player; empty: the engine's own.
+    pub player: Vec<PlayerLine>,
+}
+
+/// One line of `reports.player`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlayerLine {
+    /// Its words, columns split at `~`; the first `%d` is the figure.
+    pub text: String,
+    pub figure: Figure,
+}
+
+/// What a line of `reports.player` counts.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Figure {
+    /// Nothing: a heading.
+    None,
+    /// The sum of these counters (`Campaign::figure`).
+    Count(Vec<String>),
+    /// The first as a percentage of the second.
+    Ratio(String, String),
+    /// Not a line but one for each pilot, with their rank.
+    Pilots,
 }
 
 /// The ids of the tips, for the name table: `told(<tip>)` asks how often one was given.
@@ -313,7 +336,28 @@ pub(super) fn parse(src: &Source, errors: &mut Vec<String>) -> Option<ReportsDef
         news_heading: news.map_or_else(String::new, |n| text(n, "heading", "")),
         news_every: news.and_then(|n| n.num("every")).map_or(3, |v| v.max(1.0) as u32),
         stories,
+        player: player_lines(g, errors),
     })
+}
+
+/// Reads `reports.player`.
+fn player_lines(g: Get, errors: &mut Vec<String>) -> Vec<PlayerLine> {
+    let mut out = Vec::new();
+    for (k, l) in g.node("player").and_then(|n| n.as_seq()).unwrap_or(&[]).iter().map(Get).enumerate() {
+        let (count, ratio) = (l.list("count"), l.list("ratio"));
+        let figure = match (count.is_empty(), ratio.as_slice()) {
+            _ if l.bool("pilots") == Some(true) => Figure::Pilots,
+            (false, []) => Figure::Count(count),
+            (true, []) => Figure::None,
+            (true, [part, whole]) => Figure::Ratio(part.clone(), whole.clone()),
+            _ => {
+                errors.push(format!("reports.player[{k}]: expected count: [...] or ratio: [part, whole]"));
+                continue;
+            }
+        };
+        out.push(PlayerLine { text: l.str("text").unwrap_or_default().to_string(), figure });
+    }
+    out
 }
 
 /// One entry of `sections:`; `None` when its `show` is not known.
@@ -389,6 +433,7 @@ impl ReportsDef {
                 ("cargo.ship".into(), &mut c.ship),
             ]);
         }
+        out.extend(self.player.iter_mut().map(|l| ("player.text".into(), &mut l.text)));
         for (key, r) in reports {
             let Some(r) = r else { continue };
             for (k, t) in [("title", &mut r.title), ("subtitle", &mut r.subtitle), ("text", &mut r.text)] {
@@ -462,6 +507,20 @@ impl ReportsDef {
             f("date", Ty::Text, "how a date is written: {month}, {d}, {dd}, {year} (\"{month} {d}, {year}\")"),
             f("months", list(Ty::Text), "the twelve months' names (Jan ... Dec)"),
             f("money", Ty::Text, "how an amount of money is written, %s its digits (%s)"),
+            f(
+                "player",
+                list(Ty::Struct(vec![
+                    f("text", Ty::Text, "the line, columns split at ~; %d is its figure (%% a percent sign)"),
+                    f(
+                        "count",
+                        list(Ty::Text),
+                        "the counters to add up: score, month_score, pilots_killed, missions, missions_won, missions_lost, beams_fired, beam_hits, missiles_fired, missile_hits, destroyed(<class>), lost(<class>), bases_lost, modules_lost, outposts_lost, platforms_lost, rival_bases_destroyed, rival_outposts_destroyed, rival_platforms_destroyed",
+                    ),
+                    f("ratio", list(Ty::Text), "[part, whole]: two counters, shown as a percentage"),
+                    f("pilots", Ty::Bool, "instead of a line: one for each pilot, with their rank (no)"),
+                ])),
+                "the lines of the report about the player (report_player); without them the engine's own",
+            ),
             f("weekly", report("the title (%s the date)"), "the report at the end of each week"),
             f("monthly", report("the title (%s the date)"), "the report at the end of each month"),
             f("modules", report("the title"), "base modules that came on line (its rows are the bases and modules)"),

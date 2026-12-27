@@ -224,6 +224,9 @@ pub enum UiAction {
     Zoom(i32),
     /// `category(prev)`, `category(next)`: the databank's heading.
     Category(i32),
+    /// `category(<n>)`: that heading, counted from 0; `category(<n>, <screen>)` opens the
+    /// screen at it.
+    Heading(usize, Option<String>),
     /// `battle(launch)`: flies the battle the briefing is about; `battle(abort)`: back to
     /// the prompt it was started from.
     Battle(bool),
@@ -406,7 +409,13 @@ impl UiAction {
             "category" => match arg {
                 "prev" => Ok(UiAction::Category(-1)),
                 "next" => Ok(UiAction::Category(1)),
-                _ => Err(format!("category({arg}): expected category(prev) or category(next)")),
+                _ => {
+                    let (n, screen) = arg.split_once(',').map_or((arg, None), |(n, s)| (n, Some(s.trim().to_string())));
+                    let n = n.trim().parse().map_err(|_| {
+                        format!("category({arg}): expected category(prev), category(next) or category(<n>[, <screen>])")
+                    })?;
+                    Ok(UiAction::Heading(n, screen.filter(|s| !s.is_empty())))
+                }
             },
             "battle" => match arg {
                 "launch" => Ok(UiAction::Battle(true)),
@@ -471,7 +480,7 @@ impl UiAction {
                 _ => Err(format!("craft({arg}): expected craft(best|clear|remove|rename|save|delete)")),
             },
             _ => Err(format!(
-                "'{s}' is not open(<screen>), menu(<screen>), replace(<screen>), back, speed(n), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next), battle(launch|abort), mission(launch|cancel|choose|lead), period(prev|next), new_base, destination, topic(prev|next|assign), links(up|down), toggle(<panel>), hide(<panel>) or show(<panel>)"
+                "'{s}' is not open(<screen>), menu(<screen>), replace(<screen>), back, speed(n), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next|<n>[, <screen>]), battle(launch|abort), mission(launch|cancel|choose|lead), period(prev|next), new_base, destination, topic(prev|next|assign), links(up|down), toggle(<panel>), hide(<panel>) or show(<panel>)"
             )),
         }
     }
@@ -1338,7 +1347,7 @@ pub fn schema() -> Ty {
                     f(
                         "action",
                         Ty::Text,
-                        "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next), battle(launch|abort), mission(launch|cancel|choose|lead), period(prev|next), new_base, destination, toggle(<panel>), hide(<panel>), show(<panel>)",
+                        "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next|<n>[, <screen>]), battle(launch|abort), mission(launch|cancel|choose|lead), period(prev|next), new_base, destination, toggle(<panel>), hide(<panel>), show(<panel>)",
                     ),
                     f("value", Ty::Name, "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, mission, briefing, result, debriefing, debriefing_story, destination, craft, craft_pilot; of what the list has chosen: item, item_price, item_size, item_work, pilot, callsign, pilot_rank, pilot_kills, pilot_salary; and room, hangar_room, quarters_room, order_craft, order_pilots"),
                     f("source", Ty::Name, "a list: debriefing, bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production, topics, modules, construct, base_info, base_costs"),
@@ -1478,7 +1487,7 @@ pub fn schema() -> Ty {
                     ),
                     f("shape", Ty::Enum(&["rect", "round"]), "a map's viewport"),
                     f("months", Ty::List(Box::new(Ty::Text)), "a graph's month names, January first"),
-                    f("panel", Ty::Text, "the panel the widget belongs to (hide(panel) / show(panel) / toggle(panel)); !panel: shown while that one is hidden"),
+                    f("panel", Ty::Text, "the panel the widget belongs to (hide(panel) / show(panel) / toggle(panel)); !panel: shown while that one is hidden; several, parted by commas: only while all of them say so"),
                     f("hot", Ty::Numbers(4), "where a button is pressed, if not on its whole picture (x, y, w, h)"),
                     f("outpost_marker", Ty::Asset, "a map's marker under a star with an outpost"),
                     f("markers", Ty::Dict(Box::new(Ty::Asset)), "a map's icons: base, ship, alien_base, alien_outpost, freighter, contact (contact_2: in turn with it); with source: battle, a picture per ship class"),

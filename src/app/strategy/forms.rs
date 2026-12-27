@@ -622,9 +622,64 @@ impl StrategyScreen {
         }
     }
 
+    /// A step of a product's quantity. With `economy.order_limits` one beyond the money or the
+    /// room there is does not count, and is heard to be refused.
+    pub(super) fn change_order(&mut self, ctx: &AppContext, def: &StrategyDef, p: Product, by: i32) {
+        if self.step_order(def, p, by) {
+            return;
+        }
+        if ctx.content.rules.sounds.contains_key("ui_refuse") {
+            ctx.sounds.play_ui("ui_refuse");
+        }
+    }
+
+    /// Changes the form as far as the limits allow; `false`: not at all.
+    pub(super) fn step_order(&mut self, def: &StrategyDef, p: Product, by: i32) -> bool {
+        if by <= 0 || !def.order_limits {
+            self.set_order(p, by);
+            return true;
+        }
+        // (A step of ten may fit in part.)
+        for n in (1..=by).rev() {
+            let before = self.order.clone();
+            self.set_order(p, n);
+            if self.order_fits(def) {
+                return true;
+            }
+            self.order = before;
+        }
+        false
+    }
+
+    /// Whether the form could be carried out as it stands: tried on a copy of the campaign,
+    /// which knows every rule already.
+    fn order_fits(&self, def: &StrategyDef) -> bool {
+        let Some((tab, _)) = self.order.of else { return true };
+        let mut trial = self.campaign.clone();
+        match self.order_kind(def, tab) {
+            // (Production is paid and stored unit by unit, later.)
+            Some(OrderKind::Make) => true,
+            Some(kind) => trial.place_order(def, self.base, kind, &self.order.lines).is_ok(),
+            None if tab == Tab::Recruits => {
+                let mut hired: Vec<usize> = self
+                    .order
+                    .lines
+                    .iter()
+                    .filter_map(|(p, _)| match p {
+                        Product::Pilot(i) => Some(*i),
+                        _ => None,
+                    })
+                    .collect();
+                hired.sort_unstable_by(|a, b| b.cmp(a));
+                hired.into_iter().all(|i| trial.hire(def, i).is_ok())
+            }
+            None => true,
+        }
+    }
+
     /// Changes the form's quantity of a product: never below 0, and never more than the
     /// store holds when it is sold or sent away.
-    pub(super) fn change_order(&mut self, p: Product, by: i32) {
+    pub(super) fn set_order(&mut self, p: Product, by: i32) {
         let of = Some((self.tab, self.base));
         if self.order.of != of {
             self.order = Order { of, lines: Vec::new() };
@@ -943,7 +998,14 @@ impl StrategyScreen {
                 Ok(())
             }
             Act::Fit(item) => match self.chosen_point(def) {
-                Some((k, kind, n)) => self.campaign.fit_point(def, k, &kind, n, Some(item)),
+                Some((k, kind, n)) => {
+                    let done = self.campaign.fit_point(def, k, &kind, n, Some(item));
+                    let words = &def.words.part_loaded;
+                    if done.is_ok() && !words.is_empty() && self.campaign.short_of(k, item) > 0 {
+                        self.waiting.push_back((words.clone(), NoticeKind::Other, None));
+                    }
+                    done
+                }
                 None => Err("choose a craft first".into()),
             },
             Act::Unfit => match self.chosen_point(def) {

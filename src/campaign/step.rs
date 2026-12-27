@@ -573,8 +573,51 @@ impl Campaign {
         (arrived, fought)
     }
 
+    /// Whether contact `id` was lost to the sensors before.
+    pub fn reacquired(&self, id: u32) -> bool {
+        self.tracked.get(&id).is_some_and(|lost| *lost > 0)
+    }
+
+    /// Contacts the sensors found and no sensor reaches any more are lost again
+    /// (`maps.<id>.lose_contacts`). A squadron after one flies on to where it was last seen
+    /// and asks for orders. What was never found by sensors (a place under attack, a raid
+    /// everyone knows of) is not lost either.
+    fn lose_contacts(&mut self, def: &StrategyDef, events: &mut Vec<Event>) {
+        if !def.map.lose_contacts {
+            return;
+        }
+        let contacts = &self.contacts;
+        self.tracked.retain(|id, _| contacts.iter().any(|c| c.id == *id));
+        for k in 0..self.contacts.len() {
+            let (id, pos, seen) = (self.contacts[k].id, self.contacts[k].pos, self.contacts[k].detected);
+            if !seen || !self.tracked.contains_key(&id) || self.fighting(id) || self.sensed(def, pos) {
+                continue;
+            }
+            self.contacts[k].detected = false;
+            *self.tracked.entry(id).or_insert(0) += 1;
+            let after: Vec<usize> =
+                (0..self.craft.len()).filter(|&j| self.craft[j].away.is_some_and(|(to, _)| to == id)).collect();
+            let Some(&lead) = after.first() else { continue };
+            let flight = self.new_flight();
+            for j in after {
+                self.turn(def, j, flight, pos);
+                self.craft[j].patrol = Some(pos);
+            }
+            events.push(Event::Lost { contact: id, craft: lead });
+        }
+    }
+
+    /// Whether any sensor of the player's reaches the point `pos`.
+    fn sensed(&self, def: &StrategyDef, pos: [f32; 2]) -> bool {
+        (0..self.bases.len()).any(|b| distance(self.base_pos(b), pos) <= self.sensor_range(def, b))
+            || self.probe_sees(def, pos)
+            || self.craft_see(def, pos)
+            || self.outpost_sees(def, pos)
+    }
+
     /// Lets the bases' sensors find new contacts, which may turn on the base that saw them.
-    fn detect_contacts(&mut self, def: &StrategyDef, events: &mut Vec<Event>) {
+    pub(super) fn detect_contacts(&mut self, def: &StrategyDef, events: &mut Vec<Event>) {
+        self.lose_contacts(def, events);
         for k in 0..self.contacts.len() {
             if self.contacts[k].detected || self.out_of_sight(def, &self.contacts[k]) {
                 continue;
@@ -583,6 +626,15 @@ impl Campaign {
             let seer = (0..self.bases.len()).find(|&b| distance(self.base_pos(b), pos) <= self.sensor_range(def, b));
             if seer.is_some() || self.probe_sees(def, pos) || self.craft_see(def, pos) || self.outpost_sees(def, pos) {
                 self.contacts[k].detected = true;
+                // One that had been lost is only told of again.
+                let id = self.contacts[k].id;
+                if self.reacquired(id) {
+                    events.push(Event::Sighted { contact: id });
+                    let name = &def.raids[self.contacts[k].raid].name;
+                    self.notice(def.words.reacquired.replacen("%s", name, 1), NoticeKind::Contact, events);
+                    continue;
+                }
+                self.tracked.entry(id).or_insert(0);
                 // Alien activity: a sighting the player is alerted to, at the fleet (§14.7).
                 self.count_activity(def, pos, 0);
                 // `react_on_detect` (the original: 25 + 10 × level %): the contact turns

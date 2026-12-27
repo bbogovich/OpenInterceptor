@@ -9,6 +9,44 @@ reports:
            "@orig.S_MONTH_ABREV_MAY", "@orig.S_MONTH_ABREV_JUN", "@orig.S_MONTH_ABREV_JUL", "@orig.S_MONTH_ABREV_AUG",
            "@orig.S_MONTH_ABREV_SEP", "@orig.S_MONTH_ABREV_OCT", "@orig.S_MONTH_ABREV_NOV", "@orig.S_MONTH_ABREV_DEC"]
   money: "@orig.S_DOLLARS"
+  # The report about the player (0x497df3: these lines in this order, VERIFIED; that the shots
+  # are the player's own is DERIVED).
+  player:
+    - {text: "@orig.S_GREP_245"}
+    - {pilots: yes}
+    - {text: "@orig.S_GREP_248"}
+    - {text: "@orig.S_GREP_249", count: [score]}
+    - {text: "@orig.S_GREP_250", count: [month_score]}
+    - {text: "@orig.S_GREP_251"}
+    - {text: "@orig.S_GREP_252", count: [beams_fired]}
+    - {text: "@orig.S_GREP_253", count: [beam_hits]}
+    - {text: "@orig.S_GREP_254", ratio: [beam_hits, beams_fired]}
+    - {text: "@orig.S_GREP_255", count: [missiles_fired]}
+    - {text: "@orig.S_GREP_256", count: [missile_hits]}
+    - {text: "@orig.S_GREP_257", ratio: [missile_hits, missiles_fired]}
+    - {text: "@orig.S_GREP_258"}
+    - {text: "@orig.S_GREP_259", count: [missions]}
+    - {text: "@orig.S_GREP_260", count: [missions_won]}
+    - {text: "@orig.S_GREP_261", count: [missions_lost]}
+    - {text: "@orig.S_GREP_262", count: [destroyed(wraith)]}
+    - {text: "@orig.S_GREP_263", count: [destroyed(spectre)]}
+    - {text: "@orig.S_GREP_264", count: [destroyed(phantasm)]}
+    - {text: "@orig.S_GREP_265", count: [destroyed(shade)]}
+    - {text: "@orig.S_GREP_266", count: [lost(lightning)]}
+    - {text: "@orig.S_GREP_267", count: [lost(firestar)]}
+    - {text: "@orig.S_GREP_268", count: [lost(super_avenger)]}
+    - {text: "@orig.S_GREP_269", count: [lost(freighter)]}
+    - {text: "@orig.S_GREP_270", count: [pilots_killed]}
+    - {text: "@orig.S_GREP_271"}
+    - {text: "@orig.S_GREP_272", count: [rival_bases_destroyed]}
+    - {text: "@orig.S_GREP_273", count: [rival_modules_destroyed]}
+    - {text: "@orig.S_GREP_274", count: [rival_outposts_destroyed]}
+    - {text: "@orig.S_GREP_275", count: [rival_platforms_destroyed]}
+    - {text: "@orig.S_GREP_276"}
+    - {text: "@orig.S_GREP_272", count: [bases_lost]}
+    - {text: "@orig.S_GREP_273", count: [modules_lost]}
+    - {text: "@orig.S_GREP_274", count: [outposts_lost]}
+    - {text: "@orig.S_GREP_275", count: [platforms_lost]}
 
   weekly:
     title: "@orig.S_WEEKLYREPORT_TITLE"

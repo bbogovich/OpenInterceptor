@@ -360,6 +360,9 @@ fn fire_beams(w: &mut World, i: usize, id: ShipId, dt: f32) {
             local_velocity: rot.conjugate() * (dir * beam.speed),
         });
     }
+    if let Some(s) = w.get_mut(id) {
+        s.gunnery[0] += group.len() as u32;
+    }
     w.events.push(SimEvent::BeamFired { ship: id, position: pos });
     // Its wingmen take their cue from what it fires.
     let disabling = group.iter().all(|&(k, _)| rules.beam(class.beams[k]).damage_mode == DamageMode::Systems);
@@ -484,6 +487,9 @@ fn handle_missile_controls(w: &mut World, i: usize, id: ShipId, dt: f32) {
     s.lock = Default::default();
     drop_cloak(s, id, &mut w.events);
     super::guidance::launch(w, m);
+    if let Some(s) = w.get_mut(id) {
+        s.gunnery[2] += 1;
+    }
     w.events.push(SimEvent::MissileLaunched { ship: id, position: pos });
     super::wing::note_shot(w, id, false);
 }
@@ -597,6 +603,9 @@ fn move_bolts(w: &mut World, dt: f32) {
     for (j, pos, dmg, b) in hits {
         let id = w.id_of(j);
         let velocity = w.ships[j].velocity;
+        if let Some(s) = w.get_mut(b.owner) {
+            s.gunnery[1] += 1;
+        }
         w.events.push(SimEvent::BoltStruck { beam: b.beam, position: pos, velocity });
         if let Some(rule) = b.psi {
             // Nothing touches the hull; the flash is drawn as a shield's.

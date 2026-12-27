@@ -102,7 +102,11 @@ impl StrategyScreen {
             _ => [wd.rect[0] + wd.rect[2] * 0.5, wd.rect[1] + wd.rect[3] * 0.5],
         };
         let m = [(input.mouse.x - layout.offset.x) / layout.scale, (input.mouse.y - layout.offset.y) / layout.scale];
-        let press = p.press(m[0] - centre[0], m[1] - centre[1]).filter(|_| top && input.down);
+        let on_ball = p.press(m[0] - centre[0], m[1] - centre[1]);
+        if top && input.look_up && p.finder && on_ball.is_some() {
+            self.open_finder(ctx, input.mouse);
+        }
+        let press = on_ball.filter(|_| input.down && top);
         if let Some((_, v)) = press {
             // A system's picture has nowhere to move to: back to the map around it.
             if self.inside_one() {

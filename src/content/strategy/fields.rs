@@ -127,6 +127,8 @@ fn map_fields() -> Vec<Field> {
                     Ty::Bool,
                     "one click on a squadron opens its orders, a double click an object's box, and no click moves the map (off)",
                 ),
+                f("name_list", Ty::Bool, "a click where things of the map overlap lists their names to choose from (no: the nearest)"),
+                f("lose_contacts", Ty::Bool, "a contact out of every sensor's reach is lost again; the squadron after it asks for orders (no)"),
                 f("base_reach", Ty::Num, "how far from a base of the player's a new one may be built (0: anywhere)"),
                 f("frontier", Ty::Num, "raids and hidden places keep to systems this near a base (0: anywhere)"),
                 f("reach_colour", Ty::List(Box::new(Ty::Num)), "the disc that shows it, RGBA"),
@@ -737,6 +739,11 @@ fn rule_fields() -> Vec<Field> {
             "launch",
             Ty::Struct(vec![
                 f("max_craft", Ty::Num, "the most craft one mission takes (default: no limit; the original: 5)"),
+                f(
+                    "choose",
+                    Ty::Enum(&["ready", "none"]),
+                    "the craft chosen when the launch dialog opens (default: all that are ready)",
+                ),
                 f("endurance", Ty::Qty(Unit::Time), "how long craft fly before they turn back (default: no limit)"),
                 f(
                     "round_trip",
@@ -926,6 +933,7 @@ fn clock_and_economy_fields() -> Vec<Field> {
                     Ty::Qty(Unit::Fraction),
                     "share of what it comes fitted with that is added to a new craft's price (0 %)",
                 ),
+                f("order_limits", Ty::Bool, "a quantity on an order form stops where the money or the room does (no)"),
                 f(
                     "craft_sale",
                     Ty::List(Box::new(Ty::Qty(Unit::Fraction))),

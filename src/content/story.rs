@@ -309,6 +309,10 @@ pub struct Entry {
     /// The items, craft and modules it describes (`items.x`, `hulls.x`, `modules.x`): a right
     /// click on one of them opens it.
     pub about: Vec<String>,
+    /// Ship, station or module classes: it is listed once the player has met one of them in a
+    /// battle, and that first meeting scores `score`.
+    pub met: Vec<String>,
+    pub score: f32,
 }
 
 /// The story layer.
@@ -709,6 +713,8 @@ fn encyclopaedia(rd: &Reader, errors: &mut Vec<String>) -> Vec<Entry> {
             shows: g.str("shows").map(str::to_string),
             topic: g.str("topic").map(str::to_string),
             about: g.list("about"),
+            met: g.list("met"),
+            score: g.num("score").unwrap_or(0.0),
         })
         .collect()
 }
@@ -930,6 +936,8 @@ pub fn sections() -> Vec<super::schema::Field> {
                 f("picture", Ty::Asset, "a picture shown with it"),
                 f("shows", Ty::Name, "the ship or object class, or the model set, a screen's 3D view shows for it"),
                 f("topic", Ty::Name, "the research topic it is about (also gives the research screen its picture)"),
+                f("met", Ty::List(Box::new(Ty::Name)), "ship, station or module classes: listed once the player has met one in a battle"),
+                f("score", Ty::Num, "what the first such meeting scores (0)"),
                 f(
                     "about",
                     Ty::List(Box::new(Ty::Text)),

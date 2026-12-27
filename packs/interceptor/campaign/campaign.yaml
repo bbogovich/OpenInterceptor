@@ -61,6 +61,21 @@ words:
   patrol_here: "@orig.S_PATROL"
   return_to_base: "@orig.S_RETBASE"
   return_slow: "@orig.S_RETBASE5SECS"
+  # A contact out of the sensors' reach, and back in it (0x5e48c8, VERIFIED).
+  lost_contact: "@orig.S_ALIENSIGHTED_3"
+  reacquired: "@orig.S_ALIENSIGHTED_2"
+  last_known: "@orig.S_PROCEEDTOLAST"
+  none_chosen: "@orig.S_CSD_MUSTSELECTSHIP"   # 0x446ce2
+  part_loaded: "@orig.S_ES_NOTENOUGHMIS"      # 0x53b94b
+  finder_bases: "@orig.S_CSD_BASES"           # the quick finder, 0x440e79
+  finder_flights: "@orig.S_GREP_132"
+  # The chosen outpost of the outpost report (0x496a16, VERIFIED).
+  outpost_place: "@orig.S_GREP_238"
+  outpost_platforms: "@orig.S_GREP_239"
+  outpost_shields: "@orig.S_GREP_240"
+  outpost_hull: "@orig.S_GREP_241"
+  outpost_staff: "@orig.S_GREP_242"
+  outpost_gone: "@orig.S_GREP_243"
   close: "@orig.S_OK"
   object_title: "@orig.S_OBJECTINFO"
   new_base_title: "@orig.S_BASE_BUILDNEWBASE"

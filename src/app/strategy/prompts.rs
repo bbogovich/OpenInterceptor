@@ -59,6 +59,10 @@ impl StrategyScreen {
         if self.name_prompt(ctx, def, input) {
             return Some(Next::Stay);
         }
+        if self.popup.is_some() {
+            self.popup_list(ctx, def, input);
+            return Some(Next::Stay);
+        }
         if self.menu_open {
             self.object_menu(ctx, def, input);
             return Some(Next::Stay);
@@ -72,6 +76,7 @@ impl StrategyScreen {
         // The first that is up takes the frame: the order here is their priority.
         self.card_prompt(ctx, input)
             .or_else(|| self.interception_prompt(ctx, def, input))
+            .or_else(|| self.lost_box(ctx, def, input).map(|_| Next::Stay))
             .or_else(|| self.ending_screen(ctx, def, input))
             .or_else(|| self.choice_prompt(ctx, def, input))
             .or_else(|| self.offer_prompt(ctx, def, input))

@@ -274,7 +274,7 @@ impl Campaign {
     }
 
     /// A number for a squadron that flies against no contact.
-    fn new_flight(&mut self) -> u32 {
+    pub(super) fn new_flight(&mut self) -> u32 {
         let id = self.next_contact;
         self.next_contact += 1;
         id

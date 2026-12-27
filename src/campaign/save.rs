@@ -858,6 +858,8 @@ pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRe
                 .collect()),
         ),
         ("next_contact", n(c.next_contact as f64)),
+        ("tracked", nums(&c.tracked.iter().flat_map(|(id, lost)| [*id as f64, *lost as f64]).collect::<Vec<_>>())),
+        ("career", map(c.career.iter().map(|(k, v)| (k.as_str(), n(*v as f64))).collect())),
         ("logistics", write_logistics(&c.logistics, def)),
         ("story", write_story(&c.story)),
         ("history", seq(c.history.iter().map(|m| nums(&m.to_nums())).collect())),
@@ -1072,6 +1074,19 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         salvaged: strings("salvaged"),
         messages: list(g, "messages").iter().map(records::message).collect(),
         next_contact: field(g, "next_contact") as u32,
+        // (Older saves have neither.)
+        tracked: g
+            .node("tracked")
+            .map(numbers)
+            .unwrap_or_default()
+            .chunks_exact(2)
+            .map(|p| (p[0] as u32, p[1] as u32))
+            .collect(),
+        career: g
+            .map("career")
+            .iter()
+            .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.parse::<f64>().ok()? as u32)))
+            .collect(),
         // The reports' history (since app NEXT; older saves have none).
         history: list(g, "history").iter().map(|m| MonthRecord::from_nums(&numbers(m))).collect(),
         this_month: g.node("this_month").map(|m| MonthRecord::from_nums(&numbers(m))).unwrap_or_default(),

@@ -64,6 +64,13 @@ pub fn credit(w: &World, id: ShipId) -> (u32, f32) {
         .fold((0, 0.0), |(n, points), v| (n + 1, points + w.rules.ship(v.class).kill_points))
 }
 
+/// The classes of everything that has been in the battle, each once.
+pub fn met(w: &World) -> Vec<String> {
+    // (A set of names: sorted, so the report is the same in every run.)
+    let ids: std::collections::BTreeSet<&str> = w.ships.iter().map(|s| w.rules.ship(s.class).id.as_str()).collect();
+    ids.into_iter().map(str::to_string).collect()
+}
+
 /// The ship that mate `k` flies.
 fn ship_of(run: &MissionRun, k: usize) -> Option<ShipId> {
     let name = squadron_role(k);

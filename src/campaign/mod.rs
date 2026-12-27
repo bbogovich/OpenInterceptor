@@ -26,6 +26,7 @@ pub mod aliens;
 pub mod autoresolve;
 mod berths;
 pub mod capital;
+mod career;
 pub mod colony;
 pub mod corporations;
 pub mod debrief;
@@ -267,7 +268,7 @@ pub struct Craft {
 
 impl Craft {
     /// `n` more rounds of missile `item` are missing from its racks.
-    fn add_short(&mut self, item: usize, n: u32) {
+    pub fn add_short(&mut self, item: usize, n: u32) {
         match self.short.iter_mut().find(|(i, _)| *i == item) {
             Some((_, m)) => *m += n,
             None => self.short.push((item, n)),
@@ -373,6 +374,9 @@ pub enum Event {
     Report(reports::Report),
     /// The player's sensors have found a contact (its notice comes with it).
     Sighted { contact: u32 },
+    /// The sensors have lost a contact that the squadron of `craft` was after; it now flies
+    /// to where the contact was last seen.
+    Lost { contact: u32, craft: usize },
     /// An interception has reached its contact: fly the battle.
     Battle { contact: u32 },
     /// A supply convoy (index into `logistics.convoys`) has been ambushed: fly its escort
@@ -471,6 +475,12 @@ pub struct Campaign {
     pub charted: std::collections::BTreeSet<usize>,
     /// What was lost with craft so far, by item (`lost(<item>)`).
     pub lost_items: std::collections::BTreeMap<usize, u32>,
+    /// The contacts the sensors found, and how often each was lost again
+    /// (`maps.<id>.lose_contacts`).
+    pub tracked: std::collections::BTreeMap<u32, u32>,
+    /// What the player has done since the campaign began, by name: `beams_fired`,
+    /// `destroyed(<class>)`, `outposts_lost` … (`career`).
+    pub career: std::collections::BTreeMap<String, u32>,
     /// The enemy's operations this month (`tempo:`).
     pub tempo: tempo::Plan,
     /// Craft that only pass through, and where each is going.
@@ -820,6 +830,8 @@ impl Campaign {
             probes: Default::default(),
             charted: Default::default(),
             lost_items: Default::default(),
+            tracked: Default::default(),
+            career: Default::default(),
             tempo: Default::default(),
             visitors: Default::default(),
             reports: Default::default(),
@@ -1528,6 +1540,7 @@ impl Campaign {
     /// now has no room is lost, as its `on_destroyed` says (craft, pilots, stock).
     fn wreck_module(&mut self, def: &StrategyDef, base: usize, m: usize, events: &mut Vec<Event>) {
         self.bases[base].modules[m].wrecked = true;
+        self.count("modules_lost", 1);
         // The work on it is lost too.
         self.bases[base].modules[m].upgrade = None;
         let md = &def.modules[self.bases[base].modules[m].module];

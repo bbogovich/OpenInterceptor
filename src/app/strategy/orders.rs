@@ -118,7 +118,9 @@ impl StrategyScreen {
         let (pos, raid) = (contact.pos, &def.raids[contact.raid]);
         let w = &def.words;
         let text = with_foe(raid.sighted.as_ref().unwrap_or(&w.alert_text), &ctx.content.rules, &raid.faction);
-        let text = self.campaign.attack_text(def, id).unwrap_or(text);
+        // One found again after it was lost says so.
+        let again = self.campaign.reacquired(id).then(|| with(&w.reacquired, &raid.name));
+        let text = self.campaign.attack_text(def, id).or(again).unwrap_or(text);
         let mut buttons = vec![w.launch_mission.clone(), w.centre_on_site.clone()];
         // (Where every notice drops the clock there is nothing to choose.)
         let asks = def.clock.notices != NoticeClock::Drop;
@@ -148,9 +150,57 @@ impl StrategyScreen {
         Some(Next::Stay)
     }
 
+    /// A squadron has lost sight of its target: where is it to go? `None`: none has.
+    pub(super) fn lost_box(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) -> Option<()> {
+        let (k, contact) = self.lost.front().cloned()?;
+        // (It may have come home, or been lost itself, while another box was up.)
+        if self.campaign.craft.get(k).is_none_or(|c| c.away.is_none()) {
+            self.lost.pop_front();
+            return Some(());
+        }
+        let squad = self.campaign.squadron(k);
+        let name = self.squadron_name(def, &squad);
+        let w = &def.words;
+        // Without a word from its base (`launch.orders_need`) it can only fly on.
+        let mut buttons = vec![w.last_known.clone()];
+        if self.campaign.can_order(def, k).is_ok() {
+            buttons =
+                vec![w.return_to_base.clone(), w.last_known.clone(), w.new_destination.clone(), w.patrol_here.clone()];
+        }
+        let c = Content {
+            title: w.orders_title.clone(),
+            heading: name.clone(),
+            text: with(&with(&w.lost_contact, &name), &contact),
+            framed: true,
+            list: Some((w.ship_status.clone(), self.squadron_lines(def, &squad))),
+            buttons: buttons.clone(),
+            ..Default::default()
+        };
+        // Esc leaves it on its way, as it is.
+        let quiet = Input { escape: false, ..*input };
+        let chosen = match self.placed(ctx, &quiet, "orders", &c) {
+            Some(chosen) => chosen,
+            None => {
+                let labels: Vec<&str> = buttons.iter().map(String::as_str).collect();
+                ask(ctx, &quiet, "other", &c.title, &c.text.replace('~', "\n"), &labels)
+            }
+        };
+        let done = if input.escape { Some(1.min(buttons.len() - 1)) } else { chosen };
+        if let Some(i) = done {
+            self.lost.pop_front();
+            match (buttons.len(), i) {
+                (1, _) | (_, 1) => {}
+                (_, 0) => self.act(def, Act::Recall(k, false)),
+                (_, 2) => self.act(def, Act::Retarget(k)),
+                _ => self.act(def, Act::PatrolHere(k)),
+            }
+        }
+        Some(())
+    }
+
     /// What squadron `squad` is called: the campaign's squadrons out now, counted by their
     /// first craft.
-    fn squadron_name(&self, def: &StrategyDef, squad: &[usize]) -> String {
+    pub(super) fn squadron_name(&self, def: &StrategyDef, squad: &[usize]) -> String {
         let c = &self.campaign;
         let lead = squad.first().copied().unwrap_or(0);
         let first = |k: &usize| c.squadron(*k).first() == Some(k);

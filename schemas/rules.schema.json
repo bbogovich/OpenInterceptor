@@ -1169,7 +1169,7 @@
                       "sprite": {"description": "a sprite's base image (original:sprite#N): state k is row N+k", "type": "string"},
                       "states": {"description": "how many states the sprite has (1: nothing drawn when up)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                     }},
-                  "action": {"description": "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next), battle(launch|abort), mission(launch|cancel|choose|lead), period(prev|next), new_base, destination, toggle(<panel>), hide(<panel>), show(<panel>)", "type": "string"},
+                  "action": {"description": "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next|<n>[, <screen>]), battle(launch|abort), mission(launch|cancel|choose|lead), period(prev|next), new_base, destination, toggle(<panel>), hide(<panel>), show(<panel>)", "type": "string"},
                   "value": {"description": "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, mission, briefing, result, debriefing, debriefing_story, destination, craft, craft_pilot; of what the list has chosen: item, item_price, item_size, item_work, pilot, callsign, pilot_rank, pilot_kills, pilot_salary; and room, hangar_room, quarters_room, order_craft, order_pilots", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                   "source": {"description": "a list: debriefing, bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production, topics, modules, construct, base_info, base_costs", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                   "text": {"description": "fixed text (a text key)", "type": "string"},
@@ -1379,7 +1379,7 @@
                       }}]},
                   "shape": {"description": "a map's viewport", "enum": ["rect", "round"]},
                   "months": {"description": "a graph's month names, January first", "type": "array", "items": {"type": "string"}},
-                  "panel": {"description": "the panel the widget belongs to (hide(panel) / show(panel) / toggle(panel)); !panel: shown while that one is hidden", "type": "string"},
+                  "panel": {"description": "the panel the widget belongs to (hide(panel) / show(panel) / toggle(panel)); !panel: shown while that one is hidden; several, parted by commas: only while all of them say so", "type": "string"},
                   "hot": {"description": "where a button is pressed, if not on its whole picture (x, y, w, h)", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                   "outpost_marker": {"description": "a map's marker under a star with an outpost", "type": "string"},
                   "markers": {"description": "a map's icons: base, ship, alien_base, alien_outpost, freighter, contact (contact_2: in turn with it); with source: battle, a picture per ship class", "type": "object", "additionalProperties": {"type": "string"}},
@@ -1507,7 +1507,8 @@
                       "frames": {"description": "the first picture (at rest); the rolled ones follow, clockwise from up", "type": "string"},
                       "count": {"description": "how many pictures (17)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                       "speed": {"description": "design px a second the view moves, pressed at the rim (240)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
-                      "reach": {"description": "px around the centre where it can be pressed (32)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      "reach": {"description": "px around the centre where it can be pressed (32)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "finder": {"description": "a right click on it lists the bases and squadrons to go to (no)", "type": "boolean"}
                     }},
                   "knob": {"description": "a view knob setting the map's zoom level", "type": "object", "additionalProperties": false, "properties": {
                       "frames": {"description": "the first of the knob's turning frames", "type": "string"},
@@ -1547,7 +1548,7 @@
                     "sprite": {"description": "a sprite's base image (original:sprite#N): state k is row N+k", "type": "string"},
                     "states": {"description": "how many states the sprite has (1: nothing drawn when up)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                   }},
-                "action": {"description": "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next), battle(launch|abort), mission(launch|cancel|choose|lead), period(prev|next), new_base, destination, toggle(<panel>), hide(<panel>), show(<panel>)", "type": "string"},
+                "action": {"description": "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next|<n>[, <screen>]), battle(launch|abort), mission(launch|cancel|choose|lead), period(prev|next), new_base, destination, toggle(<panel>), hide(<panel>), show(<panel>)", "type": "string"},
                 "value": {"description": "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, mission, briefing, result, debriefing, debriefing_story, destination, craft, craft_pilot; of what the list has chosen: item, item_price, item_size, item_work, pilot, callsign, pilot_rank, pilot_kills, pilot_salary; and room, hangar_room, quarters_room, order_craft, order_pilots", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                 "source": {"description": "a list: debriefing, bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production, topics, modules, construct, base_info, base_costs", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                 "text": {"description": "fixed text (a text key)", "type": "string"},
@@ -1757,7 +1758,7 @@
                     }}]},
                 "shape": {"description": "a map's viewport", "enum": ["rect", "round"]},
                 "months": {"description": "a graph's month names, January first", "type": "array", "items": {"type": "string"}},
-                "panel": {"description": "the panel the widget belongs to (hide(panel) / show(panel) / toggle(panel)); !panel: shown while that one is hidden", "type": "string"},
+                "panel": {"description": "the panel the widget belongs to (hide(panel) / show(panel) / toggle(panel)); !panel: shown while that one is hidden; several, parted by commas: only while all of them say so", "type": "string"},
                 "hot": {"description": "where a button is pressed, if not on its whole picture (x, y, w, h)", "type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
                 "outpost_marker": {"description": "a map's marker under a star with an outpost", "type": "string"},
                 "markers": {"description": "a map's icons: base, ship, alien_base, alien_outpost, freighter, contact (contact_2: in turn with it); with source: battle, a picture per ship class", "type": "object", "additionalProperties": {"type": "string"}},
@@ -1885,7 +1886,8 @@
                     "frames": {"description": "the first picture (at rest); the rolled ones follow, clockwise from up", "type": "string"},
                     "count": {"description": "how many pictures (17)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                     "speed": {"description": "design px a second the view moves, pressed at the rim (240)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
-                    "reach": {"description": "px around the centre where it can be pressed (32)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                    "reach": {"description": "px around the centre where it can be pressed (32)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "finder": {"description": "a right click on it lists the bases and squadrons to go to (no)", "type": "boolean"}
                   }},
                 "knob": {"description": "a view knob setting the map's zoom level", "type": "object", "additionalProperties": false, "properties": {
                     "frames": {"description": "the first of the knob's turning frames", "type": "string"},
@@ -2330,6 +2332,8 @@
           "travel": {"description": "straight lines anywhere, or only along lanes", "enum": ["free", "lanes"]},
           "uncharted": {"description": "the player starts with only the lanes of bases and facilities; probes find the others (no)", "type": "boolean"},
           "box_clicks": {"description": "one click on a squadron opens its orders, a double click an object's box, and no click moves the map (off)", "type": "boolean"},
+          "name_list": {"description": "a click where things of the map overlap lists their names to choose from (no: the nearest)", "type": "boolean"},
+          "lose_contacts": {"description": "a contact out of every sensor's reach is lost again; the squadron after it asks for orders (no)", "type": "boolean"},
           "base_reach": {"description": "how far from a base of the player's a new one may be built (0: anywhere)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "frontier": {"description": "raids and hidden places keep to systems this near a base (0: anywhere)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "reach_colour": {"description": "the disc that shows it, RGBA", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
@@ -2712,6 +2716,7 @@
       }},
     "launch": {"description": "launching missions, and craft under way", "type": "object", "additionalProperties": false, "properties": {
         "max_craft": {"description": "the most craft one mission takes (default: no limit; the original: 5)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "choose": {"description": "the craft chosen when the launch dialog opens (default: all that are ready)", "enum": ["ready", "none"]},
         "endurance": {"description": "how long craft fly before they turn back (default: no limit)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
         "round_trip": {"description": "craft go only where their endurance takes them there and back, and turn home in time (no)", "type": "boolean"},
         "range": {"description": "how many systems from their base craft can be sent, along the lanes (default: anywhere)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -2786,6 +2791,12 @@
         "date": {"description": "how a date is written: {month}, {d}, {dd}, {year} (\"{month} {d}, {year}\")", "type": "string"},
         "months": {"description": "the twelve months' names (Jan ... Dec)", "type": "array", "items": {"type": "string"}},
         "money": {"description": "how an amount of money is written, %s its digits (%s)", "type": "string"},
+        "player": {"description": "the lines of the report about the player (report_player); without them the engine's own", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+              "text": {"description": "the line, columns split at ~; %d is its figure (%% a percent sign)", "type": "string"},
+              "count": {"description": "the counters to add up: score, month_score, pilots_killed, missions, missions_won, missions_lost, beams_fired, beam_hits, missiles_fired, missile_hits, destroyed(<class>), lost(<class>), bases_lost, modules_lost, outposts_lost, platforms_lost, rival_bases_destroyed, rival_outposts_destroyed, rival_platforms_destroyed", "type": "array", "items": {"type": "string"}},
+              "ratio": {"description": "[part, whole]: two counters, shown as a percentage", "type": "array", "items": {"type": "string"}},
+              "pilots": {"description": "instead of a line: one for each pilot, with their rank (no)", "type": "boolean"}
+            }}},
         "weekly": {"description": "the report at the end of each week", "type": "object", "additionalProperties": false, "properties": {
             "title": {"description": "the title (%s the date)", "type": "string"},
             "subtitle": {"description": "a line under the title (%s the month, %d its year)", "type": "string"},
@@ -3166,6 +3177,19 @@
         "attack_outpost": {"description": "an outpost; {place} or `%s`: its system", "type": "string"},
         "attack_platform": {"description": "one of its platforms, likewise", "type": "string"},
         "ask_drop_fit": {"description": "asked before a saved configuration is deleted (empty: not asked)", "type": "string"},
+        "outpost_place": {"description": "a report's value about the chosen outpost: its owner, its system", "type": "string"},
+        "outpost_platforms": {"description": "its platforms in use", "type": "string"},
+        "outpost_shields": {"description": "its shields", "type": "string"},
+        "outpost_hull": {"description": "its hull", "type": "string"},
+        "outpost_staff": {"description": "its people", "type": "string"},
+        "outpost_gone": {"description": "in place of its platforms while it is out of use", "type": "string"},
+        "lost_contact": {"description": "asked when a contact is lost (maps.lose_contacts); %s: the squadron, then the contact", "type": "string"},
+        "reacquired": {"description": "the alert when it is found again; %s: the contact", "type": "string"},
+        "last_known": {"description": "a button there: fly to where it was last seen", "type": "string"},
+        "part_loaded": {"description": "said when a missile rack could only be loaded in part (empty: nothing)", "type": "string"},
+        "none_chosen": {"description": "said when a mission is launched without craft", "type": "string"},
+        "finder_bases": {"description": "the heading over the bases in the quick finder", "type": "string"},
+        "finder_flights": {"description": "and over the squadrons under way", "type": "string"},
         "freighter_caught": {"description": "notice; {base}", "type": "string"}
       }},
     "clock": {"description": "the time controls (default: a pause, then 1 h, 6 h, 1 d and 5 d per second)", "type": "object", "additionalProperties": false, "properties": {
@@ -3190,6 +3214,7 @@
         "repair": {"description": "share of a module's cost and build time a repair takes (50 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
         "defence_point": {"description": "share of unopposed raids each point of defence turns away (15 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
         "craft_equipment": {"description": "share of what it comes fitted with that is added to a new craft's price (0 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "order_limits": {"description": "a quantity on an order form stops where the money or the room does (no)", "type": "boolean"},
         "craft_sale": {"description": "what a craft sells for: [share of its hull's cost, share of its equipment's] (not sold)", "type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}},
         "delivery_loss": {"description": "chance a purchase is lost on the way (0 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
         "salvage_per_kill": {"description": "money per enemy destroyed when an outcome says salvage", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -3424,6 +3449,8 @@
           "picture": {"description": "a picture shown with it", "type": "string"},
           "shows": {"description": "the ship or object class, or the model set, a screen's 3D view shows for it", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "topic": {"description": "the research topic it is about (also gives the research screen its picture)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+          "met": {"description": "ship, station or module classes: listed once the player has met one in a battle", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+          "score": {"description": "what the first such meeting scores (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "about": {"description": "items.x, hulls.x, modules.x: a right click on one opens this entry", "type": "array", "items": {"type": "string"}},
           "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
           "delete": {"type": "boolean"},

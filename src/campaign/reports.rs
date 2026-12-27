@@ -215,7 +215,7 @@ impl Campaign {
     }
 
     /// Whose the outpost in `system` is: its owner, else the system's own name.
-    fn outpost_owner(&self, def: &StrategyDef, system: usize) -> String {
+    pub fn outpost_owner(&self, def: &StrategyDef, system: usize) -> String {
         let owner = def.outposts.as_ref().and_then(|o| o.owner(system));
         owner.unwrap_or(&self.systems[system].name).to_string()
     }

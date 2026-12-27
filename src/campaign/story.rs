@@ -480,7 +480,9 @@ impl Campaign {
     /// The same as indices into `def.story.encyclopaedia`.
     pub fn open_entries(&mut self, def: &StrategyDef) -> Vec<usize> {
         (0..def.story.encyclopaedia.len())
-            .filter(|&k| self.holds(def, def.story.encyclopaedia[k].unlock.as_ref()))
+            .filter(|&k| {
+                self.met(&def.story.encyclopaedia[k]) && self.holds(def, def.story.encyclopaedia[k].unlock.as_ref())
+            })
             .collect()
     }
 }

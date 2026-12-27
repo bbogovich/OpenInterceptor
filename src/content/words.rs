@@ -115,6 +115,19 @@ words! {
     attack_outpost: "the outpost at {place}!", "an outpost; {place} or `%s`: its system";
     attack_platform: "a platform at {place}!", "one of its platforms, likewise";
     ask_drop_fit: "", "asked before a saved configuration is deleted (empty: not asked)";
+    outpost_place: "%s in the %s system", "a report's value about the chosen outpost: its owner, its system";
+    outpost_platforms: "%d active platforms", "its platforms in use";
+    outpost_shields: "Shields operating at %d%%", "its shields";
+    outpost_hull: "Hull integrity at %d%%", "its hull";
+    outpost_staff: "%d technicians on staff", "its people";
+    outpost_gone: "The outpost has been destroyed", "in place of its platforms while it is out of use";
+    lost_contact: "%s has lost sensor contact with %s!~ ~ORDERS?", "asked when a contact is lost (maps.lose_contacts); %s: the squadron, then the contact";
+    reacquired: "%s has been reacquired!~ ~ORDERS?", "the alert when it is found again; %s: the contact";
+    last_known: "Last known location", "a button there: fly to where it was last seen";
+    part_loaded: "", "said when a missile rack could only be loaded in part (empty: nothing)";
+    none_chosen: "Choose at least one craft", "said when a mission is launched without craft";
+    finder_bases: "Bases", "the heading over the bases in the quick finder";
+    finder_flights: "Squadrons", "and over the squadrons under way";
     freighter_caught: "A freighter bound for {base} was caught: its cargo is lost", "notice; {base}";
 }
 
