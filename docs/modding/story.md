@@ -23,7 +23,7 @@ in `<pack>/strategy/story.yaml`:
 
 | File | What it holds |
 |---|---|
-| `resources/default/strategy/story.yaml` | The default campaign's twelve-chapter serial, side events, the Eclipse Engine plan, relations, the Dominion's strategist, four endings, the encyclopaedia (app 0.10.1), with an entry for each thing that is there from the start (app 0.22.96) |
+| `resources/default/strategy/story.yaml` | The default campaign's fourteen-chapter serial, side events, the Eclipse Engine plan, relations, the Dominion's strategist, four endings, the encyclopaedia (app 0.10.1), with an entry for each thing that is there from the start (app 0.22.96) |
 | `packs/interceptor/strategy/story.yaml` | The X-COM Doomsday arc, the Doomsday plan, two side missions, the alien strategist, three endings (app 0.10.2) |
 
 `events`, `arcs`, `plans`, `endings` and `encyclopaedia` are **definition sections**: they
@@ -407,16 +407,21 @@ five more queries:
 `resources/default/strategy/story.yaml` (app 0.10.1) is *Perils of the Void*'s serial, as in
 the [campaign definition](../definition/campaigns/default-campaign.md):
 
-- **Arc `serial`**, twelve chapters `ch01` – `ch12`, each a title card (`card(Chapter N -
+- **Arc `serial`**, fourteen chapters (`ch01` – `ch09`, `harvest`, `flagship`, `ch10` – `ch12`; saves know them by these ids), each a title card (`card(Chapter N -
   Title | hook)`, app 0.11.1; a `message` before that) and a `mission` offer. Chapters are triggered by the Guard's progress (days,
   research, bases), its relations and the Eclipse Engine's progress (`plan(eclipse_engine)`).
   Chapter 3 sets `regent_revealed`, which starts the plan; chapter 7 is **the Cartel's choice** —
   escort the Cartel's shipment (the Cartel becomes an ally, money) or raid it (the Cartel turns
-  hostile, the Dominion's aggression falls, a mission); chapter 10 sets `engine_site_found`;
-  chapter 12 offers the finale `eclipse_assault`.
+  hostile, the Dominion's aggression falls, a mission); since app 0.22.116
+  chapters 10 to 14 are places on the map (`track`) that wait until they are won: **10** a mining station in an asteroid
+  belt, where a science vessel is to be captured for its cosmium-115; **11** the flagship, to be disabled and taken with a rescue
+  transport, whose charts open the topic `engine_location`; **12** the Engine's site at the Dark Moon (sets
+  `engine_site_found`); **13** the test beam; **14** the finale `eclipse_assault`.
 - **Chapters whose bespoke mission is not built yet fly the nearest existing mission**
   (`colony_defence`, `convoy_ambush`, `intercept_scouts`, `pocket_ambush`, `ground_strike`,
   `defend_station`, `outpost_raid`); only the finale has its own.
+- **`pod_115`** (app 0.22.116): when a cosmium-115 drive is lost, a cargo pod with metal for one more is hidden in an asteroid belt. An example
+  of `fitted()` and `lost()`.
 - **Side events**: the Cartel's offers (monthly, 40 %, `once: false`, `cooldown: 60d`), the Belt
   Prospectors' tithe to friends (monthly while `relation(prospectors) >= 20`) and the Black
   Comet's truce, a choice that can buy the raiders off (standing +70 → neutral, so they stop

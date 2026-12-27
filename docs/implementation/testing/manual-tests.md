@@ -2129,6 +2129,114 @@ No case has been run yet.
 
 How to start: the launcher, or `--no-original` for the default campaign. References: [Music](../../modding/music.md), [Skins](../../modding/skins.md), [Cutscenes](../../modding/cutscenes.md), [Radio voices › Faces](../../modding/voices.md#faces-on-the-comms-panel).
 
+### MT-6-177 — Hidden ways
+
+| | |
+|---|---|
+| Scenario | Default campaign, some weeks in |
+| Preconditions | App 0.22.116 or later. |
+| Steps | Watch Dominion craft come and go, with their course lines. Send craft after one. |
+| Expected | They appear and vanish at stars such as Far Harbour and Styx Landing. Between those and their hidden places nothing shows: no mark, no line, no name in a list. Craft after one wait and do not follow. |
+
+### MT-6-176 — Hit by a rocket
+
+| | |
+|---|---|
+| Scenario | `--mission duel-hotrod`, then any battle with rockets on both sides |
+| Preconditions | App 0.22.116 or later. |
+| Steps | Hit a saucer with Seekers from behind, from the side and on a wing. Let one hit you. |
+| Expected | A direct hit throws the craft into a spin that starts where it was struck. Control comes back after a second or two. Big ships turn little, stations not at all. |
+
+### MT-6-175 — Running into things
+
+| | |
+|---|---|
+| Scenario | Any battle |
+| Preconditions | App 0.22.116 or later. |
+| Steps | Look at the shield gauge and fly into a saucer; then into a station. |
+| Expected | The shield on the side that hit loses a fifth of its full charge, once for each bump. |
+
+### MT-6-174 — Parts come by themselves
+
+| | |
+|---|---|
+| Scenario | New default campaign with a workshop, *Heat rays* researched |
+| Preconditions | App 0.22.116 or later. |
+| Steps | Queue heat rays. |
+| Expected | The Works screen says what the parts cost and whom they come from. They arrive, and the rays are made. The Archive has *Ray emitter* and *Hull plating*. |
+
+### MT-6-173 — The drive that needs no lanes
+
+| | |
+|---|---|
+| Scenario | Default campaign, late, or `--chapter 12` |
+| Preconditions | App 0.22.116 or later. |
+| Steps | Fit the cosmium-115 drive to one craft of two, then to both, and send them to a star without a lane and to the Dark Moon. |
+| Expected | Only when both have it do they go, straight across. |
+
+### MT-6-172 — The science vessel and the flagship
+
+| | |
+|---|---|
+| Scenario | `--mission belt_harvest`, `flagship`, `pod_115` |
+| Preconditions | App 0.22.116 or later. |
+| Steps | Disable each target, tow or board it, and jump. |
+| Expected | The science vessel gives cosmium-115 for four drives, the pod for one. The flagship opens the topic *The flagship's charts*. |
+
+### MT-6-171 — Interceptors keep to the lanes
+
+| | |
+|---|---|
+| Scenario | Default campaign |
+| Preconditions | App 0.22.116 or later. |
+| Steps | Send craft after raiders on another lane. |
+| Expected | They fly from star to star and never across. |
+
+### MT-6-170 — Three errands of the Regent
+
+| | |
+|---|---|
+| Scenario | `--mission mining_raid`, `strange_ring`, `survey_flight` |
+| Preconditions | App 0.22.115 or later. |
+| Steps | Fly each; let one of each run out. |
+| Expected | Harvesters go from rock to rock and leave after the third. The ring is ready after five minutes, with warnings before. The survey ship gives up at half its hull; holding within 300 m takes its charts. |
+
+### MT-6-169 — A quieter first month
+
+| | |
+|---|---|
+| Scenario | New default campaign |
+| Preconditions | App 0.22.115 or later. |
+| Steps | Play two months. |
+| Expected | About five to eight contacts in the first month, some days apart, and not all of them saucer raids. Often a great attack at the end. |
+
+### MT-6-168 — The defector
+
+| | |
+|---|---|
+| Scenario | `--mission cargo_inspection` |
+| Preconditions | App 0.22.115 or later. |
+| Steps | Once find the defector and guard the shuttle; once let the pirates find them first and shoot their shuttle down to a drifting hull; once let it go. |
+| Expected | A shuttle comes for each side that knows. Saucers come soon after either docks and shoot at everybody. Won only when our shuttle has jumped with the defector; a drifting pirate shuttle is boarded by ours. |
+
+### MT-6-167 — How far fuel goes
+
+| | |
+|---|---|
+| Scenario | Default campaign, a Comet and a rocket with a better engine |
+| Preconditions | App 0.22.115 or later. |
+| Steps | Send each to near and far stars. |
+| Expected | Too far an order is refused with the hours it needs. Craft are home before their tanks are dry. |
+
+### MT-6-166 — Lanes to be found
+
+| | |
+|---|---|
+| Scenario | New default campaign |
+| Preconditions | App 0.22.115 or later. |
+| Steps | Look at the map; send craft to a star without a lane; send a probe to a star at the edge of the known lanes and wait. |
+| Expected | Only the lanes at your base and the companies' works show. The order is refused. Halfway through its life the probe reports its lanes, and craft can take them. Facility marks are half as large as before. |
+
 ### MT-6-01 — Music in a battle: states and stingers
 
 | Field | |
@@ -3398,12 +3506,7 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 
 ### MT-6-162 — How far a rocket reaches
 
-| | |
-|---|---|
-| Scenario | Default campaign |
-| Preconditions | App 0.22.114 or later. |
-| Steps | Order a patrol three systems from the base, then four. Fit a cosmium motor on the *Systems* tab and try four again. |
-| Expected | Three is accepted. Four is refused with the reason. With the motor, four is accepted. |
+Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 
 ### MT-6-161 — The courier and other special targets
 

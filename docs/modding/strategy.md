@@ -95,6 +95,7 @@ names it. Difficulty level ids are constants as well (`difficulty >= veteran`).
 | `capital_ships`, `systems_held`, `colonies`, `prisoners_held`, `prisoners_lost`, `prisoners_rescued` | number | App 0.22.77: [Capital ships, colony ships and prisoners](capital-ships.md#campaign-queries). |
 | `alien_bases`, `alien_outposts` | number | App 0.22.50: the rival's bases and outposts on the map ([`alien_bases`](#alien_bases); 0 without it). |
 | `centre_distance(s)` | number | App 0.22.50: map units from system `s` to the map's centre — a generated map's middle, else the middle of the systems' bounding box. `interceptor`'s bases must be within 30,000 (5 ly) of it (**verified**). |
+| `fitted(x)`, `lost(x)` | number | App 0.22.116: how many of item `x` the player's craft carry now, and how many have been lost with craft so far. |
 
 Systems are named by their map id (`ajax`, `nebula_haven`) and are checked names like everything
 else, as are resource ids, feature tags and research-site ids (app 0.16.3).
@@ -144,7 +145,7 @@ How a new campaign begins. **Without `start:` the campaign has no strategy layer
 |---|---|---|---|
 | `kind` | `fixed` / `generated` | `fixed` | Hand-made (the systems as written) or generated when a campaign starts. |
 | `systems` | fixed: mapping id: `{name, pos, class, hidden}`; generated: `[min, max]` or a count | — | Fixed: each system's display `name` (default the id), `pos: [x, y]` (required), star `class` (default `yellow`) and `hidden` (not shown until a base's sensors reach it; default false). Generated: how many systems (default 30). |
-| `lanes` | list of `{between: [a, b]}` | none | Lanes between two of the map's systems (drawn on the map). |
+| `lanes` | list of `{between: [a, b], secret}` | none | Lanes between two of the map's systems (drawn on the map). `secret: yes`: [the enemy's own](#stars-without-lanes-and-secret-lanes) (app 0.22.116). |
 | `travel` | `free` / `lanes` | `free` | Straight lines anywhere (the original) or along the lanes (app 0.7.3; see [Travel](#travel)). |
 | `size` | `[w, h]` | `[60000, 60000]` | Generated: the rectangle, map units. |
 | `names` | list of text | none | Generated: system names to draw from (then numbered). An entry `original:<file>/<section>` (app 0.22.17) stands for the lines of `[section]` in a text file of the player's data — `interceptor` uses `original:starcorp1.txt/STAR NAMES`, the original's 101 star names. A missing file or section is a load warning. |
@@ -169,6 +170,27 @@ map's [system view](screens.md#one-star-system-system) shows it: `planet`, `plan
 planet picture), `belt` or `none`, for example `ajax: {pos: [3300, 1500], class: red_dwarf, bodies: [planet 2, none, belt, planet 5]}`.
 Without it the bodies come from the star's place on the map. For
 a campaign with [logistics](#logistics), `deposits` and `features` (app 0.9.0).
+
+#### Stars without lanes, and secret lanes
+
+App 0.22.116, for maps with `travel: lanes`. A star that no lane joins can be seen but not reached: only craft whose engine
+has [`off_lanes`](#items-and-hulls) go there, straight across the map. Probes and visitors fly straight anyway.
+
+A system or a lane may be `secret: yes`:
+
+```yaml
+systems:
+  umbra: {name: Umbra, pos: [11400, 1250], class: red_dwarf, secret: yes}
+lanes:
+  - {between: [umbra, far_harbour], secret: yes}
+```
+
+- A secret **system** is `hidden`, and no sensor finds it. Only the action [`reveal(<system>)`](story.md#actions) puts it on the map.
+- A secret **lane** is flown by the enemy alone. No probe charts it, and it is never drawn.
+- **Nobody on one is shown.** While a contact flies along a secret lane, or stands at a hidden star, it is not on the
+  map, in the lists or in anyone's sensors, and it cannot be chosen or intercepted. The line ahead of a contact ends at the star where
+  its secret way begins. It shows again when it comes out at a star the player knows. So the map
+  does not give away which stars have such a lane. Craft that were after it wait for it.
 
 `star_classes: {<id>: {color: [r, g, b], weight, icon}}` — how a star of that class is drawn, and
 (for generated maps) how often it appears relative to the others (`weight`, default 1; 0 = never
@@ -279,7 +301,8 @@ weapon it carries at any level: *derived*).
 | `mass` | number | 0 | App 0.22.50: mass it adds to a craft when fitted (a missile's per round), for [`speed_by_mass`](#shipments-and-speed_by_mass). `interceptor`: shields 250 (**verified**), armour 150 / 300 / 450 (*derived*). |
 | `strategic_factor` | number | 1 | App 0.22.50: a fitted engine's factor on the craft's map speed (the best one counts). `interceptor`: Engine Type 2 × 1.15, Type 3 × 1.4 (**verified**). |
 | `endurance` | time | none | App 0.22.80: an engine: how long a craft flies with it, instead of [`launch.endurance`](#launch) (the longest counts). `interceptor`: Engine Type 2 36 h, Type 3 48 h (**verified**). |
-| `range` | number | none | App 0.22.114: an engine: how many systems from its base a craft reaches with it, instead of [`launch.range`](#launch) (the farthest counts). The default campaign: cosmium motor 4, hum drive 6. |
+| `range` | number | none | App 0.22.114: an engine: how many systems from its base a craft reaches with it, instead of [`launch.range`](#launch) (the farthest counts). The default campaign uses `endurance` instead since app 0.22.115 (cosmium motor 26 h, hum drive 38 h). |
+| `off_lanes` | bool | no | App 0.22.116: an engine: a craft with it flies straight, without lanes. A squadron does so only when every craft in it can. |
 | `sensors` | number | 0 | App 0.22.80: how far a craft under way sees with it, map units, instead of [`launch.sensors`](#launch) (the farthest counts). `interceptor`: targeting systems 2 and 3 see 2,000 and 3,000 (**verified**). |
 | `requires` | condition | none | Available only while this holds (as well as any topic that unlocks it). |
 | `tech_required`, `tech_required2` | numbers | none | The original's numeric tech ids, read through inheritance; with a [`tech_ids`](#tech_ids) table and no `requires`, they become the prerequisite (app 0.8.0). Also on hulls and modules. |
@@ -294,6 +317,7 @@ weapon it carries at any level: *derived*).
 | `upkeep` | number | 0 | Per month, per craft (also read from the original's `maint_cost` through inheritance). |
 | `speed` | number | 1000 | Map units per hour on the star map. |
 | `range` | number | none | App 0.22.114: how many systems from its base it reaches by itself, if more than [`launch.range`](#launch). For craft without an engine slot, such as a rescue transport. |
+| `endurance` | time | none | App 0.22.115: how long this hull flies, if more than [`launch.endurance`](#launch). For craft without an engine slot, such as a rescue transport. |
 | `mass` | number | 0 | App 0.22.50: with [`speed_by_mass`](#shipments-and-speed_by_mass), the hull's base mass sets its map speed instead of `speed`. `interceptor`: 6,700 / 12,700 / 22,700 (**verified**). |
 | `slots` | mapping kind: count | none | Equipment slots: `{beam: 2, missile: 2, shield: 1, armor: 1}` (also read from the original's mount counts through inheritance). `beam`, `missile`, `shield` and `armor` slots change the craft in battle; other kinds are filled but have no effect yet. The `interceptor` hulls have one `shield` and one `armor` slot (app 0.15.0, *derived*). |
 | `requires` | condition | none | Available only while this holds. |
@@ -490,6 +514,9 @@ them home. See [Capital ships, colony ships and prisoners](capital-ships.md).
 | `react_on_detect` | fraction (`per_level`) | 0 | App 0.22.50: once a base's sensors see the contact, with this chance it turns on that base — it heads for it (along the lanes on a lane map) and strikes it if not stopped. A plan's shipment keeps its course. `interceptor`: alien raids `{per_level: [25%, 35%, 45%, 55%, 65%]}` (the original's 25 + 10 × level %, **verified**; that it re-tasks against the detector is *derived*). |
 | `strikes` | bool | yes | It attacks what it reaches unopposed. No: a courier or a supply run, which just gets through (app 0.22.70). |
 | `stays` | time | none | It does not fly: it is at one system without a base of the player's for this long, then gone (app 0.22.70). |
+| `at`, `from` | system ids | none | App 0.22.116: the system it stays at or flies to, and the one it sets out from. |
+| `known` | bool | no | App 0.22.116: the player knows of it at once, wherever it is. |
+| `transport` | bool | no | App 0.22.116: craft sent there take a free transport along, as on a [rescue](capital-ships.md); without one they cannot go. |
 | `jams` | `{radius, share, links}` | none | App 0.22.85: while the contact is within `radius` map units of a base, the base loses `share` (default all) of its research rate, seen or not. Several do not add up: the strongest counts. With `stays`, it appears at a system from which it reaches a base, else (app 0.22.87) in open space near one. The research screen's `alarm` frames show while any base is jammed. `default`: the Dominion static buoy, 2,800 units, 50%. App 0.22.87: `links: 1` cuts off that many downlinks of one base in reach instead (modules of the group `research_model.links`), the first still free; each further contact takes the next. |
 
 On a free-travel map a launched raid appears well outside the map, in a random direction, and
@@ -541,6 +568,30 @@ keeps its workshops.
 never bought**: the market does not list them, and the works list shows their size and price
 instead of the cost to make one and the time it takes. `interceptor` has it (**verified**: its Purchase list holds what has `ProdTime` 0, its
 Manufacture list the rest). Without it such goods can be had either way, as in `default`.
+
+### `tempo`
+
+*App 0.22.115.* Without this section every raid has dice of its own (`every`, `chance`), and with many kinds of raid there
+is trouble every day. With it the enemy plans whole months:
+
+```yaml
+tempo:
+  months: [3, 4, 5, 6, 6, 7, 8]   # operations in the first month, the second, ...; the last number stays
+  first: 5d                        # peace at the start
+  gap: 3d                          # peace after anything that calls the fighters out
+  climax: {chance: 70%, days: [23, 28], raids: [saucer_raid, colony_raid, robot_raid]}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `months` | 4 | Operations a month, spread over it. More as the enemy gets angrier (`aggression`). |
+| `gap`, `first` | 2 d, none | Quiet times. Ambushes, strikes on facilities, hired pirates and side missions keep them too; story chapters and [visitors](#visitors) do not. |
+| `climax` | none | A great attack that may end a month: `chance`, the `days` of the month it falls between, and the `raids` it is drawn from. |
+
+What an operation is, is drawn when its day comes: a raid whose `requires` holds, by its `chance` as a **weight**, never the
+same twice running. `every` is not used. A raid with `chance: 0%` is never drawn. The idea follows the first X-COM game,
+which plans its alien missions by the month and adds a terror mission
+([OpenXcom's description](https://temp.ufopaedia.org/Alien_Missions_in_Enemy_Unknown_(OpenXcom))).
 
 ### `pursuit`
 
@@ -605,6 +656,7 @@ launch: {max_craft: 5, endurance: 24h, empty_speed: 75%, sensors: 1000, orders_n
 |---|---|---|
 | `max_craft` | no limit | The most craft one mission takes. |
 | `endurance` | no limit | App 0.22.80: how long a squadron flies out or patrols before it is sent home; its first craft to run dry decides. The way home burns nothing. |
+| `round_trip` | no | App 0.22.115: `endurance` has to last for the way out **and** home. An order that would take longer is refused, with the hours it needs, and craft turn back while they still can. |
 | `range` | anywhere | App 0.22.114: how many systems from its base a craft can be sent, counted along the lanes (`travel: lanes` only). A squadron goes no farther than its shortest-ranged craft, and gives up a contact that leads it more than one system past that. The default campaign: 3. |
 | `empty_speed` | 75 % | App 0.22.80: the share of its speed it then has. |
 | `sensors` | 0 | App 0.22.80: how far a craft under way sees, map units. |
@@ -1288,6 +1340,11 @@ campaign's manufacturing center writes its role's rule out in full, as an exampl
 
 ## Probes
 
+**Lanes that must be found** (app 0.22.115). With `maps.<id>.uncharted: yes` the player knows only the lanes at
+their own bases and facilities and at the companies' works. The others are not drawn and nobody of the player's can take
+them. A probe at a star charts its lanes after `charts_after` of its life (`probes: {charts_after: 50%}`, the default).
+The enemy knows them all.
+
 Since app 0.22.79. A probe is an unmanned watcher: an item in a base's stores until it is sent to a point
 on the map, then a small moving sensor. What comes within its `sensors` is seen as if a base were there.
 
@@ -1327,15 +1384,15 @@ On a `travel: free` map everything flies straight. On a `travel: lanes` map (app
 
 - a **raid** enters at the system farthest from its target that has none of the player's bases,
   and follows the shortest way along the lanes to the system nearest its target;
-- an **interception** flies the lanes from its base to the system nearest the contact, then
-  straight to the contact, and comes home along the lanes;
+- an **interception** follows the lanes all the way (app 0.22.116; before, it left them at the system nearest the contact). It
+  meets a contact on the lane they are both on, waits at the last star when it knows no way on, and comes home along the lanes;
 - the map draws each contact's way ahead. Routes are kept in saves.
 
 The shortest way is by distance along the lanes (Dijkstra's algorithm, `Campaign::lane_route`);
 systems no lane joins are reached in one straight hop.
 
 Since app 0.22.80 a squadron can also **patrol** a point: it flies there (on a lane map to the star nearest it, then
-straight), stays, and sees what comes near ([`launch.sensors`](#launch)) until its fuel is gone. Stranding is not built.
+straight; since app 0.22.116 it stays on the lanes), stays, and sees what comes near ([`launch.sensors`](#launch)) until its fuel is gone. Stranding is not built.
 
 ## Raids and battles
 
@@ -1657,12 +1714,35 @@ a corporation's mine by convoy, or from Earth when nobody here digs them. The it
 | `sales` | 10% | Chance a day that one of an item is sold on the open market |
 | `earth` | `{price: 125%, time: 5d}` | Purchases that no corporation here has in stock. Craft always come from Earth, at their list price |
 | `transports` | `{speed: 200, unload: 1h, ambush_chance: 5%}` | Purchases from stock, and the convoys with their materials |
+| `supply_jobs` | no | App 0.22.116: the companies supply the player's workshops, see [Parts for the workshops](#parts-for-the-workshops) |
 | `standing` | `{defended: 10, lost: -10, battle_won: 1, battle_lost: -2}` | Changes of standing. The first two are for the owner of the site or convoy, the others for every corporation |
 | `pirates` | none | `raid`, `base_raid` (raid ids), `fee`, `below` (the standing under which they are hired against the player), `against_player` and `against_rivals` (chances a day), `buys` (chance a day that pirates buy) and `share` (of the stock) |
 | `fighters` | none | `cost`, `max` at a site, `chance` a day for each attack suffered, `repel` and `loss` (chances an hour under attack), `guard` (damage each prevents) |
 | `expand` | `{chance: 5%, money: 1.3, reach: 5000}` | Building: chance a day when there is a need, money it must have as a multiple of the cost, distance from a base |
 | `defection` | 0 | Added to the rival's aggression when one changes sides |
 | `hangar` | none | What the rival gives it then: see below |
+
+#### Parts for the workshops
+
+App 0.22.116, with `trade.supply_jobs: yes`. What a job at the player's workshop lacks is ordered by itself, from
+the first of these that has it:
+
+1. the player's own mine or manufacturing center, if that can get what it needs itself;
+2. a corporation with the part in stock;
+3. a corporation that makes it: the order goes before everything the factory makes for its own shelves;
+4. Earth, at the dearer price and time of `trade.earth`.
+
+A part is an item with the id of a component, a `cost`, and a place in some corporation's `makes`:
+
+```yaml
+items:
+  ray_emitter: {name: Ray emitter, cost: 15000, sell_price: 4000, prod_time: 60, components: {gold: 2, dilithium: 1}}
+corporations:
+  vulcan: {makes: {ray_emitter: 8, blaster: 4}}
+```
+
+A corporation keeps a part in stock only while the player can make something that needs it. The Works screen says what the parts still
+to come will cost, and each waiting job says where they come from.
 
 **Standing.** It is a [relation](story.md) under the corporation's id, from -100 to 100. The player
 sees it as a reputation of 0 to 100, with 50 neutral. At 0 the corporation changes sides for good.

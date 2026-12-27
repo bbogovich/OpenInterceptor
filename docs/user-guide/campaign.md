@@ -364,14 +364,40 @@ A second click on a star opens its menu. Your own base's star has *Open …* the
 Since app 0.22.80. After choosing the craft, click an empty part of the map (or a star) instead of a target, and they
 patrol there. Craft that are out see what comes near them, so a patrol watches space your bases cannot.
 
-Craft fly for a limited time: 24 hours in X-COM (36 or 48 with better engines), 48 in the default campaign. Then they
+Craft fly for a limited time: 24 hours in X-COM (36 or 48 with better engines), 18 in the default campaign. Then they
 come home on their own, slower. Click a squadron twice for its orders: it shows the fuel left, and you can send it home,
 to another target, or have it patrol where it is. In X-COM its base needs a working Communications module for that.
 
-**How far a rocket reaches** (app 0.22.114, default campaign). With its own motor a rocket goes at most **three systems** from its
-base along the lanes. An order beyond that is refused and says why. A squadron goes no farther than its shortest-ranged
-rocket. Better engines fit the engine socket on the hangar's *Systems* tab: the **cosmium motor** reaches four systems
-(research *Cosmium motors*), the **hum drive** six (*Saucer propulsion*). A new base also brings the far stars into reach.
+**How far a rocket reaches** (app 0.22.115, default campaign). Fuel has to last for the way out and home. A rocket's own motor
+burns for **18 hours** in all; the box of a squadron shows what is left. An order that takes longer is refused, with the hours
+it would need. Better engines fit the engine socket on the hangar's *Systems* tab: the **cosmium motor** has fuel for 26 hours
+(research *Cosmium motors*), the **hum drive** for 38 (*Saucer propulsion*). A new base also brings the far stars into reach.
+
+## Finding the lanes
+
+*App 0.22.115, default campaign.* At the start you know only the lanes round your base and round the companies' works. The
+others are not on the map, and your craft, convoys and survey ships cannot take them. To find them, send a **probe** to a star:
+halfway through its life it has charted every lane there. Click the probe to see how long that will take. Raiders know all the
+lanes, so they may come from where you see none. A saved game from an earlier version knows the lanes it needs to reach what
+you already have.
+
+### Stars without lanes
+
+*App 0.22.116, default campaign.* Interceptors keep to the lanes all the way: they meet raiders on the lane or at a star, and do not cut across.
+Some stars have no lane at all. You can see them and send probes there, but no ordinary rocket gets to them.
+
+The Dominion has places and lanes of its own that are on nobody's chart. Its craft are **not shown while they fly
+there**: they drop off the map and turn up again at a star you know.
+
+One engine needs no lanes, the **cosmium-115 drive**, and only with it can you reach the Eclipse Engine. To build it:
+
+1. Capture a visitor's triangle, wedge and sphere, and research each, and the visitors' engine.
+2. Research all other engines and rockets.
+3. Take the science vessel in chapter 10. The cosmium-115 aboard is enough for **four** drives.
+4. Research *The lane-free drive*, and make the drives at a workshop.
+
+Every craft of a squadron needs the drive to leave the lanes. If a rocket is lost with one, a cargo pod with metal for
+another turns up in an asteroid belt after a while.
 
 ## Production priorities
 
@@ -390,6 +416,11 @@ the base has.
   mining facility must bring more. Salvaged cosmium in the base's store is used as well.
 - **Guns, missiles, shields and armour** (app 0.22.101) take materials or components *and* labour, together about half the
   price of buying them. Simple rockets need only iron; guns and shields need ray emitters, the best of them cosmium or dilithium too.
+
+**Where parts come from** (app 0.22.116). You need not order parts. What your own mines and manufacturing centers cannot send, the base buys by itself:
+from a company that has it, else from the company that makes it (Vulcan Armaments winds ray emitters, Meridian Stores rolls hull
+plating), else from Earth, which is dearer and slower. The Works screen shows what the parts to come will cost, and a waiting job says whom
+they come from and the price. Both parts have an entry in the Archive.
 
 You can still buy equipment ready made on the Market. Making it to sell earns nothing, and probes sell for very little.
 The base orders the parts for the whole job at once, those for the next unit first.
@@ -467,7 +498,7 @@ reached.
 
 *App 0.22.103, default campaign. X-COM's map works as the original's does.*
 
-- The map shows **all known stars**, 41 of them, from the start. It opens near your first base; turn the wheel out for
+- The map shows **all known stars** (45 since app 0.22.116) from the start. It opens near your first base; turn the wheel out for
   the rest. A save from an earlier version gains the new stars when it is loaded.
 - What none of your radars and probes sees is **dimmed**, and what is too far from your bases for a new one is dimmed
   further. Probes can still be sent there.
@@ -485,6 +516,13 @@ A facility's box says how it stands:
 | Disabled | Less than half of it is left: it does nothing until enough is mended. |
 | Under repair | Damaged but at work. It mends by itself, for money. |
 | Depleted | A mine whose deposits are all dug out. |
+
+### The enemy's months
+
+*App 0.22.115, default campaign.* The Dominion plans by the month: about three operations in the first, and more as time goes
+on, often with a great attack in the last week. After anything that calls your fighters out there are some quiet days.
+Not every operation is an attack. You may find **harvesters** at a cosmium field, **research ships** round a humming ring, or a
+**survey ship** with its charts. They leave after a few days if you let them be.
 
 ### Raiders on their way
 

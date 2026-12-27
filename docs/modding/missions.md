@@ -109,6 +109,7 @@ missions:
 | `yields` | `{hull, line}` | none | App 0.22.105: a member shot down to `hull` (a fraction, 50 %) gives up: it is disabled for good, whatever the weapon. `line` is shown then, `{name}` being the craft. With `inspect: {disabled: yes}` it makes a capture that needs no special gun (`regents_message`). |
 | `at` | arrival | the player's start | **Where** it enters (below). |
 | `arrive` | condition | at the start | **When** it enters: the role spawns the first time this holds. |
+| `delay` | time, or `[least, most]` | none | App 0.22.115: how long after `arrive` first held it really enters; with two times, drawn by lot. |
 
 **Arrival (`at:`).**
 
@@ -246,6 +247,39 @@ jumps home, is shot down or the battle is over (`battle_over`).
 The squadron a campaign sends along takes the places of the mission's own `wingman` craft, one for
 one, so that a mission balanced for three wingmen does not suddenly have six.
 
+## Somebody aboard
+
+*App 0.22.115.* A mission can hang on a passenger: they are on one craft of a role, drawn by lot, and shuttles come
+to fetch them. The default campaign's `cargo_inspection`:
+
+```yaml
+hostile: [[dominion, raiders]]      # enemies in this battle, whatever they are elsewhere
+passenger:
+  aboard: freighters                # the role; its inspect: tells the player which craft
+  found: "The defector is aboard {name}!"
+  taken: "{name} has the defector aboard"
+  shuttles: [shuttle, raider_shuttle]
+  seekers: {role: spotter, range: 400m, time: 20s, line: "The pirates have found them!"}
+roles:
+  shuttle: {class: guard_shuttle, ai: enemy, arrive: passenger_found or passenger_aboard(raider_shuttle), delay: [5s, 12s]}
+  saucers: {class: scout_saucer, arrive: docking(shuttle) > 0 or docking(raider_shuttle) > 0, delay: [4s, 25s]}
+objectives:
+  win: passenger_away(shuttle)
+  lose: passenger_lost or passenger_away(raider_shuttle)
+```
+
+| Key | Meaning |
+|---|---|
+| `aboard` | The role that carries them. |
+| `shuttles` | Roles of either side. Give their class a behaviour with `do: dock, waits: yes` (`shuttle_pilot`): once anybody knows the craft, it becomes their goal. A shuttle that has them can be robbed when it is disabled. |
+| `seekers` | How the enemy finds them: craft of `role` within `range` of a carrier for `time`, all in all. Their goal is the craft not looked at yet (`raider_spotter`). |
+| `found`, `taken` | The messages; `{name}` is the craft. |
+
+Do not give shuttles or seekers a `goal` of their own. Once anybody knows, the craft with the passenger has the ring of
+a [priority target](#roles).
+
+**`hostile`** is a list of pairs of factions. It works in any mission, and for that battle only.
+
 ## Hazards
 
 `hazards:` (app 0.5.1) puts a battle in an asteroid belt, a minefield, next to a black hole or in
@@ -299,6 +333,11 @@ misspelled role is an error with file and line. Difficulty level names are const
 | `arrived(role)` | true/false | The role has entered the battle. |
 | `cargo(role)` | number | The share (0..1) of the role's cargo containers still aboard (app 0.9.2): modules of a `cargo: true` class, alive and mounted on a live member — or gone into hyperspace with it — over every cargo slot the members' classes have. A container shot off, torn away by a tractor or captured is no longer aboard. 0 when the role has no cargo. |
 | `inspected(role)` | number | How many of the role the player has inspected (`inspect:`), lost ones included (app 0.22.70). |
+| `disabled(role)` | number | How many of the role are disabled, adrift in the battle (app 0.22.115). |
+| `docking(role)` | number | How many of the role have come alongside their goal (`do: dock`), done or not (app 0.22.115). |
+| `passenger_found`, `passenger_spotted` | true/false | The player, or the enemy, knows which craft the [passenger](#somebody-aboard) is on (app 0.22.115). |
+| `passenger_aboard(role)`, `passenger_away(role)` | true/false | The passenger is aboard a craft of the role, or has left the battle with it (app 0.22.115). |
+| `passenger_lost` | true/false | The craft they were on was destroyed (app 0.22.115). |
 | `player_alive` | true/false | The player's ship is still in the battle. |
 | `player_hull` | number | The player's hull fraction. |
 | `player_retreated` | true/false | The player jumped out. |
@@ -333,6 +372,7 @@ the debrief now and will be applied by the strategy layer (Stage 4).
 | `capture` | — | campaign | Keep the craft captured by tractor beam. |
 | `lose(asset)` | id | campaign | The player loses an asset (an outpost, a facility). |
 | `set_flag(name)` | id | campaign | Set a campaign flag. |
+| `recover(<item>, <count>)` | App 0.22.116: so many of the item go into the store of the base the craft came from: what a captured ship had aboard. |
 | `cargo_lost` | — | campaign | The convoy's cargo never arrives. |
 | `cargo_captured` | — | campaign | The enemy takes the cargo to a supply depot. |
 | `script(file:function)` | `scripts/<file>.ois:<function>` | battle | Run a [Tier 2 script](scripts.md) at the battle's end, in the battle context (app 0.18.0): its battle actions show on the message display, its campaign actions join the debrief's list. It may loop over a role's members with `for each` and the `members`, `member_alive`, `member_hull`, `member_distance` queries. |
@@ -367,7 +407,10 @@ Four default-campaign missions whose reward is what the Guard *learns*
 |---|---|---|
 | `rescue_agent` | keeps saucers off an unarmed rocket until it jumps | `goal: attack` with a short leash, `retreated_all` as the win |
 | `courier_hunt` | shoots down a courier before it jumps | `goal: guard` on a moving ship |
-| `cargo_inspection` | flies close to each of three freighters, then drives off a gang | `inspect:` and `inspected(role)` |
+| `cargo_inspection` | finds a defector on one of three freighters, then guards the shuttle that fetches them | [`passenger:`](#somebody-aboard), `hostile:`, `delay:` |
+| `mining_raid` | stops harvesters that dig at rocks in turn | `do: dock` with `stops:` |
+| `strange_ring` | destroys a ring, or disables its research ships, within five minutes | `timer: {after: 5min, then: lose}` |
+| `survey_flight` | stops a survey ship and takes its charts | `yields:`, `inspect: {disabled: yes}` |
 | `regents_message` | stops a messenger without destroying it, then holds close to take the message off | `yields:`, `inspect: {disabled: yes}`, `inherit:` |
 | `supply_raid` | destroys two guarded supply ships beyond radar range | reached through `track(raid)` |
 

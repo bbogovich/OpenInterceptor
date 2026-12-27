@@ -1027,6 +1027,19 @@ have to fight past them. Their course and time left are drawn on the map. X-COM 
 **Decided battles wait for the last enemy** (app 0.22.111; branch `strategy/visitors`). `flight.stay_for_enemies`, on in the
 default campaign: `src/mission/after.rs`. Leaving from the pause menu after the result keeps it, in every campaign. MT-6-152.
 
+**Places nobody can reach, parts that come by themselves, harder knocks** (app 0.22.116; branch `strategy/charted-lanes`). Squadrons keep to the
+lanes (`campaign/lanes.rs`); five stars have none, and two systems and their lanes are the Dominion's own (`secret:`), with nobody shown on them. The
+cosmium-115 drive (`off_lanes`), chapters 10 to 12 and the cargo pod lead to the Eclipse Engine. The companies supply the workshops
+(`campaign/supplies.rs`). A collision takes a fifth of the struck shield (`flight.collision.shields`), and missiles spin what they hit
+(`missiles.<id>.spin`). The way to the Engine is played by a unit test, and the flagship was won in 3 simulated battles of 3. Towing the science vessel and the pod
+has not been simulated or flown. MT-6-171 to MT-6-177.
+
+**Lanes to find, months with a plan, errands of the Regent** (app 0.22.115; branch `strategy/charted-lanes`). The default campaign's lanes
+are charted by probes (`campaign/lanes.rs`); fuel has to last there and back (`launch.round_trip`); the enemy plans its operations by the month
+(`campaign/tempo.rs`: 5 to 8 contacts in the first month in three simulated campaigns, 15 to 21 before). `cargo_inspection` has a second part with
+shuttles (`mission/passenger.rs`), and `mining_raid`, `strange_ring` and `survey_flight` are new, with five models. The defector's three
+endings are played through by a unit test; the new missions were simulated, none flown by hand yet (MT-6-166 to MT-6-170).
+
 **Smaller text on the star map** (app 0.22.110; branch `strategy/visitors`). `labels.size` sets how large a map's text is;
 the default campaign draws it at half size. MT-6-151.
 
