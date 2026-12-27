@@ -2129,6 +2129,42 @@ No case has been run yet.
 
 How to start: the launcher, or `--no-original` for the default campaign. References: [Music](../../modding/music.md), [Skins](../../modding/skins.md), [Cutscenes](../../modding/cutscenes.md), [Radio voices › Faces](../../modding/voices.md#faces-on-the-comms-panel).
 
+### MT-6-186 — Limits and part-loaded racks
+
+| | |
+|---|---|
+| Scenario | X-COM, a new campaign |
+| Preconditions | App 0.22.118 or later, with the original's data. |
+| Steps | On Purchase hold the arrow up of something dear. On Equip Ships give a craft a missile the base has fewer of than a full rack. |
+| Expected | The number stops at what the money and the room allow, with a low beep. The missiles there are get loaded, and a box says they are too few. |
+
+### MT-6-185 — A contact lost and found
+
+| | |
+|---|---|
+| Scenario | X-COM, a new campaign, some weeks in |
+| Preconditions | App 0.22.118 or later, with the original's data. |
+| Steps | Send a squadron after a contact that leaves the range of every base and probe, slower than it. Wait until it is out of sight. Try each button in turn on later contacts. |
+| Expected | The contact goes from the map, the squadron asks for orders, and without any flies to where it was last seen. If the contact comes back into range an alert says it was reacquired. |
+
+### MT-6-184 — Finding things on the map
+
+| | |
+|---|---|
+| Scenario | X-COM, a new campaign |
+| Preconditions | App 0.22.118 or later, with the original's data. |
+| Steps | Click where a base and its star or a squadron overlap. Press the right button on the ball that pans the map. |
+| Expected | A list of names pops up; choosing one is like clicking it alone. The ball's list has the bases and the squadrons under way, and brings the map to the one chosen. A click beside a list closes it. |
+
+### MT-6-183 — The plates over the main screen
+
+| | |
+|---|---|
+| Scenario | X-COM, a new campaign |
+| Preconditions | App 0.22.118 or later, with the original's data. |
+| Steps | Click Status Reports, then each of its buttons and Back. Do the same with the UFOpaedia. Close each plate. Fly a battle, then open the player report. |
+| Expected | A plate covers the six buttons. The six reports open; the UFOpaedia opens at the heading chosen. The close button brings the six buttons back. The player report shows the shots, hits, kills and losses of the battle. |
+
 ### MT-6-182 — Orders with one click
 
 | | |

@@ -300,6 +300,8 @@ condition holds are listed on the strategy screen's **Archive** tab and in a `da
 | Key | Default | Meaning |
 |---|---|---|
 | `category` | `General` | The heading it is listed under (text or `@key`). A `databank` list shows one heading at a time, in the order the entries first name them; `category(next)` turns the page. |
+| `met` | none | App 0.22.118: ship, station or module classes. The entry is listed once the player has met one of them in a battle they flew. |
+| `score` | 0 | App 0.22.118: what the first such meeting scores. |
 | `picture` | none | An image shown by an `image` widget with `source: selected`. |
 | `shows` | none | What a [`model` widget](screens.md#3d-views) with `source: selected` shows (app 0.22.55): a ship or object class or, since app 0.22.106, a [model set](looks.md), so that a gun, a rocket or a station module needs no object of its own. |
 | `topic` | none | The research topic it is about. Without an `unlock`, the entry opens when that topic is known; it replaces the topic's own row, and the research screen shows its picture. |

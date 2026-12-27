@@ -655,6 +655,7 @@ launch: {max_craft: 5, endurance: 24h, empty_speed: 75%, sensors: 1000, orders_n
 | Key | Default | Meaning |
 |---|---|---|
 | `max_craft` | no limit | The most craft one mission takes. |
+| `choose` | `ready` | The craft chosen when the launch dialog opens: all that are `ready`, or `none` (app 0.22.118). Launching with none chosen then brings a box (`words.none_chosen`). |
 | `endurance` | no limit | App 0.22.80: how long a squadron flies out or patrols before it is sent home; its first craft to run dry decides. The way home burns nothing. |
 | `round_trip` | no | App 0.22.115: `endurance` has to last for the way out **and** home. An order that would take longer is refused, with the hours it needs, and craft turn back while they still can. |
 | `range` | anywhere | App 0.22.114: how many systems from its base a craft can be sent, counted along the lanes (`travel: lanes` only). A squadron goes no farther than its shortest-ranged craft, and gives up a contact that leads it more than one system past that. The default campaign: 3. |
@@ -1960,6 +1961,8 @@ brackets is what holds without the key. `<id>` stands for a name of yours, `[]` 
 | `objects.<id>.kill_points` | added to the kill points of the pilot who shoots it down (by default by its kind) |
 | `start.clustered` | generated maps: the first system (s0) is among near neighbours in a random half of the map (no) |
 | `maps.<id>.box_clicks` | one click on a squadron opens its orders, a double click an object's box, and no click moves the map (off) |
+| `maps.<id>.name_list` | app 0.22.118: a click where several things of the map overlap lists their names to choose from (off: the nearest is chosen) |
+| `maps.<id>.lose_contacts` | app 0.22.118: a contact that no sensor reaches any more is lost again. A squadron after it flies on to where it was last seen and asks for orders; when it is found again an alert says so (off) |
 | `research.<id>.opened_by_item` | items (any of them) that open it whatever it requires, once one is recovered and while one is in stock |
 | `shipments.replace` | time until a freighter shot down is replaced (0) |
 | `shipments.refund_no_room` | goods with no room on arrival go back for their price (off: they wait) |
@@ -2020,6 +2023,9 @@ brackets is what holds without the key. `<id>` stands for a name of yours, `[]` 
 | `words.ask_reassign` | asked before a pilot leaves their craft for another, `%s`: the craft (empty: not asked) |
 | `words.ask_dismantle_base` | asked before a base is dismantled, `%s`: the base (empty: a plain question) |
 | `words.cannot_remove` | why an item of a hull's `fixed` slots stays |
+| `words.lost_contact`, `words.reacquired`, `words.last_known` | the boxes of `lose_contacts` and the button that lets the squadron fly on (app 0.22.118) |
+| `words.none_chosen`, `words.part_loaded` | a mission launched without craft; a rack that could be loaded only in part (empty: nothing is said) (app 0.22.118) |
+| `words.outpost_place` … `words.outpost_gone` | the lines about the chosen outpost (app 0.22.118) |
 | `words.attack_text` | the alert when raiders engage a place nobody defends; what follows is one of the next three |
 | `words.attack_base` | a base; {place} or `%s` |
 | `words.attack_outpost` | an outpost; {place} or `%s`: its system |
@@ -2028,6 +2034,7 @@ brackets is what holds without the key. `<id>` stands for a name of yours, `[]` 
 | `clock.calendar_months` | months end with the calendar's, not every 30 days (no) |
 | `economy.craft_equipment` | share of what it comes fitted with that is added to a new craft's price (0 %) |
 | `economy.craft_sale` | what a craft sells for: [share of its hull's cost, share of its equipment's] (not sold) |
+| `economy.order_limits` | app 0.22.118: a quantity on an order form stops where the money or the room does; the step beyond is undone with the sound `ui_refuse` (off: the order is refused when it is placed) |
 | `events.<id>.latest` | checked daily: once it holds the event fires for certain, whatever `check`, `when` and `chance` say |
 | `plans.<id>.stages[].topic` | with `container`: the topic (hidden until then) a captured piece of the stage opens |
 | `plans.<id>.stages[].ship_when` | finished pieces wait for this before they are shipped (`rebuild`) |
@@ -2209,3 +2216,30 @@ goods shipped and 108 delivered, every store within its capacity.
   (app 0.16.2); its rules may differ.
 - Fixed in app 0.9.0: manufacture is paid per unit as each starts (it was free), and
   `salvaged(<raid id>)` now holds after a salvage (it compared the display name).
+
+## The player's record
+
+App 0.22.118. The campaign counts what the player has done since it began, and the report `report_player` can show it.
+`reports.player` lists its lines; without it the engine writes a short report of its own.
+
+```yaml
+reports:
+  player:
+    - {text: "PILOTS"}                                             # a heading
+    - {pilots: yes}                                                # a line for each pilot, with their rank
+    - {text: " ~Bolts fired:~%d", count: [beams_fired]}            # ~ starts a column
+    - {text: " ~Hits:~%d%%", ratio: [beam_hits, beams_fired]}      # a percentage
+    - {text: " ~Raiders shot down:~%d", count: [destroyed(raider_saucer), destroyed(command_saucer)]}
+```
+
+| Counter | Counts |
+|---|---|
+| `score`, `month_score`, `pilots_killed` | As the campaign has them now. |
+| `missions`, `missions_won`, `missions_lost` | Battles the player flew. One left early is neither won nor lost. |
+| `beams_fired`, `beam_hits`, `missiles_fired`, `missile_hits` | The player's own shooting in them. |
+| `destroyed(<class>)`, `lost(<class>)` | Craft of a class destroyed, and lost, in those battles. |
+| `bases_lost`, `modules_lost`, `outposts_lost`, `platforms_lost` | The player's side's places. |
+| `rival_bases_destroyed`, `rival_outposts_destroyed`, `rival_platforms_destroyed` | The rival's. |
+
+Several names in one `count:` are added up. A counter nobody has counted yet is 0. Campaigns saved by an older app start
+counting when they are loaded.

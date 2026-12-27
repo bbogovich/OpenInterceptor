@@ -200,7 +200,7 @@ and kept; one that cannot be loaded is reported on standard error once
 | `base_portraits`, `base_portrait_frames` | list of assets, number | none, 1 | A `map`'s system picture for a system with the player's base (first) and, for when the map has them, enemy bases (second), animated over that many rows (app 0.22.22). |
 | `knob` | `{frames, count, stops, reach, lamps_off, lamps_on, unavailable}` | none | A `knob`'s turning frames (rows N … N + count − 1, at `pos`), its click points (one per level), the px around a point that picks it (14), and a lamp per point (app 0.22.22). |
 | `panel` | name | none | The panel the widget belongs to: `hide(<panel>)` and `show(<panel>)` hide and show it (app 0.22.23). The panel `own_probe` (app 0.22.108) shows itself, while one of the player's probes is selected. |
-| `panel: "!<name>"` | text | none | Since app 0.22.79: the widget shows while that panel is hidden. The screen's own key `hidden: [<panel>, …]` lists the panels hidden when it is first opened. |
+| `panel: "!<name>"` | text | none | Since app 0.22.79: the widget shows while that panel is hidden. The screen's own key `hidden: [<panel>, …]` lists the panels hidden when it is first opened. Since app 0.22.118 several may stand here, parted by commas (`"!reports,!topics"`): the widget shows only while all of them say so. |
 | `hot` | `[x, y, w, h]` | the picture | Since app 0.22.79: where a button is pressed, when that is not its whole picture (keys whose pictures' corners overlap). |
 | `zoom_levels` | list of numbers | none | A `map`'s fixed zoom levels in map units per design pixel, in place of free zoom (app 0.22.21, [Zoom levels](#zoom-levels)). |
 | `months`, `legend` | list of text | Jan … Dec, none | A `graph`'s month names (January first), and the labels of a finance graph's low / high lines or of an activity map's four classes; text keys allowed (app 0.22.21). |
@@ -292,6 +292,7 @@ quantity of each row is set there, and nothing happens until a button runs `orde
 | `view(<yaw>, <pitch>)`, `turn(left)`, `turn(right)`, `turn(up)`, `turn(down)`, `zoom(in)`, `zoom(out)` | Since app 0.22.79: point the screen's 3D view, in degrees; turn it a step (give the button a `repeat`); bring it nearer or farther. A view that was turned stops spinning. |
 | `period(prev)`, `period(next)` | Since app 0.22.67: the month the status reports are about, earlier or later; after the running month comes the whole campaign to date, where they start. The value `period` names it (*TO DATE*, *MAR 2084*). The graph marks the month and scrolls to it; the rows and the activity map are about it. |
 | `category(prev)`, `category(next)` | Since app 0.22.52: the databank's heading. |
+| `category(<n>)`, `category(<n>, <screen>)` | Since app 0.22.118: that heading, counted from 0 over all headings the entries name, also those with nothing known under them; with a screen it is opened there. |
 | `new_base` | Since app 0.22.52: opens the set's first screen to choose a site for a new base. |
 | `battle(launch)`, `battle(abort)` | Since app 0.22.53: on the [briefing](#briefing-and-debriefing), flies the battle, or goes back to the prompt it was started from. |
 | `mission(launch)`, `mission(cancel)` | Since app 0.22.57: in the [launch dialog](#the-launch-dialog), sends the chosen craft, or nobody. |
@@ -463,6 +464,7 @@ To look at them without playing: `--screen load`, `--credits`, and
 | `base_hull` | The current base's hull, `HULL 5,400 / 6,000`; empty when its type has none (app 0.22.39). |
 | `speed` | The clock speed in words: the speed's `clock.labels` entry (`paused`, `1 hour/s`, `5 secs/s` …). |
 | `selection` | The name of what is selected on the map. |
+| `outpost_place`, `outpost_platforms`, `outpost_shields`, `outpost_hull`, `outpost_staff` | App 0.22.118: lines about the outpost chosen in a `report_outpost` list, in the `words:` of the same names. |
 | `hover` | App 0.22.117: the name of what is under the pointer on the map; empty when nothing is. |
 | `store` | The current base's store, used and available (app 0.22.51). |
 | `order_total`, `order_size` | The order form's cost and storage size (app 0.22.51). |
@@ -985,6 +987,10 @@ minimap: {kind: map, source: minimap, shape: round, rect: [259, 39, 70, 70], col
 pan_ball: {kind: pan, centre: [36, 302], rect: [0, 0, 44, 44],
            pan: {frames: textures/ui_ball_0.png, count: 17, speed: 200, reach: 20}, tip: Steer the map}
 ```
+
+With `finder: yes` in its `pan:` (app 0.22.118) the right mouse button on the ball opens the **quick finder**: a list
+of the bases and of the squadrons under way. Choosing one brings the map to it. The headings are
+`words.finder_bases` and `words.finder_flights`.
 
 **`backdrop`** is a picture behind the stars. It slides less than they do, so the stars seem to float
 in front of it (parallax).
