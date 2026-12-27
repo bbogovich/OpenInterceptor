@@ -5633,6 +5633,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#the-players-record" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The player's record
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8087,6 +8098,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#the-players-record" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The player's record
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -9642,6 +9664,11 @@ that cannot go on (no money, no parts, no room) takes none. The player changes a
 <td><code>max_craft</code></td>
 <td>no limit</td>
 <td>The most craft one mission takes.</td>
+</tr>
+<tr>
+<td><code>choose</code></td>
+<td><code>ready</code></td>
+<td>The craft chosen when the launch dialog opens: all that are <code>ready</code>, or <code>none</code> (app 0.22.118). Launching with none chosen then brings a box (<code>words.none_chosen</code>).</td>
 </tr>
 <tr>
 <td><code>endurance</code></td>
@@ -11934,6 +11961,14 @@ brackets is what holds without the key. <code>&lt;id&gt;</code> stands for a nam
 <td>one click on a squadron opens its orders, a double click an object's box, and no click moves the map (off)</td>
 </tr>
 <tr>
+<td><code>maps.&lt;id&gt;.name_list</code></td>
+<td>app 0.22.118: a click where several things of the map overlap lists their names to choose from (off: the nearest is chosen)</td>
+</tr>
+<tr>
+<td><code>maps.&lt;id&gt;.lose_contacts</code></td>
+<td>app 0.22.118: a contact that no sensor reaches any more is lost again. A squadron after it flies on to where it was last seen and asks for orders; when it is found again an alert says so (off)</td>
+</tr>
+<tr>
 <td><code>research.&lt;id&gt;.opened_by_item</code></td>
 <td>items (any of them) that open it whatever it requires, once one is recovered and while one is in stock</td>
 </tr>
@@ -12174,6 +12209,18 @@ brackets is what holds without the key. <code>&lt;id&gt;</code> stands for a nam
 <td>why an item of a hull's <code>fixed</code> slots stays</td>
 </tr>
 <tr>
+<td><code>words.lost_contact</code>, <code>words.reacquired</code>, <code>words.last_known</code></td>
+<td>the boxes of <code>lose_contacts</code> and the button that lets the squadron fly on (app 0.22.118)</td>
+</tr>
+<tr>
+<td><code>words.none_chosen</code>, <code>words.part_loaded</code></td>
+<td>a mission launched without craft; a rack that could be loaded only in part (empty: nothing is said) (app 0.22.118)</td>
+</tr>
+<tr>
+<td><code>words.outpost_place</code> … <code>words.outpost_gone</code></td>
+<td>the lines about the chosen outpost (app 0.22.118)</td>
+</tr>
+<tr>
 <td><code>words.attack_text</code></td>
 <td>the alert when raiders engage a place nobody defends; what follows is one of the next three</td>
 </tr>
@@ -12204,6 +12251,10 @@ brackets is what holds without the key. <code>&lt;id&gt;</code> stands for a nam
 <tr>
 <td><code>economy.craft_sale</code></td>
 <td>what a craft sells for: [share of its hull's cost, share of its equipment's] (not sold)</td>
+</tr>
+<tr>
+<td><code>economy.order_limits</code></td>
+<td>app 0.22.118: a quantity on an order form stops where the money or the room does; the step beyond is undone with the sound <code>ui_refuse</code> (off: the order is refused when it is placed)</td>
 </tr>
 <tr>
 <td><code>events.&lt;id&gt;.latest</code></td>
@@ -12512,6 +12563,53 @@ goods shipped and 108 delivered, every store within its capacity.</p>
 <li>Fixed in app 0.9.0: manufacture is paid per unit as each starts (it was free), and
   <code>salvaged(&lt;raid id&gt;)</code> now holds after a salvage (it compared the display name).</li>
 </ul>
+<h2 id="the-players-record">The player's record<a class="headerlink" href="#the-players-record" title="Permanent link">&para;</a></h2>
+<p>App 0.22.118. The campaign counts what the player has done since it began, and the report <code>report_player</code> can show it.
+<code>reports.player</code> lists its lines; without it the engine writes a short report of its own.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">reports</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">player</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">text</span><span class="p">:</span><span class="w"> </span><span class="s">"PILOTS"</span><span class="p p-Indicator">}</span><span class="w">                                             </span><span class="c1"># a heading</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">pilots</span><span class="p">:</span><span class="w"> </span><span class="nv">yes</span><span class="p p-Indicator">}</span><span class="w">                                                </span><span class="c1"># a line for each pilot, with their rank</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">text</span><span class="p">:</span><span class="w"> </span><span class="s">"</span><span class="nv"> </span><span class="s">~Bolts</span><span class="nv"> </span><span class="s">fired:~%d"</span><span class="p p-Indicator">,</span><span class="nt"> count</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">beams_fired</span><span class="p p-Indicator">]}</span><span class="w">            </span><span class="c1"># ~ starts a column</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">text</span><span class="p">:</span><span class="w"> </span><span class="s">"</span><span class="nv"> </span><span class="s">~Hits:~%d%%"</span><span class="p p-Indicator">,</span><span class="nt"> ratio</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">beam_hits</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">beams_fired</span><span class="p p-Indicator">]}</span><span class="w">      </span><span class="c1"># a percentage</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">text</span><span class="p">:</span><span class="w"> </span><span class="s">"</span><span class="nv"> </span><span class="s">~Raiders</span><span class="nv"> </span><span class="s">shot</span><span class="nv"> </span><span class="s">down:~%d"</span><span class="p p-Indicator">,</span><span class="nt"> count</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">destroyed(raider_saucer)</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">destroyed(command_saucer)</span><span class="p p-Indicator">]}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Counter</th>
+<th>Counts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>score</code>, <code>month_score</code>, <code>pilots_killed</code></td>
+<td>As the campaign has them now.</td>
+</tr>
+<tr>
+<td><code>missions</code>, <code>missions_won</code>, <code>missions_lost</code></td>
+<td>Battles the player flew. One left early is neither won nor lost.</td>
+</tr>
+<tr>
+<td><code>beams_fired</code>, <code>beam_hits</code>, <code>missiles_fired</code>, <code>missile_hits</code></td>
+<td>The player's own shooting in them.</td>
+</tr>
+<tr>
+<td><code>destroyed(&lt;class&gt;)</code>, <code>lost(&lt;class&gt;)</code></td>
+<td>Craft of a class destroyed, and lost, in those battles.</td>
+</tr>
+<tr>
+<td><code>bases_lost</code>, <code>modules_lost</code>, <code>outposts_lost</code>, <code>platforms_lost</code></td>
+<td>The player's side's places.</td>
+</tr>
+<tr>
+<td><code>rival_bases_destroyed</code>, <code>rival_outposts_destroyed</code>, <code>rival_platforms_destroyed</code></td>
+<td>The rival's.</td>
+</tr>
+</tbody>
+</table>
+<p>Several names in one <code>count:</code> are added up. A counter nobody has counted yet is 0. Campaigns saved by an older app start
+counting when they are loaded.</p>
 
 
 

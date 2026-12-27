@@ -8117,6 +8117,21 @@ menu's <em>Load game</em> page (<a href="../presentation/#the-main-menu-and-cred
 <td>App 0.22.81: the weekly, monthly, module and research reports. A report is only words; it reaches the screen as <code>Event::Report</code>. Its dice are its own, so writing one changes nothing.</td>
 </tr>
 <tr>
+<td><code>PlayerLine</code>, <code>Figure</code>; <code>Campaign::career</code>, <code>figure</code>, <code>record_battle</code>; <code>Ship::gunnery</code></td>
+<td><code>content/strategy/reports.rs</code>, <code>campaign/career.rs</code>, <code>sim/mod.rs</code></td>
+<td>App 0.22.118: the player's record, counters by name, and the report that shows it.</td>
+</tr>
+<tr>
+<td><code>Campaign::tracked</code>, <code>lose_contacts</code>, <code>reacquired</code>, <code>Event::Lost</code>; <code>StrategyScreen::lost_box</code></td>
+<td><code>campaign/step.rs</code>, <code>app/strategy/orders.rs</code></td>
+<td>App 0.22.118: contacts that sensors lose and find again.</td>
+</tr>
+<tr>
+<td><code>Popup</code>, <code>list_names</code>, <code>open_finder</code></td>
+<td><code>app/strategy/popup.rs</code></td>
+<td>App 0.22.118: the lists that pop up on the map: names of what overlaps, and the quick finder.</td>
+</tr>
+<tr>
 <td><code>DebriefDef</code>; <code>debrief::tally</code>, <code>Tally</code>, <code>Roll</code></td>
 <td><code>content/strategy/debrief.rs</code>, <code>campaign/debrief.rs</code></td>
 <td>App 0.22.81: what a battle counted, its score and rating. The table and the campaign score come from the same <code>Tally</code>.</td>

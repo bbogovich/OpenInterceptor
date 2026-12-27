@@ -7912,7 +7912,7 @@ and kept; one that cannot be loaded is reported on standard error once
 <td><code>panel: "!&lt;name&gt;"</code></td>
 <td>text</td>
 <td>none</td>
-<td>Since app 0.22.79: the widget shows while that panel is hidden. The screen's own key <code>hidden: [&lt;panel&gt;, …]</code> lists the panels hidden when it is first opened.</td>
+<td>Since app 0.22.79: the widget shows while that panel is hidden. The screen's own key <code>hidden: [&lt;panel&gt;, …]</code> lists the panels hidden when it is first opened. Since app 0.22.118 several may stand here, parted by commas (<code>"!reports,!topics"</code>): the widget shows only while all of them say so.</td>
 </tr>
 <tr>
 <td><code>hot</code></td>
@@ -8191,6 +8191,7 @@ quantity of each row is set there, and nothing happens until a button runs <code
 | <code>view(&lt;yaw&gt;, &lt;pitch&gt;)</code>, <code>turn(left)</code>, <code>turn(right)</code>, <code>turn(up)</code>, <code>turn(down)</code>, <code>zoom(in)</code>, <code>zoom(out)</code> | Since app 0.22.79: point the screen's 3D view, in degrees; turn it a step (give the button a <code>repeat</code>); bring it nearer or farther. A view that was turned stops spinning. |
 | <code>period(prev)</code>, <code>period(next)</code> | Since app 0.22.67: the month the status reports are about, earlier or later; after the running month comes the whole campaign to date, where they start. The value <code>period</code> names it (<em>TO DATE</em>, <em>MAR 2084</em>). The graph marks the month and scrolls to it; the rows and the activity map are about it. |
 | <code>category(prev)</code>, <code>category(next)</code> | Since app 0.22.52: the databank's heading. |
+| <code>category(&lt;n&gt;)</code>, <code>category(&lt;n&gt;, &lt;screen&gt;)</code> | Since app 0.22.118: that heading, counted from 0 over all headings the entries name, also those with nothing known under them; with a screen it is opened there. |
 | <code>new_base</code> | Since app 0.22.52: opens the set's first screen to choose a site for a new base. |
 | <code>battle(launch)</code>, <code>battle(abort)</code> | Since app 0.22.53: on the <a href="#briefing-and-debriefing">briefing</a>, flies the battle, or goes back to the prompt it was started from. |
 | <code>mission(launch)</code>, <code>mission(cancel)</code> | Since app 0.22.57: in the <a href="#the-launch-dialog">launch dialog</a>, sends the chosen craft, or nobody. |
@@ -8418,6 +8419,10 @@ way out.</p>
 <tr>
 <td><code>selection</code></td>
 <td>The name of what is selected on the map.</td>
+</tr>
+<tr>
+<td><code>outpost_place</code>, <code>outpost_platforms</code>, <code>outpost_shields</code>, <code>outpost_hull</code>, <code>outpost_staff</code></td>
+<td>App 0.22.118: lines about the outpost chosen in a <code>report_outpost</code> list, in the <code>words:</code> of the same names.</td>
 </tr>
 <tr>
 <td><code>hover</code></td>
@@ -9127,6 +9132,9 @@ that shows one star system. A separate widget moves the view. All four are in th
 <span class="nt">pan_ball</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="nv">pan</span><span class="p p-Indicator">,</span><span class="nt"> centre</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">36</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">302</span><span class="p p-Indicator">],</span><span class="nt"> rect</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">44</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">44</span><span class="p p-Indicator">],</span>
 <span class="nt">           pan</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">frames</span><span class="p">:</span><span class="w"> </span><span class="nv">textures/ui_ball_0.png</span><span class="p p-Indicator">,</span><span class="nt"> count</span><span class="p">:</span><span class="w"> </span><span class="nv">17</span><span class="p p-Indicator">,</span><span class="nt"> speed</span><span class="p">:</span><span class="w"> </span><span class="nv">200</span><span class="p p-Indicator">,</span><span class="nt"> reach</span><span class="p">:</span><span class="w"> </span><span class="nv">20</span><span class="p p-Indicator">},</span><span class="nt"> tip</span><span class="p">:</span><span class="w"> </span><span class="nv">Steer the map</span><span class="p p-Indicator">}</span>
 </code></pre></div>
+<p>With <code>finder: yes</code> in its <code>pan:</code> (app 0.22.118) the right mouse button on the ball opens the <strong>quick finder</strong>: a list
+of the bases and of the squadrons under way. Choosing one brings the map to it. The headings are
+<code>words.finder_bases</code> and <code>words.finder_flights</code>.</p>
 <p><strong><code>backdrop</code></strong> is a picture behind the stars. It slides less than they do, so the stars seem to float
 in front of it (parallax).</p>
 <table>

@@ -8629,6 +8629,11 @@ other (<code>StrategyScreen::told</code>). Battles of the default campaign no lo
 works meanwhile. Things under way are drawn at their true place on the map.</p>
 <p><strong>Room at the start of a battle</strong> (app 0.22.104). Craft enter clear of those already there (<code>at.clear</code>), and a craft inside a
 large hull is eased out. Unit-tested; not played yet (MT-6-131).</p>
+<p><strong>X-COM's missing screens</strong> (app 0.22.118; branch <code>xcom/missing-screens</code>). The plates of Status Reports and the UFOpaedia,
+the list of names where things overlap, the quick finder, contacts that can be lost and found again, the launch dialog
+that starts empty, limits while an order is filled in, racks loaded in part, the fuller outpost and player reports, and the
+24 UFOpaedia entries that open when the player first meets a thing in battle.
+Every one is a key a campaign switches on; the default campaign is unchanged.</p>
 <p><strong>X-COM's strategy layer reviewed</strong> (app 0.22.117; branch <code>xcom/strategy-audit</code>). The default campaign's additions were checked not to change X-COM: one
 real fault, contacts hidden at stars not yet discovered, was fixed. Then the strategy layer was read again against the program and corrected
 (DEV-129); what still differs is in DEV-130. Unit-tested, and run for 420 simulated days with three seeds; the later story is not reached by the
