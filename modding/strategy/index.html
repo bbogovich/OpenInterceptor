@@ -4908,6 +4908,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="maps and star_classes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#stars-without-lanes-and-secret-lanes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stars without lanes, and secret lanes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -5020,6 +5037,17 @@
     <span class="md-ellipsis">
       
         manufacture
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        tempo
       
     </span>
   </a>
@@ -5431,6 +5459,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="corporations and trade: other builders">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parts-for-the-workshops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parts for the workshops
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -7306,6 +7351,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="maps and star_classes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#stars-without-lanes-and-secret-lanes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stars without lanes, and secret lanes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -7418,6 +7480,17 @@
     <span class="md-ellipsis">
       
         manufacture
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        tempo
       
     </span>
   </a>
@@ -7830,6 +7903,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="corporations and trade: other builders">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parts-for-the-workshops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parts for the workshops
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -8238,6 +8328,11 @@ names it. Difficulty level ids are constants as well (<code>difficulty &gt;= vet
 <td>number</td>
 <td>App 0.22.50: map units from system <code>s</code> to the map's centre — a generated map's middle, else the middle of the systems' bounding box. <code>interceptor</code>'s bases must be within 30,000 (5 ly) of it (<strong>verified</strong>).</td>
 </tr>
+<tr>
+<td><code>fitted(x)</code>, <code>lost(x)</code></td>
+<td>number</td>
+<td>App 0.22.116: how many of item <code>x</code> the player's craft carry now, and how many have been lost with craft so far.</td>
+</tr>
 </tbody>
 </table>
 <p>Systems are named by their map id (<code>ajax</code>, <code>nebula_haven</code>) and are checked names like everything
@@ -8374,9 +8469,9 @@ base_distance(system) &lt;= 3500                      # a placement: condition
 </tr>
 <tr>
 <td><code>lanes</code></td>
-<td>list of <code>{between: [a, b]}</code></td>
+<td>list of <code>{between: [a, b], secret}</code></td>
 <td>none</td>
-<td>Lanes between two of the map's systems (drawn on the map).</td>
+<td>Lanes between two of the map's systems (drawn on the map). <code>secret: yes</code>: <a href="#stars-without-lanes-and-secret-lanes">the enemy's own</a> (app 0.22.116).</td>
 </tr>
 <tr>
 <td><code>travel</code></td>
@@ -8456,6 +8551,23 @@ map's <a href="../screens/#one-star-system-system">system view</a> shows it: <co
 planet picture), <code>belt</code> or <code>none</code>, for example <code>ajax: {pos: [3300, 1500], class: red_dwarf, bodies: [planet 2, none, belt, planet 5]}</code>.
 Without it the bodies come from the star's place on the map. For
 a campaign with <a href="#logistics">logistics</a>, <code>deposits</code> and <code>features</code> (app 0.9.0).</p>
+<h4 id="stars-without-lanes-and-secret-lanes">Stars without lanes, and secret lanes<a class="headerlink" href="#stars-without-lanes-and-secret-lanes" title="Permanent link">&para;</a></h4>
+<p>App 0.22.116, for maps with <code>travel: lanes</code>. A star that no lane joins can be seen but not reached: only craft whose engine
+has <a href="#items-and-hulls"><code>off_lanes</code></a> go there, straight across the map. Probes and visitors fly straight anyway.</p>
+<p>A system or a lane may be <code>secret: yes</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">systems</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">umbra</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Umbra</span><span class="p p-Indicator">,</span><span class="nt"> pos</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">11400</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1250</span><span class="p p-Indicator">],</span><span class="nt"> class</span><span class="p">:</span><span class="w"> </span><span class="nv">red_dwarf</span><span class="p p-Indicator">,</span><span class="nt"> secret</span><span class="p">:</span><span class="w"> </span><span class="nv">yes</span><span class="p p-Indicator">}</span>
+<span class="nt">lanes</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">between</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">umbra</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">far_harbour</span><span class="p p-Indicator">],</span><span class="nt"> secret</span><span class="p">:</span><span class="w"> </span><span class="nv">yes</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<ul>
+<li>A secret <strong>system</strong> is <code>hidden</code>, and no sensor finds it. Only the action <a href="../story/#actions"><code>reveal(&lt;system&gt;)</code></a> puts it on the map.</li>
+<li>A secret <strong>lane</strong> is flown by the enemy alone. No probe charts it, and it is never drawn.</li>
+<li><strong>Nobody on one is shown.</strong> While a contact flies along a secret lane, or stands at a hidden star, it is not on the
+  map, in the lists or in anyone's sensors, and it cannot be chosen or intercepted. The line ahead of a contact ends at the star where
+  its secret way begins. It shows again when it comes out at a star the player knows. So the map
+  does not give away which stars have such a lane. Craft that were after it wait for it.</li>
+</ul>
 <p><code>star_classes: {&lt;id&gt;: {color: [r, g, b], weight, icon}}</code> — how a star of that class is drawn, and
 (for generated maps) how often it appears relative to the others (<code>weight</code>, default 1; 0 = never
 rolled). <code>icon</code> (asset, app 0.22.17) draws that image at its own size, centred on the star, instead
@@ -8771,7 +8883,13 @@ weapon it carries at any level: <em>derived</em>).</p>
 <td><code>range</code></td>
 <td>number</td>
 <td>none</td>
-<td>App 0.22.114: an engine: how many systems from its base a craft reaches with it, instead of <a href="#launch"><code>launch.range</code></a> (the farthest counts). The default campaign: cosmium motor 4, hum drive 6.</td>
+<td>App 0.22.114: an engine: how many systems from its base a craft reaches with it, instead of <a href="#launch"><code>launch.range</code></a> (the farthest counts). The default campaign uses <code>endurance</code> instead since app 0.22.115 (cosmium motor 26 h, hum drive 38 h).</td>
+</tr>
+<tr>
+<td><code>off_lanes</code></td>
+<td>bool</td>
+<td>no</td>
+<td>App 0.22.116: an engine: a craft with it flies straight, without lanes. A squadron does so only when every craft in it can.</td>
 </tr>
 <tr>
 <td><code>sensors</code></td>
@@ -8834,6 +8952,12 @@ weapon it carries at any level: <em>derived</em>).</p>
 <td>number</td>
 <td>none</td>
 <td>App 0.22.114: how many systems from its base it reaches by itself, if more than <a href="#launch"><code>launch.range</code></a>. For craft without an engine slot, such as a rescue transport.</td>
+</tr>
+<tr>
+<td><code>endurance</code></td>
+<td>time</td>
+<td>none</td>
+<td>App 0.22.115: how long this hull flies, if more than <a href="#launch"><code>launch.endurance</code></a>. For craft without an engine slot, such as a rescue transport.</td>
 </tr>
 <tr>
 <td><code>mass</code></td>
@@ -9275,6 +9399,24 @@ them home. See <a href="../capital-ships/">Capital ships, colony ships and priso
 <td>It does not fly: it is at one system without a base of the player's for this long, then gone (app 0.22.70).</td>
 </tr>
 <tr>
+<td><code>at</code>, <code>from</code></td>
+<td>system ids</td>
+<td>none</td>
+<td>App 0.22.116: the system it stays at or flies to, and the one it sets out from.</td>
+</tr>
+<tr>
+<td><code>known</code></td>
+<td>bool</td>
+<td>no</td>
+<td>App 0.22.116: the player knows of it at once, wherever it is.</td>
+</tr>
+<tr>
+<td><code>transport</code></td>
+<td>bool</td>
+<td>no</td>
+<td>App 0.22.116: craft sent there take a free transport along, as on a <a href="../capital-ships/">rescue</a>; without one they cannot go.</td>
+</tr>
+<tr>
 <td><code>jams</code></td>
 <td><code>{radius, share, links}</code></td>
 <td>none</td>
@@ -9323,6 +9465,45 @@ keeps its workshops.</p>
 never bought</strong>: the market does not list them, and the works list shows their size and price
 instead of the cost to make one and the time it takes. <code>interceptor</code> has it (<strong>verified</strong>: its Purchase list holds what has <code>ProdTime</code> 0, its
 Manufacture list the rest). Without it such goods can be had either way, as in <code>default</code>.</p>
+<h3 id="tempo"><code>tempo</code><a class="headerlink" href="#tempo" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.115.</em> Without this section every raid has dice of its own (<code>every</code>, <code>chance</code>), and with many kinds of raid there
+is trouble every day. With it the enemy plans whole months:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">tempo</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">months</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">5</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">6</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">6</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">7</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">8</span><span class="p p-Indicator">]</span><span class="w">   </span><span class="c1"># operations in the first month, the second, ...; the last number stays</span>
+<span class="w">  </span><span class="nt">first</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5d</span><span class="w">                        </span><span class="c1"># peace at the start</span>
+<span class="w">  </span><span class="nt">gap</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3d</span><span class="w">                          </span><span class="c1"># peace after anything that calls the fighters out</span>
+<span class="w">  </span><span class="nt">climax</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">chance</span><span class="p">:</span><span class="w"> </span><span class="nv">70%</span><span class="p p-Indicator">,</span><span class="nt"> days</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">23</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">28</span><span class="p p-Indicator">],</span><span class="nt"> raids</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">saucer_raid</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">colony_raid</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">robot_raid</span><span class="p p-Indicator">]}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>months</code></td>
+<td>4</td>
+<td>Operations a month, spread over it. More as the enemy gets angrier (<code>aggression</code>).</td>
+</tr>
+<tr>
+<td><code>gap</code>, <code>first</code></td>
+<td>2 d, none</td>
+<td>Quiet times. Ambushes, strikes on facilities, hired pirates and side missions keep them too; story chapters and <a href="#visitors">visitors</a> do not.</td>
+</tr>
+<tr>
+<td><code>climax</code></td>
+<td>none</td>
+<td>A great attack that may end a month: <code>chance</code>, the <code>days</code> of the month it falls between, and the <code>raids</code> it is drawn from.</td>
+</tr>
+</tbody>
+</table>
+<p>What an operation is, is drawn when its day comes: a raid whose <code>requires</code> holds, by its <code>chance</code> as a <strong>weight</strong>, never the
+same twice running. <code>every</code> is not used. A raid with <code>chance: 0%</code> is never drawn. The idea follows the first X-COM game,
+which plans its alien missions by the month and adds a terror mission
+(<a href="https://temp.ufopaedia.org/Alien_Missions_in_Enemy_Unknown_(OpenXcom)">OpenXcom's description</a>).</p>
 <h3 id="pursuit"><code>pursuit</code><a class="headerlink" href="#pursuit" title="Permanent link">&para;</a></h3>
 <p><em>App 0.22.113.</em> Raiders with a target run for it, and the battle over a place is fought at that place.
 Without this section (<code>interceptor</code>) every meeting is a battle where it happens.</p>
@@ -9444,6 +9625,11 @@ that cannot go on (no money, no parts, no room) takes none. The player changes a
 <td><code>endurance</code></td>
 <td>no limit</td>
 <td>App 0.22.80: how long a squadron flies out or patrols before it is sent home; its first craft to run dry decides. The way home burns nothing.</td>
+</tr>
+<tr>
+<td><code>round_trip</code></td>
+<td>no</td>
+<td>App 0.22.115: <code>endurance</code> has to last for the way out <strong>and</strong> home. An order that would take longer is refused, with the hours it needs, and craft turn back while they still can.</td>
 </tr>
 <tr>
 <td><code>range</code></td>
@@ -10668,6 +10854,10 @@ condition (app 0.19.0; until then they were fixed rules in the code):</p>
 <p>A base type without <code>placement:</code> may be built anywhere (but one per system). The default
 campaign's manufacturing center writes its role's rule out in full, as an example.</p>
 <h2 id="probes">Probes<a class="headerlink" href="#probes" title="Permanent link">&para;</a></h2>
+<p><strong>Lanes that must be found</strong> (app 0.22.115). With <code>maps.&lt;id&gt;.uncharted: yes</code> the player knows only the lanes at
+their own bases and facilities and at the companies' works. The others are not drawn and nobody of the player's can take
+them. A probe at a star charts its lanes after <code>charts_after</code> of its life (<code>probes: {charts_after: 50%}</code>, the default).
+The enemy knows them all.</p>
 <p>Since app 0.22.79. A probe is an unmanned watcher: an item in a base's stores until it is sent to a point
 on the map, then a small moving sensor. What comes within its <code>sensors</code> is seen as if a base were there.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">probes</span><span class="p">:</span>
@@ -10750,14 +10940,14 @@ systems of <code>start.bases</code>.</p>
 <ul>
 <li>a <strong>raid</strong> enters at the system farthest from its target that has none of the player's bases,
   and follows the shortest way along the lanes to the system nearest its target;</li>
-<li>an <strong>interception</strong> flies the lanes from its base to the system nearest the contact, then
-  straight to the contact, and comes home along the lanes;</li>
+<li>an <strong>interception</strong> follows the lanes all the way (app 0.22.116; before, it left them at the system nearest the contact). It
+  meets a contact on the lane they are both on, waits at the last star when it knows no way on, and comes home along the lanes;</li>
 <li>the map draws each contact's way ahead. Routes are kept in saves.</li>
 </ul>
 <p>The shortest way is by distance along the lanes (Dijkstra's algorithm, <code>Campaign::lane_route</code>);
 systems no lane joins are reached in one straight hop.</p>
 <p>Since app 0.22.80 a squadron can also <strong>patrol</strong> a point: it flies there (on a lane map to the star nearest it, then
-straight), stays, and sees what comes near (<a href="#launch"><code>launch.sensors</code></a>) until its fuel is gone. Stranding is not built.</p>
+straight; since app 0.22.116 it stays on the lanes), stays, and sees what comes near (<a href="#launch"><code>launch.sensors</code></a>) until its fuel is gone. Stranding is not built.</p>
 <h2 id="raids-and-battles">Raids and battles<a class="headerlink" href="#raids-and-battles" title="Permanent link">&para;</a></h2>
 <ol>
 <li>A raid's roll succeeds: a <strong>contact</strong> starts outside the map and heads for its target.</li>
@@ -11448,6 +11638,11 @@ a corporation's mine by convoy, or from Earth when nobody here digs them. The it
 <td>Purchases from stock, and the convoys with their materials</td>
 </tr>
 <tr>
+<td><code>supply_jobs</code></td>
+<td>no</td>
+<td>App 0.22.116: the companies supply the player's workshops, see <a href="#parts-for-the-workshops">Parts for the workshops</a></td>
+</tr>
+<tr>
 <td><code>standing</code></td>
 <td><code>{defended: 10, lost: -10, battle_won: 1, battle_lost: -2}</code></td>
 <td>Changes of standing. The first two are for the owner of the site or convoy, the others for every corporation</td>
@@ -11479,6 +11674,23 @@ a corporation's mine by convoy, or from Earth when nobody here digs them. The it
 </tr>
 </tbody>
 </table>
+<h4 id="parts-for-the-workshops">Parts for the workshops<a class="headerlink" href="#parts-for-the-workshops" title="Permanent link">&para;</a></h4>
+<p>App 0.22.116, with <code>trade.supply_jobs: yes</code>. What a job at the player's workshop lacks is ordered by itself, from
+the first of these that has it:</p>
+<ol>
+<li>the player's own mine or manufacturing center, if that can get what it needs itself;</li>
+<li>a corporation with the part in stock;</li>
+<li>a corporation that makes it: the order goes before everything the factory makes for its own shelves;</li>
+<li>Earth, at the dearer price and time of <code>trade.earth</code>.</li>
+</ol>
+<p>A part is an item with the id of a component, a <code>cost</code>, and a place in some corporation's <code>makes</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">items</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">ray_emitter</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Ray emitter</span><span class="p p-Indicator">,</span><span class="nt"> cost</span><span class="p">:</span><span class="w"> </span><span class="nv">15000</span><span class="p p-Indicator">,</span><span class="nt"> sell_price</span><span class="p">:</span><span class="w"> </span><span class="nv">4000</span><span class="p p-Indicator">,</span><span class="nt"> prod_time</span><span class="p">:</span><span class="w"> </span><span class="nv">60</span><span class="p p-Indicator">,</span><span class="nt"> components</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">gold</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="nt"> dilithium</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">}}</span>
+<span class="nt">corporations</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">vulcan</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">makes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">ray_emitter</span><span class="p">:</span><span class="w"> </span><span class="nv">8</span><span class="p p-Indicator">,</span><span class="nt"> blaster</span><span class="p">:</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">}}</span>
+</code></pre></div>
+<p>A corporation keeps a part in stock only while the player can make something that needs it. The Works screen says what the parts still
+to come will cost, and each waiting job says where they come from.</p>
 <p><strong>Standing.</strong> It is a <a href="../story/">relation</a> under the corporation's id, from -100 to 100. The player
 sees it as a reputation of 0 to 100, with 50 neutral. At 0 the corporation changes sides for good.</p>
 <p><strong>The hangar</strong> of one that changed sides: <code>raid</code> stands for it on the map (give it <code>stays:</code> and

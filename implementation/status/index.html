@@ -8603,6 +8603,17 @@ have to fight past them. Their course and time left are drawn on the map. X-COM 
 <p><strong>Chapters by name</strong> (app 0.22.112; branch <code>strategy/chapter-names</code>). A chapter's offer, briefing and result name it. MT-6-153.</p>
 <p><strong>Decided battles wait for the last enemy</strong> (app 0.22.111; branch <code>strategy/visitors</code>). <code>flight.stay_for_enemies</code>, on in the
 default campaign: <code>src/mission/after.rs</code>. Leaving from the pause menu after the result keeps it, in every campaign. MT-6-152.</p>
+<p><strong>Places nobody can reach, parts that come by themselves, harder knocks</strong> (app 0.22.116; branch <code>strategy/charted-lanes</code>). Squadrons keep to the
+lanes (<code>campaign/lanes.rs</code>); five stars have none, and two systems and their lanes are the Dominion's own (<code>secret:</code>), with nobody shown on them. The
+cosmium-115 drive (<code>off_lanes</code>), chapters 10 to 12 and the cargo pod lead to the Eclipse Engine. The companies supply the workshops
+(<code>campaign/supplies.rs</code>). A collision takes a fifth of the struck shield (<code>flight.collision.shields</code>), and missiles spin what they hit
+(<code>missiles.&lt;id&gt;.spin</code>). The way to the Engine is played by a unit test, and the flagship was won in 3 simulated battles of 3. Towing the science vessel and the pod
+has not been simulated or flown. MT-6-171 to MT-6-177.</p>
+<p><strong>Lanes to find, months with a plan, errands of the Regent</strong> (app 0.22.115; branch <code>strategy/charted-lanes</code>). The default campaign's lanes
+are charted by probes (<code>campaign/lanes.rs</code>); fuel has to last there and back (<code>launch.round_trip</code>); the enemy plans its operations by the month
+(<code>campaign/tempo.rs</code>: 5 to 8 contacts in the first month in three simulated campaigns, 15 to 21 before). <code>cargo_inspection</code> has a second part with
+shuttles (<code>mission/passenger.rs</code>), and <code>mining_raid</code>, <code>strange_ring</code> and <code>survey_flight</code> are new, with five models. The defector's three
+endings are played through by a unit test; the new missions were simulated, none flown by hand yet (MT-6-166 to MT-6-170).</p>
 <p><strong>Smaller text on the star map</strong> (app 0.22.110; branch <code>strategy/visitors</code>). <code>labels.size</code> sets how large a map's text is;
 the default campaign draws it at half size. MT-6-151.</p>
 <p><strong>Visitors, and survey ships that come home</strong> (app 0.22.109; branch <code>strategy/visitors</code>). A faction of its own that tours the

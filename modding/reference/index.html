@@ -7881,6 +7881,12 @@ A pilot's psionics come from its <a href="#pilot-records-and-grades">record</a> 
 <td>App 0.22.69: what it damages is shoved away by this many m/s per point of damage, for a 10-tonne ship. <code>interceptor</code>: 0.01 (<strong>verified</strong>).</td>
 </tr>
 <tr>
+<td><code>spin</code></td>
+<td>number</td>
+<td>0</td>
+<td>App 0.22.116: how hard it sends what it damages spinning, in degrees a second per point of damage for a 10-tonne ship (<code>mass</code>), less for a heavier one. The craft turns about its centre as the blow pushes it: a hit on the left wing from ahead swings the nose left, one from the side through the middle pushes the nose away. The pilot has little control for up to <code>flight.collision.tumble</code>. At most about 340 °/s. Stations do not turn. <code>default</code>: 0.6 to 1.2; <code>interceptor</code>: none.</td>
+</tr>
+<tr>
 <td><code>proximity_radius</code></td>
 <td>distance</td>
 <td>25 m</td>
@@ -9453,7 +9459,7 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 <td><code>collision</code></td>
 <td>map</td>
 <td>see below</td>
-<td>How collisions feel: <code>restitution</code> (bounciness, 0 = the ships stop together … 1 = a perfect bounce; 0.5), <code>spin</code> (how strongly the angle of impact spins a ship; 1), <code>tumble</code> (time: the longest a hard hit leaves the pilot with reduced control; 2.5 s). Since app 0.22.68 the damage to each ship is data too: <code>damage</code> per m/s of closing speed (0.1), <code>damage_above</code> (m/s; slower impacts do none; 10) and <code>damage_max</code> (0 = no limit); <code>interceptor</code>: 0.5, 20 and 60 (<strong>verified</strong>). Ships pressed together make one impact (sound and damage), not one per tick (<a href="../../specification/requirements/flight/#r-flt-009-collisions">R-FLT-009</a>).</td>
+<td>How collisions feel: <code>restitution</code> (bounciness, 0 = the ships stop together … 1 = a perfect bounce; 0.5), <code>spin</code> (how strongly the angle of impact spins a ship; 1), <code>tumble</code> (time: the longest a hard hit leaves the pilot with reduced control; 2.5 s). Since app 0.22.68 the damage to each ship is data too: <code>damage</code> per m/s of closing speed (0.1), <code>damage_above</code> (m/s; slower impacts do none; 10) and <code>damage_max</code> (0 = no limit); <code>interceptor</code>: 0.5, 20 and 60 (<strong>verified</strong>). <code>shields</code> (fraction; 0; app 0.22.116) is the least an impact above <code>damage_above</code> takes from the shield on the struck side, as a share of a full one, with <code>damage</code> counted in; a ship more than eight times as heavy (by size) as what hit it loses less, and a station none. <code>default</code>: <code>20%</code>. Ships pressed together make one impact (sound and damage), not one per tick (<a href="../../specification/requirements/flight/#r-flt-009-collisions">R-FLT-009</a>).</td>
 </tr>
 <tr>
 <td><code>formation</code></td>

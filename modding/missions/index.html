@@ -4770,6 +4770,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#somebody-aboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Somebody aboard
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#hazards" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6801,6 +6812,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#somebody-aboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Somebody aboard
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#hazards" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7251,6 +7273,12 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>at the start</td>
 <td><strong>When</strong> it enters: the role spawns the first time this holds.</td>
 </tr>
+<tr>
+<td><code>delay</code></td>
+<td>time, or <code>[least, most]</code></td>
+<td>none</td>
+<td>App 0.22.115: how long after <code>arrive</code> first held it really enters; with two times, drawn by lot.</td>
+</tr>
 </tbody>
 </table>
 <p><strong>Arrival (<code>at:</code>).</strong></p>
@@ -7508,6 +7536,52 @@ the win, and only the player's own craft can still be lost. A win gained this wa
 jumps home, is shot down or the battle is over (<code>battle_over</code>).</p>
 <p>The squadron a campaign sends along takes the places of the mission's own <code>wingman</code> craft, one for
 one, so that a mission balanced for three wingmen does not suddenly have six.</p>
+<h2 id="somebody-aboard">Somebody aboard<a class="headerlink" href="#somebody-aboard" title="Permanent link">&para;</a></h2>
+<p><em>App 0.22.115.</em> A mission can hang on a passenger: they are on one craft of a role, drawn by lot, and shuttles come
+to fetch them. The default campaign's <code>cargo_inspection</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">hostile</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[[</span><span class="nv">dominion</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">raiders</span><span class="p p-Indicator">]]</span><span class="w">      </span><span class="c1"># enemies in this battle, whatever they are elsewhere</span>
+<span class="nt">passenger</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">aboard</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">freighters</span><span class="w">                </span><span class="c1"># the role; its inspect: tells the player which craft</span>
+<span class="w">  </span><span class="nt">found</span><span class="p">:</span><span class="w"> </span><span class="s">"The</span><span class="nv"> </span><span class="s">defector</span><span class="nv"> </span><span class="s">is</span><span class="nv"> </span><span class="s">aboard</span><span class="nv"> </span><span class="s">{name}!"</span>
+<span class="w">  </span><span class="nt">taken</span><span class="p">:</span><span class="w"> </span><span class="s">"{name}</span><span class="nv"> </span><span class="s">has</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">defector</span><span class="nv"> </span><span class="s">aboard"</span>
+<span class="w">  </span><span class="nt">shuttles</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">shuttle</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">raider_shuttle</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">seekers</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="nv">spotter</span><span class="p p-Indicator">,</span><span class="nt"> range</span><span class="p">:</span><span class="w"> </span><span class="nv">400m</span><span class="p p-Indicator">,</span><span class="nt"> time</span><span class="p">:</span><span class="w"> </span><span class="nv">20s</span><span class="p p-Indicator">,</span><span class="nt"> line</span><span class="p">:</span><span class="w"> </span><span class="s">"The</span><span class="nv"> </span><span class="s">pirates</span><span class="nv"> </span><span class="s">have</span><span class="nv"> </span><span class="s">found</span><span class="nv"> </span><span class="s">them!"</span><span class="p p-Indicator">}</span>
+<span class="nt">roles</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">shuttle</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">guard_shuttle</span><span class="p p-Indicator">,</span><span class="nt"> ai</span><span class="p">:</span><span class="w"> </span><span class="nv">enemy</span><span class="p p-Indicator">,</span><span class="nt"> arrive</span><span class="p">:</span><span class="w"> </span><span class="nv">passenger_found or passenger_aboard(raider_shuttle)</span><span class="p p-Indicator">,</span><span class="nt"> delay</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">5s</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">12s</span><span class="p p-Indicator">]}</span>
+<span class="w">  </span><span class="nt">saucers</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">scout_saucer</span><span class="p p-Indicator">,</span><span class="nt"> arrive</span><span class="p">:</span><span class="w"> </span><span class="nv">docking(shuttle) &gt; 0 or docking(raider_shuttle) &gt; 0</span><span class="p p-Indicator">,</span><span class="nt"> delay</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">4s</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">25s</span><span class="p p-Indicator">]}</span>
+<span class="nt">objectives</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">win</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">passenger_away(shuttle)</span>
+<span class="w">  </span><span class="nt">lose</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">passenger_lost or passenger_away(raider_shuttle)</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>aboard</code></td>
+<td>The role that carries them.</td>
+</tr>
+<tr>
+<td><code>shuttles</code></td>
+<td>Roles of either side. Give their class a behaviour with <code>do: dock, waits: yes</code> (<code>shuttle_pilot</code>): once anybody knows the craft, it becomes their goal. A shuttle that has them can be robbed when it is disabled.</td>
+</tr>
+<tr>
+<td><code>seekers</code></td>
+<td>How the enemy finds them: craft of <code>role</code> within <code>range</code> of a carrier for <code>time</code>, all in all. Their goal is the craft not looked at yet (<code>raider_spotter</code>).</td>
+</tr>
+<tr>
+<td><code>found</code>, <code>taken</code></td>
+<td>The messages; <code>{name}</code> is the craft.</td>
+</tr>
+</tbody>
+</table>
+<p>Do not give shuttles or seekers a <code>goal</code> of their own. Once anybody knows, the craft with the passenger has the ring of
+a <a href="#roles">priority target</a>.</p>
+<p><strong><code>hostile</code></strong> is a list of pairs of factions. It works in any mission, and for that battle only.</p>
 <h2 id="hazards">Hazards<a class="headerlink" href="#hazards" title="Permanent link">&para;</a></h2>
 <p><code>hazards:</code> (app 0.5.1) puts a battle in an asteroid belt, a minefield, next to a black hole or in
 an ion storm. It works the same in a mission and in a <a href="../scenarios/">scenario</a>. Each part is
@@ -7635,6 +7709,31 @@ misspelled role is an error with file and line. Difficulty level names are const
 <td><code>inspected(role)</code></td>
 <td>number</td>
 <td>How many of the role the player has inspected (<code>inspect:</code>), lost ones included (app 0.22.70).</td>
+</tr>
+<tr>
+<td><code>disabled(role)</code></td>
+<td>number</td>
+<td>How many of the role are disabled, adrift in the battle (app 0.22.115).</td>
+</tr>
+<tr>
+<td><code>docking(role)</code></td>
+<td>number</td>
+<td>How many of the role have come alongside their goal (<code>do: dock</code>), done or not (app 0.22.115).</td>
+</tr>
+<tr>
+<td><code>passenger_found</code>, <code>passenger_spotted</code></td>
+<td>true/false</td>
+<td>The player, or the enemy, knows which craft the <a href="#somebody-aboard">passenger</a> is on (app 0.22.115).</td>
+</tr>
+<tr>
+<td><code>passenger_aboard(role)</code>, <code>passenger_away(role)</code></td>
+<td>true/false</td>
+<td>The passenger is aboard a craft of the role, or has left the battle with it (app 0.22.115).</td>
+</tr>
+<tr>
+<td><code>passenger_lost</code></td>
+<td>true/false</td>
+<td>The craft they were on was destroyed (app 0.22.115).</td>
 </tr>
 <tr>
 <td><code>player_alive</code></td>
@@ -7765,6 +7864,12 @@ the debrief now and will be applied by the strategy layer (Stage 4).</p>
 <td>Set a campaign flag.</td>
 </tr>
 <tr>
+<td><code>recover(&lt;item&gt;, &lt;count&gt;)</code></td>
+<td>App 0.22.116: so many of the item go into the store of the base the craft came from: what a captured ship had aboard.</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
 <td><code>cargo_lost</code></td>
 <td>—</td>
 <td>campaign</td>
@@ -7862,8 +7967,23 @@ the debrief now and will be applied by the strategy layer (Stage 4).</p>
 </tr>
 <tr>
 <td><code>cargo_inspection</code></td>
-<td>flies close to each of three freighters, then drives off a gang</td>
-<td><code>inspect:</code> and <code>inspected(role)</code></td>
+<td>finds a defector on one of three freighters, then guards the shuttle that fetches them</td>
+<td><a href="#somebody-aboard"><code>passenger:</code></a>, <code>hostile:</code>, <code>delay:</code></td>
+</tr>
+<tr>
+<td><code>mining_raid</code></td>
+<td>stops harvesters that dig at rocks in turn</td>
+<td><code>do: dock</code> with <code>stops:</code></td>
+</tr>
+<tr>
+<td><code>strange_ring</code></td>
+<td>destroys a ring, or disables its research ships, within five minutes</td>
+<td><code>timer: {after: 5min, then: lose}</code></td>
+</tr>
+<tr>
+<td><code>survey_flight</code></td>
+<td>stops a survey ship and takes its charts</td>
+<td><code>yields:</code>, <code>inspect: {disabled: yes}</code></td>
 </tr>
 <tr>
 <td><code>regents_message</code></td>

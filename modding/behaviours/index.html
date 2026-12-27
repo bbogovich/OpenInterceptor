@@ -6903,8 +6903,8 @@ sets how well the pilot aims and how fast it reacts.</p>
 </tr>
 <tr>
 <td><code>dock</code></td>
-<td>Goes alongside its goal and stays there for <code>duration</code> (app 0.22.77).</td>
-<td><code>duration</code></td>
+<td>Goes alongside its goal and stays there for <code>duration</code> (app 0.22.77), then leaves by hyperspace. App 0.22.115: <code>stops: 3</code> visits three of the goal's ships in turn first; <code>waits: yes</code> keeps still, instead of leaving, when there is nowhere to dock or it is done, so that a transition on <code>docked</code> can take over.</td>
+<td><code>duration</code>, <code>stops</code>, <code>waits</code></td>
 </tr>
 <tr>
 <td><code>patrol</code></td>

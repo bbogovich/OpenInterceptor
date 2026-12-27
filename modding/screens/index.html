@@ -9196,7 +9196,7 @@ One bright letter runs along each line.</p>
 </table>
 <p><strong><code>objects</code></strong> (app 0.22.103) sets how the map shows its stars and what stands at them. Without it, everything at a star
 shares one point and nothing is dimmed, as in the original.</p>
-<div class="highlight"><pre><span></span><code><span class="nt">objects</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">star</span><span class="p">:</span><span class="w"> </span><span class="nv">1.7</span><span class="p p-Indicator">,</span><span class="nt"> apart</span><span class="p">:</span><span class="w"> </span><span class="nv">11</span><span class="p p-Indicator">,</span><span class="nt"> zoom</span><span class="p">:</span><span class="w"> </span><span class="nv">2.2</span><span class="p p-Indicator">,</span><span class="nt"> unseen</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.01</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.04</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.4</span><span class="p p-Indicator">],</span><span class="nt"> unreached</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.01</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.04</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.3</span><span class="p p-Indicator">]}</span>
+<div class="highlight"><pre><span></span><code><span class="nt">objects</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">star</span><span class="p">:</span><span class="w"> </span><span class="nv">1.7</span><span class="p p-Indicator">,</span><span class="nt"> apart</span><span class="p">:</span><span class="w"> </span><span class="nv">11</span><span class="p p-Indicator">,</span><span class="nt"> mark</span><span class="p">:</span><span class="w"> </span><span class="nv">1.75</span><span class="p p-Indicator">,</span><span class="nt"> zoom</span><span class="p">:</span><span class="w"> </span><span class="nv">2.2</span><span class="p p-Indicator">,</span><span class="nt"> unseen</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.01</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.04</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.4</span><span class="p p-Indicator">],</span><span class="nt"> unreached</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.01</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.04</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.3</span><span class="p p-Indicator">]}</span>
 </code></pre></div>
 <table>
 <thead>
@@ -9216,6 +9216,11 @@ shares one point and nothing is dimmed, as in the original.</p>
 <td><code>apart</code></td>
 <td>0</td>
 <td>How far from its star each base, facility, ship and probe stands, design pixels. Above 0 each can be chosen by itself. What is under way keeps to its true place (app 0.22.105).</td>
+</tr>
+<tr>
+<td><code>mark</code></td>
+<td>3.5</td>
+<td>App 0.22.115: the size of a facility's mark, from its middle to a corner, design pixels.</td>
 </tr>
 <tr>
 <td><code>zoom</code></td>

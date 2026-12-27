@@ -4392,6 +4392,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#finding-the-lanes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finding the lanes
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Finding the lanes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#stars-without-lanes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stars without lanes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#production-priorities" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4436,6 +4464,17 @@
     <span class="md-ellipsis">
       
         Stars, facilities and what the radar sees
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-enemys-months" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The enemy's months
       
     </span>
   </a>
@@ -7070,6 +7109,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#finding-the-lanes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finding the lanes
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Finding the lanes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#stars-without-lanes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stars without lanes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#production-priorities" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7114,6 +7181,17 @@
     <span class="md-ellipsis">
       
         Stars, facilities and what the radar sees
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-enemys-months" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The enemy's months
       
     </span>
   </a>
@@ -7896,13 +7974,33 @@ probe destroys itself, and you can send another. You do not get the old one back
 <h2 id="patrols-and-fuel">Patrols and fuel<a class="headerlink" href="#patrols-and-fuel" title="Permanent link">&para;</a></h2>
 <p>Since app 0.22.80. After choosing the craft, click an empty part of the map (or a star) instead of a target, and they
 patrol there. Craft that are out see what comes near them, so a patrol watches space your bases cannot.</p>
-<p>Craft fly for a limited time: 24 hours in X-COM (36 or 48 with better engines), 48 in the default campaign. Then they
+<p>Craft fly for a limited time: 24 hours in X-COM (36 or 48 with better engines), 18 in the default campaign. Then they
 come home on their own, slower. Click a squadron twice for its orders: it shows the fuel left, and you can send it home,
 to another target, or have it patrol where it is. In X-COM its base needs a working Communications module for that.</p>
-<p><strong>How far a rocket reaches</strong> (app 0.22.114, default campaign). With its own motor a rocket goes at most <strong>three systems</strong> from its
-base along the lanes. An order beyond that is refused and says why. A squadron goes no farther than its shortest-ranged
-rocket. Better engines fit the engine socket on the hangar's <em>Systems</em> tab: the <strong>cosmium motor</strong> reaches four systems
-(research <em>Cosmium motors</em>), the <strong>hum drive</strong> six (<em>Saucer propulsion</em>). A new base also brings the far stars into reach.</p>
+<p><strong>How far a rocket reaches</strong> (app 0.22.115, default campaign). Fuel has to last for the way out and home. A rocket's own motor
+burns for <strong>18 hours</strong> in all; the box of a squadron shows what is left. An order that takes longer is refused, with the hours
+it would need. Better engines fit the engine socket on the hangar's <em>Systems</em> tab: the <strong>cosmium motor</strong> has fuel for 26 hours
+(research <em>Cosmium motors</em>), the <strong>hum drive</strong> for 38 (<em>Saucer propulsion</em>). A new base also brings the far stars into reach.</p>
+<h2 id="finding-the-lanes">Finding the lanes<a class="headerlink" href="#finding-the-lanes" title="Permanent link">&para;</a></h2>
+<p><em>App 0.22.115, default campaign.</em> At the start you know only the lanes round your base and round the companies' works. The
+others are not on the map, and your craft, convoys and survey ships cannot take them. To find them, send a <strong>probe</strong> to a star:
+halfway through its life it has charted every lane there. Click the probe to see how long that will take. Raiders know all the
+lanes, so they may come from where you see none. A saved game from an earlier version knows the lanes it needs to reach what
+you already have.</p>
+<h3 id="stars-without-lanes">Stars without lanes<a class="headerlink" href="#stars-without-lanes" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.116, default campaign.</em> Interceptors keep to the lanes all the way: they meet raiders on the lane or at a star, and do not cut across.
+Some stars have no lane at all. You can see them and send probes there, but no ordinary rocket gets to them.</p>
+<p>The Dominion has places and lanes of its own that are on nobody's chart. Its craft are <strong>not shown while they fly
+there</strong>: they drop off the map and turn up again at a star you know.</p>
+<p>One engine needs no lanes, the <strong>cosmium-115 drive</strong>, and only with it can you reach the Eclipse Engine. To build it:</p>
+<ol>
+<li>Capture a visitor's triangle, wedge and sphere, and research each, and the visitors' engine.</li>
+<li>Research all other engines and rockets.</li>
+<li>Take the science vessel in chapter 10. The cosmium-115 aboard is enough for <strong>four</strong> drives.</li>
+<li>Research <em>The lane-free drive</em>, and make the drives at a workshop.</li>
+</ol>
+<p>Every craft of a squadron needs the drive to leave the lanes. If a rocket is lost with one, a cargo pod with metal for
+another turns up in an asteroid belt after a while.</p>
 <h2 id="production-priorities">Production priorities<a class="headerlink" href="#production-priorities" title="Permanent link">&para;</a></h2>
 <p>Since app 0.22.80. The jobs in a production queue are worked on together. Each shows its level and its share of the
 workers; <em>Priority</em> on a job changes the level, <em>Move up</em> its place. Urgent asks for everyone, but the
@@ -7918,6 +8016,10 @@ the base has.</p>
 <li><strong>Guns, missiles, shields and armour</strong> (app 0.22.101) take materials or components <em>and</em> labour, together about half the
   price of buying them. Simple rockets need only iron; guns and shields need ray emitters, the best of them cosmium or dilithium too.</li>
 </ul>
+<p><strong>Where parts come from</strong> (app 0.22.116). You need not order parts. What your own mines and manufacturing centers cannot send, the base buys by itself:
+from a company that has it, else from the company that makes it (Vulcan Armaments winds ray emitters, Meridian Stores rolls hull
+plating), else from Earth, which is dearer and slower. The Works screen shows what the parts to come will cost, and a waiting job says whom
+they come from and the price. Both parts have an entry in the Archive.</p>
 <p>You can still buy equipment ready made on the Market. Making it to sell earns nothing, and probes sell for very little.
 The base orders the parts for the whole job at once, those for the next unit first.</p>
 <p>A base needs a <strong>workshop</strong> to make anything. A job that stands still says why: no workshop, parts missing, no room in the
@@ -7987,7 +8089,7 @@ reached.</p>
 <h3 id="stars-facilities-and-what-the-radar-sees">Stars, facilities and what the radar sees<a class="headerlink" href="#stars-facilities-and-what-the-radar-sees" title="Permanent link">&para;</a></h3>
 <p><em>App 0.22.103, default campaign. X-COM's map works as the original's does.</em></p>
 <ul>
-<li>The map shows <strong>all known stars</strong>, 41 of them, from the start. It opens near your first base; turn the wheel out for
+<li>The map shows <strong>all known stars</strong> (45 since app 0.22.116) from the start. It opens near your first base; turn the wheel out for
   the rest. A save from an earlier version gains the new stars when it is loaded.</li>
 <li>What none of your radars and probes sees is <strong>dimmed</strong>, and what is too far from your bases for a new one is dimmed
   further. Probes can still be sent there.</li>
@@ -8030,6 +8132,11 @@ reached.</p>
 </tr>
 </tbody>
 </table>
+<h3 id="the-enemys-months">The enemy's months<a class="headerlink" href="#the-enemys-months" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.115, default campaign.</em> The Dominion plans by the month: about three operations in the first, and more as time goes
+on, often with a great attack in the last week. After anything that calls your fighters out there are some quiet days.
+Not every operation is an attack. You may find <strong>harvesters</strong> at a cosmium field, <strong>research ships</strong> round a humming ring, or a
+<strong>survey ship</strong> with its charts. They leave after a few days if you let them be.</p>
 <h3 id="raiders-on-their-way">Raiders on their way<a class="headerlink" href="#raiders-on-their-way" title="Permanent link">&para;</a></h3>
 <p><em>App 0.22.103, default campaign.</em> An attack on a facility, a construction site, a convoy, a survey ship or a colony
 ship no longer happens on the spot:</p>

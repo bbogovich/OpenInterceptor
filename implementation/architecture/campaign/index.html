@@ -7997,6 +7997,31 @@ menu's <em>Load game</em> page (<a href="../presentation/#the-main-menu-and-cred
 <td>App 0.22.113: raiders that run for their target, wait at a base, and carry their losses from one battle to the next. <code>Campaign::chases</code> is a list beside the contacts, found by contact number.</td>
 </tr>
 <tr>
+<td><code>Tempo</code>, <code>Climax</code>; <code>Plan</code>, <code>Campaign::follow_tempo</code>, <code>calm</code>, <code>alarmed</code></td>
+<td><code>content/strategy.rs</code>, <code>campaign/tempo.rs</code></td>
+<td>App 0.22.115: the enemy's operations planned by the month, and quiet times all sources of trouble respect.</td>
+</tr>
+<tr>
+<td><code>Campaign::charted</code>, <code>chart_lanes</code>, <code>lane_known</code>, <code>can_travel</code>, <code>own_route</code></td>
+<td><code>campaign/lanes.rs</code></td>
+<td>App 0.22.115: which lanes the player knows, and the ways along them.</td>
+</tr>
+<tr>
+<td><code>Campaign::course</code>, <code>rival_course</code>, <code>pursue</code>, <code>off_the_lanes</code>, <code>flies_straight</code></td>
+<td><code>campaign/lanes.rs</code></td>
+<td>App 0.22.116: ways from any point of the map to another by lane, for the player and for the enemy, and how a squadron goes on after a contact.</td>
+</tr>
+<tr>
+<td><code>Campaign::in_sight</code>, <code>way_shown</code></td>
+<td><code>campaign/lanes.rs</code></td>
+<td>App 0.22.116: whether the player sees a contact, and how much of its course; both hide the secret lanes. Everything that shows or orders by contact asks <code>in_sight</code>, not <code>detected</code>.</td>
+</tr>
+<tr>
+<td><code>Import</code>, <code>Source</code>, <code>Campaign::parts_wanted</code>, <code>source_of</code>, <code>buy_parts</code></td>
+<td><code>campaign/supplies.rs</code></td>
+<td>App 0.22.116: what the workshops lack, who has it, and buying it.</td>
+</tr>
+<tr>
 <td><code>VisitorsDef</code>, <code>VisitorFlight</code>; <code>Visitors</code>, <code>Tour</code>, <code>Campaign::visitor_mission</code>, <code>visitor_attacks</code>; <code>Survey::returning</code>, <code>Campaign::survey_ships</code></td>
 <td><code>content/strategy/visitors.rs</code>, <code>campaign/visitors.rs</code>, <code>campaign/logistics.rs</code></td>
 <td>App 0.22.109: craft that tour the map and what they meet (a <code>Tour</code> goes with a <code>Contact</code>); survey ships that are items and fly home.</td>
