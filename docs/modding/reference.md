@@ -87,6 +87,7 @@ Times take `s`, `min`, `h` and, since app 0.6.7, `d` (days): `10d`.
 | `name` | text | the id | Display name. |
 | `color` | RGB | 0.8, 0.8, 0.8 | Radar and HUD colour. |
 | `hostile` | ids | none | Faction ids this faction fights. Hostility is symmetric: either side declaring it is enough. |
+| `called` | text | none | App 0.22.114: what a sentence calls it (*the Dominion*). It fills `{foe}` in the campaign's [words](strategy.md#words) and names a contact's owner on the map. Without it, `{foe}` is the `name`. |
 
 ### `beams`
 

@@ -1007,6 +1007,17 @@ flown: they count only while an attack runs on the map. MT-6-140 to MT-6-143.
 selected probe destroys itself after a question, which makes room for another. MT-6-144. The Archive's *Hyperspace lanes* says why ships keep to the lanes and probes need
 not. MT-6-145.
 
+**Bases that fight as built, special targets, engine range** (app 0.22.114; branch `strategy/station-guns`). Base views with
+`fixed` and `fights`; `priority` roles ringed on the radar; `retry` for story steps; `called` factions and `{foe}`; `launch.range`
+and item `range`; the dispatch boat, `buoy_hunt` and `engine_shipment`; one small label under the pointer on the map. Automated
+tests cover the rules; MT-6-156 to MT-6-162 are still to be played.
+
+*Code audit* (same version). Six independent readings of the code, each finding checked before it was mended: a crash when
+raiders destroyed a facility with a convoy on its way to it; squadrons that turned home just after launch; a chapter's choice of
+missions that offered none; side missions that took a chapter's name; mine stores and orders that could block each other; keys held
+after leaving the window; hand-edited control files that were overwritten; and mod files that could end the program (limits the
+wrong way round, endless nesting) or lose settings (an empty heading, an apostrophe). MT-6-163 to MT-6-165.
+
 **The chase** (app 0.22.113; branch `strategy/the-chase`). `pursuit:` and `raids.<id>.en_route`, on in the default campaign: raiders
 run for their target, station battles are fought at the station, survivors fly on with their damage, and craft coming home
 have to fight past them. Their course and time left are drawn on the map. X-COM is unchanged. MT-6-154, MT-6-155.

@@ -279,6 +279,7 @@ weapon it carries at any level: *derived*).
 | `mass` | number | 0 | App 0.22.50: mass it adds to a craft when fitted (a missile's per round), for [`speed_by_mass`](#shipments-and-speed_by_mass). `interceptor`: shields 250 (**verified**), armour 150 / 300 / 450 (*derived*). |
 | `strategic_factor` | number | 1 | App 0.22.50: a fitted engine's factor on the craft's map speed (the best one counts). `interceptor`: Engine Type 2 × 1.15, Type 3 × 1.4 (**verified**). |
 | `endurance` | time | none | App 0.22.80: an engine: how long a craft flies with it, instead of [`launch.endurance`](#launch) (the longest counts). `interceptor`: Engine Type 2 36 h, Type 3 48 h (**verified**). |
+| `range` | number | none | App 0.22.114: an engine: how many systems from its base a craft reaches with it, instead of [`launch.range`](#launch) (the farthest counts). The default campaign: cosmium motor 4, hum drive 6. |
 | `sensors` | number | 0 | App 0.22.80: how far a craft under way sees with it, map units, instead of [`launch.sensors`](#launch) (the farthest counts). `interceptor`: targeting systems 2 and 3 see 2,000 and 3,000 (**verified**). |
 | `requires` | condition | none | Available only while this holds (as well as any topic that unlocks it). |
 | `tech_required`, `tech_required2` | numbers | none | The original's numeric tech ids, read through inheritance; with a [`tech_ids`](#tech_ids) table and no `requires`, they become the prerequisite (app 0.8.0). Also on hulls and modules. |
@@ -292,6 +293,7 @@ weapon it carries at any level: *derived*).
 | `prod_time` | number | 0 | Work units to manufacture one. |
 | `upkeep` | number | 0 | Per month, per craft (also read from the original's `maint_cost` through inheritance). |
 | `speed` | number | 1000 | Map units per hour on the star map. |
+| `range` | number | none | App 0.22.114: how many systems from its base it reaches by itself, if more than [`launch.range`](#launch). For craft without an engine slot, such as a rescue transport. |
 | `mass` | number | 0 | App 0.22.50: with [`speed_by_mass`](#shipments-and-speed_by_mass), the hull's base mass sets its map speed instead of `speed`. `interceptor`: 6,700 / 12,700 / 22,700 (**verified**). |
 | `slots` | mapping kind: count | none | Equipment slots: `{beam: 2, missile: 2, shield: 1, armor: 1}` (also read from the original's mount counts through inheritance). `beam`, `missile`, `shield` and `armor` slots change the craft in battle; other kinds are filled but have no effect yet. The `interceptor` hulls have one `shield` and one `armor` slot (app 0.15.0, *derived*). |
 | `requires` | condition | none | Available only while this holds. |
@@ -603,6 +605,7 @@ launch: {max_craft: 5, endurance: 24h, empty_speed: 75%, sensors: 1000, orders_n
 |---|---|---|
 | `max_craft` | no limit | The most craft one mission takes. |
 | `endurance` | no limit | App 0.22.80: how long a squadron flies out or patrols before it is sent home; its first craft to run dry decides. The way home burns nothing. |
+| `range` | anywhere | App 0.22.114: how many systems from its base a craft can be sent, counted along the lanes (`travel: lanes` only). A squadron goes no farther than its shortest-ranged craft, and gives up a contact that leads it more than one system past that. The default campaign: 3. |
 | `empty_speed` | 75 % | App 0.22.80: the share of its speed it then has. |
 | `sensors` | 0 | App 0.22.80: how far a craft under way sees, map units. |
 | `orders_need` | none | App 0.22.80: the module group its home base needs working for orders in flight. Without it the craft go on with the orders they have. |
@@ -1026,9 +1029,10 @@ App 0.22.81 adds the words of the map's [boxes](skins.md#boxes-beside-the-map-ap
 
 | Key | Default |
 |---|---|
-| `alert_title`, `alert_text` | Alert; Enemy craft detected! Orders? |
+| `alert_title`, `alert_text` (`{foe}`) | Alert; Enemy craft detected! Orders? `{foe}` is whose craft they are: the faction's [`called`](reference.md#factions) (app 0.22.114). |
+| `second_call` | The call comes a second time, and it will not come again. The card of a chapter offered once more ([`retry`](story.md); app 0.22.114). |
 | `launch_mission`, `centre_on_site`, `alert_slow`, `ignore` | Launch mission; Centre on it; OK (slowest); Ignore |
-| `orders_title`, `squadron` (`%d`), `in_range` (`%s`) | Squadron orders; Squadron %d; %s is within range of the enemy. What are your orders? |
+| `orders_title`, `squadron` (`%d`), `in_range` (`%s`, `{foe}`) | Squadron orders; Squadron %d; %s is within range of the enemy. What are your orders? |
 | `ship_status`, `sound` | Ship status; Fully functional |
 | `attack`, `auto_resolve`, `break_off` | Attack; Let them fight it out; Break off |
 | `new_destination`, `patrol_here`, `return_to_base`, `return_slow`, `close` | Select new destination; Patrol here; Return to base; Return to base (slowest); Close |
@@ -1082,7 +1086,9 @@ base; without it nothing is drawn.
 |---|---|
 | `class` | The hub's object class. |
 | `slots` | The hub's attachment points in the order modules fill them: indices, or an OBJ model's `slot_<name>` names. Modules past the last are not shown. The player may choose another free one (app 0.22.86, below). |
-| `takes` | App 0.22.86: attachment point → the module ids or groups it accepts, e.g. `{turret1: [defence]}`. A point not listed accepts any module. Where a base type lists any (app 0.22.88), a module is only built, or fitted to a capital ship, while a point that accepts it is free; without `takes` modules past the last point are built and not shown. `interceptor` (**verified**, `0x420aaf`): points 0–14 take turrets, 15–26 the ordinary modules, 27–29 downlinks alone and 30–32 hangars. |
+| `takes` | App 0.22.86: attachment point → the module ids or groups it accepts, e.g. `{turret1: [defence]}`; a name without its number stands for every such point (`turret`, app 0.22.114). A point not listed accepts any module. Where a base type lists any (app 0.22.88), a module is only built, or fitted to a capital ship, while a point that accepts it is free; without `takes` modules past the last point are built and not shown. `interceptor` (**verified**, `0x420aaf`): points 0–14 take turrets, 15–26 the ordinary modules, 27–29 downlinks alone and 30–32 hangars. |
+| `fixed` | App 0.22.114: attachment point → class of the parts that belong to the hub itself, whatever has been built, e.g. `{shield1: guard_shield_generator}`. |
+| `fights` | App 0.22.114: `yes`: a battle over such a base is fought with the modules it has, where they stand, instead of the class's own `modules:`. Only the defence modules built shoot. Modules shot off are wrecks at the base; the base itself is not lost with them. |
 | `modules` | Module id, module group or `default` → the class that stands for it, looked up in that order. |
 | `chosen` | App 0.22.106: `[r, g, b]` (0 to 1), the colour of a ring round the module selected in a `modules` list: bold where it is seen, thin where the hub hides it. Without it there is no ring, as in the original. |
 | `defences` | The module groups that `overlay(defences)` points out (app 0.22.52). |
@@ -1473,6 +1479,10 @@ surveyed research site for research, at most two lanes from a base for manufactu
 rules, the reserved names and examples are under
 [Where a base or facility may be built](#where-a-base-or-facility-may-be-built). Until app
 0.19.0 these were fixed rules in the code (DEV-049).
+
+A mine's `storage` is shared out evenly among the deposits of its system, so that one nobody orders
+from cannot fill it (app 0.22.114). When a deposit is exhausted, orders for it leave with what is
+left, and the rest is ordered from another mine.
 
 ### `research_sites`
 

@@ -91,8 +91,9 @@ Any other top-level key is an error ("unknown key").
    **merges key by key** into the earlier one: mappings merge recursively, other values and
    lists are replaced, new keys and definitions are added. Global sections merge the same way.
 2. An **empty value removes a key** that an earlier pack set (`cockpit:` with nothing after it),
-   so the engine default applies again.
-3. `inherit: <id>` copies another definition of the same section first, and the definition's
+   so the engine default applies again. A whole section or definition with nothing under it (say,
+   all its lines commented out) changes nothing; `delete: true` is what removes one (app 0.22.114).
+3. `inherit: <id>` copies another definition of the same section first (the id may have a dot of its own), and the definition's
    own keys override; `inherit: ships.<id>` names another section. `inherit:
    original:GameSettings.ini/Ship_IntType1` copies a section of the player's original INI file:
    original keys become field names by spelling (`HitPoints` → `hit_points`,
@@ -104,6 +105,8 @@ Any other top-level key is an error ("unknown key").
    [items]` removes items from it, so a mod need not restate the list (`systems+: [ecm]`,
    `beams-: [laser_cannon]`). For `systems` the edits apply to the default list when no pack
    sets one.
+   An entry to remove is written as the list has it, also when it is a mapping: `waves-: [{role: a}]`
+   takes out that one.
 
 A definition with an error is skipped and reported; everything else still loads.
 

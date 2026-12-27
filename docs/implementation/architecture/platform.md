@@ -63,6 +63,12 @@ flowchart LR
 - Every FFI call in `src/platform/macos.rs` is an `unsafe` block with a `// SAFETY:` comment stating why it is
   sound.
 
+## The window in use
+
+`platform::active` (app 0.22.114, macOS; `true` elsewhere) says whether the game is the program that
+gets the keys. The system does not report a key that is let go in another program, so
+`app::devices::Stale` counts everything that was down as up until it is pressed again.
+
 ## Running out of sight
 
 `platform::run_in_background` (app 0.22.84, `--background`, macOS) lets scripted runs take their

@@ -645,6 +645,9 @@ starmap:
     map: {kind: map, rect: [8, 52, 790, 660], labels: {font: body, rise: 16, base_rise: 12, box: 40}}
 ```
 
+On a map that sets things apart (`objects`, app 0.22.114), the one thing under the pointer is named, over or under itself:
+facilities, convoys and survey ships too. There is no other tooltip on a map with `labels`.
+
 Since app 0.22.39 the hover labels also name the rival's known bases and outposts ("ALIEN BASE",
 "ALIEN OUTPOST") and contacts (the raid's name) in RGB(200, 100, 50), freighters ("FREIGHTER")
 in RGB(0, 120, 0) and battles under way ("ATTACK IN PROGRESS") in RGB(200, 200, 200), the

@@ -3369,6 +3369,96 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 | Steps | Survey a star, and try to send a second ship at once. Wait for the report and the return, then survey again. Lose one, and buy another. Load a save from before 0.22.109. |
 | Expected | The second order is refused: no ship at the base. The ship flies back after its report and is in the store again. A lost ship stays lost. The old save has one survey ship. |
 
+### MT-6-165 — A tablet button held when the battle ends
+
+| | |
+|---|---|
+| Scenario | Any battle, with the tablet console |
+| Preconditions | App 0.22.114 or later; a paired tablet. |
+| Steps | Hold *Fire* on the tablet while the craft changes or the battle ends. Start another battle without touching the tablet. |
+| Expected | The guns are silent until the button is pressed again. |
+
+### MT-6-164 — Leaving the window with a key held
+
+| | |
+|---|---|
+| Scenario | Any battle, macOS |
+| Preconditions | App 0.22.114 or later. |
+| Steps | Hold a turn key, switch to another program with Command-Tab, let go there, and come back. |
+| Expected | The craft does not go on turning. The key works again when pressed. |
+
+### MT-6-163 — A chapter with a choice
+
+| | |
+|---|---|
+| Scenario | `--no-original --strategy --chapter 7` |
+| Preconditions | App 0.22.114 or later. |
+| Steps | Choose the raid. In another try, choose the other answer and wait for a side mission. |
+| Expected | The raid is offered at once, under the chapter's name. The later side mission does not bear that name. |
+
+### MT-6-162 — How far a rocket reaches
+
+| | |
+|---|---|
+| Scenario | Default campaign |
+| Preconditions | App 0.22.114 or later. |
+| Steps | Order a patrol three systems from the base, then four. Fit a cosmium motor on the *Systems* tab and try four again. |
+| Expected | Three is accepted. Four is refused with the reason. With the motor, four is accepted. |
+
+### MT-6-161 — The courier and other special targets
+
+| | |
+|---|---|
+| Scenario | Missions *The Regent's courier*, *The Regent's Ultimatum*, *Silence the buoy*, *Parts for the Eclipse* |
+| Preconditions | App 0.22.114 or later. |
+| Steps | Fly each. |
+| Expected | The courier and the messenger are small transports with saucers round them, and the courier has a belly gun. The messenger gives up at half its hull. The buoy stands still and calls for help. All are ringed in red on the radar, and can be stopped in time. |
+
+### MT-6-160 — Who the prompt names
+
+| | |
+|---|---|
+| Scenario | Default campaign |
+| Preconditions | App 0.22.114 or later. |
+| Steps | Meet Dominion raiders, Black Comet raiders and a craft of unknown make. |
+| Expected | The sighting and the orders box name whose craft they are, and so does the plate at the upper left. |
+
+### MT-6-159 — Names on the map
+
+| | |
+|---|---|
+| Scenario | Default campaign |
+| Preconditions | App 0.22.114 or later. |
+| Steps | Point at a star, a facility, a convoy, a probe and a contact. |
+| Expected | One small name appears by the thing pointed at, clear of its star. No black box. |
+
+### MT-6-158 — Priority targets
+
+| | |
+|---|---|
+| Scenario | Mission *convoy_ambush*, then a plain interception |
+| Preconditions | App 0.22.114 or later. |
+| Steps | Wait for the grapplers. |
+| Expected | Each grappler has a pulsing red ring on the radar scopes. The plain interception has no rings. |
+
+### MT-6-157 — A base fights as it is built
+
+| | |
+|---|---|
+| Scenario | Default campaign |
+| Preconditions | App 0.22.114 or later. |
+| Steps | Defend a new base. Then build a second ray battery and defend it again. |
+| Expected | First one gun fires, from the top; then two. Other modules are on the hull, hangars on the pods, and each kind looks different. |
+
+### MT-6-156 — A chapter's second chance
+
+| | |
+|---|---|
+| Scenario | Default campaign |
+| Preconditions | App 0.22.114 or later. |
+| Steps | Lose or decline chapter 1. Let three days pass. |
+| Expected | It is offered once more, and says it is the last time. Lost again, it is not offered again. |
+
 ### MT-6-155 — Defending a base on the way home
 
 | | |

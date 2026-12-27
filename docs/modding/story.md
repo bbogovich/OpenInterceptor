@@ -113,6 +113,9 @@ arcs:
   serial: {steps: [ch01, ch02, ch03], gap: 4d}
 ```
 
+`retry` (a time; app 0.22.114) offers a step's mission once more that long after it was lost, declined or left
+undecided. The default campaign: `3d`.
+
 `gap` (a time, default 0; app 0.22.105) is the least time between one step and the next. Without it, a step
 whose condition already holds fires in the same hour as the step before it. The default serial has `4d`, so a
 chapter has its days even when research has run ahead of the story.

@@ -368,6 +368,11 @@ Craft fly for a limited time: 24 hours in X-COM (36 or 48 with better engines), 
 come home on their own, slower. Click a squadron twice for its orders: it shows the fuel left, and you can send it home,
 to another target, or have it patrol where it is. In X-COM its base needs a working Communications module for that.
 
+**How far a rocket reaches** (app 0.22.114, default campaign). With its own motor a rocket goes at most **three systems** from its
+base along the lanes. An order beyond that is refused and says why. A squadron goes no farther than its shortest-ranged
+rocket. Better engines fit the engine socket on the hangar's *Systems* tab: the **cosmium motor** reaches four systems
+(research *Cosmium motors*), the **hum drive** six (*Saucer propulsion*). A new base also brings the far stars into reach.
+
 ## Production priorities
 
 Since app 0.22.80. The jobs in a production queue are worked on together. Each shows its level and its share of the
@@ -536,6 +541,13 @@ when this one has none ready). Click a row to leave a craft out or take it in. Y
 ([Which craft is yours](#which-craft-is-yours)) and the others are your wingmen, with their own equipment, damage and pilots; a craft shot down is
 lost. If yours is, the convoy or survey ship is on its own, as if you had left early. **Stand down**, or Esc, goes back to the question.
 
+### What a base fights with
+
+*App 0.22.114, default campaign.* A battle over a base has the base as you built it: only its **ray batteries** shoot, from
+where they stand. A new base has one, on top of the spire. Build more on the *Bases* screen, up to six, and look for the
+sides they leave open. Hangars stand on the pods at the ends of the arms, and each kind of module has its own shape.
+A module shot off is a wreck until it is repaired.
+
 ### Survey ship attacked
 
 *In the default campaign since app 0.22.103, the attackers are [seen first and help flies there](#raiders-on-their-way).
@@ -697,6 +709,7 @@ stop the clock, choices, offered missions and, finally, an ending.
   Esc) dismisses it, a click elsewhere does not (app 0.22.112), and the next question takes no click for half a second; then the chapter's mission is offered. Since app 0.22.112 the
   offer, the briefing and the message log name the chapter, and the log says how it ended
   (*Chapter 1 - The Shadow Falls: lost*).
+- **A second chance** (app 0.22.114). A chapter you lose, decline or leave undecided is offered once more three days later.
 - **Films.** In `interceptor`, each of the five alien transmissions plays the original's
   transmission film from your data, the victory plays the closing credits, and a new campaign
   opens with the original's opening film. The film fills the screen (letterboxed); **Enter**,

@@ -95,6 +95,7 @@ missions:
 | `ai` | `enemy`, `wingman`, `target`, `idle` | `enemy` | How it is flown (wingmen follow the player). |
 | `behaviour` | id | the class's | A behaviour to fly instead of the class's. |
 | `protect` | bool | `false` | An objective the player must keep alive (marked on the HUD, skipped by nearest-enemy targeting). The **first** protected role is also where a campaign object stands in when the strategy layer flies this mission for a struck construction site or an attacked survey ship (app 0.20.0; [Strategy layer › The stand-in rule](strategy.md#the-stand-in-rule)). |
+| `priority` | bool | `false` | App 0.22.114: what the mission turns on, such as a grappler that comes for the cargo or a courier to stop. Its members have a pulsing ring on the radar in their own colour, at any range unless cloaked. A plain fight has none. A scenario object takes the key too. |
 | `state` | id | none | Model-set state, e.g. a construction stage (`build_60`): no modules or point defence. |
 | `hull` | fraction | 100 % | Starting hull. |
 | `destroyed_systems` | ids | none | Systems that start destroyed. |

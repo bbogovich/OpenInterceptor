@@ -97,6 +97,8 @@ planet an artificial horizon with a pitch ladder is drawn ahead.
 **marked**, and stays so while you target others.
 
 - On the radar scopes a marked craft has violet **cross-hairs**; your target has a white box. One craft can have both.
+- What a mission turns on (a grappler, a courier, an outpost) has a pulsing **ring** in its own colour, red for an enemy (app 0.22.114).
+  Not every mission has such a target.
 - In the forward views it has cross-hairs with its **distance**. Off screen, a small hollow arrow points to it, also with
   the distance.
 - It shows at any range, so you can always find your way back. A marked enemy shows only while it is on your radar.
