@@ -8768,6 +8768,12 @@ weapon it carries at any level: <em>derived</em>).</p>
 <td>App 0.22.80: an engine: how long a craft flies with it, instead of <a href="#launch"><code>launch.endurance</code></a> (the longest counts). <code>interceptor</code>: Engine Type 2 36 h, Type 3 48 h (<strong>verified</strong>).</td>
 </tr>
 <tr>
+<td><code>range</code></td>
+<td>number</td>
+<td>none</td>
+<td>App 0.22.114: an engine: how many systems from its base a craft reaches with it, instead of <a href="#launch"><code>launch.range</code></a> (the farthest counts). The default campaign: cosmium motor 4, hum drive 6.</td>
+</tr>
+<tr>
 <td><code>sensors</code></td>
 <td>number</td>
 <td>0</td>
@@ -8822,6 +8828,12 @@ weapon it carries at any level: <em>derived</em>).</p>
 <td>number</td>
 <td>1000</td>
 <td>Map units per hour on the star map.</td>
+</tr>
+<tr>
+<td><code>range</code></td>
+<td>number</td>
+<td>none</td>
+<td>App 0.22.114: how many systems from its base it reaches by itself, if more than <a href="#launch"><code>launch.range</code></a>. For craft without an engine slot, such as a rescue transport.</td>
 </tr>
 <tr>
 <td><code>mass</code></td>
@@ -9432,6 +9444,11 @@ that cannot go on (no money, no parts, no room) takes none. The player changes a
 <td><code>endurance</code></td>
 <td>no limit</td>
 <td>App 0.22.80: how long a squadron flies out or patrols before it is sent home; its first craft to run dry decides. The way home burns nothing.</td>
+</tr>
+<tr>
+<td><code>range</code></td>
+<td>anywhere</td>
+<td>App 0.22.114: how many systems from its base a craft can be sent, counted along the lanes (<code>travel: lanes</code> only). A squadron goes no farther than its shortest-ranged craft, and gives up a contact that leads it more than one system past that. The default campaign: 3.</td>
 </tr>
 <tr>
 <td><code>empty_speed</code></td>
@@ -10317,15 +10334,19 @@ braces is filled in.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>alert_title</code>, <code>alert_text</code></td>
-<td>Alert; Enemy craft detected! Orders?</td>
+<td><code>alert_title</code>, <code>alert_text</code> (<code>{foe}</code>)</td>
+<td>Alert; Enemy craft detected! Orders? <code>{foe}</code> is whose craft they are: the faction's <a href="../reference/#factions"><code>called</code></a> (app 0.22.114).</td>
+</tr>
+<tr>
+<td><code>second_call</code></td>
+<td>The call comes a second time, and it will not come again. The card of a chapter offered once more (<a href="../story/"><code>retry</code></a>; app 0.22.114).</td>
 </tr>
 <tr>
 <td><code>launch_mission</code>, <code>centre_on_site</code>, <code>alert_slow</code>, <code>ignore</code></td>
 <td>Launch mission; Centre on it; OK (slowest); Ignore</td>
 </tr>
 <tr>
-<td><code>orders_title</code>, <code>squadron</code> (<code>%d</code>), <code>in_range</code> (<code>%s</code>)</td>
+<td><code>orders_title</code>, <code>squadron</code> (<code>%d</code>), <code>in_range</code> (<code>%s</code>, <code>{foe}</code>)</td>
 <td>Squadron orders; Squadron %d; %s is within range of the enemy. What are your orders?</td>
 </tr>
 <tr>
@@ -10415,7 +10436,15 @@ base; without it nothing is drawn.</p>
 </tr>
 <tr>
 <td><code>takes</code></td>
-<td>App 0.22.86: attachment point → the module ids or groups it accepts, e.g. <code>{turret1: [defence]}</code>. A point not listed accepts any module. Where a base type lists any (app 0.22.88), a module is only built, or fitted to a capital ship, while a point that accepts it is free; without <code>takes</code> modules past the last point are built and not shown. <code>interceptor</code> (<strong>verified</strong>, <code>0x420aaf</code>): points 0–14 take turrets, 15–26 the ordinary modules, 27–29 downlinks alone and 30–32 hangars.</td>
+<td>App 0.22.86: attachment point → the module ids or groups it accepts, e.g. <code>{turret1: [defence]}</code>; a name without its number stands for every such point (<code>turret</code>, app 0.22.114). A point not listed accepts any module. Where a base type lists any (app 0.22.88), a module is only built, or fitted to a capital ship, while a point that accepts it is free; without <code>takes</code> modules past the last point are built and not shown. <code>interceptor</code> (<strong>verified</strong>, <code>0x420aaf</code>): points 0–14 take turrets, 15–26 the ordinary modules, 27–29 downlinks alone and 30–32 hangars.</td>
+</tr>
+<tr>
+<td><code>fixed</code></td>
+<td>App 0.22.114: attachment point → class of the parts that belong to the hub itself, whatever has been built, e.g. <code>{shield1: guard_shield_generator}</code>.</td>
+</tr>
+<tr>
+<td><code>fights</code></td>
+<td>App 0.22.114: <code>yes</code>: a battle over such a base is fought with the modules it has, where they stand, instead of the class's own <code>modules:</code>. Only the defence modules built shoot. Modules shot off are wrecks at the base; the base itself is not lost with them.</td>
 </tr>
 <tr>
 <td><code>modules</code></td>
@@ -10993,6 +11022,9 @@ surveyed research site for research, at most two lanes from a base for manufactu
 rules, the reserved names and examples are under
 <a href="#where-a-base-or-facility-may-be-built">Where a base or facility may be built</a>. Until app
 0.19.0 these were fixed rules in the code (DEV-049).</p>
+<p>A mine's <code>storage</code> is shared out evenly among the deposits of its system, so that one nobody orders
+from cannot fill it (app 0.22.114). When a deposit is exhausted, orders for it leave with what is
+left, and the rest is ordered from another mine.</p>
 <h3 id="research_sites"><code>research_sites</code><a class="headerlink" href="#research_sites" title="Permanent link">&para;</a></h3>
 <p><code>research_sites: {&lt;id&gt;: {features: [&lt;tag&gt;, …]}}</code> — a site is any system whose <code>features</code> include
 <strong>all</strong> the listed tags. Station-only topics name the site they need (below).</p>

@@ -7168,6 +7168,12 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>An objective the player must keep alive (marked on the HUD, skipped by nearest-enemy targeting). The <strong>first</strong> protected role is also where a campaign object stands in when the strategy layer flies this mission for a struck construction site or an attacked survey ship (app 0.20.0; <a href="../strategy/#the-stand-in-rule">Strategy layer › The stand-in rule</a>).</td>
 </tr>
 <tr>
+<td><code>priority</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td>App 0.22.114: what the mission turns on, such as a grappler that comes for the cargo or a courier to stop. Its members have a pulsing ring on the radar in their own colour, at any range unless cloaked. A plain fight has none. A scenario object takes the key too.</td>
+</tr>
+<tr>
 <td><code>state</code></td>
 <td>id</td>
 <td>none</td>

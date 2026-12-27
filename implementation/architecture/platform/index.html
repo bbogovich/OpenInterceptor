@@ -3573,6 +3573,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-window-in-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The window in use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#running-out-of-sight" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6609,6 +6620,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-window-in-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The window in use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#running-out-of-sight" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6737,6 +6759,10 @@ compile time which implementation is built. Plan: Stage 1 (gamepads); Stage 7 (p
 <li>Every FFI call in <code>src/platform/macos.rs</code> is an <code>unsafe</code> block with a <code>// SAFETY:</code> comment stating why it is
   sound.</li>
 </ul>
+<h2 id="the-window-in-use">The window in use<a class="headerlink" href="#the-window-in-use" title="Permanent link">&para;</a></h2>
+<p><code>platform::active</code> (app 0.22.114, macOS; <code>true</code> elsewhere) says whether the game is the program that
+gets the keys. The system does not report a key that is let go in another program, so
+<code>app::devices::Stale</code> counts everything that was down as up until it is pressed again.</p>
 <h2 id="running-out-of-sight">Running out of sight<a class="headerlink" href="#running-out-of-sight" title="Permanent link">&para;</a></h2>
 <p><code>platform::run_in_background</code> (app 0.22.84, <code>--background</code>, macOS) lets scripted runs take their
 screenshots without disturbing whoever is using the computer. The window library brings its window

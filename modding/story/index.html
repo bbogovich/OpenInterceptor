@@ -7118,6 +7118,8 @@ order they are defined.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">arcs</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">serial</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">steps</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">ch01</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">ch02</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">ch03</span><span class="p p-Indicator">],</span><span class="nt"> gap</span><span class="p">:</span><span class="w"> </span><span class="nv">4d</span><span class="p p-Indicator">}</span>
 </code></pre></div>
+<p><code>retry</code> (a time; app 0.22.114) offers a step's mission once more that long after it was lost, declined or left
+undecided. The default campaign: <code>3d</code>.</p>
 <p><code>gap</code> (a time, default 0; app 0.22.105) is the least time between one step and the next. Without it, a step
 whose condition already holds fires in the same hour as the step before it. The default serial has <code>4d</code>, so a
 chapter has its days even when research has run ahead of the story.</p>

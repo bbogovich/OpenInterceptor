@@ -7011,8 +7011,9 @@ The gate fails if the committed schemas differ from the engine's.</p>
    <strong>merges key by key</strong> into the earlier one: mappings merge recursively, other values and
    lists are replaced, new keys and definitions are added. Global sections merge the same way.</li>
 <li>An <strong>empty value removes a key</strong> that an earlier pack set (<code>cockpit:</code> with nothing after it),
-   so the engine default applies again.</li>
-<li><code>inherit: &lt;id&gt;</code> copies another definition of the same section first, and the definition's
+   so the engine default applies again. A whole section or definition with nothing under it (say,
+   all its lines commented out) changes nothing; <code>delete: true</code> is what removes one (app 0.22.114).</li>
+<li><code>inherit: &lt;id&gt;</code> copies another definition of the same section first (the id may have a dot of its own), and the definition's
    own keys override; <code>inherit: ships.&lt;id&gt;</code> names another section. <code>inherit:
    original:GameSettings.ini/Ship_IntType1</code> copies a section of the player's original INI file:
    original keys become field names by spelling (<code>HitPoints</code> → <code>hit_points</code>,
@@ -7023,7 +7024,9 @@ The gate fails if the committed schemas differ from the engine's.</p>
 <li><strong>List edits</strong>: <code>&lt;key&gt;+: [items]</code> appends to the inherited or earlier list and <code>&lt;key&gt;-:
    [items]</code> removes items from it, so a mod need not restate the list (<code>systems+: [ecm]</code>,
    <code>beams-: [laser_cannon]</code>). For <code>systems</code> the edits apply to the default list when no pack
-   sets one.</li>
+   sets one.
+   An entry to remove is written as the list has it, also when it is a mapping: <code>waves-: [{role: a}]</code>
+   takes out that one.</li>
 </ol>
 <p>A definition with an error is skipped and reported; everything else still loads.</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># mods/lightning-variants/rules/ships.yaml</span>

@@ -8072,9 +8072,14 @@ menu's <em>Load game</em> page (<a href="../presentation/#the-main-menu-and-cred
 <td>The player's probes: rules, flight and what they see, and the dialog and map click that send them (app 0.22.79).</td>
 </tr>
 <tr>
-<td><code>FlightRules</code>; <code>Campaign::patrol</code>, <code>patrol_from_here</code>, <code>can_order</code>, <code>endurance</code>, <code>craft_range</code>; <code>Craft::fuel</code>, <code>patrol</code></td>
+<td><code>FlightRules</code>; <code>Campaign::patrol</code>, <code>patrol_from_here</code>, <code>can_order</code>, <code>endurance</code>, <code>reach</code>, <code>craft_range</code>; <code>Craft::fuel</code>, <code>patrol</code></td>
 <td><code>content/strategy.rs</code>, <code>campaign/flights.rs</code></td>
 <td>App 0.22.80: craft under way. A patrol's craft share a fresh contact number that no contact bears, so everything that asks who flies together works for it.</td>
+</tr>
+<tr>
+<td><code>StoryState::retries</code>, <code>Campaign::chapter_flown</code>; <code>BaseView::fixed</code>, <code>fights</code>, <code>Campaign::fights_itself</code>, <code>ship_in_battle</code></td>
+<td><code>campaign/story.rs</code>, <code>campaign/capital.rs</code>, <code>content/strategy.rs</code></td>
+<td>App 0.22.114: a chapter's second offer; a base that goes into battle with the modules it has.</td>
 </tr>
 <tr>
 <td><code>Priorities</code>; <code>Campaign::run_production</code>, <code>job_shares</code>, <code>next_priority</code></td>
