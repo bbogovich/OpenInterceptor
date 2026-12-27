@@ -7992,6 +7992,11 @@ menu's <em>Load game</em> page (<a href="../presentation/#the-main-menu-and-cred
 <td>App 0.22.103: attacks that cross the map. What is attacked holds the raiders' contact number (<code>raider</code>) and what is left of it (<code>condition</code>); the contact knows nothing of its prey. <code>prey_mission</code> picks the battle when craft arrive, and <code>Campaign::relief</code> carries its outcome to <code>relieve</code>.</td>
 </tr>
 <tr>
+<td><code>VisitorsDef</code>, <code>VisitorFlight</code>; <code>Visitors</code>, <code>Tour</code>, <code>Campaign::visitor_mission</code>, <code>visitor_attacks</code>; <code>Survey::returning</code>, <code>Campaign::survey_ships</code></td>
+<td><code>content/strategy/visitors.rs</code>, <code>campaign/visitors.rs</code>, <code>campaign/logistics.rs</code></td>
+<td>App 0.22.109: craft that tour the map and what they meet (a <code>Tour</code> goes with a <code>Contact</code>); survey ships that are items and fly home.</td>
+</tr>
+<tr>
 <td><code>Corporation</code>, <code>TradeRules</code>; <code>Firms</code>, <code>Firm</code>, <code>Site</code>, <code>Hangar</code>, <code>Offer</code>, <code>Campaign::buy_plan</code>, <code>reputation</code>, <code>owner_of</code></td>
 <td><code>content/corporations.rs</code>, <code>campaign/corporations.rs</code></td>
 <td>The companies: a <code>Site</code> on an ordinary <code>Facility</code> makes it a corporation's, so the map, sieges and damage need nothing special; <code>buy_plan</code> splits a purchase between stocks and Earth; <code>Hangar</code> follows its flights by contact id</td>

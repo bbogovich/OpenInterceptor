@@ -6977,6 +6977,10 @@
 <p>The user's playtest asked to see the battle end: the result is announced (verdict and computer voice) at once, and the battle runs on for <code>flight.debrief_delay</code> before the debrief. <code>flight::debrief_due</code> decides when; the wait is skipped with Enter.</p>
 </div>
 <div class="admonition note">
+<p class="admonition-title">From user feedback (app 0.22.111)</p>
+<p>With <code>flight.stay_for_enemies</code> (the default campaign) a decided battle goes on while enemy craft that can fight are left; the wait begins when the last is gone. Leaving after the result keeps it, in every campaign. <code>MissionRun::aftermath</code>, <code>MissionRun::enemies_left</code>; MT-6-152.</p>
+</div>
+<div class="admonition note">
 <p class="admonition-title">Campaign battles (app 0.7.1)</p>
 <p>In a campaign battle the debrief returns to the strategy screen (Enter or Esc), which applies salvage, score, money and flags (R-STR-003, R-STR-010).</p>
 </div>

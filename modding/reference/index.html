@@ -9247,6 +9247,12 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 <td><code>explosion</code></td>
 <td>Effect of its explosion.</td>
 </tr>
+<tr>
+<td><code>lights</code></td>
+<td>list of <code>{at, size, color, pulse}</code></td>
+<td>none</td>
+<td>App 0.22.109: lamps that glow. <code>at</code>: a point in the model's own space; <code>size</code>: metres (1); <code>color</code>: 0..1 (white); <code>pulse</code>: the time from bright to dim and back (none: steady).</td>
+</tr>
 </tbody>
 </table>
 <p>Texture names match a model's textures by file name without folder or extension, case-insensitively. Guide: <a href="../looks/">Looks</a>.</p>
@@ -9478,6 +9484,12 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 <td>time</td>
 <td>30 s</td>
 <td>After a mission's result the verdict shows and the computer voice speaks at once; the battle runs on this long before the debrief, with a countdown (Enter shows it now; a retreat shows it at once). <code>0s</code> = at once (app 0.7.4).</td>
+</tr>
+<tr>
+<td><code>stay_for_enemies</code></td>
+<td>yes/no</td>
+<td>no</td>
+<td>App 0.22.111: once a mission's result is in, the battle goes on while enemy craft that can fight are left, and <code>debrief_delay</code> begins when the last is destroyed, shot helpless or gone. The player may leave at any time (jump out, Enter or the pause menu): the result stands. Kills and losses go on counting; no more waves arrive. Stations, turrets, mines and probes do not count. The default campaign: yes.</td>
 </tr>
 <tr>
 <td><code>formation_gap</code></td>
@@ -10363,6 +10375,12 @@ each time. Like the <code>sounds:</code> section, a clip may be <code>cue:&lt;Na
 <td>distance</td>
 <td><code>4km</code></td>
 <td>This close: <code>battle</code>.</td>
+</tr>
+<tr>
+<td><code>factions</code></td>
+<td>list of faction ids</td>
+<td>none</td>
+<td>App 0.22.109: the set plays only in battles with one of these factions, instead of the others.</td>
 </tr>
 <tr>
 <td><code>volume</code></td>

@@ -5291,6 +5291,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#visitors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Visitors
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#logistics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7660,6 +7671,17 @@
     <span class="md-ellipsis">
       
         Raids and battles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#visitors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Visitors
       
     </span>
   </a>
@@ -10540,6 +10562,7 @@ on the map, then a small moving sensor. What comes within its <code>sensors</cod
 <span class="w">  </span><span class="nt">hazards</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">black_hole</span><span class="p p-Indicator">]</span><span class="w">    </span><span class="c1"># star classes that draw in a probe sent near them</span>
 <span class="w">  </span><span class="nt">hazard_radius</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">250</span>
 <span class="w">  </span><span class="nt">hazard_pull</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20</span>
+<span class="w">  </span><span class="nt">retire</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">yes</span><span class="w">              </span><span class="c1"># a probe can be told to destroy itself</span>
 <span class="w">  </span><span class="nt">kinds</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">sky_eye</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">sensors</span><span class="p">:</span><span class="w"> </span><span class="nv">700</span><span class="p p-Indicator">,</span><span class="nt"> life</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">20d</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">30d</span><span class="p p-Indicator">],</span><span class="nt"> speed</span><span class="p">:</span><span class="w"> </span><span class="nv">400</span><span class="p p-Indicator">}</span>
 <span class="w">    </span><span class="nt">watch_hound</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">sensors</span><span class="p">:</span><span class="w"> </span><span class="nv">500</span><span class="p p-Indicator">,</span><span class="nt"> life</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">30d</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">45d</span><span class="p p-Indicator">],</span><span class="nt"> speed</span><span class="p">:</span><span class="w"> </span><span class="nv">400</span><span class="p p-Indicator">,</span><span class="nt"> max</span><span class="p">:</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">,</span><span class="nt"> patrol</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">radius</span><span class="p">:</span><span class="w"> </span><span class="nv">500</span><span class="p p-Indicator">,</span><span class="nt"> points</span><span class="p">:</span><span class="w"> </span><span class="nv">8</span><span class="p p-Indicator">,</span><span class="nt"> speed</span><span class="p">:</span><span class="w"> </span><span class="nv">60</span><span class="p p-Indicator">}}</span>
@@ -10572,6 +10595,11 @@ on the map, then a small moving sensor. What comes within its <code>sensors</cod
 <td><code>hazards</code>, <code>hazard_radius</code>, <code>hazard_pull</code></td>
 <td>none, 0, 50</td>
 <td>Star classes that catch a probe whose journey <strong>ends</strong> within the radius; it drifts there at <code>hazard_pull</code> units an hour and is lost. One that only flies past is not caught.</td>
+</tr>
+<tr>
+<td><code>retire</code></td>
+<td>no</td>
+<td>App 0.22.108: the player can have a selected probe destroy itself, which makes room under <code>max</code>. X-COM has no such order, so its campaign leaves this out.</td>
 </tr>
 <tr>
 <td><code>kinds.&lt;item&gt;</code></td>
@@ -10661,6 +10689,62 @@ straight), stays, and sees what comes near (<a href="#launch"><code>launch.senso
    <strong>wrecked</strong> (<a href="#wrecks-and-repair">Wrecks and repair</a>; until app 0.19.0 it was removed), and
    the <code>undefended</code> score applies — unless the base's <a href="#base_modules-and-base_types"><code>defence</code></a>
    turns it away (app 0.16.10).</p>
+<h2 id="visitors">Visitors<a class="headerlink" href="#visitors" title="Permanent link">&para;</a></h2>
+<p><em>App 0.22.109.</em> <code>visitors:</code> brings craft that belong to nobody on the map and only pass through. Each comes in from the
+edge of the map, flies straight (whatever <code>travel:</code> says) to a few stars, stays at each, and leaves where it came in. It
+avoids stars where the player has a base. What it meets it may fire on for a while: a facility, a convoy, a survey ship or a patrol.
+Without the section there are none.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">visitors</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">notices</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">150</span><span class="w">                 </span><span class="c1"># how near something must pass, map units</span>
+<span class="w">  </span><span class="nt">flights</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">visitor_craft</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">first</span><span class="p">:</span><span class="w"> </span><span class="nv">20d</span><span class="p p-Indicator">,</span><span class="nt"> every</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">16d</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">34d</span><span class="p p-Indicator">],</span><span class="nt"> stars</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">],</span><span class="nt"> stay</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">10h</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">26h</span><span class="p p-Indicator">],</span><span class="nt"> max</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="nt"> engage</span><span class="p">:</span><span class="w"> </span><span class="nv">40%</span><span class="p p-Indicator">,</span><span class="nt"> siege</span><span class="p">:</span><span class="w"> </span><span class="nv">6h</span><span class="p p-Indicator">,</span>
+<span class="nt">                    convoy</span><span class="p">:</span><span class="w"> </span><span class="nv">visitor_convoy</span><span class="p p-Indicator">,</span><span class="nt"> survey</span><span class="p">:</span><span class="w"> </span><span class="nv">visitor_survey</span><span class="p p-Indicator">,</span><span class="nt"> together</span><span class="p">:</span><span class="w"> </span><span class="nv">visitor_gathering</span><span class="p p-Indicator">}</span>
+<span class="nt">raids</span><span class="p">:</span><span class="w">                         </span><span class="c1"># its name, speed, faction and battles</span>
+<span class="w">  </span><span class="nt">visitor_craft</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Craft of unknown make</span><span class="p p-Indicator">,</span><span class="nt"> mission</span><span class="p">:</span><span class="w"> </span><span class="nv">visitor_contact</span><span class="p p-Indicator">,</span><span class="nt"> siege</span><span class="p">:</span><span class="w"> </span><span class="nv">visitor_siege</span><span class="p p-Indicator">,</span><span class="nt"> faction</span><span class="p">:</span><span class="w"> </span><span class="nv">visitors</span><span class="p p-Indicator">,</span>
+<span class="nt">                  every</span><span class="p">:</span><span class="w"> </span><span class="nv">30d</span><span class="p p-Indicator">,</span><span class="nt"> chance</span><span class="p">:</span><span class="w"> </span><span class="nv">0%</span><span class="p p-Indicator">,</span><span class="nt"> target</span><span class="p">:</span><span class="w"> </span><span class="nv">system</span><span class="p p-Indicator">,</span><span class="nt"> speed</span><span class="p">:</span><span class="w"> </span><span class="nv">520</span><span class="p p-Indicator">,</span><span class="nt"> strikes</span><span class="p">:</span><span class="w"> </span><span class="nv">false</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key of a flight (named after a raid)</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>first</code></td>
+<td>None come before this time of the campaign.</td>
+</tr>
+<tr>
+<td><code>every</code></td>
+<td><code>[least, most]</code> time from one to the next.</td>
+</tr>
+<tr>
+<td><code>stars</code>, <code>stay</code></td>
+<td>How many stars it visits, and how long it stays at each: <code>[least, most]</code>.</td>
+</tr>
+<tr>
+<td><code>max</code></td>
+<td>The most of this kind on the map at once.</td>
+</tr>
+<tr>
+<td><code>engage</code>, <code>siege</code></td>
+<td>The chance that it fires on something it meets, and for how long.</td>
+</tr>
+<tr>
+<td><code>convoy</code>, <code>survey</code></td>
+<td>The missions flown when it is caught attacking one (at a facility: the raid's <code>siege</code>).</td>
+</tr>
+<tr>
+<td><code>together</code></td>
+<td>The mission flown when another visitor is at the same place: one battle with both.</td>
+</tr>
+</tbody>
+</table>
+<p>Give the raid <code>chance: 0%</code>, or it comes as an ordinary raid as well.</p>
+<p><strong>Prizes.</strong> <code>capture_fits: {&lt;ship class&gt;: [{item, goodies}]}</code> is what a craft brought home by tractor ray holds, rolled like
+<code>salvage_fits</code>. An item with <code>study: yes</code> cannot be fitted before a topic that <code>unlocks</code> it is known. An item without a
+<code>cost</code> is never sold, and without a <code>prod_time</code> never made: such things come from captures only.</p>
 <h2 id="logistics">Logistics<a class="headerlink" href="#logistics" title="Permanent link">&para;</a></h2>
 <p><em>App 0.9.0, plan items 4.14 – 4.17.</em> An optional layer of the strategy game: raw <strong>resources</strong>
 are mined from <strong>deposits</strong> in star systems, <strong>manufacturing centers</strong> turn them into
@@ -10947,6 +11031,12 @@ rules, the reserved names and examples are under
 <td>fraction</td>
 <td>50 %</td>
 <td>Chance that an attacked survey ship is lost when its battle is <strong>not flown</strong> — auto-resolved, let be, or left early (app 0.20.0; before, a fixed 50 % in the code).</td>
+</tr>
+<tr>
+<td><code>survey_item</code></td>
+<td>item id</td>
+<td>none</td>
+<td>App 0.22.109: the item that <strong>is</strong> a survey ship. A survey then takes one from the base's store, and the ship flies back there after its report (to the nearest base if that one is gone). Give the player the first in <code>start.stock</code>, and give the item a price or a <code>prod_time</code>. Without the key survey ships are free and gone after the survey.</td>
 </tr>
 <tr>
 <td><code>survey_speed</code></td>
@@ -11385,7 +11475,8 @@ it wins by jumping out with cargo aboard. The mission's optional objective <em>b
 <p>On the strategy screen's <strong>Supply</strong> tab (<a href="../../user-guide/campaign/#supply">User guide › Campaign</a>):</p>
 <ul>
 <li><strong>Survey</strong> the chosen system from the current base — it must be within that base's sensor
-  range (hub plus <code>sensor_range</code> effects) and not already surveyed.</li>
+  range (hub plus <code>sensor_range</code> effects), not already surveyed and with no survey ship on its way there. With
+  <code>logistics.survey_item</code> the base must have a survey ship in store.</li>
 <li><strong>Build</strong> a facility of any type in the chosen system, paying its <code>cost</code> (the row says why
   not when it is not allowed).</li>
 <li><strong>Research here</strong>: on a finished research station, start a station-only topic whose <code>lab</code>

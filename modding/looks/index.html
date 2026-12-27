@@ -6698,6 +6698,10 @@ touching any class. Keys from <code>src/content/looks.rs</code>; every field wit
 <td><code>destroyed_effect</code></td>
 <td>The effect of its explosion (default: the engine's <code>explosion</code>).</td>
 </tr>
+<tr>
+<td><code>lights</code></td>
+<td>Lamps that glow whatever the sun does (app 0.22.109), so that a dark craft can be seen against space: <code>lights: [{at: [0, -2, 0], size: 5, color: [1, 0.2, 0.15], pulse: 2.4s}]</code>. <code>at</code> is in the model's own space: place an empty in Blender where the lamp is, export the model with <em>-Z forward, Y up</em>, and write its place as <code>[x, z, -y]</code>. Put it on the surface or just outside. A disabled craft's lamps are almost out.</td>
+</tr>
 </tbody>
 </table>
 <p><strong>Texture names.</strong> A swap matches a model's texture by <strong>name</strong>: the file name without folders

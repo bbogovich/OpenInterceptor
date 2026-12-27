@@ -8585,6 +8585,18 @@ own trades, mines and factories (<code>corporations:</code>, <code>trade:</code>
 demand, reputation, hired raiders, fighters of their own, new sites, and going over to the Dominion, which gives them
 a hangar and flies saucers in. The simulated campaigns ran seven months. In battles a company's fighters are not
 flown: they count only while an attack runs on the map. MT-6-140 to MT-6-143.</p>
+<p><strong>Retiring probes</strong> (app 0.22.108; branch <code>strategy/retire-probes</code>). <code>probes.retire</code>, on in the default campaign: a
+selected probe destroys itself after a question, which makes room for another. MT-6-144. The Archive's <em>Hyperspace lanes</em> says why ships keep to the lanes and probes need
+not. MT-6-145.</p>
+<p><strong>Decided battles wait for the last enemy</strong> (app 0.22.111; branch <code>strategy/visitors</code>). <code>flight.stay_for_enemies</code>, on in the
+default campaign: <code>src/mission/after.rs</code>. Leaving from the pause menu after the result keeps it, in every campaign. MT-6-152.</p>
+<p><strong>Smaller text on the star map</strong> (app 0.22.110; branch <code>strategy/visitors</code>). <code>labels.size</code> sets how large a map's text is;
+the default campaign draws it at half size. MT-6-151.</p>
+<p><strong>Visitors, and survey ships that come home</strong> (app 0.22.109; branch <code>strategy/visitors</code>). A faction of its own that tours the
+map (<code>visitors:</code>), with five models, plasma weapons, six missions, a music set (<code>music.&lt;id&gt;.factions</code>), prizes from captures
+(<code>capture_fits</code>, <code>study</code>) and topics; <code>modelsets.&lt;id&gt;.lights</code> draws glowing lamps; Archive entries for every power.
+<code>logistics.survey_item</code> makes a survey ship an owned item that returns. Simulated for six months with three seeds. Capturing a
+visitor is unit-tested, not flown. MT-6-146 to MT-6-150.</p>
 <p><strong>Chapters with missions of their own</strong> (app 0.22.105; branch <code>strategy/story-radar-lines</code>). <code>resources/default/missions/chapters.yaml</code>
 holds a mission for each of chapters 3 to 11, and <code>survey_escort</code> is the attacked survey ship's. Chapter 3 is a capture:
 <code>yields:</code> and <code>inspect: {disabled: yes}</code>. <code>arcs.&lt;id&gt;.gap</code> keeps chapters apart, and cards, choices and offers wait for each

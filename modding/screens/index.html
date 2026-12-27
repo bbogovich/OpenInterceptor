@@ -7906,7 +7906,7 @@ and kept; one that cannot be loaded is reported on standard error once
 <td><code>panel</code></td>
 <td>name</td>
 <td>none</td>
-<td>The panel the widget belongs to: <code>hide(&lt;panel&gt;)</code> and <code>show(&lt;panel&gt;)</code> hide and show it (app 0.22.23).</td>
+<td>The panel the widget belongs to: <code>hide(&lt;panel&gt;)</code> and <code>show(&lt;panel&gt;)</code> hide and show it (app 0.22.23). The panel <code>own_probe</code> (app 0.22.108) shows itself, while one of the player's probes is selected.</td>
 </tr>
 <tr>
 <td><code>panel: "!&lt;name&gt;"</code></td>
@@ -7934,7 +7934,7 @@ and kept; one that cannot be loaded is reported on standard error once
 </tr>
 <tr>
 <td><code>labels</code></td>
-<td><code>{font, colour, base_colour, rise, base_rise, box, cycle, margin}</code></td>
+<td><code>{font, colour, base_colour, rise, base_rise, box, cycle, margin, size}</code></td>
 <td>none</td>
 <td>A <code>map</code>'s labels the original's way (<a href="#map-labels">Map labels</a>, app 0.22.17). Without it every star's name is drawn beside it.</td>
 </tr>
@@ -8197,6 +8197,7 @@ quantity of each row is set there, and nothing happens until a button runs <code
 | <code>topic(prev)</code>, <code>topic(next)</code>, <code>topic(assign)</code> | Since app 0.22.81: the topic a <a href="#the-research-screen-app-02281">research screen</a> shows, and the current base set to work on it. |
 | <code>links(up)</code>, <code>links(down)</code> | Since app 0.22.81: scrolls that screen's list of downlinks. |
 | <code>mission(lead)</code> | Since app 0.22.98: in the launch dialog, the player flies the next of the chosen craft. |
+| <code>probe(retire)</code> | Since app 0.22.108: asks whether the selected probe shall destroy itself (<code>probes.retire</code>). |
 | <code>mission(choose)</code> | Since app 0.22.79: opens the launch dialog without a target; after <code>mission(launch)</code> the target is clicked on the map. |
 | <code>title(&lt;item&gt;)</code> | Since app 0.22.54: an item of the <a href="#the-main-menu-as-a-screen">main menu</a>: <code>continue</code>, <code>new</code>, <code>load</code>, <code>battles</code>, <code>simulator</code>, <code>options</code>, <code>intro</code>, <code>credits</code> or <code>quit</code>. |
 | <code>option(&lt;row&gt;)</code>, <code>option_back(&lt;row&gt;)</code> | Since app 0.22.56: steps a row of the <a href="#the-options-and-the-simulator">options or of the simulator</a> on, or back. |</p>
@@ -8736,6 +8737,11 @@ several objects are in the box their labels take turns, one at a time, each for 
 <td>3</td>
 <td>3</td>
 </tr>
+<tr>
+<td><code>size</code></td>
+<td>1</td>
+<td>– (app 0.22.110) How large the text over the map is: 1 is the font's own size, 0.5 half of it. It covers the hover labels, the supply lines' text and, zoomed in, all the text of a <a href="#one-star-system-system">star system</a>. The default campaign: 0.5.</td>
+</tr>
 </tbody>
 </table>
 <div class="highlight"><pre><span></span><code><span class="c1"># packs/interceptor/rules/screens.yaml: the CSD's star map</span>
@@ -9172,7 +9178,7 @@ One bright letter runs along each line.</p>
 <tr>
 <td><code>names</code></td>
 <td>plain English</td>
-<td>The words for kinds of object and owners: <code>star</code>, <code>installation</code>, <code>base</code>, <code>own</code>, <code>rival_installation</code>, <code>rival_base</code>, <code>rival_outpost</code>, <code>rival</code>, <code>squadron</code>, <code>rival_squadron</code>, <code>freighter</code>, <code>survey</code>, <code>probe</code>, <code>ship</code>, <code>colony</code>, <code>settlers</code>, <code>nobody</code>; how a facility stands (app 0.22.103): <code>building</code>, <code>attacked</code>, <code>disabled</code>, <code>repairing</code>, <code>depleted</code>, <code>working</code>.</td>
+<td>The words for kinds of object and owners: <code>star</code>, <code>installation</code>, <code>base</code>, <code>own</code>, <code>rival_installation</code>, <code>rival_base</code>, <code>rival_outpost</code>, <code>rival</code>, <code>squadron</code>, <code>rival_squadron</code>, <code>freighter</code>, <code>survey</code>, <code>probe</code>, <code>ship</code>, <code>colony</code>, <code>settlers</code>, <code>nobody</code>, <code>visitor</code> and <code>unknown</code> (app 0.22.109: a visitor's craft and its owner); how a facility stands (app 0.22.103): <code>building</code>, <code>attacked</code>, <code>disabled</code>, <code>repairing</code>, <code>depleted</code>, <code>working</code>.</td>
 </tr>
 <tr>
 <td><code>places</code></td>
