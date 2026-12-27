@@ -351,7 +351,7 @@ wrong argument is an error with its place. A text argument may be a [text key](t
 | `message(text)` | text | A message that stops the clock (and goes in the log). |
 | `transmission(text)` | text | The same for an intercepted message: a notice of the kind `transmission`, whose title and buttons are the campaign's [`clock.notice_titles` and `notice_links`](strategy.md#clock) (app 0.22.59). |
 | `news(text)` | text | A *News:* line in the log; the clock runs on. |
-| `card(Title \| text)` | text | A full-screen **title card** in the campaign's [skin](skins.md) (app 0.11.1): the title large in the skin's `border` colour, the text after `\|` wrapped beneath. The clock stops; Enter, Esc or a click dismisses it. The title goes in the log. Made for chapter openings. |
+| `card(Title \| text)` | text | A full-screen **title card** in the campaign's [skin](skins.md) (app 0.11.1): the title large in the skin's `border` colour, the text after `\|` wrapped beneath. The clock stops; its button, Enter or Esc dismisses it. The title goes in the log. Made for chapter openings. The mission offered next (`mission(…)`) goes by the card's title in its prompt, briefing and log (app 0.22.112). |
 | `video(ref)` | asset | Play a **video** full screen (app 0.12.0): `original:<file>.smk` from the player's data, or a pack path; Smacker only. The strategy screen waits and comes back afterwards ([Cutscenes › Videos](cutscenes.md#videos)). |
 | `play_cutscene(id)` | cutscene | Play the engine **cutscene** `cutscenes/<id>.yaml` (app 0.13.0, [Cutscenes](cutscenes.md)); back to the strategy screen afterwards. |
 | `set_flag(x)`, `clear_flag(x)` | flag | Set or clear a campaign flag. |

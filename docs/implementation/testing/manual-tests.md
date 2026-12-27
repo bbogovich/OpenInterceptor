@@ -3369,6 +3369,33 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 | Steps | Survey a star, and try to send a second ship at once. Wait for the report and the return, then survey again. Lose one, and buy another. Load a save from before 0.22.109. |
 | Expected | The second order is refused: no ship at the base. The ship flies back after its report and is in the store again. A lost ship stays lost. The old save has one survey ship. |
 
+### MT-6-155 — Defending a base on the way home
+
+| | |
+|---|---|
+| Scenario | Default campaign, a raid heading for a base |
+| Preconditions | App 0.22.113 or later. |
+| Steps | Catch the raiders on their way, damage some, then jump out. Let time run until they reach the base. |
+| Expected | The report says the raiders fly on. At the base your returning craft are offered the battle, which is now the station's defence, with only the raiders that were left and the hull damage you gave them. |
+
+### MT-6-154 — The chase
+
+| | |
+|---|---|
+| Scenario | Default campaign, a raid heading for a base |
+| Preconditions | App 0.22.113 or later. |
+| Steps | Send fighters at the raiders as soon as they are seen, and watch the map. Repeat with other raids. |
+| Expected | A red course with target and hours, pulsing faster as they near. Mostly they break through and your craft follow close behind; now and then you catch them. A battle on the way is in open space, one at the base has the station. After it your craft are where it was fought. |
+
+### MT-6-153 — Chapters by name
+
+| | |
+|---|---|
+| Scenario | A new default campaign, run to day 2 |
+| Preconditions | App 0.22.112 or later. |
+| Steps | Click beside the title card, then double-click **Continue**. Read the offer, the briefing and, after the battle, the messages. Another time decline. |
+| Expected | The click beside it does nothing and the double click answers nothing but the card. Each names *Chapter 1 - The Shadow Falls*; the messages also say won, lost, undecided or declined. |
+
 ### MT-6-152 — Enemies left after the result
 
 | | |

@@ -476,6 +476,7 @@ them home. See [Capital ships, colony ships and prisoners](capital-ships.md).
 |---|---|---|---|
 | `name` | text | the id | Shown on the map and in messages. |
 | `mission` | id | *required* | The mission flown when it is intercepted (`missions.<id>`; unknown = load error). |
+| `en_route` | id | none | App 0.22.113: with [`pursuit`](#pursuit), the mission flown when it is met **on its way**; `mission` is then the battle at its target. The raid makes for that target instead of stopping for whoever meets it. Unknown = load error. `default`: `intercept_raiders`, `intercept_robots`, `pocket_ambush`. |
 | `faction` | id | *required* | Who flies it (`factions.<id>`; unknown = load error). |
 | `every` | time | 72 h | Time between rolls. |
 | `chance` | fraction | 50 % | Chance per roll that a raid launches (`45%`). |
@@ -538,6 +539,33 @@ keeps its workshops.
 never bought**: the market does not list them, and the works list shows their size and price
 instead of the cost to make one and the time it takes. `interceptor` has it (**verified**: its Purchase list holds what has `ProdTime` 0, its
 Manufacture list the rest). Without it such goods can be had either way, as in `default`.
+
+### `pursuit`
+
+*App 0.22.113.* Raiders with a target run for it, and the battle over a place is fought at that place.
+Without this section (`interceptor`) every meeting is a battle where it happens.
+
+```yaml
+pursuit: {catch: 25%, chase: 5%, pace: 105%, alarm: 1h, siege: 4h}
+```
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `catch` | fraction | 25 % | The chance that the first meeting on the way is a battle. Otherwise the raiders break through. |
+| `chase` | fraction | 5 % | After that, the chance per hour that craft within an hour's flight behind them catch them. |
+| `pace` | fraction | 105 % | How fast they run then, as a multiple of the fastest craft behind them (at least 100 %; never slower than the raid's own `speed`). |
+| `alarm` | time | 1 h | The player is warned, once, when they are this near their target (0: not). |
+| `siege` | time | 4 h | How long raiders stay at a base before they strike it (0: they strike at once). |
+
+It holds for raids with an `en_route` mission and for those sent after a facility, convoy, survey or colony ship
+(`logistics.response`), which wear down their target as before instead of using `siege`. Visitors, `stays` raids and
+plan shipments are not affected.
+
+* **At the base.** Ready craft there take off at once, unless others are due in time to fight with them. Craft that
+  come home during the siege cannot land: they have to fight. If that battle is lost or broken off, the raiders strike.
+* **Survivors.** Raiders that outlive a lost or abandoned battle fly on. The next battle has exactly those craft, with
+  the hull they have left (shields recover), in the mission's first enemy role; its other enemy roles stay empty and
+  its waves do not come. A battle settled without being flown leaves them as they were.
 
 ### `production_priorities`
 

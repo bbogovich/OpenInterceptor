@@ -1007,6 +1007,12 @@ flown: they count only while an attack runs on the map. MT-6-140 to MT-6-143.
 selected probe destroys itself after a question, which makes room for another. MT-6-144. The Archive's *Hyperspace lanes* says why ships keep to the lanes and probes need
 not. MT-6-145.
 
+**The chase** (app 0.22.113; branch `strategy/the-chase`). `pursuit:` and `raids.<id>.en_route`, on in the default campaign: raiders
+run for their target, station battles are fought at the station, survivors fly on with their damage, and craft coming home
+have to fight past them. Their course and time left are drawn on the map. X-COM is unchanged. MT-6-154, MT-6-155.
+
+**Chapters by name** (app 0.22.112; branch `strategy/chapter-names`). A chapter's offer, briefing and result name it. MT-6-153.
+
 **Decided battles wait for the last enemy** (app 0.22.111; branch `strategy/visitors`). `flight.stay_for_enemies`, on in the
 default campaign: `src/mission/after.rs`. Leaving from the pause menu after the result keeps it, in every campaign. MT-6-152.
 

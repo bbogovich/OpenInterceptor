@@ -157,7 +157,7 @@ the screen with buttons; nothing else can be clicked until you answer.
 | **Save game** — the game menu's or the testbed layout's *Save* | **Slot 1** – **Slot 9**, **Cancel**; a slot in use asks before it is written over |
 | **A decision** — a story choice | One button per option (or the keys 1 – 5) |
 | **Mission offered** | **Fly it**, **Decline** (Enter / Esc) |
-| **Title card** — a chapter opens | **Continue** (or a click anywhere) |
+| **Title card** — a chapter opens | **Continue** (its button, Enter or Esc) |
 | The **ending screen** — the end (app 0.16.14; [The story](#the-story)) | **Credits**, **Main menu** (Enter / Esc: the main menu; both save first) |
 
 ## Keys
@@ -261,6 +261,8 @@ battery* gives a base a 15 % chance of driving off a raid that reaches it unoppo
    kept when the mission's outcome says so, and can then be researched (app 0.16.3). With the
    `interceptor` campaign's music a short sting plays as the map returns — upbeat after a win,
    darker otherwise (app 0.16.2).
+
+In the default campaign raiders with a target mostly get past craft sent to meet them: see [The chase](#the-chase).
 
 A raid you do not stop strikes its target: a base loses its newest finished module, and the
 score drops.
@@ -495,6 +497,22 @@ ship no longer happens on the spot:
 Far places cannot be reached in time, so build bases near what you want to keep. Raids stay within reach of
 your bases.
 
+### The chase
+
+*App 0.22.113, default campaign.* Raiders after a base, a colony or a facility want their target, not your fighters.
+A red line on the map shows their course, with what they are after and how long they still need. It pulses faster the
+nearer they get, and you are warned an hour before they arrive.
+
+- **Meeting them on the way.** One time in four you catch them, and fight in open space, far from what they are
+  after. Otherwise they break through and run for it, a little faster than your craft. Your squadron stays on their
+  heels, with a small chance each hour of catching them after all.
+- **Stopping them there** saves the target from any damage.
+- **If you lose or leave that battle**, those still alive fly on, with the losses and the damage you gave them. Your
+  craft turn for home.
+- **At a base** they need about four hours before they strike. Craft in its hangar can fight at once. Craft on their
+  way home to it cannot land past the raiders, so they fight too, even when you had broken off a battle before.
+- **Leaving the battle over a base** gives it up: the raiders strike.
+
 ### Which craft is yours
 
 *App 0.22.98.* You fly one of the craft sent, and the others are your wingmen. The launch dialog marks yours with
@@ -675,8 +693,10 @@ stop the clock, choices, offered missions and, finally, an ending.
 - **One at a time** (app 0.22.105). Chapters of the default campaign are at least four days apart, and when several story
   boxes come up together each waits until the one before is answered.
 - **Title cards.** Each chapter of the default campaign's serial opens with a full-screen card —
-  the chapter's title and its hook — and the clock stops. **Continue** (or Enter, Esc or a
-  click) dismisses it; then the chapter's mission is offered as before.
+  the chapter's title and its hook — and the clock stops. **Continue** (or Enter or
+  Esc) dismisses it, a click elsewhere does not (app 0.22.112), and the next question takes no click for half a second; then the chapter's mission is offered. Since app 0.22.112 the
+  offer, the briefing and the message log name the chapter, and the log says how it ended
+  (*Chapter 1 - The Shadow Falls: lost*).
 - **Films.** In `interceptor`, each of the five alien transmissions plays the original's
   transmission film from your data, the victory plays the closing credits, and a new campaign
   opens with the original's opening film. The film fills the screen (letterboxed); **Enter**,
