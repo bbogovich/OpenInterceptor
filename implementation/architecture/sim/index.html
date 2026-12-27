@@ -3470,6 +3470,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#disabled-craft-app-022122" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Disabled craft (app 0.22.122)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#jump-points-simjump-app-022120" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6918,6 +6929,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#disabled-craft-app-022122" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Disabled craft (app 0.22.122)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#jump-points-simjump-app-022120" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7922,6 +7944,10 @@ kind.</p>
   <code>World::step</code> and spawns through <code>World::spawn_placement</code> (<a href="../mission/">Missions</a>); <code>sim</code>
   itself knows nothing about them.</li>
 </ul>
+<h2 id="disabled-craft-app-022122">Disabled craft (app 0.22.122)<a class="headerlink" href="#disabled-craft-app-022122" title="Permanent link">&para;</a></h2>
+<p><code>Ship::recovers_in</code> is the clock until a disabled craft's crew has its engines back (<code>systems::recover</code>, <code>SimEvent::Recovered</code>). <code>Ship::wanted_whole</code> stays
+set afterwards: <code>wing::plan</code> then answers <code>Plan::Disable</code>, until <code>wing::note_shot</code> sees the craft fire at a wingman. <code>tactics::GoalKind::Take</code> is the
+goal of those who want a craft whole; <code>ai</code> flies it with the same <code>to_disable</code> and <code>restrain</code> as a wingman's help, and a tug's <code>tow</code> hauls to <code>Goal::to</code>.</p>
 <h2 id="jump-points-simjump-app-022120">Jump points (<code>sim::jump</code>, app 0.22.120)<a class="headerlink" href="#jump-points-simjump-app-022120" title="Permanent link">&para;</a></h2>
 <p><code>World::jump_points</code> holds the ways out of a battle in space. <code>World::may_jump</code> is the one question everybody asks: the hyperdrive
 (<code>systems::toggle_hyperspace</code> and the countdown), the AI (<code>ai::make_for</code>), and the screen. <code>World::way_out</code> says where a craft has to go, and

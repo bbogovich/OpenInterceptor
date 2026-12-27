@@ -8629,6 +8629,9 @@ other (<code>StrategyScreen::told</code>). Battles of the default campaign no lo
 works meanwhile. Things under way are drawn at their true place on the map.</p>
 <p><strong>Room at the start of a battle</strong> (app 0.22.104). Craft enter clear of those already there (<code>at.clear</code>), and a craft inside a
 large hull is eased out. Unit-tested; not played yet (MT-6-131).</p>
+<p><strong>Disabled craft and the runaway</strong> (app 0.22.122; branch <code>battle/disabled-craft</code>). In the default campaign electric arcs play round a disabled craft,
+its crew recovers after a minute or two, wingmen spare it, and it counts as beaten and captured once nobody is left to fight. Engine cargo scuttles itself. A new
+chapter 3, <em>The Man Who Knew</em>, tells of the Eclipse Engine and starts its shipments; the serial has fifteen chapters. <code>interceptor</code> is unchanged.</p>
 <p><strong>Traffic, jump points and gliding visitors</strong> (app 0.22.120; branch <code>strategy/traffic-and-jump-points</code>). In the default campaign freighters fly the
 lanes in their operator's colour, ships from Earth come by Gateway Station, and facilities have icons. A probe finds one lane, a survey ship all.
 Craft leave a battle only from jump points (<code>sim/jump.rs</code>, <code>flight.jump_points</code>), which the squadron comes out of. Visitors move along all axes

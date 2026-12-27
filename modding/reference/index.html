@@ -5178,6 +5178,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#flightdisabled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flight.disabled
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#flightwing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7233,6 +7244,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#flightdisabled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flight.disabled
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#flightwing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8319,6 +8341,12 @@ A pilot's psionics come from its <a href="#pilot-records-and-grades">record</a> 
 <td>bool</td>
 <td><code>true</code> for fighter, drone, probe, debris</td>
 <td>Can be captured with a tractor beam when disabled.</td>
+</tr>
+<tr>
+<td><code>recovery</code></td>
+<td>number</td>
+<td>1</td>
+<td>App 0.22.122: how many times <a href="#flightdisabled"><code>flight.disabled.recovers</code></a> its crew needs once it is disabled; 0 = never.</td>
 </tr>
 <tr>
 <td><code>towable</code></td>
@@ -9546,6 +9574,12 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 <td>App 0.22.111: once a mission's result is in, the battle goes on while enemy craft that can fight are left, and <code>debrief_delay</code> begins when the last is destroyed, shot helpless or gone. The player may leave at any time (jump out, Enter or the pause menu): the result stands. Kills and losses go on counting; no more waves arrive. Stations, turrets, mines and probes do not count. The default campaign: yes.</td>
 </tr>
 <tr>
+<td><code>disabled</code></td>
+<td>map</td>
+<td>none</td>
+<td>App 0.22.122: what becomes of disabled craft, and how they look (<a href="#flightdisabled">below</a>).</td>
+</tr>
+<tr>
 <td><code>formation_gap</code></td>
 <td>number</td>
 <td>3</td>
@@ -9985,6 +10019,52 @@ optional and none may be below zero.</p>
 </tr>
 </tbody>
 </table>
+<h3 id="flightdisabled"><code>flight.disabled</code><a class="headerlink" href="#flightdisabled" title="Permanent link">&para;</a></h3>
+<p>App 0.22.122. Without it a disabled craft stays as the damage rules leave it (<code>interceptor</code>).</p>
+<div class="highlight"><pre><span></span><code><span class="nt">flight</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">disabled</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">recovers</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">75s</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">120s</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">recovers_to</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">60%</span>
+<span class="w">    </span><span class="nt">beaten</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">yes</span>
+<span class="w">    </span><span class="nt">effect</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">texture</span><span class="p">:</span><span class="w"> </span><span class="nv">textures/disabled_arcs.png</span><span class="p p-Indicator">,</span><span class="nt"> color</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.55</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.85</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1.0</span><span class="p p-Indicator">],</span><span class="nt"> size</span><span class="p">:</span><span class="w"> </span><span class="nv">1.08</span><span class="p p-Indicator">,</span><span class="nt"> repeat</span><span class="p">:</span><span class="w"> </span><span class="nv">0.8</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>recovers</code></td>
+<td>time or <code>[least, most]</code></td>
+<td>never</td>
+<td>How long until an AI craft's engines and manoeuvring work again, times its class's <code>recovery</code>. The clock stands still while it is in a tractor beam or a shuttle is alongside. A craft that has given up or lost its pilot does not recover.</td>
+</tr>
+<tr>
+<td><code>recovers_to</code></td>
+<td>percentage</td>
+<td>60%</td>
+<td>What those systems then have.</td>
+</tr>
+<tr>
+<td><code>beaten</code></td>
+<td>bool</td>
+<td>no</td>
+<td>Disabled enemies count as beaten once nobody is left to fight (<a href="../missions/#disabled-enemies">Missions</a>).</td>
+</tr>
+<tr>
+<td><code>effect</code></td>
+<td>map</td>
+<td>none</td>
+<td>The craft is drawn a second time, <code>size</code> times as large, with <code>texture</code> in <code>color</code> over it. The picture is <strong>added</strong> to what is behind it, so its background must be black, and it has to tile. <code>repeat</code>: how often it repeats within the craft's radius. A picture only: shots, collisions and radar deal with the craft.</td>
+</tr>
+</tbody>
+</table>
+<p>Wingmen try to disable a craft that has recovered once more (<code>help_disable</code>), until it fires at one of them.</p>
 <h3 id="flightwing"><code>flight.wing</code><a class="headerlink" href="#flightwing" title="Permanent link">&para;</a></h3>
 <p>A wingman's judgement (app 0.22.95): what it does without being told.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">flight</span><span class="p">:</span>
@@ -10008,9 +10088,9 @@ optional and none may be below zero.</p>
 </tr>
 <tr>
 <td><code>spare_disabled</code></td>
-<td>bool</td>
+<td>bool / <code>all</code></td>
 <td><code>true</code></td>
-<td>Leave helpless ships that can be captured (<code>capturable</code>) alone. <em>Attack my target</em>, given while the ship is already helpless, overrides it.</td>
+<td>Leave helpless ships that can be captured (<code>capturable</code>) alone; <code>all</code> (app 0.22.122, the default campaign): every helpless ship. <em>Attack my target</em>, given while the ship is already helpless, overrides it.</td>
 </tr>
 <tr>
 <td><code>help_disable</code></td>

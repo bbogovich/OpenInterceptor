@@ -6964,8 +6964,10 @@ so pilots that start together do not act together.</p>
   <code>def.with_stand_in(&amp;StandIn) -&gt; Result&lt;MissionDef, String&gt;</code> (app 0.20.0).</li>
 <li><code>mission/after.rs</code> (app 0.22.111): after the result. <code>enemies_left</code> says whether anyone is left to fight
   (<code>flight.stay_for_enemies</code>), and <code>aftermath</code> goes on counting kills and losses in the <code>Debrief</code>.</li>
-<li><code>mission/passenger.rs</code> (app 0.22.115): who has the passenger. It fills two extra groups of <code>World::groups</code> with the ships the shuttles and the
-  seekers are to fly to, so the pilots need to know nothing of passengers.</li>
+<li><code>mission/helpless.rs</code> (app 0.22.122): disabled enemies as beaten ones (<code>only_helpless</code>, <code>holds_beaten</code>, <code>prizes</code>), <code>scuttle:</code>,
+  <code>change:</code>, and the hand-over by a tug (<code>deliver</code>).</li>
+<li><code>mission/passenger.rs</code> (app 0.22.115): who has the passenger. It fills three extra groups of <code>World::groups</code> with the ships the shuttles and the
+  seekers are to fly to and the craft the passenger is on (<code>goal: {take: passenger}</code>), so the pilots need to know nothing of passengers.</li>
 <li><code>mission/jump.rs</code> (app 0.22.78): the second part. <code>MissionRun::second_part</code> sets <code>World::jump_held</code>, so that the
   simulation reports <code>SimEvent::JumpHeld</code> at the end of the player's countdown instead of letting the ship
   leave; <code>make_jump</code> then clears the battlefield, puts the player's side in a row and lets the roles with

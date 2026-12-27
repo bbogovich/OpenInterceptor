@@ -3593,6 +3593,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#arcs-round-a-disabled-craft-renderarcs-app-022122" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arcs round a disabled craft (render::arcs, app 0.22.122)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#inside-a-jump-point-renderjump-app-022120" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6929,6 +6940,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#arcs-round-a-disabled-craft-renderarcs-app-022122" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arcs round a disabled craft (render::arcs, app 0.22.122)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#inside-a-jump-point-renderjump-app-022120" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7396,6 +7418,11 @@ Objects entirely behind the camera are skipped.</p>
 <li>Debris that flies from the wrong place was modelled away from the object: pieces must be in
   the object's own model space. The viewer's debris look pulls them apart from where they sit.</li>
 </ul>
+<h2 id="arcs-round-a-disabled-craft-renderarcs-app-022122">Arcs round a disabled craft (<code>render::arcs</code>, app 0.22.122)<a class="headerlink" href="#arcs-round-a-disabled-craft-renderarcs-app-022122" title="Permanent link">&para;</a></h2>
+<p><code>Renderer::draw_arcs</code> draws each disabled craft's current level of detail once more, larger, with the additive glow material and the picture of
+<a href="../../../modding/reference/#flightdisabled"><code>flight.disabled.effect</code></a>. <code>arcs::Shell</code> is that copy, made once for each model and level. Its texture coordinates come from
+where each vertex is, since many parts have none that would do. <code>arcs::strike</code> moves the picture and changes its brightness 14 times a second,
+from the battle's clock and the ship's number, so that it is the same in a repeat. Nothing in <code>sim</code> knows of it.</p>
 <h2 id="inside-a-jump-point-renderjump-app-022120">Inside a jump point (<code>render::jump</code>, app 0.22.120)<a class="headerlink" href="#inside-a-jump-point-renderjump-app-022120" title="Permanent link">&para;</a></h2>
 <p><code>Renderer::draw_jump_point</code> draws three spheres round the jump point's middle while the eye is inside, after the glows and with the same
 additive material. Their texture coordinates are bent and moved with time, which makes the lightning swirl.</p>

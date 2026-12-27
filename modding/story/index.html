@@ -6982,7 +6982,7 @@ in <code>&lt;pack&gt;/strategy/story.yaml</code>:</p>
 <tbody>
 <tr>
 <td><code>resources/default/strategy/story.yaml</code></td>
-<td>The default campaign's fourteen-chapter serial, side events, the Eclipse Engine plan, relations, the Dominion's strategist, four endings, the encyclopaedia (app 0.10.1), with an entry for each thing that is there from the start (app 0.22.96)</td>
+<td>The default campaign's fifteen-chapter serial, side events, the Eclipse Engine plan, relations, the Dominion's strategist, four endings, the encyclopaedia (app 0.10.1), with an entry for each thing that is there from the start (app 0.22.96)</td>
 </tr>
 <tr>
 <td><code>packs/interceptor/strategy/story.yaml</code></td>
@@ -7725,16 +7725,16 @@ five more queries:</p>
 <p><code>resources/default/strategy/story.yaml</code> (app 0.10.1) is <em>Perils of the Void</em>'s serial, as in
 the <a href="../../definition/campaigns/default-campaign/">campaign definition</a>:</p>
 <ul>
-<li><strong>Arc <code>serial</code></strong>, fourteen chapters (<code>ch01</code> – <code>ch09</code>, <code>harvest</code>, <code>flagship</code>, <code>ch10</code> – <code>ch12</code>; saves know them by these ids), each a title card (<code>card(Chapter N -
+<li><strong>Arc <code>serial</code></strong>, fifteen chapters (<code>ch01</code>, <code>ch02</code>, <code>runaway</code> (app 0.22.122), <code>ch03</code> – <code>ch09</code>, <code>harvest</code>, <code>flagship</code>, <code>ch10</code> – <code>ch12</code>; saves know them by these ids), each a title card (<code>card(Chapter N -
   Title | hook)</code>, app 0.11.1; a <code>message</code> before that) and a <code>mission</code> offer. Chapters are triggered by the Guard's progress (days,
   research, bases), its relations and the Eclipse Engine's progress (<code>plan(eclipse_engine)</code>).
-  Chapter 3 sets <code>regent_revealed</code>, which starts the plan; chapter 7 is <strong>the Cartel's choice</strong> —
+  Chapter 3, <code>runaway</code>, sets <code>eclipse_known</code> when it is won, which starts the plan; chapter 4 sets <code>regent_revealed</code>; chapter 8 is <strong>the Cartel's choice</strong> —
   escort the Cartel's shipment (the Cartel becomes an ally, money) or raid it (the Cartel turns
   hostile, the Dominion's aggression falls, a mission); since app 0.22.116
-  chapters 10 to 14 are places on the map (<code>track</code>) that wait until they are won: <strong>10</strong> a mining station in an asteroid
-  belt, where a science vessel is to be captured for its cosmium-115; <strong>11</strong> the flagship, to be disabled and taken with a rescue
-  transport, whose charts open the topic <code>engine_location</code>; <strong>12</strong> the Engine's site at the Dark Moon (sets
-  <code>engine_site_found</code>); <strong>13</strong> the test beam; <strong>14</strong> the finale <code>eclipse_assault</code>.</li>
+  chapters 11 to 15 are places on the map (<code>track</code>) that wait until they are won: <strong>11</strong> a mining station in an asteroid
+  belt, where a science vessel is to be captured for its cosmium-115; <strong>12</strong> the flagship, to be disabled and taken with a rescue
+  transport, whose charts open the topic <code>engine_location</code>; <strong>13</strong> the Engine's site at the Dark Moon (sets
+  <code>engine_site_found</code>); <strong>14</strong> the test beam; <strong>15</strong> the finale <code>eclipse_assault</code>.</li>
 <li><strong>Chapters whose bespoke mission is not built yet fly the nearest existing mission</strong>
   (<code>colony_defence</code>, <code>convoy_ambush</code>, <code>intercept_scouts</code>, <code>pocket_ambush</code>, <code>ground_strike</code>,
   <code>defend_station</code>, <code>outpost_raid</code>); only the finale has its own.</li>
@@ -7745,7 +7745,7 @@ the <a href="../../definition/campaigns/default-campaign/">campaign definition</
   Comet's truce, a choice that can buy the raiders off (standing +70 → neutral, so they stop
   raiding and stop attacking in battle).</li>
 <li><strong>Plan <code>eclipse_engine</code></strong>: Lens, Coils and Heart, six components each; starts with
-  <code>regent_revealed</code>; a shipment every 9 days at 70 % as the raid <code>eclipse_shipment</code>
+  <code>eclipse_known</code>, or on day 45 if chapter 3 was lost; a shipment every 9 days at 70 % as the raid <code>eclipse_shipment</code>
   (<code>intercept_scouts</code>, <code>chance: 0%</code>); warnings at 33 %, 66 % and 90 %; complete =
   <code>defeat(engine_lit)</code>.</li>
 <li><strong>Relations</strong>: dynamic; Senate 40, Cartel −5, Prospectors 15, raiders −70, Dominion −100;
@@ -7753,8 +7753,8 @@ the <a href="../../definition/campaigns/default-campaign/">campaign definition</
 <li><strong>Strategist</strong>: aggression 1.0 (0.6 – 1.8, ±0.1 a month), calm after 3 wins.</li>
 <li><strong>Endings</strong>: <code>engine_destroyed</code> (victory, set by <code>eclipse_assault</code>'s win), <code>engine_lit</code>,
   <code>last_base</code> (no bases left) and <code>senate_recognises</code> (<code>relation(senate) &lt;= -60</code>).</li>
-<li><strong>Encyclopaedia</strong>: the Guard, the Dominion, cosmium, the Eclipse Engine (once the Regent is
-  revealed) and the Cartel (once chapter 7 has fired).</li>
+<li><strong>Encyclopaedia</strong>: the Guard, the Dominion, cosmium, the Eclipse Engine (once it is known
+  of) and the Cartel (once chapter 8 has fired).</li>
 </ul>
 <p>The finale mission <code>eclipse_assault</code> (in <code>missions/missions.yaml</code>) is an <code>assignment</code>: it waits until it
 is won. It has <a href="../missions/#missions-in-two-parts">two parts</a> (app 0.22.78): pickets at the Dark Moon, then a jump

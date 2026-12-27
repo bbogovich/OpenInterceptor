@@ -4792,6 +4792,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#disabled-enemies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Disabled enemies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#hazards" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6845,6 +6856,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#disabled-enemies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Disabled enemies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#hazards" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7267,7 +7289,7 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 </tr>
 <tr>
 <td><code>goal</code></td>
-<td><code>{attack: roles}</code> or <code>{guard: roles}</code></td>
+<td><code>{attack: roles}</code>, <code>{guard: roles}</code> or <code>{take: roles}</code></td>
 <td>none</td>
 <td>What the group was sent to do (<a href="#goals-and-flights">below</a>), with optional <code>respond</code> and <code>leash</code> distances (app 0.22.70).</td>
 </tr>
@@ -7294,6 +7316,18 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td><code>{hull, line}</code></td>
 <td>none</td>
 <td>App 0.22.105: a member shot down to <code>hull</code> (a fraction, 50 %) gives up: it is disabled for good, whatever the weapon. <code>line</code> is shown then, <code>{name}</code> being the craft. With <code>inspect: {disabled: yes}</code> it makes a capture that needs no special gun (<code>regents_message</code>).</td>
+</tr>
+<tr>
+<td><code>scuttle</code></td>
+<td>condition</td>
+<td>none</td>
+<td>App 0.22.122: while it holds, a disabled member blows itself up. The default Engine cargo: <code>count(guards) == 0</code>. <a href="#disabled-enemies">Disabled enemies</a> count as gone in it.</td>
+</tr>
+<tr>
+<td><code>change</code></td>
+<td><code>{when, behaviour}</code></td>
+<td>none</td>
+<td>App 0.22.122: once <code>when</code> holds, also after the result, the members fly that behaviour and forget their goal.</td>
 </tr>
 <tr>
 <td><code>at</code></td>
@@ -7372,9 +7406,18 @@ no survivors) is placed relative to the player's start.</p>
   farther, they return to the goal, until the defenders come back.</li>
 <li><strong><code>guard</code></strong>: they keep formation on the named roles, meet hostiles that come within
   <code>respond</code> of them, and go back beyond <code>leash</code>.</li>
-<li><strong><code>guard</code> with <code>near_me</code></strong> (app 0.22.72): a guard takes the nearest enemy that nobody attacks
+<li>
+<p><strong><code>guard</code> with <code>near_me</code></strong> (app 0.22.72): a guard takes the nearest enemy that nobody attacks
   within <code>near_me</code> of itself; if there is none, the enemy nearest to what it guards. <code>respond</code> then
-  does nothing; <code>leash</code> still counts.</li>
+  does nothing; <code>leash</code> still counts.</p>
+</li>
+<li>
+<p><strong><code>take</code></strong> (app 0.22.122): they want the named craft whole. Fighters shoot it only until it is disabled, with a
+  disabling beam if they have one, and then fight whoever is about. A tug (<code>do: tow</code>) stays near it until it is disabled and
+  drags it off. With <code>to: role</code> the tug brings it to a ship of that role, which takes it aboard with everybody in it; without, it jumps out with it.
+  Once <code>destroy_when: condition</code> holds, fighters shoot to kill. The name <code>passenger</code> stands for whichever craft the
+  <a href="#somebody-aboard">passenger</a> is on, and works with <code>guard</code> and <code>attack</code> too.</p>
+</li>
 </ul>
 <p>Without <code>respond</code> or <code>leash</code> the pilot's own <a href="../behaviours/#goals-leashes-and-flights"><code>tactics:</code></a>
 count. With several names each member takes one in turn. When no goal ship is left, they fight
@@ -7669,14 +7712,28 @@ to fetch them. The default campaign's <code>cargo_inspection</code>:</p>
 <td>How the enemy finds them: craft of <code>role</code> within <code>range</code> of a carrier for <code>time</code>, all in all. Their goal is the craft not looked at yet (<code>raider_spotter</code>).</td>
 </tr>
 <tr>
+<td><code>known</code></td>
+<td><code>yes</code>: both sides know from the start which craft it is (no; app 0.22.122).</td>
+</tr>
+<tr>
+<td><code>stopped</code></td>
+<td><code>yes</code>: they can be taken off a craft only once it is disabled, also the first one (no; app 0.22.122).</td>
+</tr>
+<tr>
 <td><code>found</code>, <code>taken</code></td>
 <td>The messages; <code>{name}</code> is the craft.</td>
 </tr>
 </tbody>
 </table>
-<p>Do not give shuttles or seekers a <code>goal</code> of their own. Once anybody knows, the craft with the passenger has the ring of
+<p>A hostile tug that jumps out with the craft in tow has the passenger. Do not give shuttles or seekers a <code>goal</code> of their own. Once anybody knows, the craft with the passenger has the ring of
 a <a href="#roles">priority target</a>.</p>
 <p><strong><code>hostile</code></strong> is a list of pairs of factions. It works in any mission, and for that battle only.</p>
+<h2 id="disabled-enemies">Disabled enemies<a class="headerlink" href="#disabled-enemies" title="Permanent link">&para;</a></h2>
+<p>With <a href="../reference/#flightdisabled"><code>flight.disabled</code></a><code>{beaten: yes}</code> (app 0.22.122; the default campaign) disabled is as good as destroyed as soon as
+<strong>no enemy that can fight is left</strong>, station guns included. <code>win</code>, <code>secured</code>, <code>arrive</code>, <code>scuttle</code> and the <code>when</code> of a wave then see
+disabled enemies as destroyed (<code>destroyed_all</code>, <code>destroyed_any</code>), as gone (<code>count</code>), and as captured (<code>captured_any</code>) if their class is
+<code>capturable</code> or <code>towable</code>. <code>lose</code> and <code>draw</code> do not. After a win those that can be taken count as captured
+without being towed out. While anybody can still fight for them, disabled craft can recover.</p>
 <h2 id="hazards">Hazards<a class="headerlink" href="#hazards" title="Permanent link">&para;</a></h2>
 <p><code>hazards:</code> (app 0.5.1) puts a battle in an asteroid belt, a minefield, next to a black hole or in
 an ion storm. It works the same in a mission and in a <a href="../scenarios/">scenario</a>. Each part is
@@ -8079,6 +8136,11 @@ the debrief now and will be applied by the strategy layer (Stage 4).</p>
 <td><code>survey_flight</code></td>
 <td>stops a survey ship and takes its charts</td>
 <td><code>yields:</code>, <code>inspect: {disabled: yes}</code></td>
+</tr>
+<tr>
+<td><code>runaway</code></td>
+<td>sees a stolen shuttle to its jump point while tugs try to drag it back to a frigate</td>
+<td><code>goal: {take: passenger, to:, destroy_when:}</code>, <code>change:</code>, <code>passenger: {known:, stopped:}</code></td>
 </tr>
 <tr>
 <td><code>regents_message</code></td>
