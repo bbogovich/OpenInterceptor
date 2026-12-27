@@ -1059,6 +1059,11 @@ works meanwhile. Things under way are drawn at their true place on the map.
 **Room at the start of a battle** (app 0.22.104). Craft enter clear of those already there (`at.clear`), and a craft inside a
 large hull is eased out. Unit-tested; not played yet (MT-6-131).
 
+**X-COM's strategy layer reviewed** (app 0.22.117; branch `xcom/strategy-audit`). The default campaign's additions were checked not to change X-COM: one
+real fault, contacts hidden at stars not yet discovered, was fixed. Then the strategy layer was read again against the program and corrected
+(DEV-129); what still differs is in DEV-130. Unit-tested, and run for 420 simulated days with three seeds; the later story is not reached by the
+simulated player and has not been played (MT-6-178 to MT-6-182).
+
 **The large map and raiders that cross it** (app 0.22.103; branch `strategy/equipment-parts`). The default campaign's map has 41 stars, with each
 thing at a star chosen by itself (map widget `objects:`) and facility states on the map and in the close-up. With `logistics.response`, raiders are
 seen ahead, wear down what they reach, and help flies there (`campaign/threats.rs`). Defences end when the last raider escapes. X-COM sets none of it.

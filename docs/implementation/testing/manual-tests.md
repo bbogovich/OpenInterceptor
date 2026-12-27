@@ -2129,6 +2129,51 @@ No case has been run yet.
 
 How to start: the launcher, or `--no-original` for the default campaign. References: [Music](../../modding/music.md), [Skins](../../modding/skins.md), [Cutscenes](../../modding/cutscenes.md), [Radio voices › Faces](../../modding/voices.md#faces-on-the-comms-panel).
 
+### MT-6-182 — Orders with one click
+
+| | |
+|---|---|
+| Scenario | X-COM, a new campaign |
+| Preconditions | App 0.22.117 or later, with the original's data. |
+| Steps | Launch a squadron. Click it once on the map; click a star once, then twice. Move the pointer over things without clicking. |
+| Expected | The squadron's orders open at one click. A click on a star moves nothing. The status bar names what is under the pointer and is empty over nothing. |
+
+### MT-6-181 — A place under attack
+
+| | |
+|---|---|
+| Scenario | X-COM, a new campaign, some months in |
+| Preconditions | App 0.22.117 or later, with the original's data. |
+| Steps | Leave a contact that heads for a base or an outpost alone. Let the clock run. |
+| Expected | An alert names the place. Reports follow at the first damage and at each further quarter of the hull. If the station falls, a base is gone with all in it; an outpost is out of use for 49 days. |
+
+### MT-6-180 — Questions before it is done
+
+| | |
+|---|---|
+| Scenario | X-COM, a new campaign |
+| Preconditions | App 0.22.117 or later, with the original's data. |
+| Steps | Change a lab's topic; place an order; put goods on the form and leave the page; sell; dismiss a pilot; give a pilot another craft; build a better sensor. |
+| Expected | Each asks first, and No changes nothing. |
+
+### MT-6-179 — Buying and selling ships
+
+| | |
+|---|---|
+| Scenario | X-COM, a new campaign |
+| Preconditions | App 0.22.117 or later, with the original's data. |
+| Steps | Purchase: look at the Lightning's price. Sell: sell a Lightning. Order more than the store has room for. |
+| Expected | A new Lightning costs $1,029,100 at the start and sells for $823,280. The free cargo space is a number, never "no limit", and the order that is too big is refused. |
+
+### MT-6-178 — The whole story
+
+| | |
+|---|---|
+| Scenario | X-COM, a new campaign, played to the end |
+| Preconditions | App 0.22.117 or later, with the original's data. |
+| Steps | Follow the messages, capture a container, use the MacArthur and win the last mission. |
+| Expected | The five messages come in order, a captured container opens its topic, and the ending plays. The simulated player never gets this far, so only play shows it. |
+
 ### MT-6-177 — Hidden ways
 
 | | |

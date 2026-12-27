@@ -306,6 +306,10 @@ it and what a click would fit. Sale prices in X-COM are now in dollars, as in th
 On the Bases screen a chosen module shows its price and build time, and X-COM shows your funds in a
 box.
 
+*App 0.22.117, X-COM.* A new ship's price covers what it comes fitted with, and ships can be sold for 80 % of their
+worth. Goods that find no room in the store are sent back for their price. The game asks before it places an order,
+sells, dismisses a pilot, or lets a laboratory drop a topic, whose progress is lost.
+
 ## Research
 
 Since app 0.22.81 the research screen shows **one topic** at a time: its model or picture, its

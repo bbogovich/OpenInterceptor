@@ -463,6 +463,7 @@ To look at them without playing: `--screen load`, `--credits`, and
 | `base_hull` | The current base's hull, `HULL 5,400 / 6,000`; empty when its type has none (app 0.22.39). |
 | `speed` | The clock speed in words: the speed's `clock.labels` entry (`paused`, `1 hour/s`, `5 secs/s` …). |
 | `selection` | The name of what is selected on the map. |
+| `hover` | App 0.22.117: the name of what is under the pointer on the map; empty when nothing is. |
 | `store` | The current base's store, used and available (app 0.22.51). |
 | `order_total`, `order_size` | The order form's cost and storage size (app 0.22.51). |
 | `destination` | The base transfers go to; empty with one base (app 0.22.51). |

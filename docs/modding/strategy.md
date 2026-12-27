@@ -1948,6 +1948,112 @@ researches 4 of the 71 topics on the starting base's one downlink (the default c
 16) and fights one battle (app 0.19.0, main `c28fc2c`), so the research pace in particular needs
 the developer's judgement.
 
+## Rules of the original, off by default
+
+App 0.22.117. The review of *X-COM: Interceptor* against its program brought these keys. A campaign that does
+not set them plays as before; the `interceptor` pack sets them all, with the evidence beside each. The value in
+brackets is what holds without the key. `<id>` stands for a name of yours, `[]` for each entry of a list.
+
+| Key | What it does |
+|---|---|
+| `ships.<id>.kill_points` | added to the kill points of the pilot who shoots it down (by default by its kind) |
+| `objects.<id>.kill_points` | added to the kill points of the pilot who shoots it down (by default by its kind) |
+| `start.clustered` | generated maps: the first system (s0) is among near neighbours in a random half of the map (no) |
+| `maps.<id>.box_clicks` | one click on a squadron opens its orders, a double click an object's box, and no click moves the map (off) |
+| `research.<id>.opened_by_item` | items (any of them) that open it whatever it requires, once one is recovered and while one is in stock |
+| `shipments.replace` | time until a freighter shot down is replaced (0) |
+| `shipments.refund_no_room` | goods with no room on arrival go back for their price (off: they wait) |
+| `shipments.lost_score` | score for a freighter lost: [player, rival] ([0, 0]) |
+| `manufacture.pay_order` | an order is paid whole when placed, the unmade rest refunded on cancelling (off: unit by unit) |
+| `outposts.growth.per_base` | by difficulty level: [outposts per base, how far one month may pass that]; none are founded above it (levels past the list: no such limit) |
+| `outposts.sensors` | how far an outpost's sensors see, in map units (0) |
+| `outposts.fallen` | out of use for this long after it fell |
+| `outposts.fallen.outpost` | an outpost |
+| `outposts.fallen.platform` | one of its platforms |
+| `outposts.stations` | what defends them in an off-screen battle (`auto_resolve.undefended`) |
+| `outposts.stations.outpost` | its station |
+| `outposts.stations.outpost.class` | the ship class whose hull and shields it has |
+| `outposts.stations.outpost.attack` | attack C, drawn from [from, to] |
+| `outposts.stations.outpost.defence` | defence D, likewise |
+| `outposts.stations.outpost.offence` | offence A, likewise |
+| `outposts.stations.outpost.evasion` | evasion B, likewise |
+| `outposts.stations.platform` | its station |
+| `outposts.stations.platform.class` | the ship class whose hull and shields it has |
+| `outposts.stations.platform.attack` | attack C, drawn from [from, to] |
+| `outposts.stations.platform.defence` | defence D, likewise |
+| `outposts.stations.platform.offence` | offence A, likewise |
+| `outposts.stations.platform.evasion` | evasion B, likewise |
+| `outposts.judged_first` | outposts come, go and are re-funded before the month is paid (off) |
+| `hulls.<id>.fixed` | slot kinds whose item can be exchanged but not taken out |
+| `base_types.<id>.replaces` | groups whose new module replaces the old at full price |
+| `base_types.<id>.prefer` | the modules a template's group takes first, best first (then by price) |
+| `base_types.<id>.storage_limited` | a hub storage of 0 means no room, not no limit (off) |
+| `pilots.fee_year_less` | hiring costs the recruit's pay for a year less this, in place of recruit_fee |
+| `pilots.pool_per_outpost` | candidates per outpost, at most pool, made up as they are hired (0: pool, new each month) |
+| `pilots.promotion` | every pilot who comes back rises when kill points / missions + missions is above the next rank's figure |
+| `pilots.promotion.stats` | stat: [by the new rank] or {add: [by the new rank], times: stat} |
+| `pilots.promotion.stats.<id>.add` | by the new rank |
+| `pilots.promotion.stats.<id>.times` | a stat: the gain x stat / 100, truncated |
+| `pilots.promotion.health` | [from, to]: added to the health and its maximum |
+| `pilots.rescue` | a pilot shot down: survives by the survive chance, or is brought home only from a won battle |
+| `alien_bases.start.queued` | ships each base has queued (0) |
+| `alien_bases.remembered` | a place once seen stays on the map (off) |
+| `alien_bases.queue.all` | every base queues, not only the first ones (off) |
+| `alien_bases.raids.else_outpost` | no target yet: any outpost (0) |
+| `alien_bases.raids.else_outpost_per_level` | + per level (0) |
+| `alien_bases.raids.else_base` | still none: any base (0) |
+| `alien_bases.raids.else_base_per_level` | + per level (0) |
+| `alien_bases.raids.else_base_after` | ... after this month (0) |
+| `auto_resolve.undefended` | raiders at a place nobody defends fight its station, and a place whose station falls is lost (off) |
+| `auto_resolve.status` | what is told while a place is under fire: four texts, for the first hit on its hull and for each quarter lost after it; {place} or %s (nothing) |
+| `auto_resolve.status.base` | of a base |
+| `auto_resolve.status.outpost` | of an outpost |
+| `auto_resolve.status.platform` | of one of its platforms |
+| `craft_damage.rounds_spent` | missiles fired are gone; landing craft reload from their base's store (off: always full) |
+| `craft_damage.banks_on_landing` | shields and armour are full as soon as the craft lands (off) |
+| `words.ask_switch` | asked before a topic is left whose progress would be lost, `%s` or {topic}: the topic (empty: not asked) |
+| `words.ask_buy` | asked before a purchase or production order is placed (empty: not asked) |
+| `words.ask_sell` | asked before the goods on the form are sold (empty: not asked) |
+| `words.ask_dismiss` | asked before the pilots on the form are dismissed (empty: not asked) |
+| `words.ask_replace` | asked before a module takes the place of another (base_types.replaces); {group}, %s: the new one (empty: not asked) |
+| `words.ask_leave_form` | asked before a page is left with goods still on its order form (empty: they are dropped) |
+| `words.ask_reassign` | asked before a pilot leaves their craft for another, `%s`: the craft (empty: not asked) |
+| `words.ask_dismantle_base` | asked before a base is dismantled, `%s`: the base (empty: a plain question) |
+| `words.cannot_remove` | why an item of a hull's `fixed` slots stays |
+| `words.attack_text` | the alert when raiders engage a place nobody defends; what follows is one of the next three |
+| `words.attack_base` | a base; {place} or `%s` |
+| `words.attack_outpost` | an outpost; {place} or `%s`: its system |
+| `words.attack_platform` | one of its platforms, likewise |
+| `words.ask_drop_fit` | asked before a saved configuration is deleted (empty: not asked) |
+| `clock.calendar_months` | months end with the calendar's, not every 30 days (no) |
+| `economy.craft_equipment` | share of what it comes fitted with that is added to a new craft's price (0 %) |
+| `economy.craft_sale` | what a craft sells for: [share of its hull's cost, share of its equipment's] (not sold) |
+| `events.<id>.latest` | checked daily: once it holds the event fires for certain, whatever `check`, `when` and `chance` say |
+| `plans.<id>.stages[].topic` | with `container`: the topic (hidden until then) a captured piece of the stage opens |
+| `plans.<id>.stages[].ship_when` | finished pieces wait for this before they are shipped (`rebuild`) |
+| `plans.<id>.stages[].half_until` | until this holds only half of the stage's pieces count on arrival |
+| `plans.<id>.container` | the ship class that carries the pieces; capturing one opens its stage's `topic` |
+| `plans.<id>.decoys` | with `rebuild`: convoys carrying a piece the player lacks, which add nothing to the plan |
+| `plans.<id>.decoys.after_piece` | chance of a decoy after each real shipment |
+| `plans.<id>.decoys.idle` | chance at each work update while no convoy is out |
+| `plans.<id>.decoys.give_up` | after more decoys than this for a stage its topic opens by itself (0: never) |
+| `plans.<id>.rebuild` | with `work`: one piece is under way at a time, and a lost one is made again (off) |
+| `plans.<id>.warnings[].left` | or: the pieces still to come |
+| `side_missions.first_check` | [min, max] time to the first check (the least of `check_every`) |
+
+A script can also ask `sees(<class>)`: whether a base or probe sees the map's first system of that star class.
+
+!!! example "Craft that are sold, and priced with what they carry"
+
+    ```yaml
+    economy:
+      craft_equipment: 90%      # a new craft costs its hull and 90 % of what the works fit
+      craft_sale: [80%, 72%]    # and is sold for 80 % of that
+    ```
+
+    Use the two together. With `craft_sale` alone a craft whose equipment is worth more than its hull is sold
+    for more than it cost.
+
 ## Trying a campaign out
 
 - `openinterceptor --campaign <id> --strategy-soak <days>` (app 0.8.0) plays the strategy layer
