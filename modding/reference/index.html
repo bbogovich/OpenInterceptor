@@ -8387,6 +8387,30 @@ A pilot's psionics come from its <a href="#pilot-records-and-grades">record</a> 
 <td>Beams can aim this far off the nose (turrets).</td>
 </tr>
 <tr>
+<td><code>glide</code></td>
+<td>bool</td>
+<td>no</td>
+<td>App 0.22.120: AI pilots move it along any axis without turning it (<a href="../behaviours/#manoeuvres">Craft that glide</a>).</td>
+</tr>
+<tr>
+<td><code>hidden_guns</code></td>
+<td>bool</td>
+<td>no</td>
+<td>App 0.22.120: its beams fire all round, from no gun one can see.</td>
+</tr>
+<tr>
+<td><code>self_destruct</code></td>
+<td>bool</td>
+<td>no</td>
+<td>App 0.22.120: it blows up the moment it is disabled. Give it <code>capturable: false</code> too.</td>
+</tr>
+<tr>
+<td><code>free_jump</code></td>
+<td>bool</td>
+<td>no</td>
+<td>App 0.22.120: it can leave a battle from anywhere, not only from a <a href="../missions/#jump-points">jump point</a>.</td>
+</tr>
+<tr>
 <td><code>debris</code></td>
 <td>list of assets</td>
 <td>none</td>
@@ -8964,6 +8988,18 @@ original's first targeting system: 2.5 s, 2.5° and 3 km (verified). See
 <td>Retreat: start the hyperdrive.</td>
 </tr>
 <tr>
+<td><code>jump_beyond</code></td>
+<td>distance</td>
+<td>0</td>
+<td>Retreat: not before it is this far from where it turned to run (app 0.22.120).</td>
+</tr>
+<tr>
+<td><code>fighting</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td>Retreat: it goes on shooting at whoever is nearest (app 0.22.120).</td>
+</tr>
+<tr>
 <td><code>escape</code></td>
 <td>distance</td>
 <td>2.5 km</td>
@@ -9430,6 +9466,12 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 <td>time</td>
 <td>10 s</td>
 <td>Hyperdrive countdown (doubled while the hyperdrive is damaged).</td>
+</tr>
+<tr>
+<td><code>jump_points</code></td>
+<td>map</td>
+<td>none</td>
+<td>App 0.22.120: <code>{radius, time, arrival_speed, ambush_distance, color, texture}</code>: craft leave only from <a href="../missions/#jump-points">jump points</a>.</td>
 </tr>
 <tr>
 <td><code>bolt_frame</code></td>
@@ -11217,9 +11259,15 @@ and <code>missions/</code> (the convention for missions). Full reference, battle
 </tr>
 <tr>
 <td><code>player</code></td>
-<td><code>{class, position}</code></td>
-<td><code>choose</code>, origin</td>
-<td>The player's craft and start.</td>
+<td><code>{class, position, ambushed}</code></td>
+<td><code>choose</code>, origin, no</td>
+<td>The player's craft and start; <code>ambushed</code> (app 0.22.120): not in a jump point.</td>
+</tr>
+<tr>
+<td><code>jump_points</code></td>
+<td>list of arrivals</td>
+<td>none</td>
+<td>App 0.22.120: further <a href="../missions/#jump-points">ways out</a>.</td>
 </tr>
 <tr>
 <td><code>roles</code></td>

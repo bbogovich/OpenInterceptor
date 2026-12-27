@@ -6924,7 +6924,7 @@ sets how well the pilot aims and how fast it reacts.</p>
 <tr>
 <td><code>retreat</code></td>
 <td>Runs from the nearest hostile at top speed, afterburning while energy lasts.</td>
-<td><code>jump: true</code> also starts the hyperdrive</td>
+<td><code>jump: true</code> also starts the hyperdrive (with <a href="../missions/#jump-points">jump points</a>: flies to the nearest first). App 0.22.120: <code>fighting: true</code> goes on shooting at whoever is nearest; <code>jump_beyond</code> (0): not before it is this far from where it turned to run</td>
 </tr>
 <tr>
 <td><code>turret</code></td>
@@ -6958,6 +6958,10 @@ sets how well the pilot aims and how fast it reacts.</p>
 </tr>
 </tbody>
 </table>
+<p><strong>Craft that glide</strong> (app 0.22.120). A class with <code>glide: true</code> moves in any direction without turning. The same manoeuvres then look
+different: <code>attack</code> hangs at <code>keep</code> from the target and slides round it, <code>evade</code> is a sudden slip to one side, <code>retreat</code> flies off with
+the nose towards the pursuer, and it keeps clear of others by moving aside. With <code>hidden_guns: true</code> its beams leave the hull on the
+target's side whichever way it faces, so <code>fire_cone</code> and <code>break_off</code> do not matter.</p>
 <h2 id="using-the-ships-systems">Using the ship's systems<a class="headerlink" href="#using-the-ships-systems" title="Permanent link">&para;</a></h2>
 <p><code>systems:</code> tells the pilot when to use its ship's equipment and power. Each entry is a
 condition, checked with the transitions (4 times a second):</p>

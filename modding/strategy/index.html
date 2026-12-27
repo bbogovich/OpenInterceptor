@@ -4936,6 +4936,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="research and research_model">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#salvage-as-the-key-to-a-topic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Salvage as the key to a topic
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -5462,6 +5479,17 @@
   
     <nav class="md-nav" aria-label="corporations and trade: other builders">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#making-to-sell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Making to sell
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#parts-for-the-workshops" class="md-nav__link">
@@ -7401,6 +7429,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="research and research_model">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#salvage-as-the-key-to-a-topic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Salvage as the key to a topic
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -7929,6 +7974,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#making-to-sell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Making to sell
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#parts-for-the-workshops" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8295,7 +8351,7 @@ names it. Difficulty level ids are constants as well (<code>difficulty &gt;= vet
 <tr>
 <td><code>salvaged(x)</code></td>
 <td>true/false</td>
-<td>Something named <code>x</code> has been salvaged (see <a href="#raids-and-battles">Battles</a>).</td>
+<td>Something named <code>x</code> has been salvaged (see <a href="#raids-and-battles">Battles</a>). Since app 0.22.119 <code>x</code> can also be an <strong>item</strong>: true from the day the first one is recovered from a battle, even when it has been sold since.</td>
 </tr>
 <tr>
 <td><code>craft</code></td>
@@ -8821,6 +8877,14 @@ the Doomsday pieces on <code>won(doomsday_convoy#1 | #2 | #3)</code> (the n-th c
 <em>derived</em>), and since app 0.22.89 the mines on <code>destroyed(&lt;mine class&gt;)</code> (<strong>verified</strong>, <code>0x4d9141</code>; no
 battle of the pack has beam mines yet, so that topic stays closed). Poltergeist, and the Drone behind it,
 are <code>hidden</code>: nothing in the original's normal play opens them (<em>derived</em> by elimination). Topics 74 and 75 are not in this pack's tree.</p>
+<h4 id="salvage-as-the-key-to-a-topic">Salvage as the key to a topic<a class="headerlink" href="#salvage-as-the-key-to-a-topic" title="Permanent link">&para;</a></h4>
+<p><em>App 0.22.119.</em> A topic that needs a find has two ways to ask for it:</p>
+<ul>
+<li><code>requires: research(saucer_hulls) and salvaged(hum_engine)</code>: open for good once the first one is brought home. The
+  player may sell it. The campaign says <em>New research possible</em> when the find opens the topic. <code>default</code> does this.</li>
+<li><code>requires_item: hum_engine</code>: open only while one is in store, as in the original.</li>
+</ul>
+<p>Give every such item an entry in <code>salvage_fits</code> for a class that the player meets early enough, or the topic is a dead end.</p>
 <p><code>salvage_fits: {&lt;ship class&gt;: [{item, goodies}]}</code> (app 0.22.27) — what a destroyed enemy of that
 class may yield: after a <strong>won</strong> battle each enemy destroyed (reported by the battle as
 <code>destroyed(&lt;class&gt;)</code>) rolls each item of its class with the goodies chance, into the home base
@@ -8861,7 +8925,13 @@ weapon it carries at any level: <em>derived</em>).</p>
 <td><code>sell_price</code></td>
 <td>number</td>
 <td>0</td>
-<td>What one fetches on the market.</td>
+<td>What one fetches on the market; with <a href="#making-to-sell"><code>trade.selling</code></a> the middle of what it fetches.</td>
+</tr>
+<tr>
+<td><code>sell_floor</code></td>
+<td>fraction</td>
+<td>none</td>
+<td>App 0.22.119, with <code>trade.selling</code>: it never fetches less than this share of the <strong>most</strong> that making one can cost (its <code>labour</code>, and every part bought when it is scarcest). <code>105%</code> keeps a product worth making whatever the market does.</td>
 </tr>
 <tr>
 <td><code>prod_time</code></td>
@@ -8934,6 +9004,12 @@ weapon it carries at any level: <em>derived</em>).</p>
 <td>bool</td>
 <td>no</td>
 <td>App 0.22.116: an engine: a craft with it flies straight, without lanes. A squadron does so only when every craft in it can.</td>
+</tr>
+<tr>
+<td><code>speed</code></td>
+<td>fraction</td>
+<td>0</td>
+<td>App 0.22.120: an engine: in battle a craft with it has this much more top speed, acceleration and thrust (<code>50%</code>).</td>
 </tr>
 <tr>
 <td><code>sensors</code></td>
@@ -10907,6 +10983,8 @@ campaign's manufacturing center writes its role's rule out in full, as an exampl
 their own bases and facilities and at the companies' works. The others are not drawn and nobody of the player's can take
 them. A probe at a star charts its lanes after <code>charts_after</code> of its life (<code>probes: {charts_after: 50%}</code>, the default).
 The enemy knows them all.</p>
+<p>App 0.22.120: <code>probes: {charts: 1}</code> lets one probe find only so many lanes (without it: all). <code>logistics: {survey_charts: yes}</code> has a survey chart every
+lane of its star. A contact on a lane nobody has charted is still shown when it is seen, but not where it is going.</p>
 <p>Since app 0.22.79. A probe is an unmanned watcher: an item in a base's stores until it is sent to a point
 on the map, then a small moving sensor. What comes within its <code>sensors</code> is seen as if a base were there.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">probes</span><span class="p">:</span>
@@ -11647,6 +11725,11 @@ a corporation's mine by convoy, or from Earth when nobody here digs them. The it
 <td>What the side a corporation may go over to is called</td>
 </tr>
 <tr>
+<td><code>&lt;company&gt;.color</code></td>
+<td>white</td>
+<td>App 0.22.120: <code>[r, g, b]</code> of its ships on the map; <code>logistics: {color}</code> is the player's</td>
+</tr>
+<tr>
 <td><code>peace</code></td>
 <td>0</td>
 <td>How long after the start nobody attacks the corporations. Their sites are never attacked while being built</td>
@@ -11667,9 +11750,14 @@ a corporation's mine by convoy, or from Earth when nobody here digs them. The it
 <td>The discount at the best standing, and the surcharge at the worst</td>
 </tr>
 <tr>
+<td><code>selling</code></td>
+<td>off</td>
+<td>App 0.22.119: what the player's goods fetch moves, see <a href="#making-to-sell">Making to sell</a></td>
+</tr>
+<tr>
 <td><code>demand_fade</code></td>
 <td>10d</td>
-<td>The time in which half of a demand is forgotten</td>
+<td>The time in which half of a demand, or of a glut, is forgotten</td>
 </tr>
 <tr>
 <td><code>sales</code></td>
@@ -11680,6 +11768,16 @@ a corporation's mine by convoy, or from Earth when nobody here digs them. The it
 <td><code>earth</code></td>
 <td><code>{price: 125%, time: 5d}</code></td>
 <td>Purchases that no corporation here has in stock. Craft always come from Earth, at their list price</td>
+</tr>
+<tr>
+<td><code>freight</code></td>
+<td>none</td>
+<td>App 0.22.120: <code>{stock: 40, load: 10}</code>: a works keeps so many units of each material it uses, and sends for a <code>load</code> when that much is gone. Without it, only what the next item needs is carried</td>
+</tr>
+<tr>
+<td><code>earth.gate</code></td>
+<td>none</td>
+<td>App 0.22.120: <code>{system, carrier, color, text}</code>: ships from Earth appear at this system and fly the lanes from there; <code>sales</code> go out through it. Its lanes are known from the start</td>
 </tr>
 <tr>
 <td><code>transports</code></td>
@@ -11723,6 +11821,46 @@ a corporation's mine by convoy, or from Earth when nobody here digs them. The it
 </tr>
 </tbody>
 </table>
+<h4 id="making-to-sell">Making to sell<a class="headerlink" href="#making-to-sell" title="Permanent link">&para;</a></h4>
+<p><em>App 0.22.119, <code>trade.selling</code>.</em> Without it the player gets an item's <code>sell_price</code>, always. With it one fetches</p>
+<p><code>sell_price × (1 + swing × (shortage + demand − glut))</code></p>
+<ul>
+<li><code>shortage</code> runs from −0.5, when the shelves of the corporations that make it are full, to 0.5, when they are empty.</li>
+<li><code>demand</code> (0 to 1) is what has been bought lately.</li>
+<li><code>glut</code> (0 to 1) is what the player sold lately. Each one sold lowers the price of the next, in one sale too.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>glut</code></td>
+<td>20%</td>
+<td>How far selling a full stock (the number in the makers' <code>makes</code>) fills the market</td>
+</tr>
+<tr>
+<td><code>stock</code></td>
+<td>10</td>
+<td>A full stock of what no corporation makes, salvage for instance</td>
+</tr>
+<tr>
+<td><code>below_purchase</code></td>
+<td>95%</td>
+<td>The most one fetches, as a share of what one costs to buy now, so that nobody gains by buying to sell</td>
+</tr>
+</tbody>
+</table>
+<p>An item's <code>sell_floor</code> comes last. Keep <code>labour</code> plus parts well below <code>sell_price</code>, and <code>sell_price</code> below 80 % of <code>cost</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">trade</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">selling</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">glut</span><span class="p">:</span><span class="w"> </span><span class="nv">20%</span><span class="p p-Indicator">,</span><span class="nt"> stock</span><span class="p">:</span><span class="w"> </span><span class="nv">10</span><span class="p p-Indicator">,</span><span class="nt"> below_purchase</span><span class="p">:</span><span class="w"> </span><span class="nv">95%</span><span class="p p-Indicator">}</span>
+<span class="nt">items</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">blaster</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">cost</span><span class="p">:</span><span class="w"> </span><span class="nv">40000</span><span class="p p-Indicator">,</span><span class="nt"> sell_price</span><span class="p">:</span><span class="w"> </span><span class="nv">32000</span><span class="p p-Indicator">,</span><span class="nt"> sell_floor</span><span class="p">:</span><span class="w"> </span><span class="nv">105%</span><span class="p p-Indicator">,</span><span class="nt"> labour</span><span class="p">:</span><span class="w"> </span><span class="nv">7000</span><span class="p p-Indicator">,</span><span class="nt"> components</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">ray_emitter</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">},</span><span class="nt"> prod_time</span><span class="p">:</span><span class="w"> </span><span class="nv">300</span><span class="p p-Indicator">}</span>
+</code></pre></div>
 <h4 id="parts-for-the-workshops">Parts for the workshops<a class="headerlink" href="#parts-for-the-workshops" title="Permanent link">&para;</a></h4>
 <p>App 0.22.116, with <code>trade.supply_jobs: yes</code>. What a job at the player's workshop lacks is ordered by itself, from
 the first of these that has it:</p>
@@ -12360,14 +12498,14 @@ for more than it cost.</p>
   a hidden black hole far to the east, found only when a base's sensors reach it.</li>
 <li><strong>Research</strong>: labs (<code>6 + module_count(laboratory) * 12</code> per hour, <code>keep_progress</code>); twelve
   topics from <code>rocketry</code> through <code>heat_rays</code>, <code>ion_rays</code>, <code>saucer_hulls</code> (requires
-  <code>salvaged(saucer_raid) or salvaged(scout_probe)</code>), <code>saucer_propulsion</code>, <code>disintegrators</code>,
-  <code>deep_radar</code>, <code>shipyards</code>, <code>thunderbolt_design</code>, <code>robot_brains</code> (<code>salvaged(robot_raid)</code>),
+  <code>salvaged(saucer_wreck) or salvaged(saucer_raid)</code>), <code>saucer_propulsion</code> (needs a salvaged <code>hum_engine</code>), <code>disintegrators</code> (a <code>burnt_disintegrator</code>),
+  <code>deep_radar</code>, <code>shipyards</code>, <code>thunderbolt_design</code>, <code>robot_brains</code> (<code>salvaged(robot_brain) or salvaged(robot_raid)</code>),
   <code>victory_design</code> and <code>regents_engine</code>, plus <code>force_fields</code> (after <code>heat_rays</code>) and
   <code>saucer_alloys</code> (after <code>saucer_hulls</code>) since app 0.16.1 — fourteen in all — unlocking beams,
   missiles, the force field and saucer-alloy plating, the Meteor, Thunderbolt and Victory hulls and
   the deep-radar and shipyard modules; and two station-only topics,
   <code>theremin_shielding</code> and <code>pulsar_navigation</code> (app 0.9.0, <a href="#the-default-campaigns-logistics">Logistics</a>).</li>
-<li><strong>Economy</strong>: delivery 48 h, salvage 15 000 a kill; the <strong>Senate stipend</strong> every 30 days,
+<li><strong>Economy</strong>: delivery 48 h; salvage is goods since app 0.22.119 (<code>salvage_fits</code>; before, 15 000 a kill); the <strong>Senate stipend</strong> every 30 days,
   <code>400000 + 60000 * bases + month_score * 200 + relation(senate) * 3000</code> (the standing term since
   app 0.10.1); cosmium sales every 7 days,
   <code>12000 * module_count(cosmium_refinery)</code>; fuel and stores <code>4000 * craft</code> a week. Twelve items

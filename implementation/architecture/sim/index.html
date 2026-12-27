@@ -3469,6 +3469,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#jump-points-simjump-app-022120" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Jump points (sim::jump, app 0.22.120)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gliding-aiglide-controlsglide-app-022120" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gliding (ai::glide, Controls::glide, app 0.22.120)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -6895,6 +6917,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#jump-points-simjump-app-022120" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Jump points (sim::jump, app 0.22.120)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gliding-aiglide-controlsglide-app-022120" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gliding (ai::glide, Controls::glide, app 0.22.120)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -7878,6 +7922,15 @@ kind.</p>
   <code>World::step</code> and spawns through <code>World::spawn_placement</code> (<a href="../mission/">Missions</a>); <code>sim</code>
   itself knows nothing about them.</li>
 </ul>
+<h2 id="jump-points-simjump-app-022120">Jump points (<code>sim::jump</code>, app 0.22.120)<a class="headerlink" href="#jump-points-simjump-app-022120" title="Permanent link">&para;</a></h2>
+<p><code>World::jump_points</code> holds the ways out of a battle in space. <code>World::may_jump</code> is the one question everybody asks: the hyperdrive
+(<code>systems::toggle_hyperspace</code> and the countdown), the AI (<code>ai::make_for</code>), and the screen. <code>World::way_out</code> says where a craft has to go, and
+<code>World::jump_free</code> names the side that no longer needs one. <code>MissionRun</code> places them (<code>jump_points</code>, <code>mark_way_out</code>) and sets <code>jump_free</code> each tick
+(<code>open_ways</code>). Without <code>flight.jump_points</code> all of it answers "anywhere". Debugging: a craft that circles a jump point is usually too fast for its
+turning circle; <code>make_for</code> slows it down.</p>
+<h2 id="gliding-aiglide-controlsglide-app-022120">Gliding (<code>ai::glide</code>, <code>Controls::glide</code>, app 0.22.120)<a class="headerlink" href="#gliding-aiglide-controlsglide-app-022120" title="Permanent link">&para;</a></h2>
+<p>The AI writes the velocity it wants into <code>Controls::glide</code>, and <code>flight::step</code> brings a class with <code>glide</code> to it before any other flight model is
+asked. Steering stays as it was, so the nose and the course are independent.</p>
 
 
 

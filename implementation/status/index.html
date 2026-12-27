@@ -8629,6 +8629,13 @@ other (<code>StrategyScreen::told</code>). Battles of the default campaign no lo
 works meanwhile. Things under way are drawn at their true place on the map.</p>
 <p><strong>Room at the start of a battle</strong> (app 0.22.104). Craft enter clear of those already there (<code>at.clear</code>), and a craft inside a
 large hull is eased out. Unit-tested; not played yet (MT-6-131).</p>
+<p><strong>Traffic, jump points and gliding visitors</strong> (app 0.22.120; branch <code>strategy/traffic-and-jump-points</code>). In the default campaign freighters fly the
+lanes in their operator's colour, ships from Earth come by Gateway Station, and facilities have icons. A probe finds one lane, a survey ship all.
+Craft leave a battle only from jump points (<code>sim/jump.rs</code>, <code>flight.jump_points</code>), which the squadron comes out of. Visitors move along all axes
+(<code>glide</code>), fire all round, and flee or blow up by their kind. <code>interceptor</code> sets none of it: its simulated battles are unchanged. MT-6-189 to 193.</p>
+<p><strong>Salvage and making to sell</strong> (app 0.22.119; branch <code>strategy/salvage-and-profit</code>). In the default campaign equipment sells for more
+than it costs to make, at prices that move with stock, demand and what the player sold (<code>trade.selling</code>, <code>sell_floor</code>); wrecks are goods
+to sell (<code>salvage_fits</code>) and open the topics about them (<code>salvaged(&lt;item&gt;)</code>). <code>interceptor</code> is unchanged. MT-6-187, 188.</p>
 <p><strong>X-COM's missing screens</strong> (app 0.22.118; branch <code>xcom/missing-screens</code>). The plates of Status Reports and the UFOpaedia,
 the list of names where things overlap, the quick finder, contacts that can be lost and found again, the launch dialog
 that starts empty, limits while an order is filled in, racks loaded in part, the fuller outpost and player reports, and the

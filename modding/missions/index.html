@@ -4743,6 +4743,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#jump-points" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Jump points
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#objectives-and-results" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6785,6 +6796,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#jump-points" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Jump points
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#objectives-and-results" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7135,6 +7157,18 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>The mission has a <a href="#missions-in-two-parts">second part</a> (app 0.22.78).</td>
 </tr>
 <tr>
+<td><code>jump_points</code></td>
+<td>list of arrivals</td>
+<td>none</td>
+<td>App 0.22.120: further <a href="#jump-points">jump points</a>, each placed like a role's <code>at</code> (<code>{distance, bearing, from}</code>).</td>
+</tr>
+<tr>
+<td><code>player.ambushed</code></td>
+<td>bool</td>
+<td>no</td>
+<td>App 0.22.120: the player is taken by surprise: it starts away from its jump point and standing still.</td>
+</tr>
+<tr>
 <td><code>cargo</code></td>
 <td>role name</td>
 <td>none</td>
@@ -7422,6 +7456,67 @@ raider always goes for an outpost or platform (the original sends none on the fi
 </tr>
 </tbody>
 </table>
+<h3 id="jump-points">Jump points<a class="headerlink" href="#jump-points" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.120; only with <code>flight.jump_points</code> in the rules (the <code>default</code> campaign has it, <code>interceptor</code> not).</em> Without it a
+craft can start its hyperdrive anywhere. With it only inside a <strong>jump point</strong>: a sphere, seen on the radar as a spiral and in
+the view only from inside, as lightning.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">flight</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">jump_points</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">radius</span><span class="p">:</span><span class="w"> </span><span class="nv">800m</span><span class="p p-Indicator">,</span><span class="nt"> time</span><span class="p">:</span><span class="w"> </span><span class="nv">3s</span><span class="p p-Indicator">,</span><span class="nt"> arrival_speed</span><span class="p">:</span><span class="w"> </span><span class="nv">260</span><span class="p p-Indicator">,</span><span class="nt"> ambush_distance</span><span class="p">:</span><span class="w"> </span><span class="nv">6km</span><span class="p p-Indicator">,</span>
+<span class="nt">                color</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.72</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.35</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1.0</span><span class="p p-Indicator">],</span><span class="nt"> texture</span><span class="p">:</span><span class="w"> </span><span class="nv">textures/jump_lightning.png</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>radius</code></td>
+<td>800 m</td>
+<td>From the middle to the edge</td>
+</tr>
+<tr>
+<td><code>time</code></td>
+<td>3 s</td>
+<td>The hyperdrive's countdown there. A craft carried out of the sphere breaks it off</td>
+</tr>
+<tr>
+<td><code>arrival_speed</code></td>
+<td>0</td>
+<td>How fast the player and the wingmen come out of theirs, m/s</td>
+</tr>
+<tr>
+<td><code>ambush_distance</code></td>
+<td>6 km</td>
+<td>How far behind an <code>ambushed</code> player the way in lies</td>
+</tr>
+<tr>
+<td><code>color</code></td>
+<td>purple</td>
+<td>The spiral and the lightning</td>
+</tr>
+<tr>
+<td><code>texture</code></td>
+<td>none</td>
+<td>The lightning: a picture that repeats on all sides, bright on black. Without it nothing is drawn</td>
+</tr>
+</tbody>
+</table>
+<p>Which jump points a battle has:</p>
+<ul>
+<li>the one the player comes out of, at <code>player.position</code>;</li>
+<li>one where each role whose behaviour starts with <code>do: travel</code> is going, so a convoy's battle has two;</li>
+<li>those of the mission's own <code>jump_points:</code>.</li>
+</ul>
+<p>Two never overlap, and none lies outside the arena. <strong>Over a planet</strong> (an environment with atmosphere and a <code>ceiling</code>) there are
+none: the way out is up, above the ceiling, where the player is asked instead of being taken out of the battle.</p>
+<p>AI craft with <code>travel</code>, <code>retreat</code> (<code>jump: true</code>), <code>tow</code> and <code>dock</code> fly to one before they jump. Not bound to jump points are classes
+with <a href="../reference/#ship-classes"><code>free_jump</code></a>, a craft with an <a href="../strategy/#items-and-hulls"><code>off_lanes</code></a> engine, the player's side once the mission is
+decided or <code>secured</code>, and the step into a <a href="#missions-in-two-parts">second part</a>, which has a new jump point where it begins.</p>
+<p>Leaving a campaign battle by the pause menu before it is decided, away from a jump point, is a <code>retreat</code> that costs the craft; the menu says so.</p>
 <h3 id="objectives-and-results">Objectives and results<a class="headerlink" href="#objectives-and-results" title="Permanent link">&para;</a></h3>
 <p>Every tick after the simulation step the mission checks, in this order:</p>
 <ol>
