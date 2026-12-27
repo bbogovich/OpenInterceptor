@@ -862,6 +862,12 @@ kind.
   `World::step` and spawns through `World::spawn_placement` ([Missions](mission.md)); `sim`
   itself knows nothing about them.
 
+## Disabled craft (app 0.22.122)
+
+`Ship::recovers_in` is the clock until a disabled craft's crew has its engines back (`systems::recover`, `SimEvent::Recovered`). `Ship::wanted_whole` stays
+set afterwards: `wing::plan` then answers `Plan::Disable`, until `wing::note_shot` sees the craft fire at a wingman. `tactics::GoalKind::Take` is the
+goal of those who want a craft whole; `ai` flies it with the same `to_disable` and `restrain` as a wingman's help, and a tug's `tow` hauls to `Goal::to`.
+
 ## Jump points (`sim::jump`, app 0.22.120)
 
 `World::jump_points` holds the ways out of a battle in space. `World::may_jump` is the one question everybody asks: the hyperdrive

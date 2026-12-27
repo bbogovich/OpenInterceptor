@@ -1968,7 +1968,7 @@ No case has been run yet; **no play-through of either campaign has been done**.
 | ID | Case | Scenario | Result | Date | Tester / platform | Notes |
 |---|---|---|---|---|---|---|
 | MT-5-01 | Story: chapter messages and the arc's order | Strategy screen (default) | not run | | | App 0.10.1 |
-| MT-5-02 | Story: a choice | Strategy screen (default) | not run | | | App 0.10.1; chapter 7 or the Black Comet truce |
+| MT-5-02 | Story: a choice | Strategy screen (default) | not run | | | App 0.10.1; chapter 8 or the Black Comet truce |
 | MT-5-03 | Story: an offered mission, flown and declined | Strategy screen (default) | not run | | | App 0.10.0 |
 | MT-5-04 | Story: the Eclipse Engine's shipments and warnings | Strategy screen (default) | not run | | | App 0.10.1 |
 | MT-5-05 | Relations: stances, raids and who fights whom | Strategy screen and a battle (default) | not run | | | App 0.10.0, 0.10.3 |
@@ -1999,7 +1999,7 @@ How to start: as for Stage 4 (*Campaign: new game*, or `--no-original --strategy
 
 | Field | |
 |---|---|
-| Preconditions | App 0.10.1 or later. A default campaign about to reach chapter 7 (the Cartel), or past month 2 with the raiders still hostile (the truce event may come with 30 % a month). |
+| Preconditions | App 0.10.1 or later. A default campaign about to reach chapter 8 (the Cartel), or past month 2 with the raiders still hostile (the truce event may come with 30 % a month). |
 | Steps | 1. When *Your choice - 1: … 2: …* appears, press another key (Space, 3). 2. Press 1. 3. In a later campaign (or the next offer) press 2. 4. Open the Archive tab after each. |
 | Expected | 1: nothing happens; the clock stays stopped. 2: *Chose: …* in the log; money and the faction's standing change as the option says; a stance change, if any, is announced (*Relations: … are now … (were …)*). 3: the other option's effects. 4: the standings reflect the choice. |
 
@@ -2015,7 +2015,7 @@ How to start: as for Stage 4 (*Campaign: new game*, or `--no-original --strategy
 
 | Field | |
 |---|---|
-| Preconditions | App 0.10.1 or later. A default campaign past chapter 3 (*regent_revealed*). |
+| Preconditions | App 0.10.1 or later. A default campaign past chapter 3 (*eclipse_known*). |
 | Steps | 1. Look in Messages for *Intelligence: the rival's eclipse_engine has begun*. 2. Wait for an *Eclipse Engine shipment* contact; intercept it and win. 3. Let the next one through. 4. Watch the Archive tab over several shipments. |
 | Expected | 1: present. 2: the battle is `intercept_scouts`; Archive progress unchanged. 3: *A shipment for the rival's eclipse_engine got through*; progress +1/18. 4: warnings at a third, two-thirds and 90 %; chapters 4, 8, 10 and 11 follow the progress. If it reaches 100 %, the campaign ends in defeat (*engine_lit*). |
 
@@ -2032,7 +2032,7 @@ How to start: as for Stage 4 (*Campaign: new game*, or `--no-original --strategy
 | Field | |
 |---|---|
 | Preconditions | App 0.10.0 or later. A new default campaign. |
-| Steps | 1. Open the Archive tab on day 0. 2. After chapter 3, and after chapter 7, open it again. 3. Win battles three months running; then sit three months without fighting; read the aggression each month. |
+| Steps | 1. Open the Archive tab on day 0. 2. After chapter 4, and after chapter 8, open it again. 3. Win battles three months running; then sit three months without fighting; read the aggression each month. |
 | Expected | 1: every faction with its stance and standing; *Rival aggression x1.00; battles won 0*; entries for the Guard, the Dominion and cosmium. 2: the Engine's progress row and the Eclipse Engine entry after chapter 3; the Cartel entry after chapter 7. 3: aggression falls by 0.1 a month while you win three or more battles a month, rises by 0.1 while you do not (between 0.6 and 1.8); raids come more often as it rises. |
 
 ### MT-5-07 — Endings: defeat and victory
@@ -2128,6 +2128,33 @@ No case has been run yet.
 ## Stage 6 cases
 
 How to start: the launcher, or `--no-original` for the default campaign. References: [Music](../../modding/music.md), [Skins](../../modding/skins.md), [Cutscenes](../../modding/cutscenes.md), [Radio voices › Faces](../../modding/voices.md#faces-on-the-comms-panel).
+
+### MT-6-196 — The man who knew
+
+| | |
+|---|---|
+| Scenario | `--no-original --strategy --chapter 3`, or launcher mission *The Man Who Knew* |
+| Preconditions | App 0.22.122 or later. |
+| Steps | Win once with the shuttle never stopped. Another time let it be stopped and shoot the grappler off. Once destroy all three grapplers. Once let a grappler reach the frigate. |
+| Expected | One grappler at a time, three waves of raiders. A stopped shuttle is towed towards the frigate; a Guard shuttle comes, stays alongside for thirty seconds and jumps out with the engineer: won. After the third grappler the raiders shoot to kill. If the frigate gets him the mission is lost and the frigate leaves. Winning opens the *Eclipse Engine* entry, and shipments begin. |
+
+### MT-6-195 — Disabled is beaten
+
+| | |
+|---|---|
+| Scenario | Launcher mission *Engine shipment*, then any battle with a magnet ray and wingmen |
+| Preconditions | App 0.22.122 or later. |
+| Steps | Disable the cargo while an escort is left, then beat the escort. In another battle disable the last enemy. In a third disable a saucer and wait for it to recover beside your wingmen. |
+| Expected | Wingmen leave the disabled cargo alone; it blows up once the escort is gone. The battle is won with the last enemy disabled, and it is listed as captured. The saucer moves again after a minute or two; wingmen go for its systems, and shoot to kill once it fires at one of them. |
+
+### MT-6-194 — Electric arcs
+
+| | |
+|---|---|
+| Scenario | `--no-original --scenario disabled-showcase` |
+| Preconditions | App 0.22.122 or later. |
+| Steps | Look at the three craft, shoot one, fly up against one, and wait two minutes. |
+| Expected | Arcs flicker irregularly round each. Shots and collisions meet the hull, not the arcs. The radar shows one blip a craft. The arcs stop when a craft has power again. |
 
 ### MT-6-193 — The energy focuser
 
@@ -2313,7 +2340,7 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 
 | | |
 |---|---|
-| Scenario | Default campaign, late, or `--chapter 12` |
+| Scenario | Default campaign, late, or `--chapter 13` |
 | Preconditions | App 0.22.116 or later. |
 | Steps | Fit the cosmium-115 drive to one craft of two, then to both, and send them to a star without a lane and to the Dark Moon. |
 | Expected | Only when both have it do they go, straight across. |
@@ -2473,7 +2500,7 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 
 | Field | |
 |---|---|
-| Preconditions | App 0.12.1 or later. A default campaign where `pocket_ambush` is offered (chapter 4, or the Cartel raid choice). |
+| Preconditions | App 0.12.1 or later. A default campaign where `pocket_ambush` is offered (chapter 5, or the Cartel raid choice). |
 | Steps | 1. Archive tab: note the raiders' standing. 2. Fly `pocket_ambush` and win. 3. Archive again; Messages. |
 | Expected | 3: the raiders' standing 5 lower than before (beyond any monthly drift). A stance change, if one happens, is in the log; it does not stop the clock. |
 
@@ -3490,7 +3517,7 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 
 | | |
 |---|---|
-| Scenario | *Intercept the scouts* and the other chapter missions (3 to 11); a survey ship under attack |
+| Scenario | *Intercept the scouts* and the other chapter missions (3 to 12); a survey ship under attack |
 | Preconditions | App 0.22.105 or later. |
 | Steps | Fight on past three minutes with a saucer left. Fly each chapter's mission once and compare it with its briefing. |
 | Expected | No battle stops while an enemy still fights. Each chapter has its own name, briefing and radio lines; the survey ship's speak of one ship. |
@@ -3643,7 +3670,7 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 
 | | |
 |---|---|
-| Scenario | `--no-original --strategy --chapter 7` |
+| Scenario | `--no-original --strategy --chapter 8` |
 | Preconditions | App 0.22.114 or later. |
 | Steps | Choose the raid. In another try, choose the other answer and wait for a side mission. |
 | Expected | The raid is offered at once, under the chapter's name. The later side mission does not bear that name. |

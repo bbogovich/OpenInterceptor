@@ -229,6 +229,7 @@ panel at the bottom: `= value` in green, an error in orange.
 | `mixed-dogfight` | both | Several factions at once, everyone hostile to someone. |
 | `escort` | interceptor | Escort an X-COM freighter against Wraiths and a Spectre. |
 | `debris-showcase` | both | Every class at 2 % hull in a row: damage textures at once, then one shot each shows explosion, shock wave and debris. Nothing shoots back. |
+| `disabled-showcase` | default | Three disabled craft among their electric arcs; they recover after a while (app 0.22.122). |
 | `base-assault` | interceptor | An alien base with plasma gun pods and shield pods; two wingmen. |
 | `outpost-strike` | default | A Dominion outpost with death-ray pods and a shield pod: shields drop with the pod, the pods die with the hub. |
 | `probe-net` | both | A friendly sensor probe 7 km ahead shows enemies on your radar early; a hostile jamming probe on the way halves your radar range and slows locks until you shoot it down. |

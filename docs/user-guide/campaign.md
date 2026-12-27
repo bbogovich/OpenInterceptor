@@ -406,7 +406,7 @@ One engine needs no lanes, the **cosmium-115 drive**, and only with it can you r
 
 1. Capture a visitor's triangle, wedge and sphere, and research each, and the visitors' engine.
 2. Research all other engines and rockets.
-3. Take the science vessel in chapter 10. The cosmium-115 aboard is enough for **four** drives.
+3. Take the science vessel in chapter 11. The cosmium-115 aboard is enough for **four** drives.
 4. Research *The lane-free drive*, and make the drives at a workshop.
 
 Every craft of a squadron needs the drive to leave the lanes. If a rocket is lost with one, a cargo pod with metal for

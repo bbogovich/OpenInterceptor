@@ -160,8 +160,10 @@ so pilots that start together do not act together.
   `def.with_stand_in(&StandIn) -> Result<MissionDef, String>` (app 0.20.0).
 - `mission/after.rs` (app 0.22.111): after the result. `enemies_left` says whether anyone is left to fight
   (`flight.stay_for_enemies`), and `aftermath` goes on counting kills and losses in the `Debrief`.
-- `mission/passenger.rs` (app 0.22.115): who has the passenger. It fills two extra groups of `World::groups` with the ships the shuttles and the
-  seekers are to fly to, so the pilots need to know nothing of passengers.
+- `mission/helpless.rs` (app 0.22.122): disabled enemies as beaten ones (`only_helpless`, `holds_beaten`, `prizes`), `scuttle:`,
+  `change:`, and the hand-over by a tug (`deliver`).
+- `mission/passenger.rs` (app 0.22.115): who has the passenger. It fills three extra groups of `World::groups` with the ships the shuttles and the
+  seekers are to fly to and the craft the passenger is on (`goal: {take: passenger}`), so the pilots need to know nothing of passengers.
 - `mission/jump.rs` (app 0.22.78): the second part. `MissionRun::second_part` sets `World::jump_held`, so that the
   simulation reports `SimEvent::JumpHeld` at the end of the player's countdown instead of letting the ship
   leave; `make_jump` then clears the battlefield, puts the player's side in a row and lets the roles with

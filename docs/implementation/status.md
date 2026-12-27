@@ -1059,6 +1059,10 @@ works meanwhile. Things under way are drawn at their true place on the map.
 **Room at the start of a battle** (app 0.22.104). Craft enter clear of those already there (`at.clear`), and a craft inside a
 large hull is eased out. Unit-tested; not played yet (MT-6-131).
 
+**Disabled craft and the runaway** (app 0.22.122; branch `battle/disabled-craft`). In the default campaign electric arcs play round a disabled craft,
+its crew recovers after a minute or two, wingmen spare it, and it counts as beaten and captured once nobody is left to fight. Engine cargo scuttles itself. A new
+chapter 3, *The Man Who Knew*, tells of the Eclipse Engine and starts its shipments; the serial has fifteen chapters. `interceptor` is unchanged.
+
 **Traffic, jump points and gliding visitors** (app 0.22.120; branch `strategy/traffic-and-jump-points`). In the default campaign freighters fly the
 lanes in their operator's colour, ships from Earth come by Gateway Station, and facilities have icons. A probe finds one lane, a survey ship all.
 Craft leave a battle only from jump points (`sim/jump.rs`, `flight.jump_points`), which the squadron comes out of. Visitors move along all axes

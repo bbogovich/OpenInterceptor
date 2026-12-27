@@ -367,6 +367,13 @@ Objects entirely behind the camera are skipped.
 - Debris that flies from the wrong place was modelled away from the object: pieces must be in
   the object's own model space. The viewer's debris look pulls them apart from where they sit.
 
+## Arcs round a disabled craft (`render::arcs`, app 0.22.122)
+
+`Renderer::draw_arcs` draws each disabled craft's current level of detail once more, larger, with the additive glow material and the picture of
+[`flight.disabled.effect`](../../modding/reference.md#flightdisabled). `arcs::Shell` is that copy, made once for each model and level. Its texture coordinates come from
+where each vertex is, since many parts have none that would do. `arcs::strike` moves the picture and changes its brightness 14 times a second,
+from the battle's clock and the ship's number, so that it is the same in a repeat. Nothing in `sim` knows of it.
+
 ## Inside a jump point (`render::jump`, app 0.22.120)
 
 `Renderer::draw_jump_point` draws three spheres round the jump point's middle while the eye is inside, after the glows and with the same

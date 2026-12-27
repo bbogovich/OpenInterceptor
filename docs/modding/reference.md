@@ -226,6 +226,7 @@ The same keys; `objects` defaults to `kind: station`.
 | `systems` | ids | by `kind` | Fitted systems, **replacing** the default list; usually edit it instead: `systems+: [ecm]`, `systems-: [vct]`. |
 | `repair_rate` | number | `damage.repair_rate` | Hit points per second the crew repairs. |
 | `capturable` | bool | `true` for fighter, drone, probe, debris | Can be captured with a tractor beam when disabled. |
+| `recovery` | number | 1 | App 0.22.122: how many times [`flight.disabled.recovers`](#flightdisabled) its crew needs once it is disabled; 0 = never. |
 | `towable` | bool | `false` | Can be towed away even when not disabled — a cargo container; a mounted one is torn off its hub by the tractor (app 0.9.2, [Stations and modules](stations.md#cargo-containers-and-moving-hubs)). |
 | `cargo` | bool | `false` | A cargo container, counted by the mission query `cargo(role)` and the mission key `cargo:` (app 0.9.2). |
 | `behaviour` | id | none (armed AI ships fly `builtin_attack`) | AI behaviour ([Behaviours](behaviours.md)). |
@@ -572,6 +573,7 @@ Texture names match a model's textures by file name without folder or extension,
 | `finish_own` | percentage | 0 | App 0.22.72: the chance that an AI craft shot helpless is destroyed by its nearest mate, so that nobody captures or salvages it (`per_level` allowed). `interceptor`: 8.75 % on the first level to 48.75 % on the last (the original's two rolls, **verified**). |
 | `debrief_delay` | time | 30 s | After a mission's result the verdict shows and the computer voice speaks at once; the battle runs on this long before the debrief, with a countdown (Enter shows it now; a retreat shows it at once). `0s` = at once (app 0.7.4). |
 | `stay_for_enemies` | yes/no | no | App 0.22.111: once a mission's result is in, the battle goes on while enemy craft that can fight are left, and `debrief_delay` begins when the last is destroyed, shot helpless or gone. The player may leave at any time (jump out, Enter or the pause menu): the result stands. Kills and losses go on counting; no more waves arrive. Stations, turrets, mines and probes do not count. The default campaign: yes. |
+| `disabled` | map | none | App 0.22.122: what becomes of disabled craft, and how they look ([below](#flightdisabled)). |
 | `formation_gap` | number | 3 | A wingman's formation slot is at least this many × the two ships' combined radii from its leader; tighter slots in scenarios and missions are pushed out ([R-CMB-022](../specification/requirements/combat.md#r-cmb-022-wingmen-keep-their-distance)). |
 | `radar_colors` | map | see below | Radar blip and target-marker colours by relation to the player: `friendly` (own faction, default green), `hostile` (either side hostile, red), `neutral` (yellow), `objective` (objects with `protect: true`, cyan), `missile` (app 0.22.81, yellow), `marked` (app 0.22.99, violet: the cross-hairs round the craft the player marked). Each is `[r, g, b]`, 0..1. |
 | `taunts` | map | none | App 0.22.84: `texts` (up to ten), `answer_chance` (50%), `answer_delay` (4s), `answer_spread` (4s), `quiet` (15s) ([Taunts](voices.md#taunts)). |
@@ -708,6 +710,28 @@ flight:
 | `black_hole_cap` | number | 20 | A black hole's largest pull, as a multiple of its pull at 1 km. |
 | `hazard_clearance` | distance | 300m | Rocks and mines are placed no nearer than this to a craft. |
 
+### `flight.disabled`
+
+App 0.22.122. Without it a disabled craft stays as the damage rules leave it (`interceptor`).
+
+```yaml
+flight:
+  disabled:
+    recovers: [75s, 120s]
+    recovers_to: 60%
+    beaten: yes
+    effect: {texture: textures/disabled_arcs.png, color: [0.55, 0.85, 1.0], size: 1.08, repeat: 0.8}
+```
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `recovers` | time or `[least, most]` | never | How long until an AI craft's engines and manoeuvring work again, times its class's `recovery`. The clock stands still while it is in a tractor beam or a shuttle is alongside. A craft that has given up or lost its pilot does not recover. |
+| `recovers_to` | percentage | 60% | What those systems then have. |
+| `beaten` | bool | no | Disabled enemies count as beaten once nobody is left to fight ([Missions](missions.md#disabled-enemies)). |
+| `effect` | map | none | The craft is drawn a second time, `size` times as large, with `texture` in `color` over it. The picture is **added** to what is behind it, so its background must be black, and it has to tile. `repeat`: how often it repeats within the craft's radius. A picture only: shots, collisions and radar deal with the craft. |
+
+Wingmen try to disable a craft that has recovered once more (`help_disable`), until it fires at one of them.
+
 ### `flight.wing` { #flightwing }
 
 A wingman's judgement (app 0.22.95): what it does without being told.
@@ -720,7 +744,7 @@ flight:
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `leaders_target` | `last` / `any` / `never` | `last` | The leader's own target: taken when nothing else is left, like any other, or never (the original). An *attack my target* order overrides it. |
-| `spare_disabled` | bool | `true` | Leave helpless ships that can be captured (`capturable`) alone. *Attack my target*, given while the ship is already helpless, overrides it. |
+| `spare_disabled` | bool / `all` | `true` | Leave helpless ships that can be captured (`capturable`) alone; `all` (app 0.22.122, the default campaign): every helpless ship. *Attack my target*, given while the ship is already helpless, overrides it. |
 | `help_disable` | bool | `true` | While the leader fires a disabling beam (`effect: systems`) at a ship, wingmen on the same ship use theirs; those without one shoot only until its shields are down. No missiles. It ends when the leader launches a missile, or fires ordinary beams with the shields already down. |
 | `hold_shields` | percentage | 15% | What counts as down: this share of the shield bank facing the wingman. |
 | `careful` | bool | `true` | No beams with a friend in the line of fire. No missile that would catch a friend in its burst, or at a target that is helpless, unarmed or already doomed by missiles on their way. |

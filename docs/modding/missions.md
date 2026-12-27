@@ -104,11 +104,13 @@ missions:
 | `speed` | number | 0 | Starting speed, m/s. |
 | `formation` | id | `flight.formation` (`vee`) | Wingmen (`ai: wingman`): the [formation](reference.md#formations) they fly in (app 0.6.6). Wingmen of every wingman role take successive slots of it, so two roles never share a slot. An unknown formation is a load error. Escorts (below) use it too. |
 | `escort` | role name | none | **Escorts** (app 0.9.2): each member flies in `formation` on the **newest live member** of that role (a tug), with a behaviour whose manoeuvre is [`escort`](behaviours.md#manoeuvres). A role that is not defined is a load error (`roles.x.escort: no role 'y'`). |
-| `goal` | `{attack: roles}` or `{guard: roles}` | none | What the group was sent to do ([below](#goals-and-flights)), with optional `respond` and `leash` distances (app 0.22.70). |
+| `goal` | `{attack: roles}`, `{guard: roles}` or `{take: roles}` | none | What the group was sent to do ([below](#goals-and-flights)), with optional `respond` and `leash` distances (app 0.22.70). |
 | `flight` | bool | `false` | They arrive as one flight, in `formation` behind the first of them, until an enemy is near (app 0.22.70). |
 | `personalities` | id: weight | the class's | Behaviours each member draws from ([Behaviours](behaviours.md#personalities-pilots-that-differ), app 0.22.70). |
 | `inspect` | `{range, time, line, disabled}` | none | The player can inspect its members: keep one as the target within `range` (400 m) for `time` (2 s). `line` is shown then, `{name}` being the craft (app 0.22.70). `disabled: yes` (app 0.22.105): only a disabled craft can be inspected. |
 | `yields` | `{hull, line}` | none | App 0.22.105: a member shot down to `hull` (a fraction, 50 %) gives up: it is disabled for good, whatever the weapon. `line` is shown then, `{name}` being the craft. With `inspect: {disabled: yes}` it makes a capture that needs no special gun (`regents_message`). |
+| `scuttle` | condition | none | App 0.22.122: while it holds, a disabled member blows itself up. The default Engine cargo: `count(guards) == 0`. [Disabled enemies](#disabled-enemies) count as gone in it. |
+| `change` | `{when, behaviour}` | none | App 0.22.122: once `when` holds, also after the result, the members fly that behaviour and forget their goal. |
 | `at` | arrival | the player's start | **Where** it enters (below). |
 | `arrive` | condition | at the start | **When** it enters: the role spawns the first time this holds. |
 | `delay` | time, or `[least, most]` | none | App 0.22.115: how long after `arrive` first held it really enters; with two times, drawn by lot. |
@@ -144,6 +146,12 @@ escorts: {class: raider_saucer, goal: {guard: clippers, near_me: 3.5km, leash: 4
 - **`guard` with `near_me`** (app 0.22.72): a guard takes the nearest enemy that nobody attacks
   within `near_me` of itself; if there is none, the enemy nearest to what it guards. `respond` then
   does nothing; `leash` still counts.
+
+- **`take`** (app 0.22.122): they want the named craft whole. Fighters shoot it only until it is disabled, with a
+  disabling beam if they have one, and then fight whoever is about. A tug (`do: tow`) stays near it until it is disabled and
+  drags it off. With `to: role` the tug brings it to a ship of that role, which takes it aboard with everybody in it; without, it jumps out with it.
+  Once `destroy_when: condition` holds, fighters shoot to kill. The name `passenger` stands for whichever craft the
+  [passenger](#somebody-aboard) is on, and works with `guard` and `attack` too.
 
 Without `respond` or `leash` the pilot's own [`tactics:`](behaviours.md#goals-leashes-and-flights)
 count. With several names each member takes one in turn. When no goal ship is left, they fight
@@ -311,12 +319,22 @@ objectives:
 | `aboard` | The role that carries them. |
 | `shuttles` | Roles of either side. Give their class a behaviour with `do: dock, waits: yes` (`shuttle_pilot`): once anybody knows the craft, it becomes their goal. A shuttle that has them can be robbed when it is disabled. |
 | `seekers` | How the enemy finds them: craft of `role` within `range` of a carrier for `time`, all in all. Their goal is the craft not looked at yet (`raider_spotter`). |
+| `known` | `yes`: both sides know from the start which craft it is (no; app 0.22.122). |
+| `stopped` | `yes`: they can be taken off a craft only once it is disabled, also the first one (no; app 0.22.122). |
 | `found`, `taken` | The messages; `{name}` is the craft. |
 
-Do not give shuttles or seekers a `goal` of their own. Once anybody knows, the craft with the passenger has the ring of
+A hostile tug that jumps out with the craft in tow has the passenger. Do not give shuttles or seekers a `goal` of their own. Once anybody knows, the craft with the passenger has the ring of
 a [priority target](#roles).
 
 **`hostile`** is a list of pairs of factions. It works in any mission, and for that battle only.
+
+## Disabled enemies
+
+With [`flight.disabled`](reference.md#flightdisabled)` {beaten: yes}` (app 0.22.122; the default campaign) disabled is as good as destroyed as soon as
+**no enemy that can fight is left**, station guns included. `win`, `secured`, `arrive`, `scuttle` and the `when` of a wave then see
+disabled enemies as destroyed (`destroyed_all`, `destroyed_any`), as gone (`count`), and as captured (`captured_any`) if their class is
+`capturable` or `towable`. `lose` and `draw` do not. After a win those that can be taken count as captured
+without being towed out. While anybody can still fight for them, disabled craft can recover.
 
 ## Hazards
 
@@ -449,6 +467,7 @@ Four default-campaign missions whose reward is what the Guard *learns*
 | `mining_raid` | stops harvesters that dig at rocks in turn | `do: dock` with `stops:` |
 | `strange_ring` | destroys a ring, or disables its research ships, within five minutes | `timer: {after: 5min, then: lose}` |
 | `survey_flight` | stops a survey ship and takes its charts | `yields:`, `inspect: {disabled: yes}` |
+| `runaway` | sees a stolen shuttle to its jump point while tugs try to drag it back to a frigate | `goal: {take: passenger, to:, destroy_when:}`, `change:`, `passenger: {known:, stopped:}` |
 | `regents_message` | stops a messenger without destroying it, then holds close to take the message off | `yields:`, `inspect: {disabled: yes}`, `inherit:` |
 | `supply_raid` | destroys two guarded supply ships beyond radar range | reached through `track(raid)` |
 

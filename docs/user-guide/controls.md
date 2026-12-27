@@ -81,6 +81,12 @@ they stay within 3 km of you; in X-COM: Interceptor they go after enemies at any
 X-COM they go on fighting the others. After *evasive*, or when the target you sent them at is gone, they fire at
 will again.
 
+**Disabled craft** (app 0.22.122, default campaign). Electric arcs play round a craft that has been disabled. Your wingmen leave
+it alone. After a minute or two its crew gets the engines going again, and you have to stop it once more; your wingmen then
+use their magnet rays, unless it shoots at one of them. A craft held by a tractor beam does not recover. When only disabled enemies are left,
+they are beaten: the mission can be won, and those that can be captured are yours without towing. An Eclipse Engine
+cargo blows itself up when it is disabled and its escort is beaten.
+
 **Taking a ship whole** (app 0.22.95). When you fire a disabling beam — the Tachyon Pulser, or the default
 campaign's magnet ray — wingmen on the same target help: with the same kind of beam if they carry one, otherwise
 only until its shields are down. Launch a missile or put ordinary beams into the bare hull, and they take it that
