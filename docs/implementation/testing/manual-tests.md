@@ -3306,6 +3306,87 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 | Steps | Wait for its hangar and the first saucer transfer. Shoot one transfer down, let one through, then destroy the hangar. |
 | Expected | No attack comes from the hangar before a transfer has arrived. The hangar can be selected on the map beside its star. Destroyed, it is gone and so is the site. |
 
+### MT-6-144 — Retiring a probe
+
+| | |
+|---|---|
+| Scenario | Default campaign with some probes out |
+| Preconditions | App 0.22.108 or later. |
+| Steps | Select a probe on the map and press *Retire*; answer No, then again Yes. Click another probe twice and look at its box. With 12 out, try to send one more. |
+| Expected | The button is there only while a probe is selected. No keeps the probe, Yes removes it and its circle. The box has the same order. At 12 the message says to retire one, and after that another can be sent. |
+
+### MT-6-145 — The Archive on hyperspace lanes
+
+| | |
+|---|---|
+| Scenario | A new default campaign |
+| Preconditions | App 0.22.108 or later. |
+| Steps | Open the Archive, turn to *Marvels*, choose *Hyperspace lanes* and read the text to its end. |
+| Expected | The topic is there on the first day. A chart of five stars joined by lanes turns beside the text, and all of the text can be read. |
+
+### MT-6-146 — Visitors on the map
+
+| | |
+|---|---|
+| Scenario | Default campaign, from about day 12 |
+| Preconditions | App 0.22.109 or later. |
+| Steps | Let time run until something unknown is sighted; watch where it goes. Select it. |
+| Expected | It comes from the edge of the map, crosses between stars without regard to the lanes, stays at some and leaves again. It is pale blue, and its owner is unknown. |
+
+### MT-6-147 — A battle with visitors
+
+| | |
+|---|---|
+| Scenario | `--mission visitor_contact`, then `visitor_probe`, `visitor_gathering` |
+| Preconditions | App 0.22.109 or later. |
+| Steps | Look at each craft from near and far. Listen to the music before and during the fight. Destroy the capsule. |
+| Expected | The dark hulls can be made out against space and their lamps glow and pulse. The music is slow and uneasy, then led by theremins. The capsule can be destroyed and the battle is won. |
+
+### MT-6-148 — Capturing a visitor
+
+| | |
+|---|---|
+| Scenario | Default campaign with magnet rays and a Meteor or Thunderbolt |
+| Preconditions | App 0.22.109 or later. |
+| Steps | Disable a visitor's craft, tow it and jump. Look at the stores, the Hangar and the Lab. |
+| Expected | Its equipment is in the store but cannot be fitted before it is researched. It is on neither Market nor Works. After the recording, the topics on what they want open one by one. |
+
+### MT-6-149 — The Archive on the powers
+
+| | |
+|---|---|
+| Scenario | A new default campaign |
+| Preconditions | App 0.22.109 or later. |
+| Steps | Read *Powers of the void* and *Marvels > Is anybody out there?*. |
+| Expected | The Guard, the Dominion, the Regent, the Black Comet and four companies each have a page with a model. |
+
+### MT-6-150 — A survey ship comes home
+
+| | |
+|---|---|
+| Scenario | A new default campaign |
+| Preconditions | App 0.22.109 or later. |
+| Steps | Survey a star, and try to send a second ship at once. Wait for the report and the return, then survey again. Lose one, and buy another. Load a save from before 0.22.109. |
+| Expected | The second order is refused: no ship at the base. The ship flies back after its report and is in the store again. A lost ship stays lost. The old save has one survey ship. |
+
+### MT-6-152 — Enemies left after the result
+
+| | |
+|---|---|
+| Scenario | Default campaign, a convoy's defence |
+| Preconditions | App 0.22.111 or later. |
+| Steps | Keep a clipper alive until it jumps while raiders are left. Fight on; destroy the last one. Again, and jump out while some are left. Again, and leave from the pause menu. Once, be shot down after the verdict. |
+| Expected | The verdict shows and the battle goes on, with a line that counts the enemies. The debrief comes 30 s after the last is destroyed or gone. Leaving early still reports a win. Shot down late, the craft is lost and the win stands. |
+
+### MT-6-151 — Small text on the star map
+
+| | |
+|---|---|
+| Scenario | Default campaign, Bridge; then X-COM's star map |
+| Preconditions | App 0.22.110 or later. |
+| Steps | Point at a star, a base and a contact. Turn on Supply Lines. Zoom into a star and point at a planet. Look at X-COM's map. |
+| Expected | In the default campaign the names and the supply text are half as tall as the lists' text and can still be read. X-COM's labels are as before. |
+
 ### MT-6-131 — Room at the start of an escort
 
 | | |

@@ -44,6 +44,7 @@ The Stage 1 keys still work: a class with `model:` (and `debris:` as a list of p
 | `states` | Named conditions, each with `textures` swaps, optionally its own **`model`** (a mesh replacing the intact one in that state; collision keeps the intact shape) and its own **`debris`** set: construction stages (`build_25`, `build_60`, `build_90`), `destroyed` (see below). A scenario object shows a state with `state:`. |
 | `debris` | The debris set thrown when the object is destroyed. |
 | `destroyed_effect` | The effect of its explosion (default: the engine's `explosion`). |
+| `lights` | Lamps that glow whatever the sun does (app 0.22.109), so that a dark craft can be seen against space: `lights: [{at: [0, -2, 0], size: 5, color: [1, 0.2, 0.15], pulse: 2.4s}]`. `at` is in the model's own space: place an empty in Blender where the lamp is, export the model with *-Z forward, Y up*, and write its place as `[x, z, -y]`. Put it on the surface or just outside. A disabled craft's lamps are almost out. |
 
 **Texture names.** A swap matches a model's texture by **name**: the file name without folders
 or extension, compared case-insensitively (`texture_key`). `guard_hull` matches

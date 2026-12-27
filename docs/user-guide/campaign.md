@@ -346,6 +346,13 @@ Since app 0.22.79. A probe watches a part of the map where you have no base. Pre
 and send one from its menu. It lasts some weeks. Do not send one close to a black hole: it is pulled in.
 In X-COM the base needs a working Probe Launch module; the first base has one, and three sensor probes.
 
+Since app 0.22.108, default campaign: only 12 probes can be out at once. To watch somewhere else, select a probe on the map
+and press *Retire* on the plate at the upper left (or click the probe twice and choose it in the box). After you confirm, the
+probe destroys itself, and you can send another. You do not get the old one back.
+
+Probes fly straight to where you send them. Everything else keeps to the lanes between the stars: the Archive explains why, under
+*Marvels > Hyperspace lanes*, open from the start (app 0.22.108).
+
 The button beside it starts a mission the other way round: choose the craft first, then click the target.
 
 A second click on a star opens its menu. Your own base's star has *Open …* there, which goes to the Bases screen.
@@ -399,6 +406,9 @@ decide where to survey and what to build.
    research site (reserves and features since app 0.16.2), and since app 0.20.0 which kinds of
    facility the system suits (*suits: Mining facility, Manufacturing center*). A survey ship may
    be attacked at the system: see [below](#survey-ship-attacked).
+   In the default campaign (app 0.22.109) survey ships are your own, and you start with **one**. It leaves the base's
+   store, reports, and **flies home** for its next survey; it can be attacked on the way out. A lost one is gone: buy
+   another (*Market > Buy > Supplies*) or make one in a workshop. A second ship lets you survey two stars at once.
 2. **Build.** With a system selected, the info panel offers each kind of facility that may be
    built there as a button with its cost, and the Supply list offers every kind:
    - a **mining facility** needs a surveyed system with deposits;
@@ -553,6 +563,22 @@ map like your own.
 - **At 0** it joins the Dominion for good. The Dominion builds it a hangar, then flies saucers in. The hangar has
   nothing to attack with until they arrive, so intercept the transfers, or destroy the hangar and the site with it.
 - **Their defence.** A company that has been attacked may buy fighters. They can drive raiders off by themselves.
+
+## Visitors
+
+*App 0.22.109, default campaign.* Now and then something nobody can name comes in from the edge of the map. It keeps to
+no hyperspace lane, looks round a few stars and leaves the way it came. The visitors own nothing on the map and look for
+no quarrel, but may fire on a facility, a convoy, a survey ship or a patrol they come across.
+
+- **On the map** they are pale blue contacts, seen like any other once your radar or a probe covers them.
+- **A white capsule** is one of their probes. Only drones guard it, unless one of their craft is at the same star.
+- **Their craft** are black triangles, wedges and pearl spheres, all with lamps, and they fire plasma.
+- **Taking one whole.** Shoot it down with a magnet ray, take it in tow with a tractor ray (Meteor and Thunderbolt) and
+  jump out. A captured craft yields equipment nobody sells or makes. Research it before you can fit it. A wreck yields nothing.
+- **What they want** can then be researched, one topic after another. It does not change the campaign.
+
+The Archive has entries on the Guard, the Dominion, its Regent, the Black Comet, the four companies and the old ruins from
+the first day (*Powers of the void* and *Marvels*).
 
 ## Capital ships
 

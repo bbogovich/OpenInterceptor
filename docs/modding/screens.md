@@ -199,12 +199,12 @@ and kept; one that cannot be loaded is reported on standard error once
 | `chart` | `{grid, axis, text, mark, levels}` | the original's greens | The colours, `[r, g, b]` each, of a `graph` (its lines behind, axes, numbers and months, low and high lines; `colour` is the graph's own line) and of an activity `map` (`text` for the legend, `levels`: four colours for none, 1 – 5, 6 – 15 and 16+ a month) (app 0.22.62). |
 | `base_portraits`, `base_portrait_frames` | list of assets, number | none, 1 | A `map`'s system picture for a system with the player's base (first) and, for when the map has them, enemy bases (second), animated over that many rows (app 0.22.22). |
 | `knob` | `{frames, count, stops, reach, lamps_off, lamps_on, unavailable}` | none | A `knob`'s turning frames (rows N … N + count − 1, at `pos`), its click points (one per level), the px around a point that picks it (14), and a lamp per point (app 0.22.22). |
-| `panel` | name | none | The panel the widget belongs to: `hide(<panel>)` and `show(<panel>)` hide and show it (app 0.22.23). |
+| `panel` | name | none | The panel the widget belongs to: `hide(<panel>)` and `show(<panel>)` hide and show it (app 0.22.23). The panel `own_probe` (app 0.22.108) shows itself, while one of the player's probes is selected. |
 | `panel: "!<name>"` | text | none | Since app 0.22.79: the widget shows while that panel is hidden. The screen's own key `hidden: [<panel>, …]` lists the panels hidden when it is first opened. |
 | `hot` | `[x, y, w, h]` | the picture | Since app 0.22.79: where a button is pressed, when that is not its whole picture (keys whose pictures' corners overlap). |
 | `zoom_levels` | list of numbers | none | A `map`'s fixed zoom levels in map units per design pixel, in place of free zoom (app 0.22.21, [Zoom levels](#zoom-levels)). |
 | `months`, `legend` | list of text | Jan … Dec, none | A `graph`'s month names (January first), and the labels of a finance graph's low / high lines or of an activity map's four classes; text keys allowed (app 0.22.21). |
-| `labels` | `{font, colour, base_colour, rise, base_rise, box, cycle, margin}` | none | A `map`'s labels the original's way ([Map labels](#map-labels), app 0.22.17). Without it every star's name is drawn beside it. |
+| `labels` | `{font, colour, base_colour, rise, base_rise, box, cycle, margin, size}` | none | A `map`'s labels the original's way ([Map labels](#map-labels), app 0.22.17). Without it every star's name is drawn beside it. |
 | `slots`, `slot_size` | list of `[x, y]`, `[w, h]` | none, `[76, 75]` | A hangar `list`'s sockets on the art (centres): the selected craft's hard points as icons only — the hull's slots in order, each with its fitted item's icon; a click selects a socket (app 0.22.17; icons only since app 0.22.21). |
 | `slot_icons`, `slot_unusable`, `slot_empty`, `slot_selected` | map of item id or kind → asset, then assets | none | The sockets' images: a fitted item's icon by item id, else by item kind, the image on sockets past the hull's hard points, the image on a hard point with nothing fitted (`slot_empty`, app 0.22.55), and the selected socket's overlay drawn at (+1, +1) (app 0.22.21; replaces 0.22.17's `slot_font`). An image larger than `slot_size` is scaled down to it, so art can be painted at twice the design size (app 0.22.55). |
 | `slot_feather` | number | 0 | Since app 0.22.79: fades the outer pixels of `slot_selected`, for a halo painted on another background. |
@@ -298,6 +298,7 @@ quantity of each row is set there, and nothing happens until a button runs `orde
 | `topic(prev)`, `topic(next)`, `topic(assign)` | Since app 0.22.81: the topic a [research screen](#the-research-screen-app-02281) shows, and the current base set to work on it. |
 | `links(up)`, `links(down)` | Since app 0.22.81: scrolls that screen's list of downlinks. |
 | `mission(lead)` | Since app 0.22.98: in the launch dialog, the player flies the next of the chosen craft. |
+| `probe(retire)` | Since app 0.22.108: asks whether the selected probe shall destroy itself (`probes.retire`). |
 | `mission(choose)` | Since app 0.22.79: opens the launch dialog without a target; after `mission(launch)` the target is clicked on the map. |
 | `title(<item>)` | Since app 0.22.54: an item of the [main menu](#the-main-menu-as-a-screen): `continue`, `new`, `load`, `battles`, `simulator`, `options`, `intro`, `credits` or `quit`. |
 | `option(<row>)`, `option_back(<row>)` | Since app 0.22.56: steps a row of the [options or of the simulator](#the-options-and-the-simulator) on, or back. |
@@ -633,6 +634,7 @@ several objects are in the box their labels take turns, one at a time, each for 
 | `box` | 30 | 30 |
 | `cycle` | 60 | 15 map-counter steps of 4 ticks |
 | `margin` | 3 | 3 |
+| `size` | 1 | – (app 0.22.110) How large the text over the map is: 1 is the font's own size, 0.5 half of it. It covers the hover labels, the supply lines' text and, zoomed in, all the text of a [star system](#one-star-system-system). The default campaign: 0.5. |
 
 ```yaml
 # packs/interceptor/rules/screens.yaml: the CSD's star map
@@ -997,7 +999,7 @@ One bright letter runs along each line.
 | `font` | none | A sheet font of the skin. |
 | `colour`, `bright` | `[0, 0.78, 0]`, `[0, 1, 0]` | The text, and the running letter. |
 | `lines` | `Object: {object}`, `Class: {class}`, `Owner: {owner}` | Text or `@key`, with `{object}`, `{class}`, `{owner}`. |
-| `names` | plain English | The words for kinds of object and owners: `star`, `installation`, `base`, `own`, `rival_installation`, `rival_base`, `rival_outpost`, `rival`, `squadron`, `rival_squadron`, `freighter`, `survey`, `probe`, `ship`, `colony`, `settlers`, `nobody`; how a facility stands (app 0.22.103): `building`, `attacked`, `disabled`, `repairing`, `depleted`, `working`. |
+| `names` | plain English | The words for kinds of object and owners: `star`, `installation`, `base`, `own`, `rival_installation`, `rival_base`, `rival_outpost`, `rival`, `squadron`, `rival_squadron`, `freighter`, `survey`, `probe`, `ship`, `colony`, `settlers`, `nobody`, `visitor` and `unknown` (app 0.22.109: a visitor's craft and its owner); how a facility stands (app 0.22.103): `building`, `attacked`, `disabled`, `repairing`, `depleted`, `working`. |
 | `places` | none | `[left, foot, width]` of each line in design pixels (app 0.22.98): the lines then stand on a plate beside the map, cut with "..." at their width, and only the names of what the player points at are among the stars. The headings on the default campaign's plate are `text` widgets. |
 | `size`, `gap`, `line_height` | `[180, 44]`, 30, 13 | The box, its distance from the map's middle, and the line pitch. |
 

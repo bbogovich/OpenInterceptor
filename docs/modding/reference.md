@@ -512,6 +512,7 @@ When a class breaks off, jinks or flees is still the pack's own (derived).
 | `states` | mapping state: `{model, debris, textures}` | none | Named conditions: construction stages (`build_25` …), `destroyed` (a mounted module's wreck). `model` replaces the intact mesh in that state; `debris` is the debris set used when destroyed in that state; `textures` swaps. |
 | `debris` | id | none | Debris set thrown when destroyed. |
 | `destroyed_effect` | id | `explosion` | Effect of its explosion. |
+| `lights` | list of `{at, size, color, pulse}` | none | App 0.22.109: lamps that glow. `at`: a point in the model's own space; `size`: metres (1); `color`: 0..1 (white); `pulse`: the time from bright to dim and back (none: steady). |
 
 Texture names match a model's textures by file name without folder or extension, case-insensitively. Guide: [Looks](looks.md).
 
@@ -561,6 +562,7 @@ Texture names match a model's textures by file name without folder or extension,
 | `wing` | map | see [below](#flightwing) | App 0.22.95: how wingmen choose and treat their targets. |
 | `finish_own` | percentage | 0 | App 0.22.72: the chance that an AI craft shot helpless is destroyed by its nearest mate, so that nobody captures or salvages it (`per_level` allowed). `interceptor`: 8.75 % on the first level to 48.75 % on the last (the original's two rolls, **verified**). |
 | `debrief_delay` | time | 30 s | After a mission's result the verdict shows and the computer voice speaks at once; the battle runs on this long before the debrief, with a countdown (Enter shows it now; a retreat shows it at once). `0s` = at once (app 0.7.4). |
+| `stay_for_enemies` | yes/no | no | App 0.22.111: once a mission's result is in, the battle goes on while enemy craft that can fight are left, and `debrief_delay` begins when the last is destroyed, shot helpless or gone. The player may leave at any time (jump out, Enter or the pause menu): the result stands. Kills and losses go on counting; no more waves arrive. Stations, turrets, mines and probes do not count. The default campaign: yes. |
 | `formation_gap` | number | 3 | A wingman's formation slot is at least this many × the two ships' combined radii from its leader; tighter slots in scenarios and missions are pushed out ([R-CMB-022](../specification/requirements/combat.md#r-cmb-022-wingmen-keep-their-distance)). |
 | `radar_colors` | map | see below | Radar blip and target-marker colours by relation to the player: `friendly` (own faction, default green), `hostile` (either side hostile, red), `neutral` (yellow), `objective` (objects with `protect: true`, cyan), `missile` (app 0.22.81, yellow), `marked` (app 0.22.99, violet: the cross-hairs round the craft the player marked). Each is `[r, g, b]`, 0..1. |
 | `taunts` | map | none | App 0.22.84: `texts` (up to ten), `answer_chance` (50%), `answer_delay` (4s), `answer_spread` (4s), `quiet` (15s) ([Taunts](voices.md#taunts)). |
@@ -870,6 +872,7 @@ Interactive music sets (app 0.11.0; guide: [Music](music.md)). A definition sect
 | `stingers` | map of name → asset | none | Played once: `victory` (a mission won), `death` (any other result); `good` and `bad` are loaded but not yet played. |
 | `threat_range` | distance | `12km` | A hostile craft this close to the player: `threat`. |
 | `battle_range` | distance | `4km` | This close: `battle`. |
+| `factions` | list of faction ids | none | App 0.22.109: the set plays only in battles with one of these factions, instead of the others. |
 | `volume` | fraction | `60%` | The set's level (× the player's music volume). |
 
 ### `skins`

@@ -45,6 +45,9 @@ A stinger plays once, over the segment that is playing.
 - **In a battle** one of the campaign's sets is chosen by the battle's star-field seed (set
   `seed mod number of sets`), so the same battle always has the same music and different
   battles vary.
+- A set with **`factions: [<faction>]`** (app 0.22.109) plays only in battles where one of them takes part, and is then the
+  only choice. The default campaign's `strange` set does this for the visitors: unresolved chords and a slow
+  heartbeat, and theremins in the battle.
 - **On the strategy screen** the first set plays its `strategy` state (or its `cruise`).
 - **On the main menu** the first set plays its `menu` state, else its `strategy` state.
 - Every other screen — the launcher, the credits roll, the viewer, the asset browser, videos and cutscenes — is

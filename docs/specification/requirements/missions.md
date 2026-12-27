@@ -95,6 +95,9 @@ When the result is decided the verdict MUST be shown at once ("MISSION ACCOMPLIS
 !!! note "From user feedback (app 0.7.4, main `9295707`)"
     The user's playtest asked to see the battle end: the result is announced (verdict and computer voice) at once, and the battle runs on for `flight.debrief_delay` before the debrief. `flight::debrief_due` decides when; the wait is skipped with Enter.
 
+!!! note "From user feedback (app 0.22.111)"
+    With `flight.stay_for_enemies` (the default campaign) a decided battle goes on while enemy craft that can fight are left; the wait begins when the last is gone. Leaving after the result keeps it, in every campaign. `MissionRun::aftermath`, `MissionRun::enemies_left`; MT-6-152.
+
 !!! note "Campaign battles (app 0.7.1)"
     In a campaign battle the debrief returns to the strategy screen (Enter or Esc), which applies salvage, score, money and flags (R-STR-003, R-STR-010).
 

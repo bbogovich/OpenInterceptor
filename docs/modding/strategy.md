@@ -1264,6 +1264,7 @@ probes:
   hazards: [black_hole]    # star classes that draw in a probe sent near them
   hazard_radius: 250
   hazard_pull: 20
+  retire: yes              # a probe can be told to destroy itself
   kinds:
     sky_eye: {sensors: 700, life: [20d, 30d], speed: 400}
     watch_hound: {sensors: 500, life: [30d, 45d], speed: 400, max: 4, patrol: {radius: 500, points: 8, speed: 60}}
@@ -1275,6 +1276,7 @@ probes:
 | `max` | 0 | The most out at once (0: no limit). |
 | `within`, `reach` | none | How far from the map's middle, and from its base, one can be sent. |
 | `hazards`, `hazard_radius`, `hazard_pull` | none, 0, 50 | Star classes that catch a probe whose journey **ends** within the radius; it drifts there at `hazard_pull` units an hour and is lost. One that only flies past is not caught. |
+| `retire` | no | App 0.22.108: the player can have a selected probe destroy itself, which makes room under `max`. X-COM has no such order, so its campaign leaves this out. |
 | `kinds.<item>` | | The kinds, by their item (give the item `kind: probe`). |
 | … `sensors`, `speed` | 1000, 1000 | How far it sees; map units an hour. |
 | … `life` | `[21d, 35d]` | The least and the most time it lasts. |
@@ -1346,6 +1348,40 @@ straight), stays, and sees what comes near ([`launch.sensors`](#launch)) until i
    **wrecked** ([Wrecks and repair](#wrecks-and-repair); until app 0.19.0 it was removed), and
    the `undefended` score applies — unless the base's [`defence`](#base_modules-and-base_types)
    turns it away (app 0.16.10).
+
+## Visitors
+
+*App 0.22.109.* `visitors:` brings craft that belong to nobody on the map and only pass through. Each comes in from the
+edge of the map, flies straight (whatever `travel:` says) to a few stars, stays at each, and leaves where it came in. It
+avoids stars where the player has a base. What it meets it may fire on for a while: a facility, a convoy, a survey ship or a patrol.
+Without the section there are none.
+
+```yaml
+visitors:
+  notices: 150                 # how near something must pass, map units
+  flights:
+    visitor_craft: {first: 20d, every: [16d, 34d], stars: [2, 4], stay: [10h, 26h], max: 1, engage: 40%, siege: 6h,
+                    convoy: visitor_convoy, survey: visitor_survey, together: visitor_gathering}
+raids:                         # its name, speed, faction and battles
+  visitor_craft: {name: Craft of unknown make, mission: visitor_contact, siege: visitor_siege, faction: visitors,
+                  every: 30d, chance: 0%, target: system, speed: 520, strikes: false}
+```
+
+| Key of a flight (named after a raid) | Meaning |
+|---|---|
+| `first` | None come before this time of the campaign. |
+| `every` | `[least, most]` time from one to the next. |
+| `stars`, `stay` | How many stars it visits, and how long it stays at each: `[least, most]`. |
+| `max` | The most of this kind on the map at once. |
+| `engage`, `siege` | The chance that it fires on something it meets, and for how long. |
+| `convoy`, `survey` | The missions flown when it is caught attacking one (at a facility: the raid's `siege`). |
+| `together` | The mission flown when another visitor is at the same place: one battle with both. |
+
+Give the raid `chance: 0%`, or it comes as an ordinary raid as well.
+
+**Prizes.** `capture_fits: {<ship class>: [{item, goodies}]}` is what a craft brought home by tractor ray holds, rolled like
+`salvage_fits`. An item with `study: yes` cannot be fitted before a topic that `unlocks` it is known. An item without a
+`cost` is never sold, and without a `prod_time` never made: such things come from captures only.
 
 ## Logistics
 
@@ -1442,6 +1478,7 @@ The supply settings (a global section).
 | `survey_mission` | mission id | none | The battle an attacked survey ship fights at the site (app 0.20.0). With it, the ship **waits** there and the clock stops: the player flies it or lets it be auto-resolved. Without it every attack is auto-resolved on arrival. The mission needs a protected role (`protect: true`) for the ship to [stand in for](#the-stand-in-rule); an unknown mission, or one without a protected role, is a load error. The default campaign sets `convoy_ambush`. |
 | `survey_class` | ship or object class | none | The survey ship's class in that battle (app 0.20.0): **one** of it replaces the mission's first protected role. Without it the role keeps its own class and only its count becomes one. An unknown class is a load error. The default campaign sets `survey_ship`. |
 | `survey_loss` | fraction | 50 % | Chance that an attacked survey ship is lost when its battle is **not flown** — auto-resolved, let be, or left early (app 0.20.0; before, a fixed 50 % in the code). |
+| `survey_item` | item id | none | App 0.22.109: the item that **is** a survey ship. A survey then takes one from the base's store, and the ship flies back there after its report (to the nearest base if that one is gone). Give the player the first in `start.stock`, and give the item a price or a `prod_time`. Without the key survey ships are free and gone after the survey. |
 | `survey_speed` | number | 900 | Survey ship speed, map units an hour. |
 | `convoy_speed` | number | 500 | Convoy speed, map units an hour. |
 | `construction_strikes` | `{from, max, chance, mission, setback}` | none | Enemy strikes on facilities under construction ([below](#construction-strikes), app 0.16.4). Without it there are none. Its `mission` needs a protected role too (a load error since app 0.20.0). |
@@ -1703,7 +1740,8 @@ it wins by jumping out with cargo aboard. The mission's optional objective *both
 On the strategy screen's **Supply** tab ([User guide › Campaign](../user-guide/campaign.md#supply)):
 
 - **Survey** the chosen system from the current base — it must be within that base's sensor
-  range (hub plus `sensor_range` effects) and not already surveyed.
+  range (hub plus `sensor_range` effects), not already surveyed and with no survey ship on its way there. With
+  `logistics.survey_item` the base must have a survey ship in store.
 - **Build** a facility of any type in the chosen system, paying its `cost` (the row says why
   not when it is not allowed).
 - **Research here**: on a finished research station, start a station-only topic whose `lab`

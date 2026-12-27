@@ -223,8 +223,10 @@ Role names are the mission's own; difficulty level names work as in mission file
 When a mission's result is decided, the verdict appears at once — *MISSION ACCOMPLISHED*,
 *MISSION FAILED*, *YOUR CRAFT WAS DESTROYED* or *MISSION ENDED* — and the computer voice speaks,
 but the battle **keeps running** so you can watch it end: the last explosion, your wingmen
-forming up. A countdown, *Debrief in 30 s (Enter: now)*, shows when the debrief will appear;
-**Enter** shows it at once (app 0.7.4). Leaving the battle from the pause menu (a retreat)
+forming up. In the default campaign (app 0.22.111) it goes on for as long as enemy craft are left
+to fight: a line shows how many. Hunt them down, or leave when you like by jumping out, with **Enter**
+or from the pause menu; what you have won stays won. After that, a countdown, *Debrief in 30 s (Enter: now)*, shows when the debrief will appear;
+**Enter** shows it at once (app 0.7.4). Leaving the battle from the pause menu before the result is in (a retreat)
 shows the debrief at once. A campaign sets the wait with `flight.debrief_delay`
 ([Mod file reference](../modding/reference.md#flight)).
 

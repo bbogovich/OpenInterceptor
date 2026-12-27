@@ -1003,6 +1003,22 @@ demand, reputation, hired raiders, fighters of their own, new sites, and going o
 a hangar and flies saucers in. The simulated campaigns ran seven months. In battles a company's fighters are not
 flown: they count only while an attack runs on the map. MT-6-140 to MT-6-143.
 
+**Retiring probes** (app 0.22.108; branch `strategy/retire-probes`). `probes.retire`, on in the default campaign: a
+selected probe destroys itself after a question, which makes room for another. MT-6-144. The Archive's *Hyperspace lanes* says why ships keep to the lanes and probes need
+not. MT-6-145.
+
+**Decided battles wait for the last enemy** (app 0.22.111; branch `strategy/visitors`). `flight.stay_for_enemies`, on in the
+default campaign: `src/mission/after.rs`. Leaving from the pause menu after the result keeps it, in every campaign. MT-6-152.
+
+**Smaller text on the star map** (app 0.22.110; branch `strategy/visitors`). `labels.size` sets how large a map's text is;
+the default campaign draws it at half size. MT-6-151.
+
+**Visitors, and survey ships that come home** (app 0.22.109; branch `strategy/visitors`). A faction of its own that tours the
+map (`visitors:`), with five models, plasma weapons, six missions, a music set (`music.<id>.factions`), prizes from captures
+(`capture_fits`, `study`) and topics; `modelsets.<id>.lights` draws glowing lamps; Archive entries for every power.
+`logistics.survey_item` makes a survey ship an owned item that returns. Simulated for six months with three seeds. Capturing a
+visitor is unit-tested, not flown. MT-6-146 to MT-6-150.
+
 **Chapters with missions of their own** (app 0.22.105; branch `strategy/story-radar-lines`). `resources/default/missions/chapters.yaml`
 holds a mission for each of chapters 3 to 11, and `survey_escort` is the attacked survey ship's. Chapter 3 is a capture:
 `yields:` and `inspect: {disabled: yes}`. `arcs.<id>.gap` keeps chapters apart, and cards, choices and offers wait for each

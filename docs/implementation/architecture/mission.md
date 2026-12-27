@@ -158,6 +158,8 @@ so pilots that start together do not act together.
 - `MissionDef::parse(id, Get, pack, classes, levels) -> Result<MissionDef, String>`;
   `def.outcome(result) -> &[Action]`; `def.stand_in_role() -> Option<usize>`,
   `def.with_stand_in(&StandIn) -> Result<MissionDef, String>` (app 0.20.0).
+- `mission/after.rs` (app 0.22.111): after the result. `enemies_left` says whether anyone is left to fight
+  (`flight.stay_for_enemies`), and `aftermath` goes on counting kills and losses in the `Debrief`.
 - `mission/jump.rs` (app 0.22.78): the second part. `MissionRun::second_part` sets `World::jump_held`, so that the
   simulation reports `SimEvent::JumpHeld` at the end of the player's countdown instead of letting the ship
   leave; `make_jump` then clears the battlefield, puts the player's side in a row and lets the roles with
