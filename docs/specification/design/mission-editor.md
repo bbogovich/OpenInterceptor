@@ -1,6 +1,6 @@
 # Mission editor
 
-!!! warning "Status: ME1 built (see [the mission editor](../../modding/mission-editor.md)), ME2 to ME7 designed only; first decisions made by the user on 2026-12-28"
+!!! warning "Status: ME1 and ME2 built (see [the mission editor](../../modding/mission-editor.md)), ME3 to ME7 designed only; first decisions made by the user on 2026-12-28"
     Written on 2026-12-28 for app 0.22.129. The *Mods* and *Packs* pages it starts from **are**
     built ([Packs](../../modding/packs.md#the-mods-and-packs-pages)). The screens below are mock-ups,
     except the first two; names and figures in them are examples. Decisions and

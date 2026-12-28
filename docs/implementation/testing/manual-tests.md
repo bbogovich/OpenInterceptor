@@ -4191,3 +4191,39 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | Preconditions | App 0.22.133 or later. |
 | Steps | Edit a briefing: type accented letters, move with arrows, Home and End, hold Backspace, paste with Cmd+V, cancel with Esc once and confirm with Enter once. |
 | Expected | The cursor is where the next letter goes; held keys repeat; Esc leaves the old text. |
+
+### MT-6-239 — Mission editor map: views
+
+| | |
+|---|---|
+| Scenario | A mod of your own on `default`, with a mission that has a relative group (`from:`), a `bearing: random` group and a later group |
+| Preconditions | App 0.22.134 or later. |
+| Steps | Open the mission. Press V five times. In each view pan (right drag, two fingers), zoom (wheel, pinch, `+` `-`); in depth turn by dragging and by arrows, double click a station, press Above, Side, All. |
+| Expected | The view under the pointer follows the gesture. Arrows turn the depth view only after a click in it. Labels stay readable and do not cover each other badly. |
+
+### MT-6-240 — Mission editor map: dragging
+
+| | |
+|---|---|
+| Scenario | A mod of your own on `default`, with a mission that has a relative group (`from:`), a `bearing: random` group and a later group |
+| Preconditions | App 0.22.134 or later. |
+| Steps | Drag the start, the relative group, the random group, a later group, a jump point, a field and a single object, in each view; hold Shift once, Alt once in depth. Undo each. Save and read the file. Try to drag a group that comes out of a hangar. |
+| Expected | Things follow the pointer; one undo per drag; `from:` and `random` are still in the file; the hangar group does not move and the panel says why. |
+
+### MT-6-241 — Mission editor map: putting down and removing
+
+| | |
+|---|---|
+| Scenario | A mod of your own on `default`, with a mission that has a relative group (`from:`), a `bearing: random` group and a later group |
+| Preconditions | App 0.22.134 or later. |
+| Steps | With each tool put something down (field and single for Rock and Mine); change class and faction; remove with the button and with Del; try to remove a group that the objectives name. Type a distance, a count and a position. |
+| Expected | Each thing appears where pressed and in the list. The named group stays, with a message saying who names it. Typed values move the thing. |
+
+### MT-6-242 — Mission editor map: the battle agrees
+
+| | |
+|---|---|
+| Scenario | A mod of your own on `default`, with a mission that has a relative group (`from:`), a `bearing: random` group and a later group |
+| Preconditions | App 0.22.134 or later. |
+| Steps | Set the environment in Surroundings, put down an object, two asteroid fields and a minefield; save; fly the mission. |
+| Expected | Everything is where the map showed it; the mission loads with no `--check` errors. |

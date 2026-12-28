@@ -1101,6 +1101,7 @@ and `missions/` (the convention for missions). Full reference, battle-context qu
 | `sun` | 3 numbers | — | Direction towards the sun. |
 | `player` | `{class, position, ambushed}` | `choose`, origin, no | The player's craft and start; `ambushed` (app 0.22.120): not in a jump point. |
 | `jump_points` | list of arrivals | none | App 0.22.120: further [ways out](missions.md#jump-points). |
+| `objects` | list of `{class, position, heading, faction, scenery, spin}` | none | App 0.22.134: [single objects](missions.md#single-objects). |
 | `roles` | mapping name: `{class, count, faction, ai, behaviour, protect, state, hull, destroyed_systems, speed, formation, escort, goal, flight, personalities, inspect, at, arrive}` | — | Groups of craft. `class`: an id or a list (random per member); `count`: `n` or `[min, max]`; `at`: `{distance, bearing, from, spread}`; `arrive`: a condition. |
 | `waves` | list of `{role, when, count, at, every}` | none | Reinforcements, each once — or, with `every` (a time, app 0.9.2), again that long after it last came while `when` holds. |
 | `objectives` | `{win, lose, draw}` | none | Conditions; `lose` is checked before `win`. |
@@ -1122,6 +1123,7 @@ part is optional.
 |---|---|---|---|
 | `asteroids` | `{class, count, radius, center, spin, faction}` | — | An asteroid field: `count` (40) objects of `class` (*required*) scattered uniformly in the sphere `radius` (distance, 5 km) around `center` (3 numbers, origin), none within 300 m of a craft; each turns at a random rate up to `spin` (°/s, 4); `faction` default the class's. Shown on the radar only within range. |
 | `minefield` | the same | — | A minefield: `count` (20) mines of `class` (a `kind: mine` class) in `radius` (2 km). |
+| `asteroid_fields`, `minefields` | list of the same as `asteroids`, `minefield` | — | App 0.22.134: several fields, beside the single ones. |
 | `black_hole` | `{position, pull, radius}` | — | Pulls craft and missiles towards `position` (3 numbers): `pull` m/s² at 1 km (15), growing with 1/d², capped at 20 × `pull`; a craft inside `radius` (distance, 400 m) is destroyed. |
 | `ion_storm` | `{sensors}` | — | Radar range × `sensors` (fraction, 40 %, at least 5 %); missile locks at half speed. |
 

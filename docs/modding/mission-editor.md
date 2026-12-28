@@ -1,10 +1,10 @@
 # The mission editor
 
-Change missions inside the game: their briefing and texts and their simple settings, and make,
-copy, rename and remove missions. This is the first part (ME1, app 0.22.133) of the
-[design](../specification/design/mission-editor.md). The map, the groups of ships, orders, waves,
-goals and the test flight come later; the editor shows these parts as *not editable yet* and keeps
-them exactly as they are.
+Change missions inside the game: their map, briefing, texts and simple settings, and make,
+copy, rename and remove missions. Two parts of the
+[design](../specification/design/mission-editor.md) are built: ME1 (app 0.22.133) and ME2 (app 0.22.134), the
+map. The rest of a group's settings, orders, waves, triggers, goals and the test flight come
+later; the editor shows these parts as *not editable yet* and keeps them exactly as they are.
 
 It writes the [mission format](missions.md) the game already reads, so a mission can be changed
 in the editor one day and by hand the next.
@@ -39,6 +39,7 @@ parents. The column at the right says where each comes from:
 
 | Tab | Holds |
 |---|---|
+| **Map** | Where everything is ([below](#the-map)). |
 | **Briefing and texts** | Name, order, briefing, the debriefing for each result, and the words of the radio lines. |
 | **Fields** | Every setting that fits on one line, with the help text of the file format: sort order, star field, sun, surroundings, the player's ship and start, time limit and so on. |
 | **Other parts** | What cannot be edited yet (groups, waves, objectives, outcomes …) and whether the mission uses it. |
@@ -47,6 +48,57 @@ Choose an entry at the left; at the right are its value, **Edit**, `<` `>` where
 to pick from, and **Use default**, which takes your value away. A value marked *inherited* comes
 from the base or from the mission it `inherit`s from. A number that is set per difficulty level
 is shown as not editable.
+
+## The map
+
+The battlefield **from above** (ahead is up), **from the side** (ahead is to the right) and **in
+depth**, a view that turns, pans and zooms. **V**, or the button under the tools, goes through:
+all three, the two flat ones, and each alone. **Fit all** frames everything again. What is picked
+in a view or in the list at the right is picked everywhere.
+
+What you see is what a battle sets up: the editor runs the battle's own placing. Where a battle
+draws lots, the map shows the range: a group with `bearing: random` has a ring it may stand
+anywhere on, and `count: [2, 4]` reads *x2-4*. A group that arrives later is drawn hollow. One
+that comes out of a hangar or a jump point is drawn there, with a line to its parent. *way in*
+and *way out* are the jump points the game makes itself.
+
+| Tool | Puts down |
+|---|---|
+| **Pick** | Nothing: picks and drags. |
+| **Start** | The player's start. |
+| **Group** | A group of the chosen class and faction (`roles.group_1` …). |
+| **Jump** | A jump point. |
+| **Rock**, **Mine** | A field, or with *How: one* a single object. |
+| **Hole**, **Storm** | The black hole (a battle has one) and the ion storm. |
+| **Box** | One other object of the pack: a pod, a hub, a wreck, a probe, a buoy. |
+
+The class lists come from your pack and its bases, what the missions use most first. From above,
+a thing is put at the height of the player's start; from the side, straight ahead or behind it.
+
+**Dragging** in a flat view moves in that view's two directions, in steps of 10 m (**Shift**:
+100 m). In depth it moves level; with **Alt**, up and down. One drag is one step to undo. A place
+written as distance and bearing stays so, and stays relative to its `from:` group; a bearing
+drawn by lot stays `random` and only the distance changes. A thing that stands where another
+puts it (a hangar, a jump point) cannot be dragged, and the panel says why.
+
+The panel shows the chosen thing's numbers: click one to type it, or use `<` `>`. **Remove**
+takes it away. A group that conditions, waves or other groups name is not removed; the message
+lists them. The same holds for the last group, and for a jump point that a role names by number.
+**Surroundings**, first in the list, holds the environment, the sun's direction and the star
+field's seed.
+
+| In a view | Does |
+|---|---|
+| Right drag, two fingers, Shift+arrows | Pan. |
+| Wheel, pinch, `+` `-` | Zoom. |
+| Drag on empty space in depth, arrows after a click there | Turn. **Above**, **Side** and **All** are buttons in that view. |
+| **F**, or double click in depth | Go to the picked thing. |
+| Delete, Backspace | Remove the picked thing. |
+| Esc | Put the tool away. |
+
+Not on the map yet: the places of waves, paths, and a handle to set a heading (type it instead).
+
+## Saving
 
 **Undo**, **Redo** and **Save** are at the top. Leaving with unsaved changes asks whether to save
 them. Closing the game does **not** ask.
@@ -82,4 +134,4 @@ finds. That check is skipped for campaigns that need the original game's data.
 
 - Texts are edited in the language the game is set to; there is no language chooser yet.
 - A mission that stands in two files of the same mod cannot be opened.
-- A gamepad can move about but not type.
+- A gamepad can move about but not type, and cannot drag on the map.

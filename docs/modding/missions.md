@@ -86,6 +86,7 @@ missions:
 | `needs` | `{missile, text}` | none | A missile that one of the player's craft must carry (app 0.22.78). In a campaign the first craft that carries it leads the squadron; if none does, `text` is said and nobody starts. Outside a campaign the player's craft is given one. |
 | `flagship` | base type | none | The [capital ship](capital-ships.md) of the player's that takes the first `protect` role, with its damage (app 0.22.78). If it is lost in the battle, it is lost in the campaign. |
 | `jump` | mapping | none | The mission has a [second part](#missions-in-two-parts) (app 0.22.78). |
+| `objects` | list | none | App 0.22.134: [single objects](#single-objects) by position. |
 | `jump_points` | list of arrivals | none | App 0.22.120: further [jump points](#jump-points), each placed like a role's `at` (`{distance, bearing, from}`). |
 | `player.ambushed` | bool | no | App 0.22.120: the player is taken by surprise: it starts away from its jump point and standing still. |
 | `cargo` | role name | none | The role whose **cargo containers** count for the campaign (app 0.9.2): the debrief reports the share still aboard (`cargo(<role>)` at the end), and a flown [convoy escort](strategy.md#logistics) delivers that share. An unknown role is a load error. |
@@ -540,6 +541,19 @@ hazards:
 | `black_hole` | `position` (origin), `pull` (15 m/s²), `radius` (400 m) | Every craft and missile that can move is pulled towards `position`: `pull` m/s² at 1 km, growing with 1/d² and capped at 20 × `pull` (so at 224 m and closer it pulls its hardest). A craft that crosses `radius` is destroyed. It is drawn as a black sphere of `radius` with a turning ring of orange glows. AI pilots turn away and burn out inside 4 × `radius`, or inside 10 × `radius` while heading in. |
 | `ion_storm` | `sensors` (40 %, at least 5 %) | Radar range is multiplied by `sensors`; missile locks build at half speed; the pilot is told `ION STORM: SENSORS AT 50%` as the battle starts. |
 
+**Several fields** (App 0.22.134). `asteroid_fields:` and `minefields:` are lists whose entries take
+the keys of `asteroids` and `minefield`, and stand beside them. A mission without them reads and
+flies as before.
+
+```yaml
+hazards:
+  asteroids: {class: cosmium_asteroid, count: 30, radius: 2km, center: [0, 0, -5000]}
+  asteroid_fields:
+    - {class: cosmium_asteroid, count: 20, radius: 1km, center: [3000, 0, -2000]}
+  minefields:
+    - {class: space_mine, count: 8, radius: 500m, center: [-2000, 0, -3000]}
+```
+
 Hazards are placed **last**, after every role (and in a scenario after every object), so the
 asteroids and mines keep clear of everyone. Stations and other objects that never move are not
 pulled by a black hole. Choosing numbers: a black hole's pull at distance d is
@@ -549,6 +563,29 @@ anywhere outside it if it thrusts away in time; one that coasts is drawn in.
 
 Testbed scenarios: `hazard-asteroids`, `hazard-black-hole` and `hazard-minefield` (default);
 `hazard-asteroids` (in an ion storm) and `hazard-black-hole` (interceptor).
+
+## Single objects
+
+App 0.22.134. `objects:` puts one thing each at a position, without a group: a wreck, a buoy, one
+rock or one mine.
+
+```yaml
+objects:
+  - {class: cosmium_asteroid, position: [2500, 300, -1500], scenery: yes, spin: 2}
+  - {class: space_mine, position: [-800, -200, -1800]}
+```
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `class` | id | *required* | A ship or object class. |
+| `position` | `[x, y, z]` metres | *required* | Where it is. |
+| `heading` | `[yaw, pitch]` degrees | `[0, 0]` | Which way it faces. |
+| `faction` | id | the class's | Its side. |
+| `scenery` | bool | `no` | Part of the landscape, like a field's rocks: nobody's target. |
+| `spin` | °/s | 0 | How fast it tumbles. |
+
+Objects are placed after the roles and jump points and before the hazards. They belong to no role,
+so conditions cannot count them: use a role for what the mission turns on.
 
 ## The battle context
 

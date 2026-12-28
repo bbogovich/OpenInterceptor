@@ -1162,4 +1162,11 @@ is ahead. Checked by unit tests and screenshots; not flown yet (MT-6-125).
 list of a mod's missions and its base's, New, Copy, Rename, Remove; briefing and texts; the simple fields, made
 from the schema; undo, redo, save. A YAML writer that changes only what was edited. Unit-tested (every mission of
 both campaigns is saved into a mod and read back); pages seen in screenshots; not yet tried by hand
-(MT-6-235 to 238). ME2 (the map) to ME7 are designed only. See [Mission editor](../modding/mission-editor.md).
+(MT-6-235 to 238).
+
+**ME2**, the map (app 0.22.134; branch `modding/mission-editor-map`): a Map tab with views from above, from the side and in depth;
+placing, dragging, typing and removing; surroundings. The plan of the battlefield runs the battle's own set-up. New
+keys `objects`, `hazards.asteroid_fields`, `hazards.minefields`. Unit-tested; pages seen in screenshots, where
+placing by click was tried; dragging, panning, turning, zooming and typing on the map are not yet tried by hand
+(MT-6-239 to 242). Not built: heading handle, paths, the places of waves. ME3 to ME7 are designed only. See
+[Mission editor](../modding/mission-editor.md).

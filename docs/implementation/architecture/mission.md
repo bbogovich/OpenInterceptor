@@ -26,7 +26,7 @@ about missions, so `sim` stays testable on its own.
 **Start order (Stage 3).** `MissionRun::start` sets the mission's `environment:` on the new
 `World` **first** (`World::set_environment`), so that ground installations among the roles are
 set down on its terrain (app 0.6.1); then places the player and the roles that arrive at the
-start; and applies `hazards:` **last** (`World::apply_hazards`), so asteroids and mines keep
+start; then the mission's jump points and single `objects:`; and applies `hazards:` **last** (`World::apply_hazards`), so asteroids and mines keep
 300 m clear of every craft already placed. `World::from_scenario` follows the same order for
 scenarios. See [Simulation](sim.md#hazards-simhazards-app-051).
 
