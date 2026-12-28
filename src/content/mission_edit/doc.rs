@@ -7,6 +7,9 @@
 
 use super::*;
 
+/// One value to change: where, and what (`None` takes the key away).
+pub type Change = (Vec<String>, Option<Node>);
+
 /// Undo goes back at most this many changes.
 const HISTORY: usize = 200;
 
@@ -42,6 +45,7 @@ pub struct Doc {
     saved: State,
     undo: Vec<State>,
     redo: Vec<State>,
+    revision: u64,
 }
 
 /// The key a new text of the field at `path` of mission `id` is saved under.
@@ -112,7 +116,7 @@ impl Doc {
         };
         let own = if own.as_map().is_some() { own } else { empty() };
         let now = State { own, texts: BTreeMap::new() };
-        Ok(Doc { id: id.to_string(), saved: now.clone(), now, undo: Vec::new(), redo: Vec::new() })
+        Ok(Doc { id: id.to_string(), saved: now.clone(), now, undo: Vec::new(), redo: Vec::new(), revision: 0 })
     }
 
     /// The mission as the game would read it now.
@@ -159,6 +163,7 @@ impl Doc {
             return;
         }
         self.undo.push(std::mem::replace(&mut self.now, new));
+        self.revision += 1;
         if self.undo.len() > HISTORY {
             self.undo.remove(0);
         }
@@ -168,20 +173,27 @@ impl Doc {
     pub fn undo(&mut self) {
         if let Some(before) = self.undo.pop() {
             self.redo.push(std::mem::replace(&mut self.now, before));
+            self.revision += 1;
         }
     }
 
     pub fn redo(&mut self) {
         if let Some(after) = self.redo.pop() {
             self.undo.push(std::mem::replace(&mut self.now, after));
+            self.revision += 1;
         }
     }
 
     /// The state with `value` at `path`; `None` takes the key away.
     fn with(&self, library: &Library, path: &[&str], value: Option<Node>) -> State {
-        let mut new = self.now.clone();
+        self.applied(library, self.now.clone(), path, value)
+    }
+
+    /// The state `new` with `value` at `path`.
+    fn applied(&self, library: &Library, mut new: State, path: &[&str], value: Option<Node>) -> State {
         let removing = value.is_none();
-        set_in(&mut new.own, Some(&self.effective(library)), path, value);
+        let before = library.effective(&self.id, &new.own);
+        set_in(&mut new.own, Some(&before), path, value);
         // If a base or a parent still says something there, only an empty value (`key: ~`)
         // takes it away.
         if removing && get(&library.effective(&self.id, &new.own), path).is_some_and(|n| !n.is_null()) {
@@ -189,6 +201,32 @@ impl Doc {
             set_in(&mut new.own, Some(&effective), path, Some(Node::null(0)));
         }
         new
+    }
+
+    /// The state with several values changed, one after the other.
+    fn with_all(&self, library: &Library, changes: &[Change]) -> State {
+        changes.iter().fold(self.now.clone(), |state, (path, value)| {
+            let path: Vec<&str> = path.iter().map(String::as_str).collect();
+            self.applied(library, state, &path, value.clone())
+        })
+    }
+
+    /// Makes several changes that undo takes back together (one drag on the map).
+    pub fn set_all(&mut self, library: &Library, changes: &[Change]) {
+        let new = self.with_all(library, changes);
+        self.change(new);
+    }
+
+    /// The mission as it would be flown with `changes` made, without making them: what the
+    /// map shows while something is being dragged.
+    pub fn tried(&self, library: &Library, changes: &[Change]) -> Node {
+        library.effective(&self.id, &self.with_all(library, changes).own)
+    }
+
+    /// Counts the states gone through: a page that keeps something worked out from the
+    /// mission knows by it when to work it out again.
+    pub fn revision(&self) -> u64 {
+        self.revision
     }
 
     /// Sets the value at `path`, or with `None` removes it.

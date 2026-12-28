@@ -49,8 +49,10 @@ use glam::Vec3;
 
 mod boarding;
 mod jump;
+mod object;
 pub use boarding::BoardingDef;
 pub use jump::{HomeDef, JumpDef};
+pub use object::ObjectDef;
 
 /// Where (and when) a role's craft enter the battle.
 #[derive(Debug, Clone, PartialEq)]
@@ -100,6 +102,24 @@ impl Default for Arrival {
             jump_point: None,
         }
     }
+}
+
+/// The unit vector of a bearing `[yaw, pitch]` in degrees: `[0, 0]` is straight ahead of the
+/// player's start (−Z), a positive yaw turns left, a positive pitch climbs. The battle and the
+/// mission editor's map both place things with this.
+pub fn bearing_dir([yaw, pitch]: [f32; 2]) -> Vec3 {
+    let turn = glam::Quat::from_euler(glam::EulerRot::YXZ, yaw.to_radians(), pitch.to_radians(), 0.0);
+    turn * Vec3::NEG_Z
+}
+
+/// The bearing of a **unit** direction: the reverse of [`bearing_dir`].
+///
+/// It does not make `d` a unit vector itself. Doing that to one that already is can change its
+/// last digit, and a battle is a chain of sums: craft that start turned by a millionth of a
+/// degree more end up in another fight. Old missions must fly exactly as they did.
+pub fn bearing_of(d: Vec3) -> [f32; 2] {
+    // (`clamp`: rounding may leave y a hair outside the range `asin` takes.)
+    [(-d.x).atan2(-d.z).to_degrees(), d.y.clamp(-1.0, 1.0).asin().to_degrees()]
 }
 
 /// One role: a group of craft.
@@ -541,6 +561,8 @@ pub struct MissionDef {
     /// gives them.
     pub names: Vec<(String, String)>,
     pub starfield_seed: u64,
+    /// Single things that are just there (`objects:`): an asteroid, a mine, a cargo pod.
+    pub objects: Vec<ObjectDef>,
     /// Asteroid fields, minefields, a black hole, an ion storm (`hazards:`; R-MSN-009).
     pub hazards: super::hazards::Hazards,
     /// The battle environment id (`environment:`; default open space; R-MSN-008).
@@ -1003,6 +1025,7 @@ impl MissionDef {
             },
             names: Vec::new(),
             debrief: g.map("debrief").iter().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string()))).collect(),
+            objects: ObjectDef::parse_list(g, classes)?,
             starfield_seed: g.num("starfield_seed").unwrap_or(1.0) as u64,
             environment: g.str("environment").map(str::to_string),
             hazards: match g.node("hazards") {

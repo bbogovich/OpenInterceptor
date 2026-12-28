@@ -2,6 +2,7 @@ use super::*;
 use crate::content::pack::PackKind;
 use crate::content::workshop::{self, New};
 use crate::content::{Content, ContentConfig};
+use glam::Vec3;
 
 /// An empty folder of the test's own, without links in its path.
 fn root(name: &str) -> PathBuf {
@@ -55,6 +56,46 @@ fn text(s: &str) -> Option<Node> {
 
 fn value(doc: &Doc, library: &Library, path: &[&str]) -> Option<String> {
     doc.get(library, path).and_then(|n| n.as_str().map(str::to_string))
+}
+
+/// What the map does goes through the mission's entry: one change for a drag, undone at once,
+/// and written so that the next to open it reads it.
+#[test]
+fn a_drag_on_the_map_is_one_step_and_keeps_how_the_place_is_written() {
+    let (root, base, pack) = small("map");
+    let mut library = open(&root, &base, &pack);
+    let mut doc = Doc::open(&library, "first").unwrap();
+    let stands = map::Stands { origin: Vec3::ZERO, centre: Vec3::new(0.0, 0.0, -3000.0), by_lot: false };
+    let foe = map::Target::Role("foe".into());
+    let changes = map::drag(&doc.effective(&library), &foe, stands, Vec3::new(3000.0, 0.0, 0.0), 10.0).unwrap();
+    assert_eq!(changes.len(), 2);
+    let tried = doc.tried(&library, &changes);
+    assert_eq!(
+        tried
+            .get("roles")
+            .and_then(|r| r.get("foe"))
+            .and_then(|f| f.get("at"))
+            .and_then(|a| a.get("distance"))
+            .and_then(Node::as_str),
+        Some("4.24km")
+    );
+    assert!(!doc.dirty(), "trying changes nothing");
+    let before = doc.revision();
+    doc.set_all(&library, &changes);
+    assert_eq!(doc.revision(), before + 1);
+    assert_eq!(value(&doc, &library, &["roles", "foe", "at", "distance"]).as_deref(), Some("4.24km"));
+    doc.undo();
+    assert!(!doc.dirty(), "one step takes all of it back");
+    doc.redo();
+    // A new list and an inherited entry: put down, saved and read again.
+    let new = map::New::Jump;
+    let (changes, _) = map::add(&doc.effective(&library), &new, Vec3::ZERO, Vec3::new(0.0, 0.0, -5000.0)).unwrap();
+    doc.set_all(&library, &changes);
+    doc.save(&mut library).unwrap();
+    let again = Doc::open(&library, "first").unwrap();
+    assert_eq!(value(&again, &library, &["jump_points", "0", "distance"]).as_deref(), Some("5km"));
+    assert_eq!(value(&again, &library, &["roles", "foe", "at", "distance"]).as_deref(), Some("4.24km"));
+    std::fs::remove_dir_all(&root).unwrap();
 }
 
 #[test]

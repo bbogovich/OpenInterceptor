@@ -28,7 +28,10 @@ pub(super) async fn frame(ctx: &mut AppContext, screen: &mut Screen, controls_fr
     if let Screen::Workshop(w) = screen {
         if w.editing() && !w.typing() {
             let raw = ctx.devices.read(&mut ctx.bindings);
-            let nav = ctx.keys.read(&raw, &ctx.bindings, get_time());
+            let mut nav = ctx.keys.read(&raw, &ctx.bindings, get_time());
+            if w.wants_arrows() {
+                nav.dir = None;
+            }
             ctx.ui.focus.step(&nav, &mut ctx.input);
         }
     }

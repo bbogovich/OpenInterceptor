@@ -82,7 +82,7 @@ use globals::cue_file; // the unit tests check it
 use globals::{Globals, SoundCues};
 pub use merge::{merge_into, snake_case};
 use merge::{Entry, Resolved};
-pub use world::gather_choices;
+pub use world::{gather_choices, mission_as_flown};
 
 /// Index of a [`ShipClass`] in [`Ruleset::ships`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

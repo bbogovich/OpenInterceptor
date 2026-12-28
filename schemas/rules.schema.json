@@ -750,6 +750,22 @@
           "starfield_seed": {"description": "the star field", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "environment": {"description": "the battle environment (environments.<id>; default open space)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "hazards": {"description": "asteroids, a minefield, a black hole, an ion storm", "type": "object", "additionalProperties": false, "properties": {
+              "asteroid_fields": {"description": "further asteroid fields", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                    "class": {"description": "the asteroid object class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                    "count": {"description": "how many", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "radius": {"description": "the sphere they are scattered in", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "center": {"description": "the sphere's centre [x, y, z], metres", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                    "spin": {"description": "largest turn rate, degrees per second", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "faction": {"description": "their faction (default: the class's own)", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+                  }}},
+              "minefields": {"description": "further minefields", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                    "class": {"description": "the mine class (kind: mine)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                    "count": {"description": "how many", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "radius": {"description": "the sphere they are scattered in", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "center": {"description": "the sphere's centre [x, y, z], metres", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                    "spin": {"description": "largest turn rate, degrees per second", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "faction": {"description": "their faction (default: the class's own)", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+                  }}},
               "asteroids": {"description": "an asteroid field", "type": "object", "additionalProperties": false, "properties": {
                   "class": {"description": "the asteroid object class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                   "count": {"description": "how many", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -860,6 +876,14 @@
                 "aim": {"description": "how well it and its turrets shoot, 100 % = without error (the behaviours' skill.aim)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "arrive": {"description": "when it enters (default: at the start)", "type": "string"},
                 "delay": {"description": "how long after arrive: first held it enters: 20s, or [10s, 40s] for a time drawn by lot", "anyOf": [{"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}, {"type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}}]}
+              }}},
+          "objects": {"description": "single things that are just there: an asteroid, a mine, a cargo pod", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                "class": {"description": "a ship or object class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                "position": {"description": "where it is [x, y, z], metres", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                "heading": {"description": "which way it faces [yaw, pitch], degrees ([0, 0])", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                "faction": {"description": "its faction (default: the class's own)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                "scenery": {"description": "part of the landscape, like a field's rocks: nobody's target (no)", "type": "boolean"},
+                "spin": {"description": "how fast it tumbles, degrees per second (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
               }}},
           "jump_points": {"description": "further ways out (flight.jump_points), besides the one the player comes by and those its travellers make for", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
                 "distance": {"description": "from the reference point", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -988,6 +1012,22 @@
                   "starfield_seed": {"description": "the star field", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                   "environment": {"description": "the battle environment (environments.<id>; default open space)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                   "hazards": {"description": "asteroids, a minefield, a black hole, an ion storm", "type": "object", "additionalProperties": false, "properties": {
+                      "asteroid_fields": {"description": "further asteroid fields", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                            "class": {"description": "the asteroid object class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                            "count": {"description": "how many", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                            "radius": {"description": "the sphere they are scattered in", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                            "center": {"description": "the sphere's centre [x, y, z], metres", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                            "spin": {"description": "largest turn rate, degrees per second", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                            "faction": {"description": "their faction (default: the class's own)", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+                          }}},
+                      "minefields": {"description": "further minefields", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                            "class": {"description": "the mine class (kind: mine)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                            "count": {"description": "how many", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                            "radius": {"description": "the sphere they are scattered in", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                            "center": {"description": "the sphere's centre [x, y, z], metres", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                            "spin": {"description": "largest turn rate, degrees per second", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                            "faction": {"description": "their faction (default: the class's own)", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+                          }}},
                       "asteroids": {"description": "an asteroid field", "type": "object", "additionalProperties": false, "properties": {
                           "class": {"description": "the asteroid object class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                           "count": {"description": "how many", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1098,6 +1138,14 @@
                         "aim": {"description": "how well it and its turrets shoot, 100 % = without error (the behaviours' skill.aim)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                         "arrive": {"description": "when it enters (default: at the start)", "type": "string"},
                         "delay": {"description": "how long after arrive: first held it enters: 20s, or [10s, 40s] for a time drawn by lot", "anyOf": [{"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}, {"type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}}]}
+                      }}},
+                  "objects": {"description": "single things that are just there: an asteroid, a mine, a cargo pod", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                        "class": {"description": "a ship or object class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                        "position": {"description": "where it is [x, y, z], metres", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                        "heading": {"description": "which way it faces [yaw, pitch], degrees ([0, 0])", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                        "faction": {"description": "its faction (default: the class's own)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                        "scenery": {"description": "part of the landscape, like a field's rocks: nobody's target (no)", "type": "boolean"},
+                        "spin": {"description": "how fast it tumbles, degrees per second (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                       }}},
                   "jump_points": {"description": "further ways out (flight.jump_points), besides the one the player comes by and those its travellers make for", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
                         "distance": {"description": "from the reference point", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},

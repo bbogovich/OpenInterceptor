@@ -8,6 +8,8 @@
 //! - [`mission`]: one mission, a list of what can be changed at the left and the chosen one
 //!   at the right. What the list holds comes from [`texts`] (briefing and texts) or
 //!   [`fields`] (the simple fields and the parts a later version edits);
+//! - [`map`]: a mission's first page, the battlefield ([`view`] has its arithmetic, [`draw`]
+//!   its pictures);
 //! - [`textbox`] does the typing.
 //!
 //! **Keyboard and mouse.** Buttons and list rows report themselves to the skin's focus
@@ -15,11 +17,14 @@
 //! While something is typed the focus is left alone ([`Editor::typing`]) and the keys are
 //! text.
 
+mod draw;
 mod fields;
 mod list;
+mod map;
 mod mission;
 mod textbox;
 mod texts;
+mod view;
 
 use super::widgets::{modal_kind, ListView};
 use super::workshop::Drawer;
@@ -51,6 +56,9 @@ pub struct Editor {
     list: ListView,
     /// The mission being edited, if one is.
     open: Option<Box<Open>>,
+    /// The content with this mod, for the map: loaded when the first mission is opened, or
+    /// why it cannot be.
+    ground: Option<Result<Box<map::Ground>, String>>,
     prompt: Option<Prompt>,
     message: String,
     /// Something was written, so the content must be loaded again.
@@ -74,6 +82,7 @@ impl Editor {
             library,
             list: ListView::default(),
             open: None,
+            ground: None,
             prompt: None,
             message: String::new(),
             changed: false,
@@ -85,6 +94,11 @@ impl Editor {
     /// Whether the keys are being typed as text.
     pub(super) fn typing(&self) -> bool {
         matches!(self.prompt, Some(Prompt::Rename { .. })) || self.open.as_ref().is_some_and(|o| o.typing())
+    }
+
+    /// Whether the arrow keys turn the map's view instead of moving the focus.
+    pub(super) fn wants_arrows(&self) -> bool {
+        self.open.as_ref().is_some_and(|o| o.wants_arrows())
     }
 
     /// Reads the list again after something was written, and selects `id` in it.
@@ -120,6 +134,9 @@ impl Editor {
         }
         let left = match self.open.is_some() {
             true => {
+                if self.ground.is_none() {
+                    self.ground = Some(self.load(ctx).map(|c| Box::new(map::Ground::new(c))));
+                }
                 self.mission_page(ctx, d);
                 false
             }
@@ -228,24 +245,33 @@ impl Editor {
         }
     }
 
-    /// Loads the content as the game would with this mod, and returns the first thing it
-    /// says against the mission. Not tried where the original's data is needed.
-    fn faults(&self, ctx: &AppContext, id: &str) -> Option<String> {
-        if self.base_needs_original {
-            return None;
-        }
+    /// Loads the content as the game would with this mod.
+    fn load(&self, ctx: &AppContext) -> Result<crate::content::Content, String> {
         let mut disabled =
             crate::cli::user_data_dir().map(|d| crate::settings::Settings::load(&d).disabled_packs).unwrap_or_default();
         disabled.retain(|x| !x.eq_ignore_ascii_case(&self.library.pack().id));
         let config = crate::content::ContentConfig {
             pack_dirs: ctx.content.pack_dirs.clone(),
             mods_dir: ctx.content.mods_dir.clone(),
-            no_original: true,
+            original: ctx.content.original.as_ref().map(|o| o.root.clone()),
+            no_original: !self.base_needs_original,
             campaign: self.campaign.clone(),
             disabled,
             ..Default::default()
         };
-        let content = match crate::content::Content::load(&config) {
+        if self.base_needs_original && config.original.is_none() {
+            return Err("this needs the original game's data, which was not found".into());
+        }
+        crate::content::Content::load(&config)
+    }
+
+    /// Loads the content with this mod and returns the first thing it says against the
+    /// mission. Not tried where the original's data is needed and not there.
+    fn faults(&self, ctx: &AppContext, id: &str) -> Option<String> {
+        if self.base_needs_original && ctx.content.original.is_none() {
+            return None;
+        }
+        let content = match self.load(ctx) {
             Ok(c) => c,
             Err(e) => return Some(e),
         };

@@ -34,7 +34,8 @@ use std::path::{Path, PathBuf};
 
 mod doc;
 pub mod fields;
-pub use doc::{Doc, Text};
+pub mod map;
+pub use doc::{Change, Doc, Text};
 
 /// The folders whose YAML files may hold a `missions:` section (as the loader reads them).
 const FOLDERS: [&str; 4] = ["campaign", "rules", "missions", "strategy"];

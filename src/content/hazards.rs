@@ -10,9 +10,15 @@
 //!   minefield:  {class: space_mine, count: 20, radius: 2km, center: [0, 0, -3000]}
 //!   black_hole: {position: [0, 0, -9000], pull: 15, radius: 400}
 //!   ion_storm:  {sensors: 40%}
+//!   asteroid_fields: [{class: cosmium_asteroid, count: 10, radius: 1km, center: [3000, 0, -2000]}]
+//!   minefields: [{class: space_mine, count: 8, radius: 500, center: [-2000, 0, -1000]}]
 //! ```
+//!
+//! `asteroids:` and `minefield:` are one field of each; the two lists add as many more as a
+//! battle wants.
 
 use super::schema::{f, Get, Ty, Unit};
+use crate::formats::yaml::Node;
 use glam::Vec3;
 
 /// Objects scattered in a sphere: asteroids or mines.
@@ -44,6 +50,10 @@ pub struct BlackHole {
 pub struct Hazards {
     pub asteroids: Option<Scatter>,
     pub minefield: Option<Scatter>,
+    /// Further fields of rocks (`asteroid_fields:`).
+    pub asteroid_fields: Vec<Scatter>,
+    /// Further minefields (`minefields:`).
+    pub minefields: Vec<Scatter>,
     pub black_hole: Option<BlackHole>,
     /// Ion storm: radar range is multiplied by this (0..1); locks build at half speed.
     pub ion_storm: Option<f32>,
@@ -60,18 +70,24 @@ impl Hazards {
                 Some(_) => Err(format!("hazards: {k} needs [x, y, z]")),
             }
         };
-        let scatter = |k: &str, count: u32, radius: f32| -> Result<Option<Scatter>, String> {
-            let Some(n) = g.node(k) else { return Ok(None) };
+        // One field, from the mapping `n` found at `k`.
+        let field = |n: &Node, k: &str, count: u32, radius: f32| -> Result<Scatter, String> {
             let s = Get(n);
             let class = s.str("class").ok_or(format!("hazards.{k}: needs a class"))?.to_string();
-            Ok(Some(Scatter {
+            Ok(Scatter {
                 class,
                 count: s.num("count").map(|c| c.max(0.0) as u32).unwrap_or(count),
                 radius: s.qty("radius", Unit::Distance).unwrap_or(radius).max(1.0),
                 center: vec3(s, "center")?,
                 spin: s.num("spin").unwrap_or(4.0).max(0.0),
                 faction: s.str("faction").map(str::to_string),
-            }))
+            })
+        };
+        let scatter = |k: &str, count: u32, radius: f32| g.node(k).map(|n| field(n, k, count, radius)).transpose();
+        let fields = |k: &str, count: u32, radius: f32| -> Result<Vec<Scatter>, String> {
+            let Some(n) = g.node(k) else { return Ok(Vec::new()) };
+            let list = n.as_seq().ok_or(format!("hazards.{k}: needs a list"))?;
+            list.iter().map(|n| field(n, k, count, radius)).collect()
         };
         let black_hole = match g.node("black_hole").map(Get) {
             Some(b) => Some(BlackHole {
@@ -86,6 +102,8 @@ impl Hazards {
         Ok(Hazards {
             asteroids: scatter("asteroids", 40, 5000.0)?,
             minefield: scatter("minefield", 20, 2000.0)?,
+            asteroid_fields: fields("asteroid_fields", 40, 5000.0)?,
+            minefields: fields("minefields", 20, 2000.0)?,
             black_hole,
             ion_storm,
         })
@@ -93,7 +111,8 @@ impl Hazards {
 
     /// The class ids the hazards place (for checking against the rules).
     pub fn classes(&self) -> impl Iterator<Item = &str> {
-        self.asteroids.iter().chain(self.minefield.iter()).map(|s| s.class.as_str())
+        let single = self.asteroids.iter().chain(self.minefield.iter());
+        single.chain(&self.asteroid_fields).chain(&self.minefields).map(|s| s.class.as_str())
     }
 }
 
@@ -109,7 +128,10 @@ pub fn schema() -> Ty {
             f("faction", Ty::Name, "their faction (default: the class's own)"),
         ])
     };
+    let list = |what| Ty::List(Box::new(scatter(what)));
     Ty::Struct(vec![
+        f("asteroid_fields", list("the asteroid object class"), "further asteroid fields"),
+        f("minefields", list("the mine class (kind: mine)"), "further minefields"),
         f("asteroids", scatter("the asteroid object class"), "an asteroid field"),
         f("minefield", scatter("the mine class (kind: mine)"), "a minefield"),
         f(

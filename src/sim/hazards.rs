@@ -23,18 +23,29 @@ impl World {
     /// Puts a battle's hazards in place: spawns the asteroid field and the minefield, and
     /// switches on the black hole and the ion storm. An unknown class is an error.
     pub fn apply_hazards(&mut self, h: &Hazards) -> Result<(), String> {
+        // The two single fields first, as they always were: the world's random numbers, and
+        // so old battles, stay as they were.
+        let mut rocks = 0;
+        let mut mines = 0;
         if let Some(s) = &h.asteroids {
-            self.scatter(s, "asteroids")?;
+            rocks += self.scatter(s, "asteroids", rocks)?;
         }
         if let Some(s) = &h.minefield {
-            self.scatter(s, "minefield")?;
+            mines += self.scatter(s, "minefield", mines)?;
+        }
+        for s in &h.asteroid_fields {
+            rocks += self.scatter(s, "asteroids", rocks)?;
+        }
+        for s in &h.minefields {
+            mines += self.scatter(s, "minefield", mines)?;
         }
         self.hazards = ActiveHazards { black_hole: h.black_hole, ion_storm: h.ion_storm };
         Ok(())
     }
 
     /// Spawns `s.count` objects uniformly in a sphere, clear of every craft already here.
-    fn scatter(&mut self, s: &Scatter, what: &str) -> Result<(), String> {
+    /// They are numbered from `first`; returns how many were placed.
+    fn scatter(&mut self, s: &Scatter, what: &str, first: u32) -> Result<u32, String> {
         let class = self.rules.ship_id(&s.class).ok_or(format!("hazards.{what}: unknown class '{}'", s.class))?;
         let faction = match &s.faction {
             Some(f) => self.rules.faction_id(f).ok_or(format!("hazards.{what}: unknown faction '{f}'"))?,
@@ -70,14 +81,14 @@ impl World {
             } else {
                 Pilot::Ai(super::ai::AiState::new(super::ai::Behaviour::Enemy, None, Vec3::ZERO))
             };
-            let id = self.spawn(class, faction, &format!("{what}.{placed}"), p, rot, pilot);
+            let id = self.spawn(class, faction, &format!("{what}.{}", first + placed), p, rot, pilot);
             if let Some(o) = self.get_mut(id) {
                 o.angular_velocity = spin;
                 o.scenery = rocks;
             }
             placed += 1;
         }
-        Ok(())
+        Ok(placed)
     }
 }
 

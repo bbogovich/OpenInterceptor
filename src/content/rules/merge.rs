@@ -384,7 +384,13 @@ pub fn snake_case(s: &str) -> String {
 }
 
 /// Applies the `variants` entry for the level being played, then removes `variants`.
-fn apply_variant(node: &mut Node, level: Option<&str>, levels: &[String], errors: &mut Vec<String>, origin: &str) {
+pub(super) fn apply_variant(
+    node: &mut Node,
+    level: Option<&str>,
+    levels: &[String],
+    errors: &mut Vec<String>,
+    origin: &str,
+) {
     let Some(variants) = Get(node).node("variants").cloned() else { return };
     remove_key(node, "variants");
     for (l, body) in variants.as_map().unwrap_or(&[]) {

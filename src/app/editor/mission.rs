@@ -1,10 +1,11 @@
 //! # One mission
 //!
-//! Three tabs, all laid out alike: a list of what there is at the left, the chosen entry at
-//! the right with its value and help. Undo, redo and save are at the top.
+//! Four tabs. The first is the [map](super::map); the others are laid out alike: a list of
+//! what there is at the left, the chosen entry at the right with its value and help. Undo,
+//! redo and save are at the top.
 
 use super::textbox::{self, TextBox};
-use super::{fields, texts, Editor, Prompt};
+use super::{fields, map, texts, Editor, Prompt};
 use crate::app::workshop::Drawer;
 use crate::app::AppContext;
 use crate::content::mission_edit::{fields as spec, Doc, Library};
@@ -15,7 +16,7 @@ use std::collections::BTreeMap;
 
 const LIST: [f32; 4] = [40.0, 142.0, 600.0, 466.0];
 const CHOSEN: [f32; 4] = [660.0, 142.0, 580.0, 466.0];
-const TABS: [&str; 3] = ["Briefing and texts", "Fields", "Other parts"];
+const TABS: [&str; 4] = ["Map", "Briefing and texts", "Fields", "Other parts"];
 
 /// What can be done with an entry of the list.
 pub(super) enum Kind {
@@ -42,7 +43,8 @@ pub(super) struct Item {
 pub(super) struct Open {
     pub doc: Doc,
     tab: usize,
-    lists: [crate::app::widgets::ListView; 3],
+    lists: [crate::app::widgets::ListView; 4],
+    map: map::MapPage,
     /// What is being typed for the chosen entry.
     typed: Option<TextBox>,
     /// The names a field of this kind may take, by field.
@@ -78,18 +80,34 @@ impl Open {
         .filter(|(_, names)| !names.is_empty())
         .map(|(k, v)| (k.to_string(), v))
         .collect();
-        let (fields, later) = (spec::simple(), spec::later());
-        Ok(Open { doc, tab: 0, lists: Default::default(), typed: None, choices, fields, later })
+        let (fields, mut later) = (spec::simple(), spec::later());
+        // These are edited on the map now.
+        later.retain(|(name, _)| !["hazards", "objects", "jump_points"].contains(name));
+        Ok(Open {
+            doc,
+            tab: 0,
+            lists: Default::default(),
+            map: Default::default(),
+            typed: None,
+            choices,
+            fields,
+            later,
+        })
     }
 
     pub(super) fn typing(&self) -> bool {
-        self.typed.is_some()
+        self.typed.is_some() || self.map.typing()
+    }
+
+    pub(super) fn wants_arrows(&self) -> bool {
+        self.tab == 0 && self.map.wants_arrows()
     }
 
     fn items(&self, library: &Library) -> Vec<Item> {
         match self.tab {
-            0 => texts::items(&self.doc, library),
-            1 => fields::items(&self.doc, library, &self.fields),
+            0 => Vec::new(), // the map draws its own page
+            1 => texts::items(&self.doc, library),
+            2 => fields::items(&self.doc, library, &self.fields),
             _ => fields::later(&self.doc, library, &self.later),
         }
     }
@@ -166,6 +184,41 @@ impl Editor {
             }
         }
 
+        let tool_out = open.map.has_tool();
+        if open.tab == 0 {
+            d.input = input;
+            match self.ground.as_mut() {
+                Some(Ok(ground)) => {
+                    open.map.frame(ctx, d, &mut open.doc, &self.library, ground, &mut self.message);
+                }
+                Some(Err(e)) => {
+                    let why = format!("The map cannot be shown: {e}");
+                    d.paragraph(&why, [LIST[0], LIST[1], 1200.0, 200.0], 17.0);
+                }
+                None => {}
+            }
+        } else {
+            self.entries(&mut open, d, input);
+        }
+
+        d.group();
+        let escape = d.input.escape && !(open.tab == 0 && tool_out);
+        let back = d.button([40.0, 628.0, 200.0, 42.0], "Back", !typing) || !typing && escape;
+        self.open = Some(open);
+        if save && !typing {
+            self.save(ctx);
+        }
+        if back {
+            if self.open.as_ref().is_some_and(|o| o.doc.dirty()) {
+                self.prompt = Some(Prompt::Leave);
+            } else {
+                self.close_mission();
+            }
+        }
+    }
+
+    /// The pages made of a list and the chosen entry.
+    fn entries(&mut self, open: &mut Open, d: &mut Drawer, input: crate::app::widgets::Input) {
         let items = open.items(&self.library);
         let rows: Vec<(String, String, &str)> = items
             .iter()
@@ -182,21 +235,7 @@ impl Editor {
         d.panel(CHOSEN);
         d.input = input;
         if let Some(item) = items.get(open.lists[tab].selected) {
-            self.chosen(&mut open, d, item, again);
-        }
-
-        d.group();
-        let back = d.button([40.0, 628.0, 200.0, 42.0], "Back", !typing) || !typing && d.input.escape;
-        self.open = Some(open);
-        if save && !typing {
-            self.save(ctx);
-        }
-        if back {
-            if self.open.as_ref().is_some_and(|o| o.doc.dirty()) {
-                self.prompt = Some(Prompt::Leave);
-            } else {
-                self.close_mission();
-            }
+            self.chosen(open, d, item, again);
         }
     }
 

@@ -266,6 +266,11 @@ impl Workshop {
         matches!(self.view, View::Editor(_))
     }
 
+    /// Whether the mission editor's view in depth takes the arrow keys.
+    pub fn wants_arrows(&self) -> bool {
+        matches!(&self.view, View::Editor(e) if e.wants_arrows())
+    }
+
     /// Whether the keys are being typed as text.
     pub fn typing(&self) -> bool {
         matches!(&self.view, View::Editor(e) if e.typing())
@@ -604,6 +609,17 @@ impl<'a> Drawer<'a> {
     pub(super) fn rect(&self, r: Rect4) -> Rect4 {
         let s = self.scale;
         [self.origin.x + r[0] * s, self.origin.y + r[1] * s, r[2] * s, r[3] * s]
+    }
+
+    /// A point of the window in the page's units.
+    pub(super) fn design(&self, p: Vec2) -> glam::Vec2 {
+        let d = (p - self.origin) / self.scale;
+        glam::vec2(d.x, d.y)
+    }
+
+    /// Window pixels per unit of the page.
+    pub(super) fn scale(&self) -> f32 {
+        self.scale
     }
 
     pub(super) fn panel(&self, r: Rect4) {

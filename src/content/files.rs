@@ -928,6 +928,11 @@ fn mission_fields() -> Vec<Field> {
         ),
         f("roles", Ty::Dict(Box::new(role)), "role name: a group of craft"),
         f(
+            "objects",
+            Ty::List(Box::new(Ty::Struct(super::mission::ObjectDef::schema()))),
+            "single things that are just there: an asteroid, a mine, a cargo pod",
+        ),
+        f(
             "jump_points",
             Ty::List(Box::new(at())),
             "further ways out (flight.jump_points), besides the one the player comes by and those its travellers make for",

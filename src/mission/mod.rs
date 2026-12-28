@@ -22,9 +22,9 @@
 //! battle conditions are evaluated through [`BattleCx`], which implements the script
 //! language's [`Context`] trait for this battle.
 
-use crate::content::mission::{Arrival, JumpWay, MissionDef, RoleDef};
+use crate::content::mission::{bearing_dir, bearing_of, Arrival, JumpWay, MissionDef, RoleDef};
 use crate::content::rules::{MissileId, ShipKind};
-use crate::content::scenario::{Placement, Scenario};
+use crate::content::scenario::{AiRole, Placement, Scenario};
 use crate::script::action::{Action, Scope};
 use crate::script::battle::id;
 use crate::script::stmt::Host;
@@ -40,6 +40,7 @@ mod gates;
 mod helpless;
 mod jump;
 mod passenger;
+pub mod plan;
 
 /// One role during the battle.
 #[derive(Debug, Clone, Default)]
@@ -117,6 +118,8 @@ pub struct Debrief {
 
 /// A mission in progress.
 pub struct MissionRun {
+    /// The mission's single objects, in the order of `objects:`.
+    pub objects: Vec<ShipId>,
     /// (Shared, so that a tick can read it while it changes the rest.)
     pub def: std::sync::Arc<MissionDef>,
     pub player: ShipId,
@@ -479,6 +482,27 @@ impl MissionRun {
         shapes: Arc<Vec<Shape>>,
         player_class: Option<crate::content::rules::ShipClassId>,
     ) -> Result<(World, MissionRun), String> {
+        let (mut w, mut run) = MissionRun::set_up(def, rules, shapes, player_class)?;
+        for (i, role) in def.roles.iter().enumerate() {
+            if role.arrive.is_none() {
+                run.spawn_role(&mut w, i, None, None)?;
+            }
+        }
+        run.jump_points(&mut w);
+        run.place_objects(&mut w)?;
+        // Hazards last, so the asteroids and mines keep clear of every craft placed.
+        w.apply_hazards(&def.hazards)?;
+        Ok((w, run))
+    }
+
+    /// The battle before anything but the player is in it. [`MissionRun::start`] goes on from
+    /// here, and so does the editor's map ([`plan`]), which looks between the steps.
+    fn set_up(
+        def: &MissionDef,
+        rules: Arc<crate::content::rules::Ruleset>,
+        shapes: Arc<Vec<Shape>>,
+        player_class: Option<crate::content::rules::ShipClassId>,
+    ) -> Result<(World, MissionRun), String> {
         // Enemies made for this battle only: in a copy of the rules, which others share.
         let rules = match def.hostile.as_slice() {
             [] => rules,
@@ -490,6 +514,7 @@ impl MissionRun {
         };
         let mut run = MissionRun {
             def: std::sync::Arc::new(def.clone()),
+            objects: Vec::new(),
             player: ShipId { index: 0, generation: 0 },
             roles: vec![RoleRun::default(); def.roles.len()],
             waves_done: vec![0; def.waves.len()],
@@ -558,15 +583,48 @@ impl MissionRun {
             w.groups.resize(run.passenger_groups().1 + 2, Vec::new());
         }
         run.prepare_boarding(&mut w);
-        for (i, role) in def.roles.iter().enumerate() {
-            if role.arrive.is_none() {
-                run.spawn_role(&mut w, i, None, None)?;
-            }
-        }
-        run.jump_points(&mut w);
-        // Hazards last, so the asteroids and mines keep clear of every craft placed.
-        w.apply_hazards(&def.hazards)?;
         Ok((w, run))
+    }
+
+    /// Puts the mission's single objects (`objects:`) where they belong.
+    fn place_objects(&mut self, w: &mut World) -> Result<(), String> {
+        let def = self.def.clone();
+        for (k, o) in def.objects.iter().enumerate() {
+            // A mine watches for ships near it, which is a pilot's work.
+            let mine = w.rules.ship_id(&o.class).is_some_and(|c| w.rules.ship(c).kind == ShipKind::Mine);
+            let p = Placement {
+                name: format!("object.{}", k + 1),
+                class: o.class.clone(),
+                faction: o.faction.clone(),
+                position: o.position,
+                rotation: Vec3::new(o.heading[0], o.heading[1], 0.0),
+                ai: if mine { AiRole::Enemy } else { AiRole::Idle },
+                leader: None,
+                offset: Vec3::ZERO,
+                speed: 0.0,
+                destroyed_systems: Vec::new(),
+                broken_down: false,
+                hull: 1.0,
+                modules: None,
+                protect: false,
+                priority: false,
+                state: None,
+                behaviour: None,
+                pilot: None,
+                goal: None,
+            };
+            let id = w.spawn_placement(&p, self.player)?;
+            if let Some(s) = w.get_mut(id) {
+                // (Tumbling about a slant axis, so that it shows from every side.)
+                s.angular_velocity = Vec3::new(0.3, 0.9, 0.3).normalize() * o.spin.to_radians();
+                if o.scenery {
+                    s.scenery = true;
+                    s.pilot = Pilot::External;
+                }
+            }
+            self.objects.push(id);
+        }
+        Ok(())
     }
 
     /// Sets out the battle's jump points (`flight.jump_points`): the one the player's side comes
@@ -694,25 +752,25 @@ impl MissionRun {
             };
             return w.jump_points[k].at;
         }
-        let origin = match at.from {
-            Some(r) => {
-                let alive: Vec<Vec3> =
-                    self.roles[r].members.iter().filter_map(|m| w.get(*m)).map(|s| s.position).collect();
-                if alive.is_empty() {
-                    self.def.player_position
-                } else {
-                    alive.iter().copied().sum::<Vec3>() / alive.len() as f32
-                }
-            }
-            None => self.def.player_position,
-        };
+        let origin = self.origin_of(w, at.from);
         let [yaw, pitch] = match at.bearing {
             Some(b) => b,
             None => [next(&mut self.rng) * 360.0 - 180.0, next(&mut self.rng) * 40.0 - 20.0],
         };
-        // Bearing (0, 0) is straight ahead of the player's start: −Z.
-        let dir = Quat::from_euler(glam::EulerRot::YXZ, yaw.to_radians(), pitch.to_radians(), 0.0) * Vec3::NEG_Z;
-        origin + dir * at.distance
+        origin + bearing_dir([yaw, pitch]) * at.distance
+    }
+
+    /// What a place is measured from: the centre of the role's survivors, else the player's
+    /// start.
+    fn origin_of(&self, w: &World, from: Option<usize>) -> Vec3 {
+        let alive: Vec<Vec3> = from
+            .map(|r| self.roles[r].members.iter().filter_map(|m| w.get(*m)).map(|s| s.position).collect())
+            .unwrap_or_default();
+        if alive.is_empty() {
+            self.def.player_position
+        } else {
+            alive.iter().copied().sum::<Vec3>() / alive.len() as f32
+        }
     }
 
     /// `from`, or the nearest place found along `way` where a craft of `class` has free
@@ -794,12 +852,9 @@ impl MissionRun {
             (m.position - centre).try_normalize()
         });
         let look = prey.unwrap_or(look);
-        let look = role.heading.map_or(look, |[yaw, pitch]| {
-            Quat::from_euler(glam::EulerRot::YXZ, yaw.to_radians(), pitch.to_radians(), 0.0) * Vec3::NEG_Z
-        });
+        let look = role.heading.map_or(look, bearing_dir);
         let look = port.map_or(look, |(_, _, out)| out);
-        let yaw = (-look.x).atan2(-look.z).to_degrees();
-        let pitch = look.y.clamp(-1.0, 1.0).asin().to_degrees();
+        let [yaw, pitch] = bearing_of(look);
         // Members side by side across the line of sight.
         let side = Quat::from_euler(glam::EulerRot::YXZ, yaw.to_radians(), 0.0, 0.0) * Vec3::X;
         // Wingmen take the next free slots of their formation (MD1), counting the

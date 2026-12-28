@@ -36,6 +36,24 @@ pub(super) fn missions(
     missions
 }
 
+/// A mission from its definition as written (inheritance already applied), at the difficulty
+/// level `rules` were loaded at, with the first of its `random:` choices. For the mission
+/// editor's map, which shows a mission that is not saved yet: `outcomes:` and the side
+/// objectives, which place nothing and may call scripts, are left out.
+pub fn mission_as_flown(rules: &Ruleset, id: &str, node: &Node, pack: usize) -> Result<MissionDef, String> {
+    let mut node = node.clone();
+    for key in ["outcomes", "secondary", "tertiary"] {
+        merge::remove_key(&mut node, key);
+    }
+    let levels = &rules.difficulty_levels;
+    let mut errors = Vec::new();
+    merge::apply_variant(&mut node, levels.get(rules.difficulty).map(String::as_str), levels, &mut errors, id);
+    merge::pick_levels(&mut node, rules.difficulty);
+    let (first, ..) = choices(&node)?.into_iter().next().ok_or("the mission has no form")?;
+    let classes: Vec<String> = rules.ships.iter().map(|c| c.id.clone()).collect();
+    MissionDef::parse(id, Get(&first), pack, &classes, levels)
+}
+
 /// Every form a mission's `random:` gives it: `(definition, weight, which)`. Each group of
 /// choices contributes one, merged over the mission in the order of the groups, so three groups
 /// of four make 64 forms: the most there may be. All of them are read when the pack is loaded, so a
@@ -181,6 +199,13 @@ pub(super) fn check_missions(
         let known = |b: &str| behaviours.iter().any(|x| x.id.eq_ignore_ascii_case(b));
         if let Some(b) = m.boarding.as_ref().filter(|b| !known(&b.runs)) {
             errors.push(format!("missions.{}.boarding.runs: unknown behaviour '{}'", m.id, b.runs));
+        }
+        for (k, object) in m.objects.iter().enumerate() {
+            if let Some(f) = &object.faction {
+                if !factions.iter().any(|x| x.id.eq_ignore_ascii_case(f)) {
+                    errors.push(format!("missions.{}.objects[{k}]: unknown faction '{f}'", m.id));
+                }
+            }
         }
         for r in &m.roles {
             if let Some(b) = r.change.as_ref().and_then(|c| c.behaviour.as_ref()).filter(|b| !known(b)) {
