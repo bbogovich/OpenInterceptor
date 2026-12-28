@@ -704,6 +704,7 @@ mod tests {
             home: [0.0, 0.0],
             returning: false,
             attacked: true,
+            ambush_in: None,
             held: true,
             condition: 1.0,
             raider: None,

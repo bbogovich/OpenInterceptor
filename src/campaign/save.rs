@@ -310,6 +310,7 @@ fn write_logistics(l: &logistics::Logistics, def: &StrategyDef) -> Node {
                         ("route", route(&v.route)),
                         ("returning", s(v.returning)),
                         ("attacked", s(v.attacked)),
+                        ("ambush_in", v.ambush_in.map_or(Node::null(0), |a| n(a as f64))),
                         ("held", s(v.held)),
                         ("condition", n(v.condition as f64)),
                         ("raider", v.raider.map_or(Node::null(0), |r| n(r as f64))),
@@ -670,6 +671,7 @@ fn read_logistics(
             home: home.map_or(pos, |h| [h[0] as f32, h[1] as f32]),
             returning: v.bool("returning").unwrap_or(false),
             attacked: v.bool("attacked").unwrap_or(false),
+            ambush_in: v.num("ambush_in"),
             held: v.bool("held").unwrap_or(false),
             condition: v.num("condition").unwrap_or(1.0),
             raider: v.num("raider").map(|r| r as u32),
@@ -903,6 +905,7 @@ pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRe
                 .collect()),
         ),
         ("guns", s(true)),
+        ("housing", s(true)),
         ("chases", seq(c.chases.iter().map(chase_node).collect())),
         ("colonies", colonies_node(&c.colonies)),
         ("probes", probes_node(&c.probes)),
@@ -1258,6 +1261,29 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         }
         if let Some(module) = campaign.template_modules(def, campaign.bases[b].base_type).into_iter().find(|&m| gun(m))
         {
+            let ready_at = campaign.bases[b].ready_at;
+            campaign.bases[b].modules.push(super::ModuleInst {
+                module,
+                ready_at,
+                wrecked: false,
+                slot: None,
+                upgrade: None,
+            });
+        }
+    }
+    // Saves from before 0.22.135: pilots and stock were housed by the hub alone, with nothing on
+    // the station to show for it. Where new bases now come with crew quarters or a depot besides
+    // the hub's own room, an old one without any is given them, once (`housing:` marks the save).
+    for b in 0..if g.bool("housing").is_some() { 0 } else { campaign.bases.len() } {
+        let kind = campaign.bases[b].base_type;
+        let bt = &def.base_types[kind];
+        for module in campaign.template_modules(def, kind) {
+            let md = &def.modules[module];
+            let houses = |what: &str, hub: f32| hub > 0.0 && md.effects.iter().any(|(e, v)| e == what && *v > 0.0);
+            let there = campaign.bases[b].modules.iter().any(|m| def.modules[m.module].group == md.group);
+            if there || !(houses("quarters", bt.quarters) || houses("storage", bt.storage)) {
+                continue;
+            }
             let ready_at = campaign.bases[b].ready_at;
             campaign.bases[b].modules.push(super::ModuleInst {
                 module,
@@ -1880,6 +1906,33 @@ mod tests {
         let old = new.replace("guns: true\n", "");
         assert_ne!(old, new);
         assert_eq!(guns(&read(&old, d, &[]).unwrap()), 1);
+    }
+
+    /// The first base has crew quarters and a depot to be seen. A save from before that is given
+    /// them, but only once, and what was built already is not doubled.
+    #[test]
+    fn an_older_save_is_given_quarters_and_a_depot_once() {
+        let content = crate::content::Content::load(&crate::content::ContentConfig {
+            pack_dirs: crate::content::checkout_dirs(),
+            no_original: true,
+            ..Default::default()
+        });
+        let rules = content.unwrap().rules;
+        let d = rules.strategy.as_ref().unwrap();
+        let mut c = Campaign::new(d, 1, 7);
+        let count = |c: &Campaign, id: &str| c.bases[0].modules.iter().filter(|m| d.modules[m.module].id == id).count();
+        assert_eq!((count(&c, "quarters"), count(&c, "supply_depot")), (1, 1), "a new campaign has both");
+        let all = c.bases[0].modules.len();
+        // Dismantled by the player: a new save leaves it so.
+        c.bases[0].modules.retain(|m| d.modules[m.module].id != "quarters");
+        let new = write(&c, d, "default", &[]);
+        assert_eq!(count(&read(&new, d, &[]).unwrap(), "quarters"), 0);
+        // An old save: the quarters are put there, the depot it has is not doubled.
+        let old = new.replace("housing: true\n", "");
+        assert_ne!(old, new);
+        let back = read(&old, d, &[]).unwrap();
+        assert_eq!((count(&back, "quarters"), count(&back, "supply_depot")), (1, 1));
+        assert_eq!(back.bases[0].modules.len(), all);
     }
 
     /// Damage of every kind a hand edit or a changed mod can do to a save: each number in

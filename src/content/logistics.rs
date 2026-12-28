@@ -180,6 +180,9 @@ pub struct LogisticsDef {
     pub survey_loss: f32,
     pub survey_speed: f32,
     pub convoy_speed: f32,
+    /// The chances of an attack on a convoy, a survey ship and a corporation's transport are for
+    /// each day under way, not for the whole trip (`attacks_per_day:`).
+    pub attacks_per_day: bool,
     /// The battle flown when the player escorts an ambushed convoy (`ambush_mission:`);
     /// `None` = ambushes are always auto-resolved.
     pub ambush_mission: Option<String>,
@@ -442,6 +445,7 @@ impl LogisticsDef {
             survey_loss: frac("survey_loss", 0.5),
             survey_speed: num("survey_speed", 900.0).max(1.0),
             convoy_speed: num("convoy_speed", 500.0).max(1.0),
+            attacks_per_day: lg.and_then(|g| g.bool("attacks_per_day")).unwrap_or(false),
             ambush_mission: lg.and_then(|g| g.str("ambush_mission")).map(str::to_string),
             response: lg.and_then(|g| g.node("response")).map(|n| {
                 let s = Get(n);
@@ -502,6 +506,22 @@ impl LogisticsDef {
             (Some(_), Some(_)) => self.trade.speed,
             _ => self.convoy_speed,
         }
+    }
+
+    /// The chance that a trip of `hours` is attacked, from the chance `p` of the rules: `p` itself,
+    /// or, with `attacks_per_day`, that of at least one bad day among so many. (To get through,
+    /// every day must be a good one: (1 − p) multiplied by itself once for each day.)
+    pub fn attack_chance(&self, p: f32, hours: f32) -> f32 {
+        if !self.attacks_per_day {
+            return p;
+        }
+        1.0 - (1.0 - p.clamp(0.0, 1.0)).powf(hours.max(0.0) / 24.0)
+    }
+
+    /// Whether attacks on ships under way are settled when the raiders would set out, not when the
+    /// ship does: a trip of days may begin in quiet times and end in others.
+    pub fn attacks_on_the_way(&self) -> bool {
+        self.attacks_per_day && self.response.is_some()
     }
 
     /// The colour of a ship's operator on the map: a corporation, or the player.
@@ -575,6 +595,7 @@ pub fn sections() -> Vec<super::schema::Field> {
                 f("survey_loss", Ty::Qty(Unit::Fraction), "chance an attacked survey ship is lost when not flown (50 %)"),
                 f("survey_speed", Ty::Num, "survey ship speed, map units an hour"),
                 f("convoy_speed", Ty::Num, "convoy speed, map units an hour"),
+                f("attacks_per_day", Ty::Bool, "ambush_chance, survey_attack_chance and trade.transports.ambush_chance are for each day under way, not for a trip; a survey ship may then be caught anywhere on its way out (no)"),
                 f("ambush_mission", Ty::Name, "the mission flown when the player escorts an ambushed convoy (its cargo: role's surviving share arrives)"),
                 f(
                     "construction_strikes",

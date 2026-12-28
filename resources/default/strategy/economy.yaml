@@ -25,8 +25,8 @@ outposts:
   min_opps: 3
 
 # Purchases and finished goods are carried from the colonies by their freighters: 100 units a
-# load (a ship fills one), 300 map units an hour, an hour to unload and two to refuel.
-shipments: {capacity: 100, speed: 300, unload: 1h, refuel: 2h}
+# load (a ship fills one), 80 map units an hour, an hour to unload and two to refuel.
+shipments: {capacity: 100, speed: 80, unload: 1h, refuel: 2h}
 
 expenses:
   fuel: {name: Fuel and stores, every: 7d, amount: 4000 * craft}
@@ -192,7 +192,9 @@ base_types:
     limits: {hangar: 3, sensor: 1, research: 3, production: 2, industry: 2, defence: 6, quarters: 2, storage: 2, interrogation: 1}
     # A module, or a module group: the best of that group researched so far (the deep
     # radar once it is known).
-    template: [hangar, sensor, laboratory, ray_battery]
+    # Crew quarters and a supply depot are there from the first day, to be seen on the station;
+    # the hub's own bunks and store (above) are what is left when a raid wrecks them.
+    template: [hangar, sensor, laboratory, quarters, supply_depot, ray_battery]
     # The hub's hull: an unopposed strike takes 800 points, which mend at 1 a minute (at
     # least 5 an hour slice), twice as fast with a ray battery standing guard.
     hull: 4000

@@ -129,13 +129,22 @@ pub struct Survey {
     pub home: [f32; 2],
     /// Its work is done: it is on its way back.
     pub returning: bool,
-    /// Rolled at launch: it will be attacked at the survey site.
+    /// Rolled at launch: it will be attacked.
     pub attacked: bool,
+    /// How far it still flies until then (`attacks_per_day`); `None`: at the survey site.
+    pub ambush_in: Option<f32>,
     /// Attacked and waiting at the site for the player's choice (fly or auto-resolve).
     pub held: bool,
     /// As a [`Facility`]'s.
     pub condition: f32,
     pub raider: Option<u32>,
+}
+
+impl Survey {
+    /// The points it still flies through, its goal `target` last.
+    fn route_to(&self, target: [f32; 2]) -> Vec<[f32; 2]> {
+        self.route.iter().copied().chain([target]).collect()
+    }
 }
 
 /// Running totals of the supply chain (R-TST-011's logistics soak reads them; they are
@@ -392,17 +401,25 @@ impl Campaign {
             self.take_stock(base, i, 1);
         }
         // (The dice are thrown in quiet times too, so that all that follows stays the same.)
-        let attacked = self.roll() < l.survey_attack_chance && !self.calm(def);
-        if attacked {
+        let to = self.systems[system].pos;
+        let route = self.survey_way(def, from, to);
+        let way = super::lanes::length(from, route.iter().copied().chain([to]));
+        let chance = l.attack_chance(l.survey_attack_chance, way / l.survey_speed);
+        let later = l.attacks_on_the_way();
+        let attacked = self.roll() < chance && (later || !self.calm(def));
+        if attacked && !later {
             self.alarmed();
         }
+        // Raiders that come over the map can catch it anywhere; else it is fought for at the site.
+        let ambush_in = (attacked && later).then(|| self.roll() * way);
         self.logistics.surveys.push(Survey {
             system,
             pos: from,
-            route: self.survey_way(def, from, self.systems[system].pos),
+            route,
             home: from,
             returning: false,
             attacked,
+            ambush_in,
             held: false,
             condition: 1.0,
             raider: None,
@@ -489,8 +506,16 @@ impl Campaign {
         if l.survey_item.is_some() {
             let at = self.systems[sv.system].pos;
             let route = self.survey_way(def, at, self.survey_home(sv));
-            let back =
-                Survey { pos: at, route, returning: true, attacked: false, held: false, raider: None, ..sv.clone() };
+            let back = Survey {
+                pos: at,
+                route,
+                returning: true,
+                attacked: false,
+                ambush_in: None,
+                held: false,
+                raider: None,
+                ..sv.clone()
+            };
             self.logistics.surveys.push(back);
         }
         let deposits: Vec<String> = l.systems[sv.system]
@@ -867,8 +892,10 @@ fn dispatch_convoys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef) {
                 let load = left.min(per_convoy);
                 left -= load;
                 // Each convoy rolls its own ambush, at its own point on the route.
-                let ambush_in = (c.roll() < l.ambush_chance && !c.calm(def)).then(|| c.roll() * length);
-                if ambush_in.is_some() {
+                let chance = l.attack_chance(l.ambush_chance, length / l.convoy_speed);
+                let later = l.attacks_on_the_way();
+                let ambush_in = (c.roll() < chance && (later || !c.calm(def))).then(|| c.roll() * length);
+                if ambush_in.is_some() && !later {
                     c.alarmed();
                 }
                 // The standing order hires an escort for each convoy that can be paid for.
@@ -977,7 +1004,16 @@ fn advance_convoy(
     if let (Some(r), Some(left), None) = (&l.response, cv.ambush_in, cv.raider) {
         if left <= r.warning * speed {
             let at = point_ahead(cv.pos, &cv.route, left);
-            c.send_raiders(def, Prey::Convoy(v), at, left / speed, events);
+            // (The companies' ships are fair game at any time; ours are left alone after an alarm.)
+            let ours = cv.owner.is_none() && l.attacks_on_the_way();
+            if ours && c.calm(def) {
+                c.logistics.convoys[v].ambush_in = None;
+            } else {
+                if ours {
+                    c.alarmed();
+                }
+                c.send_raiders(def, Prey::Convoy(v), at, left / speed, events);
+            }
         }
     }
     let cv = &mut c.logistics.convoys[v];
@@ -1089,6 +1125,7 @@ fn move_surveys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, dtf: f32,
     // player may fly its battle (it waits, like an ambushed convoy); without one the
     // attack is auto-resolved at once (decision D3).
     let mut done = Vec::new();
+    let mut caught = Vec::new();
     for s in 0..c.logistics.surveys.len() {
         if c.logistics.surveys[s].held {
             continue;
@@ -1097,14 +1134,37 @@ fn move_surveys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, dtf: f32,
         let target = if sv.returning { c.survey_home(sv) } else { c.systems[sv.system].pos };
         if let (Some(r), true, None) = (&l.response, sv.attacked, sv.raider) {
             let stops = sv.route.iter().copied().chain(std::iter::once(target));
-            let hours = super::lanes::length(sv.pos, stops) / l.survey_speed;
+            let way = super::lanes::length(sv.pos, stops);
+            // Where they will strike: on the way, or at its end.
+            let (left, at) = match sv.ambush_in {
+                Some(left) if left < way => (left.max(0.0), point_ahead(sv.pos, &sv.route_to(target), left)),
+                _ => (way, target),
+            };
+            let hours = left / l.survey_speed;
             if hours <= r.warning {
-                c.send_raiders(def, Prey::Survey(s), target, hours, events);
+                let later = l.attacks_on_the_way();
+                if later && c.calm(def) {
+                    let sv = &mut c.logistics.surveys[s];
+                    (sv.attacked, sv.ambush_in) = (false, None);
+                } else {
+                    if later {
+                        c.alarmed();
+                    }
+                    c.send_raiders(def, Prey::Survey(s), at, hours, events);
+                }
             }
         }
         // Along the lanes: what is left of this step's way goes on from each star it passes.
         let sv = &mut c.logistics.surveys[s];
         let mut left = l.survey_speed * dtf;
+        if let Some(until) = sv.ambush_in.as_mut() {
+            // It flies no farther than to where they are waiting.
+            left = left.min(until.max(0.0));
+            *until -= left;
+            if *until <= 0.0 {
+                caught.push(s);
+            }
+        }
         while let Some(&next) = sv.route.first() {
             let leg = distance(sv.pos, next);
             if !travel(&mut sv.pos, next, left) {
@@ -1115,6 +1175,22 @@ fn move_surveys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, dtf: f32,
         }
         if sv.route.is_empty() && travel(&mut sv.pos, target, left.max(0.0)) {
             done.push(s);
+        }
+    }
+    // Those the raiders have caught on the way stop there, and go on once they are rid of them.
+    for s in caught {
+        c.logistics.stats.surveys_attacked += 1;
+        let sv = &mut c.logistics.surveys[s];
+        sv.ambush_in = None;
+        done.retain(|d| *d != s);
+        let at = sv.pos;
+        match sv.raider {
+            Some(id) => {
+                sv.held = true;
+                c.meet(id, at);
+            }
+            // (The raiders were beaten before they got there.)
+            None => sv.attacked = false,
         }
     }
     for s in done.into_iter().rev() {
@@ -1719,6 +1795,19 @@ logistics: {vessels: 4, ambush_chance: 0%, survey_attack_chance: 0%, survey_spee
         // A lost defence destroys the site.
         c.strike_result(&d, 0, Some(false));
         assert!(c.logistics.facilities.is_empty());
+    }
+
+    /// The chance of an attack is for a trip, or, with `attacks_per_day`, for each day of it.
+    #[test]
+    fn the_chance_of_an_attack_grows_with_the_days_under_way() {
+        let (d, _) = build(SAMPLE);
+        let mut l = d.unwrap().logistics.unwrap();
+        assert_eq!((l.attack_chance(0.2, 1.0), l.attack_chance(0.2, 500.0)), (0.2, 0.2), "for the trip, however long");
+        l.attacks_per_day = true;
+        for (chance, hours, is) in [(0.2, 0.0, 0.0), (0.2, 24.0, 0.2), (0.2, 48.0, 0.36), (1.0, 1.0, 1.0)] {
+            let got = l.attack_chance(chance, hours);
+            assert!((got - is).abs() < 1e-5, "{chance} a day for {hours} h: {got}, not {is}");
+        }
     }
 
     #[test]

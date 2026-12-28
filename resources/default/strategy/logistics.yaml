@@ -37,19 +37,22 @@ research_sites:
 logistics:
   vessels: 3
   cargo_capacity: 40               # per vessel: a convoy carries 120; larger orders split
-  ambush_chance: 30%
+  ambush_chance: 18%               # a day
   ambush_loss: 35%
   escort_fee: 15000                # Guard reservists, hired for each convoy (the SUPPLY screen's switch)
   escort_guard: 60%                # they prevent this part of the losses
-  survey_attack_chance: 25%
+  survey_attack_chance: 16%        # a day, on the way out
   # An attacked survey ship fights the convoy ambush at the survey site, as the one
   # survey_ship standing in for the clippers; not flown, it is lost half the time.
   survey_mission: survey_escort
   survey_class: survey_ship
   survey_item: survey_ship         # the Guard's own: taken from the store, and back when done
   survey_loss: 50%
-  survey_speed: 900
-  convoy_speed: 450
+  # Heavy ships are slow: about two days from star to star, where a rocket takes four hours. The
+  # chances of an attack are for each day under way, so a long route is a dangerous one.
+  survey_speed: 60
+  convoy_speed: 60
+  attacks_per_day: yes
   color: [0.45, 1.0, 0.55]         # our convoys on the map; each company has its own
   survey_charts: yes               # a survey ship finds every lane of its star; a probe one
   ambush_mission: convoy_ambush    # fly the escort when a convoy is ambushed
@@ -129,7 +132,7 @@ trade:
     time: 5d
     gate: {system: coppersmith, carrier: Earth Line, color: [1.0, 0.95, 0.62],
            text: "The hyperspace gate hangs here: the ring by which ships come from Earth, and go home."}
-  transports: {speed: 200, unload: 1h, ambush_chance: 5%}
+  transports: {speed: 80, unload: 1h, ambush_chance: 4%}
   standing: {defended: 10, lost: -10, battle_won: 1, battle_lost: -2}
   # The Black Comet flies for whoever pays, and shops where it can.
   pirates: {raid: hired_raiders, base_raid: hired_strike, fee: 60000, below: -40, against_player: 5%, against_rivals: 0.4%, buys: 4%, share: 50%}

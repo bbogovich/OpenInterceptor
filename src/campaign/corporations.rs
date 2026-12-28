@@ -728,7 +728,8 @@ fn buy_material(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, f: usize,
             length += distance(at, *p);
             at = *p;
         }
-        let ambush_in = (c.roll() < t.ambush_chance).then(|| c.roll() * length);
+        let chance = l.attack_chance(t.ambush_chance, length / l.speed_of(&Some(owner)));
+        let ambush_in = (c.roll() < chance).then(|| c.roll() * length);
         c.logistics.convoys.push(Convoy {
             cargo: vec![(goods.to_string(), n)],
             to: Dest::Facility(f),

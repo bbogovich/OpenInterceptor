@@ -404,7 +404,7 @@ impl Campaign {
             }
             Prey::Survey(s) => {
                 let x = &mut self.logistics.surveys[s];
-                (x.held, x.attacked) = (false, false);
+                (x.held, x.attacked, x.ambush_in) = (false, false, None);
             }
             Prey::Colony(k) => {
                 let x = &mut self.colonies.ships[k];
@@ -577,6 +577,44 @@ logistics: {ambush_chance: 0%, survey_attack_chance: 0%, response: {raid: band, 
         // Nobody comes: it is lost, and its raiders leave the map.
         run(&mut c, &d, 12.0);
         assert!(c.logistics.facilities.is_empty() && c.contacts.iter().all(|k| k.id != id));
+    }
+
+    /// With `attacks_per_day` a survey ship is caught between the stars, waits there while it is
+    /// worn down, and flies on once its raiders are gone.
+    #[test]
+    fn a_survey_ship_is_caught_on_the_way_and_flies_on_when_relieved() {
+        let more = MORE
+            .replace("survey_attack_chance: 0%", "survey_attack_chance: 100%, attacks_per_day: yes, survey_speed: 5");
+        let (d, errors) = build(&(SAMPLE.to_string() + &more));
+        assert!(errors.is_empty(), "{errors:?}");
+        let mut d = d.unwrap();
+        let mut band = d.raids[0].clone();
+        (band.id, band.chance, band.speed) = ("band".into(), 0.0, 100.0);
+        d.raids = vec![band];
+        let mut c = Campaign::new(&d, 0, 5);
+        let (from, to) = (c.base_pos(0), c.systems[1].pos);
+        c.logistics.surveys.clear();
+        c.survey(&d, 0, 1).unwrap();
+        let until = c.logistics.surveys[0].ambush_in.expect("caught on the way");
+        assert!(until < distance(from, to), "before it is there");
+        let mut hours = 0.0;
+        while !c.logistics.surveys[0].held {
+            run(&mut c, &d, 1.0);
+            hours += 1.0;
+            assert!(hours < 1000.0, "never caught");
+        }
+        let at = c.logistics.surveys[0].pos;
+        assert!((distance(from, at) - until).abs() < 1.0 && distance(at, to) > 1.0, "between the stars: {at:?}");
+        let id = c.logistics.surveys[0].raider.expect("by raiders seen on the map");
+        assert!(c.besieging(id));
+        assert_eq!(c.logistics.stats.surveys_attacked, 1);
+        // Relief: the raiders are gone, and it goes on to its star and reports.
+        c.contacts.retain(|k| k.id != id);
+        run(&mut c, &d, 1.0);
+        assert!(!c.logistics.surveys[0].held && !c.logistics.surveys[0].attacked);
+        run(&mut c, &d, (distance(from, to) / 5.0) as f64 + 2.0);
+        assert!(c.logistics.surveyed[1], "it did its work after all");
+        assert_eq!(c.logistics.stats.surveys_attacked, 1, "and was attacked once");
     }
 
     /// A facility that is lost takes the convoys bound for it with it, in the same slice.

@@ -28,7 +28,7 @@ raids:
   comet_raiders: {name: Black Comet raiders, mission: pocket_ambush, siege: pirate_siege, ambush: pirate_ambush, faction: raiders, every: 30d, chance: 0%, target: system, speed: 300, strikes: false}
   # The Eclipse Engine's cosmium shipments: launched by the plan (plans.eclipse_engine),
   # never by the raid roll itself.
-  eclipse_shipment: {name: Eclipse Engine shipment, mission: engine_shipment, faction: dominion, every: 30d, chance: 0%, target: system, from: umbra, speed: 180}
+  eclipse_shipment: {name: Eclipse Engine shipment, mission: engine_shipment, faction: dominion, every: 30d, chance: 0%, target: system, from: umbra, speed: 100}
   # A transmitter that drowns the laboratories' radio traffic in noise: a base within its
   # radius does half the research until the buoy is shot down or its batteries are flat.
   static_buoy: {name: Dominion static buoy, mission: buoy_hunt, faction: dominion, every: 9d, chance: 30%, target: system, stays: 6d, strikes: false, requires: day >= 18,
@@ -47,7 +47,7 @@ raids:
   science_raid: {name: Dominion boarding party, mission: intercept_raiders, siege: science_boarding, faction: dominion, every: 30d, chance: 0%, target: system, speed: 240, strikes: false, requires: fired(ch02) >= 1}
   science_strike: {name: Dominion strike squadron, mission: intercept_raiders, siege: science_siege, faction: dominion, every: 30d, chance: 0%, target: system, speed: 240, strikes: false, requires: fired(ch02) >= 1}
   science_theft: {name: Dominion raiding party, mission: intercept_raiders, siege: science_robbery, faction: dominion, every: 30d, chance: 0%, target: system, speed: 240, strikes: false, requires: fired(ch02) >= 1}
-  science_carriers: {name: Dominion carrier, mission: carrier_chase, siege: science_carrier, faction: dominion, every: 30d, chance: 0%, target: system, speed: 160, strikes: false, capital: yes, requires: flag(carriers_built)}
+  science_carriers: {name: Dominion carrier, mission: carrier_chase, siege: science_carrier, faction: dominion, every: 30d, chance: 0%, target: system, speed: 110, strikes: false, capital: yes, requires: flag(carriers_built)}
   science_comet: {name: Black Comet raiders, mission: pocket_ambush, siege: science_pirates, faction: raiders, every: 30d, chance: 0%, target: system, speed: 300, strikes: false}
   voyage_raid: {name: Dominion raiders, mission: intercept_raiders, ambush: voyage_ambush, faction: dominion, every: 30d, chance: 0%, target: system, speed: 260, strikes: false, requires: fired(ch02) >= 1}
   voyage_comet: {name: Black Comet raiders, mission: pocket_ambush, ambush: voyage_pirates, faction: raiders, every: 30d, chance: 0%, target: system, speed: 300, strikes: false}
@@ -62,8 +62,8 @@ raids:
   # again after some days.
   mining_raid: {name: Dominion harvesters, mission: mining_raid, faction: dominion, every: 9d, chance: 40%, target: system, stays: 5d, strikes: false, requires: day >= 8}
   strange_ring: {name: Dominion research ships, mission: strange_ring, faction: dominion, every: 12d, chance: 30%, target: system, stays: 4d, strikes: false, requires: day >= 25}
-  survey_flight: {name: Dominion survey ship, mission: survey_flight, faction: dominion, every: 9d, chance: 35%, target: system, from: umbra, speed: 220, strikes: false, requires: day >= 5}
-  supply_run: {name: Dominion supply run, mission: supply_raid, faction: dominion, every: 30d, chance: 0%, target: system, from: umbra, speed: 90, strikes: false}
+  survey_flight: {name: Dominion survey ship, mission: survey_flight, faction: dominion, every: 9d, chance: 35%, target: system, from: umbra, speed: 90, strikes: false, requires: day >= 5}
+  supply_run: {name: Dominion supply run, mission: supply_raid, faction: dominion, every: 30d, chance: 0%, target: system, from: umbra, speed: 60, strikes: false}
   hidden_outpost: {name: Hidden Dominion outpost, mission: outpost_raid, faction: dominion, every: 30d, chance: 0%, target: system, stays: 20d}
   # Where prisoners are held (`prisoners.rescues`, colonies.yaml): reported by our agents.
   prison_station: {name: Dominion prison station, mission: rescue_station, faction: dominion, every: 30d, chance: 0%, target: system, stays: 40d}

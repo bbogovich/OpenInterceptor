@@ -5,7 +5,7 @@
 
 colony_ships:
   every: [90d, 180d]
-  speed: 90                    # a slow giant: about a day from star to star
+  speed: 45                    # a slow giant: two or three days from star to star
   from: coppersmith            # Gateway Station: the way in from Earth
   attack: 65%
   names: [Mayflower, New Hope, Plymouth Star, Long Horizon, Second Dawn, Far Meadow]

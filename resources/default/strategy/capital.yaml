@@ -27,7 +27,7 @@ base_types:
     strike_damage: 900
     capital:
       class: carrier
-      speed: 220
+      speed: 110
       price: {of: guard_base, share: 66.7%}
       stock: 1
       restock: 90d
@@ -54,7 +54,7 @@ base_types:
     strike_damage: 900
     capital:
       class: destroyer
-      speed: 320
+      speed: 150
       price: {of: guard_base, share: 45%}
       stock: 1
       restock: 60d
@@ -83,7 +83,7 @@ base_types:
     strike_damage: 900
     capital:
       class: frigate
-      speed: 420
+      speed: 200
       price: {of: guard_base, share: 30%}
       stock: 2
       restock: 35d
