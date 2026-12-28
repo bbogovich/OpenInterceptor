@@ -9933,6 +9933,26 @@ Without the section its raids follow their own <code>every</code> / <code>chance
   queue_per_hangar}</code>: a base builds every rand[<code>every</code>) hours; while it has fewer than
   <code>max_hangars</code> hangars it adds one with <code>chance</code> + <code>per_hangar</code> × hangars; its ship queue holds
   <code>queue_per_hangar</code> × hangars (instead of <code>queue.max</code>).</li>
+<li><strong>Squadrons of real ships</strong> (app 0.22.124; off without <code>queue.classes</code>). <code>queue.classes: [wraith, spectre, …]</code>
+  names the classes the bases build, the plainest first. Raids then fly the ships that are queued
+  and only those: the briefing, the battle and the off-screen fight all use the same ships, and those
+  who are left fly home and queue again. <code>queue.picks: [{class, tech, after_month, below, by_progress}]</code>:
+  the next ship's class is the first rule that applies, else the first of <code>classes</code>; <code>below</code> is a
+  share of the queue, <code>by_progress</code> makes the chance the rival's progress to its next tech level.
+  <code>raids.draw: {base, outpost, opp, blockade, freighter, scout: [classes]}</code>: which queued classes fly
+  to such a target, the first ones first (a kind not listed takes any). <code>raids.later_month</code> and
+  <code>raids.later_sizes</code>: other sizes from a month on.</li>
+<li><strong>Blockades</strong> (app 0.22.124). <code>raids.blockade: {raid, after_month, offset, bounds, stays, every, chance,
+  per_level, reach}</code>: when the planner finds no target, and no blockade is out, it sends a squadron
+  to lie in wait <code>offset</code> beyond an outpost's sensors for <code>stays</code>; every <code>every</code> it may go after a
+  freighter within <code>reach</code>. <code>raids.sizes.blockade</code> gives its ships.</li>
+<li><strong>Patrols and minor flights</strong> (app 0.22.124). <code>scouts.go_on</code> is the chance to fly on from each system and
+  <code>scouts.out_for</code> the time after which they go home. <code>minor: {raid, gap, look, chance, most, ships:
+  [[from, to), …] by level, class, freighter, freighter_chance, offset, bounds}</code>: flights that pass
+  near a base, attack nothing and go home.</li>
+<li><strong>Bodies</strong> (app 0.22.124). <code>bodies: {goodies, rules: [{classes, before_month, item, chance, per_month, else}]}</code>:
+  whose body a won battle yields, by the craft and the month. Wrecks roll the <code>goodies</code> table; a
+  captured craft's is certain.</li>
 <li><strong>Income.</strong> <code>outpost_income</code>: what each outpost older than <code>income_after</code> pays the treasury per
   <a href="../story/#strategist"><code>strategist.economy</code></a> income period (with two or more outposts).</li>
 </ul>
@@ -12147,6 +12167,14 @@ brackets is what holds without the key. <code>&lt;id&gt;</code> stands for a nam
 <td>one of its platforms</td>
 </tr>
 <tr>
+<td><code>outposts.fallen_score</code></td>
+<td>app 0.22.124: score when a place falls, <code>{outpost, platform: [player, rival]}</code> (0)</td>
+</tr>
+<tr>
+<td><code>outposts.fallen_penalty</code></td>
+<td>app 0.22.124: taken off the player's total as well, <code>{outpost, platform}</code> (0)</td>
+</tr>
+<tr>
 <td><code>outposts.stations</code></td>
 <td>what defends them in an off-screen battle (<code>auto_resolve.undefended</code>)</td>
 </tr>
@@ -12383,6 +12411,10 @@ brackets is what holds without the key. <code>&lt;id&gt;</code> stands for a nam
 <td>months end with the calendar's, not every 30 days (no)</td>
 </tr>
 <tr>
+<td><code>economy.dismantle_sells</code></td>
+<td>app 0.22.124: a dismantled base's stock and craft are sold, its hub brings nothing and goods on their way are paid back (off: they move to other bases)</td>
+</tr>
+<tr>
 <td><code>economy.craft_equipment</code></td>
 <td>share of what it comes fitted with that is added to a new craft's price (0 %)</td>
 </tr>
@@ -12419,6 +12451,18 @@ brackets is what holds without the key. <code>&lt;id&gt;</code> stands for a nam
 <td>the ship class that carries the pieces; capturing one opens its stage's <code>topic</code></td>
 </tr>
 <tr>
+<td><code>plans.&lt;id&gt;.stages[].tech</code></td>
+<td>app 0.22.124: with <code>order</code>, the rival's tech level a piece of this stage needs</td>
+</tr>
+<tr>
+<td><code>plans.&lt;id&gt;.order</code></td>
+<td>app 0.22.124: with <code>work</code> and <code>rebuild</code>, <code>{every, price}</code>: each piece is ordered at most this often and paid for from the plan's share of the treasury</td>
+</tr>
+<tr>
+<td><code>plans.&lt;id&gt;.convoy</code></td>
+<td>app 0.22.124: <code>{ships, escort, decoy_ships, decoy_escorts, extra: {class, tech, chance}}</code>: shipments leave a random outpost of the rival's with just these ships</td>
+</tr>
+<tr>
 <td><code>plans.&lt;id&gt;.decoys</code></td>
 <td>with <code>rebuild</code>: convoys carrying a piece the player lacks, which add nothing to the plan</td>
 </tr>
@@ -12429,6 +12473,10 @@ brackets is what holds without the key. <code>&lt;id&gt;</code> stands for a nam
 <tr>
 <td><code>plans.&lt;id&gt;.decoys.idle</code></td>
 <td>chance at each work update while no convoy is out</td>
+</tr>
+<tr>
+<td><code>plans.&lt;id&gt;.decoys.known</code></td>
+<td>app 0.22.124: chances by stage: decoys go on when the player lacks no piece (none)</td>
 </tr>
 <tr>
 <td><code>plans.&lt;id&gt;.decoys.give_up</code></td>

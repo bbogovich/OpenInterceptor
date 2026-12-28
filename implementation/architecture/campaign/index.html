@@ -7997,6 +7997,11 @@ menu's <em>Load game</em> page (<a href="../presentation/#the-main-menu-and-cred
 <td>App 0.22.113: raiders that run for their target, wait at a base, and carry their losses from one battle to the next. <code>Campaign::chases</code> is a list beside the contacts, found by contact number.</td>
 </tr>
 <tr>
+<td><code>Flight</code>, <code>Job</code>; <code>build_ship</code>, <code>take</code>, <code>disband</code>, <code>after_battle</code></td>
+<td><code>campaign/fleets.rs</code></td>
+<td>App 0.22.124: what the rival's squadrons are made of, and its flights that are not raids (blockade, scout, minor, home). <code>RaidSize.classes</code> lists a contact's ships; <code>MissionDef::with_fleet</code> puts exactly those into its battle. Saves gain <code>aliens.queues</code>, <code>flights</code>, <code>minor</code>, <code>orders</code> and <code>sizes[].classes</code>, all optional</td>
+</tr>
+<tr>
 <td><code>Tempo</code>, <code>Climax</code>; <code>Plan</code>, <code>Campaign::follow_tempo</code>, <code>calm</code>, <code>alarmed</code></td>
 <td><code>content/strategy.rs</code>, <code>campaign/tempo.rs</code></td>
 <td>App 0.22.115: the enemy's operations planned by the month, and quiet times all sources of trouble respect.</td>
