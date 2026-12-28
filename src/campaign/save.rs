@@ -1070,6 +1070,7 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         field_held: false,
         relief: Default::default(),
         enemies_left: None,
+        captures: Vec::new(),
         chases: list(g, "chases").iter().map(records::chase).collect(),
         notices: changed,
         removed_craft: Vec::new(),

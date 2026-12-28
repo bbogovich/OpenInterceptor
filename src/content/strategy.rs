@@ -313,6 +313,28 @@ pub struct Topic {
     /// What a screen's 3D view shows for it (`shows:`): a ship or object class.
     /// Without it: the class of the first hull it unlocks.
     pub shows: Option<String>,
+    /// It can be studied again and again (`repeat:`): finishing it never makes it known.
+    pub repeat: bool,
+    /// Finishing it uses up one of its `requires_item` (`uses_item:`).
+    pub uses_item: bool,
+    /// What happens when it is finished (`do:`).
+    pub actions: Vec<crate::script::action::Action>,
+}
+
+/// `captures:`: what an enemy craft that was taken is worth. Without the key a captured craft
+/// yields what its class's `capture_fits` says, and only where the mission's outcome says
+/// `capture`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CapturesDef {
+    /// Every battle's prizes are kept, whether its outcome says `capture` or not.
+    pub always: bool,
+    /// A part comes home when more than this share of it is left.
+    pub above: f32,
+    /// Which item each part becomes, in lists that classes share: `(list, [(beam, missile or
+    /// system id, item id)])`.
+    pub parts: Vec<(String, Vec<(String, String)>)>,
+    /// The classes that yield something: `(ship class, its parts list, who is aboard)`.
+    pub craft: Vec<(String, Option<String>, Option<String>)>,
 }
 
 /// How research progresses.
@@ -1360,6 +1382,8 @@ pub struct StrategyDef {
     pub salvage_fits: Vec<(String, Vec<(String, String)>)>,
     /// What a captured craft of a class yields (`capture_fits:`, written like `salvage_fits`).
     pub capture_fits: Vec<(String, Vec<(String, String)>)>,
+    /// What is stripped from a captured craft, and who is found in it (`captures:`).
+    pub captures: Option<CapturesDef>,
     /// Salvage chance tables (`goodies:`).
     pub goodies: Vec<Goodies>,
     pub incomes: Vec<Flow>,

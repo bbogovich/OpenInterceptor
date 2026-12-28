@@ -110,6 +110,7 @@ pub(super) fn strategy_globals(globals: &Globals, errors: &mut Vec<String>) -> V
         "factory_fit",
         "salvage_fits",
         "capture_fits",
+        "captures",
         "visitors",
         "manufacture",
         "production_priorities",

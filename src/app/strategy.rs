@@ -591,6 +591,8 @@ pub struct BattleReport {
     pub ships: Vec<crate::mission::ShipReport>,
     /// Containers with people in them the enemy carried off.
     pub prisoners: u32,
+    /// The enemy craft that were taken, and the state of what is in them.
+    pub captures: Vec<crate::campaign::captives::Capture>,
     /// The enemy craft that came out of it (`None`: not known).
     pub enemies: Option<Vec<crate::campaign::pursuit::Survivor>>,
 }
@@ -1227,6 +1229,7 @@ impl StrategyScreen {
         }
         // The record of everyone who came back; and whether those shot down can be picked up.
         self.campaign.field_held = report.result == "win";
+        self.campaign.captures = report.captures.clone();
         let back = report.squadron.iter().filter(|m| m.condition.is_some()).map(|m| (m.craft, m.kills.0, m.kills.1));
         let mut flown: Vec<(usize, u32, f32)> = back.collect();
         flown.extend(lead.filter(|_| !report.player_lost).map(|k| (k, report.credit.0, report.credit.1)));

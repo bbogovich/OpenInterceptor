@@ -119,8 +119,14 @@ impl Campaign {
             }
             let rate = self.research_rate(def, b);
             self.progress[t] += rate * dt as f32;
+            if self.progress[t] >= def.research[t].size && def.research[t].repeat {
+                self.answered(def, t, events);
+                continue;
+            }
             if self.progress[t] >= def.research[t].size && !self.known[t] {
                 self.learn(t);
+                self.use_up(def, t);
+                self.apply_actions(def, &def.research[t].actions, events);
                 self.research_score(def, t);
                 let text = format!("Research complete: {}", def.research[t].name);
                 match self.research_report(def, t) {

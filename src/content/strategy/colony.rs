@@ -77,7 +77,7 @@ pub(super) fn hour_range(g: Get, key: &str, default: [f32; 2]) -> [f32; 2] {
 }
 
 /// The campaign actions listed under `key`.
-fn actions(g: Get, at: &str, key: &str, errors: &mut Vec<String>) -> Vec<Action> {
+pub(super) fn actions(g: Get, at: &str, key: &str, errors: &mut Vec<String>) -> Vec<Action> {
     let mut out = Vec::new();
     for text in g.list(key) {
         match action::parse(&text, action::EVENT_ACTIONS) {

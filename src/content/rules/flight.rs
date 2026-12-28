@@ -555,6 +555,9 @@ pub struct DisabledRules {
     /// Once no enemy that can fight is left, disabled ones count as destroyed for the
     /// mission's win and its waves, and those that can be captured are.
     pub beaten: bool,
+    /// What the radio says when an enemy craft gives up because it can neither fight nor get
+    /// away any more (`surrender:`); `None`: it never does.
+    pub surrender: Option<String>,
     /// The arcs drawn round one.
     pub effect: Option<DisabledEffect>,
 }
@@ -617,6 +620,7 @@ impl DisabledRules {
             },
             recovers_to: g.qty("recovers_to", Unit::Fraction).unwrap_or(0.6).clamp(0.05, 1.0),
             beaten: g.bool("beaten").unwrap_or(false),
+            surrender: g.str("surrender").map(str::to_string),
             effect: g.node("effect").map(Get).and_then(|e| DisabledEffect::parse(e, [0.55, 0.8, 1.0])),
         }
     }
@@ -635,6 +639,11 @@ impl DisabledRules {
                 "beaten",
                 Ty::Bool,
                 "once no enemy that can fight is left, disabled ones count as destroyed, or captured if they can be (no)",
+            ),
+            f(
+                "surrender",
+                Ty::Text,
+                "an enemy craft with no gun or missile left, or that runs with a dead hyperdrive, gives up and says this; {name} is the craft (default: it never gives up)",
             ),
             f(
                 "effect",

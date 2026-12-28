@@ -400,6 +400,11 @@ pub struct Ship {
     /// Simple (no-drift) physics for this ship: its velocity always follows its nose
     /// (the player's choice on the easy levels; see `flight::simple`).
     pub simple_physics: bool,
+    /// How fast it is falling, m/s, under simple physics in an atmosphere: the part of its
+    /// velocity that the nose does not decide (`env::air`). Always 0 elsewhere.
+    pub fall: f32,
+    /// How much of `velocity` is that fall, so that the next tick can take it out again.
+    pub fall_applied: f32,
     /// Seconds until the shields recharge again after the last hit (`shield_delay`).
     pub shield_hold: f32,
     /// Seconds left of a collision tumble: while above zero the pilot's turn authority
@@ -1177,6 +1182,8 @@ impl World {
             angular_velocity: Vec3::ZERO,
             tumble: 0.0,
             simple_physics: false,
+            fall: 0.0,
+            fall_applied: 0.0,
             shield_hold: 0.0,
             scenery: false,
             voice: {

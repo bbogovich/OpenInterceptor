@@ -886,6 +886,7 @@ impl MissionRun {
         self.scuttle(w);
         self.count(w);
         self.give_up(w, &mut lines);
+        self.surrender(w, &mut lines);
         self.inspect(w, &mut lines);
         self.deliver(w);
         self.carry_passenger(w, &mut lines);

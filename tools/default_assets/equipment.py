@@ -117,6 +117,33 @@ def rocket(name, r, z_nose, z_tail, nose, body, fins, fin_mat="red"):
     return m
 
 
+def item_paralyzer_ray():
+    """The saucers' small gun: a bulb behind three rings, all in their colours."""
+    return ray_gun("item_paralyzer_ray", "alloy", "magnet", 0, 1.8, 0.38, coils=3)
+
+
+def item_death_ray():
+    """The raiders' heavy gun: long, dark and wound with green."""
+    m = ray_gun("item_death_ray", "dark", "death", 3, 3.4, 0.46, coils=5)
+    for a in (60, 180, 300):
+        d = (math.sin(math.radians(a)), math.cos(math.radians(a)), 0)
+        m.add(cylinder_between("rail", add(mul(d, 0.85), (0, 0, 0.6)), add(mul(d, 0.5), (0, 0, -3.8)), 0.1, "alloy", 6))
+    return m
+
+
+def item_saucer_screen():
+    """A saucer's shield generator: a flat drum with a glowing ring round it and a lamp on top."""
+    m = Model("item_saucer_screen", GEAR, SHOWPIECE)
+    drum = [(0.0, 1.5, "dark"), (0.2, 2.0, "alloy"), (0.7, 2.2, "alloy"), (1.2, 2.0, "chrome"), (1.5, 1.2, "alloy"), (1.8, 0.0, "alloy")]
+    m.add(upright(lathe("drum", drum, "alloy", 28)))
+    m.add(upright(torus("ring", 2.7, 0.14, "magnet", 32, 6), 0.75))
+    for k in range(4):
+        d = horizontal(45 + 90 * k)
+        m.add(cylinder_between("spoke", add(mul(d, 1.9), (0, 0.75, 0)), add(mul(d, 2.7), (0, 0.75, 0)), 0.1, "chrome", 6))
+    m.add(sphere("lamp", 0.5, "magnet", 14, 8).transformed(IDENTITY, (0, 1.95, 0)))
+    return m
+
+
 def item_seeker():
     """Slim, with a glass eye in the nose and small steering fins ahead."""
     m = rocket("item_seeker", 0.42, -3.6, 2.8, "cream", "cream", 4)
@@ -673,6 +700,29 @@ def module_ray_battery():
     return stood("module_ray_battery", guard_turret())
 
 
+def module_mind_scanner():
+    """A chair under a great helmet, between two humming coils, with the needle's drum beside it."""
+    m = module("module_mind_scanner", 6.5)
+    tower(m, "dais", 0, 0, [(0.0, 3.4, "chrome"), (0.3, 3.4, "hull"), (0.8, 3.2, "chrome"), (0.9, 0.0, "chrome")], segments=18)
+    m.add(box("seat", -0.9, 0.9, 0.9, 1.7, -1.0, 0.9, "red"))
+    m.add(box("back", -0.9, 0.9, 1.7, 4.0, 0.9, 1.4, "red"))
+    for s in (-1, 1):
+        m.add(box("arm", s * 1.15 - 0.22, s * 1.15 + 0.22, 0.9, 2.5, -1.0, 0.9, "steel"))
+        x = s * 4.6
+        tower(m, "coil_foot", x, 0, [(0.0, 1.2, "chrome"), (0.5, 1.0, "red"), (0.9, 0.4, "red"), (0.95, 0.0, "red")], segments=12)
+        m.add(cylinder_between("mast", (x, 0.8, 0), (x, 6.2, 0), 0.22, "chrome", 10))
+        for k in range(3):
+            m.add(upright(torus("coil", 0.75 - 0.08 * k, 0.12, "teal" if k % 2 else "chrome", 12, 4), 2.0 + 1.3 * k, x))
+        m.add(sphere("ball", 0.6, "crystal", 10, 6).transformed(IDENTITY, (x, 6.6, 0)))
+        m.add(cylinder_between("beam", (x, 6.2, 0), (s * 1.0, 5.6, 0), 0.1, "steel", 6))
+    m.add(upright(dome("helmet", 4.6, 1.5, 1.5, "crystal", 16, 5)))
+    m.add(upright(torus("brim", 1.5, 0.16, "chrome", 16, 5), 4.6))
+    m.add(cylinder_between("drum", (-1.4, 1.6, -4.4), (1.4, 1.6, -4.4), 0.8, "cream", 18))
+    for s in (-1, 1):
+        m.add(box("trestle", s * 1.7 - 0.15, s * 1.7 + 0.15, 0.0, 2.6, -5.0, -3.8, "steel"))
+    return m
+
+
 def module_supply_depot():
     """The store drum with crates and a clerk's hut on the deck beside it."""
     m = module("module_supply_depot", 7.0)
@@ -738,11 +788,12 @@ ON_THE_HULL = [base_hangar, base_battery] + [
     (lambda n=n, b=b: mounted(n, b()))
     for n, b in (("base_quarters", module_quarters), ("base_radar", module_radar), ("base_deep_radar", module_deep_radar),
                  ("base_laboratory", module_laboratory), ("base_workshop", module_workshop), ("base_shipyard", module_shipyard),
-                 ("base_refinery", module_cosmium_refinery), ("base_depot", module_supply_depot))
+                 ("base_refinery", module_cosmium_refinery), ("base_depot", module_supply_depot),
+                 ("base_mind_scanner", module_mind_scanner))
 ]
 
 
-ALL = [item_blaster, item_heat_ray, item_ion_ray, item_magnet_ray, item_disintegrator, item_seeker, item_atomic_torpedo,
+ALL = [item_paralyzer_ray, item_death_ray, item_saucer_screen, module_mind_scanner, item_blaster, item_heat_ray, item_ion_ray, item_magnet_ray, item_disintegrator, item_seeker, item_atomic_torpedo,
        item_cluster_rocket, item_watch_hound, item_deflector_screen, item_force_field, item_steel_plating, item_saucer_alloy,
        item_power_cell, item_saucer_wreck, item_hum_engine, item_robot_brain, item_rocket_motor, chart_hyperspace_lanes, item_plasma_lance, item_still_field, item_visitor_skin,
        item_energy_focuser, chart_ruins, chart_gateway, module_hangar, module_quarters, module_radar, module_deep_radar, module_laboratory, module_workshop,

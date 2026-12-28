@@ -2,6 +2,8 @@
 # Battle environments and terrains for the default campaign (Stage 3.3-3.5; R-MSN-008,
 # R-FLT-011, R-FLT-012). A mission or scenario picks one with `environment: <id>`;
 # without it the battle is in open space.
+# Gravity (m/s2) goes with the difficulty, on every world: a tenth of the Earth's for a cadet, the
+# Earth's own for a space ace. A craft whose engines are out falls, and saucers with it.
 environments:
   orbit:
     # High orbit over a blue world: open-space physics, a planet in the sky.
@@ -11,17 +13,17 @@ environments:
     arena: 12km
     backdrop: {nebula: {color: [0.60, 0.22, 0.62], second_color: [0.20, 0.40, 0.85], density: 0.85, seed: 7}}
   moon_surface:
-    # A cratered moon: thin air, low gravity, a dark violet sky with stars showing.
+    # A cratered moon: thin air, a dark violet sky with stars showing.
     physics: atmosphere
-    gravity: 3.7
+    gravity: {per_level: [0.98, 3.9, 6.9, 9.81]}
     air_density: 0.35
     ceiling: 9km
     terrain: craters
     sky: {top: [0.03, 0.02, 0.08], horizon: [0.32, 0.24, 0.34], fog: [0.30, 0.23, 0.32], fog_distance: 14km, stars: 0.6}
   dusk_hills:
-    # Rolling hills at dusk: thick air, full gravity, a warm sky. Rockets need speed to fly.
+    # Rolling hills at dusk: thick air, a warm sky. Rockets need speed to fly.
     physics: atmosphere
-    gravity: 9.8
+    gravity: {per_level: [0.98, 3.9, 6.9, 9.81]}
     air_density: 1.0
     ceiling: 7km
     terrain: hills

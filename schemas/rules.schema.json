@@ -2099,6 +2099,7 @@
             "recovers": {"description": "AI craft have their engines back after this long: 90s, or [75s, 120s] (default: as they repair them)", "anyOf": [{"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}, {"type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}}]},
             "recovers_to": {"description": "how much of the engines and thrusters works then (60%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
             "beaten": {"description": "once no enemy that can fight is left, disabled ones count as destroyed, or captured if they can be (no)", "type": "boolean"},
+            "surrender": {"description": "an enemy craft with no gun or missile left, or that runs with a dead hyperdrive, gives up and says this; {name} is the craft (default: it never gives up)", "type": "string"},
             "effect": {"description": "electric arcs drawn round a disabled craft (default: none)", "type": "object", "additionalProperties": false, "properties": {
                 "texture": {"description": "a tiling picture on black, added to the scene", "type": "string"},
                 "color": {"description": "[r, g, b], 0..1", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
@@ -2452,6 +2453,9 @@
           "unlock_on": {"description": "battle events that open it: destroyed(class), captured(class), won(raid), won(raid#n)", "type": "array", "items": {"type": "string"}},
           "complete_on": {"description": "battle events that finish it outright", "type": "array", "items": {"type": "string"}},
           "shows": {"description": "what a 3D view shows for it: a ship or object class or a model set (default: the first hull it unlocks)", "type": "string"},
+          "repeat": {"description": "it can be studied again and again, and never counts as known (no)", "type": "boolean"},
+          "uses_item": {"description": "finishing it uses up one of its requires_item (no)", "type": "boolean"},
+          "do": {"description": "actions when it is finished, as in a story event: intel(table), set_flag, ...", "type": "array", "items": {"type": "string"}},
           "requires_all": {"description": "topics that must all be known as well", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
           "description": {"description": "encyclopaedia text", "type": "string"},
           "lab": {"description": "logistics: only this facility type may research it", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
@@ -2486,6 +2490,15 @@
             "item": {"description": "an item the class carries", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
             "goodies": {"description": "the goodies table giving its chance", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
           }}}},
+    "captures": {"description": "what is stripped from a captured craft, and who is found aboard", "type": "object", "additionalProperties": false, "properties": {
+        "always": {"description": "every battle's prizes are kept, whether its outcome says `capture` or not (no)", "type": "boolean"},
+        "above": {"description": "a part comes home when more than this share of it is left (50%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "parts": {"description": "lists that classes share; beam, missile or system id: the item it becomes", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
+        "craft": {"description": "by ship class: what is found in one", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
+              "parts": {"description": "its list in parts", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "crew": {"description": "the item its pilot becomes, for a topic with uses_item", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+            }}}
+      }},
     "outposts": {"description": "corporate outposts as campaign objects", "type": "object", "additionalProperties": false, "properties": {
         "exchange_rate": {"description": "credits per yield point", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "owners": {"description": "who owns the outposts: each system has one of these names (or original:<file>/<section>)", "type": "array", "items": {"type": "string"}},

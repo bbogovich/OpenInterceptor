@@ -73,6 +73,36 @@ impl MissionRun {
         }
     }
 
+    /// `flight.disabled.surrender`: enemy craft that can neither fight nor get away give up, and
+    /// are helpless from then on. Without this such a craft would keep the battle open for good.
+    pub(super) fn surrender(&self, w: &mut World, lines: &mut Vec<String>) {
+        let Some(line) = w.rules.flight.disabled.as_ref().and_then(|d| d.surrender.clone()) else { return };
+        let me = w.ships[self.player.index as usize].faction;
+        for i in 0..w.ships.len() {
+            let s = &w.ships[i];
+            if !s.alive || s.disabled || s.yielded || s.mount.is_some() || !w.rules.hostile(me, s.faction) {
+                continue;
+            }
+            let class = w.rules.ship(s.class);
+            let Pilot::Ai(st) = &s.pilot else { continue };
+            // (A tug's errand is to tow, with or without a gun.)
+            if class.kind.is_static() || st.goal.as_ref().is_some_and(|g| g.kind == GoalKind::Take) {
+                continue;
+            }
+            let harmless = crate::sim::ai::disarmed(w, s) && s.missiles.iter().all(|(_, n)| *n == 0);
+            let runs = st
+                .def
+                .and_then(|d| w.rules.behaviour(d).states.get(st.state))
+                .is_some_and(|x| x.manoeuvre == crate::content::behaviour::Manoeuvre::Retreat && x.params.jump);
+            let stuck =
+                runs && s.system(SystemKind::Hyperdrive).is_some() && s.efficiency(SystemKind::Hyperdrive) <= 0.0;
+            if harmless || stuck {
+                lines.push(line.replace("{name}", &s.name));
+                w.ships[i].yielded = true;
+            }
+        }
+    }
+
     /// `scuttle:`: its disabled members blow themselves up while the condition holds.
     pub(super) fn scuttle(&mut self, w: &mut World) {
         let def = self.def.clone();
@@ -153,7 +183,8 @@ mod tests {
 
     fn mission(text: &str, beaten: bool) -> (World, MissionRun) {
         let mut r = (*rules()).clone();
-        r.flight.disabled = Some(DisabledRules { recovers: None, recovers_to: 0.6, beaten, effect: None });
+        r.flight.disabled =
+            Some(DisabledRules { recovers: None, recovers_to: 0.6, beaten, surrender: None, effect: None });
         let r = Arc::new(r);
         let classes: Vec<String> = r.ships.iter().map(|c| c.id.clone()).collect();
         let doc = yaml::parse(text).unwrap();

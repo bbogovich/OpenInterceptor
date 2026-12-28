@@ -9,6 +9,10 @@ modelsets:
   item_ion_ray: {intact: models/item_ion_ray.obj}
   item_magnet_ray: {intact: models/item_magnet_ray.obj}
   item_disintegrator: {intact: models/item_disintegrator.obj}
+  item_paralyzer_ray: {intact: models/item_paralyzer_ray.obj}
+  item_death_ray: {intact: models/item_death_ray.obj}
+  item_saucer_screen: {intact: models/item_saucer_screen.obj}
+  module_mind_scanner: {intact: models/module_mind_scanner.obj}
   item_seeker: {intact: models/item_seeker.obj}
   item_atomic_torpedo: {intact: models/item_atomic_torpedo.obj}
   item_cluster_rocket: {intact: models/item_cluster_rocket.obj}

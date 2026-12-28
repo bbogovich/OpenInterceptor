@@ -503,7 +503,7 @@ pub struct FlightSession {
     /// Prizes captured by the player's tractor beam when jumping out (names, shown).
     captured: Vec<String>,
     /// Their class ids, reported to the campaign as `captured(<class>)`.
-    captured_ids: Vec<String>,
+    captured_ids: Vec<ShipId>,
     /// The cockpit's id (for saving its layout).
     cockpit_id: Option<String>,
     /// A 3D cockpit's instruments placed on its surface (drawn in perspective).

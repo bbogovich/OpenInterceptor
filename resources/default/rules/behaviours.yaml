@@ -88,7 +88,7 @@ behaviours:
         pause: {per_level: [2s, 1.6s, 1.2s, 0.9s]}
         missiles: 0
       dodge: {do: evade, duration: 2.5s}
-      flee: {do: retreat, jump: false}
+      flee: {do: retreat, jump: true}
     transitions:
       - {from: engage, to: dodge, when: "hit_recently(0.3s) and random(0.35)"}
       - {from: dodge, to: engage, when: "time_in_state > 2.5s"}

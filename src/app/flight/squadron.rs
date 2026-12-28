@@ -74,6 +74,26 @@ pub fn parts_lost(w: &World, id: ShipId) -> Vec<String> {
     out
 }
 
+/// A captured craft as the campaign gets it: its class, and what is left (0..1) of each beam,
+/// launcher and system aboard.
+pub fn captured(w: &World, id: ShipId) -> crate::campaign::captives::Capture {
+    let s = &w.ships[id.index as usize];
+    let class = w.rules.ship(s.class);
+    // (A part without hit points of its own cannot be damaged: whole.)
+    let share = |hp: f32, max: f32| if max > 0.0 { (hp / max).clamp(0.0, 1.0) } else { 1.0 };
+    let beams = class.beams.iter().zip(&s.beam_hp).map(|(b, hp)| {
+        let b = w.rules.beam(*b);
+        (b.id.clone(), share(*hp, b.hit_points))
+    });
+    let racks = s.missiles.iter().zip(&s.rack_hp).map(|((m, _), hp)| {
+        let m = w.rules.missile(*m);
+        (m.id.clone(), share(*hp, m.launcher_hit_points))
+    });
+    let systems =
+        s.systems.iter().map(|x| (w.rules.system(x.id).id.clone(), if x.destroyed { 0.0 } else { share(x.hp, x.max) }));
+    crate::campaign::captives::Capture { class: class.id.clone(), parts: beams.chain(racks).chain(systems).collect() }
+}
+
 /// The enemies ship `id` shot down, and what they are worth (`kill_points`).
 pub fn credit(w: &World, id: ShipId) -> (u32, f32) {
     let Some(me) = w.ships.get(id.index as usize).map(|s| s.faction) else { return (0, 0.0) };

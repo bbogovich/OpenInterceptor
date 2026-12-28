@@ -1007,8 +1007,8 @@ pub fn formation_slot(w: &World, me: &Ship, leader: &Ship, offset: Vec3) -> Vec3
     leader.position + leader.rotation * offset
 }
 
-/// Terrain avoidance in an atmosphere: below 150 m, or heading below 100 m within the
-/// next three seconds, a pilot pulls up to a climb ahead and holds a speed its wings can
+/// Terrain avoidance in an atmosphere: below 150 m, or heading below 100 m over the ground
+/// within the next four seconds, a pilot pulls up to a climb ahead and holds a speed its wings can
 /// fly at. Returns the controls to use, or `None` when clear.
 pub fn avoid_ground(w: &World, ship: &Ship) -> Option<Controls> {
     // Coming in to land at something on the ground.
@@ -1017,8 +1017,13 @@ pub fn avoid_ground(w: &World, ship: &Ship) -> Option<Controls> {
     }
     let h = w.ground_height(ship.position.x, ship.position.z)?;
     let altitude = ship.position.y - h;
-    let soon = altitude + ship.velocity.y * 3.0;
-    if altitude > 150.0 && soon > 100.0 {
+    // The ground *ahead* counts, not only what lies below: a hillside rises to meet a craft
+    // that flies level.
+    let clear = |seconds: f32| {
+        let p = ship.position + ship.velocity * seconds;
+        w.ground_height(p.x, p.z).is_none_or(|h| p.y - h > 100.0)
+    };
+    if altitude > 150.0 && [1.0, 2.0, 3.0, 4.0].into_iter().all(clear) {
         return None;
     }
     let flat = Vec3::new(ship.forward().x, 0.0, ship.forward().z).normalize_or(Vec3::NEG_Z);

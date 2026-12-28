@@ -6,13 +6,14 @@
 //! | Force | Rule | Effect |
 //! |---|---|---|
 //! | **Drag** | `a = −k·ρ·|v|·v`, with `k = acceleration / atmosphere_max_speed²` | Thrust balances drag at `atmosphere_max_speed` (in air of density 1); without thrust a craft slows down |
-//! | **Gravity** | `gravity` along −Y, except for hovering craft | A craft must hold altitude with lift or thrust |
+//! | **Gravity** | `gravity` along −Y, except for hovering craft with working engines | A craft must hold altitude with lift or thrust; one without power falls and crashes |
 //! | **Lift** | `g · ρ · (forward speed / lift)²`, along the craft's up, capped at 2g | At the `lift` speed the wings carry the weight; bank to turn |
 //! | **Ground** | the terrain's height under the craft | A gentle touch lands; a hard one crashes (damage) |
 //! | **Ceiling** | climbing above it | The craft leaves the battle, as by hyperspace |
 //!
-//! Craft in Simple physics (R-FLT-013) keep their arcade handling: the forces act, but
-//! their velocity is still set along the nose each tick.
+//! Craft in Simple physics (R-FLT-013) keep their arcade handling: their velocity is set
+//! along the nose each tick. Only the fall is kept apart ([`Ship::fall`]): what neither wings
+//! nor engines carry pulls them down, faster and faster, until they fly fast enough again.
 
 use super::{Ship, SimEvent, World};
 use crate::content::environment::{Heightfield, Physics};
@@ -89,14 +90,26 @@ pub fn air(ship: &mut Ship, class: &ShipClass, env: &Env, dt: f32) {
     // Drag, as a fraction of the velocity removed this tick (never more than all of it).
     let k = class.acceleration / class.atmosphere_max_speed.powi(2) * rho;
     ship.velocity -= v * (k * speed * dt).min(1.0);
-    if !class.hover {
+    // Without power nothing hovers, and a craft out of control gets no lift from its wings.
+    let powered = ship.thrust_factor() > 0.0;
+    let hovers = class.hover && powered;
+    let mut lift = 0.0;
+    if class.lift > 0.0 && rho > 0.0 && powered {
+        let forward = ship.velocity.dot(ship.forward()).max(0.0);
+        lift = (env.gravity * rho * (forward / class.lift).powi(2)).min(2.0 * env.gravity);
+    }
+    if ship.simple_physics {
+        // What carries it: the wings, and the engines as far as they push upwards.
+        let push = class.acceleration * ship.thrust_factor() * ship.throttle * ship.forward().y.max(0.0);
+        let carried = if hovers { 2.0 * env.gravity } else { (lift * ship.up().y).max(0.0) + push };
+        let drag = k * ship.fall * ship.fall;
+        ship.fall = (ship.fall + (env.gravity - carried - drag) * dt).max(0.0);
+        return;
+    }
+    if !hovers {
         ship.velocity.y -= env.gravity * dt;
     }
-    if class.lift > 0.0 && rho > 0.0 {
-        let forward = ship.velocity.dot(ship.forward()).max(0.0);
-        let lift = (env.gravity * rho * (forward / class.lift).powi(2)).min(2.0 * env.gravity);
-        ship.velocity += ship.up() * lift * dt;
-    }
+    ship.velocity += ship.up() * lift * dt;
 }
 
 /// Ground contact and the ceiling, after the craft have moved. A craft below the ground
@@ -137,10 +150,12 @@ pub fn ground_and_ceiling(w: &mut World) {
                 // Bounce off, losing most of the speed.
                 s.velocity += n * into * 1.3;
                 s.velocity *= 0.5;
+                (s.fall, s.fall_applied) = (0.0, 0.0);
             } else {
                 // Landed: no more motion into the ground, and the ground slows a slide.
                 s.velocity += n * into;
                 s.velocity *= 0.97;
+                (s.fall, s.fall_applied) = (0.0, 0.0);
             }
         }
     }
@@ -204,6 +219,53 @@ mod tests {
         fast.velocity = Vec3::new(0.0, 0.0, -2.0 * class.lift);
         air(&mut fast, &class, &env, TICK);
         assert!(fast.velocity.y > 0.0, "climbs: {:?}", fast.velocity);
+    }
+
+    #[test]
+    fn a_craft_without_power_falls_and_crashes_however_it_flew() {
+        for (class, simple) in [("fighter", false), ("fighter", true), ("saucer", false)] {
+            let mut w = world();
+            let r = std::sync::Arc::make_mut(&mut w.rules);
+            let mut saucer = r.ship(r.ship_id("fighter").unwrap()).clone();
+            (saucer.id, saucer.hover, saucer.lift) = ("saucer".into(), true, 0.0);
+            r.ships.push(saucer);
+            let shape = w.shapes[0].clone();
+            Arc::make_mut(&mut w.shapes).push(shape);
+            w.env = atmosphere(0.0);
+            let f = w.rules.ship_id(class).unwrap();
+            let id = w.spawn(f, FactionId(0), "me", Vec3::new(0.0, 1500.0, 0.0), Quat::IDENTITY, Pilot::External);
+            {
+                let s = w.get_mut(id).unwrap();
+                (s.simple_physics, s.yielded, s.throttle) = (simple, true, 0.0);
+                s.velocity = Vec3::new(0.0, 0.0, -150.0);
+            }
+            let mut crashed = false;
+            for _ in 0..60 * 40 {
+                w.step();
+                crashed |= w.events.iter().any(|e| matches!(e, SimEvent::Collision { ship, .. } if *ship == id));
+            }
+            assert!(crashed, "{class}, simple {simple}: it came down hard");
+        }
+    }
+
+    #[test]
+    fn simple_physics_needs_flying_speed_too() {
+        let mut w = world();
+        w.env = atmosphere(0.0);
+        let f = w.rules.ship_id("fighter").unwrap();
+        let class = w.rules.ship(f).clone();
+        let mut at = |x: f32, speed: f32| {
+            let id = w.spawn(f, FactionId(0), "me", Vec3::new(x, 2000.0, 0.0), Quat::IDENTITY, Pilot::External);
+            let s = w.get_mut(id).unwrap();
+            (s.simple_physics, s.throttle) = (true, speed / class.max_speed);
+            s.velocity = Vec3::new(0.0, 0.0, -speed);
+            for _ in 0..60 * 5 {
+                w.step();
+            }
+            w.get(id).unwrap().position.y
+        };
+        assert!(at(0.0, 0.2 * class.lift) < 1950.0, "too slow: it sinks");
+        assert!(at(5000.0, 1.3 * class.lift) > 1999.0, "fast enough: the wings carry it, and no more than that");
     }
 
     #[test]

@@ -41,6 +41,15 @@ items:
   burnt_disintegrator: {name: Burnt-out disintegrator, kind: artefact, sell_price: 30000, size: 0.2}
   robot_brain: {name: Robot brain, kind: artefact, sell_price: 15000, size: 0.1}
   hotrod_parts: {name: Hot-rod parts, kind: artefact, sell_price: 5000, size: 0.4}
+  # Out of craft taken whole (`captures` below). The guns and the screen can be fitted once the
+  # laboratory knows how (`study`); nobody can make them.
+  paralyzer_ray: {name: Paralyzer ray, kind: beam, sell_price: 8000, study: yes}
+  death_ray: {name: Death ray, kind: beam, sell_price: 20000, study: yes}
+  saucer_screen: {name: Saucer screen, kind: shield, protection: 260, sell_price: 15000, study: yes}
+  # And who flew them: they wait in the cells until the mind scanner has a question for them.
+  dominion_pilot: {name: Dominion pilot (prisoner), kind: artefact, size: 0.1}
+  dominion_officer: {name: Dominion officer (prisoner), kind: artefact, size: 0.1}
+  comet_pilot: {name: Black Comet pilot (prisoner), kind: artefact, size: 0.1}
   # Bought ready made for `cost`, or made at a base with a workshop from parts for `labour`:
   # together about half as much, and less than the market usually pays (`sell_price`, which moves
   # with trade.selling in logistics.yaml). So a workshop can live by selling, though a glut or
@@ -98,6 +107,30 @@ salvage_fits:
   dominion_outpost: [{item: saucer_wreck, goodies: wreckage}, {item: saucer_wreck, goodies: wreckage}, {item: burnt_disintegrator, goodies: common_part}, {item: dominion_power_cell, goodies: common_part}]
   hotrod: [{item: hotrod_parts, goodies: wreckage}]
 
+# Craft that end a won battle disabled, broken down or given up are taken, and whatever is
+# aboard in fair order comes home with them (research.yaml, intelligence.yaml).
+captures:
+  always: yes
+  above: 50%                     # of a part's hit points left
+  parts:
+    saucer: {paralyzer_ray: paralyzer_ray, death_ray: death_ray, seeker: seeker, shields: saucer_screen, engines: hum_engine}
+    dominion_ship: {shields: saucer_screen, engines: hum_engine, hyperdrive: dominion_power_cell}
+    hotrod: {blaster: blaster, seeker: seeker, shields: deflector_screen, engines: rocket_motor}
+  craft:
+    scout_saucer: {parts: saucer, crew: dominion_pilot}
+    raider_saucer: {parts: saucer, crew: dominion_pilot}
+    dominion_catcher: {parts: saucer, crew: dominion_pilot}
+    grappler: {parts: saucer, crew: dominion_pilot}
+    dominion_shuttle: {parts: dominion_ship, crew: dominion_pilot}
+    dominion_hauler: {parts: dominion_ship, crew: dominion_pilot}
+    dominion_harvester: {parts: dominion_ship, crew: dominion_pilot}
+    dominion_courier: {parts: dominion_ship, crew: dominion_officer}
+    dominion_science: {parts: dominion_ship, crew: dominion_officer}
+    dominion_surveyor: {parts: dominion_ship, crew: dominion_officer}
+    dominion_frigate: {parts: dominion_ship, crew: dominion_officer}
+    hotrod: {parts: hotrod, crew: comet_pilot}
+    raider_shuttle: {parts: hotrod, crew: comet_pilot}
+
 # What new ships are fitted with, best first: each hull's `factory` picks, per hard point, the
 # best (1) or next best (2) of what is researched when it is delivered.
 factory_fit:
@@ -124,6 +157,8 @@ base_modules:
   shipyard: {name: Orbital shipyard, group: production, cost: 650000, build_time: 21d, maintenance: 20000, effects: {production_rate: 30}}
   cosmium_refinery: {name: Cosmium refinery, group: industry, cost: 500000, build_time: 18d, maintenance: 9000, effects: {income: 1}}
   ray_battery: {name: Ray battery, group: defence, cost: 200000, build_time: 7d, maintenance: 6000, effects: {defence: 1}}
+  # Prisoners are questioned here (research.yaml: `question_…`), one at a time.
+  mind_scanner: {name: Mind scanner, group: interrogation, cost: 180000, build_time: 6d, maintenance: 6000}
   supply_depot: {name: Supply depot, group: storage, cost: 150000, build_time: 7d, maintenance: 3000, effects: {storage: 150}, on_destroyed: [stock]}
 
 base_types:
@@ -137,14 +172,14 @@ base_types:
       class: guard_station
       slots: [bay1, turret1, turret2, turret3, turret4, turret5, turret6, bay2, dock1, dock2, dock3, dock4, dock5, dock6,
               dock7, dock8, dock9, dock10, dock11, dock12, dock13, dock14, dock15, dock16, bay3, bay4]
-      takes: {turret: [defence], bay: [hangar], dock: [quarters, sensor, research, production, industry, storage]}
+      takes: {turret: [defence], bay: [hangar], dock: [quarters, sensor, research, production, industry, storage, interrogation]}
       fixed: {shield1: guard_shield_generator, shield2: guard_shield_generator}
       fights: yes
       chosen: [0.2, 1.0, 1.0]      # a ring round the module chosen on the Modules tab
       defences: [defence]
       modules: {defence: base_battery, hangar: base_hangar, quarters: base_quarters, radar: base_radar, deep_radar: base_deep_radar,
                 laboratory: base_laboratory, workshop: base_workshop, shipyard: base_shipyard, cosmium_refinery: base_refinery,
-                supply_depot: base_depot, default: base_depot}
+                supply_depot: base_depot, mind_scanner: base_mind_scanner, default: base_depot}
     cost: 1800000
     build_time: 21d
     max_bases: 6
@@ -153,7 +188,7 @@ base_types:
     quarters: 6
     storage: 120                   # the hub's store, in item sizes; supply depots add room
     placement: base_distance(system) <= 3500     # within 3500 map units of one of your bases
-    limits: {hangar: 3, sensor: 1, research: 3, production: 2, industry: 2, defence: 6, quarters: 2, storage: 2}
+    limits: {hangar: 3, sensor: 1, research: 3, production: 2, industry: 2, defence: 6, quarters: 2, storage: 2, interrogation: 1}
     # A module, or a module group: the best of that group researched so far (the deep
     # radar once it is known).
     template: [hangar, sensor, laboratory, ray_battery]

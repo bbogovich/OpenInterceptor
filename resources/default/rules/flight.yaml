@@ -34,6 +34,9 @@ flight:
     recovers: [120s, 180s]
     recovers_to: 60%
     beaten: yes
+    # One that can neither fight nor get away any more (no gun and no missile left, or running
+    # with a dead hyperdrive) gives up, and is as good as disabled.
+    surrender: "{name} gives up!"
     effect: {texture: textures/disabled_arcs.png, color: [0.55, 0.85, 1.0], size: 1.08, repeat: 0.8}
   # Ordinary damage can break the engines too: that craft burns instead of sparking.
   breakdown:

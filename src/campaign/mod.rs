@@ -26,6 +26,7 @@ pub mod aliens;
 pub mod autoresolve;
 mod berths;
 pub mod capital;
+pub mod captives;
 mod career;
 pub mod colony;
 pub mod corporations;
@@ -459,6 +460,8 @@ pub struct Campaign {
     /// What a flown battle left of the enemy, for [`Campaign::battle_result`] to take
     /// (`None`: not known, as when it was settled without a battle).
     pub enemies_left: Option<Vec<pursuit::Survivor>>,
+    /// The craft taken in the last battle, for [`Campaign::battle_result`] to take. Not saved.
+    pub captures: Vec<captives::Capture>,
     /// The raids with a target that have been met, or have arrived (`pursuit:`).
     pub chases: Vec<pursuit::Chase>,
     /// Hours since the campaign began.
@@ -857,6 +860,7 @@ impl Campaign {
             relief: Default::default(),
             field_held: false,
             enemies_left: None,
+            captures: Vec::new(),
             chases: Vec::new(),
             battle_rules: BattleRules::default(),
         };
@@ -3057,7 +3061,10 @@ impl Campaign {
             self.contacts.iter().find(|c| c.id == contact).map(|c| def.raids[c.raid].id.clone()).unwrap_or_default();
         // `capture`: the prizes the player brought home (`captured(<class>)`, added by the
         // battle) become salvage — research that needs them can start.
-        let keep_prizes = actions.iter().any(|a| a.trim() == "capture");
+        // Or in every battle, with `captures: {always: yes}`.
+        let always = def.captures.as_ref().is_some_and(|c| c.always);
+        let keep_prizes = always || actions.iter().any(|a| a.trim() == "capture");
+        let taken = std::mem::take(&mut self.captures);
         // The battle's system, for its scores (RQ-S-06): the one nearest the contact.
         let battle_system = self.contacts.iter().find(|c| c.id == contact).map(|c| self.nearest_system(c.pos));
         // Artefacts (RQ-S-03, the salvage counters of §11.2): on a won battle, each of the
@@ -3143,6 +3150,7 @@ impl Campaign {
                     }
                 }
             }
+            self.strip_captures(def, home, &taken, &mut recovered);
         }
         self.battle_events(def, &tokens);
         self.take_piece(def, contact, actions);

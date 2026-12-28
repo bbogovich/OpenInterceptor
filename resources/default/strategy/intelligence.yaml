@@ -16,3 +16,33 @@ intelligence:
     - {weight: 2, when: day >= 20, do: [track(hidden_outpost)]}
     # Timetables: always worth having.
     - {weight: 3, do: [track(supply_run)]}
+
+  # What prisoners tell under the mind scanner (research.yaml, question_...). Each answer is given
+  # once: a line at once, and the whole of it in the Archive (story.yaml, told_...). Then
+  # there are only timetables. Some of it helps; some of it only tells who they are.
+  pilot_answers:
+    - {once: true, weight: 3, do: ["message(The Regent is only a voice to his pilots. The Archive has all of it: Orders by wireless.)", set_flag(told_orders)]}
+    - {once: true, weight: 3, do: ["message(A saucer whose hyperdrive is shot away cannot leave, and gives up. The Archive has all of it: How a saucer runs.)", set_flag(told_runaway)]}
+    - {once: true, weight: 3, do: ["message(The captured colonists are made to dig cosmium. The Archive has all of it: Where the colonists go.)", set_flag(told_digging)]}
+    - {once: true, weight: 3, do: ["message(A robot follows its list, and lets go of nothing on it. The Archive has all of it: What robots cannot do.)", set_flag(told_robots)]}
+    - {once: true, weight: 3, do: ["message(The Dominion's large attacks come in the last week of a month. The Archive has all of it: The end of the month.)", set_flag(told_moon_end)]}
+    - {once: true, weight: 3, do: ["message(Static buoys are there to disturb our laboratories. The Archive has all of it: The humming buoys.)", set_flag(told_buoys)]}
+    - {once: true, weight: 3, do: ["message(The Dominion's pilots were born under its domes, or say so. The Archive has all of it: Where the pilots come from.)", set_flag(told_homes)]}
+    - {once: true, weight: 2, when: day >= 20, do: ["message(A comrade of the prisoner's is trying to come over to us. The Archive has all of it: A friend among the freighters.)", set_flag(told_friend), "set_flag(comrade_waits)"]}
+    - {once: true, weight: 2, when: not research(saucer_hulls), do: ["advance(saucer_hulls, 0.4)"]}
+    - {once: true, weight: 2, when: day >= 20, do: ["message(The prisoner knows a station of theirs that is on no chart.)", track(hidden_outpost)]}
+    # When he has nothing new to say.
+    - {weight: 0.5, do: ["message(The prisoner knows only when the next supply ships fly.)", track(supply_run)]}
+  officer_answers:
+    - {once: true, weight: 3, when: flag(eclipse_known), do: ["message(The Eclipse Engine is meant to be used once. The Archive has all of it: What the Engine is for.)", set_flag(told_engine)]}
+    - {once: true, weight: 3, do: ["message(The Dominion was here long before anybody met it. The Archive has all of it: Before the eleven years.)", set_flag(told_eleven)]}
+    - {once: true, weight: 3, when: not flag(flagship_taken), do: ["message(Only the flagship carries charts of the secret systems. The Archive has all of it: The only charts.)", set_flag(told_flagship)]}
+    - {once: true, weight: 2, do: ["message(The Regent's officers watch one another. The Archive has all of it: Who the officers fear.)", set_flag(told_watched), "aggression(-0.05)"]}
+    - {once: true, weight: 2, when: not research(regents_engine), do: ["advance(regents_engine, 0.4)"]}
+    - {once: true, weight: 2, when: research(saucer_hulls) and not research(saucer_propulsion), do: ["advance(saucer_propulsion, 0.35)"]}
+    - {weight: 0.5, do: ["message(The officer gives us the next courier, and nothing else.)", track(courier_run)]}
+  comet_answers:
+    - {once: true, weight: 3, do: ["message(The Black Comet remembers which officers left it behind. The Archive has all of it: The far post.)", set_flag(told_winter)]}
+    - {once: true, weight: 3, do: ["message(A company with a grudge against the Guard hires pirates. The Archive has all of it: Who pays the Black Comet.)", set_flag(told_payers)]}
+    - {once: true, weight: 2, do: ["message(The prisoner was treated well, and word gets round. The Archive has all of it: A cup of tea.)", set_flag(told_truce), "relation(raiders, 10)"]}
+    - {weight: 0.5, do: ["message(The pirate has heard of a Dominion supply run. He would have robbed it himself.)", track(supply_run)]}

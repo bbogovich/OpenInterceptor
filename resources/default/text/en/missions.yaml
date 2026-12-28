@@ -40,7 +40,7 @@ text:
   debrief.scouts.lose: "You were shot down before the scouts were caught."
   debrief.retreat: "You left the battle before it was decided."
   mission.colony_defence.name: "Colony defence"
-  mission.colony_defence.brief: "Saucers are coming over the horizon at a Guard mining colony on a cratered moon. Thin air, low gravity: fly low, keep them off the domes."
+  mission.colony_defence.brief: "Saucers are coming over the horizon at a Guard mining colony on a cratered moon. Thin air, and a long way down: fly low, keep them off the domes."
   mission.ground_strike.name: "Ground strike"
   mission.ground_strike.brief: "Dominion flak batteries are dug into the hills. Knock them all out. They track low fliers: come in fast and keep moving."
   mission.outpost_raid.name: "Outpost raid"

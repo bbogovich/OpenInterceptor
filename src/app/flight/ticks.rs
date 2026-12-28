@@ -118,7 +118,7 @@ impl FlightSession {
                 if *captor == self.player {
                     let class = self.world.ships[prize.index as usize].class;
                     self.captured.push(self.world.rules.ship(class).name.clone());
-                    self.captured_ids.push(self.world.rules.ship(class).id.clone());
+                    self.captured_ids.push(*prize);
                 }
             }
         }

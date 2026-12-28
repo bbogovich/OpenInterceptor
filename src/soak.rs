@@ -639,6 +639,44 @@ mod tests {
         run.def.roles.iter().position(|r| r.name == name).unwrap()
     }
 
+    /// A raid on a building site used to stay open for good once a beaten raider could no longer
+    /// leave: it ran from the fight with a dead hyperdrive, for ever. Now it gives up.
+    #[test]
+    fn a_raid_ends_when_the_raiders_can_neither_fight_nor_leave() {
+        use crate::content::equipment::SystemKind;
+        let c = content("captain");
+        for guns_gone in [false, true] {
+            let (mut w, mut run) = started(mission(&c, "construction_defence"), &c);
+            let raiders = role(&run, "raiders");
+            let mut said = Vec::new();
+            for _ in 0..(180.0 / TICK) as usize {
+                w.get_mut(run.player).unwrap().hull = 1e6;
+                let late = w.time > 100.0;
+                for id in run.roles[raiders].members.clone().into_iter().filter(|_| late) {
+                    let full = w.rules.ship(w.get(id).unwrap().class).hull;
+                    let Some(s) = w.get_mut(id) else { continue };
+                    if guns_gone {
+                        s.beam_hp.iter_mut().for_each(|h| *h = 0.0);
+                        s.missiles.iter_mut().for_each(|(_, n)| *n = 0);
+                    } else {
+                        s.hull = full * 0.05; // badly hurt, every kind of raider runs
+                        let (k, _) = s.system(SystemKind::Hyperdrive).unwrap();
+                        s.systems[k].set_hp(0.0);
+                    }
+                }
+                w.step();
+                said.extend(run.update(&mut w));
+                if run.debrief.is_some() {
+                    break;
+                }
+            }
+            assert_eq!(run.debrief.as_ref().map(|d| d.result.as_str()), Some("win"), "guns gone: {guns_gone}");
+            assert!(said.iter().any(|l| l.contains("gives up")), "{said:?}");
+            assert_eq!(run.enemies_left(&w), 0);
+            assert!(run.prizes(&w).len() >= 3, "all of them are taken");
+        }
+    }
+
     #[test]
     fn the_finale_leads_through_the_gate_to_the_engine() {
         let c = content("cadet");

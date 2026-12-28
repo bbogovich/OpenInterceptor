@@ -211,6 +211,9 @@ fn supply_fields() -> Vec<Field> {
                     Ty::Text,
                     "what a 3D view shows for it: a ship or object class or a model set (default: the first hull it unlocks)",
                 ),
+                f("repeat", Ty::Bool, "it can be studied again and again, and never counts as known (no)"),
+                f("uses_item", Ty::Bool, "finishing it uses up one of its requires_item (no)"),
+                f("do", Ty::List(Box::new(Ty::Text)), "actions when it is finished, as in a story event: intel(table), set_flag, ..."),
                 f("requires_all", Ty::List(Box::new(Ty::Name)), "topics that must all be known as well"),
                 f("description", Ty::Text, "encyclopaedia text"),
                 f("lab", Ty::Name, "logistics: only this facility type may research it"),
@@ -263,6 +266,23 @@ fn supply_fields() -> Vec<Field> {
                 f("goodies", Ty::Name, "the goodies table giving its chance"),
             ])))),
             "what a captured craft of each class yields (the outcome says `capture`)",
+        ),
+        f(
+            "captures",
+            Ty::Struct(vec![
+                f("always", Ty::Bool, "every battle's prizes are kept, whether its outcome says `capture` or not (no)"),
+                f("above", Ty::Qty(Unit::Fraction), "a part comes home when more than this share of it is left (50%)"),
+                f("parts", dict(dict(Ty::Name)), "lists that classes share; beam, missile or system id: the item it becomes"),
+                f(
+                    "craft",
+                    dict(Ty::Struct(vec![
+                        f("parts", Ty::Name, "its list in parts"),
+                        f("crew", Ty::Name, "the item its pilot becomes, for a topic with uses_item"),
+                    ])),
+                    "by ship class: what is found in one",
+                ),
+            ]),
+            "what is stripped from a captured craft, and who is found aboard",
         ),
     ]
 }

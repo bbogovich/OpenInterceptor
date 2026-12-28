@@ -651,7 +651,7 @@ fn stopped_raider(beaten: bool) -> (World, ShipId) {
     use crate::content::rules::DisabledRules;
     let mut w = world();
     std::sync::Arc::make_mut(&mut w.rules).flight.disabled =
-        Some(DisabledRules { recovers: Some([2.0, 3.0]), recovers_to: 0.6, beaten, effect: None });
+        Some(DisabledRules { recovers: Some([2.0, 3.0]), recovers_to: 0.6, beaten, surrender: None, effect: None });
     let r = w.rules.ship_id("raider").unwrap();
     let crew = Pilot::Ai(crate::sim::ai::AiState::new(crate::sim::ai::Behaviour::Idle, None, Vec3::ZERO));
     let id = w.spawn(r, FactionId(1), "prey", Vec3::ZERO, Quat::IDENTITY, crew);
@@ -753,6 +753,7 @@ fn a_craft_that_must_stay_stopped_never_recovers() {
         recovers: Some([1.0, 1.0]),
         recovers_to: 0.6,
         beaten: true,
+        surrender: None,
         effect: None,
     });
     let mut stopped = |stays: bool| {

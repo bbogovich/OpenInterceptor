@@ -337,6 +337,8 @@ fn assisted(ship: &mut Ship, class: &ShipClass, rules: &FlightRules, c: &Control
 /// sideways and vertical parts of the velocity are set outright to what the slide
 /// thrusters ask for, so no drift survives a turn or a collision.
 fn simple(ship: &mut Ship, class: &ShipClass, rules: &FlightRules, c: &Controls, dt: f32) {
+    // Last tick's fall is not something the engines should fight (see `env::air`).
+    ship.velocity.y += ship.fall_applied;
     assisted(ship, class, rules, c, dt);
     let slide = if class.vct {
         c.slide.clamp_length_max(1.0) * class.max_speed * rules.physics.vct_speed * ship.efficiency(SystemKind::Vct)
@@ -348,6 +350,8 @@ fn simple(ship: &mut Ship, class: &ShipClass, rules: &FlightRules, c: &Controls,
     local.x = slide.x;
     local.y = slide.y;
     ship.velocity = ship.rotation * local;
+    ship.velocity.y -= ship.fall;
+    ship.fall_applied = ship.fall;
 }
 
 /// Keeps a ship inside the arena: at the boundary sphere it is placed on the surface

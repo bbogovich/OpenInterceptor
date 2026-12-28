@@ -60,6 +60,7 @@ impl StrategyDef {
         let raids = economy::raids(&src, errors);
         let salvage_fits = economy::item_fits(&src, "salvage_fits");
         let capture_fits = economy::item_fits(&src, "capture_fits");
+        let captures = research::captures(&src, &items, errors);
         let alien_bases = crate::content::aliens::AlienBasesDef::parse(global("alien_bases").as_ref().map(Get));
         if let Some(a) = &alien_bases {
             a.check(&raids, &items, &goodies, errors);
@@ -110,6 +111,7 @@ impl StrategyDef {
             factory_fit,
             salvage_fits,
             capture_fits,
+            captures,
             visitors,
             incomes,
             expenses,
@@ -186,6 +188,11 @@ fn name_table(defs: &[Def], global: &dyn Fn(&str) -> Option<Node>, extra_names: 
     if let Some(fl) = global("flags") {
         names.extend(fl.as_seq().unwrap_or(&[]).iter().filter_map(|x| x.as_str().map(str::to_string)));
     }
+    // And those that a finished topic or an intelligence entry sets.
+    let answers = global("intelligence");
+    for n in of(defs, "research").filter_map(|(_, g)| g.node("do")).chain(answers.as_ref()) {
+        flags_set(n, &mut names);
+    }
     if let Some(sc) = global("scores") {
         names.extend(Get(&sc).0.as_map().unwrap_or(&[]).iter().map(|(k, _)| k.clone()));
     }
@@ -196,6 +203,14 @@ fn name_table(defs: &[Def], global: &dyn Fn(&str) -> Option<Node>, extra_names: 
     names.sort();
     names.dedup();
     names
+}
+
+/// The flag of every `set_flag(<flag>)` written anywhere inside `n`.
+fn flags_set(n: &Node, names: &mut Vec<String>) {
+    let flag = n.as_str().and_then(|t| t.trim().strip_prefix("set_flag(")?.strip_suffix(')'));
+    names.extend(flag.map(|f| f.trim().to_string()));
+    n.as_seq().unwrap_or(&[]).iter().for_each(|x| flags_set(x, names));
+    n.as_map().unwrap_or(&[]).iter().for_each(|(_, x)| flags_set(x, names));
 }
 
 /// The logistics rules, with each facility type's `placement:` parsed against the

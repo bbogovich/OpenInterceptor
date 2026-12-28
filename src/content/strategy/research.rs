@@ -29,8 +29,48 @@ pub(super) fn topics(src: &Source, errors: &mut Vec<String>) -> Vec<Topic> {
             unlock_on: g.list("unlock_on"),
             complete_on: g.list("complete_on"),
             shows: g.str("shows").map(str::to_string),
+            repeat: g.bool("repeat").unwrap_or(false),
+            uses_item: g.bool("uses_item").unwrap_or(false),
+            actions: super::colony::actions(g, &format!("research.{id}"), "do", errors),
         })
         .collect()
+}
+
+/// `captures:`; every item it names must exist.
+pub(super) fn captures(src: &Source, items: &[Item], errors: &mut Vec<String>) -> Option<CapturesDef> {
+    let node = src.global("captures")?;
+    let g = Get(&node);
+    let mut known = |at: &str, item: &str| {
+        let ok = items.iter().any(|i| i.id == item);
+        if !ok {
+            errors.push(format!("captures.{at}: no item '{item}'"));
+        }
+        ok
+    };
+    let map = |key: &str| g.node(key).and_then(|n| n.as_map()).unwrap_or(&[]);
+    let mut parts = Vec::new();
+    for (list, node) in map("parts") {
+        let all = node.as_map().unwrap_or(&[]).iter();
+        let all = all.filter_map(|(part, item)| Some((part.clone(), item.as_str()?.to_string())));
+        parts.push((list.clone(), all.filter(|(part, item)| known(&format!("parts.{list}.{part}"), item)).collect()));
+    }
+    let mut craft = Vec::new();
+    for (class, node) in map("craft") {
+        let of = |key: &str| Get(node).str(key).map(str::to_string);
+        let crew = of("crew").filter(|item| known(&format!("craft.{class}.crew"), item));
+        craft.push((class.clone(), of("parts"), crew));
+    }
+    for (class, list, _) in &craft {
+        if let Some(l) = list.as_ref().filter(|l| !parts.iter().any(|(id, _): &(String, _)| id == *l)) {
+            errors.push(format!("captures.craft.{class}.parts: no parts list '{l}'"));
+        }
+    }
+    Some(CapturesDef {
+        parts,
+        craft,
+        always: g.bool("always").unwrap_or(false),
+        above: g.qty("above", Unit::Fraction).unwrap_or(0.5).clamp(0.0, 1.0),
+    })
 }
 
 /// `research_model:`: how points are made and what switching costs.
