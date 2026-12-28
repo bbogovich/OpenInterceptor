@@ -5358,6 +5358,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#captures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        captures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#logistics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7851,6 +7862,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#captures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        captures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#logistics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8787,6 +8809,24 @@ raises the alarm when one is wrecked. <code>default</code>: <code>links: researc
 <td>list of events</td>
 <td>none</td>
 <td>App 0.22.50: the same events finish the topic outright (the original's topics 74 / 75 for captured freighters and AlienType5).</td>
+</tr>
+<tr>
+<td><code>uses_item</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td>App 0.22.125: finishing it uses up one of its <code>requires_item</code>s. With none left by then it gives nothing.</td>
+</tr>
+<tr>
+<td><code>repeat</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td>App 0.22.125: it never counts as known, and can be begun again as often as its conditions hold.</td>
+</tr>
+<tr>
+<td><code>do</code></td>
+<td>list of <a href="../story/#actions">actions</a></td>
+<td>none</td>
+<td>App 0.22.125: what happens when it is finished, as in a story event, often <a href="../story/#intelligence"><code>intel(&lt;table&gt;)</code></a>.</td>
 </tr>
 <tr>
 <td><code>lab</code>, <code>site</code>, <code>start_cost</code></td>
@@ -11196,6 +11236,62 @@ Without the section there are none.</p>
 <p><strong>Prizes.</strong> <code>capture_fits: {&lt;ship class&gt;: [{item, goodies}]}</code> is what a craft brought home by tractor ray holds, rolled like
 <code>salvage_fits</code>. An item with <code>study: yes</code> cannot be fitted before a topic that <code>unlocks</code> it is known. An item without a
 <code>cost</code> is never sold, and without a <code>prod_time</code> never made: such things come from captures only.</p>
+<h2 id="captures"><code>captures</code><a class="headerlink" href="#captures" title="Permanent link">&para;</a></h2>
+<p><em>App 0.22.125.</em> What is found in enemy craft taken in a won battle: those towed home, and those that ended it disabled, broken
+down or <a href="../reference/#flightdisabled">given up</a>. Off without the key.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">captures</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">always</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">yes</span>
+<span class="w">  </span><span class="nt">above</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">50%</span>
+<span class="w">  </span><span class="nt">parts</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">saucer</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">death_ray</span><span class="p">:</span><span class="w"> </span><span class="nv">death_ray</span><span class="p p-Indicator">,</span><span class="nt"> shields</span><span class="p">:</span><span class="w"> </span><span class="nv">saucer_screen</span><span class="p p-Indicator">,</span><span class="nt"> engines</span><span class="p">:</span><span class="w"> </span><span class="nv">hum_engine</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">craft</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">raider_saucer</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">parts</span><span class="p">:</span><span class="w"> </span><span class="nv">saucer</span><span class="p p-Indicator">,</span><span class="nt"> crew</span><span class="p">:</span><span class="w"> </span><span class="nv">dominion_pilot</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>always</code></td>
+<td><code>no</code></td>
+<td>Every won battle brings them home. Otherwise only a mission whose outcome says <code>capture</code>.</td>
+</tr>
+<tr>
+<td><code>above</code></td>
+<td>50%</td>
+<td>A part comes home if <strong>more</strong> than this share of its hit points is left.</td>
+</tr>
+<tr>
+<td><code>parts</code></td>
+<td>none</td>
+<td>Named lists that classes share. In a list: a beam, missile or <a href="../reference/">system</a> id, and the item it becomes. Two like guns make two items.</td>
+</tr>
+<tr>
+<td><code>craft</code></td>
+<td>none</td>
+<td>By ship class: its list in <code>parts</code>, and <code>crew</code>, the item its pilot becomes. A class that is not here yields nothing.</td>
+</tr>
+</tbody>
+</table>
+<p>A <strong>prisoner</strong> is an ordinary item without a price. Questioning one is a topic with <code>requires_item</code>, <code>uses_item</code>, <code>repeat</code> and <code>do</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">research</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">question_pilot</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Question a Dominion pilot</span>
+<span class="w">    </span><span class="nt">size</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">800</span>
+<span class="w">    </span><span class="nt">requires</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">module_count(mind_scanner) &gt;= 1</span>
+<span class="w">    </span><span class="nt">requires_item</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">dominion_pilot</span>
+<span class="w">    </span><span class="nt">uses_item</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">yes</span>
+<span class="w">    </span><span class="nt">repeat</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">yes</span>
+<span class="w">    </span><span class="nt">do</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">intel(pilot_answers)</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<p>The answers are an <a href="../story/#intelligence"><code>intelligence</code></a> table. In <code>default</code> each <code>once</code> entry says one line and sets a flag; an Archive entry
+with <code>unlock: flag(&lt;flag&gt;)</code> holds the whole answer. An entry cannot start a mission itself: let it set a flag, and an event with
+<code>when: flag(&lt;flag&gt;)</code> start it (<code>comrade</code> in <code>story.yaml</code>).</p>
 <h2 id="logistics">Logistics<a class="headerlink" href="#logistics" title="Permanent link">&para;</a></h2>
 <p><em>App 0.9.0, plan items 4.14 – 4.17.</em> An optional layer of the strategy game: raw <strong>resources</strong>
 are mined from <strong>deposits</strong> in star systems, <strong>manufacturing centers</strong> turn them into

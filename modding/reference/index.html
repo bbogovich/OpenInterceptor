@@ -8280,7 +8280,7 @@ A pilot's psionics come from its <a href="#pilot-records-and-grades">record</a> 
 <td><code>hover</code></td>
 <td>bool</td>
 <td><code>false</code></td>
-<td>Hovers in an atmosphere: gravity does not pull it down (saucers).</td>
+<td>Hovers in an atmosphere: gravity does not pull it down while its engines work (saucers).</td>
 </tr>
 <tr>
 <td><code>atmospheric</code></td>
@@ -10044,6 +10044,7 @@ optional and none may be below zero.</p>
 <span class="w">    </span><span class="nt">recovers</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">120s</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">180s</span><span class="p p-Indicator">]</span>
 <span class="w">    </span><span class="nt">recovers_to</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">60%</span>
 <span class="w">    </span><span class="nt">beaten</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">yes</span>
+<span class="w">    </span><span class="nt">surrender</span><span class="p">:</span><span class="w"> </span><span class="s">"{name}</span><span class="nv"> </span><span class="s">gives</span><span class="nv"> </span><span class="s">up!"</span>
 <span class="w">    </span><span class="nt">effect</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">texture</span><span class="p">:</span><span class="w"> </span><span class="nv">textures/disabled_arcs.png</span><span class="p p-Indicator">,</span><span class="nt"> color</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.55</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.85</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1.0</span><span class="p p-Indicator">],</span><span class="nt"> size</span><span class="p">:</span><span class="w"> </span><span class="nv">1.08</span><span class="p p-Indicator">,</span><span class="nt"> repeat</span><span class="p">:</span><span class="w"> </span><span class="nv">0.8</span><span class="p p-Indicator">}</span>
 </code></pre></div>
 <table>
@@ -10073,6 +10074,12 @@ optional and none may be below zero.</p>
 <td>bool</td>
 <td>no</td>
 <td>Disabled enemies count as beaten once nobody is left to fight (<a href="../missions/#disabled-enemies">Missions</a>).</td>
+</tr>
+<tr>
+<td><code>surrender</code></td>
+<td>text</td>
+<td>none</td>
+<td>App 0.22.125: an enemy craft that can do nothing more gives up: every gun shot away and no missile left, or running from the battle with a dead hyperdrive. From then on it is disabled for good. The text is the radio line, <code>{name}</code> its class. Stations, mounted turrets and craft that came to carry something off never do.</td>
 </tr>
 <tr>
 <td><code>effect</code></td>
@@ -11033,7 +11040,7 @@ mission or scenario picks one with <code>environment: &lt;id&gt;</code>; without
 <td><code>gravity</code></td>
 <td>number</td>
 <td>9.8 in an atmosphere, else 0</td>
-<td>m/s², downwards (−Y).</td>
+<td>m/s², downwards (−Y); <code>{per_level: […]}</code> to vary it with the difficulty.</td>
 </tr>
 <tr>
 <td><code>air_density</code></td>

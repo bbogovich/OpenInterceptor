@@ -7735,6 +7735,8 @@ to fetch them. The default campaign's <code>cargo_inspection</code>:</p>
 a <a href="#roles">priority target</a>.</p>
 <p><strong><code>hostile</code></strong> is a list of pairs of factions. It works in any mission, and for that battle only.</p>
 <h2 id="disabled-enemies">Disabled enemies<a class="headerlink" href="#disabled-enemies" title="Permanent link">&para;</a></h2>
+<p>A craft that broke down (its engines shot out) counts as disabled, and since app 0.22.125 so does one that has
+<a href="../reference/#flightdisabled">given up</a>. What is taken from them is the campaign's <a href="../strategy/#captures"><code>captures</code></a>.</p>
 <p>With <a href="../reference/#flightdisabled"><code>flight.disabled</code></a><code>{beaten: yes}</code> (app 0.22.122; the default campaign) disabled is as good as destroyed as soon as
 <strong>no enemy that can fight is left</strong>, station guns included. <code>win</code>, <code>secured</code>, <code>arrive</code>, <code>scuttle</code> and the <code>when</code> of a wave then see
 disabled enemies as destroyed (<code>destroyed_all</code>, <code>destroyed_any</code>), as gone (<code>count</code>), and as captured (<code>captured_any</code>) if their class is

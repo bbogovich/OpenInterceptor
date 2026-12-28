@@ -6803,17 +6803,17 @@ and two terrains:</p>
 <span class="w">    </span><span class="nt">arena</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">12km</span>
 <span class="w">    </span><span class="nt">backdrop</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">planet</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">color</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.55</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.25</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.60</span><span class="p p-Indicator">],</span><span class="nt"> size</span><span class="p">:</span><span class="w"> </span><span class="nv">90</span><span class="p p-Indicator">,</span><span class="nt"> direction</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">-0.3</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.2</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">]}}</span>
 <span class="w">  </span><span class="nt">moon_surface</span><span class="p">:</span>
-<span class="w">    </span><span class="c1"># A cratered moon: thin air, low gravity, a dark violet sky with stars showing.</span>
+<span class="w">    </span><span class="c1"># A cratered moon: thin air, a dark violet sky with stars showing.</span>
 <span class="w">    </span><span class="nt">physics</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">atmosphere</span>
-<span class="w">    </span><span class="nt">gravity</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.7</span>
+<span class="w">    </span><span class="nt">gravity</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">per_level</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.98</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">3.9</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">6.9</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">9.81</span><span class="p p-Indicator">]}</span><span class="w">   </span><span class="c1"># by difficulty (app 0.22.125)</span>
 <span class="w">    </span><span class="nt">air_density</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.35</span>
 <span class="w">    </span><span class="nt">ceiling</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">9km</span>
 <span class="w">    </span><span class="nt">terrain</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">craters</span>
 <span class="w">    </span><span class="nt">sky</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">top</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.03</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.02</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.08</span><span class="p p-Indicator">],</span><span class="nt"> horizon</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.32</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.24</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.34</span><span class="p p-Indicator">],</span><span class="nt"> fog</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.30</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.23</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.32</span><span class="p p-Indicator">],</span><span class="nt"> fog_distance</span><span class="p">:</span><span class="w"> </span><span class="nv">14km</span><span class="p p-Indicator">,</span><span class="nt"> stars</span><span class="p">:</span><span class="w"> </span><span class="nv">0.6</span><span class="p p-Indicator">}</span>
 <span class="w">  </span><span class="nt">dusk_hills</span><span class="p">:</span>
-<span class="w">    </span><span class="c1"># Rolling hills at dusk: thick air, full gravity, a warm sky. Rockets need speed to fly.</span>
+<span class="w">    </span><span class="c1"># Rolling hills at dusk: thick air, a warm sky. Rockets need speed to fly.</span>
 <span class="w">    </span><span class="nt">physics</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">atmosphere</span>
-<span class="w">    </span><span class="nt">gravity</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">9.8</span>
+<span class="w">    </span><span class="nt">gravity</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">per_level</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.98</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">3.9</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">6.9</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">9.81</span><span class="p p-Indicator">]}</span><span class="w">   </span><span class="c1"># by difficulty (app 0.22.125)</span>
 <span class="w">    </span><span class="nt">air_density</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
 <span class="w">    </span><span class="nt">ceiling</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">7km</span>
 <span class="w">    </span><span class="nt">terrain</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">hills</span>
@@ -6881,8 +6881,8 @@ g = <code>gravity</code>):</p>
 </tr>
 <tr>
 <td><strong>Gravity</strong></td>
-<td>g along −Y, except for <code>hover: true</code> craft</td>
-<td>A winged craft must hold altitude with lift; a hovering saucer stays up on its drive.</td>
+<td>g along −Y, except for <code>hover: true</code> craft whose engines work</td>
+<td>A winged craft must hold altitude with lift; a hovering saucer stays up on its drive. Since app 0.22.125 a craft whose engines are disabled, broken or shot out gets no lift either and hovers no more: it falls and crashes.</td>
 </tr>
 <tr>
 <td><strong>Lift</strong></td>
@@ -6935,13 +6935,17 @@ g = <code>gravity</code>):</p>
 </table>
 <p><strong>Choosing numbers.</strong> A craft's stall speed is its <code>lift</code> speed scaled by the air:
 level flight needs <code>forward speed = lift / √ρ</code>. In <code>dusk_hills</code> (ρ = 1) a fighter with
-<code>lift: 120</code> must fly at 120 m/s or more to hold height; on the moon (ρ = 0.35, g = 3.7) the
-same wings need about 203 m/s, but gravity is weak, so sinking is slow. Its top speed in the
+<code>lift: 120</code> must fly at 120 m/s or more to hold height; on the moon (ρ = 0.35) the
+same wings need about 203 m/s. How fast a slow craft sinks is a matter of <code>gravity</code>. Its top speed in the
 moon's thin air is <code>atmosphere_max_speed / √ρ</code> ≈ 1.7 × as fast as in thick air.</p>
 <p><strong>Simple physics</strong> (R-FLT-013) keeps its arcade handling in an atmosphere: the forces act, but
-the craft's velocity is still set along its nose each tick.</p>
+the craft's velocity is still set along its nose each tick. Since app 0.22.125 the speed it falls at is kept apart and added to
+that: flying fast enough for the wings, or thrusting upwards, takes it away again; flying slowly lets it grow.</p>
+<p><strong>Gravity by difficulty.</strong> <code>gravity</code> takes <code>{per_level: […]}</code> like any other rule number. In <code>default</code> both worlds pull with 10 %, 40 %,
+70 % and 100 % of the Earth's 9.81 m/s².</p>
 <p><strong>AI pilots</strong> pull up to a climb at a speed their wings can fly when they are below 150 m, or
-when their vertical speed would take them below 100 m within 3 s.</p>
+when the way they are flying would bring them within 100 m of the ground in the next 4 s
+(since app 0.22.125 the ground ahead counts, so they climb over a hillside).</p>
 <h2 id="terrains">Terrains<a class="headerlink" href="#terrains" title="Permanent link">&para;</a></h2>
 <p>A terrain is a square <strong>heightfield</strong>: a grid of <code>resolution</code> × <code>resolution</code> heights (default
 129, 17 – 257), <code>size</code> metres across (default 30 km), centred on the origin. Beyond the square the
@@ -7131,12 +7135,12 @@ rungs at −20°, −10°, +10° and +20°. In space neither is shown.</p>
 <tr>
 <td><code>surface-moon</code></td>
 <td><code>moon_surface</code></td>
-<td>Low gravity, thin air, craters, the violet sky with stars; landing and crashing; regolith and rock detail, scattered rocks and boulders (app 0.18.0).</td>
+<td>Thin air, craters, the violet sky with stars; landing and crashing; regolith and rock detail, scattered rocks and boulders (app 0.18.0).</td>
 </tr>
 <tr>
 <td><code>surface-hills</code></td>
 <td><code>dusk_hills</code></td>
-<td>Full gravity and thick air: rockets need speed to stay up; the warm dusk sky and fog; the ceiling at 7 km; grass and rock detail, woods below 900 m and boulders (app 0.18.0).</td>
+<td>Thick air: rockets need speed to stay up; the warm dusk sky and fog; the ceiling at 7 km; grass and rock detail, woods below 900 m and boulders (app 0.18.0).</td>
 </tr>
 <tr>
 <td><code>surface-colony</code></td>
