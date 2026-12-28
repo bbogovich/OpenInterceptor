@@ -3105,6 +3105,8 @@
       
         
       
+        
+      
     
     
     
@@ -3339,6 +3341,34 @@
     
   
     Missions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/mission-editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mission editor
   
 
     
@@ -9072,6 +9102,50 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#mt-6-235-mission-editor-change-a-base-mission" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-235 — Mission editor: change a base mission
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-236-mission-editor-new-copy-rename-remove" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-236 — Mission editor: new, copy, rename, remove
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-237-mission-editor-keyboard-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-237 — Mission editor: keyboard only
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-238-mission-editor-typing-and-pasting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-238 — Mission editor: typing and pasting
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -9601,6 +9675,8 @@
       
         
       
+        
+      
     
     
     
@@ -9950,6 +10026,34 @@
     
   
     Missions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/mission-editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mission editor
   
 
     
@@ -16992,6 +17096,50 @@
     <span class="md-ellipsis">
       
         MT-6-234 — A chapter left in the middle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-235-mission-editor-change-a-base-mission" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-235 — Mission editor: change a base mission
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-236-mission-editor-new-copy-rename-remove" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-236 — Mission editor: new, copy, rename, remove
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-237-mission-editor-keyboard-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-237 — Mission editor: keyboard only
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-238-mission-editor-typing-and-pasting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-238 — Mission editor: typing and pasting
       
     </span>
   </a>
@@ -30491,6 +30639,114 @@ also a button and the S and F keys are gone: in MT-4-06 sell with <em>Sell 1</em
 <tr>
 <td>Expected</td>
 <td>The chapter's card and its offer are shown again. Flown to the end, it is not offered again after the next loading.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="mt-6-235-mission-editor-change-a-base-mission">MT-6-235 — Mission editor: change a base mission<a class="headerlink" href="#mt-6-235-mission-editor-change-a-base-mission" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scenario</td>
+<td><em>Options</em> &gt; <em>Mods</em>, a mod of your own for the default campaign</td>
+</tr>
+<tr>
+<td>Preconditions</td>
+<td>App 0.22.133 or later.</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td><em>Edit missions</em>; open a mission of the base; change its briefing (with Shift+Enter for a second paragraph) and <code>order</code>; undo, redo; Save; Back; leave the Mods page and fly the mission from the simulator. Look at the mod's <code>missions/</code> and <code>text/en/</code> files.</td>
+</tr>
+<tr>
+<td>Expected</td>
+<td>The briefing shows as typed. The mission moved in the list. The copy in the mod has the comments of the original, the base's files are unchanged, and the list says <em>changed here</em>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="mt-6-236-mission-editor-new-copy-rename-remove">MT-6-236 — Mission editor: new, copy, rename, remove<a class="headerlink" href="#mt-6-236-mission-editor-new-copy-rename-remove" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scenario</td>
+<td>The same mod</td>
+</tr>
+<tr>
+<td>Preconditions</td>
+<td>App 0.22.133 or later.</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td><em>New mission</em>; open and save a change; <em>Copy</em> a base mission; <em>Rename</em> the copy; <em>Remove</em> each (answer <em>Keep</em> once). Fly the new mission before removing it.</td>
+</tr>
+<tr>
+<td>Expected</td>
+<td>The new mission can be flown. Each question is asked and <em>Keep</em> keeps. Nothing of the base changes; <code>--check</code> reports no errors.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="mt-6-237-mission-editor-keyboard-only">MT-6-237 — Mission editor: keyboard only<a class="headerlink" href="#mt-6-237-mission-editor-keyboard-only" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scenario</td>
+<td>The same mod</td>
+</tr>
+<tr>
+<td>Preconditions</td>
+<td>App 0.22.133 or later; no mouse.</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>With arrows, Tab, Enter and Esc: open a mission, change a yes/no and a number, type a text, save, go back with an unsaved change and choose <em>Stay</em>, then <em>Discard</em>.</td>
+</tr>
+<tr>
+<td>Expected</td>
+<td>Every control can be reached and pressed. Typing is not disturbed by arrows or Enter. Cmd or Ctrl with Z, Y and S work.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="mt-6-238-mission-editor-typing-and-pasting">MT-6-238 — Mission editor: typing and pasting<a class="headerlink" href="#mt-6-238-mission-editor-typing-and-pasting" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scenario</td>
+<td>The same mod</td>
+</tr>
+<tr>
+<td>Preconditions</td>
+<td>App 0.22.133 or later.</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>Edit a briefing: type accented letters, move with arrows, Home and End, hold Backspace, paste with Cmd+V, cancel with Esc once and confirm with Enter once.</td>
+</tr>
+<tr>
+<td>Expected</td>
+<td>The cursor is where the next letter goes; held keys repeat; Esc leaves the old text.</td>
 </tr>
 </tbody>
 </table>
