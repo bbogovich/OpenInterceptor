@@ -15,8 +15,9 @@ missions:
     player: {class: choose}
     # Besides the one everybody comes by.
     jump_points:
-      - {distance: 9km, bearing: [48, 5]}
-      - {distance: 9.5km, bearing: [-52, -4]}
+      # (To either side of the way the shuttle takes, four kilometres off.)
+      - {distance: 8.7km, bearing: [30, 5]}
+      - {distance: 9km, bearing: [-31, -4]}
     roles:
       courier:
         class: senate_courier
@@ -52,11 +53,12 @@ missions:
         arrive: time > 0s
         delay: 40s
         at: {jump_point: other, from: courier, spread: 90m}
-      # One for the shuttle, as it leaves the hangar (the jump point opens 15 seconds before).
+      # Two for the shuttle, as it leaves the hangar (the jump point opens 15 seconds before).
       raiders:
         class: raider_saucer
         flight: true
         speed: 200
+        count: {per_level: [1, 2, 2, 2]}
         goal: {attack: envoys, at_least: 1, respond: 1km, leash: 5km}
         arrive: distance(courier, host) < 5.9km
         at: {jump_point: random, from: courier}
@@ -67,7 +69,7 @@ missions:
         flight: true
         speed: 200
         count: 2
-        goal: {attack: envoys, at_least: 1, respond: 2km, leash: 4km}
+        goal: {attack: envoys, at_least: 1, respond: 1km, leash: 4km}
         arrive: docking(envoys) > 0
         at: {jump_point: random, from: envoys, spread: 90m}
         change: {when: returned(envoys) > 0 or members(envoys) >= 2 and gone(envoys), goal: {attack: [courier, escorts, courier], respond: 1.5km, leash: 5km}}
@@ -76,12 +78,21 @@ missions:
         class: raider_saucer
         flight: true
         speed: 200
-        count: 3
-        goal: {attack: envoys, at_least: 2, respond: 1.5km, leash: 5km}
-        arrive: docked(envoys) > 0 and count(envoys) > 0 and gone(raiders) and gone(dock_raiders)
+        count: {per_level: [2, 3, 3, 3]}
+        goal: {attack: envoys, at_least: 1, respond: 1.5km, leash: 5km}
+        arrive: docked(envoys) > 0 and count(envoys) > 0 and active(raiders) + active(dock_raiders) == 0
         at: {jump_point: random, from: envoys, spread: 90m}
         change: {when: returned(envoys) > 0 or members(envoys) >= 2 and gone(envoys), goal: {attack: [courier, escorts, courier], respond: 1.5km, leash: 5km}}
-      # And, one time in four (`random: siege`), two for whoever is being called on.
+      # Now and then a loner tries its luck with whoever is being called on.
+      prowler:
+        class: raider_saucer
+        speed: 200
+        count: [0, 1]
+        goal: {attack: host, at_least: 1, respond: 1km, leash: 4km}
+        arrive: arrived(envoys)
+        delay: [0s, 60s]
+        at: {jump_point: random, from: host}
+      # And, one time in four (`random: siege`), two at a time for whoever is being called on.
       besiegers:
         class: raider_saucer
         flight: true
@@ -95,10 +106,12 @@ missions:
       - {role: envoys, when: gone(envoys) and returned(envoys) == 0, after: 20s, times: 1}
       # Three waves for the courier, two minutes apart, whatever became of the one before.
       - {role: hunters, when: arrived(hunters), after: 2min, times: 2}
-      # Three each for the shuttle on its way and at the dock, two on its way home.
-      - {role: raiders, when: gone(raiders) and docked(envoys) == 0, after: 20s, times: 2}
-      - {role: dock_raiders, when: gone(dock_raiders) and docked(envoys) == 0, after: 20s, times: 2}
-      - {role: chasers, when: gone(chasers) and count(envoys) > 0, after: 15s, times: 1}
+      # For the shuttle on its way over, while it is docked, and on its way home. The next come
+      # half a minute after the last of those before them is beaten: time to get the shields back.
+      - {role: raiders, when: active(raiders) == 0 and count(envoys) > 0 and members(envoys) > docking(envoys), after: 30s, times: 4}
+      - {role: dock_raiders, when: docking(envoys) > docked(envoys) and count(envoys) > 0 and active(raiders) + active(dock_raiders) == 0, after: 30s, times: 3}
+      - {role: chasers, when: active(chasers) == 0 and count(envoys) > 0, after: 30s, times: 1}
+      - {role: prowler, when: arrived(prowler) and docked(envoys) == 0, after: [50s, 110s], times: 3, count: [0, 1]}
       - {role: besiegers, when: gone(besiegers), after: 30s, times: 2}
     objectives:
       win: escaped(courier) > 0 and returned(envoys) > 0
@@ -136,8 +149,8 @@ missions:
         - {briefing: "@mission.envoy_works.brief", roles: {host: {class: manufacturing_center, faction: prospectors}}}
         - {briefing: "@mission.envoy_mine.brief", roles: {host: {class: mining_facility, faction: prospectors}}}
       enemy:
-        - {roles: {hunters: {class: [scout_saucer, raider_saucer]}, raiders: {class: [scout_saucer, raider_saucer]}, dock_raiders: {class: [scout_saucer, raider_saucer]}, chasers: {class: [scout_saucer, raider_saucer]}, besiegers: {class: [scout_saucer, raider_saucer]}}, chatter+: [{when: arrived(hunters), line: "@chat.envoy_dominion"}]}
-        - {roles: {hunters: {class: [patched_rod, hotrod]}, raiders: {class: [patched_rod, hotrod]}, dock_raiders: {class: [patched_rod, hotrod]}, chasers: {class: [patched_rod, hotrod]}, besiegers: {class: [patched_rod, hotrod]}}, chatter+: [{when: arrived(hunters), line: "@chat.envoy_pirates"}]}
+        - {roles: {hunters: {class: [scout_saucer, raider_saucer]}, raiders: {class: [scout_saucer, raider_saucer]}, dock_raiders: {class: [scout_saucer, raider_saucer]}, chasers: {class: [scout_saucer, raider_saucer]}, prowler: {class: [scout_saucer, raider_saucer]}, besiegers: {class: [scout_saucer, raider_saucer]}}, chatter+: [{when: arrived(hunters), line: "@chat.envoy_dominion"}]}
+        - {roles: {hunters: {class: [patched_rod, hotrod]}, raiders: {class: [patched_rod, hotrod]}, dock_raiders: {class: [patched_rod, hotrod]}, chasers: {class: [patched_rod, hotrod]}, prowler: {class: [patched_rod, hotrod]}, besiegers: {class: [patched_rod, hotrod]}}, chatter+: [{when: arrived(hunters), line: "@chat.envoy_pirates"}]}
       # Is the host attacked too?
       siege:
         - {weight: 3, roles: {besiegers: {arrive: "time < 0s"}}}      # they never come

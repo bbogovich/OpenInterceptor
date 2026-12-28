@@ -1610,7 +1610,7 @@ mod tests {
         w.get_mut(me).unwrap().target = None;
         assert_eq!(apply_command(&mut w, me, Command::MarkTarget), ["MARK REMOVED"]);
         w.get_mut(me).unwrap().marked = Some(ward);
-        w.events = vec![SimEvent::Departed { ship: ward, position: Vec3::ZERO }];
+        w.events = vec![SimEvent::Departed { ship: ward, position: Vec3::ZERO, jumped: true }];
         assert_eq!(event_messages(&w, me), [("MARKED FIGHTER JUMPED OUT".to_string(), false)]);
     }
 

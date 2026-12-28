@@ -802,8 +802,8 @@ fn mission_fields() -> Vec<Field> {
             f("hangar", name(), "it comes out of the hangar of this role's ship, instead of the rest"),
             f(
                 "jump_point",
-                Ty::Enum(&["random", "other", "nearest"]),
-                "it comes by one of the battle's jump points, instead of the rest: any, any but the player's, or the one nearest to from:",
+                Ty::Text,
+                "it comes by one of the battle's jump points, instead of the rest: random (any), other (any but the player's), nearest (the one nearest to from:), or by its number (from 1) one of the mission's own",
             ),
             f("clear", dist(), "free space kept to every craft already there, hull to hull (default the bigger hull's radius, at least 25m)"),
         ])
@@ -1465,6 +1465,11 @@ fn flight() -> Ty {
             "jump_points",
             Ty::Struct(super::rules::JumpRules::schema()),
             "craft leave a battle only from jump points (without the key: from anywhere)",
+        ),
+        f(
+            "jump_effect",
+            Ty::Struct(super::rules::JumpEffect::schema()),
+            "how a craft looks while it jumps out: shells of lightning, fading, a flash (none)",
         ),
         f(
             "docking",

@@ -7,10 +7,12 @@ behaviours:
     states:
       call: {do: stand_off, keep: 3.5km, range: 4.8km, speed: 100%, waits: yes}
   # Talks take as long as they take; then home into the hangar.
+  # At half speed: ambassadors do not like to be shaken.
   envoy_shuttle:
     inherit: boarding_shuttle
     states:
-      over: {duration: [3min, 5min], waits: yes}
+      over: {duration: [3min, 5min], waits: yes, speed: 50%}
+      home: {speed: 50%}
   # Out by the nearest jump point, at the pace of a ship with glasses aboard.
   courier_leaves:
     states:

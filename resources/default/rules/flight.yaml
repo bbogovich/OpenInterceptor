@@ -59,12 +59,15 @@ flight:
   cost: 40
   lock_angle: 12
   radar_range: 6000
-  hyperspace_time: 8
+  hyperspace_time: 10s
+  # A craft that jumps out: three shells of lightning grow out of it, it fades in and out and is
+  # gone in a flash as the ten seconds are over.
+  jump_effect: {texture: textures/jump_lightning.png, color: [0.72, 0.35, 1.0], time: 10s, shells: [0, 3, 6], grow: 4s, fade: 1s, size: 1.5, repeat: 0.8, blinks: 3}
   # Hyperdrives need a lane, and a lane opens into a battle only at its jump points: the one
   # the squadron comes out of, and those the traffic makes for. Over a planet: up.
   # Craft that dock are held at each other's dock points; big ships have hangars.
   docking: yes
-  jump_points: {radius: 800m, time: 3s, arrival_speed: 260, ambush_distance: 6km, notice: 15s, open_time: 2s, color: [0.72, 0.35, 1.0], texture: textures/jump_lightning.png}
+  jump_points: {radius: 800m, time: 10s, stay: no, arrival_speed: 260, ambush_distance: 6km, notice: 15s, open_time: 2s, color: [0.72, 0.35, 1.0], texture: textures/jump_lightning.png}
   # Shots fly straight once fired (physics); "ship" makes them turn with the nose for
   # bolt_carry. Lighting: a rim light outlines hulls against black space, and ships
   # smaller than distant_dot pixels are drawn as a dot in their radar colour.
@@ -88,6 +91,7 @@ sounds:
   cloak: sounds/cloak.wav
   ecm: sounds/target.wav
   hyperspace: sounds/hyperspace.wav
+  jump_alarm: sounds/jump_alarm.wav          # a jump point opens: somebody is coming
   point_defence: sounds/ray_zap.wav
   mission_accomplished: sounds/mission_win.wav
   mission_failed: sounds/mission_fail.wav

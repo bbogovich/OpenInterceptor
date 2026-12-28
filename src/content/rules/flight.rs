@@ -94,6 +94,8 @@ pub struct FlightRules {
     pub target_facing: bool,
     /// Where craft can leave a battle (`flight: {jump_points: {…}}`); `None`: from anywhere.
     pub jump_points: Option<JumpRules>,
+    /// How a craft looks while it jumps out (`flight: {jump_effect: {…}}`); `None`: as ever.
+    pub jump_effect: Option<JumpEffect>,
     /// Craft that dock hold on to each other, and there are hangars (`flight: {docking: yes}`,
     /// see `sim::docking`); `None`: a docking craft only stays close by.
     pub docking: Option<()>,
@@ -881,6 +883,7 @@ pub(super) fn flight_rules(node: Option<&Node>, errors: &mut Vec<String>) -> Fli
         stay_for_enemies: fl.and_then(|g| g.bool("stay_for_enemies")).unwrap_or(false),
         docking: fl.and_then(|g| g.bool("docking")).unwrap_or(false).then_some(()),
         jump_points: fl.and_then(|g| g.node("jump_points")).map(|n| JumpRules::parse(Get(n))),
+        jump_effect: fl.and_then(|g| g.node("jump_effect")).and_then(|n| JumpEffect::parse(Get(n))),
         disabled: fl.and_then(|g| g.node("disabled")).map(|n| DisabledRules::parse(Get(n))),
         ai: crate::content::tuning::AiTuning::parse(fl.and_then(|g| g.node("ai")).map(Get)),
         missiles: crate::content::tuning::MissileTuning::parse(fl.and_then(|g| g.node("missiles")).map(Get)),
@@ -899,6 +902,61 @@ pub(super) fn flight_rules(node: Option<&Node>, errors: &mut Vec<String>) -> Fli
     }
 }
 
+/// How a craft looks while it jumps out (`flight: {jump_effect: {…}}`, see `render::jump_out`).
+/// Only drawn: it takes as long as the hyperdrive does (`hyperspace_time`, `jump_points.time`).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct JumpEffect {
+    /// The lightning on the shells: a tiling picture on black (an asset).
+    pub texture: String,
+    pub color: [f32; 3],
+    /// How long the whole takes, seconds; its end falls on the end of the countdown.
+    pub time: f32,
+    /// When a shell comes out of the craft, seconds from the start of `time`.
+    pub shells: Vec<f32>,
+    /// How long each grows, and then fades, seconds.
+    pub grow: f32,
+    pub fade: f32,
+    /// How large each gets: 1.5 = half as large again as the craft.
+    pub size: f32,
+    /// How often the picture repeats along the craft's radius.
+    pub repeat: f32,
+    /// How often the craft comes back before it is gone for good.
+    pub blinks: f32,
+}
+
+impl JumpEffect {
+    /// Reads an effect's keys; `None` without a texture.
+    fn parse(e: Get) -> Option<JumpEffect> {
+        let time = |key: &str, d: f32| e.qty(key, Unit::Time).unwrap_or(d).max(0.0);
+        Some(JumpEffect {
+            texture: e.str("texture")?.to_string(),
+            color: rgb(e, "color", JumpRules::default().color),
+            time: time("time", 10.0),
+            shells: e.nums("shells").unwrap_or_else(|| vec![0.0, 3.0, 6.0]),
+            grow: time("grow", 4.0),
+            fade: time("fade", 1.0),
+            size: e.num("size").unwrap_or(1.5).clamp(0.1, 5.0),
+            repeat: e.num("repeat").unwrap_or(1.0).max(0.01),
+            blinks: e.num("blinks").unwrap_or(3.0).max(0.0).floor(),
+        })
+    }
+
+    pub(crate) fn schema() -> Vec<crate::content::schema::Field> {
+        use crate::content::schema::{f, Ty};
+        vec![
+            f("texture", Ty::Asset, "the lightning on the shells: a tiling picture on black"),
+            f("color", Ty::Numbers(3), "[r, g, b], 0..1 ([0.72, 0.35, 1.0])"),
+            f("time", Ty::Qty(Unit::Time), "how long it all takes; it ends with the countdown (10s)"),
+            f("shells", Ty::List(Box::new(Ty::Num)), "when a shell comes out of the craft, seconds ([0, 3, 6])"),
+            f("grow", Ty::Qty(Unit::Time), "how long each grows (4s)"),
+            f("fade", Ty::Qty(Unit::Time), "how long it then takes to fade (1s)"),
+            f("size", Ty::Num, "how large each gets, 1 being the craft (1.5)"),
+            f("repeat", Ty::Num, "how often the picture repeats along the craft's radius (1)"),
+            f("blinks", Ty::Num, "how often the craft comes back before it is gone (3)"),
+        ]
+    }
+}
+
 /// The rules for jump points (`flight: {jump_points: {…}}`, see `sim::jump`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct JumpRules {
@@ -906,6 +964,8 @@ pub struct JumpRules {
     pub radius: f32,
     /// Seconds a hyperdrive takes there.
     pub time: f32,
+    /// Whether a craft has to stay inside until the countdown is over, or only to start it there.
+    pub stay: bool,
     /// How fast the player's side comes out of the one it arrives by, m/s.
     pub arrival_speed: f32,
     /// An ambushed player starts this far from the way in, metres.
@@ -924,6 +984,7 @@ impl Default for JumpRules {
         JumpRules {
             radius: 800.0,
             time: 3.0,
+            stay: true,
             arrival_speed: 0.0,
             ambush_distance: 6000.0,
             notice: 0.0,
@@ -940,6 +1001,7 @@ impl JumpRules {
         JumpRules {
             radius: g.qty("radius", Unit::Distance).unwrap_or(d.radius).max(50.0),
             time: g.qty("time", Unit::Time).unwrap_or(d.time).max(0.0),
+            stay: g.bool("stay").unwrap_or(d.stay),
             arrival_speed: g.num("arrival_speed").unwrap_or(d.arrival_speed).max(0.0),
             ambush_distance: g.qty("ambush_distance", Unit::Distance).unwrap_or(d.ambush_distance).max(0.0),
             notice: g.qty("notice", Unit::Time).unwrap_or(d.notice).max(0.0),
@@ -954,6 +1016,7 @@ impl JumpRules {
         vec![
             f("radius", Ty::Qty(Unit::Distance), "from the middle of one to its edge (800m)"),
             f("time", Ty::Qty(Unit::Time), "how long a hyperdrive takes there (3s)"),
+            f("stay", Ty::Bool, "it has to stay inside until then; no: only to start there (yes)"),
             f("arrival_speed", Ty::Num, "how fast the player's side comes out of the one it arrives by, m/s (0)"),
             f("ambush_distance", Ty::Qty(Unit::Distance), "how far from the way in an ambushed player starts (6km)"),
             f(

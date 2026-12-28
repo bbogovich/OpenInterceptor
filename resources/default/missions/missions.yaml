@@ -10,6 +10,8 @@ missions:
     order: 1
     starfield_seed: 101
     player: {class: choose}
+    # Where those who come later arrive.
+    jump_points: [{distance: 6km, from: station, bearing: random}, {distance: 5km, from: station, bearing: random}]
     roles:
       station: {class: guard_station, ai: idle, protect: true, at: {distance: 1.2km, bearing: [0, -8]}}
       wing: {class: comet, ai: wingman, count: 2, at: {distance: 0m, spread: 80m}}
@@ -19,9 +21,9 @@ missions:
         flight: true
         goal: {attack: station, at_least: 1, leash: 3km}
         at: {distance: 6km, from: station, bearing: random}
-      robots: {class: robot_sentinel, goal: {attack: station, at_least: 1, leash: 2.5km}, count: 2, arrive: "time > 75s and alive(station)", at: {distance: 5km, from: station, bearing: random}}
+      robots: {class: robot_sentinel, goal: {attack: station, at_least: 1, leash: 2.5km}, count: 2, arrive: "time > 75s and alive(station)", at: {jump_point: other, from: station}}
     waves:
-      - {role: raiders, when: "active(raiders) < 2 and time > 30s", count: [1, 2]}
+      - {role: raiders, when: "active(raiders) < 2 and time > 30s", count: [1, 2], at: {jump_point: other, from: station}}
     objectives:
       lose: destroyed(station) or not player_alive
       win: arrived(raiders) and count(raiders) == 0 and arrived(robots) and count(robots) == 0
@@ -49,6 +51,8 @@ missions:
     starfield_seed: 88
     player: {class: choose, position: [0, 80, 250]}
     cargo: clippers
+    # Where those who come later arrive.
+    jump_points: [{distance: 5km, from: clippers, bearing: random}]
     roles:
       clippers: {class: supply_ship, ai: enemy, protect: true, count: 2, speed: 47, at: {distance: 0m, spread: 400m, clear: 200m}}
       hotrods:
@@ -64,8 +68,8 @@ missions:
         goal: {attack: clippers, leash: 2.5km}
         count: {per_level: [[1, 1], [1, 2], [2, 2], [2, 3]]}
         arrive: "time > 30s"
-        at: {distance: 5km, from: clippers, bearing: random}
-      tugs: {priority: true, class: grappler, arrive: "time > 45s", at: {distance: 5km, from: clippers, bearing: random}}
+        at: {jump_point: other, from: clippers}
+      tugs: {priority: true, class: grappler, arrive: "time > 45s", at: {jump_point: other, from: clippers}}
       escorts:
         class: scout_saucer
         behaviour: tug_escort
@@ -73,11 +77,11 @@ missions:
         formation: vee
         count: {per_level: [[2, 2], [2, 3], [3, 3], [3, 4]]}
         arrive: "time > 45s"
-        at: {distance: 150m, from: tugs, spread: 80m}
+        at: {jump_point: other, from: tugs, spread: 80m}
     waves:
-      - {role: tugs, when: "time > 140s and alive(clippers)", every: 120s, count: 1, at: {distance: 5km, from: clippers, bearing: random}}
-      - {role: escorts, when: "time > 140s and alive(clippers)", every: 120s, at: {distance: 150m, from: tugs, spread: 80m}}
-      - {role: raiders, when: "time > 200s and active(raiders) == 0 and alive(clippers)", every: 150s}
+      - {role: tugs, when: "time > 140s and alive(clippers)", every: 120s, count: 1, at: {jump_point: other, from: clippers}}
+      - {role: escorts, when: "time > 140s and alive(clippers)", every: 120s, at: {jump_point: other, from: clippers, spread: 150m}}
+      - {role: raiders, when: "time > 200s and active(raiders) == 0 and alive(clippers)", every: 150s, at: {jump_point: other, from: clippers}}
     objectives:
       # The Dominion wins by taking a clipper or every container.
       lose: captured_any(clippers) or destroyed_all(clippers) or cargo(clippers) == 0
@@ -113,8 +117,8 @@ missions:
       tugs: {arrive: "time > 120s"}
       escorts: {arrive: "time > 120s", count: {per_level: [1, 2, 2, 3]}}
     waves:
-      - {role: tugs, when: "time > 270s and active(tugs) == 0 and alive(clippers)", every: 150s, count: 1, at: {distance: 5km, from: clippers, bearing: random}}
-      - {role: raiders, when: "time > 240s and active(raiders) == 0 and alive(clippers)", every: 150s}
+      - {role: tugs, when: "time > 270s and active(tugs) == 0 and alive(clippers)", every: 150s, count: 1, at: {jump_point: other, from: clippers}}
+      - {role: raiders, when: "time > 240s and active(raiders) == 0 and alive(clippers)", every: 150s, at: {jump_point: other, from: clippers}}
     objectives:
       # The ship matters; samples can be taken again.
       lose: captured_any(clippers) or destroyed_all(clippers)
@@ -131,6 +135,8 @@ missions:
     order: 3
     starfield_seed: 77
     player: {class: choose, position: [0, 200, 1200]}
+    # Where those who come later arrive.
+    jump_points: [{distance: 5km, from: site, bearing: random}]
     roles:
       site: {class: research_station, ai: idle, protect: true, state: build_60, at: {distance: 1.5km, bearing: [0, -5]}}
       raiders:
@@ -140,7 +146,7 @@ missions:
         goal: {attack: site, at_least: 1, leash: 3km}
         at: {distance: 5km, from: site, bearing: random}
     waves:
-      - {role: raiders, when: "time > 90s and alive(site)", count: [1, 2]}
+      - {role: raiders, when: "time > 90s and alive(site)", count: [1, 2], at: {jump_point: other, from: site}}
     objectives:
       lose: destroyed(site) or not player_alive
       win: arrived(raiders) and count(raiders) == 0 and time > 95s
@@ -363,6 +369,8 @@ missions:
     order: 10
     starfield_seed: 61
     player: {class: choose}
+    # Where those who come later arrive.
+    jump_points: [{distance: 4km, from: agent, bearing: random}]
     roles:
       agent: {class: agent_rocket, faction: guard, ai: enemy, protect: true, speed: 150, at: {distance: 4km, bearing: [10, 0]}}
       hunters:
@@ -377,7 +385,7 @@ missions:
         goal: {attack: agent, at_least: 1, leash: 3km}
         count: {per_level: [1, 1, 2, 2]}
         arrive: "time > 35s"
-        at: {distance: 4km, from: agent, bearing: [170, 0], spread: 300m}
+        at: {jump_point: other, from: agent, spread: 300m}
     objectives:
       lose: destroyed_any(agent)
       win: retreated_all(agent)
@@ -425,7 +433,7 @@ missions:
     starfield_seed: 63
     player: {class: choose}
     # A lane opens close by the freighters: whoever has the defector is soon there.
-    jump_points: [{distance: 7km, from: freighters, bearing: random}]
+    jump_points: [{distance: 7km, from: freighters, bearing: random}, {distance: 4km, from: freighters, bearing: random}]
     # The Dominion does not care who else is shooting at the pirates' shuttle.
     hostile: [[dominion, raiders]]
     passenger:
@@ -451,25 +459,25 @@ missions:
         protect: true
         arrive: passenger_found or passenger_aboard(raider_shuttle)
         delay: [5s, 12s]
-        at: {distance: 3km, from: freighters, bearing: random, spread: 100m}
+        at: {jump_point: nearest, spread: 100m}
       spotter:
         class: hotrod
         behaviour: raider_spotter
         arrive: "inspected(freighters) >= 1 or time > 60s"
-        at: {distance: 4km, from: freighters, bearing: random, spread: 100m}
+        at: {jump_point: 2, from: freighters, spread: 100m}
       hotrods:
         class: hotrod
         goal: {guard: spotter, respond: 2km, leash: 3km}
         count: {per_level: [1, 1, 2, 3]}
         arrive: arrived(spotter)
-        at: {distance: 200m, from: spotter, bearing: random, spread: 150m}
+        at: {jump_point: 2, from: spotter, spread: 150m}
       raider_shuttle:
         class: raider_shuttle
         ai: enemy
         yields: {hull: 40%, line: "@msg.shuttle_stopped"}
         arrive: passenger_spotted
         delay: [5s, 12s]
-        at: {distance: 3.5km, from: freighters, bearing: random, spread: 100m}
+        at: {jump_point: 2, from: freighters, spread: 100m}
       saucers:
         class: [scout_saucer, raider_saucer]
         flight: true
@@ -477,7 +485,7 @@ missions:
         count: {per_level: [2, 2, 3, 4]}
         arrive: docking(shuttle) > 0 or docking(raider_shuttle) > 0
         delay: [4s, 25s]
-        at: {distance: 4km, from: freighters, bearing: random, spread: 200m}
+        at: {jump_point: other, from: freighters, spread: 200m}
     objectives:
       win: passenger_away(shuttle)
       # Lost with their craft, carried off by the pirates or the freighter itself, or nobody
@@ -661,6 +669,8 @@ missions:
     order: 20
     starfield_seed: 77
     player: {class: choose}
+    # Where those who come later arrive.
+    jump_points: [{distance: 5km, from: buoy, bearing: random}]
     roles:
       buoy: {priority: true, class: static_buoy, ai: idle, at: {distance: 5km, bearing: [10, 3]}}
       watch:
@@ -673,7 +683,7 @@ missions:
         flight: true
         count: {per_level: [1, 1, 2, 2]}
         arrive: "time > 50s and alive(buoy)"
-        at: {distance: 5km, from: buoy, bearing: random, spread: 200m}
+        at: {jump_point: other, from: buoy, spread: 200m}
     objectives:
       lose: not player_alive
       win: destroyed(buoy)
@@ -693,6 +703,8 @@ missions:
     order: 14
     starfield_seed: 71
     player: {class: choose}
+    # Where those who come later arrive.
+    jump_points: [{distance: 5km, from: ship, bearing: random}, {distance: 6km, from: ship, bearing: random}]
     roles:
       ship: {class: carrier, ai: enemy, protect: true, speed: 40, at: {distance: 1.2km, bearing: [0, -6]}}
       wing: {class: comet, ai: wingman, at: {distance: 0m, spread: 80m}}
@@ -702,9 +714,9 @@ missions:
         goal: {attack: ship, at_least: 1, leash: 3km}
         count: {per_level: [[2, 2], [3, 3], [3, 4], [4, 5]]}
         at: {distance: 6km, from: ship, bearing: random}
-      robots: {class: robot_sentinel, goal: {attack: ship, at_least: 1, leash: 3km}, count: {per_level: [1, 2, 2, 3]}, arrive: "time > 60s", at: {distance: 5km, from: ship, bearing: random}}
+      robots: {class: robot_sentinel, goal: {attack: ship, at_least: 1, leash: 3km}, count: {per_level: [1, 2, 2, 3]}, arrive: "time > 60s", at: {jump_point: other, from: ship}}
     waves:
-      - {role: raiders, when: "active(raiders) < 2 and time > 45s", count: [1, 2]}
+      - {role: raiders, when: "active(raiders) < 2 and time > 45s", count: [1, 2], at: {jump_point: other, from: ship}}
     objectives:
       lose: destroyed(ship)
       win: arrived(raiders) and count(raiders) == 0 and arrived(robots) and count(robots) == 0
@@ -724,6 +736,8 @@ missions:
     order: 15
     starfield_seed: 72
     player: {class: choose}
+    # Where those who come later arrive.
+    jump_points: [{distance: 5.5km, from: colony, bearing: random}]
     roles:
       colony: {class: colony_ship, ai: enemy, protect: true, speed: 35, at: {distance: 1.5km, bearing: [10, -5]}}
       hotrods:
@@ -737,7 +751,7 @@ missions:
         goal: {attack: colony}
         count: {per_level: [2, 2, 3, 4]}
         arrive: "time > 20s"
-        at: {distance: 6km, from: colony, bearing: random, spread: 500m}
+        at: {jump_point: other, from: colony, spread: 500m}
     objectives:
       # Half of them getting away with their loot is a raid that paid.
       lose: destroyed(colony) or (docked(boarders) >= 2 and count(boarders) == 0)
@@ -762,6 +776,8 @@ missions:
     player: {class: choose}
     cargo: colony
     prisoners: true
+    # Where those who come later arrive.
+    jump_points: [{distance: 5km, from: colony, bearing: random}, {distance: 5.5km, from: colony, bearing: random}]
     roles:
       colony: {class: colony_ship, ai: enemy, protect: true, speed: 35, at: {distance: 1.5km, bearing: [-10, -5]}}
       wing: {class: comet, ai: wingman, at: {distance: 0m, spread: 80m}}
@@ -771,14 +787,14 @@ missions:
         flight: true
         count: {per_level: [[1, 2], [2, 2], [2, 3], [3, 4]]}
         at: {distance: 5km, from: colony, bearing: random}
-      tugs: {priority: true, class: grappler, count: {per_level: [1, 1, 2, 2]}, arrive: "time > 25s", at: {distance: 5km, from: colony, bearing: random, spread: 600m}}
+      tugs: {priority: true, class: grappler, count: {per_level: [1, 1, 2, 2]}, arrive: "time > 25s", at: {jump_point: other, from: colony, spread: 600m}}
       raiders:
         class: raider_saucer
         flight: true
         goal: {attack: colony, at_least: 1, leash: 3km}
         count: {per_level: [[1, 1], [2, 2], [2, 3], [3, 4]]}
         arrive: "time > 25s and (taken(colony) >= 3 or time > 240s)"
-        at: {distance: 5km, from: colony, bearing: random}
+        at: {jump_point: other, from: colony}
     waves:
       - {role: tugs, when: "time > 90s and active(tugs) == 0 and members(tugs) < 4", every: 60s, count: 1}
     objectives:
@@ -819,7 +835,7 @@ missions:
         protect: true
         goal: {guard: prison}
         arrive: "time > 90s or modules_lost(prison) > 0 or destroyed_any(guards)"
-        at: {distance: 500m, bearing: [170, 0]}
+        at: {jump_point: nearest}
     objectives:
       lose: destroyed(transport) or destroyed(prison)
       win: docked(transport) > 0 and retreated_all(transport)

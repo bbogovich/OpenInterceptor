@@ -847,7 +847,7 @@ fn fly(
         Manoeuvre::Travel => (travel(w, me, st, p), None),
         Manoeuvre::StandOff => (stand_off(w, me, st, p), None),
         Manoeuvre::Dock => (dock(w, me, st, p), None),
-        Manoeuvre::Hangar => (go_home(w, me, st), None),
+        Manoeuvre::Hangar => (go_home(w, me, st, p), None),
         Manoeuvre::Mine => {
             // Detonate when a hostile is inside the trigger distance; `range: 0` means on
             // contact — the two hulls' radii touching (the original's mines, derived).
@@ -1918,7 +1918,8 @@ fn stand_off(w: &World, me: ShipId, st: &AiState, p: &Params) -> Controls {
 }
 
 /// Dock: to a point just off the goal's ship, slowly at the end, and stay there for
-/// `duration`. After that the ship leaves by hyperspace.
+/// `duration`. After that the ship leaves by hyperspace. `speed` is the share of its top speed it
+/// takes for the way, on top of the other ship's own.
 fn dock(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> Controls {
     let ship = w.get(me).expect("think only visits live ships");
     // With several stops to make it takes the goal's ships in turn, each pilot from another one
@@ -1987,7 +1988,8 @@ fn dock(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> Controls {
     // is left a second. The nose follows it; once it is all but nothing the ship keeps still.
     let top = top_speed(w, ship);
     let to = aim - ship.position;
-    let want = (o.velocity + to.clamp_length_max((far * 0.3).clamp(3.0, top))).clamp_length_max(top);
+    let want =
+        (o.velocity + to.clamp_length_max((far * 0.3).clamp(3.0, (top * p.speed).max(3.0)))).clamp_length_max(top);
     if want.length() < 2.0 {
         return Controls { hold_speed: Some(0.0), ..Default::default() };
     }
@@ -1998,7 +2000,7 @@ fn dock(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> Controls {
 
 /// Home: round to the mouth of its own ship's hangar and in ([`super::docking`]). Without that
 /// ship it leaves by hyperspace.
-fn go_home(w: &World, me: ShipId, st: &mut AiState) -> Controls {
+fn go_home(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> Controls {
     let ship = w.get(me).expect("think only visits live ships");
     let ports = st.port.and_then(|g| w.groups.get(g)).map_or(&[][..], |g| g.as_slice());
     let home = ports.iter().find_map(|&id| {
@@ -2021,7 +2023,8 @@ fn go_home(w: &World, me: ShipId, st: &mut AiState) -> Controls {
     st.housed = lined_up && from.length() < mine + 30.0;
     let top = top_speed(w, ship);
     let to = aim - ship.position;
-    let want = (o.velocity + to.clamp_length_max((to.length() * 0.4).clamp(15.0, top))).clamp_length_max(top);
+    let want = (o.velocity + to.clamp_length_max((to.length() * 0.4).clamp(15.0, (top * p.speed).max(15.0))))
+        .clamp_length_max(top);
     let (pitch, yaw, roll, facing) = steer_towards(ship, ship.position + want * 100.0);
     Controls { pitch, yaw, roll, hold_speed: Some(want.length() * facing.max(0.0)), ..Default::default() }
 }

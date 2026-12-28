@@ -13,6 +13,8 @@ missions:
     starfield_seed: 118
     player: {class: choose}
     hostile: [[dominion, raiders]]
+    # Where those who come later arrive.
+    jump_points: [{distance: 4.5km, from: surveyors, bearing: random}, {distance: 5km, from: surveyors, bearing: random}]
     roles:
       wing: {class: comet, ai: wingman, at: {distance: 0m, spread: 80m}}
       surveyors: {class: survey_ship, behaviour: survey_creep, ai: enemy, protect: true, count: 2, speed: 33, at: {distance: 1.2km, bearing: [0, 0], spread: 400m, clear: 200m}}
@@ -27,14 +29,14 @@ missions:
         count: {per_level: [2, 2, 3, 3]}
         arrive: gone(first_band)
         delay: 12s
-        at: {distance: 4km, from: surveyors, bearing: random, spread: 300m}
+        at: {jump_point: other, from: surveyors, spread: 300m}
       third_band:
         class: patched_rod
         goal: {attack: surveyors, respond: 4km, leash: 4km}
         count: {per_level: [1, 2, 2, 3]}
         arrive: gone(second_band)
         delay: 6s
-        at: {distance: 3.5km, from: surveyors, bearing: random, spread: 300m}
+        at: {jump_point: other, from: surveyors, spread: 300m}
       strangers:
         class: scout_saucer
         surprise: true
@@ -43,7 +45,7 @@ missions:
         count: {per_level: [2, 2, 3, 4]}
         arrive: gone(second_band)
         delay: 18s
-        at: {distance: 4km, from: surveyors, bearing: random, spread: 200m}
+        at: {jump_point: other, from: surveyors, spread: 200m}
       more_strangers:
         class: raider_saucer
         surprise: true
@@ -52,7 +54,7 @@ missions:
         count: {per_level: [1, 2, 2, 3]}
         arrive: gone(second_band)
         delay: 45s
-        at: {distance: 5km, from: surveyors, bearing: random, spread: 200m}
+        at: {jump_point: other, from: surveyors, spread: 200m}
     objectives:
       lose: destroyed_all(surveyors)
       win: gone(third_band) and gone(strangers) and gone(more_strangers)
@@ -208,7 +210,7 @@ missions:
         arrive: disabled(shuttle) > 0
         delay: 3s
         # Out of the jump point the squadron came by.
-        at: {distance: 0m}
+        at: {jump_point: nearest}
     waves:
       - {role: raiders, when: "time > 75s"}
       - {role: raiders, when: "time > 150s"}
@@ -241,6 +243,8 @@ missions:
     briefing: "@mission.regents_message.brief"
     order: 21
     starfield_seed: 121
+    # Where those who come later arrive.
+    jump_points: [{distance: 4km, from: courier, bearing: random}]
     roles:
       courier:
         class: dominion_messenger
@@ -254,7 +258,7 @@ missions:
         goal: {guard: courier, respond: 3km, leash: 4km}
         count: {per_level: [1, 1, 2, 3]}
         arrive: "time > 40s and alive(courier)"
-        at: {distance: 3km, from: courier, bearing: random, spread: 150m}
+        at: {jump_point: other, from: courier, spread: 150m}
     objectives:
       lose: destroyed_all(courier) or retreated_all(courier)
       win: inspected(courier) >= 1
@@ -274,6 +278,8 @@ missions:
     player: {class: choose}
     hazards:
       ion_storm: {sensors: 65%}
+    # Where those who come later arrive.
+    jump_points: [{distance: 4km, bearing: random}]
     roles:
       patrol: {class: comet, faction: guard, ai: enemy, behaviour: guard_pilot, protect: true, count: 2, speed: 80, at: {distance: 1.5km, bearing: [0, 0], spread: 200m}}
       saucers:
@@ -287,7 +293,7 @@ missions:
         flight: true
         count: {per_level: [1, 2, 2, 3]}
         arrive: "time > 70s"
-        at: {distance: 4km, bearing: random, spread: 200m}
+        at: {jump_point: other, spread: 200m}
     objectives:
       lose: destroyed_all(patrol)
       win: count(saucers) == 0 and arrived(second) and count(second) == 0
@@ -356,6 +362,8 @@ missions:
     briefing: "@mission.lens_yard.brief"
     order: 26
     starfield_seed: 126
+    # Where those who come later arrive.
+    jump_points: [{distance: 4.5km, from: outpost, bearing: random}]
     roles:
       relief:
         class: raider_saucer
@@ -363,7 +371,7 @@ missions:
         goal: {guard: outpost, respond: 4km, leash: 5km}
         count: {per_level: [1, 2, 2, 3]}
         arrive: "hull(outpost) < 60% or time > 150s"
-        at: {distance: 4km, from: outpost, bearing: random, spread: 200m}
+        at: {jump_point: other, from: outpost, spread: 200m}
     chatter:
       - {when: "time > 2s", line: "@chat.lens_seen"}
       - {when: arrived(relief), line: "@chat.lens_relief"}
@@ -376,6 +384,8 @@ missions:
     order: 27
     starfield_seed: 127
     player: {class: choose}
+    # Where those who come later arrive.
+    jump_points: [{distance: 4km, from: traitor, bearing: random}]
     roles:
       traitor: {priority: true, class: agent_rocket, faction: dominion, ai: enemy, speed: 150, at: {distance: 4km, bearing: [14, 3]}}
       welcome:
@@ -384,7 +394,7 @@ missions:
         goal: {guard: traitor, respond: 3km, leash: 4km}
         count: {per_level: [[1, 2], [2, 2], [2, 3], [3, 4]]}
         arrive: "time > 30s and alive(traitor)"
-        at: {distance: 3km, from: traitor, bearing: random, spread: 200m}
+        at: {jump_point: other, from: traitor, spread: 200m}
     objectives:
       lose: retreated_all(traitor)
       win: destroyed_all(traitor)
@@ -458,6 +468,8 @@ missions:
     order: 47
     starfield_seed: 147
     player: {class: choose}
+    # Where those who come later arrive.
+    jump_points: [{distance: 6km, from: flagship, bearing: random}]
     roles:
       flagship: {priority: true, class: dominion_flagship, stays_disabled: true, ai: enemy, at: {distance: 6km, bearing: [0, 2]}}
       escorts:
@@ -471,13 +483,13 @@ missions:
         protect: true
         goal: {guard: flagship}
         arrive: "disabled(flagship) > 0"
-        at: {distance: 500m, bearing: [170, 0]}
+        at: {jump_point: nearest}
       relief:
         class: [raider_saucer, robot_sentinel]
         goal: {attack: transport, at_least: 1, leash: 4km}
         count: {per_level: [1, 2, 2, 3]}
         arrive: arrived(transport)
-        at: {distance: 6km, from: flagship, bearing: random, spread: 300m}
+        at: {jump_point: other, from: flagship, spread: 300m}
     objectives:
       lose: destroyed(transport) or destroyed(flagship)
       win: docked(transport) > 0 and retreated_all(transport)
@@ -518,6 +530,8 @@ missions:
     briefing: "@mission.test_beam.brief"
     order: 29
     starfield_seed: 129
+    # Where those who come later arrive.
+    jump_points: [{distance: 7km, from: colony, bearing: random}]
     roles:
       raiders: {count: {per_level: [[2, 3], [3, 4], [4, 5], [5, 6]]}}
       robots:
@@ -525,7 +539,7 @@ missions:
         goal: {attack: colony, at_least: 1, leash: 4km}
         count: {per_level: [1, 2, 2, 3]}
         arrive: "time > 60s"
-        at: {distance: 7km, from: colony, bearing: random, spread: 300m}
+        at: {jump_point: other, from: colony, spread: 300m}
     objectives:
       win: arrived(raiders) and count(raiders) == 0 and arrived(robots) and count(robots) == 0
     outcomes:

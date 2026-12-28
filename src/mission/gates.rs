@@ -100,4 +100,27 @@ objectives: {win: time > 500s}
         assert!((came[1] - came[0] - 15.0).abs() < 0.1, "{came:?}");
         assert!((closed.expect("it closes") - came[1]).abs() < 0.1);
     }
+    #[test]
+    fn a_role_can_name_one_of_the_missions_own_jump_points() {
+        let mut r = (*rules()).clone();
+        r.flight.jump_points = Some(JumpRules::default());
+        let classes: Vec<String> = r.ships.iter().map(|c| c.id.clone()).collect();
+        let text = TEXT
+            .replace("[{distance: 9km, bearing: [40, 0]}]", "[{distance: 9km}, {distance: 7km, bearing: [90, 0]}]")
+            .replace("jump_point: other", "jump_point: 2");
+        let read = |t: &str| {
+            let doc = crate::formats::yaml::parse(t).unwrap();
+            MissionDef::parse("t", Get(&doc), 0, &classes, &r.difficulty_levels)
+        };
+        let def = read(&text).unwrap();
+        assert!(read(&text.replace("jump_point: 2", "jump_point: 0")).is_err(), "they count from 1");
+        let s = shapes(&r);
+        let (mut w, mut m) = MissionRun::start(&def, Arc::new(r.clone()), s, None).unwrap();
+        for _ in 0..(2.0 / crate::sim::TICK) as usize {
+            w.step();
+            m.update(&mut w);
+        }
+        let there = w.get(m.roles[0].members[0]).unwrap().position;
+        assert!((there.length() - 7000.0).abs() < 500.0, "{there}");
+    }
 }

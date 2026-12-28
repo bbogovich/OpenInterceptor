@@ -53,6 +53,7 @@ pub mod camera;
 pub mod effects;
 pub mod gpu;
 pub mod jump;
+pub mod jump_out;
 pub mod starfield;
 pub mod terrain;
 
@@ -80,7 +81,9 @@ varying lowp vec4 color;
 uniform mat4 Model;
 uniform mat4 Projection;
 uniform vec4 SunDirection;
+// rgb = light added; w = how much of the model has faded away, 0..1.
 uniform vec4 Tint;
+varying mediump float gone;
 // x = ambient, y = sun, z = rim, w = gamma (see `Lighting` and `Renderer::brightness`).
 // Fog: x = the distance at which things have faded fully into the fog (0 = no fog). Only
 // the vertex shader reads it: distances reach tens of kilometres, beyond what mediump
@@ -110,6 +113,7 @@ void main() {
     fog = FogDistance.x > 0.0 ? clamp(d / FogDistance.x, 0.0, 1.0) : 0.0;
     fog = fog * fog;
     uv = texcoord;
+    gone = Tint.w;
 }"#;
 
 const LIT_FRAGMENT: &str = r#"#version 100
@@ -121,7 +125,16 @@ uniform mediump vec4 Light;
 // The fog's colour (fragment shader only; see FogDistance in the vertex shader).
 uniform mediump vec4 FogColor;
 varying mediump float fog;
+varying mediump float gone;
 void main() {
+    // Fading by leaving out dots in a fine pattern: unlike blending it needs no order of
+    // drawing, and the far side of the model never shines through. Without fading nothing is
+    // left out.
+    // Each dot of a 4 by 4 square has a level of its own, 0..15, neighbours far apart.
+    vec2 at = mod(floor(gl_FragCoord.xy), 4.0);
+    vec2 mixed = mod(at * 2.0 + floor(at * 0.5), 4.0); // 0 1 2 3 becomes 0 2 1 3
+    float level = 4.0 * mod(mixed.x + mixed.y, 4.0) + mixed.y;
+    if (gone * 16.0 > level + 0.5) discard;
     vec4 c = color * texture2D(Texture, uv);
     c.rgb = mix(c.rgb, FogColor.rgb, fog);
     // Gamma (Light.w = 1 / brightness): below 1 lifts dark tones more than bright ones,
@@ -318,7 +331,7 @@ pub struct Renderer {
     beams: beams::BeamBatches,
     /// The larger copies of disabled craft ([`arcs`]), by model (its address: models stay
     /// loaded) and level of detail.
-    shells: std::collections::HashMap<(usize, usize, bool), arcs::Shell>,
+    shells: std::collections::HashMap<(usize, usize, ShellKind), arcs::Shell>,
     glow_vertices: Vec<Vertex>,
     glow_indices: Vec<u16>,
     sky_vertices: Vec<Vertex>,
@@ -421,6 +434,41 @@ fn push_speck(
         let pixel = p.length() * px;
         push_billboard(verts, idx, p, size.clamp(2.0 * pixel, 8.0 * pixel) * 0.5, axes[0], axes[1], color);
     }
+}
+
+/// How much of a craft shows, 1 to 0: less and less while it jumps out ([`jump_out`]). A module
+/// fades with its hub.
+fn jump_shown(world: &World, s: &crate::sim::Ship) -> f32 {
+    let Some(e) = &world.rules.flight.jump_effect else { return 1.0 };
+    let left = match s.mount {
+        Some((hub, _, _)) => world.get(hub).and_then(|h| h.hyperspace),
+        None => s.hyperspace,
+    };
+    left.and_then(|l| jump_out::clock(l, e.time)).map_or(1.0, |t| jump_out::shown(t, e.time, e.blinks))
+}
+
+/// Adds a lens flare ([`jump::flare`]) at `at` (from the eye) to a mesh; `axes` = the camera's
+/// right, up and forward.
+fn push_flare(
+    v: &mut Vec<Vertex>,
+    i: &mut Vec<u16>,
+    at: Vec3,
+    axes: [Vec3; 3],
+    radius: f32,
+    color: [f32; 3],
+    light: f32,
+) {
+    for (at, half, color, bright) in jump::flare(at, axes[2], radius, color, light) {
+        push_billboard(v, i, at, 1.0, axes[0] * half.x, axes[1] * half.y, rgb8(color, bright));
+    }
+}
+
+/// What the larger copy of a craft's model shows: each has its own picture, so its own copy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+enum ShellKind {
+    Arcs,
+    Fire,
+    Jump,
 }
 
 /// Converts an RGB colour (0..1) and brightness to vertex bytes.
@@ -553,11 +601,27 @@ impl Renderer {
         tint: Vec3,
         force_lod: Option<usize>,
     ) {
+        self.draw_model_faded(cam, model, position, rotation, tint, force_lod, 0.0);
+    }
+
+    /// Like [`Renderer::draw_model_lod`], with the share `gone` (0..1) of it faded away.
+    // (Clippy counts arguments; these are what one draw needs, and only two places call it.)
+    #[allow(clippy::too_many_arguments)]
+    fn draw_model_faded(
+        &self,
+        cam: &SpaceCamera,
+        model: &GpuModel,
+        position: Vec3,
+        rotation: Quat,
+        tint: Vec3,
+        force_lod: Option<usize>,
+        gone: f32,
+    ) {
         let lod = match force_lod.and_then(|i| model.lods.get(i)) {
             Some(l) => l,
             None => model.lod(position.distance(cam.position)),
         };
-        self.lit.set_uniform("Tint", tint.extend(0.0));
+        self.lit.set_uniform("Tint", tint.extend(gone));
         let gl = unsafe_gl();
         gl.push_model_matrix(cam.model_matrix(position, rotation, 1.0));
         for (mesh, overlay) in lod.meshes.iter().zip(&lod.overlay) {
@@ -699,7 +763,9 @@ impl Renderer {
             }
             // Brief red flash when hit.
             let flash = (1.0 - s.since_hit / 0.15).max(0.0) * 0.5;
-            self.draw_model(cam, &model, s.position, s.rotation, Vec3::new(flash, flash * 0.3, 0.0));
+            let gone = 1.0 - jump_shown(world, s);
+            let tint = Vec3::new(flash, flash * 0.3, 0.0);
+            self.draw_model_faded(cam, &model, s.position, s.rotation, tint, None, gone);
         }
         // Destroyed station modules, still on their hubs.
         for wreck in &world.wrecks {
@@ -1096,9 +1162,58 @@ impl Renderer {
                 push_billboard(&mut v, &mut i, rel, size * 1.1, axes[0], axes[1], rgb8(rules.color, 0.35));
             }
             let light = j.flash(world.time, rules.open_time);
-            for (at, half, color, bright) in jump::flare(rel, axes[2], j.radius, rules.color, light) {
-                push_billboard(&mut v, &mut i, at, 1.0, axes[0] * half.x, axes[1] * half.y, rgb8(color, bright));
+            push_flare(&mut v, &mut i, rel, axes, j.radius, rules.color, light);
+            if !i.is_empty() {
+                draw_mesh(&Mesh { vertices: v, indices: i, texture: Some(self.glow_texture.clone()) });
             }
+        }
+        gl_use_default_material();
+    }
+
+    /// The craft that are jumping out, and those just gone (`flight.jump_effect`, [`jump_out`]):
+    /// their shells of lightning, and the flash they vanish in.
+    pub fn draw_jump_outs(&mut self, content: &Content, world: &World, effects: &Effects, cam: &SpaceCamera) {
+        let Some(e) = &world.rules.flight.jump_effect else { return };
+        // Each with its place, the seconds since its drive was started, and since it was gone.
+        // (Modules go with their hub and have no shells of their own.)
+        let going = world.ships.iter().filter(|s| s.alive && s.mount.is_none());
+        let going = going.filter_map(|s| Some((s, s.position, jump_out::clock(s.hyperspace?, e.time)?, None)));
+        let gone = effects.vanished.iter().map(|v| (&*v.ship, v.position, e.time + v.age, Some(v.age)));
+        let all: Vec<_> = going.chain(gone).collect();
+        if all.is_empty() {
+            return;
+        }
+        let picture = self.models.texture(content, &e.texture, content.packs.len().saturating_sub(1));
+        let axes = [cam.rotation * Vec3::X, cam.rotation * Vec3::Y, cam.rotation * Vec3::NEG_Z];
+        set_camera(cam);
+        gl_use_material(&self.glow);
+        for (s, position, t, gone) in all {
+            let Some(model) = self.ship_look(content, world, s) else { continue };
+            let rel = position - cam.position;
+            let lod = model.lod_index(rel.length());
+            let in_view = rel.dot(axes[2]) > -model.radius * e.size;
+            if let Some(picture) = picture.as_ref().filter(|_| in_view) {
+                let key = (Rc::as_ptr(&model) as usize, lod, ShellKind::Jump);
+                let scale = e.repeat / model.radius.max(0.1);
+                let copy = self.shells.entry(key).or_insert_with(|| arcs::Shell::new(&model.lods[lod], picture, scale));
+                for (n, from) in e.shells.iter().enumerate() {
+                    let Some((size, light)) = jump_out::shell(e, *from, t) else { continue };
+                    let (at, flicker) = arcs::burn(t, n as u32 * 5 + 1);
+                    let [r, g, b, _] = rgb8(e.color, 1.0);
+                    copy.strike(at, [r, g, b, (light * flicker * 255.0) as u8]);
+                    let gl = unsafe_gl();
+                    gl.push_model_matrix(cam.model_matrix(position, s.rotation, size));
+                    for mesh in &copy.meshes {
+                        draw_mesh(mesh);
+                    }
+                    gl.pop_model_matrix();
+                }
+            }
+            let Some(age) = gone else { continue };
+            let light = crate::sim::jump::flash_light(age as f64);
+            let (mut v, mut i) = (Vec::new(), Vec::new());
+            // Several times the craft, so that it is a flash and not a spark.
+            push_flare(&mut v, &mut i, rel, axes, model.radius * 5.0, e.color, light);
             if !i.is_empty() {
                 draw_mesh(&Mesh { vertices: v, indices: i, texture: Some(self.glow_texture.clone()) });
             }
@@ -1134,7 +1249,8 @@ impl Renderer {
                 continue;
             }
             let lod = model.lod_index(rel.length());
-            let key = (Rc::as_ptr(&model) as usize, lod, s.broken_down);
+            let kind = if s.broken_down { ShellKind::Fire } else { ShellKind::Arcs };
+            let key = (Rc::as_ptr(&model) as usize, lod, kind);
             let scale = look.repeat / model.radius.max(0.1);
             let shell = self.shells.entry(key).or_insert_with(|| arcs::Shell::new(&model.lods[lod], &picture, scale));
             let strike = if s.broken_down { arcs::burn } else { arcs::strike };

@@ -627,7 +627,7 @@ mod tests {
         let (mut w, mut run) = crate::mission::MissionRun::start(def, rules.clone(), shapes, None).unwrap();
         let told = |w: &crate::sim::World| crate::sim::targeting::priorities(w, run.player);
         assert!(told(&w).is_empty(), "none is there yet");
-        for _ in 0..60 * 50 {
+        for _ in 0..60 * 70 {
             w.step();
             run.update(&mut w);
             if !crate::sim::targeting::priorities(&w, run.player).is_empty() {

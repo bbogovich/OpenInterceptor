@@ -126,6 +126,8 @@ pub struct MissionRun {
     waves_due: Vec<Option<f64>>,
     /// Per wave: the jump point that has opened for it.
     waves_gate: Vec<Option<Vec3>>,
+    /// Where the mission's own `jump_points:` are, in the order it names them.
+    own_points: Vec<Vec3>,
     /// Where the craft now entering come from, if that was settled before.
     gate: Option<Vec3>,
     /// Per wave with `every:`: the battle time it may come again.
@@ -491,6 +493,7 @@ impl MissionRun {
             waves_done: vec![0; def.waves.len()],
             waves_due: vec![None; def.waves.len()],
             waves_gate: vec![None; def.waves.len()],
+            own_points: Vec::new(),
             gate: None,
             tasks_met: vec![false; def.tasks.len()],
             waves_again: vec![0.0; def.waves.len()],
@@ -579,6 +582,10 @@ impl MissionRun {
         for at in &def.jump_points {
             let at = self.arrival_point(w, at);
             w.add_jump_point(at);
+            // Where it is by now: moved inside the arena, or one that was there already.
+            let far = |p: &Vec3| p.distance_squared(at);
+            let there = w.jump_points.iter().map(|j| j.at).min_by(|a, b| far(a).total_cmp(&far(b)));
+            self.own_points.extend(there);
         }
         if def.ambushed || j.arrival_speed <= 0.0 {
             return;
@@ -674,6 +681,10 @@ impl MissionRun {
                         k.min(count - 2) + usize::from(k.min(count - 2) >= own)
                     }
                 }
+                JumpWay::Own(n) => match self.own_points.get(n) {
+                    Some(at) => return *at,
+                    None => 0, // (after `jump:` into another place the mission's own are gone)
+                },
                 JumpWay::Nearest => {
                     let far = |k: &usize| w.jump_points[*k].at.distance_squared(near);
                     (0..w.jump_points.len()).min_by(|a, b| far(a).total_cmp(&far(b))).unwrap_or(0)

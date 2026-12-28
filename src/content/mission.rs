@@ -81,6 +81,8 @@ pub enum JumpWay {
     Other,
     /// The one nearest to the role `from:` names, else to the player's start.
     Nearest,
+    /// The mission's own (`jump_points:`) with this number, counted from 0.
+    Own(usize),
 }
 
 /// The least free space between an arriving craft and one already there, metres.
@@ -621,7 +623,11 @@ fn arrival(g: Get, roles: &[String]) -> Result<Arrival, String> {
             Some("random") => Some(JumpWay::Random),
             Some("other") => Some(JumpWay::Other),
             Some("nearest") => Some(JumpWay::Nearest),
-            Some(x) => return Err(format!("at.jump_point: '{x}' is not random, other or nearest")),
+            // One of the mission's own, by its number.
+            Some(x) => match x.parse::<usize>() {
+                Ok(n) if n > 0 => Some(JumpWay::Own(n - 1)),
+                _ => return Err(format!("at.jump_point: '{x}' is not random, other, nearest or a number from 1")),
+            },
         },
     })
 }

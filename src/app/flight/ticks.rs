@@ -77,6 +77,11 @@ impl FlightSession {
     /// What this tick's events mean for the screen: hits on the player, radio calls and
     /// captured prizes.
     fn react_to_events(&mut self, ctx: &mut AppContext) {
+        // Somebody is coming. The mission opens jump points after this tick's sounds were played
+        // (`play_events`), so the alarm is given here; one is enough for several at once.
+        if self.world.events.iter().any(|e| matches!(e, SimEvent::JumpPointOpening { .. })) {
+            ctx.sounds.play(&crate::audio::SoundKey::Named("jump_alarm"), 0.7);
+        }
         for e in &self.world.events {
             if let SimEvent::Hit { ship, shield, .. } = e {
                 if *ship == self.player {

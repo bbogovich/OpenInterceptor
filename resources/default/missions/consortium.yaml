@@ -15,6 +15,8 @@ missions:
     starfield_seed: 140
     player: {class: choose, position: [0, 80, 250]}
     cargo: clippers
+    # Where those who come later arrive.
+    jump_points: [{distance: 4.5km, from: clippers, bearing: random}]
     roles:
       clippers: {class: supply_ship, ai: enemy, protect: true, count: 2, speed: 47, at: {distance: 0m, spread: 400m, clear: 200m}}
       hotrods:
@@ -30,7 +32,7 @@ missions:
         count: {per_level: [2, 2, 3, 4]}
         arrive: gone(hotrods)
         delay: 15s
-        at: {distance: 4km, from: clippers, bearing: random}
+        at: {jump_point: other, from: clippers}
     objectives:
       lose: destroyed_all(clippers)
       win: gone(more_hotrods)
@@ -49,6 +51,8 @@ missions:
     order: 33
     starfield_seed: 141
     player: {class: choose}
+    # Where those who come later arrive.
+    jump_points: [{distance: 5km, from: station, bearing: random}, {distance: 5.5km, from: station, bearing: random}]
     roles:
       station: {class: science_station, ai: enemy, protect: true, at: {distance: 3km, bearing: [0, 0]}}
       wing: {class: comet, ai: wingman, at: {distance: 0m, spread: 80m}}
@@ -65,10 +69,10 @@ missions:
         goal: {attack: station}
         count: 2
         arrive: "time > 30s"
-        at: {distance: 5.5km, from: station, bearing: random, spread: 200m}
+        at: {jump_point: other, from: station, spread: 200m}
     waves:
       - {role: shuttles, when: gone(shuttles), after: 45s, times: 2}
-      - {role: raiders, when: "gone(raiders) and members(shuttles) < 6", after: 40s, times: 2}
+      - {role: raiders, when: "gone(raiders) and members(shuttles) < 6", after: 40s, times: 2, at: {jump_point: other, from: station, spread: 200m}}
     objectives:
       lose: destroyed(station)
       win: members(shuttles) >= 6 and gone(shuttles) and delivered(shuttles) <= 1
@@ -92,6 +96,8 @@ missions:
     order: 34
     starfield_seed: 142
     player: {class: choose}
+    # Where those who come later arrive.
+    jump_points: [{distance: 4.5km, from: station, bearing: random}]
     roles:
       station: {class: science_station, ai: enemy, protect: true, at: {distance: 3km, bearing: [0, 0]}}
       wing: {class: comet, ai: wingman, at: {distance: 0m, spread: 80m}}
@@ -110,7 +116,7 @@ missions:
         count: {per_level: [2, 3, 3, 4]}
         arrive: gone(raiders)
         delay: 30s
-        at: {distance: 3.5km, from: station, bearing: random, spread: 200m}
+        at: {jump_point: other, from: station, spread: 200m}
     objectives:
       lose: destroyed(station)
       win: gone(second_squadron)
@@ -140,7 +146,7 @@ missions:
         behaviour: catcher_tug
         goal: {take: clippers}
         arrive: "time > 45s"
-        at: {distance: 4km, from: clippers, bearing: random}
+        at: {jump_point: other, from: clippers}
         change: {when: count(clippers) == 0 or cargo(clippers) == 0 or members(shuttles) >= 6 and gone(shuttles), behaviour: into_the_hangar}
     waves:
       - {role: shuttles, when: gone(shuttles), after: 45s, times: 2}
@@ -230,6 +236,8 @@ missions:
     player: {class: choose}
     cargo: clippers
     guards: rockets
+    # Where those who come later arrive.
+    jump_points: [{distance: 4.5km, from: scholar, bearing: random}, {distance: 5km, from: scholar, bearing: random}]
     roles:
       # Well ahead and to one side of where the squadron comes in, and going the same way.
       scholar: {class: science_ship, ai: enemy, protect: true, speed: 47, heading: [0, 0], at: {distance: 1.6km, bearing: [16, -5], clear: 200m}}
@@ -248,14 +256,14 @@ missions:
         count: {per_level: [1, 2, 3, 3]}
         arrive: gone(raiders)
         delay: 30s
-        at: {distance: 4km, from: scholar, bearing: random}
+        at: {jump_point: other, from: scholar}
       grapplers:
         class: grappler
         behaviour: catcher_tug
         priority: true
         goal: {take: [clippers, scholar]}
         arrive: "time > 40s"
-        at: {distance: 4km, from: scholar, bearing: random}
+        at: {jump_point: other, from: scholar}
     waves:
       - {role: grapplers, when: gone(grapplers), after: 45s, times: 1}
     objectives:
@@ -388,9 +396,9 @@ missions:
         speed: 140
         arrive: armed(station) == 0
         delay: 5s
-        at: {distance: 0m}
+        at: {jump_point: nearest}
       # In five minutes, wherever the fight stands.
-      scholar: {class: science_ship, behaviour: crossing, ai: enemy, protect: true, surprise: true, speed: 47, heading: [-90, 0], arrive: "time > 300s", at: {distance: 10.6km, bearing: [41.2, 5]}}
+      scholar: {class: science_ship, behaviour: crossing, ai: enemy, protect: true, surprise: true, speed: 47, heading: [-90, 0], arrive: "time > 300s", at: {jump_point: 1}}
       clippers: {class: consortium_clipper, behaviour: crossing, ai: enemy, protect: true, surprise: true, count: 2, speed: 47, heading: [-90, 0], arrive: "time > 300s", at: {distance: 300m, from: scholar, bearing: [0, 0], spread: 420m, clear: 150m}}
       raiders:
         class: [patched_rod, hotrod]
@@ -401,7 +409,7 @@ missions:
         count: {per_level: [2, 2, 3, 4]}
         arrive: arrived(scholar)
         delay: 30s
-        at: {distance: 10.6km, bearing: [-41.2, 5]}
+        at: {jump_point: 2}
         change: {when: arrived(raiders) and active(scholar) + active(clippers) == 0, behaviour: heads_home}
       thieves:
         class: grappler
@@ -412,11 +420,11 @@ missions:
         speed: 150
         arrive: arrived(scholar)
         delay: 32s
-        at: {distance: 10.6km, bearing: [-41.2, 5]}
+        at: {jump_point: 2}
         change: {when: arrived(thieves) and active(scholar) + active(clippers) == 0, behaviour: heads_home}
-      shuttle_a: {class: hijack_shuttle, surprise: true, priority: true, speed: 150, arrive: arrived(scholar), delay: 34s, at: {distance: 10.6km, bearing: [-41.2, 5]}}
-      shuttle_b: {class: hijack_shuttle, surprise: true, priority: true, speed: 150, arrive: arrived(scholar), delay: 44s, at: {distance: 10.6km, bearing: [-41.2, 5]}}
-      shuttle_c: {class: hijack_shuttle, surprise: true, priority: true, speed: 150, arrive: arrived(scholar), delay: 54s, at: {distance: 10.6km, bearing: [-41.2, 5]}}
+      shuttle_a: {class: hijack_shuttle, surprise: true, priority: true, speed: 150, arrive: arrived(scholar), delay: 34s, at: {jump_point: 2}}
+      shuttle_b: {class: hijack_shuttle, surprise: true, priority: true, speed: 150, arrive: arrived(scholar), delay: 44s, at: {jump_point: 2}}
+      shuttle_c: {class: hijack_shuttle, surprise: true, priority: true, speed: 150, arrive: arrived(scholar), delay: 54s, at: {jump_point: 2}}
     boarding:
       ships: [scholar, clippers]
       boarders: [shuttle_a, shuttle_b, shuttle_c]
@@ -431,7 +439,7 @@ missions:
       retaken: "@msg.voyage_retaken"
     waves:
       - {role: rescuers, when: gone(rescuers) and docked(rescuers) == 0, after: [30s, 45s], times: 2}
-      - {role: keepers, when: gone(keepers) and docked(rescuers) == 0, after: [50s, 80s], times: 99}
+      - {role: keepers, when: gone(keepers) and docked(rescuers) == 0, after: [50s, 80s], times: 99, at: {jump_point: other, from: station, spread: 200m}}
       - {role: raiders, when: gone(raiders) and active(scholar) + active(clippers) > 0, after: [30s, 50s], times: 1}
       - {role: thieves, when: gone(thieves) and active(clippers) > 0, after: [30s, 50s], times: 1}
       - {role: shuttle_a, when: gone(shuttle_a) and boardable(scholar) + boardable(clippers) > 0, after: [30s, 50s], times: 1}

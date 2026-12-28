@@ -1033,7 +1033,8 @@ fn hyperdrives(w: &mut World, dt: f32) {
             w.events.push(SimEvent::Message { ship: id, text: "HYPERJUMP ABORTED: HYPERDRIVE DAMAGED".into() });
             continue;
         }
-        if !w.may_jump(id) {
+        let stay = w.rules.flight.jump_points.as_ref().is_none_or(|j| j.stay);
+        if stay && !w.may_jump(id) {
             w.ships[i].hyperspace = None;
             w.events.push(SimEvent::Message { ship: id, text: "HYPERJUMP ABORTED: LEFT THE JUMP POINT".into() });
             continue;
@@ -1081,9 +1082,10 @@ pub(crate) fn depart(w: &mut World, id: ShipId) {
     let Some(s) = w.get_mut(id) else { return };
     s.alive = false;
     s.departed = true;
-    s.hyperspace = None;
+    // (`take` empties the countdown and says whether there was one.)
+    let jumped = s.hyperspace.take().is_some();
     let position = s.position;
-    w.events.push(SimEvent::Departed { ship: id, position });
+    w.events.push(SimEvent::Departed { ship: id, position, jumped });
     super::combat::forget_ship(w, id);
     // Its modules (a supply ship's cargo pods, a station's turrets) go with it.
     let modules: Vec<ShipId> = (0..w.ships.len())

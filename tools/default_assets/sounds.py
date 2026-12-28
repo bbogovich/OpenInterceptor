@@ -384,6 +384,21 @@ def system_damage():
     return out
 
 
+def jump_alarm():
+    """Somebody is coming through a jump point: three short rising whoops."""
+    out = []
+    for _ in range(3):
+        a, b = Phase(), Phase()
+        lp = LowPass()
+        T = 0.24
+        for i in range(n_samples(T)):
+            t = i / RATE
+            f = 420 + 560 * (t / T) ** 1.5
+            out.append(lp(square(a.step(f)) * 0.6 + tri(b.step(f * 1.5)) * 0.4, 3200) * env_ad(t, 0.012, T))
+        out += [0.0] * n_samples(0.07)
+    return out
+
+
 # ---------------------------------------------------------------------------------------
 # Engines, travel and special devices
 # ---------------------------------------------------------------------------------------
@@ -565,7 +580,7 @@ SOUNDS = [
     ("radio_ack", radio_ack), ("radio_status", radio_status), ("radio_down", radio_down),
     ("radio_taunt", radio_taunt), ("radio_answer", radio_answer),
     ("mission_win", mission_win), ("mission_fail", mission_fail),
-    ("plasma_bolt", plasma_bolt),
+    ("plasma_bolt", plasma_bolt), ("jump_alarm", jump_alarm),
 ]
 
 

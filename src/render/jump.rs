@@ -72,6 +72,13 @@ pub fn shells(middle: Vec3, radius: f32, color: [f32; 3], light: f32, time: f32,
 /// upwards, its colour and brightness.
 pub type Spot = (Vec3, Vec2, [f32; 3], f32);
 
+/// How large a flare of something `radius` metres large looks at `depth` metres, as a share of that
+/// distance: smaller and smaller the farther off it is, but never less than a small star, and
+/// not so large close by that it blinds.
+pub fn flare_share(radius: f32, depth: f32) -> f32 {
+    (0.01 + radius * 0.9 / depth).min(0.09)
+}
+
 /// The lens flare of a flash `light` strong at `at`, for an eye that looks along `forward`: the
 /// flash itself, a streak across it, and ghosts on the line through the middle of the picture,
 /// as in a camera's lenses. Nothing behind the eye.
@@ -82,8 +89,7 @@ pub fn flare(at: Vec3, forward: Vec3, radius: f32, color: [f32; 3], light: f32) 
     }
     let middle = forward * depth;
     let warm = color.map(|c| 0.5 + 0.5 * c);
-    // Far away it keeps a size that is seen; near, it is as big as the bubble was.
-    let size = (radius * 0.9).max(depth * 0.09) * (0.5 + 0.5 * light);
+    let size = depth * flare_share(radius, depth) * (0.5 + 0.5 * light);
     let ghost = |along: f32, share: f32, tint: [f32; 3], bright: f32| {
         (at + (middle - at) * along, Vec2::splat(depth * share), tint, bright * light)
     };
@@ -122,5 +128,13 @@ mod tests {
         assert_eq!(strength(0.0, 800.0), 0.0);
         assert!(strength(40.0, 800.0) > 0.1 && strength(40.0, 800.0) < 0.9);
         assert_eq!(strength(400.0, 800.0), 1.0);
+    }
+
+    #[test]
+    fn a_flare_shrinks_with_distance_but_never_vanishes() {
+        let sizes: Vec<f32> = [500.0, 1000.0, 3000.0, 10_000.0, 30_000.0].map(|d| flare_share(40.0, d)).to_vec();
+        assert!(sizes.windows(2).all(|w| w[1] < w[0]), "{sizes:?}");
+        assert!(sizes[4] > 0.01, "still a small star at the edge of the arena");
+        assert_eq!(flare_share(40.0, 20.0), 0.09);
     }
 }

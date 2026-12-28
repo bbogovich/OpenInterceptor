@@ -3,13 +3,13 @@
 //! Ordinary hyperdrives need a lane, and a lane opens into a battle only here and there. With
 //! `flight.jump_points` a battle has one or more **jump points**: spheres in space, or
 //! everything above a height over a planet. A craft can start its hyperdrive only inside one,
-//! and has to stay there until the countdown is over.
+//! and has to stay there until the countdown is over (unless `stay: no`).
 //!
 //! Three things are not bound to them: classes with `free_jump: true` (an engine that needs no
 //! lanes), one side of a battle that is decided ([`World::jump_free`]), and every battle
 //! without jump points, so a campaign that does not ask for them is played as before.
 
-use super::{ShipId, World};
+use super::{ShipId, SimEvent, World};
 use crate::content::environment::Physics;
 use crate::content::rules::JumpRules;
 use glam::Vec3;
@@ -25,7 +25,17 @@ pub struct JumpPoint {
 }
 
 /// How long the flash of an opening or closing jump point lasts, seconds.
-const FLASH: f64 = 1.2;
+pub const FLASH: f64 = 1.2;
+
+/// How bright a flash is `since` seconds after it began, 0 to 1.
+pub fn flash_light(since: f64) -> f32 {
+    if since < 0.0 {
+        return 0.0;
+    }
+    let rise = (since / 0.08).clamp(0.0, 1.0);
+    let fall = (1.0 - since / FLASH).clamp(0.0, 1.0);
+    (rise * fall * fall) as f32
+}
 
 impl JumpPoint {
     /// Whether somebody is about to come out of it.
@@ -51,15 +61,7 @@ impl JumpPoint {
 
     /// How bright its flash is, 0 to 1: one as it opens, and a stronger one as it is gone.
     pub fn flash(&self, now: f64, open_time: f32) -> f32 {
-        let light = |since: f64| {
-            let rise = (since / 0.08).clamp(0.0, 1.0);
-            let fall = (1.0 - since / FLASH).clamp(0.0, 1.0);
-            if since < 0.0 {
-                0.0
-            } else {
-                (rise * fall * fall) as f32
-            }
-        };
+        let light = flash_light;
         let opening = self.opened.map_or(0.0, |t| 0.6 * light(now - t));
         let gone = self.closed.map_or(0.0, |c| light(now - c - self.share(c, open_time) * open_time as f64 * 0.5));
         opening.max(gone)
@@ -125,6 +127,7 @@ impl World {
         if let Some(j) = self.jump_points.iter_mut().find(|j| j.at == at && !j.open()) {
             let share = j.share(now, open_time);
             (j.opened, j.closed) = (Some(now - share * open_time as f64), None);
+            self.events.push(SimEvent::JumpPointOpening { position: at });
         }
     }
 
@@ -145,7 +148,7 @@ impl World {
 mod tests {
     use super::*;
     use crate::sim::test_support::{rules, shapes};
-    use crate::sim::{Pilot, SimEvent, TICK};
+    use crate::sim::{Pilot, TICK};
     use glam::Quat;
     use std::sync::Arc;
 
@@ -191,6 +194,22 @@ mod tests {
             w.step();
         }
         assert!(w.get(id).is_none() && w.ships[id.index as usize].departed);
+    }
+
+    #[test]
+    fn with_stay_off_a_jump_only_has_to_begin_there() {
+        let (mut w, id) = battle();
+        Arc::make_mut(&mut w.rules).flight.jump_points.as_mut().unwrap().stay = false;
+        w.get_mut(id).unwrap().position.z = -4800.0;
+        press(&mut w, id);
+        w.get_mut(id).unwrap().position.z = 0.0;
+        let mut jumped = false;
+        for _ in 0..(1.0 / TICK) as usize {
+            w.step();
+            // A craft that leaves by its own drive says so: the picture turns on it.
+            jumped |= w.events.iter().any(|e| matches!(e, SimEvent::Departed { jumped: true, .. }));
+        }
+        assert!(jumped && w.get(id).is_none());
     }
 
     #[test]
@@ -255,5 +274,17 @@ mod tests {
         w.add_jump_point(Vec3::X * 1e9);
         assert!(w.jump_points[1].at.length() < w.rules.flight.arena_radius);
         assert!(!w.events.iter().any(|e| matches!(e, SimEvent::Departed { .. })));
+    }
+
+    #[test]
+    fn an_opening_jump_point_is_told_once() {
+        let (mut w, _) = battle();
+        let at = w.jump_points[0].at;
+        let told = |w: &World| w.events.iter().filter(|e| matches!(e, SimEvent::JumpPointOpening { .. })).count();
+        w.open_jump_point(at);
+        w.open_jump_point(at);
+        assert_eq!(told(&w), 1, "one that is open already says nothing");
+        w.step();
+        assert_eq!(told(&w), 0);
     }
 }

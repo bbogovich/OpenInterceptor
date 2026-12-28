@@ -103,7 +103,7 @@ pub fn event_sound(world: &World, e: &SimEvent, listener: ShipId, ear: Vec3) -> 
                 },
             )
         }
-        SimEvent::Departed { ship, position } => {
+        SimEvent::Departed { ship, position, .. } => {
             (SoundKey::Named("hyperspace"), if mine(ship) { 1.0 } else { at(*position) })
         }
         _ => return None,
@@ -111,7 +111,7 @@ pub fn event_sound(world: &World, e: &SimEvent, listener: ShipId, ear: Vec3) -> 
 }
 
 /// Named event sounds the engine knows about.
-pub const NAMED: [&str; 18] = [
+pub const NAMED: [&str; 19] = [
     "mission_accomplished",
     "mission_failed",
     "explosion",
@@ -129,6 +129,7 @@ pub const NAMED: [&str; 18] = [
     "cloak",
     "ecm",
     "hyperspace",
+    "jump_alarm",
     "point_defence",
 ];
 
@@ -324,7 +325,10 @@ mod tests {
         assert_eq!(s(dmg).unwrap().0, SoundKey::Named("system_damage"));
         let on = SimEvent::Switched { ship: me, kind: crate::content::equipment::SystemKind::Cloak, on: true };
         assert_eq!(s(on), Some((SoundKey::Named("cloak"), 0.8)));
-        assert_eq!(s(SimEvent::Departed { ship: me, position: Vec3::ZERO }).unwrap().0, SoundKey::Named("hyperspace"));
+        assert_eq!(
+            s(SimEvent::Departed { ship: me, position: Vec3::ZERO, jumped: true }).unwrap().0,
+            SoundKey::Named("hyperspace")
+        );
     }
 }
 

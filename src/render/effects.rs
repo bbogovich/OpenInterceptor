@@ -73,6 +73,20 @@ pub struct Tracer {
 /// Seconds a point-defence tracer shows.
 pub const TRACER_LIFE: f32 = 0.12;
 
+/// A craft that has just jumped out: its last shells fade and its flash goes out
+/// ([`super::jump_out`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Vanished {
+    /// The craft as it was. (Rust: in a `Box`, so that the list holds a pointer to it instead of
+    /// the whole craft.)
+    pub ship: Box<crate::sim::Ship>,
+    pub position: Vec3,
+    pub age: f32,
+}
+
+/// Seconds one is remembered: longer than any flash or fading shell takes.
+const VANISHED_LIFE: f32 = 6.0;
+
 /// All live effects.
 #[derive(Debug, Default)]
 pub struct Effects {
@@ -81,6 +95,7 @@ pub struct Effects {
     pub particles: Vec<Particle>,
     pub debris: Vec<Debris>,
     pub tracers: Vec<Tracer>,
+    pub vanished: Vec<Vanished>,
     seed: u32,
 }
 
@@ -99,6 +114,12 @@ impl Effects {
     pub fn on_events(&mut self, world: &World) {
         for e in &world.events {
             match e {
+                // Only with an effect for it, and only the craft whose own drive it was.
+                SimEvent::Departed { ship, position, jumped: true } if world.rules.flight.jump_effect.is_some() => {
+                    // The slot still holds the ship this tick; later another may have it.
+                    let ship = Box::new(world.ships[ship.index as usize].clone());
+                    self.vanished.push(Vanished { ship, position: *position, age: 0.0 });
+                }
                 SimEvent::Hit { position, shield, .. } => {
                     self.sparks.push(Spark { position: *position, age: 0.0, shield: *shield })
                 }
@@ -256,6 +277,10 @@ impl Effects {
             p.position += p.velocity * dt;
         }
         self.particles.retain(|p| p.age < p.life);
+        for v in &mut self.vanished {
+            v.age += dt;
+        }
+        self.vanished.retain(|v| v.age < VANISHED_LIFE);
         for t in &mut self.tracers {
             t.age += dt;
         }

@@ -171,7 +171,7 @@ pub fn ground_and_ceiling(w: &mut World) {
         s.alive = false;
         s.departed = true;
         let position = s.position;
-        w.events.push(SimEvent::Departed { ship: id, position });
+        w.events.push(SimEvent::Departed { ship: id, position, jumped: false });
         w.events.push(SimEvent::Message { ship: id, text: "LEFT THE ATMOSPHERE".into() });
     }
 }

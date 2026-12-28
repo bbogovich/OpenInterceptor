@@ -756,6 +756,10 @@ pub enum SimEvent {
     LockAcquired {
         ship: ShipId,
     },
+    /// A jump point has begun to open: somebody will come out of it.
+    JumpPointOpening {
+        position: Vec3,
+    },
     Collision {
         ship: ShipId,
         position: Vec3,
@@ -789,10 +793,11 @@ pub enum SimEvent {
     JumpHeld {
         ship: ShipId,
     },
-    /// A ship jumped out of the battle.
+    /// A ship left the battle: by its own hyperdrive (`jumped`), or docked, towed or climbed out.
     Departed {
         ship: ShipId,
         position: Vec3,
+        jumped: bool,
     },
     /// `prize` was taken out of the battle in `captor`'s tractor beam.
     Captured {

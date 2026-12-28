@@ -788,8 +788,9 @@ mod tests {
         let c = content("cadet");
         let (mut w, mut run) = started(mission(&c, "convoy_ambush"), &c);
         let clippers = role(&run, "clippers");
-        assert_eq!(w.jump_points.len(), 2, "{:?}", w.jump_points);
-        assert!(w.jump_points[0].at.distance(w.jump_points[1].at) > 15_000.0);
+        assert_eq!(w.jump_points.len(), 3, "in, out, and the enemy's: {:?}", w.jump_points);
+        let start = run.def.player_position;
+        assert_eq!(w.jump_points.iter().filter(|j| j.at.distance(start) > 15_000.0).count(), 1);
         assert!(w.may_jump(run.player), "it starts in the jump point");
         assert!(w.get(run.player).unwrap().velocity.length() > 200.0, "and comes out of it");
         let out = w.jump_points.iter().map(|j| j.at).max_by(|a, b| a.length().total_cmp(&b.length())).unwrap();

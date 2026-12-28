@@ -74,8 +74,8 @@ use campaign::Battle;
 use classes::ClassRefs;
 pub use flight::{
     AiSpeed, Attackers, BoltFrame, Breakdown, CollisionRules, ConsoleTheme, DisabledEffect, DisabledRules, Drive,
-    FlightModel, FlightRules, JumpRules, LeadersTarget, Lighting, LinkModes, PilotGrades, SightLook, Spare, TauntRules,
-    ThemeLayer, Turning, WingRules, WingStart, CONSOLE_COLORS,
+    FlightModel, FlightRules, JumpEffect, JumpRules, LeadersTarget, Lighting, LinkModes, PilotGrades, SightLook, Spare,
+    TauntRules, ThemeLayer, Turning, WingRules, WingStart, CONSOLE_COLORS,
 };
 #[cfg(test)]
 use globals::cue_file; // the unit tests check it
