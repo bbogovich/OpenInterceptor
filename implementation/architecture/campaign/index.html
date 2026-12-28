@@ -8007,6 +8007,16 @@ menu's <em>Load game</em> page (<a href="../presentation/#the-main-menu-and-cred
 <td>App 0.22.125: who gives up, what is in a captured craft (the app hands the parts' state over in <code>BattleReport::captures</code>), and topics that use an item up and can be repeated.</td>
 </tr>
 <tr>
+<td><code>ScienceDef</code>; <code>Science</code>, <code>Errand</code>; <code>Campaign::overrun</code>, <code>board_station</code>, <code>ruin_station</code>, <code>facility_known</code></td>
+<td><code>content/science.rs</code>, <code>campaign/science.rs</code></td>
+<td>App 0.22.126: the science consortium's voyages, freight, attacks, rebuilding and changes of side. Runs only with <code>science:</code> in the rules, after <code>corporations::step</code></td>
+</tr>
+<tr>
+<td><code>Veil</code>; <code>Campaign::veiled</code></td>
+<td><code>content/strategy.rs</code>, <code>campaign/story.rs</code></td>
+<td>App 0.22.126: a faction kept secret until a flag is set</td>
+</tr>
+<tr>
 <td><code>Tempo</code>, <code>Climax</code>; <code>Plan</code>, <code>Campaign::follow_tempo</code>, <code>calm</code>, <code>alarmed</code></td>
 <td><code>content/strategy.rs</code>, <code>campaign/tempo.rs</code></td>
 <td>App 0.22.115: the enemy's operations planned by the month, and quiet times all sources of trouble respect.</td>

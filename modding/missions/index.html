@@ -4764,6 +4764,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#three-classes-of-objectives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Three classes of objectives
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#carriers-and-docking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Carriers and docking
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -4774,6 +4796,28 @@
     <span class="md-ellipsis">
       
         Missions in two parts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#one-mission-many-battles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One mission, many battles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ships-that-can-be-boarded" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ships that can be boarded
       
     </span>
   </a>
@@ -4846,6 +4890,17 @@
   
     <nav class="md-nav" aria-label="The missions shipped">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-consortium-app-022126" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Consortium (app 0.22.126)
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#capital-ships-colonists-and-prisoners-app-02277" class="md-nav__link">
@@ -6828,6 +6883,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#three-classes-of-objectives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Three classes of objectives
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#carriers-and-docking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Carriers and docking
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -6838,6 +6915,28 @@
     <span class="md-ellipsis">
       
         Missions in two parts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#one-mission-many-battles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One mission, many battles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ships-that-can-be-boarded" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ships that can be boarded
       
     </span>
   </a>
@@ -6910,6 +7009,17 @@
   
     <nav class="md-nav" aria-label="The missions shipped">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-consortium-app-022126" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Consortium (app 0.22.126)
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#capital-ships-colonists-and-prisoners-app-02277" class="md-nav__link">
@@ -7125,6 +7235,24 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>Optional objectives, latched when first met and reported on the debrief.</td>
 </tr>
 <tr>
+<td><code>orders</code></td>
+<td>text</td>
+<td>none</td>
+<td>App 0.22.126: the primary objective in a few words, for the briefing (a <code>@key</code>).</td>
+</tr>
+<tr>
+<td><code>secondary</code>, <code>tertiary</code></td>
+<td>mapping id: objective</td>
+<td>none</td>
+<td>App 0.22.126: objectives that do not decide the battle (<a href="#three-classes-of-objectives">below</a>).</td>
+</tr>
+<tr>
+<td><code>guards</code></td>
+<td>role name</td>
+<td>none</td>
+<td>App 0.22.126: the attacked ship's own fighters. A campaign that knows how many it has says so (a research ship's escorts).</td>
+</tr>
+<tr>
 <td><code>timer</code></td>
 <td><code>{after, then}</code></td>
 <td>none</td>
@@ -7333,7 +7461,7 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td><code>change</code></td>
 <td><code>{when, behaviour}</code></td>
 <td>none</td>
-<td>App 0.22.122: once <code>when</code> holds, also after the result, the members fly that behaviour and forget their goal.</td>
+<td>App 0.22.122: once <code>when</code> holds, also after the result, the members fly that behaviour and forget their goal. App 0.22.128: <code>goal:</code> as well, or instead of <code>behaviour</code>, gives them another goal: <code>{when: gone(envoys), goal: {attack: [courier, escorts]}}</code>.</td>
 </tr>
 <tr>
 <td><code>at</code></td>
@@ -7352,6 +7480,42 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>time, or <code>[least, most]</code></td>
 <td>none</td>
 <td>App 0.22.115: how long after <code>arrive</code> first held it really enters; with two times, drawn by lot.</td>
+</tr>
+<tr>
+<td><code>surprise</code></td>
+<td>bool</td>
+<td>no</td>
+<td>App 0.22.126: the briefing's picture of the forces keeps quiet about it.</td>
+</tr>
+<tr>
+<td><code>home</code></td>
+<td>role name</td>
+<td>none</td>
+<td>App 0.22.126: the role whose ship has the hangar its members go back to (<code>do: hangar</code>).</td>
+</tr>
+<tr>
+<td><code>turns</code></td>
+<td><code>{when, faction}</code></td>
+<td>none</td>
+<td>App 0.22.127: once <code>when</code> holds, its members and their modules count for <code>faction</code>. The turned station: <code>{when: docked(rescuers) &gt; 0, faction: guard}</code>.</td>
+</tr>
+<tr>
+<td><code>spare</code></td>
+<td>condition</td>
+<td>none</td>
+<td>App 0.22.127: while it holds, the player's wingmen do not shoot at its members or their modules unless ordered to. <code>armed(station) == 0</code> keeps a silenced station standing.</td>
+</tr>
+<tr>
+<td><code>heading</code></td>
+<td><code>[yaw, pitch]</code> degrees</td>
+<td>towards the player's start</td>
+<td>App 0.22.127: which way its members face and move when they enter, as in <code>bearing</code>. Give a ship that travels the player's own heading, or the two fly at each other.</td>
+</tr>
+<tr>
+<td><code>aim</code></td>
+<td>fraction</td>
+<td>the behaviour's <code>skill.aim</code></td>
+<td>App 0.22.126: how well its members and their gun modules shoot. <code>100%</code> for the carrier of chapter 2.</td>
 </tr>
 </tbody>
 </table>
@@ -7395,6 +7559,18 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>distance</td>
 <td>the bigger hull's radius, at least 25 m</td>
 <td>App 0.22.104: free space, hull to hull, to every craft already in the battle. A member that would enter closer is moved sideways until it has it, so one ship to protect <code>at: {distance: 0m}</code> stands beside the player, not on top.</td>
+</tr>
+<tr>
+<td><code>hangar</code></td>
+<td>role name</td>
+<td>none</td>
+<td>App 0.22.126: it comes out of the hangar of that role's ship, instead of everything above (<a href="#carriers-and-docking">Carriers</a>).</td>
+</tr>
+<tr>
+<td><code>jump_point</code></td>
+<td><code>random</code> or <code>nearest</code></td>
+<td>none</td>
+<td>App 0.22.127: it comes out of one of the battle's <a href="#jump-points">jump points</a>: any, drawn by lot for each arrival, or the one nearest to <code>from</code>. It faces the <code>from</code> role. <code>distance</code> and <code>bearing</code> do not count then.</td>
 </tr>
 </tbody>
 </table>
@@ -7503,8 +7679,25 @@ raider always goes for an outpost or platform (the original sends none on the fi
 <td>none</td>
 <td>A <strong>repeating</strong> wave (app 0.9.2): it comes again this long after it last came, for as long as <code>when</code> still holds (<code>every: 120s</code>).</td>
 </tr>
+<tr>
+<td><code>after</code></td>
+<td>time, or <code>[least, most]</code></td>
+<td>0</td>
+<td>App 0.22.126: how long after <code>when</code> first held it comes; since 0.22.127 also two times, drawn by lot each time.</td>
+</tr>
+<tr>
+<td><code>times</code></td>
+<td>number</td>
+<td>1 (with <code>every</code>: no limit)</td>
+<td>App 0.22.126: it comes whenever <code>when</code> holds again, this many times at most.</td>
+</tr>
 </tbody>
 </table>
+<p>So a wave may wait for the one before: <code>{role: shuttles, when: gone(shuttles), after: 60s, times: 2}</code> sends the next pair a minute after the last of a
+pair is destroyed, disabled or home again. With <code>when: returned(shuttles) &gt; 0</code> a pair that succeeds brings the next one; with
+<code>gone(shuttles) and returned(shuttles) == 0</code> a pair that succeeds is the last.</p>
+<p><strong>Wait for <code>gone(role)</code> or <code>active(role)</code>, not <code>count(role)</code>.</strong> <code>count(raiders) == 0</code> also waits for a wreck with a broken engine that drifts
+about; <code>active(raiders) == 0</code> does not. The default campaign's waves use the latter since app 0.22.127.</p>
 <h3 id="jump-points">Jump points<a class="headerlink" href="#jump-points" title="Permanent link">&para;</a></h3>
 <p><em>App 0.22.120; only with <code>flight.jump_points</code> in the rules (the <code>default</code> campaign has it, <code>interceptor</code> not).</em> Without it a
 craft can start its hyperdrive anywhere. With it only inside a <strong>jump point</strong>: a sphere, seen on the radar as a spiral and in
@@ -7592,6 +7785,75 @@ station falling: the station's text is shown only when the station falls.</p>
 <p>The battle then freezes behind the <strong>debrief</strong>: the result, the debrief text, kills, losses and
 time, the optional objectives (met or not), and the outcome's campaign actions. <strong>Enter</strong> (pad
 <strong>A</strong>) flies the mission again; <strong>Esc</strong> or <strong>L</strong> returns to the launcher.</p>
+<h3 id="three-classes-of-objectives">Three classes of objectives<a class="headerlink" href="#three-classes-of-objectives" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.126.</em> <code>win</code> and <code>lose</code> are the <strong>primary</strong> objectives: they decide the battle. Two more classes do not:</p>
+<ul>
+<li><strong>secondary</strong>: not needed to win, often rewarded;</li>
+<li><strong>tertiary</strong>: what the intelligence service would like. The default campaign rewards these with research topics nobody needs to go on.</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="w">    </span><span class="nt">orders</span><span class="p">:</span><span class="w"> </span><span class="s">"@orders.empty_chairs"</span>
+<span class="w">    </span><span class="nt">objectives</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">lose</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">destroyed(station)</span>
+<span class="w">      </span><span class="nt">win</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">retreated_all(carrier) or destroyed(carrier)</span>
+<span class="w">    </span><span class="nt">secondary</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">clippers_safe</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">keep</span><span class="p">:</span><span class="w"> </span><span class="nv">not destroyed_any(clippers)</span><span class="p p-Indicator">,</span><span class="nt"> text</span><span class="p">:</span><span class="w"> </span><span class="s">"@task.clippers_safe"</span><span class="p p-Indicator">,</span><span class="nt"> reward</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"money(60000)"</span><span class="p p-Indicator">]}</span>
+<span class="w">      </span><span class="nt">carrier_down</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">when</span><span class="p">:</span><span class="w"> </span><span class="nv">destroyed(carrier)</span><span class="p p-Indicator">,</span><span class="nt"> text</span><span class="p">:</span><span class="w"> </span><span class="s">"@task.carrier_down"</span><span class="p p-Indicator">,</span><span class="nt"> hidden</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> reward</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"money(600000)"</span><span class="p p-Indicator">]}</span>
+<span class="w">    </span><span class="nt">tertiary</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">shuttle_taken</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">keep</span><span class="p">:</span><span class="w"> </span><span class="nv">disabled(shuttles) &gt; 0</span><span class="p p-Indicator">,</span><span class="nt"> text</span><span class="p">:</span><span class="w"> </span><span class="s">"@task.shuttle_taken"</span><span class="p p-Indicator">,</span><span class="nt"> reward</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"discover(taken_scholars)"</span><span class="p p-Indicator">]}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>when</code></td>
+<td>none</td>
+<td>Met once this has held</td>
+</tr>
+<tr>
+<td><code>keep</code></td>
+<td>none</td>
+<td>Met if this holds when the battle has been <strong>won</strong>. One of the two is required; <code>id: &lt;condition&gt;</code> is short for <code>when</code></td>
+</tr>
+<tr>
+<td><code>text</code></td>
+<td>the id</td>
+<td>What the briefing and the debriefing call it</td>
+</tr>
+<tr>
+<td><code>hidden</code></td>
+<td>no</td>
+<td>Not told until it is met</td>
+</tr>
+<tr>
+<td><code>about</code></td>
+<td>none</td>
+<td>App 0.22.127: the role it is about. A campaign that sends none of that role (a research ship without freighters) drops the objective</td>
+</tr>
+<tr>
+<td><code>reward</code></td>
+<td>none</td>
+<td><a href="#actions">Actions</a>, as in <code>outcomes</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="carriers-and-docking">Carriers and docking<a class="headerlink" href="#carriers-and-docking" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.126; only with <code>flight: {docking: yes}</code> (the <code>default</code> campaign has it, <code>interceptor</code> not).</em> Without it a craft that docks just stays close by.</p>
+<p><strong>Dock points.</strong> Every craft has one on its back and one under its belly, found from its model. A model may place its own: attachment points whose names
+begin with <code>dock</code> (in Blender an empty or a face group, as for <a href="../models/">other attachments</a>). <code>do: dock</code> flies to the nearest free one, the two craft
+are turned until the points meet, and the smaller one is then held by the bigger and moves with it. A station holds whatever docks at it. The hold ends
+when <code>duration</code> is over, when either is destroyed, or when the one that came is disabled.</p>
+<p><strong>Hangars.</strong> An attachment point named <code>hangar</code> (<code>slot_hangar</code> in the default models) is where craft come out (<code>at: {hangar: carrier}</code>) and go back in
+(<code>home: carrier</code> and <a href="../behaviours/#manoeuvres"><code>do: hangar</code></a>). A craft that is home has left the battle safely.</p>
+<p><strong>A carrier</strong> is a class of kind <code>capital</code> with a hangar and modules: guns that look every way, each with a target of its own, and shield generators. The
+example is <code>dominion_carrier</code> in <code>resources/default/rules/consortium.yaml</code>.</p>
+<p>What a docking is worth is the mission's business: <code>docking(role)</code> counts those that came alongside, <code>returned(role)</code> those that got back into their
+hangar, <code>delivered(role)</code> those that docked and then left safely by either way. Use one or several in <code>win</code>, <code>lose</code>, <code>secondary</code> or a score.</p>
 <h2 id="missions-in-two-parts">Missions in two parts<a class="headerlink" href="#missions-in-two-parts" title="Permanent link">&para;</a></h2>
 <p>App 0.22.78. With <code>jump:</code> the player's hyperdrive leads on to a second place instead of away, once
 its condition holds:</p>
@@ -7678,8 +7940,131 @@ comes along. Roles and waves with <code>arrive: jumped</code> or <code>when: jum
 <p><strong><code>objectives.secured</code></strong> is a win that does not end the battle: from then on every way out counts as
 the win, and only the player's own craft can still be lost. A win gained this way is reported when the player
 jumps home, is shot down or the battle is over (<code>battle_over</code>).</p>
+<p><strong><code>objectives.over</code></strong> (app 0.22.127) says when a secured battle ends by itself: when the condition holds, and no sooner, even with no enemy left.
+Use it when something is still to come. In <code>station_turned</code> the station is won back (<code>secured</code>), but the battle goes on until the convoy has come
+through or been stopped and the pirates are gone. The player may leave at any time and has won. <code>secondary</code> objectives with <code>keep:</code> are judged at
+the end.</p>
 <p>The squadron a campaign sends along takes the places of the mission's own <code>wingman</code> craft, one for
 one, so that a mission balanced for three wingmen does not suddenly have six.</p>
+<h2 id="one-mission-many-battles">One mission, many battles<a class="headerlink" href="#one-mission-many-battles" title="Permanent link">&para;</a></h2>
+<p><code>random:</code> (app 0.22.128) saves writing the same mission several times. It holds groups of choices. For every battle one choice of each group is drawn and
+merged over the mission, by the same rules as <a href="../rulesets/">inheritance</a>: keys replace, <code>key+</code> adds to a list, an empty value removes.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">diplomatic_envoy</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">roles</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">science_station</span><span class="p p-Indicator">,</span><span class="nt"> ai</span><span class="p">:</span><span class="w"> </span><span class="nv">idle</span><span class="p p-Indicator">,</span><span class="nt"> protect</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> at</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">distance</span><span class="p">:</span><span class="w"> </span><span class="nv">10.5km</span><span class="p p-Indicator">,</span><span class="nt"> bearing</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">]}}</span>
+<span class="w">    </span><span class="nt">raiders</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">raider_saucer</span><span class="p p-Indicator">,</span><span class="nt"> count</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="nt"> arrive</span><span class="p">:</span><span class="w"> </span><span class="nv">arrived(envoys)</span><span class="p p-Indicator">,</span><span class="nt"> at</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">jump_point</span><span class="p">:</span><span class="w"> </span><span class="nv">random</span><span class="p p-Indicator">}}</span>
+<span class="w">  </span><span class="c1"># … the rest of the mission …</span>
+<span class="w">  </span><span class="nt">random</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">place</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{}</span><span class="w">                                    </span><span class="c1"># as above: open space</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">environment</span><span class="p">:</span><span class="w"> </span><span class="nv">orbit</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">environment</span><span class="p">:</span><span class="w"> </span><span class="nv">pocket</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">host</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">weight</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="nt"> briefing</span><span class="p">:</span><span class="w"> </span><span class="s">"@mission.envoy_station.brief"</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">briefing</span><span class="p">:</span><span class="w"> </span><span class="s">"@mission.envoy_mine.brief"</span><span class="p p-Indicator">,</span><span class="nt"> roles</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">mining_facility</span><span class="p p-Indicator">,</span><span class="nt"> faction</span><span class="p">:</span><span class="w"> </span><span class="nv">prospectors</span><span class="p p-Indicator">}}}</span>
+<span class="w">    </span><span class="nt">enemy</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">roles</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">raiders</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">patched_rod</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">hotrod</span><span class="p p-Indicator">]}},</span><span class="nt"> chatter+</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">when</span><span class="p">:</span><span class="w"> </span><span class="nv">arrived(raiders)</span><span class="p p-Indicator">,</span><span class="nt"> line</span><span class="p">:</span><span class="w"> </span><span class="s">"@chat.envoy_pirates"</span><span class="p p-Indicator">}]}</span>
+</code></pre></div>
+<ul>
+<li>The groups' names are yours; the groups are merged in the order they are written.</li>
+<li><code>weight</code> (default 1) says how likely a choice is beside the others of its group.</li>
+<li>A choice may hold any key of a mission except <code>random</code> itself. Give all choices the same <code>name</code>: the offer is made before the draw.</li>
+<li>There may be 64 combinations at most. <code>--check</code> reads every one, and an error names the choice: <code>missions.diplomatic_envoy (random.host[1]): …</code>.</li>
+<li>In a campaign the draw is made for the briefing, which shows the battle that will be flown. In the Launcher every start draws again. <code>--soak</code> draws by
+  its <code>--seed</code>.</li>
+</ul>
+<h2 id="ships-that-can-be-boarded">Ships that can be boarded<a class="headerlink" href="#ships-that-can-be-boarded" title="Permanent link">&para;</a></h2>
+<p><em>App 0.22.127.</em> Enemy shuttles can take a ship over by docking with it. It then belongs to them and makes for a jump point. Shot at enough, it
+stops, and a shuttle of the player's side can win it back. The default campaign's <code>voyage_pirates</code> ("The question ship"):</p>
+<div class="highlight"><pre><span></span><code><span class="nt">boarding</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">ships</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">scholar</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">clippers</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">boarders</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">shuttle_a</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">shuttle_b</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">shuttle_c</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">rescue</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rescue</span>
+<span class="w">  </span><span class="nt">avengers</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">raiders</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">runs</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">stolen_run</span>
+<span class="w">  </span><span class="nt">runs_at_least</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">6km</span>
+<span class="w">  </span><span class="nt">stops_after</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">per_level</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">700</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">900</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1100</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1300</span><span class="p p-Indicator">]}</span>
+<span class="w">  </span><span class="nt">taken</span><span class="p">:</span><span class="w"> </span><span class="s">"{name}</span><span class="nv"> </span><span class="s">has</span><span class="nv"> </span><span class="s">been</span><span class="nv"> </span><span class="s">boarded!</span><span class="nv"> </span><span class="s">Shoot</span><span class="nv"> </span><span class="s">until</span><span class="nv"> </span><span class="s">it</span><span class="nv"> </span><span class="s">stops"</span>
+<span class="nt">roles</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">shuttle_a</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">hijack_shuttle</span><span class="p p-Indicator">,</span><span class="nt"> arrive</span><span class="p">:</span><span class="w"> </span><span class="s">"time</span><span class="nv"> </span><span class="s">&gt;</span><span class="nv"> </span><span class="s">40s"</span><span class="p p-Indicator">,</span><span class="nt"> at</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">jump_point</span><span class="p">:</span><span class="w"> </span><span class="nv">random</span><span class="p p-Indicator">,</span><span class="nt"> from</span><span class="p">:</span><span class="w"> </span><span class="nv">scholar</span><span class="p p-Indicator">}}</span>
+<span class="w">  </span><span class="nt">rescue</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">guard_shuttle</span><span class="p p-Indicator">,</span><span class="nt"> behaviour</span><span class="p">:</span><span class="w"> </span><span class="nv">rescue_shuttle</span><span class="p p-Indicator">,</span><span class="nt"> ai</span><span class="p">:</span><span class="w"> </span><span class="nv">enemy</span><span class="p p-Indicator">,</span><span class="nt"> protect</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span>
+<span class="nt">           arrive</span><span class="p">:</span><span class="w"> </span><span class="nv">stranded(scholar) + stranded(clippers) &gt; 0</span><span class="p p-Indicator">,</span><span class="nt"> at</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">jump_point</span><span class="p">:</span><span class="w"> </span><span class="nv">nearest</span><span class="p p-Indicator">,</span><span class="nt"> from</span><span class="p">:</span><span class="w"> </span><span class="nv">scholar</span><span class="p p-Indicator">}}</span>
+<span class="nt">waves</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="nv">shuttle_a</span><span class="p p-Indicator">,</span><span class="nt"> when</span><span class="p">:</span><span class="w"> </span><span class="nv">gone(shuttle_a) and boardable(scholar) + boardable(clippers) &gt; 0</span><span class="p p-Indicator">,</span><span class="nt"> after</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">60s</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">90s</span><span class="p p-Indicator">],</span><span class="nt"> times</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ships</code></td>
+<td>roles</td>
+<td><em>required</em></td>
+<td>Whose ships can be taken over, the most wanted first.</td>
+</tr>
+<tr>
+<td><code>boarders</code></td>
+<td>roles</td>
+<td><em>required</em></td>
+<td>The enemy craft that dock with them. Each role picks a ship of its own while there are enough.</td>
+</tr>
+<tr>
+<td><code>rescue</code></td>
+<td>role</td>
+<td>none</td>
+<td>The craft of the player's side that docks with a stopped ship and wins it back.</td>
+</tr>
+<tr>
+<td><code>avengers</code></td>
+<td>roles</td>
+<td>none</td>
+<td>Enemy craft that shoot at a ship once it has been won back.</td>
+</tr>
+<tr>
+<td><code>destroy</code></td>
+<td><code>{ships, when}</code></td>
+<td>none</td>
+<td>Ships the <code>avengers</code> shoot at from <code>when</code> on although nobody has taken them: <code>{ships: [scholar], when: docking_failed(shuttle_a)}</code>.</td>
+</tr>
+<tr>
+<td><code>runs</code></td>
+<td>behaviour</td>
+<td><em>required</em></td>
+<td>What flies a stolen ship away.</td>
+</tr>
+<tr>
+<td><code>runs_at_least</code></td>
+<td>distance</td>
+<td>0</td>
+<td>It makes for the nearest jump point at least this far off, or for the farthest if none is.</td>
+</tr>
+<tr>
+<td><code>stops_after</code></td>
+<td>number</td>
+<td>never</td>
+<td>Damage to armour and hull after which it gives up and drifts.</td>
+</tr>
+<tr>
+<td><code>taken</code>, <code>stopped</code>, <code>retaken</code></td>
+<td>text</td>
+<td>plain English</td>
+<td>The messages; <code>{name}</code> is the ship.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>boarders</code> and <code>rescue</code> need a behaviour with <code>do: dock</code>; how long they stay alongside is that state's <code>duration</code>. Do not give them a <code>goal</code>.</li>
+<li>A stolen ship has no shields. The player's side does not destroy it on purpose, but it can be destroyed.</li>
+<li>A ship that has been won back is not boarded again.</li>
+<li>A stolen ship that jumps out is lost: it does not count in <code>escaped</code>, <code>cargo</code> or as a kill.</li>
+</ul>
 <h2 id="somebody-aboard">Somebody aboard<a class="headerlink" href="#somebody-aboard" title="Permanent link">&para;</a></h2>
 <p><em>App 0.22.115.</em> A mission can hang on a passenger: they are on one craft of a role, drawn by lot, and shuttles come
 to fetch them. The default campaign's <code>cargo_inspection</code>:</p>
@@ -7881,6 +8266,51 @@ misspelled role is an error with file and line. Difficulty level names are const
 <td>How many of the role have come alongside their goal (<code>do: dock</code>), done or not (app 0.22.115).</td>
 </tr>
 <tr>
+<td><code>returned(role)</code></td>
+<td>number</td>
+<td>App 0.22.126: how many are back in their hangar.</td>
+</tr>
+<tr>
+<td><code>delivered(role)</code></td>
+<td>number</td>
+<td>App 0.22.126: how many docked and then left the battle safely, by hangar or jump.</td>
+</tr>
+<tr>
+<td><code>active(role)</code></td>
+<td>number</td>
+<td>App 0.22.127: how many are in the battle and at work: not disabled, broken down or beaten.</td>
+</tr>
+<tr>
+<td><code>stolen(role)</code>, <code>stranded(role)</code>, <code>retaken(role)</code></td>
+<td>number</td>
+<td>App 0.22.127, with <a href="#ships-that-can-be-boarded"><code>boarding:</code></a>: how many have been taken over so far and not won back; how many of those are stopped and still there; how many have been won back.</td>
+</tr>
+<tr>
+<td><code>boardable(role)</code></td>
+<td>number</td>
+<td>App 0.22.127: how many boarders can still take over: in the battle and never taken yet.</td>
+</tr>
+<tr>
+<td><code>escaped(role)</code></td>
+<td>number</td>
+<td>App 0.22.127: how many have left the battle safely in their own hands.</td>
+</tr>
+<tr>
+<td><code>distance(role, role)</code></td>
+<td>metres</td>
+<td>App 0.22.128: between the nearest members of two roles; very large while either is not there. A trigger for arriving: <code>arrive: distance(courier, host) &lt; 5km</code>.</td>
+</tr>
+<tr>
+<td><code>docking_failed(role)</code></td>
+<td>true/false</td>
+<td>App 0.22.127: the role came to dock (<code>do: dock</code>), none of it has, and none will: its last wave is beaten, or what it was to dock with (its <code>goal</code>, or the <code>ships</code> of <a href="#ships-that-can-be-boarded"><code>boarding:</code></a>) is gone.</td>
+</tr>
+<tr>
+<td><code>gone(role)</code></td>
+<td>true/false</td>
+<td>App 0.22.126: the role has arrived, and none of it is at work any more: all destroyed, disabled, beaten or away.</td>
+</tr>
+<tr>
 <td><code>passenger_found</code>, <code>passenger_spotted</code></td>
 <td>true/false</td>
 <td>The player, or the enemy, knows which craft the <a href="#somebody-aboard">passenger</a> is on (app 0.22.115).</td>
@@ -8070,6 +8500,46 @@ the debrief now and will be applied by the strategy layer (Stage 4).</p>
 </tr>
 </tbody>
 </table>
+<h3 id="the-consortium-app-022126">The Consortium (app 0.22.126)<a class="headerlink" href="#the-consortium-app-022126" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Mission</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>shadow_falls</code></td>
+<td>Chapter 1: two bands of pirates at two survey ships, then two squadrons of saucers that shoot at everybody. They are a <code>surprise</code></td>
+</tr>
+<tr>
+<td><code>empty_chairs</code></td>
+<td>Chapter 2: a carrier at a science station, with three waves each of raiders and shuttles, five grapplers and a squadron at two clippers</td>
+</tr>
+<tr>
+<td><code>science_boarding</code>, <code>science_siege</code>, <code>science_robbery</code>, <code>science_carrier</code></td>
+<td>Dominion raids on a station: its people, the station itself, the cargo, and all of it with a carrier</td>
+</tr>
+<tr>
+<td><code>science_pirates</code>, <code>voyage_ambush</code>, <code>voyage_pirates</code>, <code>pirate_ambush</code></td>
+<td>Pirates at a station; either enemy at a research ship, the pirates with boarding shuttles (<a href="#ships-that-can-be-boarded"><code>boarding:</code></a>); pirates at a convoy or survey ship</td>
+</tr>
+<tr>
+<td><code>carrier_chase</code></td>
+<td>A strike force met on its way</td>
+</tr>
+<tr>
+<td><code>station_turned</code></td>
+<td>A science station that has changed sides: silence its guns, cover the Guard shuttle that takes it back, and help a convoy that runs into pirates meanwhile (<code>secured</code>, <code>over</code>, <code>turns</code>, <code>spare</code>, <code>docking_failed</code>)</td>
+</tr>
+<tr>
+<td><code>diplomatic_envoy</code></td>
+<td>A Senate courier calls on a station, a company's works or a research ship; its shuttle must get there, stay and come home (<code>random:</code>, <code>distance()</code>, <code>change: {goal:}</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>They are in <code>missions/chapters.yaml</code> and <code>missions/consortium.yaml</code>.</p>
 <h3 id="capital-ships-colonists-and-prisoners-app-02277">Capital ships, colonists and prisoners (app 0.22.77)<a class="headerlink" href="#capital-ships-colonists-and-prisoners-app-02277" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

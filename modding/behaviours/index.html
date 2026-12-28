@@ -6899,12 +6899,17 @@ sets how well the pilot aims and how fast it reacts.</p>
 <tr>
 <td><code>stand_off</code></td>
 <td>Stays about <code>keep</code> from the enemy and shoots within <code>range</code> (app 0.22.77; <a href="../capital-ships/#in-battle">capital ships</a>).</td>
-<td><code>keep</code>, <code>range</code>, <code>speed</code></td>
+<td><code>keep</code>, <code>range</code>, <code>speed</code> App 0.22.128: <code>waits: yes</code> stops it there instead of drifting on.</td>
 </tr>
 <tr>
 <td><code>dock</code></td>
-<td>Goes alongside its goal and stays there for <code>duration</code> (app 0.22.77), then leaves by hyperspace. App 0.22.115: <code>stops: 3</code> visits three of the goal's ships in turn first; <code>waits: yes</code> keeps still, instead of leaving, when there is nowhere to dock or it is done, so that a transition on <code>docked</code> can take over.</td>
+<td>Goes alongside its goal and stays there for <code>duration</code> (app 0.22.77), then leaves by hyperspace. App 0.22.128: <code>duration: [3min, 5min]</code> draws the length of each stay. App 0.22.115: <code>stops: 3</code> visits three of the goal's ships in turn first; <code>waits: yes</code> keeps still, instead of leaving, when there is nowhere to dock or it is done, so that a transition on <code>docked</code> can take over.</td>
 <td><code>duration</code>, <code>stops</code>, <code>waits</code></td>
+</tr>
+<tr>
+<td><code>hangar</code></td>
+<td>App 0.22.126: flies home to the hangar of the mission role's <a href="../missions/#carriers-and-docking"><code>home</code></a> and leaves the battle there. With no home left, or without <code>flight.docking</code>, it jumps out.</td>
+<td><code>speed</code></td>
 </tr>
 <tr>
 <td><code>patrol</code></td>
@@ -7046,7 +7051,8 @@ closer. When several selectors match one ship their weights multiply.</p>
 </tr>
 </tbody>
 </table>
-<p>Weights must be above 0 (below 1 makes a match <em>less</em> attractive). Preferences only apply when
+<p>Weights are 0 or more (below 1 makes a match <em>less</em> attractive). Since app 0.22.126 weight <strong>0</strong> means the pilot never picks it
+by itself; it still shoots back and follows orders. The default wingmen leave a carrier alone that way. Preferences only apply when
 the AI picks a new target: it keeps attacking its current one while that stays alive and
 visible. An unknown selector is a load error ("prefer: 'x' is not player, a ship kind,
 class:<id> or faction:<id>").</p>

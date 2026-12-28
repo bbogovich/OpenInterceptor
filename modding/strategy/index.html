@@ -5028,6 +5028,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#veiled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        veiled
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#incomes-and-expenses" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5490,6 +5501,17 @@
   
     <nav class="md-nav" aria-label="corporations and trade: other builders">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#science-stations-that-belong-to-nobody" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Science stations that belong to nobody
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#making-to-sell" class="md-nav__link">
@@ -7532,6 +7554,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#veiled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        veiled
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#incomes-and-expenses" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7994,6 +8027,17 @@
   
     <nav class="md-nav" aria-label="corporations and trade: other builders">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#science-stations-that-belong-to-nobody" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Science stations that belong to nobody
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#making-to-sell" class="md-nav__link">
@@ -9565,6 +9609,24 @@ them home. See <a href="../capital-ships/">Capital ships, colony ships and priso
 <td>App 0.22.116: the system it stays at or flies to, and the one it sets out from.</td>
 </tr>
 <tr>
+<td><code>ambush</code></td>
+<td>mission</td>
+<td>that of <code>logistics</code></td>
+<td>App 0.22.126: the battle once it is attacking a convoy, a survey ship or a research ship.</td>
+</tr>
+<tr>
+<td><code>capital</code></td>
+<td>bool</td>
+<td>no</td>
+<td>App 0.22.126: there is a capital ship in it: the map calls it a <em>strike force</em>, not a squadron.</td>
+</tr>
+<tr>
+<td><code>fires</code></td>
+<td>event</td>
+<td>none</td>
+<td>App 0.22.126: the <a href="../story/#events">event</a> that happens when it arrives; it then leaves the map. Nobody can intercept it. <code>default</code>: the carrier that opens chapter 2.</td>
+</tr>
+<tr>
 <td><code>known</code></td>
 <td>bool</td>
 <td>no</td>
@@ -9587,6 +9649,13 @@ them home. See <a href="../capital-ships/">Capital ships, colony ships and priso
 <p>On a free-travel map a launched raid appears well outside the map, in a random direction, and
 flies straight for its target; on a lane map it enters at a system and follows the lanes
 (<a href="#travel">Travel</a>). See <a href="#raids-and-battles">Raids and battles</a>.</p>
+<h3 id="veiled"><code>veiled</code><a class="headerlink" href="#veiled" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.126, optional.</em> A faction that is a secret when the campaign begins. Until the flag <code>until</code> is set, none of its raids, plans or transfers
+happen; whoever it would have sent at a mine or a convoy, the raid <code>meanwhile</code> is sent instead.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># resources/default/strategy/raids.yaml</span>
+<span class="nt">veiled</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">faction</span><span class="p">:</span><span class="w"> </span><span class="nv">dominion</span><span class="p p-Indicator">,</span><span class="nt"> until</span><span class="p">:</span><span class="w"> </span><span class="nv">dominion_returned</span><span class="p p-Indicator">,</span><span class="nt"> meanwhile</span><span class="p">:</span><span class="w"> </span><span class="nv">comet_raiders</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p>A game saved before the campaign had this rule goes on with the faction known.</p>
 <h3 id="incomes-and-expenses"><code>incomes</code> and <code>expenses</code><a class="headerlink" href="#incomes-and-expenses" title="Permanent link">&para;</a></h3>
 <p><code>incomes: {&lt;id&gt;: {name, every, amount}}</code> and <code>expenses: {&lt;id&gt;: {name, every, amount}}</code> — an
 amount (an expression) added or taken every period (<code>every</code>, default 30 days). Each payment is a line in the message log.
@@ -11447,6 +11516,12 @@ else in time takes the usual units (<code>24h</code>, <code>10d</code>).</p>
 <td>its role's rule</td>
 <td>Where it may be built: a condition over the candidate <code>system</code> (app 0.19.0). Without it, its role's default rule.</td>
 </tr>
+<tr>
+<td><code>buildable</code></td>
+<td>bool</td>
+<td>yes</td>
+<td>App 0.22.126: <code>no</code>: the player cannot order one.</td>
+</tr>
 </tbody>
 </table>
 <p><strong>Where a facility may be built</strong>: at most one facility of each type per system, where its
@@ -11937,6 +12012,67 @@ a corporation's mine by convoy, or from Earth when nobody here digs them. The it
 </tr>
 </tbody>
 </table>
+<h4 id="science-stations-that-belong-to-nobody">Science stations that belong to nobody<a class="headerlink" href="#science-stations-that-belong-to-nobody" title="Permanent link">&para;</a></h4>
+<p><em>App 0.22.126, optional.</em> One of the <code>corporations</code> may be a neutral <strong>science consortium</strong>. Its stations are facilities of a type with <code>buildable: no</code>, are
+unknown to the player until a probe or survey ship has looked at the system (or they call for help), and trade with nobody. Its money never runs out.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># resources/default/strategy/logistics.yaml</span>
+<span class="nt">science</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">corporation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">consortium</span>
+<span class="w">  </span><span class="nt">voyages</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">every</span><span class="p">:</span><span class="w"> </span><span class="nv">4d</span><span class="p p-Indicator">,</span><span class="nt"> stay</span><span class="p">:</span><span class="w"> </span><span class="nv">30h</span><span class="p p-Indicator">,</span><span class="nt"> freighters</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">]}</span>
+<span class="w">  </span><span class="nt">freight</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">every</span><span class="p">:</span><span class="w"> </span><span class="nv">30h</span><span class="p p-Indicator">,</span><span class="nt"> goods</span><span class="p">:</span><span class="w"> </span><span class="nv">cosmium</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">escorts</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">max</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="nt"> time</span><span class="p">:</span><span class="w"> </span><span class="nv">12d</span><span class="p p-Indicator">,</span><span class="nt"> repel</span><span class="p">:</span><span class="w"> </span><span class="nv">5%</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">ship</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">refinery</span><span class="p">:</span><span class="w"> </span><span class="nv">5</span><span class="p p-Indicator">,</span><span class="nt"> factory</span><span class="p">:</span><span class="w"> </span><span class="nv">5</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">attacks</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">every</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8d</span>
+<span class="w">    </span><span class="nt">chance</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">60%</span>
+<span class="w">    </span><span class="nt">warning</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">12h</span>
+<span class="w">    </span><span class="nt">ships</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">35%</span>
+<span class="w">    </span><span class="nt">raids</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">raid</span><span class="p">:</span><span class="w"> </span><span class="nv">science_raid</span><span class="p p-Indicator">,</span><span class="nt"> boards</span><span class="p">:</span><span class="w"> </span><span class="nv">yes</span><span class="p p-Indicator">,</span><span class="nt"> weight</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">raid</span><span class="p">:</span><span class="w"> </span><span class="nv">voyage_raid</span><span class="p p-Indicator">,</span><span class="nt"> ships</span><span class="p">:</span><span class="w"> </span><span class="nv">yes</span><span class="p p-Indicator">,</span><span class="nt"> weight</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">fall</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">chance</span><span class="p">:</span><span class="w"> </span><span class="nv">10%</span><span class="p p-Indicator">,</span><span class="nt"> rebuild</span><span class="p">:</span><span class="w"> </span><span class="nv">20d</span><span class="p p-Indicator">,</span><span class="nt"> boardings</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="nt"> raid</span><span class="p">:</span><span class="w"> </span><span class="nv">turned_station</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>corporation</code></td>
+<td>Which one it is. Its <code>start</code> sites are its stations</td>
+</tr>
+<tr>
+<td><code>voyages</code></td>
+<td>Every so often the one research ship goes from a station to a star that is drawn by lot, works there for <code>stay</code>, goes on to another station and leaves the map. <code>freighters</code>: how many go along, least and most</td>
+</tr>
+<tr>
+<td><code>freight</code></td>
+<td>Every so often a load: ore from a mine, parts from a factory, or from station to station</td>
+</tr>
+<tr>
+<td><code>escorts</code></td>
+<td>Rockets it builds, one at a time, and keeps up to <code>max</code>. Each drives attackers off with the chance <code>repel</code> an hour, and flies in the battle (the mission's <code>guards</code>)</td>
+</tr>
+<tr>
+<td><code>ship</code></td>
+<td>A lost research ship is built again from this many loads that arrive from mines and from factories</td>
+</tr>
+<tr>
+<td><code>attacks</code></td>
+<td>Every so often, with a <code>chance</code>, one of <code>raids</code> appears <code>warning</code> before it strikes. <code>ships</code> is the part that goes for the research ship. The raid's <code>siege</code> (stations) or <code>ambush</code> (ships) is the battle; <code>boards: yes</code> means it wants the people</td>
+</tr>
+<tr>
+<td><code>fall</code></td>
+<td>Nobody came: with <code>chance</code> the station is a wreck, rebuilt in <code>rebuild</code>; otherwise a raid that <code>boards</code> counts as one boarding. After <code>boardings</code> of them the station changes sides, and <code>raid</code> stands for it on the map until it is freed</td>
+</tr>
+</tbody>
+</table>
+<p>What a battle for a station means: <strong>win</strong>, it is saved; <strong>draw</strong>, it stands but was boarded; <strong>lose</strong>, it is a wreck. An attack on its ships that nobody
+meets succeeds, unless the escorts drive it off. The rewards for saving a station are the mission's: the default campaign gives money most often, then a
+page for the Archive, then <code>finish_research</code> (<a href="../story/#intelligence"><code>station_thanks</code></a>).</p>
 <h4 id="making-to-sell">Making to sell<a class="headerlink" href="#making-to-sell" title="Permanent link">&para;</a></h4>
 <p><em>App 0.22.119, <code>trade.selling</code>.</em> Without it the player gets an item's <code>sell_price</code>, always. With it one fetches</p>
 <p><code>sell_price × (1 + swing × (shortage + demand − glut))</code></p>

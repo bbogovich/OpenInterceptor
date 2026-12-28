@@ -7109,6 +7109,12 @@ victory.</p>
 <td>none</td>
 <td>The arc it is a step of. Not needed when the arc lists it in <code>steps</code>.</td>
 </tr>
+<tr>
+<td><code>replayable</code></td>
+<td>bool</td>
+<td>none</td>
+<td>App 0.22.126: <code>yes</code>: the mission it offers is offered again (after the arc's <code>retry</code>, else 3 days) <strong>until it is won</strong>, and the arc's next step waits for that. For chapters that open something the story needs. <code>no</code>: never again. Not given: once more after the arc's <code>retry</code>.</td>
+</tr>
 </tbody>
 </table>
 <p>An event fires when, at a check, it is not spent (<code>once</code>) or cooling down, it is its arc's next
@@ -7623,6 +7629,16 @@ wrong argument is an error with its place. A text argument may be a <a href="../
 <td>The topic becomes known.</td>
 </tr>
 <tr>
+<td><code>finish_research</code></td>
+<td>none</td>
+<td>App 0.22.126: one topic being worked on is finished at once. Without any, nothing happens.</td>
+</tr>
+<tr>
+<td><code>wreck(system)</code></td>
+<td>system</td>
+<td>App 0.22.126: the <a href="../strategy/#science-stations-that-belong-to-nobody">science station</a> there is destroyed; its owner rebuilds it.</td>
+</tr>
+<tr>
 <td><code>discover(x)</code></td>
 <td>topic</td>
 <td>A <a href="../strategy/#research-and-research_model"><code>hidden</code></a> topic is discovered: from now on it is offered once its prerequisites hold. A notice says <em>New research possible: <name></em>; kept as the flag <code>discovered.&lt;x&gt;</code> (app 0.16.6). An unknown topic is logged and sets no flag (app 0.16.15).</td>
@@ -7729,7 +7745,8 @@ the <a href="../../definition/campaigns/default-campaign/">campaign definition</
 <li><strong>Arc <code>serial</code></strong>, fifteen chapters (<code>ch01</code>, <code>ch02</code>, <code>runaway</code> (app 0.22.122), <code>ch03</code> – <code>ch09</code>, <code>harvest</code>, <code>flagship</code>, <code>ch10</code> – <code>ch12</code>; saves know them by these ids), each a title card (<code>card(Chapter N -
   Title | hook)</code>, app 0.11.1; a <code>message</code> before that) and a <code>mission</code> offer. Chapters are triggered by the Guard's progress (days,
   research, bases), its relations and the Eclipse Engine's progress (<code>plan(eclipse_engine)</code>).
-  Chapter 3, <code>runaway</code>, sets <code>eclipse_known</code> when it is won, which starts the plan; chapter 4 sets <code>regent_revealed</code>; chapter 8 is <strong>the Cartel's choice</strong> —
+  Chapter 1 is <code>replayable</code> and lifts the <a href="../strategy/#veiled">veil</a> from the Dominion when it is won; chapter 2 begins when the carrier that
+  <code>carrier_sails</code> puts on the map reaches the Vesta Reach (app 0.22.126); chapter 3, <code>runaway</code>, sets <code>eclipse_known</code> when it is won, which starts the plan; chapter 4 sets <code>regent_revealed</code>; chapter 8 is <strong>the Cartel's choice</strong> —
   escort the Cartel's shipment (the Cartel becomes an ally, money) or raid it (the Cartel turns
   hostile, the Dominion's aggression falls, a mission); since app 0.22.116
   chapters 11 to 15 are places on the map (<code>track</code>) that wait until they are won: <strong>11</strong> a mining station in an asteroid
@@ -7737,8 +7754,7 @@ the <a href="../../definition/campaigns/default-campaign/">campaign definition</
   transport, whose charts open the topic <code>engine_location</code>; <strong>13</strong> the Engine's site at the Dark Moon (sets
   <code>engine_site_found</code>); <strong>14</strong> the test beam; <strong>15</strong> the finale <code>eclipse_assault</code>.</li>
 <li><strong>Chapters whose bespoke mission is not built yet fly the nearest existing mission</strong>
-  (<code>colony_defence</code>, <code>convoy_ambush</code>, <code>intercept_scouts</code>, <code>pocket_ambush</code>, <code>ground_strike</code>,
-  <code>defend_station</code>, <code>outpost_raid</code>); only the finale has its own.</li>
+  (<code>intercept_scouts</code>, <code>pocket_ambush</code>, <code>ground_strike</code>, <code>defend_station</code>, <code>outpost_raid</code> …).</li>
 <li><strong><code>pod_115</code></strong> (app 0.22.116): when a cosmium-115 drive is lost, a cargo pod with metal for one more is hidden in an asteroid belt. An example
   of <code>fitted()</code> and <code>lost()</code>.</li>
 <li><strong>Side events</strong>: the Cartel's offers (monthly, 40 %, <code>once: false</code>, <code>cooldown: 60d</code>), the Belt
@@ -7757,7 +7773,7 @@ the <a href="../../definition/campaigns/default-campaign/">campaign definition</
 <li><strong>Encyclopaedia</strong>: the Guard, the Dominion, cosmium, the Eclipse Engine (once it is known
   of) and the Cartel (once chapter 8 has fired).</li>
 </ul>
-<p>The finale mission <code>eclipse_assault</code> (in <code>missions/missions.yaml</code>) is an <code>assignment</code>: it waits until it
+<p>The finale mission <code>eclipse_assault</code> (in <code>missions/chapters.yaml</code>, with every other chapter) is an <code>assignment</code>: it waits until it
 is won. It has <a href="../missions/#missions-in-two-parts">two parts</a> (app 0.22.78): pickets at the Dark Moon, then a jump
 into the <code>pocket</code> nebula to the Engine (a <code>dominion_outpost</code>), a guard fleet that comes again
 every two minutes while the Engine stands, and a dreadnought. Three Thunderbolt wingmen come along.
