@@ -79,7 +79,41 @@ All keys with types and defaults: [Mod file reference › behaviours](reference.
 | `tow` | Finds a disabled, capturable hostile ship — or, failing one, the nearest **towable** hostile object (a cargo container, app 0.9.2) — that no one else is towing; closes in, tractors it, hauls it `escape` from where it took it and jumps out with it (tugs; needs a tractor beam fitted). A towable module is torn off its hub by the tractor. | `range` (search radius, at least 5 km), `escape` (default 2.5 km) |
 | `escort` | Flies in formation on its leader — the newest live member of the role named by the mission role's [`escort:`](missions.md#roles) — and attacks any hostile that comes within `range` of the leader or of itself, returning to its slot when the threat is gone; without a leader it just fights (app 0.9.2). | `range`, and the attack parameters |
 | `travel` | Flies straight on at `speed` × top speed for `range` from where the state began, then starts the hyperdrive (a supply ship making for its jump point; app 0.9.2). | `range`, `speed` |
+| `hold` | App 0.22.136: engines idle, stays where it is. | — |
+| `path` | App 0.22.136: flies through the mission's [`path:`](missions.md#paths); without one, to the ship or `point:` of its [order](missions.md#orders-and-paths); with neither, straight on. | `speed` |
 | `script` | Flies the manoeuvre named by `fly:` (default `attack`) while a [script](scripts.md) function (`call:`) runs every `every` seconds (default 0.5 s) and may switch state, set object variables (`vars:`) or say a radio line (app 0.18.0). | `call`, `every`, `fly`, and the parameters of the `fly` manoeuvre |
+
+## The orders table
+
+App 0.22.136. A mission's [`orders:`](missions.md#orders-and-paths) say `dock` or `escape`; the
+rules' `orders:` section says which behaviour does that. It is a section of any rules file, merged
+and overridden like the others. The `default` campaign's:
+
+```yaml
+orders:
+  follow: order_follow
+  escort: tug_escort
+  dock: order_dock
+  travel: order_travel
+  escape: order_escape
+  hold: order_hold
+  # ... and board, patrol, circle, return, stand_off
+```
+
+An entry is a behaviour, or a mapping that chooses by craft:
+
+```yaml
+orders:
+  dock:
+    behaviour: order_dock              # any other class
+    kinds: {capital: frigate_docks}    # by kind: fighter, freighter, capital, drone, ...
+    classes: {grappler: tug_docks}     # by class, before the kind
+```
+
+The keys are the order words. A behaviour named here must have a state that can carry the order
+out, which `--check` verifies. `attack`, `destroy`, `disable`, `defend` and the tug orders need no
+entry where the classes' own behaviours already attack or tow. A pack without the table can still
+use `behaviour:`, on a role or on an order line.
 
 **Craft that glide** (app 0.22.120). A class with `glide: true` moves in any direction without turning. The same manoeuvres then look
 different: `attack` hangs at `keep` from the target and slides round it, `evade` is a sudden slip to one side, `retreat` flies off with

@@ -737,9 +737,20 @@ repeat until the texture was 32768 pixels wide, and about one start in seventy e
 
 `warm` now adds one very wide underscore first (`WIDE`), so the still empty atlas grows to 4096 at once and
 nothing is packed again. The rest go in in a fixed order, and `WIDE` is a width with which none of them
-meets that pixel. After changing `SIZES`, `WIDE` or macroquad:
+meets that pixel. The accented letters of Latin-1 go in last, at the eight sizes of `ACCENT_SIZES`: at all 22 no `WIDE`
+holds them on every screen scale.
 
-1. Start the app 40 times with `/usr/bin/time -l` and `--frames 3 --screenshot`, and compare *maximum
+**All text of the built-in font goes through `glyphs::draw_text` and `glyphs::width`** (app 0.22.136), which keep to the sizes
+and characters that are there: a size is rounded down to one of `SIZES`, one above 64 is scaled up, a character the atlas
+lacks is drawn as `?`. Until then the menus, the Mods page and the mission editor used macroquad's own functions at sizes that follow the
+window's, so the atlas grew while a frame was drawn: the Mods page took 1.3 GB in place of 0.5, and now and then the
+growth never ended (`thread 'main' has overflowed its stack`, in `Atlas::cache_sprite`). A unit test now refuses macroquad's
+`draw_text` and `measure_text` in any other module. A skin's own font file is filled at the same sizes when it is loaded
+(`glyphs::warm_font`) and may hold any character.
+
+After changing `SIZES`, `ACCENT_SIZES`, `WIDE` or macroquad:
+
+1. Start the app 40 times, on several screens (the Mods page too), with `/usr/bin/time -l` and `--frames 3 --screenshot`, and compare *maximum
    resident set size*. The same value each time (about 400 MB on a 2× screen) is right; a much larger one
    means the atlas still grows.
 2. If it does, replay the packing: copy `Atlas::cache_sprite`'s arithmetic from macroquad's

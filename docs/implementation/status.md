@@ -1174,5 +1174,18 @@ both campaigns is saved into a mod and read back); pages seen in screenshots; no
 placing, dragging, typing and removing; surroundings. The plan of the battlefield runs the battle's own set-up. New
 keys `objects`, `hazards.asteroid_fields`, `hazards.minefields`. Unit-tested; pages seen in screenshots, where
 placing by click was tried; dragging, panning, turning, zooming and typing on the map are not yet tried by hand
-(MT-6-239 to 242). Not built: heading handle, paths, the places of waves. ME3 to ME7 are designed only. See
+(MT-6-239 to 242). Not built: heading handle, paths, the places of waves. ME3b, the Groups page and the condition builder (app 0.22.136, branch `modding/editor-groups-page`):
+every setting of a group that is not on the map and not an order; new, copy, rename in every place and
+remove; classes, counts per difficulty level and modules; a condition builder checked by the script
+parser (MT-6-248 to 252). Orders, waves and ME4 to ME7 are not built. See
 [Mission editor](../modding/mission-editor.md).
+
+**ME3a**, the engine part of groups, orders and waves (app 0.22.136; branch `modding/editor-orders-engine`):
+`orders:` on roles and waves, the rules' `orders:` table, `path:`, manoeuvres `hold` and `path`, and the reading and
+writing of orders as words for the pages that follow. Unit-tested, each order in a small battle; old missions fly as
+before (states of every `default` mission for two seeds, and the output of soaks of both campaigns). Not yet tried
+by hand (MT-6-243 to 247). Not built: `lay_mines`, `scan`, the pages; `interceptor` has no orders table yet.
+
+**Text no longer ends the program** (app 0.22.136; branch `fix/glyph-sizes`). The rare crash on the Mods page and in the mission editor, and
+their memory use, are cured: see [the glyph atlas](architecture/presentation.md#the-glyph-atlas-at-start-up-hudglyphs). Renaming a group in
+the editor also reaches the `orders:` that name it.

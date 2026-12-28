@@ -1,10 +1,11 @@
 # The mission editor
 
 Change missions inside the game: their map, briefing, texts and simple settings, and make,
-copy, rename and remove missions. Two parts of the
-[design](../specification/design/mission-editor.md) are built: ME1 (app 0.22.133) and ME2 (app 0.22.134), the
-map. The rest of a group's settings, orders, waves, triggers, goals and the test flight come
-later; the editor shows these parts as *not editable yet* and keeps them exactly as they are.
+copy, rename and remove missions. Of the
+[design](../specification/design/mission-editor.md) are built: ME1 (app 0.22.133), ME2 (app 0.22.134, the
+map) and the first half of ME3 (app 0.22.136, [the Groups page](#groups)). Orders, waves, triggers,
+goals and the test flight come later; the editor shows these parts as *not editable yet* and keeps
+them exactly as they are.
 
 It writes the [mission format](missions.md) the game already reads, so a mission can be changed
 in the editor one day and by hand the next.
@@ -40,9 +41,10 @@ parents. The column at the right says where each comes from:
 | Tab | Holds |
 |---|---|
 | **Map** | Where everything is ([below](#the-map)). |
+| **Groups** | Everything about each group of ships that is not on the map ([below](#groups)). |
 | **Briefing and texts** | Name, order, briefing, the debriefing for each result, and the words of the radio lines. |
 | **Fields** | Every setting that fits on one line, with the help text of the file format: sort order, star field, sun, surroundings, the player's ship and start, time limit and so on. |
-| **Other parts** | What cannot be edited yet (groups, waves, objectives, outcomes …) and whether the mission uses it. |
+| **Other parts** | What cannot be edited yet (waves, objectives, outcomes …) and whether the mission uses it. |
 
 Choose an entry at the left; at the right are its value, **Edit**, `<` `>` where there is a list
 to pick from, and **Use default**, which takes your value away. A value marked *inherited* comes
@@ -97,6 +99,47 @@ field's seed.
 | Esc | Put the tool away. |
 
 Not on the map yet: the places of waves, paths, and a handle to set a heading (type it instead).
+
+## Groups
+
+A *group* is what the [mission format](missions.md) calls a role. The groups are listed at the
+left with their number of ships; the chosen one's settings are in the middle and at the right.
+Press a value to change it: you get a list to pick from, a box to type into, or one of the
+editors below. A grey value is not written in the mission: it is what the game takes then. An
+empty box typed in takes your value away.
+
+| Panel | Holds |
+|---|---|
+| The group's own | Class, faction, how it is flown, how many, characters (`bold 3, cautious 1`), formation, aim, hull, speed, model state, broken systems, modules; *must survive*, *ring on radar*, *formation until near*, *not in briefing*, *never recovers*; while what holds the wingmen spare it, the hull it gives up at, when it scuttles itself or changes side. |
+| How it comes in | When (at the start, or on a condition), the delay (`20s`, or `10s to 40s`), whether it is simply there, comes out of a ship's **hangar** or through a **jump point**, where it is measured from, distance, bearing, spread, room kept clear, heading and the ship it goes home to. |
+| Scanning | Whether the player can scan it, how near, how long, whether only when disabled, and the message. |
+
+- **Class.** Mark one or several: with several, every ship draws one. The lists hold what your
+  pack and its bases define.
+- **How many.** A number or a range (`2-4`), the same at every difficulty or one for each level.
+- **Modules.** Each attachment point of a station or capital ship and what is mounted there.
+  **As the class** goes back to the class's own. A class that places modules by position cannot
+  be changed here, because a group's own list would drop them.
+- **Kept.** A value the page cannot show in one box, such as one written per difficulty level,
+  says so and is left as it is. A note below names the `random:` choices and difficulty
+  `variants:` that also change the group, and the groups that only those bring.
+- **Orders** (`goal`, `behaviour`, `change`, `escort`) come with the next part. They are kept.
+
+**New** asks for a class and puts one ship (or station) 4 km ahead of the player. **Copy** makes
+a second group with the same settings. **Rename** lists where the group is named and renames it
+in all those places (roles, waves, conditions, objectives) as one step to undo; the words of
+briefings and messages are not touched. **Remove** is refused while something names the group,
+and says what does; the last group cannot be removed.
+
+### The condition builder
+
+Where the page asks *when*, a box opens with the condition as **questions**: what is asked
+(every question of [the condition language](behaviours.md#the-condition-language), with its help), the group asked about, and for a
+number a comparison. Each question can be turned round with `not`, and they are joined all with
+*and* or all with *or*. The text they make stands below and can be typed instead. A condition
+with brackets, both `and` and `or`, arithmetic or a question about one member is shown as text
+only, and stays as written unless you change it. **OK** is only offered when the game's own
+parser accepts the text.
 
 ## Saving
 

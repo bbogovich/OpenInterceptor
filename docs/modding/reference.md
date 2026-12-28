@@ -365,7 +365,7 @@ A state:
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `do` | `idle`, `circle`, `patrol`, `attack`, `evade`, `retreat`, `turret`, `tow`, `escort`, `travel`, `mine`, `stand_off`, `dock`, `script` | *required* | The manoeuvre ([Manoeuvres](behaviours.md#manoeuvres); `escort` and `travel` app 0.9.2), or `script`: a [Tier 2 script](scripts.md) decides while the ship flies `fly:` (app 0.18.0). |
+| `do` | `idle`, `circle`, `patrol`, `attack`, `evade`, `retreat`, `turret`, `tow`, `escort`, `travel`, `mine`, `stand_off`, `dock`, `hangar`, `hold`, `path`, `script` | *required* | The manoeuvre ([Manoeuvres](behaviours.md#manoeuvres); `escort` and `travel` app 0.9.2), or `script`: a [Tier 2 script](scripts.md) decides while the ship flies `fly:` (app 0.18.0). |
 | `call` | text | *required with* `do: script` | The script function, `scripts/<file>.ois:<function>`, run in the object context. Only on `do: script` states. |
 | `every` | time | 0.5 s | `do: script`: seconds between runs (at least one tick); it also runs on the state's first tick. |
 | `fly` | a manoeuvre (not `script`) | `attack` | `do: script`: the manoeuvre flown meanwhile, with this state's other parameters. Only on `do: script` states. |
@@ -509,6 +509,12 @@ The Wraith (and the Spectre, which inherits it) and the drone wait between trigg
 other classes fire whenever their guns are ready. Accuracy is 50 % because pilots carry no records
 into battle yet and the original's aliens have none ([Deviations](../implementation/deviations/index.md)).
 When a class breaks off, jinks or flees is still the pack's own (derived).
+
+### `orders`
+
+App 0.22.136: which behaviour flies each order of a mission: `<order>: behaviour`, or
+`<order>: {behaviour, kinds: {kind: behaviour}, classes: {class: behaviour}}`. See
+[The orders table](behaviours.md#the-orders-table).
 
 ### `modelsets`
 

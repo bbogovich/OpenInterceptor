@@ -46,6 +46,34 @@ because packs are numbered differently there than in the running game. The plan 
 when `Doc::revision` or the dragged changes differ, not every frame. During a drag it shows
 `Doc::tried`, the mission as it would become; letting go calls `Doc::set_all`, one undo step.
 
+## The Groups page
+
+```mermaid
+flowchart LR
+  G["app/editor/groups.rs<br/>list, panels, popups"] --> Pk["pick.rs<br/>choose from a list"]
+  G --> Cb["condition.rs<br/>the condition builder"]
+  Cb --> Pk
+  G --> Mg["content/mission_edit/groups.rs<br/>rows, set, rename"]
+  Cb --> Mc["content/mission_edit/condition.rs<br/>split, text, check"]
+  Mc --> S["script<br/>the game's own parser"]
+  Mg --> Doc["Doc::set_all, rename_role"]
+```
+
+`groups::rows` turns one role into the page's rows, each with a `Control` that says how it is
+changed; `groups::set` turns what was typed or picked into changes. A value that cannot be shown
+whole becomes `Control::Kept`, so nothing is ever flattened.
+
+`condition::split` offers the builder's shape only if writing that shape back gives **the same
+syntax tree** as the original text, so the builder cannot change the meaning of a condition by
+opening it. Another page can use the builder by making a `ConditionBox` and calling its `frame`.
+
+A rename (`Doc::rename_role`) changes keys, name values and conditions in one undo step
+(`groups::renamed`). Saving renames the key in the file's text first, so that the comments inside
+the group survive.
+
+A popup is drawn last (`GroupsPage::popup`), after the page and its *Back* button, and the page
+under it is given no input. Each popup takes a focus layer of its own.
+
 ## Data flow
 
 1. `Library::open` reads the missions and texts of the base chain (merged in load order, as the
@@ -88,8 +116,21 @@ several files is not one transaction.
 | `map::{drag, add, remove, properties}` | `content/mission_edit/map.rs` | A gesture on the map as changes to the mission. |
 | `MapPage` | `app/editor/map.rs` | The Map tab. |
 | `Flat`, `Orbit`, `hit`, `place_label` | `app/editor/view.rs` | The views' arithmetic. |
+| `groups::{rows, set, renamed, check_name}` | `content/mission_edit/groups.rs` | The Groups page's rows and changes. |
+| `condition::{split, check, rename, questions}` | `content/mission_edit/condition.rs` | A condition as questions, and back. |
+| `GroupsPage`, `ConditionBox`, `Picker` | `app/editor/{groups,condition,pick}.rs` | The Groups tab and what lies over it. |
 | `Editor` | `app/editor/mod.rs` | The pages, the questions, the check after saving. |
 | `textbox::{TextBox, layout}` | `app/editor/textbox.rs` | Typing. |
+| `words::{read, write, can, Line}` | `content/orders/words.rs` | A group's orders in words, whichever keys it is written with, and back to `orders:`; which orders a craft flies (app 0.22.136). |
+
+## Orders as words
+
+The pages need no knowledge of behaviours. `words::read` turns a role **as written** into
+`Line`s: from `orders:` directly, else from `goal:`, `escort:`, `behaviour:` and `change:` (the
+behaviour's first manoeuvre picks the word). A line with `own` set is how the craft fly anyway and
+is never written. `words::write` puts the lines back as `orders:` and removes `goal:`, `escort:` and
+`change:`. It is meant to be called only when the orders have been changed: a converted group gives
+each craft its own formation place, so its battle is close to the old one but not the same.
 
 ## Where later stages go
 

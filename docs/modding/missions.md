@@ -116,6 +116,8 @@ missions:
 | `scuttle` | condition | none | App 0.22.122: while it holds, a disabled member blows itself up. The default Engine cargo: `count(guards) == 0`. [Disabled enemies](#disabled-enemies) count as gone in it. |
 | `stays_disabled` | bool | no | App 0.22.123: once disabled, its members never recover. For those a mission wants stopped or taken. |
 | `change` | `{when, behaviour}` | none | App 0.22.122: once `when` holds, also after the result, the members fly that behaviour and forget their goal. App 0.22.128: `goal:` as well, or instead of `behaviour`, gives them another goal: `{when: gone(envoys), goal: {attack: [courier, escorts]}}`. |
+| `orders` | list | none | App 0.22.136: what they are told to do, line by line ([Orders](#orders-and-paths)). Not together with `goal`, `change` or `escort`; only for `ai: enemy`. |
+| `path` | points, or `{points, then}` | none | App 0.22.136: points they fly through ([Paths](#paths)). |
 | `at` | arrival | the player's start | **Where** it enters (below). |
 | `arrive` | condition | at the start | **When** it enters: the role spawns the first time this holds. |
 | `delay` | time, or `[least, most]` | none | App 0.22.115: how long after `arrive` first held it really enters; with two times, drawn by lot. |
@@ -188,6 +190,77 @@ goal a shared one: `respond` and `leash` then do nothing. They go with `attack`,
 `interceptor` campaign uses this for raids on bases, outposts and mining platforms, as the original does, except that at least one
 raider always goes for an outpost or platform (the original sends none on the first level).
 
+### Orders and paths
+
+App 0.22.136. `orders:` says in words what a group does, without naming behaviours:
+
+```yaml
+grapplers:
+  class: grappler
+  at: {distance: 6km, bearing: [30, 0]}
+  orders:
+    - {do: steal_cargo, of: lamplighter, to: carrier}
+    - {when: destroyed_all(carrier), do: escape}
+```
+
+The **last line in the list whose `when:` has held** counts. Only the first line may leave
+`when:` out; it then counts from the start. A list whose first line has a `when:` leaves the craft
+to their own behaviour until then. A line that begins to count is a fresh start: the stay of a
+docking, the leader and the goal of the line before are forgotten. A line, once passed, never
+comes back. Craft that enter later are given the line that counts at that time.
+
+| `do:` | What they do | `of:` | Also |
+|---|---|---|---|
+| `attack` | fight the named groups ([goal](#goals-and-flights) `attack`) | needed | `leash`, `respond`, `chance`, `attackers`, `at_least` |
+| `destroy` | the same, and at least one (`at_least`) stays on it whoever defends it | needed | as `attack` |
+| `disable` | shoot until it is adrift, then leave it (goal `take`) | needed | `leash`, `respond`, `at_least` |
+| `defend` | stay with it and meet what comes near (goal `guard`) | needed | `leash`, `respond`, `near_me` |
+| `follow` | keep formation on its newest member and leave the fighting to others | needed | |
+| `escort` | keep formation and fight what comes near | needed | |
+| `dock` | go alongside and stay as long as the behaviour says | needed | |
+| `steal_cargo` | tugs take pods and modules at once and fly off with them | optional: without it, whatever is nearest | `to:` |
+| `capture` | tugs wait for the craft to be disabled and tow it away | needed | `to:` (else they jump out with it) |
+| `board` | dock and take it over; only for the `boarders` or `rescue` of the mission's [`boarding:`](#ships-that-can-be-boarded) | from `boarding:` | |
+| `travel` | fly to the group, to `point:` or along the `path:`; with none, straight on | optional | `point: [x, y, z]` |
+| `patrol`, `circle` | go round the group, `point:`, or where they are | optional | `point:`, `radius:` |
+| `escape` | run for a jump point, or jump from where they are | | |
+| `return` | back into a hangar | | `to:` a role (else the role's `home:`) |
+| `stand_off` | keep their distance and shoot | optional | |
+| `hold` | stay where they are | | |
+| *(no `do:`)* | `behaviour: id`, flown as that behaviour | optional: whom it attacks | |
+
+- `of:` and `to:` are role names (`of:` may be a list: each member takes one in turn, and
+  `passenger` works as in a goal). The [distances and shares](#goals-and-flights) mean what they mean in `goal:`.
+- A line may name a `behaviour:` to fly the order with. It must have a state that can do it
+  (for `dock` a `do: dock` state, for `capture` a `do: tow` one), else the mission says so.
+- `lay_mines` and `scan` are not in the engine yet, and are refused when the mission is read.
+- `change:` and `goal:` keep working in missions that do not use `orders:`.
+
+**Who flies an order.** The line's `behaviour:`; else the role's `behaviour:`, if it can do this;
+else the [rules' `orders:` table](behaviours.md#the-orders-table); else the class's own behaviour, if
+it can. If nothing can, the battle shows `MISSION ERROR: roles.x: dock: the rules do not say how
+y flies this` once, and the craft carry on as before. `steal_cargo` and `capture` also need a
+class with a tractor beam. `--check` reports every line that no behaviour can fly for one of the
+role's classes.
+
+### Paths
+
+App 0.22.136. `path:` is a list of points `[x, y, z]` in metres, in the mission's coordinates (as
+`player.position`; straight ahead of the player's usual start is −z):
+
+```yaml
+rounds:
+  class: scout_saucer
+  path: {points: [[0, 0, -3000], [1500, 200, -4500]], then: loop}
+```
+
+`then: stop` (the default, and what the plain list `path: [[…]]` does) stops at the last point;
+`then: loop` begins again. A role with a `path:` and no `orders:` travels it from the start (and
+then takes no `goal:` or `escort:`). With `orders:`, the path is flown while the line that counts is
+`travel` without `of:` or `point:`, or names a `behaviour:` with a `do: path` state. Each member keeps its
+own place beside the points, and a point counts as passed when a craft is near enough to turn
+for the next, so slow turners cut the corners more widely.
+
 ### Waves
 
 | Key | Type | Default | Meaning |
@@ -200,6 +273,8 @@ raider always goes for an outpost or platform (the original sends none on the fi
 | `after` | time, or `[least, most]` | 0 | App 0.22.126: how long after `when` first held it comes; since 0.22.127 also two times, drawn by lot each time. |
 | `times` | number | 1 (with `every`: no limit) | App 0.22.126: it comes whenever `when` holds again, this many times at most. |
 | `still` | condition | none | App 0.22.132, with `after`: checked while the wave is on its way. Once it no longer holds the wave is called off, does not count, and may be due again when `when` holds. |
+| `orders` | list | the role's | App 0.22.136: the [orders](#orders-and-paths) of those who come with this wave. |
+| `path` | points, or `{points, then}` | the role's | App 0.22.136: their own [path](#paths). |
 
 Craft that come out of a `hangar` wait while the ship they are aboard is disabled and will recover (app 0.22.132).
 
@@ -789,6 +864,11 @@ example of cargo, tugs, escorts and repeating waves:
 | Message | Cause |
 |---|---|
 | `missions.x: roles.y.class: needed (a class id or a list)` | A role without `class`. |
+| `orders[0]: do: 'x' is not an order` | A misspelled order ([Orders](#orders-and-paths)). |
+| `orders[0]: do: attack needs of: (a role)` | An order about somebody, without saying who. |
+| `orders[1]: needs when:, as every line but the first` | A later line without a condition. |
+| `roles.y.orders: and goal: together` | Old and new keys on one role; write the goal as a line. |
+| `MISSION ERROR: roles.y: dock: the rules do not say how z flies this` | No `orders:` table entry for that class: add one, or give the line a `behaviour:`. |
 | `roles: 'player' is reserved (the player's craft)` | A role named `player`. |
 | `unknown name 'raider'` (in a condition) | A misspelled role or query; role names are checked. |
 | `waves[0]: unknown role 'z'` / `at.from: unknown role 'z'` | A wave or arrival names a role that does not exist. |

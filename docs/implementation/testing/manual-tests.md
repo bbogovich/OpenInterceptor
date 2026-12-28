@@ -4228,6 +4228,96 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | Steps | Set the environment in Surroundings, put down an object, two asteroid fields and a minefield; save; fly the mission. |
 | Expected | Everything is where the map showed it; the mission loads with no `--check` errors. |
 
+### MT-6-243 — Orders: change of order in a battle
+
+| | |
+|---|---|
+| Scenario | A mod of your own on `default`, with a mission written by hand for the case |
+| Preconditions | App 0.22.136 or later. |
+| Steps | Give a group `orders:` with `hold`, then `{when: time > 30s, do: attack, of: <your side>}`, then `{when: time > 90s, do: escape}`. Fly it and watch. |
+| Expected | They stand still for half a minute, then attack, then leave. No MISSION ERROR appears. |
+
+### MT-6-244 — Orders: dock, follow, escort and return
+
+| | |
+|---|---|
+| Scenario | A mod of your own on `default`, with a mission written by hand for the case |
+| Preconditions | App 0.22.136 or later. |
+| Steps | One group each with `dock`, `follow`, `escort` (on a friendly freighter) and `return` (with `home:` a capital ship). |
+| Expected | The docker goes alongside and stays; the follower never breaks off; the escort fights and comes back to its place; the last group flies into the hangar. |
+
+### MT-6-245 — Orders: tugs steal and capture
+
+| | |
+|---|---|
+| Scenario | A mod of your own on `default`, with a mission written by hand for the case |
+| Preconditions | App 0.22.136 or later. |
+| Steps | A tug group with `steal_cargo` of a freighter carrying pods, `to:` a carrier; another with `capture` of a craft you disable. |
+| Expected | Pods are torn off at once and brought to the carrier; the second tug waits until the craft is adrift, then tows it away. |
+
+### MT-6-246 — Path flown
+
+| | |
+|---|---|
+| Scenario | A mod of your own on `default`, with a mission written by hand for the case |
+| Preconditions | App 0.22.136 or later. |
+| Steps | A group with `path:` of three points, once with `then: loop`, once without; a wave with its own `path:`. |
+| Expected | They fly point to point without circling a point for ever; the loop goes on, the other stops at the last; the wave takes its own way. |
+
+### MT-6-247 — Orders: a craft that cannot
+
+| | |
+|---|---|
+| Scenario | A mod of your own on `default`, with a mission written by hand for the case |
+| Preconditions | App 0.22.136 or later. |
+| Steps | Order `steal_cargo` to a class without a tractor beam and fly the mission. |
+| Expected | One clear MISSION ERROR line naming the role, the order and the class; the battle goes on. |
+
+### MT-6-248 — Mission editor groups: settings
+
+| | |
+|---|---|
+| Scenario | A mod of your own on `default`; the *Diplomatic envoy* mission |
+| Preconditions | App 0.22.136 or later. |
+| Steps | Open **Groups**. Choose each group; change a class (mark two), the number (per difficulty level), a flag, *Comes by* (hangar, jump point), the distance. Undo all, redo all, save, reopen. |
+| Expected | Values show as written, grey when not written; one press is one undo step; the saved mission loads with no `--check` errors and keeps its comments. |
+
+### MT-6-249 — Mission editor groups: rename, copy, new, remove
+
+| | |
+|---|---|
+| Scenario | As MT-6-248 |
+| Preconditions | App 0.22.136 or later. |
+| Steps | Make a new group and copy it. Rename `courier`. Try to remove `host`, then remove the copy. Undo. |
+| Expected | Rename lists the places and changes them all in one step; the words of briefings are unchanged; a named group is not removed and the message says what names it. |
+
+### MT-6-250 — Mission editor: condition builder
+
+| | |
+|---|---|
+| Scenario | As MT-6-248 |
+| Preconditions | App 0.22.136 or later. |
+| Steps | Open *When* of `envoys` and of `chasers`. In the first, add a question, turn it with `not`, switch and/or, change a number. In the second, change the text to something wrong, then right. |
+| Expected | The builder and the text agree; `chasers` is text only and unchanged after OK; a wrong text shows the parser's message and OK is off. |
+
+### MT-6-251 — Mission editor groups: scanning and modules
+
+| | |
+|---|---|
+| Scenario | As MT-6-248 |
+| Preconditions | App 0.22.136 or later. |
+| Steps | Make `courier` scannable and type a message. On `host`, change and empty an attachment point, then **As the class**. Fly the mission. |
+| Expected | The scan shows the message; the station carries what was chosen. |
+
+### MT-6-252 — Mission editor groups: keyboard only
+
+| | |
+|---|---|
+| Scenario | As MT-6-248, no mouse |
+| Preconditions | App 0.22.136 or later. |
+| Steps | Reach every row, list and popup with arrows, Tab and Enter; type a name and a number; leave each popup with Esc. |
+| Expected | Everything is reachable; Esc closes the popup, or ends the typing, and does not leave the mission. |
+
 ### MT-6-253 — The first base has quarters and a depot
 
 | | |

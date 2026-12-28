@@ -135,6 +135,29 @@ Enemies now launch missiles only when closing in (within 2.5 × their attack `ra
 interval varies by ±25 %. Every AI pilot's random sequence is seeded per ship in `World::spawn`,
 so pilots that start together do not act together.
 
+### Orders and paths (app 0.22.136)
+
+An order is nothing new to fly. `content::orders` holds the words, the rules' `orders:` table and
+`resolve`, which picks the behaviour for one craft. `mission/orders.rs` sets the pilot's fields that
+already existed (behaviour, goal, leader, home port) when a line begins to count and when a craft
+enters; new are only `path`, `path_at`, `around` and `radius` on the pilot and `World::paths`.
+
+```mermaid
+flowchart LR
+  F[orders: in the mission] --> D[OrderDef lines]
+  T[orders: table in the rules] --> R[resolve]
+  D --> M[MissionRun: enlist on arrival, follow_orders each tick]
+  R --> M
+  M --> P[AiState: behaviour, goal, leader, path]
+  P --> A[ai::think flies the manoeuvre]
+```
+
+`follow_orders` runs in the fixed tick before the waves. With no `orders:` and no `path:` nothing
+is tasked, no condition is evaluated and no random number is drawn, so older missions fly exactly
+as before. A craft under orders is skipped by `change:` and `destroy_when:`; delivery by a tug
+(`to:`) and `docking_failed` ask the order instead of the role's `goal:`. To debug, look at
+`Orders::active` (the line per role, then per wave) and the pilot's `def`, `goal` and `path`.
+
 ## Key Symbols
 
 | Symbol | What it is |
