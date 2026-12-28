@@ -1185,6 +1185,8 @@ pub struct Raid {
     pub from: Option<String>,
     /// The player knows of it from the moment it is there, whatever the sensors see (`known`).
     pub known: bool,
+    /// Only the player can settle it: it is never left to fight itself out (`must_fly`).
+    pub must_fly: bool,
     /// Craft sent there take a transport along (`transport`), as on a rescue.
     pub transport: bool,
     /// The mission flown once it is attacking a ship: a convoy or a survey ship (`ambush`).

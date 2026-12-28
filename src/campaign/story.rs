@@ -112,6 +112,10 @@ pub struct StoryState {
     /// Chapters whose mission was not won: the event, and the hour it is offered once more
     /// (`None`: that has been done).
     pub retries: Vec<Retry>,
+    /// Chapters put to the player and not settled yet: the event, and the mission it offered
+    /// (an index into its missions; `None`: its choice). The game is saved before a battle, so a
+    /// chapter whose battle was never finished is known by this and is put again.
+    pub open: Vec<(usize, Option<usize>)>,
 }
 
 /// The aliens' money and tech level (RQ-S-14, strategy README §6.1).
@@ -432,6 +436,7 @@ impl Campaign {
         let Some(e) = def.story.events.iter().position(named) else { return };
         let ev = &def.story.events[e];
         let Some(m) = ev.missions().position(|m| m == mission) else { return };
+        self.story.open.retain(|o| o.0 != e);
         let retry = ev.arc.and_then(|a| def.story.arcs[a].retry);
         match (ev.replayable, result) {
             (Some(true), "win") => {
@@ -492,8 +497,45 @@ impl Campaign {
             let actions = c.actions.clone();
             self.log(format!("Chose: {}", c.text));
             self.apply_actions(def, &actions, &mut events);
+            // Settled, unless the choice was a mission: that is still to be flown.
+            if self.story.open.iter().any(|o| o.0 == event) {
+                self.story.open.retain(|o| o.0 != event);
+                let mission = actions.iter().find(|a| a.name == "mission").and_then(|a| a.args.first());
+                let nth = mission.and_then(|m| def.story.events[event].missions().position(|x| x == m));
+                if nth.is_some() {
+                    self.story.put(event, nth);
+                }
+            }
         }
         events
+    }
+
+    /// Whether the battle with contact `id` can only be flown (`raids.<id>.must_fly`).
+    pub fn must_fly(&self, def: &StrategyDef, id: u32) -> bool {
+        self.contacts.iter().any(|x| x.id == id && def.raids[x.raid].must_fly)
+    }
+
+    /// What a loaded campaign has to put to the player again: the chapters whose battle or choice
+    /// was never finished, each with its card.
+    pub fn unsettled(&self, def: &StrategyDef) -> Vec<Event> {
+        let mut out = Vec::new();
+        for &(e, mission) in &self.story.open {
+            let Some(ev) = def.story.events.get(e) else { continue };
+            let mission = match mission {
+                Some(k) => match ev.missions().nth(k) {
+                    Some(m) => Some(Event::Mission { mission: m.to_string() }),
+                    None => continue,
+                },
+                None => None,
+            };
+            let card = ev.actions.iter().find(|a| a.name == "card").and_then(|a| a.args.first());
+            if let Some(card) = card {
+                let (title, text) = card.split_once('|').unwrap_or((card.as_str(), ""));
+                out.push(Event::Card { title: title.trim().to_string(), text: text.trim().to_string() });
+            }
+            out.push(mission.unwrap_or(Event::Choice { event: e }));
+        }
+        out
     }
 
     /// The encyclopaedia entries unlocked now: `(title, text)`.
@@ -527,6 +569,14 @@ pub(super) fn fire(c: &mut Campaign, def: &StrategyDef, e: usize, events: &mut V
     }
     let actions = ev.actions.clone();
     c.apply_actions(def, &actions, events);
+    // (Only chapters: `chapter_flown` and `choose` tell when they are settled.)
+    if ev.arc.is_some() && ev.card_title().is_some() {
+        if !ev.choices.is_empty() {
+            c.story.put(e, None);
+        } else if actions.iter().any(|a| a.name == "mission") {
+            c.story.put(e, Some(0));
+        }
+    }
     if !ev.choices.is_empty() {
         events.push(Event::Choice { event: e });
     }
@@ -578,6 +628,14 @@ fn alien_economy(c: &mut Campaign, def: &StrategyDef, now: f64) {
     }
 }
 
+impl StoryState {
+    /// Notes that chapter `e` waits for the player's answer: a mission of its, or its choice.
+    fn put(&mut self, e: usize, mission: Option<usize>) {
+        self.open.retain(|o| o.0 != e);
+        self.open.push((e, mission));
+    }
+}
+
 /// The event that is the next step of arc `a`.
 fn s_step(c: &Campaign, def: &StrategyDef, a: usize) -> Option<usize> {
     def.story.arcs[a].steps.get(c.story.arc_step[a]).copied()
@@ -590,6 +648,14 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
         return;
     }
     let (now, before) = (c.hours, c.hours - dt);
+    // An arc does not wait for a step that is spent: one that came out of its turn, or that an
+    // older save had behind a chapter added since.
+    for (a, arc) in s.arcs.iter().enumerate() {
+        let spent = |e: &usize| s.events[*e].once && c.story.fired[*e] > 0;
+        while arc.steps.get(c.story.arc_step[a]).is_some_and(spent) {
+            c.story.arc_step[a] += 1;
+        }
+    }
     let crossed = |period: f64| (now / period).floor() > (before / period).floor();
     let due = |k: Check, c: &Campaign| match k {
         Check::Daily => crossed(24.0),
@@ -627,14 +693,15 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
                 continue;
             }
             // Two chapters whose conditions hold at once must not follow on each other's heels.
-            let last = step.checked_sub(1).map(|k| c.story.last_fired[arc.steps[k]]);
-            if last.is_some_and(|at| now - at < arc.gap as f64) {
+            // (Any before it: a step added since the save was made may be older than those after it.)
+            let done = &arc.steps[..step];
+            if done.iter().any(|&k| now - c.story.last_fired[k] < arc.gap as f64) {
                 continue;
             }
             // One that must be won holds up all that follows it.
-            let before = step.checked_sub(1).map(|k| arc.steps[k]);
-            let unwon = |e: usize| s.events[e].replayable == Some(true) && c.story.retries.iter().any(|r| r.event == e);
-            if before.is_some_and(unwon) {
+            let unwon =
+                |&e: &usize| s.events[e].replayable == Some(true) && c.story.retries.iter().any(|r| r.event == e);
+            if done.iter().any(unwon) {
                 continue;
             }
         }
@@ -658,6 +725,7 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
         let again = now + ev.arc.and_then(|a| s.arcs[a].retry).unwrap_or(REPLAY_AFTER) as f64;
         c.story.retries[k].at = (ev.replayable == Some(true)).then_some(again);
         if let (Some(title), Some(mission)) = (ev.card_title(), ev.missions().nth(r.mission)) {
+            c.story.put(r.event, Some(r.mission));
             let text = def.words.second_call.clone();
             c.log(format!("{title}: offered once more"));
             events.push(Event::Card { title: title.to_string(), text });
@@ -820,6 +888,54 @@ encyclopaedia: {e1: {title: Act one, text: It began, unlock: arc(main) >= 1}}
             all.extend(c.advance(d, end - c.hours));
         }
         all
+    }
+
+    /// An older save: a chapter that comes later has been told already, and one before it is new.
+    #[test]
+    fn a_chapter_that_was_told_already_does_not_hold_up_those_after_it() {
+        let text = story_sample().replace("steps: [act_one, act_two]}", "steps: [act_two, act_one, bribe]}");
+        let d = build(&text.replace("bribe: {when: flag(act1)", "bribe: {when: day >= 3")).0.unwrap();
+        let mut c = Campaign::new(&d, 0, 4);
+        let e = |id: &str| d.story.events.iter().position(|x| x.id == id).unwrap();
+        c.story.fired[e("act_one")] = 1;
+        c.story.last_fired[e("act_one")] = 0.0;
+        run(&mut c, &d, 24.0 * 5.0);
+        assert_eq!((c.story.fired[e("act_two")], c.story.fired[e("act_one")]), (1, 1));
+        assert_eq!((c.story.arc_step[0], c.story.fired[e("bribe")]), (3, 1), "the story went on");
+    }
+
+    /// The game is saved before a battle. Left in the middle of a chapter's, the save has the
+    /// chapter told but not settled: it is put again, with its card, until it is flown.
+    #[test]
+    fn a_chapter_left_in_the_middle_is_put_again_after_loading() {
+        use crate::campaign::save::{read, write, PackRef};
+        let packs = [PackRef { id: "t".into(), version: "1".into() }];
+        let text = story_sample()
+            .replace("do: [\"mission(m1)\"]", "do: [\"card(Chapter 1 | It begins)\", \"mission(m1)\"]")
+            .replace("bribe: {when: flag(act1),", "bribe: {when: day >= 5, do: [\"card(Chapter 2 | A bribe)\"],")
+            .replace("text: Pay, do: [", "text: Pay, do: [\"mission(m1)\", ")
+            .replace("steps: [act_one, act_two]}", "steps: [act_one, act_two, bribe], retry: 3d}");
+        let d = build(&text).0.unwrap();
+        let mut c = Campaign::new(&d, 0, 4);
+        run(&mut c, &d, 96.0);
+        let again = |c: &Campaign| read(&write(c, &d, "t", &packs), &d, &packs).unwrap();
+        let offer = Event::Mission { mission: "m1".into() };
+        let back = again(&c).unsettled(&d);
+        assert!(matches!(&back[..], [Event::Card { title, .. }, m] if title == "Chapter 1" && *m == offer), "{back:?}");
+        c.chapter_flown(&d, "Chapter 1", "m1", "win");
+        assert!(again(&c).unsettled(&d).is_empty());
+        // A chapter that is a choice: put again until it is made, and then the battle it led to.
+        run(&mut c, &d, 72.0);
+        let bribe = d.story.events.iter().position(|x| x.id == "bribe").unwrap();
+        assert_eq!(again(&c).unsettled(&d).last(), Some(&Event::Choice { event: bribe }));
+        c.choose(&d, bribe, 0);
+        assert_eq!(again(&c).unsettled(&d).last(), Some(&offer));
+        c.chapter_flown(&d, "Chapter 2", "m1", "lose");
+        assert!(c.unsettled(&d).is_empty(), "lost: it comes again by itself (`retry`)");
+        // The other answer is no battle, and settles it.
+        c.story.put(bribe, None);
+        c.choose(&d, bribe, 1);
+        assert!(c.unsettled(&d).is_empty());
     }
 
     #[test]

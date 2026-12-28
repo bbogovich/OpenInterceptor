@@ -94,7 +94,10 @@ pub(super) fn probes(node: &Node, def: &StrategyDef) -> super::super::probes::Pr
             // (Before 0.22.115 the launch was not kept: as if it had the longest life of its kind.)
             launched: x.num("launched").map_or_else(
                 || {
-                    let life = def.probes.as_ref().map_or(0.0, |p| p.kinds[field(x, "kind") as usize].life[1]);
+                    let life = def
+                        .probes
+                        .as_ref()
+                        .map_or(0.0, |p| p.kinds.get(field(x, "kind") as usize).map_or(0.0, |k| k.life[1]));
                     field(x, "expires") - life as f64
                 },
                 |v| v as f64,

@@ -132,6 +132,7 @@ impl StrategyScreen {
         ),
         };
         match ask(ctx, input, "interception", "Interception", &body, &["Fly the battle", "Auto-resolve", "Break off"]) {
+            Some(1) if self.campaign.must_fly(def, id) => self.say("This one has to be flown."),
             Some(1) => self.auto_resolve(ctx, def, id, &party),
             Some(0) => {
                 self.battle = None;

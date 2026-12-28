@@ -260,7 +260,9 @@ impl Context for BattleCx<'_> {
             })),
             id::DOCKING => n(role(args[0]).map_or(0.0, |r| {
                 let has = |m: &&ShipId| {
+                    // (One lost alongside no longer counts; one that has gone home does.)
                     w.same_slot(**m)
+                        && (w.get(**m).is_some() || w.ships[m.index as usize].departed)
                         && matches!(&w.ships[m.index as usize].pilot, Pilot::Ai(a) if a.alongside > 0.0 || a.stops > 0)
                 };
                 r.members.iter().filter(has).count() as f32
@@ -752,6 +754,14 @@ impl MissionRun {
         })
     }
 
+    /// Whether those who would come out of a hangar have to wait: the ship they are aboard is
+    /// disabled now, but will be under way again.
+    fn port_shut(&self, w: &World, at: &Arrival) -> bool {
+        let Some(r) = at.hangar.filter(|r| self.port_of(w, *r).is_none()) else { return false };
+        let mends = |s: &crate::sim::Ship| s.disabled && !s.yielded && s.recovers_in.is_some_and(f32::is_finite);
+        self.roles[r].members.iter().filter_map(|m| w.get(*m)).any(mends)
+    }
+
     /// Spawns `count` (or the role's own count) members of role `i` at `at` (or the
     /// role's own arrival). Returns how many entered.
     pub fn spawn_role(
@@ -1076,7 +1086,7 @@ impl MissionRun {
                 if let Some(due) = self.roles[i].due {
                     self.roles[i].gate = self.announce(w, &def.roles[i].at, due, self.roles[i].gate);
                 }
-                if self.roles[i].due.is_some_and(|t| w.time >= t) {
+                if self.roles[i].due.is_some_and(|t| w.time >= t) && !self.port_shut(w, &def.roles[i].at) {
                     self.gate = self.roles[i].gate;
                     if let Err(e) = self.spawn_role(w, i, None, None) {
                         lines.push(format!("MISSION ERROR: {e}"));
@@ -1097,11 +1107,16 @@ impl MissionRun {
                 let wait = wait.max(Self::notice(w, wave.at.as_ref().unwrap_or(&def.roles[wave.role].at)));
                 self.waves_due[k] = Some(w.time + wait as f64);
             }
+            // Called off: the reason for it is gone before it came.
+            if self.waves_due[k].is_some() && wave.still.as_ref().is_some_and(|e| !check(self, w, e)) {
+                (self.waves_due[k], self.waves_gate[k]) = (None, None);
+            }
             if let Some(due) = self.waves_due[k] {
                 let at = wave.at.as_ref().unwrap_or(&def.roles[wave.role].at);
                 self.waves_gate[k] = self.announce(w, at, due, self.waves_gate[k]);
             }
-            if self.waves_due[k].is_some_and(|t| w.time >= t) {
+            let shut = self.port_shut(w, wave.at.as_ref().unwrap_or(&def.roles[wave.role].at));
+            if self.waves_due[k].is_some_and(|t| w.time >= t) && !shut {
                 self.waves_due[k] = None;
                 self.gate = self.waves_gate[k].take();
                 self.waves_done[k] += 1;
@@ -1627,6 +1642,16 @@ mod tests {
     }
 
     /// `after:` and `times:` of a wave.
+    #[test]
+    fn a_wave_is_called_off_when_its_reason_is_gone() {
+        let (mut w, mut m) = mission(
+            "player: {class: fighter}\nroles:\n  foe: {class: raider, ai: idle, arrive: \"time > 1h\", at: {distance: 9km}}\nwaves:\n  - {role: foe, when: \"time < 2s\", still: \"time < 3s\", after: 5s, count: 1}\n  - {role: foe, when: \"time < 2s\", still: \"time < 9s\", after: 5s, count: 2}\nobjectives: {win: time > 1h}\n",
+        );
+        run(&mut w, &mut m, 8.0);
+        assert_eq!(m.roles[0].members.len(), 2, "only the one whose reason still held");
+        assert_eq!(m.waves_done, [0, 1]);
+    }
+
     #[test]
     fn a_wave_waits_and_comes_only_so_often() {
         let (mut w, mut m) = mission(

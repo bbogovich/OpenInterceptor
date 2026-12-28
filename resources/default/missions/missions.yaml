@@ -533,8 +533,8 @@ missions:
         at: {distance: 400m, from: harvesters, bearing: random, spread: 200m}
     objectives:
       lose: retreated_all(harvesters)
-      win: destroyed_all(harvesters) or (count(harvesters) > 0 and count(harvesters) == disabled(harvesters))
-      draw: count(harvesters) == 0
+      win: destroyed_all(harvesters) or (disabled(harvesters) > 0 and active(harvesters) == 0)
+      draw: active(harvesters) == 0
     outcomes:
       win: [score(harvesters_stopped), salvage]
       draw: [score(harvesters_stopped)]
@@ -570,7 +570,7 @@ missions:
         at: {distance: 500m, from: ring, bearing: random, spread: 200m}
     objectives:
       # Without its scholars the ring is so much iron; without the ring they have nothing.
-      win: destroyed(ring) or count(scholars) == disabled(scholars)
+      win: destroyed(ring) or active(scholars) == 0
     timer: {after: 5min, then: lose}
     outcomes:
       win: [score(experiment_stopped), intel(dominion_files)]

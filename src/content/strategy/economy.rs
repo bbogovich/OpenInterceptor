@@ -189,6 +189,7 @@ pub(super) fn raids(src: &Source, errors: &mut Vec<String>) -> Vec<Raid> {
             at: g.str("at").map(str::to_string),
             from: g.str("from").map(str::to_string),
             known: g.bool("known").unwrap_or(false),
+            must_fly: g.bool("must_fly").unwrap_or(false),
             transport: g.bool("transport").unwrap_or(false),
             ambush: g.str("ambush").map(str::to_string),
             fires: g.str("fires").map(str::to_string),

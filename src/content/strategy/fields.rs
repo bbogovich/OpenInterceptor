@@ -598,6 +598,7 @@ fn flow_fields() -> Vec<Field> {
                 f("at", Ty::Name, "the system it stays at or flies to (any that suits)"),
                 f("from", Ty::Name, "the system it sets out from (far away)"),
                 f("known", Ty::Bool, "the player knows of it at once, whatever the sensors see (no)"),
+                f("must_fly", Ty::Bool, "the battle must be flown: no order to let them fight it out (no)"),
                 f("transport", Ty::Bool, "craft sent there take a free transport along, as on a rescue (no)"),
                 f(
                     "fires",

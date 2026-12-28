@@ -108,9 +108,9 @@ missions:
       - {role: hunters, when: arrived(hunters), after: 2min, times: 2}
       # For the shuttle on its way over, while it is docked, and on its way home. The next come
       # half a minute after the last of those before them is beaten: time to get the shields back.
-      - {role: raiders, when: active(raiders) == 0 and count(envoys) > 0 and members(envoys) > docking(envoys), after: 30s, times: 4}
-      - {role: dock_raiders, when: docking(envoys) > docked(envoys) and count(envoys) > 0 and active(raiders) + active(dock_raiders) == 0, after: 30s, times: 3}
-      - {role: chasers, when: active(chasers) == 0 and count(envoys) > 0, after: 30s, times: 1}
+      - {role: raiders, when: active(raiders) == 0 and count(envoys) > 0 and docking(envoys) == 0, still: docking(envoys) == 0, after: 30s, times: 4}
+      - {role: dock_raiders, when: arrived(dock_raiders) and docking(envoys) > docked(envoys) and count(envoys) > 0 and active(raiders) + active(dock_raiders) == 0, after: 30s, times: 3}
+      - {role: chasers, when: arrived(chasers) and active(chasers) == 0 and count(envoys) > 0, after: 30s, times: 1}
       - {role: prowler, when: arrived(prowler) and docked(envoys) == 0, after: [50s, 110s], times: 3, count: [0, 1]}
       - {role: besiegers, when: gone(besiegers), after: 30s, times: 2}
     objectives:

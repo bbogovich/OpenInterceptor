@@ -1073,7 +1073,10 @@ fn start_jobs_with_parts(c: &mut Campaign, def: &StrategyDef) {
             for (g, a) in need {
                 c.use_goods(def, b, g, *a);
             }
-            c.money -= super::production::unit_cost(c, def, product);
+            // (`pay_order` took the labour of the whole order when it was placed.)
+            if !def.manufacture.as_ref().is_some_and(|m| m.pay_order) {
+                c.money -= super::production::unit_cost(c, def, product);
+            }
             c.bases[b].jobs[j].started = true;
         }
     }

@@ -234,8 +234,11 @@ pub(super) fn translate(doc: &mut Node, def: &StrategyDef) -> Result<(), String>
         number_at(table("endings"), story, "ending")?;
         let (events, plans) = (table("events"), table("plans"));
         // A chapter to be offered again; of an event that is gone, nothing is left to offer.
-        if let Some(Y::Seq(v)) = at(story, "retries").map(|x| &mut x.value) {
-            v.retain_mut(|r| first(r).is_some_and(|k| events.number(k).is_ok()));
+        // (Nor of one that was not settled.)
+        for key in ["retries", "open"] {
+            if let Some(Y::Seq(v)) = at(story, key).map(|x| &mut x.value) {
+                v.retain_mut(|r| first(r).is_some_and(|k| events.number(k).is_ok()));
+            }
         }
         let mut reorder = |key: &str, t: &Table, fresh: &dyn Fn(usize) -> Node| {
             if let Some(x) = at(story, key) {

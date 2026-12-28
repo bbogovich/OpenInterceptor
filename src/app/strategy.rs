@@ -1028,6 +1028,8 @@ impl StrategyScreen {
         s.testbed = super::single_screen(ctx);
         // A campaign that has ended shows its ending again.
         s.ending = s.campaign.story.ending;
+        // A chapter whose battle was never finished is put to the player again.
+        s.told.extend(s.campaign.unsettled(def));
         Ok(s)
     }
 
@@ -2552,6 +2554,7 @@ impl StrategyScreen {
         self.craft = now(self.craft).unwrap_or(0);
         self.picked = self.picked.iter().filter_map(|&k| now(k)).collect();
         self.redirecting = self.redirecting.and_then(now);
+        self.lost = std::mem::take(&mut self.lost).into_iter().filter_map(|(k, t)| Some((now(k)?, t))).collect();
         let left = |t: Vec<usize>| t.into_iter().filter_map(now).collect::<Vec<_>>();
         self.targeting = self.targeting.take().map(left).filter(|t| !t.is_empty());
         self.flying_craft = self.flying_craft.and_then(now);

@@ -906,6 +906,69 @@ mod tests {
         (w, run)
     }
 
+    fn break_engine(s: &mut crate::sim::Ship) {
+        let (k, _) = s.system(crate::content::equipment::SystemKind::Engines).unwrap();
+        s.systems[k].hp = 0.0;
+    }
+
+    /// Stopped craft count as beaten, also when they are all that is left.
+    #[test]
+    fn harvesters_and_scholars_stopped_for_good_win_the_battle() {
+        let c = content("ranger");
+        for (id, whole, guards, one_away) in [
+            ("strange_ring", "scholars", "sentinels", false),
+            ("mining_raid", "harvesters", "escorts", false),
+            ("mining_raid", "harvesters", "escorts", true),
+        ] {
+            let (mut w, mut run) = battle(&c, id);
+            for m in members(&run, guards) {
+                let s = w.get_mut(m).unwrap();
+                (s.hull, s.alive) = (0.0, false);
+            }
+            for (k, m) in members(&run, whole).into_iter().enumerate() {
+                let s = w.get_mut(m).unwrap();
+                if one_away && k == 0 {
+                    (s.departed, s.alive) = (true, false);
+                } else {
+                    (s.disabled, s.stays_disabled, s.pilot) = (true, true, crate::sim::Pilot::External);
+                    break_engine(s);
+                }
+            }
+            for _ in 0..(5.0 / TICK) as usize {
+                w.step();
+                run.update(&mut w);
+            }
+            assert_eq!(run.debrief.as_ref().map(|d| d.result.as_str()), Some("win"), "{id}, one away: {one_away}");
+        }
+    }
+
+    /// While the courier is disabled its shuttle cannot leave; it does when she is under way again.
+    #[test]
+    fn a_shuttle_waits_until_its_disabled_ship_recovers() {
+        let c = content("ranger");
+        let (mut w, mut run) = battle(&c, "diplomatic_envoy");
+        let courier = members(&run, "courier")[0];
+        let mut stopped = false;
+        for _ in 0..(400.0 / TICK) as usize {
+            hold_fire(&mut w);
+            w.step();
+            // Struck just as the shuttle is due.
+            if !stopped && run.roles[role(&run, "envoys")].due.is_some() {
+                let s = w.get_mut(courier).unwrap();
+                (s.disabled, s.recovers_in) = (true, Some(30.0));
+                break_engine(s);
+                stopped = true;
+            }
+            let off = w.get(courier).is_some_and(|s| s.disabled);
+            run.update(&mut w);
+            assert!(!off || members(&run, "envoys").is_empty(), "out of a dead ship");
+            if !members(&run, "envoys").is_empty() {
+                return;
+            }
+        }
+        panic!("no shuttle (stopped: {stopped})");
+    }
+
     /// Docking for real: a shuttle that has docked with the station is held at one of its dock
     /// points, point to point, and does not drift; then it is let go and goes home into the
     /// carrier's hangar, which takes it out of the battle. The next pair comes a minute later.

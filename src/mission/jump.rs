@@ -63,6 +63,7 @@ impl MissionRun {
         std::sync::Arc::make_mut(&mut self.def).player_position = j.at;
         // The jump points of the first part are left behind; here is the one it comes out of.
         w.jump_points.clear();
+        self.own_points.clear();
         let mut speed = 0.0;
         if w.sky_exit().is_none() {
             w.add_jump_point(j.at);

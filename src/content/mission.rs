@@ -372,6 +372,8 @@ pub struct ChangeDef {
 pub struct WaveDef {
     pub role: usize,
     pub when: Expr,
+    /// While it is due: once this no longer holds it is called off, and may be due again (`still:`).
+    pub still: Option<Expr>,
     /// Overrides the role's count.
     pub count: Option<(u32, u32)>,
     /// Overrides the role's arrival.
@@ -863,6 +865,7 @@ impl MissionDef {
             waves.push(WaveDef {
                 role,
                 when: cond(w.str("when").ok_or(format!("{at}: needs when:"))?, &at)?,
+                still: w.str("still").map(|s| cond(s, &at)).transpose()?,
                 count: count(w, "count"),
                 at: match w.node("at") {
                     Some(n) => Some(arrival(Get(n), &role_names).map_err(|e| format!("{at}: {e}"))?),

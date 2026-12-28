@@ -452,7 +452,7 @@ missions:
       over: >-
         arrived(scholar) and active(scholar) + active(clippers) == 0 and gone(raiders) and gone(thieves)
         and gone(shuttle_a) and gone(shuttle_b) and gone(shuttle_c)
-      lose: docking_failed(rescuers)
+      lose: docking_failed(rescuers) and not destroyed(station)
       draw: destroyed(station)
     secondary:
       scholar_safe: {keep: escaped(scholar) + disabled(scholar) > 0, text: "@task.scholar_through", reward: ["money(50000)"]}

@@ -90,7 +90,7 @@ async fn reload(
         Ok(content) => {
             // Cached GPU models are keyed by pack index, which changes with
             // the active set: start the cache afresh.
-            ctx.renderer.models = Default::default();
+            ctx.renderer.forget_models();
             ctx.sounds = SoundBank::load(&content).await;
             ctx.sounds.effects_volume =
                 crate::cli::user_data_dir().map(|d| crate::settings::Settings::load(&d).effects_volume).unwrap_or(1.0);
@@ -153,7 +153,7 @@ async fn reload_at_saved_level(ctx: &mut AppContext, options: &Options, next: &N
         cfg.difficulty = Some(level);
         match Content::load(&cfg) {
             Ok(content) => {
-                ctx.renderer.models = Default::default();
+                ctx.renderer.forget_models();
                 let volume = ctx.sounds.effects_volume;
                 ctx.sounds = SoundBank::load(&content).await;
                 ctx.sounds.effects_volume = volume;

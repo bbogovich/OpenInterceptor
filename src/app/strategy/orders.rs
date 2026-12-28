@@ -279,7 +279,10 @@ impl StrategyScreen {
         let party = self.campaign.battle_party(def, id);
         let lead = *party.first()?;
         let w = &def.words;
-        let mut choices = vec![(w.attack.clone(), Do::Attack), (w.auto_resolve.clone(), Do::Resolve)];
+        let mut choices = vec![(w.attack.clone(), Do::Attack)];
+        if !self.campaign.must_fly(def, id) {
+            choices.push((w.auto_resolve.clone(), Do::Resolve));
+        }
         // Out of touch with its base, or without fuel, it can only fight or let go.
         // (Nor do craft leave a base under attack: they fight for it or give it up.)
         let siege = self.campaign.siege_of(id);

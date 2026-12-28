@@ -66,10 +66,18 @@ pub fn create(mods: &Path, new: &New, taken: &[String]) -> Result<PathBuf, Strin
     );
     // Read back before anything is written: what is made here must load.
     PackInfo::parse(&text, &dir)?;
-    for f in FOLDERS {
-        std::fs::create_dir_all(dir.join(f)).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let made = FOLDERS
+        .iter()
+        .try_for_each(|f| std::fs::create_dir_all(dir.join(f)))
+        .map_err(|e| format!("{}: {e}", dir.display()))
+        .and_then(|()| {
+            crate::settings::write_whole(&dir.join("pack.yaml"), text.as_bytes()).map_err(|e| e.to_string())
+        });
+    if let Err(e) = made {
+        // Half a mod would stand in the way of the next try. (The folder is new: see above.)
+        let _ = std::fs::remove_dir_all(&dir);
+        return Err(e);
     }
-    crate::settings::write_whole(&dir.join("pack.yaml"), text.as_bytes()).map_err(|e| e.to_string())?;
     Ok(dir)
 }
 
@@ -241,6 +249,10 @@ pub fn take(dir: &Path, piece: &Piece) -> Result<Vec<String>, String> {
         };
         let mut beside = |from: &Path, to: &Path, name: &str| -> Option<(PathBuf, PathBuf, Vec<u8>)> {
             // Checked: a name in a model must not lead out of the pack or the mod.
+            // (`join` with an absolute path would forget the folder it starts from.)
+            if Path::new(name).has_root() || name.contains(':') {
+                return None;
+            }
             let base = shown(to.parent()?);
             let inside = super::vfs::pack_path(&format!("{base}/{name}")).ok()?;
             let (src, dst) = (from.parent()?.join(name), dir.join(inside));
@@ -364,6 +376,17 @@ mod tests {
         std::fs::remove_file(dir.join("models/dart.obj")).unwrap();
         assert!(c.read_pack_file(1, "models/dart.obj").unwrap().starts_with(b"mtllib"));
         assert!(c.read_pack_file(1, "models/none.obj").is_err());
+        // And the model of another mod, although the definition is now this mod's.
+        let other = New { name: "N".into(), kind: PackKind::Addon, base: "base".into(), requires_original: false };
+        put(create(&root.join("mods"), &other, &[]).unwrap().join("models/dart.obj"), changed);
+        let cfg = super::super::ContentConfig {
+            pack_dirs: vec![root.join("packs")],
+            mods_dir: Some(root.join("mods")),
+            ..Default::default()
+        };
+        let c = super::super::Content::load(&cfg).unwrap();
+        assert_eq!((c.packs.len(), c.packs[1].id.as_str()), (3, "m"));
+        assert_eq!(c.read_pack_file(1, "models/dart.obj").unwrap(), changed.as_bytes());
         std::fs::remove_dir_all(&root).unwrap();
     }
 }

@@ -1787,6 +1787,7 @@ impl Campaign {
             self.deliveries.retain(|d| d.base != base);
             self.aliens.hunts.retain(|h| h.base != base);
             self.logistics.convoys.retain(|c| c.to != logistics::Dest::Base(base));
+            self.logistics.imports.retain(|m| m.base != base);
         }
         let to_nearest = heir.map_or(0, after);
         for c in &mut self.craft {
@@ -1814,8 +1815,8 @@ impl Campaign {
             }
         }
         lg.orders.retain(|o| o.to != logistics::Dest::Base(base));
-        lg.imports.retain(|m| m.base != base);
-        lg.imports.iter_mut().filter(|m| m.base > base).for_each(|m| m.base -= 1);
+        // (Paid for: they go where the stores went.)
+        lg.imports.iter_mut().for_each(|m| m.base = if m.base == base { to_nearest } else { after(m.base) });
         let redirect = |d: &mut logistics::Dest| {
             if let logistics::Dest::Base(b) = d {
                 *b = if *b == base { to_nearest } else { after(*b) };

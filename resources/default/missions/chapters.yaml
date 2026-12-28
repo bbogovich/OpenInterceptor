@@ -539,7 +539,8 @@ missions:
         goal: {attack: colony, at_least: 1, leash: 4km}
         count: {per_level: [1, 2, 2, 3]}
         arrive: "time > 60s"
-        at: {jump_point: other, from: colony, spread: 300m}
+        # (Over a planet there are no jump points: from high up.)
+        at: {distance: 7km, bearing: random, from: colony, spread: 300m}
     objectives:
       win: arrived(raiders) and count(raiders) == 0 and arrived(robots) and count(robots) == 0
     outcomes:

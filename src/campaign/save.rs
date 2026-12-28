@@ -372,6 +372,8 @@ fn write_story(st: &story::StoryState) -> Node {
             "retries",
             seq(st.retries.iter().map(|r| nums(&[r.event as f64, r.at.unwrap_or(-1.0), r.mission as f64])).collect()),
         ),
+        // Chapters not settled: the event, and which of its missions (-1: its choice).
+        ("open", seq(st.open.iter().map(|(e, m)| nums(&[*e as f64, m.map_or(-1.0, |m| m as f64)])).collect())),
     ])
 }
 
@@ -390,6 +392,12 @@ fn read_story(node: Option<&Node>, def: &StrategyDef) -> Result<story::StoryStat
     st.fired = fired.iter().map(|x| *x as u32).collect();
     st.last_fired = last.iter().map(|x| if *x <= -1e12 { f64::NEG_INFINITY } else { *x }).collect();
     st.arc_step = arcs.iter().map(|x| *x as usize).collect();
+    st.open = list(g, "open")
+        .iter()
+        .map(numbers)
+        .filter(|o| o.len() >= 2 && (o[0] as usize) < st.fired.len())
+        .map(|o| (o[0] as usize, (o[1] >= 0.0).then_some(o[1] as usize)))
+        .collect();
     st.retries = list(g, "retries")
         .iter()
         .map(numbers)

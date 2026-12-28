@@ -952,6 +952,7 @@ fn mission_fields() -> Vec<Field> {
             Ty::List(Box::new(Ty::Struct(vec![
                 f("role", name(), "the role that gets more craft"),
                 f("when", Ty::Condition, "when (once, unless every:)"),
+                f("still", Ty::Condition, "with after: called off if this no longer holds before it comes; when: may bring it again"),
                 f("count", count(), "how many (default: the role's count)"),
                 f("at", at(), "where (default: the role's arrival)"),
                 f("every", time(), "comes again this long after it last came, while when holds"),

@@ -306,6 +306,8 @@ impl FlightSession {
                 gunnery: self.world.ships.get(self.player.index as usize).map_or([0; 4], |s| s.gunnery),
                 met: super::squadron::met(&self.world),
                 parts: super::squadron::parts_lost(&self.world, self.player),
+                credit: super::squadron::credit(&self.world, self.player),
+                missiles: super::squadron::missiles_left(&self.world, self.player),
                 condition: self.condition().filter(|_| !self.leaving_costs_the_craft()),
                 player_lost: self.leaving_costs_the_craft(),
                 squadron: self.squadron_report(),

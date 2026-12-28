@@ -478,6 +478,13 @@ pub fn rgb8(c: [f32; 3], k: f32) -> [u8; 4] {
 }
 
 impl Renderer {
+    /// Drops every model on the graphics card, and what was made from them. The effects' copies
+    /// go by the address of their model, which a new model may be given again.
+    pub fn forget_models(&mut self) {
+        self.models = Default::default();
+        self.shells.clear();
+    }
+
     /// Compiles shaders and creates GPU state. Fails only if the GPU rejects a shader.
     pub fn new() -> Result<Renderer, String> {
         let lit_vertex = lit_vertex_source();

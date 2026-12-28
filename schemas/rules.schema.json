@@ -904,6 +904,7 @@
           "waves": {"description": "reinforcements", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
                 "role": {"description": "the role that gets more craft", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                 "when": {"description": "when (once, unless every:)", "type": "string"},
+                "still": {"description": "with after: called off if this no longer holds before it comes; when: may bring it again", "type": "string"},
                 "count": {"description": "how many (default: the role's count)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}, {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}]},
                 "at": {"description": "where (default: the role's arrival)", "type": "object", "additionalProperties": false, "properties": {
                     "distance": {"description": "from the reference point", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1141,6 +1142,7 @@
                   "waves": {"description": "reinforcements", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
                         "role": {"description": "the role that gets more craft", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                         "when": {"description": "when (once, unless every:)", "type": "string"},
+                        "still": {"description": "with after: called off if this no longer holds before it comes; when: may bring it again", "type": "string"},
                         "count": {"description": "how many (default: the role's count)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}, {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}]},
                         "at": {"description": "where (default: the role's arrival)", "type": "object", "additionalProperties": false, "properties": {
                             "distance": {"description": "from the reference point", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -3039,6 +3041,7 @@
           "at": {"description": "the system it stays at or flies to (any that suits)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "from": {"description": "the system it sets out from (far away)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "known": {"description": "the player knows of it at once, whatever the sensors see (no)", "type": "boolean"},
+          "must_fly": {"description": "the battle must be flown: no order to let them fight it out (no)", "type": "boolean"},
           "transport": {"description": "craft sent there take a free transport along, as on a rescue (no)", "type": "boolean"},
           "fires": {"description": "a story event that fires when it arrives (it then leaves the map); nobody can go out to meet it", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "capital": {"description": "it has a capital ship: the map calls it a strike force, not a squadron (no)", "type": "boolean"},

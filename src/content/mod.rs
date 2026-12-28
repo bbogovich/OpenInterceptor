@@ -491,10 +491,15 @@ impl Content {
     /// and a pack without the file means the one of a pack loaded before it.
     fn holder(&self, pack: usize, path: &str) -> Option<&PackInfo> {
         let own = self.packs.get(pack)?;
-        let changes = |q: &PackInfo| own.kind == pack::PackKind::Campaign || q.depends.contains(&own.id);
         let has = |q: &&PackInfo| q.dir.join(path).is_file();
-        let later = self.packs[pack + 1..].iter().rev().filter(|q| changes(q)).find(has);
-        later.or_else(|| self.packs[..=pack].iter().rev().find(has))
+        // The file is that of the nearest pack before it, and it is that pack's file the others
+        // replace: a mod that only changes a ship's speed does not own the ship's model.
+        let found = self.packs[..=pack].iter().rposition(|q| has(&q));
+        let base = found.map_or(own, |k| &self.packs[k]);
+        let changes = |o: &PackInfo, q: &PackInfo| o.kind == pack::PackKind::Campaign || q.depends.contains(&o.id);
+        let after = found.unwrap_or(pack) + 1;
+        let later = self.packs[after..].iter().rev().filter(|q| changes(base, q) || changes(own, q)).find(has);
+        later.or(found.map(|k| &self.packs[k]))
     }
 
     /// Reads a pack-relative file that a rule of the given pack names (see [`Self::holder`]).
