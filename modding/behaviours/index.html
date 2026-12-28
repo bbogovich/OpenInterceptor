@@ -6934,12 +6934,12 @@ sets how well the pilot aims and how fast it reacts.</p>
 <tr>
 <td><code>dock</code></td>
 <td>Goes alongside its goal and stays there for <code>duration</code> (app 0.22.77), then leaves by hyperspace. App 0.22.128: <code>duration: [3min, 5min]</code> draws the length of each stay. App 0.22.115: <code>stops: 3</code> visits three of the goal's ships in turn first; <code>waits: yes</code> keeps still, instead of leaving, when there is nowhere to dock or it is done, so that a transition on <code>docked</code> can take over.</td>
-<td><code>duration</code>, <code>stops</code>, <code>waits</code></td>
+<td><code>duration</code>, <code>stops</code>, <code>waits</code> <code>speed</code> (share of its top speed on the way) counts since app 0.22.131.</td>
 </tr>
 <tr>
 <td><code>hangar</code></td>
 <td>App 0.22.126: flies home to the hangar of the mission role's <a href="../missions/#carriers-and-docking"><code>home</code></a> and leaves the battle there. With no home left, or without <code>flight.docking</code>, it jumps out.</td>
-<td><code>speed</code></td>
+<td><code>speed</code> <code>speed</code> (share of its top speed on the way) counts since app 0.22.131.</td>
 </tr>
 <tr>
 <td><code>patrol</code></td>

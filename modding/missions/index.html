@@ -4784,6 +4784,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#jumping-out" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Jumping out
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#objectives-and-results" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6903,6 +6914,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#jumping-out" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Jumping out
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#objectives-and-results" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7598,9 +7620,9 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 </tr>
 <tr>
 <td><code>jump_point</code></td>
-<td><code>random</code>, <code>other</code> or <code>nearest</code></td>
+<td><code>random</code>, <code>other</code>, <code>nearest</code> or a number</td>
 <td>none</td>
-<td>App 0.22.127: it comes out of one of the battle's <a href="#jump-points">jump points</a>: any, drawn by lot for each arrival; any but the player's own (<code>other</code>, app 0.22.130); or the one nearest to <code>from</code>. It faces the <code>from</code> role. <code>distance</code> and <code>bearing</code> do not count then.</td>
+<td>App 0.22.127: it comes out of one of the battle's <a href="#jump-points">jump points</a>: any, drawn by lot for each arrival; any but the player's own (<code>other</code>, app 0.22.130); the one nearest to <code>from</code>; or, by its number from 1, one of the mission's own <code>jump_points:</code> (app 0.22.131). It faces the <code>from</code> role. <code>distance</code> and <code>bearing</code> do not count then.</td>
 </tr>
 </tbody>
 </table>
@@ -7733,7 +7755,7 @@ about; <code>active(raiders) == 0</code> does not. The default campaign's waves 
 craft can start its hyperdrive anywhere. With it only inside a <strong>jump point</strong>: a sphere, seen on the radar as a spiral and in
 the view only from inside, as lightning.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">flight</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">jump_points</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">radius</span><span class="p">:</span><span class="w"> </span><span class="nv">800m</span><span class="p p-Indicator">,</span><span class="nt"> time</span><span class="p">:</span><span class="w"> </span><span class="nv">3s</span><span class="p p-Indicator">,</span><span class="nt"> arrival_speed</span><span class="p">:</span><span class="w"> </span><span class="nv">260</span><span class="p p-Indicator">,</span><span class="nt"> ambush_distance</span><span class="p">:</span><span class="w"> </span><span class="nv">6km</span><span class="p p-Indicator">,</span>
+<span class="w">  </span><span class="nt">jump_points</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">radius</span><span class="p">:</span><span class="w"> </span><span class="nv">800m</span><span class="p p-Indicator">,</span><span class="nt"> time</span><span class="p">:</span><span class="w"> </span><span class="nv">10s</span><span class="p p-Indicator">,</span><span class="nt"> stay</span><span class="p">:</span><span class="w"> </span><span class="nv">no</span><span class="p p-Indicator">,</span><span class="nt"> arrival_speed</span><span class="p">:</span><span class="w"> </span><span class="nv">260</span><span class="p p-Indicator">,</span><span class="nt"> ambush_distance</span><span class="p">:</span><span class="w"> </span><span class="nv">6km</span><span class="p p-Indicator">,</span>
 <span class="nt">                notice</span><span class="p">:</span><span class="w"> </span><span class="nv">15s</span><span class="p p-Indicator">,</span><span class="nt"> open_time</span><span class="p">:</span><span class="w"> </span><span class="nv">2s</span><span class="p p-Indicator">,</span><span class="nt"> color</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.72</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.35</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1.0</span><span class="p p-Indicator">],</span><span class="nt"> texture</span><span class="p">:</span><span class="w"> </span><span class="nv">textures/jump_lightning.png</span><span class="p p-Indicator">}</span>
 </code></pre></div>
 <table>
@@ -7756,6 +7778,11 @@ the view only from inside, as lightning.</p>
 <td>The hyperdrive's countdown there. A craft carried out of the sphere breaks it off</td>
 </tr>
 <tr>
+<td><code>stay</code></td>
+<td>yes</td>
+<td>App 0.22.131. <code>no</code>: a craft only has to <em>start</em> its hyperdrive inside; carried out of the sphere, the countdown goes on</td>
+</tr>
+<tr>
 <td><code>arrival_speed</code></td>
 <td>0</td>
 <td>How fast the player and the wingmen come out of theirs, m/s</td>
@@ -7768,7 +7795,7 @@ the view only from inside, as lightning.</p>
 <tr>
 <td><code>notice</code></td>
 <td>0</td>
-<td>App 0.22.130: a jump point opens this long before a role or a wave comes out of it: a bubble of lightning seen from outside, and a flashing spiral on the radar. 0: it does not</td>
+<td>App 0.22.130: a jump point opens this long before a role or a wave comes out of it: a bubble of lightning seen from outside, and a flashing spiral on the radar; since app 0.22.131 the sound <code>jump_alarm</code> too. 0: it does not</td>
 </tr>
 <tr>
 <td><code>open_time</code></td>
@@ -7802,6 +7829,68 @@ should be there when something happens, ask for something that happens 15 second
 with <a href="../reference/#ship-classes"><code>free_jump</code></a>, a craft with an <a href="../strategy/#items-and-hulls"><code>off_lanes</code></a> engine, the player's side once the mission is
 decided or <code>secured</code>, and the step into a <a href="#missions-in-two-parts">second part</a>, which has a new jump point where it begins.</p>
 <p>Leaving a campaign battle by the pause menu before it is decided, away from a jump point, is a <code>retreat</code> that costs the craft; the menu says so.</p>
+<p><strong>When to use one.</strong> Whoever comes later into a battle in space should come out of a jump point, so that the player is warned; the default campaign does
+so throughout. Give the mission a <code>jump_points:</code> where the enemy should come from, and the role or wave <code>at: {jump_point: other}</code>. Three exceptions: craft that
+launch from a ship or a station (<code>hangar:</code>, or close by it), craft that were there all along but out of sight, and battles over a planet.</p>
+<h3 id="jumping-out">Jumping out<a class="headerlink" href="#jumping-out" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.131.</em> <code>flight.jump_effect</code> says how a craft looks while its hyperdrive counts down. Copies of its own model, covered in lightning, grow out of its middle;
+the craft fades in and out, and is gone in a lens flare as the countdown ends. It is only a picture. Without the key a craft just vanishes.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">flight</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">hyperspace_time</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10s</span><span class="w">                 </span><span class="c1"># the countdown away from jump points</span>
+<span class="w">  </span><span class="nt">jump_effect</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">texture</span><span class="p">:</span><span class="w"> </span><span class="nv">textures/jump_lightning.png</span><span class="p p-Indicator">,</span><span class="nt"> color</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.72</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.35</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1.0</span><span class="p p-Indicator">],</span><span class="nt"> time</span><span class="p">:</span><span class="w"> </span><span class="nv">10s</span><span class="p p-Indicator">,</span>
+<span class="nt">                shells</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">6</span><span class="p p-Indicator">],</span><span class="nt"> grow</span><span class="p">:</span><span class="w"> </span><span class="nv">4s</span><span class="p p-Indicator">,</span><span class="nt"> fade</span><span class="p">:</span><span class="w"> </span><span class="nv">1s</span><span class="p p-Indicator">,</span><span class="nt"> size</span><span class="p">:</span><span class="w"> </span><span class="nv">1.5</span><span class="p p-Indicator">,</span><span class="nt"> repeat</span><span class="p">:</span><span class="w"> </span><span class="nv">0.8</span><span class="p p-Indicator">,</span><span class="nt"> blinks</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>texture</code></td>
+<td>required</td>
+<td>The lightning: a picture that repeats on all sides, bright on black</td>
+</tr>
+<tr>
+<td><code>color</code></td>
+<td>purple</td>
+<td>Its colour and that of the flare</td>
+</tr>
+<tr>
+<td><code>time</code></td>
+<td>10 s</td>
+<td>How long the whole takes. Its end falls on the end of the countdown: keep it equal to <code>jump_points.time</code> and <code>hyperspace_time</code>. A damaged drive takes longer and shows nothing at first</td>
+</tr>
+<tr>
+<td><code>shells</code></td>
+<td><code>[0, 3, 6]</code></td>
+<td>When each copy leaves the craft, seconds</td>
+</tr>
+<tr>
+<td><code>grow</code>, <code>fade</code></td>
+<td>4 s, 1 s</td>
+<td>How long each grows, and then fades</td>
+</tr>
+<tr>
+<td><code>size</code></td>
+<td>1.5</td>
+<td>Its size at the end, 1 being the craft</td>
+</tr>
+<tr>
+<td><code>repeat</code></td>
+<td>1</td>
+<td>How often the picture repeats along the craft's radius</td>
+</tr>
+<tr>
+<td><code>blinks</code></td>
+<td>3</td>
+<td>How often the craft comes back before it is gone</td>
+</tr>
+</tbody>
+</table>
 <h3 id="objectives-and-results">Objectives and results<a class="headerlink" href="#objectives-and-results" title="Permanent link">&para;</a></h3>
 <p>Every tick after the simulation step the mission checks, in this order:</p>
 <ol>

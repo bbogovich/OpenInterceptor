@@ -8659,9 +8659,13 @@ other (<code>StrategyScreen::told</code>). Battles of the default campaign no lo
 works meanwhile. Things under way are drawn at their true place on the map.</p>
 <p><strong>Room at the start of a battle</strong> (app 0.22.104). Craft enter clear of those already there (<code>at.clear</code>), and a craft inside a
 large hull is eased out. Unit-tested; not played yet (MT-6-131).</p>
+<p><strong>Jumping out, and arrivals by jump point everywhere</strong> (app 0.22.131; branch <code>missions/jump-out</code>). A jump takes ten seconds and shows
+(<code>flight.jump_effect</code>, <code>render/jump_out.rs</code>); the drive only has to be started inside the jump point (<code>stay: no</code>). In 24 more missions those who come later come out of a
+jump point; craft launched from a ship or station, and battles over a planet, stay as they were. <code>jump_point:</code> takes a number. The Senate's shuttle flies at half speed (<code>speed</code> now counts for <code>do: dock</code> and <code>do: hangar</code>) and is attacked all the way. Unit-tested, simulated,
+with screenshots; not played yet (MT-6-232, MT-6-233).</p>
 <p><strong>Envoys under attack, jump points that open</strong> (app 0.22.130; branch <code>missions/envoy-waves</code>). The envoy mission has five groups of attackers in waves, one of them
 only one time in four (64 forms). A jump point opens 15 s before craft come out of it (<code>flight.jump_points.notice</code>); <code>jump_point: other</code>. Only missions whose
-craft come by a jump point show it: <code>voyage_pirates</code> and <code>diplomatic_envoy</code>; elsewhere reinforcements still appear at a distance. Unit-tested,
+craft come by a jump point show it: <code>voyage_pirates</code> and <code>diplomatic_envoy</code>; the others follow in 0.22.131. Unit-tested,
 simulated, with screenshots; not played yet (MT-6-227, MT-6-231).</p>
 <p><strong>Mods and Packs</strong> (app 0.22.129; branch <code>modding/workshop</code>). Two pages in the options list mods and packs, switch and play them, make new ones, and copy
 definitions and files from their base (<code>content/workshop.rs</code>, <code>app/workshop.rs</code>). A mod's file now replaces its base's file of the same path. The mission

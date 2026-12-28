@@ -8017,6 +8017,10 @@ turning circle; <code>make_for</code> slows it down.</p>
 <code>RoleRun::gate</code> or <code>waves_gate</code>, and closes every open one nobody is on the way to (<code>close_gates</code>). A <code>JumpPoint</code> holds only the times <code>opened</code> and
 <code>closed</code>; <code>size()</code> and <code>flash()</code> work out the picture from them, so the simulation knows nothing of drawing. <code>render::draw_open_jump_points</code> draws the
 bubble with the shells of <code>render/jump.rs</code> and the lens flare (<code>jump::flare</code>).</p>
+<p><strong>Jumping out</strong> (app 0.22.131). <code>render/jump_out.rs</code> works the picture out from the seconds left of <code>Ship::hyperspace</code>: <code>shell()</code> the size and light of each
+copy, <code>shown()</code> how much of the craft is left. <code>draw_jump_outs</code> draws the copies with the same <code>arcs::Shell</code> as disabled craft. The craft itself fades in the
+lit shader (<code>Tint.w</code>), which leaves out dots in a 4 by 4 pattern, so nothing has to be sorted. <code>SimEvent::Departed { jumped: true }</code> hands the craft to
+<code>Effects::vanished</code> for the flash and the last copy's fading.</p>
 <h2 id="gliding-aiglide-controlsglide-app-022120">Gliding (<code>ai::glide</code>, <code>Controls::glide</code>, app 0.22.120)<a class="headerlink" href="#gliding-aiglide-controlsglide-app-022120" title="Permanent link">&para;</a></h2>
 <p>The AI writes the velocity it wants into <code>Controls::glide</code>, and <code>flight::step</code> brings a class with <code>glide</code> to it before any other flight model is
 asked. Steering stays as it was, so the nose and the course are independent.</p>

@@ -9535,7 +9535,13 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 <td><code>jump_points</code></td>
 <td>map</td>
 <td>none</td>
-<td>App 0.22.120: <code>{radius, time, arrival_speed, ambush_distance, notice, open_time, color, texture}</code>: craft leave only from <a href="../missions/#jump-points">jump points</a>.</td>
+<td>App 0.22.120: <code>{radius, time, stay, arrival_speed, ambush_distance, notice, open_time, color, texture}</code>: craft leave only from <a href="../missions/#jump-points">jump points</a>.</td>
+</tr>
+<tr>
+<td><code>jump_effect</code></td>
+<td>map</td>
+<td>none</td>
+<td>App 0.22.131: <code>{texture, color, time, shells, grow, fade, size, repeat, blinks}</code>: how a craft looks while it <a href="../missions/#jumping-out">jumps out</a>.</td>
 </tr>
 <tr>
 <td><code>bolt_frame</code></td>
@@ -10489,7 +10495,7 @@ applied) and every bank starts full.</p>
 <h3 id="sounds"><code>sounds</code><a class="headerlink" href="#sounds" title="Permanent link">&para;</a></h3>
 <p><code>&lt;event&gt;: &lt;asset&gt;</code> for the events the engine plays: <code>explosion</code>, <code>big_explosion</code>, <code>shield_hit</code>,
 <code>hull_hit</code>, <code>lock</code>, <code>missile_launch</code>, <code>afterburner</code>, <code>target</code>, <code>denied</code>, <code>collision</code>,
-<code>system_damage</code>, <code>tractor</code>, <code>cloak</code>, <code>ecm</code>, <code>hyperspace</code>, <code>point_defence</code> (a point-defence shot), and
+<code>system_damage</code>, <code>tractor</code>, <code>cloak</code>, <code>ecm</code>, <code>hyperspace</code>, <code>jump_alarm</code> (app 0.22.131: a jump point opens for an arrival), <code>point_defence</code> (a point-defence shot), and
 since app 0.6.2 the computer voice at the end of a mission: <code>mission_accomplished</code> (a win) and
 <code>mission_failed</code> (any other result), played when the debrief appears. Beam and missile sounds are set on
 each weapon. Any sound reference may be <code>cue:&lt;Name&gt;</code>, a cue of the <a href="#audio">audio</a> cue table.</p>
