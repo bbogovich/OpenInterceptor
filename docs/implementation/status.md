@@ -1059,6 +1059,11 @@ works meanwhile. Things under way are drawn at their true place on the map.
 **Room at the start of a battle** (app 0.22.104). Craft enter clear of those already there (`at.clear`), and a craft inside a
 large hull is eased out. Unit-tested; not played yet (MT-6-131).
 
+**Prisoners and gravity** (app 0.22.125; branch `battle/prisoners`). Enemies that can neither fight nor leave give up, which ends battles that used to
+stay open. Captured craft yield their sound parts and their pilots; the mind scanner module and repeatable topics question them. Craft without
+engine power fall, gravity goes with the difficulty, and pilots see the ground ahead. Unit-tested on the default campaign's own data and simulated;
+not played yet (MT-6-201 to MT-6-205).
+
 **X-COM's squadrons** (app 0.22.124; branch `xcom/alien-behaviour`). In `interceptor` the alien bases queue ships of real classes and raids fly exactly
 those (`campaign::fleets`); blockades, patrolling scouts and minor flights; Doomsday pieces need a tech level, money and time, and travel with their own
 escorts; the Nova Bomb hijack; the score of lost outposts; bodies by who flew the ship; a dismantled base is sold off. The default campaign is unchanged:

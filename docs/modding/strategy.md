@@ -240,6 +240,9 @@ raises the alarm when one is wrecked. `default`: `links: research`. A topic's `d
 | `requires_item` | item id or list | none | App 0.22.25: an **artefact-gated** topic (the original's Prereq 127, RQ-S-03): offered only once one of these items has been *recovered* by salvage (the destroyed ships' [`salvage_fits`](#research-and-research_model), raids' [`salvage_items`](#raids)) and only while one stays in some base's stores. A list (app 0.22.27) accepts any of them — the original takes a launcher or its torpedoes. When none is left (sold, lost) the topic closes, and stays closed until another is recovered. Unknown item: load error. |
 | `unlock_on` | list of events | none | App 0.22.50: an **event-gated** special topic, offered once any of these battle events has happened: `destroyed(<class>)` (an enemy of that class destroyed; since app 0.22.89 also a mine), `captured(<class>)` (captured or disabled), `won(<raid>)` or `won(<raid>#<n>)` (that raid's n-th won battle), `kind(<kind>)` (a won raid's [`kinds`](#raids) pick, app 0.22.30). It stays open. |
 | `complete_on` | list of events | none | App 0.22.50: the same events finish the topic outright (the original's topics 74 / 75 for captured freighters and AlienType5). |
+| `uses_item` | bool | `false` | App 0.22.125: finishing it uses up one of its `requires_item`s. With none left by then it gives nothing. |
+| `repeat` | bool | `false` | App 0.22.125: it never counts as known, and can be begun again as often as its conditions hold. |
+| `do` | list of [actions](story.md#actions) | none | App 0.22.125: what happens when it is finished, as in a story event, often [`intel(<table>)`](story.md#intelligence). |
 | `lab`, `site`, `start_cost` | | none | A **station-only** topic: see [Logistics › research stations](#research-stations-and-station-only-topics) (app 0.9.0). |
 
 `research_model:` — how research progresses.
@@ -1509,6 +1512,46 @@ Give the raid `chance: 0%`, or it comes as an ordinary raid as well.
 **Prizes.** `capture_fits: {<ship class>: [{item, goodies}]}` is what a craft brought home by tractor ray holds, rolled like
 `salvage_fits`. An item with `study: yes` cannot be fitted before a topic that `unlocks` it is known. An item without a
 `cost` is never sold, and without a `prod_time` never made: such things come from captures only.
+
+## `captures`
+
+*App 0.22.125.* What is found in enemy craft taken in a won battle: those towed home, and those that ended it disabled, broken
+down or [given up](reference.md#flightdisabled). Off without the key.
+
+```yaml
+captures:
+  always: yes
+  above: 50%
+  parts:
+    saucer: {death_ray: death_ray, shields: saucer_screen, engines: hum_engine}
+  craft:
+    raider_saucer: {parts: saucer, crew: dominion_pilot}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `always` | `no` | Every won battle brings them home. Otherwise only a mission whose outcome says `capture`. |
+| `above` | 50% | A part comes home if **more** than this share of its hit points is left. |
+| `parts` | none | Named lists that classes share. In a list: a beam, missile or [system](reference.md) id, and the item it becomes. Two like guns make two items. |
+| `craft` | none | By ship class: its list in `parts`, and `crew`, the item its pilot becomes. A class that is not here yields nothing. |
+
+A **prisoner** is an ordinary item without a price. Questioning one is a topic with `requires_item`, `uses_item`, `repeat` and `do`:
+
+```yaml
+research:
+  question_pilot:
+    name: Question a Dominion pilot
+    size: 800
+    requires: module_count(mind_scanner) >= 1
+    requires_item: dominion_pilot
+    uses_item: yes
+    repeat: yes
+    do: [intel(pilot_answers)]
+```
+
+The answers are an [`intelligence`](story.md#intelligence) table. In `default` each `once` entry says one line and sets a flag; an Archive entry
+with `unlock: flag(<flag>)` holds the whole answer. An entry cannot start a mission itself: let it set a flag, and an event with
+`when: flag(<flag>)` start it (`comrade` in `story.yaml`).
 
 ## Logistics
 

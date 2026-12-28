@@ -322,6 +322,20 @@ status, size, what is done and the time left.
 - Below are the base's laboratories (X-COM: downlinks), with what each does. The arrows scroll them.
   The turning picture at the side turns red while one is wrecked.
 
+### Prisoners
+
+*App 0.22.125, default campaign.* Enemy craft that end a won battle disabled, with broken engines or having given up are captured. Every gun,
+missile, shield generator, engine and power cell aboard that has more than half its strength left goes to your store, and the pilot to
+the cells. The debriefing lists them all.
+
+1. The first prisoner opens the topic *Mind scanner*. It unlocks a station module of that name.
+2. With one built, *Question a Dominion pilot* (or officer, or Black Comet pilot) appears among the topics while you hold one.
+3. Each questioning takes one prisoner and gives one answer: a hint, notes for a topic, the course of a Dominion flight, or a piece of
+   their story. Longer answers are kept in the Archive under *What prisoners say*.
+
+Captured paralyzer rays, death rays and saucer screens can be fitted once *Dominion ray guns* and *Saucer screens* are
+researched. Nobody can make more of them.
+
 ## Reports, news and advice
 
 Since app 0.22.81 the campaign reports in boxes, one after another:

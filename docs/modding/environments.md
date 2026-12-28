@@ -29,17 +29,17 @@ environments:
     arena: 12km
     backdrop: {planet: {color: [0.55, 0.25, 0.60], size: 90, direction: [-0.3, 0.2, 1]}}
   moon_surface:
-    # A cratered moon: thin air, low gravity, a dark violet sky with stars showing.
+    # A cratered moon: thin air, a dark violet sky with stars showing.
     physics: atmosphere
-    gravity: 3.7
+    gravity: {per_level: [0.98, 3.9, 6.9, 9.81]}   # by difficulty (app 0.22.125)
     air_density: 0.35
     ceiling: 9km
     terrain: craters
     sky: {top: [0.03, 0.02, 0.08], horizon: [0.32, 0.24, 0.34], fog: [0.30, 0.23, 0.32], fog_distance: 14km, stars: 0.6}
   dusk_hills:
-    # Rolling hills at dusk: thick air, full gravity, a warm sky. Rockets need speed to fly.
+    # Rolling hills at dusk: thick air, a warm sky. Rockets need speed to fly.
     physics: atmosphere
-    gravity: 9.8
+    gravity: {per_level: [0.98, 3.9, 6.9, 9.81]}   # by difficulty (app 0.22.125)
     air_density: 1.0
     ceiling: 7km
     terrain: hills
@@ -103,7 +103,7 @@ g = `gravity`):
 | Force | Rule | Effect |
 |---|---|---|
 | **Drag** | `a = −k · ρ · |v| · v`, with `k = acceleration / atmosphere_max_speed²` | Full thrust balances drag at `atmosphere_max_speed` in air of density 1. Without thrust a craft slows down. Thinner air (ρ < 1) lets it go faster. |
-| **Gravity** | g along −Y, except for `hover: true` craft | A winged craft must hold altitude with lift; a hovering saucer stays up on its drive. |
+| **Gravity** | g along −Y, except for `hover: true` craft whose engines work | A winged craft must hold altitude with lift; a hovering saucer stays up on its drive. Since app 0.22.125 a craft whose engines are disabled, broken or shot out gets no lift either and hovers no more: it falls and crashes. |
 | **Lift** | `g · ρ · (forward speed / lift)²` along the craft's own up, capped at 2g | At the `lift` speed the wings carry the weight exactly; slower the craft sinks, faster it climbs. Banking tilts the lift, which is how a winged craft turns. |
 | **Ground** | the terrain's height under the craft | A touchdown at no more than **25 m/s** into the ground while upright is a **landing**: the craft stops sinking and slides to a halt. Faster, or not upright (up more than about 45° off the ground's normal), is a **crash**: damage of (impact speed)² × 0.5, a collision sound and a bounce that keeps half the speed. |
 | **Ceiling** | the environment's `ceiling` | Climbing above it leaves the battle, as a hyperspace jump does ("LEFT THE ATMOSPHERE"). |
@@ -119,15 +119,20 @@ Ship keys that tune it (every ship class; [reference](reference.md#ships-and-obj
 
 **Choosing numbers.** A craft's stall speed is its `lift` speed scaled by the air:
 level flight needs `forward speed = lift / √ρ`. In `dusk_hills` (ρ = 1) a fighter with
-`lift: 120` must fly at 120 m/s or more to hold height; on the moon (ρ = 0.35, g = 3.7) the
-same wings need about 203 m/s, but gravity is weak, so sinking is slow. Its top speed in the
+`lift: 120` must fly at 120 m/s or more to hold height; on the moon (ρ = 0.35) the
+same wings need about 203 m/s. How fast a slow craft sinks is a matter of `gravity`. Its top speed in the
 moon's thin air is `atmosphere_max_speed / √ρ` ≈ 1.7 × as fast as in thick air.
 
 **Simple physics** (R-FLT-013) keeps its arcade handling in an atmosphere: the forces act, but
-the craft's velocity is still set along its nose each tick.
+the craft's velocity is still set along its nose each tick. Since app 0.22.125 the speed it falls at is kept apart and added to
+that: flying fast enough for the wings, or thrusting upwards, takes it away again; flying slowly lets it grow.
+
+**Gravity by difficulty.** `gravity` takes `{per_level: […]}` like any other rule number. In `default` both worlds pull with 10 %, 40 %,
+70 % and 100 % of the Earth's 9.81 m/s².
 
 **AI pilots** pull up to a climb at a speed their wings can fly when they are below 150 m, or
-when their vertical speed would take them below 100 m within 3 s.
+when the way they are flying would bring them within 100 m of the ground in the next 4 s
+(since app 0.22.125 the ground ahead counts, so they climb over a hillside).
 
 ## Terrains
 
@@ -284,8 +289,8 @@ rungs at −20°, −10°, +10° and +20°. In space neither is shown.
 |---|---|---|
 | `env-orbit` | `orbit` | The planet backdrop; a dogfight with two scout saucers. |
 | `env-pocket` | `pocket` | The 12 km arena edge; two Black Comet hot-rods. |
-| `surface-moon` | `moon_surface` | Low gravity, thin air, craters, the violet sky with stars; landing and crashing; regolith and rock detail, scattered rocks and boulders (app 0.18.0). |
-| `surface-hills` | `dusk_hills` | Full gravity and thick air: rockets need speed to stay up; the warm dusk sky and fog; the ceiling at 7 km; grass and rock detail, woods below 900 m and boulders (app 0.18.0). |
+| `surface-moon` | `moon_surface` | Thin air, craters, the violet sky with stars; landing and crashing; regolith and rock detail, scattered rocks and boulders (app 0.18.0). |
+| `surface-hills` | `dusk_hills` | Thick air: rockets need speed to stay up; the warm dusk sky and fog; the ceiling at 7 km; grass and rock detail, woods below 900 m and boulders (app 0.18.0). |
 | `surface-colony` | `moon_surface` | Defend a Guard colony (protected) on the ground from two raider saucers. |
 | `surface-strike` | `dusk_hills` | Knock out three Dominion flak batteries in the hills; they track low fliers. |
 

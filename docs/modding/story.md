@@ -236,7 +236,7 @@ is not built. `default`: Dominion scouts and a Black Comet ambush call.
 ## `intelligence`
 
 What spies, defectors and captured papers reveal (app 0.22.70). The action `intel(<table>)`, in a
-mission's outcomes or an event's `do`, draws one entry of the table by weight, among those whose
+mission's outcomes, an event's `do` or a topic's `do` ([questioning prisoners](strategy.md#captures)), draws one entry of the table by weight, among those whose
 `when` holds, and runs its actions. With none left the player is told there was nothing new.
 
 ```yaml

@@ -87,6 +87,13 @@ use their magnet rays, unless it shoots at one of them. A craft held by a tracto
 they are beaten: the mission can be won, and those that can be captured are yours without towing. An Eclipse Engine
 cargo blows itself up when it is disabled and its escort is beaten.
 
+**Giving up** (app 0.22.125, default campaign). An enemy with no gun and no missile left gives up, and so does one that is running away
+with a dead hyperdrive. It counts as disabled, and is yours when you win.
+
+**Gravity** (app 0.22.125, default campaign). Over a planet everything falls. Fly fast enough for your wings (about 120 m/s in thick air, 200 m/s in the
+moon's thin air) or you sink; a craft whose engines are out comes down, saucers too. Touch the ground at less than 25 m/s and upright, or you crash.
+The pull is a tenth of the Earth's on Cadet, 40 % on Ranger, 70 % on Captain and all of it on Space Ace.
+
 **Damage to parts** (app 0.22.123, default campaign). A hit that gets through shields and armour also strikes one part of the craft, by
 chance: engines, thrusters, shield generator, sensors, hyperdrive, a gun, a launcher or other equipment. Below a quarter of its strength
 a part is broken and does nothing until the crew has mended it. A craft with broken engines **burns**; one stopped by magnet rays **sparks**. The target

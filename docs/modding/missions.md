@@ -331,6 +331,9 @@ a [priority target](#roles).
 
 ## Disabled enemies
 
+A craft that broke down (its engines shot out) counts as disabled, and since app 0.22.125 so does one that has
+[given up](reference.md#flightdisabled). What is taken from them is the campaign's [`captures`](strategy.md#captures).
+
 With [`flight.disabled`](reference.md#flightdisabled)` {beaten: yes}` (app 0.22.122; the default campaign) disabled is as good as destroyed as soon as
 **no enemy that can fight is left**, station guns included. `win`, `secured`, `arrive`, `scuttle` and the `when` of a wave then see
 disabled enemies as destroyed (`destroyed_all`, `destroyed_any`), as gone (`count`), and as captured (`captured_any`) if their class is

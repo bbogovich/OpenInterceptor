@@ -162,12 +162,12 @@ The simulation MUST advance at a fixed 60 Hz tick, use seeded random sequences, 
 In an environment with `physics: atmosphere` (R-MSN-008), every craft that can move MUST feel, each tick, with ρ = the environment's `air_density` and g = its `gravity`:
 
 - **Drag** `a = −k · ρ · |v| · v`, with `k = acceleration / atmosphere_max_speed²` (never removing more than the whole velocity in one tick), so that full thrust balances drag at `atmosphere_max_speed` in air of density 1, and a craft without thrust slows down.
-- **Gravity** g along −Y, except for craft with `hover: true`.
+- **Gravity** g along −Y, except for craft with `hover: true` whose engines work (app 0.22.125: a craft without engine power gets no lift and falls).
 - **Lift** `g · ρ · (forward speed / lift)²` along the craft's own up, capped at 2g, for craft with `lift` > 0: at the `lift` speed the wings carry the weight, slower they sink, and banking turns the lift sideways.
 - **Ground**: a craft MUST NOT pass below the terrain (R-FLT-012). Touching down at no more than `LANDING_SPEED` = 25 m/s into the ground while upright (its up within about 45° of the ground's normal) MUST be a landing: the motion into the ground stops and a slide is slowed. Faster, or not upright, MUST be a crash: damage of (impact speed)² × 0.5, a `Collision` event and a bounce that keeps half the speed.
 - **Ceiling**: a craft that climbs above the environment's `ceiling` MUST leave the battle, as by hyperspace (`Departed`, with the message `LEFT THE ATMOSPHERE`).
 
-AI pilots MUST pull up to a climb at a speed their wings can fly when below 150 m, or when their vertical speed would take them below 100 m within 3 s. A craft in Simple physics (R-FLT-013) MUST keep its arcade handling (the forces act, but its velocity is still set along the nose). In `physics: space` none of this applies.
+AI pilots MUST pull up to a climb at a speed their wings can fly when below 150 m, or when their course would take them within 100 m of the ground ahead in 4 s. A craft in Simple physics (R-FLT-013) MUST keep its arcade handling (its velocity is still set along the nose, plus the speed it has fallen to). In `physics: space` none of this applies.
 
 The per-ship values MUST be data on the ship class: `atmosphere_max_speed` (default 60 % of `max_speed`), `lift` (default 120 m/s for fighters, 0 for every other kind), `hover` (default `false`) and `atmospheric` (default `true`; read and validated, not yet acted on).
 

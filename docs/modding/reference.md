@@ -215,7 +215,7 @@ The same keys; `objects` defaults to `kind: station`.
 | `vct` | bool | `false` | Fitted with vector control thrusters (adds the `vct` system). |
 | `atmosphere_max_speed` | number | 60 % of `max_speed` | Top speed in air of density 1, m/s: full thrust balances drag here ([atmospheric flight](environments.md#atmospheric-flight)). |
 | `lift` | number | 120 for `fighter`, else 0 | The forward speed, m/s, at which the wings carry the craft's weight; 0 = no wings. |
-| `hover` | bool | `false` | Hovers in an atmosphere: gravity does not pull it down (saucers). |
+| `hover` | bool | `false` | Hovers in an atmosphere: gravity does not pull it down while its engines work (saucers). |
 | `atmospheric` | bool | `true` | Can enter an atmosphere. `false`: the Simulator refuses the craft in an environment with `physics: atmosphere` ("The … cannot enter an atmosphere", app 0.6.3); Stage 4 will also hide it from surface missions. |
 | `silhouette` | asset | none | App 0.22.50 (#147): the craft from above, nose up, white on transparent (PNG or TGA), shown tinted by the hull in the middle of the cockpit's [ship status display](cockpits.md) when the cockpit art does not paint the craft itself (`ship_status.craft_art`). `default`: `textures/silhouette_<model>.png`, generated from each flyable craft's model. |
 | `crewed` | bool | by `kind` | Has a pilot who can be hurt, knocked out or killed under [`damage.pilot_injury`](#damage) (app 0.22.49, #146). Default `true` for `fighter`, `freighter`, `capital` and `drone`, `false` for the rest: the original injures pilots only on ships, never on stations, modules, outposts or mines (`notes/re/flight/README.md` §4.2, §8.3, **verified**). A dead pilot's ship tumbles away as a wreck; a static class (`station`, `ground`, `mine`) never moves, even if marked `crewed`. |
@@ -723,6 +723,7 @@ flight:
     recovers: [120s, 180s]
     recovers_to: 60%
     beaten: yes
+    surrender: "{name} gives up!"
     effect: {texture: textures/disabled_arcs.png, color: [0.55, 0.85, 1.0], size: 1.08, repeat: 0.8}
 ```
 
@@ -731,6 +732,7 @@ flight:
 | `recovers` | time or `[least, most]` | never | How long until an AI craft's engines and manoeuvring work again, times its class's `recovery`. The clock stands still while it is in a tractor beam or a shuttle is alongside. A craft that has given up or lost its pilot does not recover. |
 | `recovers_to` | percentage | 60% | What those systems then have. |
 | `beaten` | bool | no | Disabled enemies count as beaten once nobody is left to fight ([Missions](missions.md#disabled-enemies)). |
+| `surrender` | text | none | App 0.22.125: an enemy craft that can do nothing more gives up: every gun shot away and no missile left, or running from the battle with a dead hyperdrive. From then on it is disabled for good. The text is the radio line, `{name}` its class. Stations, mounted turrets and craft that came to carry something off never do. |
 | `effect` | map | none | The craft is drawn a second time, `size` times as large, with `texture` in `color` over it. The picture is **added** to what is behind it, so its background must be black, and it has to tile. `repeat`: how often it repeats within the craft's radius. A picture only: shots, collisions and radar deal with the craft. |
 
 Wingmen try to disable a craft that has recovered once more (`help_disable`), until it fires at one of them.
@@ -1020,7 +1022,7 @@ mission or scenario picks one with `environment: <id>`; without it the battle is
 |---|---|---|---|
 | `physics` | `space`, `atmosphere` | `space` | `space`: the flight model unchanged. `atmosphere`: drag, gravity, lift, a ground and a ceiling. |
 | `arena` | distance | `flight.arena_radius` | Arena radius for battles here (a pocket is small). |
-| `gravity` | number | 9.8 in an atmosphere, else 0 | m/s², downwards (−Y). |
+| `gravity` | number | 9.8 in an atmosphere, else 0 | m/s², downwards (−Y); `{per_level: […]}` to vary it with the difficulty. |
 | `air_density` | number | 1 in an atmosphere, else 0 | Scales drag and lift; 0 = vacuum. |
 | `ceiling` | distance | none | Climbing above this height leaves the battle ("LEFT THE ATMOSPHERE"). |
 | `terrain` | id | — | The [terrain](#terrains) under the battle; *required* with `physics: atmosphere`. |

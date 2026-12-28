@@ -2129,6 +2129,51 @@ No case has been run yet.
 
 How to start: the launcher, or `--no-original` for the default campaign. References: [Music](../../modding/music.md), [Skins](../../modding/skins.md), [Cutscenes](../../modding/cutscenes.md), [Radio voices › Faces](../../modding/voices.md#faces-on-the-comms-panel).
 
+### MT-6-205 — Two gravities
+
+| | |
+|---|---|
+| Scenario | `--scenario surface-hills` with `--difficulty cadet`, then `space_ace` |
+| Preconditions | App 0.22.125 or later. |
+| Steps | Cut the throttle at 2000 m, then recover. Do it in Simple and in Newtonian physics. |
+| Expected | On Cadet the rocket sinks gently; on Space Ace it drops fast and needs height to recover. A hard landing damages or destroys it. |
+
+### MT-6-204 — A saucer falls
+
+| | |
+|---|---|
+| Scenario | A colony raid over a planet |
+| Preconditions | App 0.22.125 or later. |
+| Steps | Disable a saucer with magnet rays, or shoot its engines out, high above the ground. |
+| Expected | It stops hovering, falls and crashes. |
+
+### MT-6-203 — A prisoner's answers
+
+| | |
+|---|---|
+| Scenario | Default campaign with a mind scanner and prisoners |
+| Preconditions | App 0.22.125 or later. |
+| Steps | Question several. Open the Archive. |
+| Expected | Each takes one prisoner and gives something new. The whole answer is under *What prisoners say*. |
+
+### MT-6-202 — What a captured saucer holds
+
+| | |
+|---|---|
+| Scenario | Any won battle in the default campaign with a disabled saucer at the end |
+| Preconditions | App 0.22.125 or later. |
+| Steps | Read the debriefing, then the store and the research topics. |
+| Expected | The pilot and the parts with more than half their strength are listed and in the store. *Mind scanner* can be researched. |
+
+### MT-6-201 — The end of a raid on a building site
+
+| | |
+|---|---|
+| Scenario | Default campaign, a raid on a station under construction |
+| Preconditions | App 0.22.125 or later. |
+| Steps | Disable or destroy every raider. Let one run after its hyperdrive is shot out. |
+| Expected | It gives up over the radio. The mission is won and the countdown to the end starts. |
+
 ### MT-6-200 — Hits, energy and missiles
 
 | | |
