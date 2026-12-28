@@ -4829,6 +4829,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-map" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The map
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#saving" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Saving
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-save-writes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6716,6 +6738,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-map" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The map
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#saving" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Saving
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-save-writes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6755,11 +6799,11 @@
 
 
 <h1 id="the-mission-editor">The mission editor<a class="headerlink" href="#the-mission-editor" title="Permanent link">&para;</a></h1>
-<p>Change missions inside the game: their briefing and texts and their simple settings, and make,
-copy, rename and remove missions. This is the first part (ME1, app 0.22.133) of the
-<a href="../../specification/design/mission-editor/">design</a>. The map, the groups of ships, orders, waves,
-goals and the test flight come later; the editor shows these parts as <em>not editable yet</em> and keeps
-them exactly as they are.</p>
+<p>Change missions inside the game: their map, briefing, texts and simple settings, and make,
+copy, rename and remove missions. Two parts of the
+<a href="../../specification/design/mission-editor/">design</a> are built: ME1 (app 0.22.133) and ME2 (app 0.22.134), the
+map. The rest of a group's settings, orders, waves, triggers, goals and the test flight come
+later; the editor shows these parts as <em>not editable yet</em> and keeps them exactly as they are.</p>
 <p>It writes the <a href="../missions/">mission format</a> the game already reads, so a mission can be changed
 in the editor one day and by hand the next.</p>
 <h2 id="opening-it">Opening it<a class="headerlink" href="#opening-it" title="Permanent link">&para;</a></h2>
@@ -6831,6 +6875,10 @@ parents. The column at the right says where each comes from:</p>
 </thead>
 <tbody>
 <tr>
+<td><strong>Map</strong></td>
+<td>Where everything is (<a href="#the-map">below</a>).</td>
+</tr>
+<tr>
 <td><strong>Briefing and texts</strong></td>
 <td>Name, order, briefing, the debriefing for each result, and the words of the radio lines.</td>
 </tr>
@@ -6848,6 +6896,102 @@ parents. The column at the right says where each comes from:</p>
 to pick from, and <strong>Use default</strong>, which takes your value away. A value marked <em>inherited</em> comes
 from the base or from the mission it <code>inherit</code>s from. A number that is set per difficulty level
 is shown as not editable.</p>
+<h2 id="the-map">The map<a class="headerlink" href="#the-map" title="Permanent link">&para;</a></h2>
+<p>The battlefield <strong>from above</strong> (ahead is up), <strong>from the side</strong> (ahead is to the right) and <strong>in
+depth</strong>, a view that turns, pans and zooms. <strong>V</strong>, or the button under the tools, goes through:
+all three, the two flat ones, and each alone. <strong>Fit all</strong> frames everything again. What is picked
+in a view or in the list at the right is picked everywhere.</p>
+<p>What you see is what a battle sets up: the editor runs the battle's own placing. Where a battle
+draws lots, the map shows the range: a group with <code>bearing: random</code> has a ring it may stand
+anywhere on, and <code>count: [2, 4]</code> reads <em>x2-4</em>. A group that arrives later is drawn hollow. One
+that comes out of a hangar or a jump point is drawn there, with a line to its parent. <em>way in</em>
+and <em>way out</em> are the jump points the game makes itself.</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Puts down</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Pick</strong></td>
+<td>Nothing: picks and drags.</td>
+</tr>
+<tr>
+<td><strong>Start</strong></td>
+<td>The player's start.</td>
+</tr>
+<tr>
+<td><strong>Group</strong></td>
+<td>A group of the chosen class and faction (<code>roles.group_1</code> …).</td>
+</tr>
+<tr>
+<td><strong>Jump</strong></td>
+<td>A jump point.</td>
+</tr>
+<tr>
+<td><strong>Rock</strong>, <strong>Mine</strong></td>
+<td>A field, or with <em>How: one</em> a single object.</td>
+</tr>
+<tr>
+<td><strong>Hole</strong>, <strong>Storm</strong></td>
+<td>The black hole (a battle has one) and the ion storm.</td>
+</tr>
+<tr>
+<td><strong>Box</strong></td>
+<td>One other object of the pack: a pod, a hub, a wreck, a probe, a buoy.</td>
+</tr>
+</tbody>
+</table>
+<p>The class lists come from your pack and its bases, what the missions use most first. From above,
+a thing is put at the height of the player's start; from the side, straight ahead or behind it.</p>
+<p><strong>Dragging</strong> in a flat view moves in that view's two directions, in steps of 10 m (<strong>Shift</strong>:
+100 m). In depth it moves level; with <strong>Alt</strong>, up and down. One drag is one step to undo. A place
+written as distance and bearing stays so, and stays relative to its <code>from:</code> group; a bearing
+drawn by lot stays <code>random</code> and only the distance changes. A thing that stands where another
+puts it (a hangar, a jump point) cannot be dragged, and the panel says why.</p>
+<p>The panel shows the chosen thing's numbers: click one to type it, or use <code>&lt;</code> <code>&gt;</code>. <strong>Remove</strong>
+takes it away. A group that conditions, waves or other groups name is not removed; the message
+lists them. The same holds for the last group, and for a jump point that a role names by number.
+<strong>Surroundings</strong>, first in the list, holds the environment, the sun's direction and the star
+field's seed.</p>
+<table>
+<thead>
+<tr>
+<th>In a view</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Right drag, two fingers, Shift+arrows</td>
+<td>Pan.</td>
+</tr>
+<tr>
+<td>Wheel, pinch, <code>+</code> <code>-</code></td>
+<td>Zoom.</td>
+</tr>
+<tr>
+<td>Drag on empty space in depth, arrows after a click there</td>
+<td>Turn. <strong>Above</strong>, <strong>Side</strong> and <strong>All</strong> are buttons in that view.</td>
+</tr>
+<tr>
+<td><strong>F</strong>, or double click in depth</td>
+<td>Go to the picked thing.</td>
+</tr>
+<tr>
+<td>Delete, Backspace</td>
+<td>Remove the picked thing.</td>
+</tr>
+<tr>
+<td>Esc</td>
+<td>Put the tool away.</td>
+</tr>
+</tbody>
+</table>
+<p>Not on the map yet: the places of waves, paths, and a handle to set a heading (type it instead).</p>
+<h2 id="saving">Saving<a class="headerlink" href="#saving" title="Permanent link">&para;</a></h2>
 <p><strong>Undo</strong>, <strong>Redo</strong> and <strong>Save</strong> are at the top. Leaving with unsaved changes asks whether to save
 them. Closing the game does <strong>not</strong> ask.</p>
 <table>
@@ -6905,7 +7049,7 @@ finds. That check is skipped for campaigns that need the original game's data.</
 <ul>
 <li>Texts are edited in the language the game is set to; there is no language chooser yet.</li>
 <li>A mission that stands in two files of the same mod cannot be opened.</li>
-<li>A gamepad can move about but not type.</li>
+<li>A gamepad can move about but not type, and cannot drag on the map.</li>
 </ul>
 
 

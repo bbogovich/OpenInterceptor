@@ -3423,6 +3423,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#the-map" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The map
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#data-flow" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6696,6 +6707,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#the-map" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The map
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#data-flow" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6779,7 +6801,7 @@
 
 
 <h1 id="mission-editor">Mission editor<a class="headerlink" href="#mission-editor" title="Permanent link">&para;</a></h1>
-<p>Stage ME1 of the <a href="../../../specification/design/mission-editor/">design</a>. Three layers, each tested
+<p>Stages ME1 and ME2 of the <a href="../../../specification/design/mission-editor/">design</a>. Three layers, each tested
 on its own as far as it can be.</p>
 <pre class="mermaid"><code>flowchart LR
   subgraph app["app (drawing and input)"]
@@ -6798,6 +6820,23 @@ on its own as far as it can be.</p>
   D --&gt; Y
   L --&gt; Y
   L --&gt; R</code></pre>
+<h2 id="the-map">The map<a class="headerlink" href="#the-map" title="Permanent link">&para;</a></h2>
+<pre class="mermaid"><code>flowchart LR
+  P["app/editor/map.rs&lt;br/&gt;state and input"] --&gt; V["view.rs&lt;br/&gt;projections, hit test, labels"]
+  P --&gt; Dr["draw.rs&lt;br/&gt;the three views"]
+  P --&gt; Pl["mission/plan.rs&lt;br/&gt;Plan: what stands where"]
+  P --&gt; M["content/mission_edit/map.rs&lt;br/&gt;drag, add, remove, properties"]
+  Pl --&gt; R["mission/mod.rs&lt;br/&gt;the battle's own set-up"]
+  M --&gt; Doc["Doc::set_all"]</code></pre>
+<p><code>Plan::new</code> does not copy the battle's arithmetic: it <strong>sets the battle up</strong> with the same
+functions, with every lot fixed (the largest count, the first class, a random bearing straight
+ahead plus a ring that shows where else it may fall), brings the later groups in one by one,
+parents first, and reads where the craft stand. A test compares the plan with real battles of the
+default campaign's missions.</p>
+<p>The editor loads its own <code>Content</code> (the campaign with this mod) once, with its own model cache,
+because packs are numbered differently there than in the running game. The plan is made again only
+when <code>Doc::revision</code> or the dragged changes differ, not every frame. During a drag it shows
+<code>Doc::tried</code>, the mission as it would become; letting go calls <code>Doc::set_all</code>, one undo step.</p>
 <h2 id="data-flow">Data flow<a class="headerlink" href="#data-flow" title="Permanent link">&para;</a></h2>
 <ol>
 <li><code>Library::open</code> reads the missions and texts of the base chain (merged in load order, as the
@@ -6852,6 +6891,26 @@ several files is not one transaction.</p>
 <td><code>fields::{simple, later, read, show}</code></td>
 <td><code>content/mission_edit/fields.rs</code></td>
 <td>The fields, from the schema.</td>
+</tr>
+<tr>
+<td><code>Plan</code>, <code>Stand</code></td>
+<td><code>mission/plan.rs</code></td>
+<td>What stands where, without drawing.</td>
+</tr>
+<tr>
+<td><code>map::{drag, add, remove, properties}</code></td>
+<td><code>content/mission_edit/map.rs</code></td>
+<td>A gesture on the map as changes to the mission.</td>
+</tr>
+<tr>
+<td><code>MapPage</code></td>
+<td><code>app/editor/map.rs</code></td>
+<td>The Map tab.</td>
+</tr>
+<tr>
+<td><code>Flat</code>, <code>Orbit</code>, <code>hit</code>, <code>place_label</code></td>
+<td><code>app/editor/view.rs</code></td>
+<td>The views' arithmetic.</td>
 </tr>
 <tr>
 <td><code>Editor</code></td>

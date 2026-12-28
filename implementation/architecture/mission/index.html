@@ -6921,7 +6921,7 @@ about missions, so <code>sim</code> stays testable on its own.</p>
 <p><strong>Start order (Stage 3).</strong> <code>MissionRun::start</code> sets the mission's <code>environment:</code> on the new
 <code>World</code> <strong>first</strong> (<code>World::set_environment</code>), so that ground installations among the roles are
 set down on its terrain (app 0.6.1); then places the player and the roles that arrive at the
-start; and applies <code>hazards:</code> <strong>last</strong> (<code>World::apply_hazards</code>), so asteroids and mines keep
+start; then the mission's jump points and single <code>objects:</code>; and applies <code>hazards:</code> <strong>last</strong> (<code>World::apply_hazards</code>), so asteroids and mines keep
 300 m clear of every craft already placed. <code>World::from_scenario</code> follows the same order for
 scenarios. See <a href="../sim/#hazards-simhazards-app-051">Simulation</a>.</p>
 <h3 id="one-frame-of-a-mission">One frame of a mission<a class="headerlink" href="#one-frame-of-a-mission" title="Permanent link">&para;</a></h3>

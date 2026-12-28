@@ -4961,6 +4961,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#single-objects" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Single objects
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-battle-context" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7119,6 +7130,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#single-objects" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Single objects
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-battle-context" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7447,6 +7469,12 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>mapping</td>
 <td>none</td>
 <td>The mission has a <a href="#missions-in-two-parts">second part</a> (app 0.22.78).</td>
+</tr>
+<tr>
+<td><code>objects</code></td>
+<td>list</td>
+<td>none</td>
+<td>App 0.22.134: <a href="#single-objects">single objects</a> by position.</td>
 </tr>
 <tr>
 <td><code>jump_points</code></td>
@@ -8397,6 +8425,16 @@ optional, and everything is deterministic for the mission's <code>starfield_seed
 </tr>
 </tbody>
 </table>
+<p><strong>Several fields</strong> (App 0.22.134). <code>asteroid_fields:</code> and <code>minefields:</code> are lists whose entries take
+the keys of <code>asteroids</code> and <code>minefield</code>, and stand beside them. A mission without them reads and
+flies as before.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">hazards</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">asteroids</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">cosmium_asteroid</span><span class="p p-Indicator">,</span><span class="nt"> count</span><span class="p">:</span><span class="w"> </span><span class="nv">30</span><span class="p p-Indicator">,</span><span class="nt"> radius</span><span class="p">:</span><span class="w"> </span><span class="nv">2km</span><span class="p p-Indicator">,</span><span class="nt"> center</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">-5000</span><span class="p p-Indicator">]}</span>
+<span class="w">  </span><span class="nt">asteroid_fields</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">cosmium_asteroid</span><span class="p p-Indicator">,</span><span class="nt"> count</span><span class="p">:</span><span class="w"> </span><span class="nv">20</span><span class="p p-Indicator">,</span><span class="nt"> radius</span><span class="p">:</span><span class="w"> </span><span class="nv">1km</span><span class="p p-Indicator">,</span><span class="nt"> center</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">3000</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">-2000</span><span class="p p-Indicator">]}</span>
+<span class="w">  </span><span class="nt">minefields</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">space_mine</span><span class="p p-Indicator">,</span><span class="nt"> count</span><span class="p">:</span><span class="w"> </span><span class="nv">8</span><span class="p p-Indicator">,</span><span class="nt"> radius</span><span class="p">:</span><span class="w"> </span><span class="nv">500m</span><span class="p p-Indicator">,</span><span class="nt"> center</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">-2000</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">-3000</span><span class="p p-Indicator">]}</span>
+</code></pre></div>
 <p>Hazards are placed <strong>last</strong>, after every role (and in a scenario after every object), so the
 asteroids and mines keep clear of everyone. Stations and other objects that never move are not
 pulled by a black hole. Choosing numbers: a black hole's pull at distance d is
@@ -8405,6 +8443,63 @@ pulled by a black hole. Choosing numbers: a black hole's pull at distance d is
 anywhere outside it if it thrusts away in time; one that coasts is drawn in.</p>
 <p>Testbed scenarios: <code>hazard-asteroids</code>, <code>hazard-black-hole</code> and <code>hazard-minefield</code> (default);
 <code>hazard-asteroids</code> (in an ion storm) and <code>hazard-black-hole</code> (interceptor).</p>
+<h2 id="single-objects">Single objects<a class="headerlink" href="#single-objects" title="Permanent link">&para;</a></h2>
+<p>App 0.22.134. <code>objects:</code> puts one thing each at a position, without a group: a wreck, a buoy, one
+rock or one mine.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">objects</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">cosmium_asteroid</span><span class="p p-Indicator">,</span><span class="nt"> position</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">2500</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">300</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">-1500</span><span class="p p-Indicator">],</span><span class="nt"> scenery</span><span class="p">:</span><span class="w"> </span><span class="nv">yes</span><span class="p p-Indicator">,</span><span class="nt"> spin</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">space_mine</span><span class="p p-Indicator">,</span><span class="nt"> position</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">-800</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">-200</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">-1800</span><span class="p p-Indicator">]}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>class</code></td>
+<td>id</td>
+<td><em>required</em></td>
+<td>A ship or object class.</td>
+</tr>
+<tr>
+<td><code>position</code></td>
+<td><code>[x, y, z]</code> metres</td>
+<td><em>required</em></td>
+<td>Where it is.</td>
+</tr>
+<tr>
+<td><code>heading</code></td>
+<td><code>[yaw, pitch]</code> degrees</td>
+<td><code>[0, 0]</code></td>
+<td>Which way it faces.</td>
+</tr>
+<tr>
+<td><code>faction</code></td>
+<td>id</td>
+<td>the class's</td>
+<td>Its side.</td>
+</tr>
+<tr>
+<td><code>scenery</code></td>
+<td>bool</td>
+<td><code>no</code></td>
+<td>Part of the landscape, like a field's rocks: nobody's target.</td>
+</tr>
+<tr>
+<td><code>spin</code></td>
+<td>°/s</td>
+<td>0</td>
+<td>How fast it tumbles.</td>
+</tr>
+</tbody>
+</table>
+<p>Objects are placed after the roles and jump points and before the hazards. They belong to no role,
+so conditions cannot count them: use a role for what the mission turns on.</p>
 <h2 id="the-battle-context">The battle context<a class="headerlink" href="#the-battle-context" title="Permanent link">&para;</a></h2>
 <p>Mission conditions (<code>objectives</code>, <code>optional</code>, <code>waves.when</code>, <code>arrive</code>, <code>chatter.when</code>) use the
 <a href="../behaviours/#the-condition-language">condition language</a> with the <strong>battle context</strong>. The

@@ -11531,6 +11531,12 @@ and <code>missions/</code> (the convention for missions). Full reference, battle
 <td>App 0.22.120: further <a href="../missions/#jump-points">ways out</a>.</td>
 </tr>
 <tr>
+<td><code>objects</code></td>
+<td>list of <code>{class, position, heading, faction, scenery, spin}</code></td>
+<td>none</td>
+<td>App 0.22.134: <a href="../missions/#single-objects">single objects</a>.</td>
+</tr>
+<tr>
 <td><code>roles</code></td>
 <td>mapping name: <code>{class, count, faction, ai, behaviour, protect, state, hull, destroyed_systems, speed, formation, escort, goal, flight, personalities, inspect, at, arrive}</code></td>
 <td>—</td>
@@ -11622,6 +11628,12 @@ part is optional.</p>
 <td>the same</td>
 <td>—</td>
 <td>A minefield: <code>count</code> (20) mines of <code>class</code> (a <code>kind: mine</code> class) in <code>radius</code> (2 km).</td>
+</tr>
+<tr>
+<td><code>asteroid_fields</code>, <code>minefields</code></td>
+<td>list of the same as <code>asteroids</code>, <code>minefield</code></td>
+<td>—</td>
+<td>App 0.22.134: several fields, beside the single ones.</td>
 </tr>
 <tr>
 <td><code>black_hole</code></td>

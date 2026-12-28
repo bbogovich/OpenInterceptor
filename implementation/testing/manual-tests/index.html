@@ -9146,6 +9146,50 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#mt-6-239-mission-editor-map-views" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-239 — Mission editor map: views
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-240-mission-editor-map-dragging" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-240 — Mission editor map: dragging
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-241-mission-editor-map-putting-down-and-removing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-241 — Mission editor map: putting down and removing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-242-mission-editor-map-the-battle-agrees" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-242 — Mission editor map: the battle agrees
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -17140,6 +17184,50 @@
     <span class="md-ellipsis">
       
         MT-6-238 — Mission editor: typing and pasting
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-239-mission-editor-map-views" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-239 — Mission editor map: views
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-240-mission-editor-map-dragging" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-240 — Mission editor map: dragging
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-241-mission-editor-map-putting-down-and-removing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-241 — Mission editor map: putting down and removing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mt-6-242-mission-editor-map-the-battle-agrees" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MT-6-242 — Mission editor map: the battle agrees
       
     </span>
   </a>
@@ -30747,6 +30835,114 @@ also a button and the S and F keys are gone: in MT-4-06 sell with <em>Sell 1</em
 <tr>
 <td>Expected</td>
 <td>The cursor is where the next letter goes; held keys repeat; Esc leaves the old text.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="mt-6-239-mission-editor-map-views">MT-6-239 — Mission editor map: views<a class="headerlink" href="#mt-6-239-mission-editor-map-views" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scenario</td>
+<td>A mod of your own on <code>default</code>, with a mission that has a relative group (<code>from:</code>), a <code>bearing: random</code> group and a later group</td>
+</tr>
+<tr>
+<td>Preconditions</td>
+<td>App 0.22.134 or later.</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>Open the mission. Press V five times. In each view pan (right drag, two fingers), zoom (wheel, pinch, <code>+</code> <code>-</code>); in depth turn by dragging and by arrows, double click a station, press Above, Side, All.</td>
+</tr>
+<tr>
+<td>Expected</td>
+<td>The view under the pointer follows the gesture. Arrows turn the depth view only after a click in it. Labels stay readable and do not cover each other badly.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="mt-6-240-mission-editor-map-dragging">MT-6-240 — Mission editor map: dragging<a class="headerlink" href="#mt-6-240-mission-editor-map-dragging" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scenario</td>
+<td>A mod of your own on <code>default</code>, with a mission that has a relative group (<code>from:</code>), a <code>bearing: random</code> group and a later group</td>
+</tr>
+<tr>
+<td>Preconditions</td>
+<td>App 0.22.134 or later.</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>Drag the start, the relative group, the random group, a later group, a jump point, a field and a single object, in each view; hold Shift once, Alt once in depth. Undo each. Save and read the file. Try to drag a group that comes out of a hangar.</td>
+</tr>
+<tr>
+<td>Expected</td>
+<td>Things follow the pointer; one undo per drag; <code>from:</code> and <code>random</code> are still in the file; the hangar group does not move and the panel says why.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="mt-6-241-mission-editor-map-putting-down-and-removing">MT-6-241 — Mission editor map: putting down and removing<a class="headerlink" href="#mt-6-241-mission-editor-map-putting-down-and-removing" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scenario</td>
+<td>A mod of your own on <code>default</code>, with a mission that has a relative group (<code>from:</code>), a <code>bearing: random</code> group and a later group</td>
+</tr>
+<tr>
+<td>Preconditions</td>
+<td>App 0.22.134 or later.</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>With each tool put something down (field and single for Rock and Mine); change class and faction; remove with the button and with Del; try to remove a group that the objectives name. Type a distance, a count and a position.</td>
+</tr>
+<tr>
+<td>Expected</td>
+<td>Each thing appears where pressed and in the list. The named group stays, with a message saying who names it. Typed values move the thing.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="mt-6-242-mission-editor-map-the-battle-agrees">MT-6-242 — Mission editor map: the battle agrees<a class="headerlink" href="#mt-6-242-mission-editor-map-the-battle-agrees" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scenario</td>
+<td>A mod of your own on <code>default</code>, with a mission that has a relative group (<code>from:</code>), a <code>bearing: random</code> group and a later group</td>
+</tr>
+<tr>
+<td>Preconditions</td>
+<td>App 0.22.134 or later.</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>Set the environment in Surroundings, put down an object, two asteroid fields and a minefield; save; fly the mission.</td>
+</tr>
+<tr>
+<td>Expected</td>
+<td>Everything is where the map showed it; the mission loads with no <code>--check</code> errors.</td>
 </tr>
 </tbody>
 </table>
