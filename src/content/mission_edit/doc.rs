@@ -46,6 +46,9 @@ pub struct Doc {
     undo: Vec<State>,
     redo: Vec<State>,
     revision: u64,
+    /// Groups renamed here, `(old, new)`: saving renames their keys in the file's text first,
+    /// so that the comments inside them stay.
+    renames: Vec<(String, String)>,
 }
 
 /// The key a new text of the field at `path` of mission `id` is saved under.
@@ -116,7 +119,15 @@ impl Doc {
         };
         let own = if own.as_map().is_some() { own } else { empty() };
         let now = State { own, texts: BTreeMap::new() };
-        Ok(Doc { id: id.to_string(), saved: now.clone(), now, undo: Vec::new(), redo: Vec::new(), revision: 0 })
+        Ok(Doc {
+            id: id.to_string(),
+            saved: now.clone(),
+            now,
+            undo: Vec::new(),
+            redo: Vec::new(),
+            revision: 0,
+            renames: Vec::new(),
+        })
     }
 
     /// The mission as the game would read it now.
@@ -223,6 +234,67 @@ impl Doc {
         library.effective(&self.id, &self.with_all(library, changes).own)
     }
 
+    /// Calls the group `old` `new` in every place of the mission that names it, as one step
+    /// to undo ([`groups::renamed`]).
+    pub fn rename_role(&mut self, library: &Library, old: &str, new: &str) {
+        let before = self.effective(library);
+        let target = groups::renamed(&before, old, new);
+        let mut state = self.now.clone();
+        state.own = groups::renamed(&state.own, old, new);
+        // What a base or a parent says is not in the mod's own entry: where the mission as
+        // flown still differs from what is wanted, the entry says it.
+        let have = library.effective(&self.id, &state.own);
+        for (name, wanted) in target.as_map().unwrap_or(&[]) {
+            let now = have.get(name);
+            if name == "roles" {
+                for (role, value) in wanted.as_map().unwrap_or(&[]) {
+                    if !now.and_then(|r| r.get(role)).is_some_and(|n| yaml_write::same(n, value)) {
+                        let path = ["roles", role.as_str()];
+                        state = self.applied(library, state, &path, Some(value.clone()));
+                    }
+                }
+            } else if !now.is_some_and(|n| yaml_write::same(n, wanted)) {
+                state = self.applied(library, state, &[name.as_str()], Some(wanted.clone()));
+            }
+        }
+        // The old name, if a base still has it.
+        let left: Vec<String> = library
+            .effective(&self.id, &state.own)
+            .get("roles")
+            .and_then(Node::as_map)
+            .unwrap_or(&[])
+            .iter()
+            .filter(|(k, v)| k.eq_ignore_ascii_case(old) && !k.eq_ignore_ascii_case(new) && !v.is_null())
+            .map(|(k, _)| k.clone())
+            .collect();
+        for key in left {
+            state = self.applied(library, state, &["roles", &key], None);
+        }
+        self.renames.push((old.to_string(), new.to_string()));
+        self.change(state);
+    }
+
+    /// `text` (a mod file, or a base's definition) with the keys of renamed groups renamed
+    /// where the mission to be written has the new name and no longer the old.
+    fn with_renames(&self, mut text: String, key: &str) -> String {
+        let wanted = |role: &str| get(&self.now.own, &["roles", role]).is_some_and(|n| !n.is_null());
+        // Both ways round: a rename may have been undone since the file was written.
+        let back: Vec<(&str, &str)> = self.renames.iter().rev().map(|(a, b)| (b.as_str(), a.as_str())).collect();
+        let forth = self.renames.iter().map(|(a, b)| (a.as_str(), b.as_str()));
+        for (from, to) in forth.chain(back) {
+            let has = |t: &str, role: &str| {
+                let doc = yaml::parse(t).ok();
+                doc.as_ref().and_then(|d| get(d, &["missions", key, "roles", role])).is_some()
+            };
+            if wanted(to) && !wanted(from) && !has(&text, to) {
+                if let Some(new) = yaml_write::rename_key(&text, &["missions", key, "roles", from], to) {
+                    text = new;
+                }
+            }
+        }
+        text
+    }
+
     /// Counts the states gone through: a page that keeps something worked out from the
     /// mission knows by it when to work it out again.
     pub fn revision(&self) -> u64 {
@@ -312,7 +384,8 @@ impl Doc {
                 }
                 put(&mut all, &o.key, self.now.own.clone());
                 put(&mut doc, "missions", all);
-                let text = yaml_write::rewrite(&old, &doc).map_err(|e| format!("{}: {e}", o.file.display()))?;
+                let from = self.with_renames(old.clone(), &o.key);
+                let text = yaml_write::rewrite(&from, &doc).map_err(|e| format!("{}: {e}", o.file.display()))?;
                 if text != old {
                     writes.push(Write { file: o.file.clone(), text: Some(text) });
                 }
@@ -320,7 +393,8 @@ impl Doc {
             None => {
                 let below = library.below.get(&self.id).ok_or("the mission is gone")?;
                 let source = Library::snippet(&below.file, &below.key)
-                    .and_then(|s| yaml_write::rename_key(&s, &["missions", &below.key], &self.id));
+                    .and_then(|s| yaml_write::rename_key(&s, &["missions", &below.key], &self.id))
+                    .map(|s| self.with_renames(s, &self.id));
                 let head = format!("Taken from '{}' and changed with the mission editor.", below.pack);
                 writes.push(library.new_entry(&self.id, self.now.own.clone(), source, &head)?);
             }

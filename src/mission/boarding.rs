@@ -208,7 +208,8 @@ impl MissionRun {
                     if st.goal.is_none_or(|g| g.group != group) {
                         let at_least = usize::from(kind == GoalKind::Attack);
                         let (leash, respond, near_me, share, to) = (None, None, None, None, None);
-                        st.goal = Some(Goal { kind, group, leash, respond, near_me, share, at_least, to });
+                        st.goal =
+                            Some(Goal { kind, group, leash, respond, near_me, share, at_least, to, cargo: false });
                     }
                 }
             }

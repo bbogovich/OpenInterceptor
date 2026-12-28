@@ -867,6 +867,8 @@ fn mission_fields() -> Vec<Field> {
             ]),
             "its members take up another behaviour, or go for somebody else",
         ),
+        super::mission::orders_field(),
+        super::mission::path_field(),
         f("flight", Ty::Bool, "they fly in formation until the enemy is near (the behaviour's tactics:)"),
         f("protect", Ty::Bool, "an objective the player must keep alive"),
         f("priority", Ty::Bool, "what the mission turns on (a grappler, a courier): the radar rings its members"),
@@ -967,6 +969,8 @@ fn mission_fields() -> Vec<Field> {
                     "how long after when: held it comes (0): 45s, or [60s, 90s] for any time between",
                 ),
                 f("times", Ty::Num, "it comes this many times at most, whenever when: holds (1; with every: no limit)"),
+                super::mission::orders_field(),
+                super::mission::path_field(),
             ]))),
             "reinforcements",
         ),
@@ -1085,6 +1089,8 @@ fn behaviour() -> Ty {
         "stand_off",
         "dock",
         "hangar",
+        "hold",
+        "path",
     ];
     const DO: &[&str] = &[
         "idle",
@@ -1101,6 +1107,8 @@ fn behaviour() -> Ty {
         "stand_off",
         "dock",
         "hangar",
+        "hold",
+        "path",
         "script",
     ];
     let state = Ty::Struct(vec![
@@ -1802,6 +1810,11 @@ pub fn rules_sections() -> Vec<Field> {
         f("systems", dict(system()), "ship systems by id"),
         f("cockpits", dict(cockpit()), "cockpits by id"),
         f("behaviours", dict(behaviour()), "AI behaviours by id"),
+        f(
+            "orders",
+            Ty::Def(super::orders::schema()),
+            "which behaviour flies each order of a mission (dock, escape, …) for a class or a kind of craft",
+        ),
         f("missions", dict(mission()), "mission types by id"),
         f(
             "voices",

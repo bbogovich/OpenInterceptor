@@ -70,6 +70,7 @@ use crate::audio::SoundBank;
 use crate::cli::Options;
 use crate::content::Content;
 use crate::formats::ini::Ini;
+use crate::hud::glyphs::draw_text;
 use crate::input::Bindings;
 use crate::render::Renderer;
 use macroquad::prelude::*;

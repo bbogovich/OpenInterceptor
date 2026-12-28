@@ -18,6 +18,7 @@
 //!   overlays for panels that may depend on what has been built).
 
 use super::{AppContext, Next};
+use crate::hud::glyphs::draw_text;
 use crate::model::{face_plane, ModelLod};
 use crate::render::camera::SpaceCamera;
 use glam::{Quat, Vec3};

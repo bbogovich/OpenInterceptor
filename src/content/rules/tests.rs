@@ -365,7 +365,7 @@ fn difficulty_variants_and_per_level_values() {
     assert_eq!(s.hull, 120.0, "a short list repeats its last value");
     let b = r.behaviour(s.behaviour.unwrap());
     assert_eq!((b.skill.aim, b.states.len()), (0.9, 1), "the variant merges into the base");
-    assert_eq!(r.behaviours.len(), 2, "b and the built-in fallback");
+    assert_eq!(r.behaviours.len(), 3, "b and the two built-in ones: the plain attack and the path");
     let (_, e) = build_at(&[source(0, text)], &lookup, Some("god"));
     assert!(e.iter().any(|x| x.contains("unknown difficulty 'god'")));
     let bad = "campaign: {difficulty: [a, b]}\nbehaviours:\n  x:\n    states: {s: {do: idle}}\n    variants: {zzz: {start: s}}\n";

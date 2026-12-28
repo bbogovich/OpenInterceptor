@@ -205,6 +205,10 @@ pub(super) fn behaviours(
     if !behaviours.iter().any(|b| b.id == "builtin_attack") {
         behaviours.push(BehaviourDef::builtin_attack(&object_schema));
     }
+    // And the one that flies a mission's `path:` where the rules name none.
+    if !behaviours.iter().any(|b| b.id == crate::content::orders::BUILTIN_PATH) {
+        behaviours.push(BehaviourDef::builtin_path());
+    }
     behaviours
 }
 

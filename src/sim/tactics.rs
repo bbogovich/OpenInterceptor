@@ -51,6 +51,9 @@ pub struct Goal {
     pub at_least: usize,
     /// Where a tug brings what it takes: a group like `group` (`goal: {take: …, to: frigate}`).
     pub to: Option<usize>,
+    /// A tug takes what it can of the group at once, without waiting for it to be disabled
+    /// (the order `steal_cargo`).
+    pub cargo: bool,
 }
 
 /// The two kinds of goal.
@@ -503,6 +506,7 @@ mod tests {
 
     fn attack_goal(group: usize) -> Goal {
         Goal {
+            cargo: false,
             kind: GoalKind::Attack,
             group,
             leash: Some(3000.0),

@@ -42,6 +42,7 @@
 //! it is compiled here against this mission's battle context (its roles included) and
 //! runs at the end of the battle, before the debrief, with the outcome's own actions.
 
+use super::orders::Order;
 use super::scenario::{personalities, AiRole, GoalDef};
 use super::schema::{Get, Unit};
 use crate::script::{self, action, Expr};
@@ -50,9 +51,11 @@ use glam::Vec3;
 mod boarding;
 mod jump;
 mod object;
+mod orders;
 pub use boarding::BoardingDef;
 pub use jump::{HomeDef, JumpDef};
 pub use object::ObjectDef;
+pub use orders::{orders_field, path_field, OrderDef, PathDef};
 
 /// Where (and when) a role's craft enter the battle.
 #[derive(Debug, Clone, PartialEq)]
@@ -166,6 +169,11 @@ pub struct RoleDef {
     pub scuttle: Option<Expr>,
     /// Its members take up another behaviour when a condition first holds (`change:`).
     pub change: Option<ChangeDef>,
+    /// What its members are told to do, line by line (`orders:`); empty = as `behaviour:` and
+    /// `goal:` say. With a `path:` and no `orders:` this is the one line "travel".
+    pub orders: Vec<OrderDef>,
+    /// Points they fly through (`path:`).
+    pub path: Option<PathDef>,
     /// `goal: {take: …, destroy_when: …}`, read.
     pub destroy_when: Option<Expr>,
     /// Whom the group attacks or guards (`goal: {attack: clippers}`); names are roles.
@@ -226,6 +234,8 @@ impl RoleDef {
             escort: None,
             scuttle: None,
             change: None,
+            orders: Vec::new(),
+            path: None,
             destroy_when: None,
             goal: None,
             surprise: false,
@@ -405,6 +415,10 @@ pub struct WaveDef {
     pub after: (f32, f32),
     /// How many times it comes at most (`times:`).
     pub times: u32,
+    /// What those who come with this wave are told to do; empty = as the role's.
+    pub orders: Vec<OrderDef>,
+    /// The points they fly through instead of the role's.
+    pub path: Option<PathDef>,
 }
 
 /// The classes of objectives beside the primary ones (`objectives:`), which decide the battle.
@@ -823,6 +837,11 @@ impl MissionDef {
                     }
                     None => None,
                 },
+                orders: match r.node("orders") {
+                    Some(n) => orders::parse_list(n, &role_names, &cond).map_err(at)?,
+                    None => Vec::new(),
+                },
+                path: r.node("path").map(PathDef::parse).transpose().map_err(at)?,
                 spare: match r.str("spare") {
                     Some(t) => Some(cond(t, &at("spare".into()))?),
                     None => None,
@@ -878,13 +897,49 @@ impl MissionDef {
                 delay: seconds(r, "delay"),
             });
         }
+        // `orders:` takes the place of `goal:`, `change:` and `escort:`; a `path:` alone is an
+        // order to travel it.
+        for (role, (_, node)) in roles.iter_mut().zip(role_nodes) {
+            let at = |m: &str| format!("roles.{}.{m}", role.name);
+            if role.path.is_some() && role.orders.is_empty() {
+                if role.goal.is_some() || role.escort.is_some() {
+                    return Err(at("path: with goal: or escort: write what they do as orders:"));
+                }
+                role.orders.push(orders::travel_only());
+            }
+            if role.orders.is_empty() {
+                continue;
+            }
+            if let Some(key) = ["goal", "change", "escort"].iter().find(|k| node.get(k).is_some()) {
+                return Err(at(&format!("orders: and {key}: together; write it as a line of orders:")));
+            }
+            if role.ai != AiRole::Enemy {
+                return Err(at("orders: only for craft the computer flies (ai: enemy); wingmen take the player's"));
+            }
+        }
         let mut waves = Vec::new();
         for (k, w) in g.node("waves").and_then(|n| n.as_seq()).unwrap_or(&[]).iter().enumerate() {
             let w = Get(w);
             let at = format!("waves[{k}]");
             let role = w.str("role").ok_or(format!("{at}: needs role:"))?;
             let role = role_names.iter().position(|r| r == role).ok_or(format!("{at}: unknown role '{role}'"))?;
+            let mut wave_orders = match w.node("orders") {
+                Some(n) => orders::parse_list(n, &role_names, &cond).map_err(|e| format!("{at}: {e}"))?,
+                None => Vec::new(),
+            };
+            let path = w.node("path").map(PathDef::parse).transpose().map_err(|e| format!("{at}: {e}"))?;
+            if path.is_some() && wave_orders.is_empty() {
+                // (The role's own orders stay, and they fly this path if they travel.)
+                if roles[role].orders.is_empty() {
+                    wave_orders.push(orders::travel_only());
+                }
+            }
+            if !wave_orders.is_empty() && roles[role].ai != AiRole::Enemy {
+                return Err(format!("{at}: orders: only for craft the computer flies (ai: enemy)"));
+            }
             waves.push(WaveDef {
+                orders: wave_orders,
+                path,
                 role,
                 when: cond(w.str("when").ok_or(format!("{at}: needs when:"))?, &at)?,
                 still: w.str("still").map(|s| cond(s, &at)).transpose()?,
@@ -989,6 +1044,27 @@ impl MissionDef {
                 }
             }
         }
+        let boarding = match g.node("boarding") {
+            Some(n) => Some(BoardingDef::parse(Get(n), &role_names, &cond)?),
+            None => None,
+        };
+        // Boarding is the mission's doing: the order only says which of the boarders' lines it is.
+        let lists = roles.iter().enumerate().map(|(i, r)| (i, &r.orders));
+        for (i, list) in lists.chain(waves.iter().map(|w| (w.role, &w.orders))) {
+            let boarder = boarding.as_ref().is_some_and(|b| b.boarders.contains(&i) || b.rescue == Some(i));
+            if !boarder && list.iter().any(|o| o.order == Order::Board) {
+                return Err(format!(
+                    "roles.{}.orders: board: the engine boards only for a group named in the mission's boarding: (boarders or rescue)",
+                    roles[i].name
+                ));
+            }
+        }
+        for r in &roles {
+            let back = r.orders.iter().find(|o| o.order == Order::Return);
+            if back.is_some_and(|o| o.to.is_none()) && r.home.is_none() {
+                return Err(format!("roles.{}.orders: return: needs to: or the role's home:", r.name));
+            }
+        }
         Ok(MissionDef {
             id: id.to_string(),
             others: Vec::new(),
@@ -1051,10 +1127,7 @@ impl MissionDef {
                 Some(n) => Some(PassengerDef::parse(Get(n), &role_names)?),
                 None => None,
             },
-            boarding: match g.node("boarding") {
-                Some(n) => Some(BoardingDef::parse(Get(n), &role_names, &cond)?),
-                None => None,
-            },
+            boarding,
             hostile: match g.node("hostile").and_then(|n| n.as_seq()) {
                 Some(pairs) => pairs
                     .iter()

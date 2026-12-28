@@ -10,6 +10,7 @@
 use super::{AppContext, Next};
 use crate::content::vfs::AssetKind;
 use crate::content::Content;
+use crate::hud::glyphs::draw_text;
 use macroquad::prelude::*;
 
 /// The browser's tabs.

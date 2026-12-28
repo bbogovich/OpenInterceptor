@@ -65,6 +65,18 @@ impl Ground {
         Ground { content, rules, shapes, models: ModelCache::default(), names }
     }
 
+    /// The rules of the content with this mod, which the other pages' lists are made from.
+    pub(super) fn rules(&self) -> &Ruleset {
+        &self.rules
+    }
+
+    /// The attachment points of a class's model: by name, or by number where it has none.
+    pub(super) fn mounts(&self, class: &str) -> Vec<String> {
+        let shape = self.rules.ship_id(class).and_then(|c| self.shapes.get(c.0 as usize));
+        let mounts = shape.map_or(&[][..], |s| &s.mounts[..]);
+        mounts.iter().enumerate().map(|(k, (name, ..))| name.clone().unwrap_or_else(|| k.to_string())).collect()
+    }
+
     /// The classes a tool offers, the most usual first. What is usual is read from the
     /// missions there are, so that no campaign's names are written here.
     fn classes(&self, tool: Tool) -> Vec<String> {

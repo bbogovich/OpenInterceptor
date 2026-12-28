@@ -39,6 +39,7 @@ mod boarding;
 mod gates;
 mod helpless;
 mod jump;
+mod orders;
 mod passenger;
 pub mod plan;
 
@@ -133,6 +134,8 @@ pub struct MissionRun {
     own_points: Vec<Vec3>,
     /// Where the craft now entering come from, if that was settled before.
     gate: Option<Vec3>,
+    /// Who is under `orders:`, and which line of each list counts.
+    orders: orders::Orders,
     /// Per wave with `every:`: the battle time it may come again.
     waves_again: Vec<f64>,
     chatter_done: Vec<bool>,
@@ -522,6 +525,7 @@ impl MissionRun {
             waves_gate: vec![None; def.waves.len()],
             own_points: Vec::new(),
             gate: None,
+            orders: Default::default(),
             tasks_met: vec![false; def.tasks.len()],
             waves_again: vec![0.0; def.waves.len()],
             chatter_done: vec![false; def.chatter.len()],
@@ -563,6 +567,7 @@ impl MissionRun {
         };
         let (mut w, player) = World::from_scenario(&scenario, rules, shapes, player_class)?;
         run.player = player;
+        run.orders = orders::Orders::set_up(def, &mut w);
         run.start = w.time;
         if let Some(e) = &def.environment {
             w.set_environment(e)?;
@@ -684,6 +689,7 @@ impl MissionRun {
             share: g.share,
             at_least: g.at_least,
             to: g.to.as_ref().and_then(named),
+            cargo: false,
         })
     }
 
@@ -960,9 +966,11 @@ impl MissionRun {
                     state.leader = Some(self.player);
                 }
             }
+            // Under `orders:` they say what it does; `goal:` is then not written.
+            let ordered = self.enlist(w, id, i, k as usize);
             if let Some(crate::sim::Ship { pilot: Pilot::Ai(state), .. }) = w.get_mut(id) {
                 // The world's groups are this mission's roles, by the same index.
-                if let Some(g) = &role.goal {
+                if let Some(g) = role.goal.as_ref().filter(|_| !ordered) {
                     if let Some(goal) = self.goal_for(g, k as usize) {
                         state.goal = Some(goal);
                         if g.guard {
@@ -973,7 +981,7 @@ impl MissionRun {
                 if role.flight {
                     state.flight = Some(flight);
                     // The first of a flight leads it; the others take the slots behind.
-                    if k > 0 {
+                    if k > 0 && !ordered {
                         state.offset = formation.slot(k as usize - 1);
                     }
                 }
@@ -1106,6 +1114,7 @@ impl MissionRun {
         let mut lines = Vec::new();
         self.open_ways(w);
         self.change_errands(w);
+        self.follow_orders(w, &mut lines);
         if self.debrief.is_some() {
             self.aftermath(w);
             self.close_gates(w);
@@ -1178,9 +1187,11 @@ impl MissionRun {
                 if let Some(e) = wave.every {
                     self.waves_again[k] = w.time + e as f64;
                 }
+                self.orders.from_wave = Some(k);
                 if let Err(e) = self.spawn_role(w, wave.role, wave.count, wave.at.as_ref()) {
                     lines.push(format!("MISSION ERROR: {e}"));
                 }
+                self.orders.from_wave = None;
             }
         }
         self.close_gates(w);

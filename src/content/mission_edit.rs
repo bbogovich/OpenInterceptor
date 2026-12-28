@@ -7,7 +7,9 @@
 //!   missions there are, where each comes from, their texts; and the things done to whole
 //!   missions (new, copy, rename, remove);
 //! - [`Doc`] is one mission being edited: a tree with undo and redo, saved into the mod;
-//! - [`fields`] tells from the schema which keys have a simple field.
+//! - [`fields`] tells from the schema which keys have a simple field;
+//! - [`map`] and [`groups`] say what the map and the Groups page change, [`condition`] how a
+//!   condition is taken apart for its builder.
 //!
 //! ## Layers
 //!
@@ -32,8 +34,10 @@ use crate::formats::yaml_write;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+pub mod condition;
 mod doc;
 pub mod fields;
+pub mod groups;
 pub mod map;
 pub use doc::{Change, Doc, Text};
 

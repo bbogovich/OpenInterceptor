@@ -39,6 +39,7 @@ pub mod looks;
 pub mod mission;
 pub mod mission_edit;
 pub mod music;
+pub mod orders;
 pub mod pack;
 pub mod rules;
 pub mod scenario;

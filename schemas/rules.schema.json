@@ -617,10 +617,10 @@
           "start": {"description": "the first state", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "vars": {"description": "object variables (at most 8): read with var(name), set by scripts with set_var", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
           "states": {"description": "state name: manoeuvre and parameters", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
-                "do": {"description": "the manoeuvre, or script (a Tier 2 script decides; see call:)", "enum": ["idle", "circle", "patrol", "attack", "evade", "retreat", "turret", "tow", "escort", "travel", "mine", "stand_off", "dock", "hangar", "script"]},
+                "do": {"description": "the manoeuvre, or script (a Tier 2 script decides; see call:)", "enum": ["idle", "circle", "patrol", "attack", "evade", "retreat", "turret", "tow", "escort", "travel", "mine", "stand_off", "dock", "hangar", "hold", "path", "script"]},
                 "call": {"description": "do: script: the function to run, scripts/<file>.ois:<function> (object context)", "type": "string"},
                 "every": {"description": "do: script: seconds between runs (0.5 s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
-                "fly": {"description": "do: script: the manoeuvre flown meanwhile (attack)", "enum": ["idle", "circle", "patrol", "attack", "evade", "retreat", "turret", "tow", "escort", "travel", "mine", "stand_off", "dock", "hangar"]},
+                "fly": {"description": "do: script: the manoeuvre flown meanwhile (attack)", "enum": ["idle", "circle", "patrol", "attack", "evade", "retreat", "turret", "tow", "escort", "travel", "mine", "stand_off", "dock", "hangar", "hold", "path"]},
                 "range": {"description": "attack: open fire inside; patrol: radius; turret: reach; mine: trigger distance", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "fire_cone": {"description": "fire when the aim point is within this angle of the nose", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(deg)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(deg)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "burst": {"description": "seconds of firing", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -739,6 +739,147 @@
           "delete": {"type": "boolean"},
           "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
         }}},
+    "orders": {"description": "which behaviour flies each order of a mission (dock, escape, …) for a class or a kind of craft", "type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
+        "attack": {"description": "who flies this order", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
+              "behaviour": {"description": "the behaviour that flies the order, for any class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "kinds": {"description": "per kind of craft (fighter, capital, …): a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "classes": {"description": "per class id: a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
+              "delete": {"type": "boolean"},
+              "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
+            }}]},
+        "destroy": {"description": "who flies this order", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
+              "behaviour": {"description": "the behaviour that flies the order, for any class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "kinds": {"description": "per kind of craft (fighter, capital, …): a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "classes": {"description": "per class id: a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
+              "delete": {"type": "boolean"},
+              "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
+            }}]},
+        "disable": {"description": "who flies this order", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
+              "behaviour": {"description": "the behaviour that flies the order, for any class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "kinds": {"description": "per kind of craft (fighter, capital, …): a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "classes": {"description": "per class id: a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
+              "delete": {"type": "boolean"},
+              "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
+            }}]},
+        "defend": {"description": "who flies this order", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
+              "behaviour": {"description": "the behaviour that flies the order, for any class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "kinds": {"description": "per kind of craft (fighter, capital, …): a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "classes": {"description": "per class id: a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
+              "delete": {"type": "boolean"},
+              "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
+            }}]},
+        "follow": {"description": "who flies this order", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
+              "behaviour": {"description": "the behaviour that flies the order, for any class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "kinds": {"description": "per kind of craft (fighter, capital, …): a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "classes": {"description": "per class id: a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
+              "delete": {"type": "boolean"},
+              "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
+            }}]},
+        "escort": {"description": "who flies this order", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
+              "behaviour": {"description": "the behaviour that flies the order, for any class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "kinds": {"description": "per kind of craft (fighter, capital, …): a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "classes": {"description": "per class id: a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
+              "delete": {"type": "boolean"},
+              "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
+            }}]},
+        "dock": {"description": "who flies this order", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
+              "behaviour": {"description": "the behaviour that flies the order, for any class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "kinds": {"description": "per kind of craft (fighter, capital, …): a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "classes": {"description": "per class id: a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
+              "delete": {"type": "boolean"},
+              "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
+            }}]},
+        "steal_cargo": {"description": "who flies this order", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
+              "behaviour": {"description": "the behaviour that flies the order, for any class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "kinds": {"description": "per kind of craft (fighter, capital, …): a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "classes": {"description": "per class id: a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
+              "delete": {"type": "boolean"},
+              "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
+            }}]},
+        "capture": {"description": "who flies this order", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
+              "behaviour": {"description": "the behaviour that flies the order, for any class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "kinds": {"description": "per kind of craft (fighter, capital, …): a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "classes": {"description": "per class id: a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
+              "delete": {"type": "boolean"},
+              "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
+            }}]},
+        "board": {"description": "who flies this order", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
+              "behaviour": {"description": "the behaviour that flies the order, for any class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "kinds": {"description": "per kind of craft (fighter, capital, …): a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "classes": {"description": "per class id: a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
+              "delete": {"type": "boolean"},
+              "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
+            }}]},
+        "travel": {"description": "who flies this order", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
+              "behaviour": {"description": "the behaviour that flies the order, for any class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "kinds": {"description": "per kind of craft (fighter, capital, …): a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "classes": {"description": "per class id: a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
+              "delete": {"type": "boolean"},
+              "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
+            }}]},
+        "patrol": {"description": "who flies this order", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
+              "behaviour": {"description": "the behaviour that flies the order, for any class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "kinds": {"description": "per kind of craft (fighter, capital, …): a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "classes": {"description": "per class id: a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
+              "delete": {"type": "boolean"},
+              "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
+            }}]},
+        "circle": {"description": "who flies this order", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
+              "behaviour": {"description": "the behaviour that flies the order, for any class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "kinds": {"description": "per kind of craft (fighter, capital, …): a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "classes": {"description": "per class id: a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
+              "delete": {"type": "boolean"},
+              "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
+            }}]},
+        "escape": {"description": "who flies this order", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
+              "behaviour": {"description": "the behaviour that flies the order, for any class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "kinds": {"description": "per kind of craft (fighter, capital, …): a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "classes": {"description": "per class id: a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
+              "delete": {"type": "boolean"},
+              "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
+            }}]},
+        "return": {"description": "who flies this order", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
+              "behaviour": {"description": "the behaviour that flies the order, for any class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "kinds": {"description": "per kind of craft (fighter, capital, …): a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "classes": {"description": "per class id: a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
+              "delete": {"type": "boolean"},
+              "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
+            }}]},
+        "stand_off": {"description": "who flies this order", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
+              "behaviour": {"description": "the behaviour that flies the order, for any class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "kinds": {"description": "per kind of craft (fighter, capital, …): a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "classes": {"description": "per class id: a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
+              "delete": {"type": "boolean"},
+              "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
+            }}]},
+        "hold": {"description": "who flies this order", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
+              "behaviour": {"description": "the behaviour that flies the order, for any class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "kinds": {"description": "per kind of craft (fighter, capital, …): a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "classes": {"description": "per class id: a behaviour", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
+              "delete": {"type": "boolean"},
+              "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
+            }}]},
+        "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
+        "delete": {"type": "boolean"},
+        "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
+      }},
     "missions": {"description": "mission types by id", "type": "object", "additionalProperties": {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
           "name": {"description": "shown in the launcher (a @key)", "type": "string"},
           "briefing": {"description": "the briefing text (a @key); {system}, {base}, {enemy} and {raid} are filled in", "type": "string"},
@@ -851,6 +992,25 @@
                         "near_me": {"description": "with guard: enemies nearer to the guard than this come first, then those nearest its charge", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
                       }}
                   }},
+                "orders": {"description": "what they are told to do: the last line whose when: has held counts", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                      "when": {"description": "from when it counts; only the first line may leave it out (from the start)", "type": "string"},
+                      "do": {"description": "the order", "enum": ["attack", "destroy", "disable", "defend", "follow", "escort", "dock", "steal_cargo", "capture", "board", "travel", "patrol", "circle", "escape", "return", "stand_off", "hold", "behaviour"]},
+                      "of": {"description": "the role, or roles, it is about", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
+                      "to": {"description": "capture, steal_cargo: the role the catch is brought to; return: whose hangar", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                      "behaviour": {"description": "a behaviour to fly it with, instead of the table's", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                      "point": {"description": "travel, patrol, circle: a place [x, y, z] instead of a role", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                      "radius": {"description": "patrol, circle: how far round", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "leash": {"description": "as goal.leash", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "respond": {"description": "as goal.respond", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "near_me": {"description": "defend: as goal.near_me", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "chance": {"description": "attack, destroy: as goal.chance", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "attackers": {"description": "attack, destroy: as goal.attackers", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "at_least": {"description": "as goal.at_least (destroy: at least 1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                    }}},
+                "path": {"description": "points they fly through (travel; with no orders they do so from the start)", "anyOf": [{"type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}}, {"type": "object", "additionalProperties": false, "properties": {
+                      "points": {"description": "the points, [x, y, z] in metres", "type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}},
+                      "then": {"description": "after the last one: stop there (default) or loop", "enum": ["stop", "loop"]}
+                    }}]},
                 "flight": {"description": "they fly in formation until the enemy is near (the behaviour's tactics:)", "type": "boolean"},
                 "protect": {"description": "an objective the player must keep alive", "type": "boolean"},
                 "priority": {"description": "what the mission turns on (a grappler, a courier): the radar rings its members", "type": "boolean"},
@@ -941,7 +1101,26 @@
                   }},
                 "every": {"description": "comes again this long after it last came, while when holds", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "after": {"description": "how long after when: held it comes (0): 45s, or [60s, 90s] for any time between", "anyOf": [{"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}, {"type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}}]},
-                "times": {"description": "it comes this many times at most, whenever when: holds (1; with every: no limit)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                "times": {"description": "it comes this many times at most, whenever when: holds (1; with every: no limit)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                "orders": {"description": "what they are told to do: the last line whose when: has held counts", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                      "when": {"description": "from when it counts; only the first line may leave it out (from the start)", "type": "string"},
+                      "do": {"description": "the order", "enum": ["attack", "destroy", "disable", "defend", "follow", "escort", "dock", "steal_cargo", "capture", "board", "travel", "patrol", "circle", "escape", "return", "stand_off", "hold", "behaviour"]},
+                      "of": {"description": "the role, or roles, it is about", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
+                      "to": {"description": "capture, steal_cargo: the role the catch is brought to; return: whose hangar", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                      "behaviour": {"description": "a behaviour to fly it with, instead of the table's", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                      "point": {"description": "travel, patrol, circle: a place [x, y, z] instead of a role", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                      "radius": {"description": "patrol, circle: how far round", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "leash": {"description": "as goal.leash", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "respond": {"description": "as goal.respond", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "near_me": {"description": "defend: as goal.near_me", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "chance": {"description": "attack, destroy: as goal.chance", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "attackers": {"description": "attack, destroy: as goal.attackers", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "at_least": {"description": "as goal.at_least (destroy: at least 1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                    }}},
+                "path": {"description": "points they fly through (travel; with no orders they do so from the start)", "anyOf": [{"type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}}, {"type": "object", "additionalProperties": false, "properties": {
+                      "points": {"description": "the points, [x, y, z] in metres", "type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}},
+                      "then": {"description": "after the last one: stop there (default) or loop", "enum": ["stop", "loop"]}
+                    }}]}
               }}},
           "objectives": {"description": "how the battle ends", "type": "object", "additionalProperties": false, "properties": {
               "win": {"description": "the player wins when this holds", "type": "string"},
@@ -1113,6 +1292,25 @@
                                 "near_me": {"description": "with guard: enemies nearer to the guard than this come first, then those nearest its charge", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
                               }}
                           }},
+                        "orders": {"description": "what they are told to do: the last line whose when: has held counts", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                              "when": {"description": "from when it counts; only the first line may leave it out (from the start)", "type": "string"},
+                              "do": {"description": "the order", "enum": ["attack", "destroy", "disable", "defend", "follow", "escort", "dock", "steal_cargo", "capture", "board", "travel", "patrol", "circle", "escape", "return", "stand_off", "hold", "behaviour"]},
+                              "of": {"description": "the role, or roles, it is about", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
+                              "to": {"description": "capture, steal_cargo: the role the catch is brought to; return: whose hangar", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                              "behaviour": {"description": "a behaviour to fly it with, instead of the table's", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                              "point": {"description": "travel, patrol, circle: a place [x, y, z] instead of a role", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                              "radius": {"description": "patrol, circle: how far round", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                              "leash": {"description": "as goal.leash", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                              "respond": {"description": "as goal.respond", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                              "near_me": {"description": "defend: as goal.near_me", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                              "chance": {"description": "attack, destroy: as goal.chance", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                              "attackers": {"description": "attack, destroy: as goal.attackers", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                              "at_least": {"description": "as goal.at_least (destroy: at least 1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                            }}},
+                        "path": {"description": "points they fly through (travel; with no orders they do so from the start)", "anyOf": [{"type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}}, {"type": "object", "additionalProperties": false, "properties": {
+                              "points": {"description": "the points, [x, y, z] in metres", "type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}},
+                              "then": {"description": "after the last one: stop there (default) or loop", "enum": ["stop", "loop"]}
+                            }}]},
                         "flight": {"description": "they fly in formation until the enemy is near (the behaviour's tactics:)", "type": "boolean"},
                         "protect": {"description": "an objective the player must keep alive", "type": "boolean"},
                         "priority": {"description": "what the mission turns on (a grappler, a courier): the radar rings its members", "type": "boolean"},
@@ -1203,7 +1401,26 @@
                           }},
                         "every": {"description": "comes again this long after it last came, while when holds", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                         "after": {"description": "how long after when: held it comes (0): 45s, or [60s, 90s] for any time between", "anyOf": [{"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}, {"type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}}]},
-                        "times": {"description": "it comes this many times at most, whenever when: holds (1; with every: no limit)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                        "times": {"description": "it comes this many times at most, whenever when: holds (1; with every: no limit)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "orders": {"description": "what they are told to do: the last line whose when: has held counts", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                              "when": {"description": "from when it counts; only the first line may leave it out (from the start)", "type": "string"},
+                              "do": {"description": "the order", "enum": ["attack", "destroy", "disable", "defend", "follow", "escort", "dock", "steal_cargo", "capture", "board", "travel", "patrol", "circle", "escape", "return", "stand_off", "hold", "behaviour"]},
+                              "of": {"description": "the role, or roles, it is about", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
+                              "to": {"description": "capture, steal_cargo: the role the catch is brought to; return: whose hangar", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                              "behaviour": {"description": "a behaviour to fly it with, instead of the table's", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                              "point": {"description": "travel, patrol, circle: a place [x, y, z] instead of a role", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                              "radius": {"description": "patrol, circle: how far round", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                              "leash": {"description": "as goal.leash", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                              "respond": {"description": "as goal.respond", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                              "near_me": {"description": "defend: as goal.near_me", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                              "chance": {"description": "attack, destroy: as goal.chance", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                              "attackers": {"description": "attack, destroy: as goal.attackers", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                              "at_least": {"description": "as goal.at_least (destroy: at least 1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                            }}},
+                        "path": {"description": "points they fly through (travel; with no orders they do so from the start)", "anyOf": [{"type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}}, {"type": "object", "additionalProperties": false, "properties": {
+                              "points": {"description": "the points, [x, y, z] in metres", "type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}},
+                              "then": {"description": "after the last one: stop there (default) or loop", "enum": ["stop", "loop"]}
+                            }}]}
                       }}},
                   "objectives": {"description": "how the battle ends", "type": "object", "additionalProperties": false, "properties": {
                       "win": {"description": "the player wins when this holds", "type": "string"},

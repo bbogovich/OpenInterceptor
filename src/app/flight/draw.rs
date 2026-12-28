@@ -12,6 +12,7 @@ use super::{
 };
 use crate::app::AppContext;
 use crate::content::rules::GaugeValue;
+use crate::hud::glyphs::{self, draw_text};
 use crate::hud::{self, draw::HudFrame, layout, Layout, MfdPage};
 use crate::input::View;
 use crate::render::camera::SpaceCamera;
@@ -181,7 +182,7 @@ impl FlightSession {
             let title = menu.title(&self.world);
             let line = |r: &super::radio_menu::Row| format!("{}  {}", r.digit, r.label);
             // Wide enough for the longest row (a taunt is a sentence).
-            let widest = rows.iter().map(|r| measure_text(&line(r), None, 20, 1.0).width).fold(0.0, f32::max);
+            let widest = rows.iter().map(|r| glyphs::width(&line(r), 20.0)).fold(0.0, f32::max);
             let w = (widest + 32.0).max(300.0).min(screen.x - 20.0);
             let h = 34.0 + rows.len().max(1) as f32 * 26.0;
             let (x, y) = (screen.x * 0.5 - w * 0.5, screen.y * 0.18);

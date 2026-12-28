@@ -10,6 +10,7 @@
 //! a component with a `frame` method rather than a top-level screen of its own.
 
 use super::AppContext;
+use crate::hud::glyphs::{self, draw_text};
 use crate::input::editor::{Capture, Editor, Row, Slot};
 use crate::input::gamepad::Button;
 use crate::input::stick::describe;
@@ -316,7 +317,7 @@ impl ControlsMenu {
 /// As much of `text` as fits into `width` pixels.
 fn fitting(text: &str, width: f32, size: f32) -> &str {
     let mut end = text.len();
-    while end > 0 && measure_text(&text[..end], None, size as u16, 1.0).width > width {
+    while end > 0 && glyphs::width(&text[..end], size) > width {
         // (A character may take several bytes; the text is cut between characters.)
         end = text[..end].char_indices().last().map_or(0, |(k, _)| k);
     }

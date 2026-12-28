@@ -35,6 +35,7 @@ use super::{AppContext, Next};
 use crate::content::rules::{Anchor, GaugeValue};
 use crate::content::scenario::NavPoint;
 use crate::hud::art::ArtTextures;
+use crate::hud::glyphs::{self, draw_text};
 use crate::hud::{self, draw::HudFrame, layout, Layout, MessageLog, MfdPage};
 use crate::input::{ChaseInput, Command, View};
 use crate::render::camera::SpaceCamera;
@@ -1297,7 +1298,7 @@ fn help_layout(group_sizes: &[usize], per_column: usize, screen_width: f32, size
 /// Shortens `text` with a trailing "..." until it is at most `max_width` pixels wide at
 /// `size`, so a long description never runs into the next column.
 fn fit_text(text: &str, max_width: f32, size: f32) -> String {
-    let width = |s: &str| measure_text(s, None, size as u16, 1.0).width;
+    let width = |s: &str| glyphs::width(s, size);
     if width(text) <= max_width {
         return text.to_string();
     }
@@ -1411,7 +1412,7 @@ fn wrap_text(text: &str, width: usize) -> Vec<String> {
 }
 
 fn draw_centered(s: &str, y: f32, size: f32, color: Color) {
-    let w = measure_text(s, None, size as u16, 1.0).width;
+    let w = glyphs::width(s, size);
     draw_text(s, (screen_width() - w) * 0.5, y, size, color);
 }
 

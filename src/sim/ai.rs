@@ -188,6 +188,14 @@ pub struct AiState {
     pub spell: Option<super::psi::Spell>,
     /// What the pilot was sent to do ([`super::tactics`]); `None`: fight whoever is near.
     pub goal: Option<super::tactics::Goal>,
+    /// The mission's path it flies (`path:`): an index into [`World::paths`], and the point it
+    /// is making for.
+    pub path: Option<u32>,
+    pub path_at: u32,
+    /// `patrol` and `circle` go round this instead of the place the pilot started from, at
+    /// `radius` metres if that is given.
+    pub around: Option<Vec3>,
+    pub radius: Option<f32>,
     /// The flight it arrived with (a group of the world), and whether it has left the
     /// formation to fight.
     pub flight: Option<usize>,
@@ -262,6 +270,10 @@ impl AiState {
             call: None,
             spell: None,
             goal: None,
+            path: None,
+            path_at: 0,
+            around: None,
+            radius: None,
             flight: None,
             loose: false,
             retarget_clock: 0.0,
@@ -739,8 +751,8 @@ fn fly(
         Manoeuvre::Idle => (Controls::default(), ship.target),
         Manoeuvre::Circle => (circle(w, ship), None),
         Manoeuvre::Patrol => {
-            let home = st.home.unwrap_or(ship.position);
-            let r = p.range.max(100.0);
+            let home = st.around.or(st.home).unwrap_or(ship.position);
+            let r = st.radius.unwrap_or(p.range).max(100.0);
             let speed = top_speed(w, ship) * p.speed * 0.6;
             let angle = w.time as f32 * speed / r + me.index as f32;
             let point = home + Vec3::new(angle.cos() * r, 0.0, angle.sin() * r);
@@ -847,6 +859,8 @@ fn fly(
         Manoeuvre::Travel => (travel(w, me, st, p), None),
         Manoeuvre::StandOff => (stand_off(w, me, st, p), None),
         Manoeuvre::Dock => (dock(w, me, st, p), None),
+        Manoeuvre::Path => (fly_path(w, me, st, p), None),
+        Manoeuvre::Hold => (Controls { hold_speed: Some(0.0), ..Default::default() }, ship.target),
         Manoeuvre::Hangar => (go_home(w, me, st, p), None),
         Manoeuvre::Mine => {
             // Detonate when a hostile is inside the trigger distance; `range: 0` means on
@@ -862,6 +876,49 @@ fn fly(
             (c, None)
         }
     }
+}
+
+/// Path: from point to point of the mission's `path:`, then round again or to a stop. Without a
+/// path, to the order's ship or place; with neither, straight on.
+fn fly_path(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> Controls {
+    let ship = w.get(me).expect("think only visits live ships");
+    let class = w.rules.ship(ship.class);
+    let top = top_speed(w, ship) * p.speed;
+    let radius = w.shapes[ship.class.0 as usize].radius;
+    // A point counts as passed within this: a slow turner would otherwise circle it for ever.
+    let turn = top / class.yaw_rate.min(class.pitch_rate).to_radians().max(0.05);
+    let reach = (radius * 2.0).max(1.5 * turn).max(100.0);
+    // Each of a group keeps its own place beside the points, so that they do not all want one.
+    let beside = Vec3::new(st.offset.x, st.offset.y, 0.0);
+    let path = st.path.and_then(|k| w.paths.get(k as usize));
+    let (there, last) = if let Some(path) = path {
+        let n = path.points.len() as u32;
+        let at = path.points[st.path_at.min(n - 1) as usize] + beside;
+        let last = !path.loops && st.path_at + 1 >= n;
+        if !last && ship.position.distance(at) <= reach {
+            st.path_at = (st.path_at + 1) % n;
+        }
+        (at, last)
+    } else if let Some(o) = st.goal.and_then(|g| super::tactics::objective(w, me, &g)).and_then(|o| w.get(o)) {
+        let room = w.shapes[o.class.0 as usize].radius * 2.0 + radius + 150.0;
+        let way = (ship.position - o.position).normalize_or(Vec3::Z);
+        (o.position + way * room, true)
+    } else if let Some(there) = st.around {
+        (there + beside, true)
+    } else {
+        return Controls { hold_speed: Some(top), ..Default::default() };
+    };
+    let far = ship.position.distance(there);
+    if last && far <= radius.max(30.0) {
+        return Controls { hold_speed: Some(0.0), ..Default::default() };
+    }
+    let (pitch, yaw, roll, ahead) = steer_towards(ship, there);
+    // It comes round first, and slows down for the place where it is to stop.
+    let mut speed = if ahead < 0.8 { top * 0.4 } else { top };
+    if last {
+        speed = speed.min((far * 0.3).max(5.0));
+    }
+    Controls { pitch, yaw, roll, hold_speed: Some(speed), ..Default::default() }
 }
 
 /// Flies at a moving point and fires its beams at it: a bomb in flight, which is no ship
@@ -1717,7 +1774,7 @@ fn tow(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> (Controls, Option
         }
         // One with a ship to bring things to takes the cargo meanwhile: a container of any of the
         // craft it was sent for, or one that has come loose.
-        if g.to.is_some() {
+        if g.to.is_some() || g.cargo {
             let group = w.groups.get(g.group);
             let theirs = |x: &Ship| x.mount.is_none_or(|(hub, _, _)| group.is_some_and(|v| v.contains(&hub)));
             let container = w

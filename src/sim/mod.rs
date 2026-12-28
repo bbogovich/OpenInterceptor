@@ -943,6 +943,8 @@ pub struct World {
     /// Groups of ships that goals and flights name by index ([`tactics`]): a mission's
     /// roles, in its order, or whatever a scenario's `goal:` keys name.
     pub groups: Vec<Vec<ShipId>>,
+    /// The mission's paths (`path:`), which pilots name by their index ([`ai::AiState`]).
+    pub paths: Vec<crate::content::mission::PathDef>,
     /// Where the battle is: open space, or an atmosphere over a ground (see [`env`]).
     pub env: env::Env,
     /// Deterministic random-number state (xorshift), for AI variety.
@@ -1024,6 +1026,7 @@ impl World {
             hazards: Default::default(),
             wing_formation: None,
             groups: Vec::new(),
+            paths: Vec::new(),
             env: Default::default(),
             fit_context: Default::default(),
             fits_made: Vec::new(),
@@ -1751,6 +1754,7 @@ impl World {
                 _ => tactics::GoalKind::Attack,
             };
             let goal = tactics::Goal {
+                cargo: false,
                 kind,
                 group: w.groups.len(),
                 leash: g.leash,

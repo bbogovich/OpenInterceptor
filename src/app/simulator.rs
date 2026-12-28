@@ -24,6 +24,7 @@ use crate::content::mission::MissionDef;
 use crate::content::rules::{Ruleset, ShipKind};
 use crate::content::scenario::AiRole;
 use crate::content::screens::UiAction;
+use crate::hud::glyphs::draw_text;
 use glam::Vec3;
 use macroquad::prelude::*;
 

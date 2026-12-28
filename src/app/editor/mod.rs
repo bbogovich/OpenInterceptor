@@ -8,6 +8,8 @@
 //! - [`mission`]: one mission, a list of what can be changed at the left and the chosen one
 //!   at the right. What the list holds comes from [`texts`] (briefing and texts) or
 //!   [`fields`] (the simple fields and the parts a later version edits);
+//! - [`groups`]: the Groups page, with [`condition`] (the condition builder, for any page
+//!   that asks *when*) and [`pick`] (choosing from a list);
 //! - [`map`]: a mission's first page, the battlefield ([`view`] has its arithmetic, [`draw`]
 //!   its pictures);
 //! - [`textbox`] does the typing.
@@ -17,11 +19,14 @@
 //! While something is typed the focus is left alone ([`Editor::typing`]) and the keys are
 //! text.
 
+mod condition;
 mod draw;
 mod fields;
+mod groups;
 mod list;
 mod map;
 mod mission;
+mod pick;
 mod textbox;
 mod texts;
 mod view;

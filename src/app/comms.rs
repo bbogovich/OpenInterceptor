@@ -13,6 +13,7 @@
 use crate::content::rules::Ruleset;
 use crate::content::Content;
 use crate::formats::smacker::Smacker;
+use crate::hud::glyphs::draw_text;
 use macroquad::prelude::*;
 
 /// A loaded face.

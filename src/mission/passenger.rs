@@ -164,6 +164,7 @@ impl MissionRun {
                 if let Some(Pilot::Ai(st)) = w.get_mut(id).map(|s| &mut s.pilot) {
                     // (To guard is not to shoot at it: the seekers look, the shuttles dock.)
                     st.goal.get_or_insert(Goal {
+                        cargo: false,
                         kind: GoalKind::Guard,
                         group,
                         leash: None,

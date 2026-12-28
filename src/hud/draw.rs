@@ -11,6 +11,7 @@ use super::{
 };
 use crate::content::equipment::PowerRules;
 use crate::content::rules::GaugeValue;
+use crate::hud::glyphs::{self, draw_text};
 use crate::render::camera::SpaceCamera;
 use crate::sim::ShieldBalance;
 use crate::sim::{ai, ShipId, World};
@@ -99,7 +100,7 @@ fn text(s: &str, x: f32, y: f32, size: f32, color: Color) {
 /// Width of `s` per pixel of font size (text width scales linearly with size, so one
 /// measurement at a reference size gives every size).
 fn width_per_px(s: &str) -> f32 {
-    measure_text(s, None, 64, 1.0).width / 64.0
+    glyphs::width(s, 64.0) / 64.0
 }
 
 /// The largest font size, at most `max`, at which `rows` lines (the widest being the
@@ -425,7 +426,7 @@ pub fn draw_instrument(f: &HudFrame, me: &crate::sim::Ship, name: &str, r: [f32;
             if let Some(m) = f.messages.line(f.now, rules.flight.calls_first) {
                 let size = legible(fit_size(&[m], 1, r[2], r[3], 20.0 * f.text_scale), f).min(r[3] * 1.1);
                 let m = &clip(m, size, r[2]);
-                let w = measure_text(m, None, size as u16, 1.0).width;
+                let w = glyphs::width(m, size);
                 text(m, r[0] + (r[2] - w) * 0.5, r[1] + (r[3] - size) * 0.5, size, HUD_BRIGHT);
             }
         }
@@ -1211,7 +1212,7 @@ pub fn draw_cockpit(tex: &Texture2D, layout: Layout) {
 /// Small caption in a corner (view name, pause state, help).
 pub fn draw_caption(s: &str, corner_right: bool) {
     let size = 16.0;
-    let w = measure_text(s, None, size as u16, 1.0).width;
+    let w = glyphs::width(s, size);
     let x = if corner_right { screen_width() - w - 10.0 } else { 10.0 };
     text(s, x, screen_height() - size - 8.0, size, Color::new(1.0, 1.0, 1.0, 0.7));
 }

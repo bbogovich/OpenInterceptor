@@ -1,11 +1,12 @@
 //! # One mission
 //!
-//! Four tabs. The first is the [map](super::map); the others are laid out alike: a list of
-//! what there is at the left, the chosen entry at the right with its value and help. Undo,
-//! redo and save are at the top.
+//! Five tabs. The first is the [map](super::map) and the second the
+//! [groups](super::groups); the others are laid out alike: a list of what there is at the
+//! left, the chosen entry at the right with its value and help. Undo, redo and save are at
+//! the top.
 
 use super::textbox::{self, TextBox};
-use super::{fields, map, texts, Editor, Prompt};
+use super::{fields, groups, map, texts, Editor, Prompt};
 use crate::app::workshop::Drawer;
 use crate::app::AppContext;
 use crate::content::mission_edit::{fields as spec, Doc, Library};
@@ -16,7 +17,7 @@ use std::collections::BTreeMap;
 
 const LIST: [f32; 4] = [40.0, 142.0, 600.0, 466.0];
 const CHOSEN: [f32; 4] = [660.0, 142.0, 580.0, 466.0];
-const TABS: [&str; 4] = ["Map", "Briefing and texts", "Fields", "Other parts"];
+const TABS: [&str; 5] = ["Map", "Groups", "Briefing and texts", "Fields", "Other parts"];
 
 /// What can be done with an entry of the list.
 pub(super) enum Kind {
@@ -43,8 +44,9 @@ pub(super) struct Item {
 pub(super) struct Open {
     pub doc: Doc,
     tab: usize,
-    lists: [crate::app::widgets::ListView; 4],
+    lists: [crate::app::widgets::ListView; 5],
     map: map::MapPage,
+    groups: groups::GroupsPage,
     /// What is being typed for the chosen entry.
     typed: Option<TextBox>,
     /// The names a field of this kind may take, by field.
@@ -81,13 +83,14 @@ impl Open {
         .map(|(k, v)| (k.to_string(), v))
         .collect();
         let (fields, mut later) = (spec::simple(), spec::later());
-        // These are edited on the map now.
-        later.retain(|(name, _)| !["hazards", "objects", "jump_points"].contains(name));
+        // These are edited on the map and the Groups page now.
+        later.retain(|(name, _)| !["hazards", "objects", "jump_points", "roles"].contains(name));
         Ok(Open {
             doc,
             tab: 0,
             lists: Default::default(),
             map: Default::default(),
+            groups: Default::default(),
             typed: None,
             choices,
             fields,
@@ -96,7 +99,7 @@ impl Open {
     }
 
     pub(super) fn typing(&self) -> bool {
-        self.typed.is_some() || self.map.typing()
+        self.typed.is_some() || self.map.typing() || self.groups.typing()
     }
 
     pub(super) fn wants_arrows(&self) -> bool {
@@ -105,9 +108,9 @@ impl Open {
 
     fn items(&self, library: &Library) -> Vec<Item> {
         match self.tab {
-            0 => Vec::new(), // the map draws its own page
-            1 => texts::items(&self.doc, library),
-            2 => fields::items(&self.doc, library, &self.fields),
+            0 | 1 => Vec::new(), // the map and the groups draw their own pages
+            2 => texts::items(&self.doc, library),
+            3 => fields::items(&self.doc, library, &self.fields),
             _ => fields::later(&self.doc, library, &self.later),
         }
     }
@@ -138,9 +141,11 @@ impl Editor {
     pub(super) fn mission_page(&mut self, ctx: &AppContext, d: &mut Drawer) {
         let Some(mut open) = self.open.take() else { return };
         let typing = open.typing();
+        // While something lies over the groups page only that is worked.
+        let over = open.tab == 1 && open.groups.modal();
         // While something is typed only the text box and its two buttons are worked.
         let input = d.input;
-        if typing {
+        if typing || over {
             d.input = Default::default();
         }
         let command = is_key_down(KeyCode::LeftSuper)
@@ -148,7 +153,7 @@ impl Editor {
             || is_key_down(KeyCode::LeftControl)
             || is_key_down(KeyCode::RightControl);
         let shift = is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift);
-        let shortcut = |k: KeyCode| command && !typing && is_key_pressed(k);
+        let shortcut = |k: KeyCode| command && !typing && !over && is_key_pressed(k);
 
         let title = open.doc.text(&self.library, &["name"]).words;
         let title = if title.is_empty() { open.doc.id.clone() } else { title };
@@ -175,7 +180,7 @@ impl Editor {
         let save = d.button([1124.0, 24.0, 116.0, 36.0], "Save", open.doc.dirty()) || shortcut(KeyCode::S);
         d.group();
         for (k, name) in TABS.iter().enumerate() {
-            let r = [40.0 + k as f32 * 232.0, 96.0, 224.0, 34.0];
+            let r = [40.0 + k as f32 * 241.0, 96.0, 233.0, 34.0];
             if d.button(r, name, true) {
                 open.tab = k;
             }
@@ -197,13 +202,34 @@ impl Editor {
                 }
                 None => {}
             }
+        } else if open.tab == 1 {
+            // (The page itself keeps still under its popups.)
+            if !over {
+                d.input = input;
+            }
+            match self.ground.as_ref() {
+                Some(Ok(ground)) => {
+                    open.groups.page(ctx, d, &mut open.doc, &self.library, ground, &mut self.message);
+                }
+                Some(Err(e)) => {
+                    let why = format!("The groups cannot be shown: {e}");
+                    d.paragraph(&why, [LIST[0], LIST[1], 1200.0, 200.0], 17.0);
+                }
+                None => {}
+            }
         } else {
             self.entries(&mut open, d, input);
         }
 
         d.group();
         let escape = d.input.escape && !(open.tab == 0 && tool_out);
-        let back = d.button([40.0, 628.0, 200.0, 42.0], "Back", !typing) || !typing && escape;
+        let modal = open.tab == 1 && open.groups.modal();
+        let back = d.button([40.0, 628.0, 200.0, 42.0], "Back", !typing) || !typing && !modal && !over && escape;
+        // Over everything, the Back button too.
+        if let (1, Some(Ok(ground))) = (open.tab, self.ground.as_ref()) {
+            d.input = input;
+            open.groups.popup(ctx, d, &mut open.doc, &self.library, ground, &mut self.message);
+        }
         self.open = Some(open);
         if save && !typing {
             self.save(ctx);

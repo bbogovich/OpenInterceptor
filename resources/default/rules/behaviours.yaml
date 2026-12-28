@@ -401,3 +401,40 @@ behaviours:
     transitions:
       - {from: engage, to: dodge, when: "hit_recently(0.3s) and random(0.3)"}
       - {from: dodge, to: engage, when: "time_in_state > 0.8s"}
+
+  # --- Flying a mission's orders ------------------------------------------------------
+  # The `orders:` table below names these, so that a mission can say "dock" or "escape"
+  # without knowing behaviours.
+  order_follow:
+    states: {follow: {do: escort, range: 0m}}   # keeps its place and leaves the fighting to others
+  order_dock:
+    states: {dock: {do: dock, duration: 30s}}
+  order_board:
+    states: {board: {do: dock, duration: 30s, waits: yes}}
+  order_travel:
+    states: {run: {do: path, speed: 100%}}
+  order_patrol:
+    states: {round: {do: patrol, range: 1km, speed: 100%}}
+  order_escape:
+    states: {run: {do: retreat, jump: true}}
+  order_return:
+    states: {home: {do: hangar}}
+  order_stand_off:
+    states: {guns: {do: stand_off, keep: 1.5km, range: 3km, speed: 100%}}
+  order_hold:
+    states: {wait: {do: hold}}
+
+# Which behaviour flies each order of a mission. A class that can already do what is asked
+# (a fighter attacking, a tug towing) keeps its own way of flying and needs no line here.
+orders:
+  follow: order_follow
+  escort: tug_escort
+  dock: order_dock
+  board: order_board
+  travel: order_travel
+  patrol: order_patrol
+  circle: order_patrol
+  escape: order_escape
+  return: order_return
+  stand_off: order_stand_off
+  hold: order_hold

@@ -1042,6 +1042,8 @@ pub struct Ruleset {
     pub power: PowerRules,
     pub damage: DamageRules,
     pub behaviours: Vec<BehaviourDef>,
+    /// Which behaviour flies each order of a mission (`orders:`).
+    pub orders: super::orders::OrderTable,
     /// Mission types (see [`super::mission`]).
     pub missions: Vec<super::mission::MissionDef>,
     /// Battle environments and terrains (Stage 3.3–3.5; see [`super::environment`]).
@@ -1326,6 +1328,10 @@ pub fn build_with(
         classes::ship_classes(&resolved, &refs, &damage, &mut model_sets, &mut debris_sets, &effects, &mut errors);
     classes::station_modules(&resolved, &mut ships, &mut errors);
     classes::minefields(&resolved, &mut ships, &mut errors);
+    let orders = match globals.get("orders", &mut errors) {
+        Some((node, _)) => super::orders::OrderTable::parse(&node, &behaviours, &ships, &mut errors),
+        None => Default::default(),
+    };
     let cockpits = cockpits::cockpits(&resolved, &mut errors);
     let flight = flight::flight_rules(flight_node.as_ref().map(|(n, _)| n), &mut errors);
     let console = flight::console_theme(console_node.as_ref().map(|(n, _)| n), &mut errors);
@@ -1388,6 +1394,7 @@ pub fn build_with(
             power,
             damage,
             behaviours,
+            orders,
             model_sets,
             debris_sets,
             effects,

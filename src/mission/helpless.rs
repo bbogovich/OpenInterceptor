@@ -125,9 +125,11 @@ impl MissionRun {
     /// taken aboard and leaves the battle, and its passenger with it.
     pub(super) fn deliver(&mut self, w: &mut World) {
         for i in 0..self.roles.len() {
-            let Some(to) = self.def.roles[i].goal.as_ref().and_then(|g| g.to.clone()) else { continue };
-            let Some(home) = self.def.roles.iter().position(|r| r.name == to) else { continue };
+            let written = self.def.roles[i].goal.as_ref().and_then(|g| g.to.as_ref());
+            let written = written.and_then(|to| self.def.roles.iter().position(|r| &r.name == to));
             for tug in self.roles[i].members.clone() {
+                // A tug under orders is asked where its order sends it.
+                let Some(home) = self.brings_to(w, tug).unwrap_or(written) else { continue };
                 let Some((at, catch)) = w.get(tug).and_then(|s| Some((s.position, s.towing?))) else { continue };
                 let size = |id: ShipId| w.shapes[w.ships[id.index as usize].class.0 as usize].radius;
                 let near =
@@ -181,7 +183,12 @@ impl MissionRun {
         if let Some(b) = self.def.boarding.as_ref().filter(|b| b.boarders.contains(&i)) {
             return b.ships.iter().all(|&r| came(r) && self.roles[r].boardable(w).is_empty());
         }
-        let Some(goal) = &self.def.roles[i].goal else { return false };
+        // Under orders it is the line that counts now which says whom it was to dock with.
+        let goal = match self.order_of(i) {
+            Some(line) => line.goal.as_ref().filter(|_| line.order == crate::content::orders::Order::Dock),
+            None => self.def.roles[i].goal.as_ref(),
+        };
+        let Some(goal) = goal else { return false };
         let roles = || goal.names.iter().filter_map(|n| self.def.roles.iter().position(|r| &r.name == n));
         roles().next().is_some() && roles().all(|r| came(r) && !left(r))
     }
@@ -214,7 +221,9 @@ impl MissionRun {
         for (i, role) in def.roles.iter().enumerate() {
             if role.destroy_when.as_ref().is_some_and(|c| self.holds(w, c)) {
                 for m in &self.roles[i].members {
-                    if let Some(Pilot::Ai(st)) = w.get_mut(*m).map(|s| &mut s.pilot) {
+                    // (A wave with its own orders is left to them.)
+                    let free = !self.is_tasked(*m);
+                    if let Some(Pilot::Ai(st)) = w.get_mut(*m).map(|s| &mut s.pilot).filter(|_| free) {
                         if let Some(g) = st.goal.as_mut().filter(|g| g.kind == GoalKind::Take) {
                             g.kind = GoalKind::Attack;
                         }
@@ -226,7 +235,8 @@ impl MissionRun {
             for (k, m) in self.roles[i].members.iter().enumerate() {
                 // (Compared first: whoever has the new errand already is left to it.)
                 let goal = change.goal.as_ref().and_then(|g| self.goal_for(g, k));
-                if let Some(Pilot::Ai(st)) = w.get_mut(*m).map(|s| &mut s.pilot) {
+                let free = !self.is_tasked(*m);
+                if let Some(Pilot::Ai(st)) = w.get_mut(*m).map(|s| &mut s.pilot).filter(|_| free) {
                     if new.is_some_and(|n| st.def != Some(n)) {
                         // (No such state: the pilot begins at the new behaviour's first.)
                         (st.def, st.state, st.goal, st.anchor, st.exit) = (new, usize::MAX, None, None, None);

@@ -93,6 +93,11 @@ pub enum Manoeuvre {
     /// Fly into the hangar of the ship it belongs to (a mission role's `home:`), and so out of
     /// the battle; by hyperspace when that ship is gone.
     Hangar,
+    /// Stay where it is, engines idle.
+    Hold,
+    /// Fly through the points of the mission's `path:`; without one, to the goal's ship or
+    /// the order's place; with neither, straight on.
+    Path,
 }
 
 impl Manoeuvre {
@@ -112,6 +117,8 @@ impl Manoeuvre {
             "stand_off" => Manoeuvre::StandOff,
             "dock" => Manoeuvre::Dock,
             "hangar" => Manoeuvre::Hangar,
+            "hold" => Manoeuvre::Hold,
+            "path" => Manoeuvre::Path,
             _ => return None,
         })
     }
@@ -812,6 +819,30 @@ impl BehaviourDef {
                 Transition { from: Some(0), to: 1, when: cond("hit_recently(0.3s) and random(0.2)") },
                 Transition { from: Some(1), to: 0, when: cond("time_in_state > 2.5s") },
             ],
+            skill: Skill::default(),
+            prefer: Vec::new(),
+            systems: SystemsUse::default(),
+            vars: Vec::new(),
+            retreat_disarmed: None,
+            retreat_nova: None,
+            dodge: None,
+            tactics: Tactics::default(),
+        }
+    }
+
+    /// The behaviour that flies a mission's `path:` where the rules say nothing
+    /// ([`crate::content::orders::BUILTIN_PATH`]).
+    pub fn builtin_path() -> BehaviourDef {
+        BehaviourDef {
+            id: crate::content::orders::BUILTIN_PATH.into(),
+            states: vec![StateDef {
+                name: "fly".into(),
+                manoeuvre: Manoeuvre::Path,
+                params: Params::default(),
+                script: None,
+            }],
+            start: 0,
+            transitions: Vec::new(),
             skill: Skill::default(),
             prefer: Vec::new(),
             systems: SystemsUse::default(),

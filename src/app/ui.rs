@@ -19,6 +19,7 @@ use super::text::{Face, Placed};
 use crate::content::skin::{SheetFontDef, Skin};
 use crate::content::Content;
 use crate::formats::sheetfont::SheetFont;
+use crate::hud::glyphs;
 use crate::hud::Layout;
 use macroquad::prelude::*;
 
@@ -157,7 +158,10 @@ impl Ui {
                 .read_pack_file(skin.pack, f)
                 .and_then(|b| load_ttf_font_from_bytes(&b).map_err(|e| format!("{e:?}")))
             {
-                Ok(font) => Some(font),
+                Ok(font) => {
+                    glyphs::warm_font(&font);
+                    Some(font)
+                }
                 Err(e) => {
                     eprintln!("skin {}: font: {e}", skin.id);
                     None
@@ -296,11 +300,16 @@ impl Ui {
                     s,
                     x,
                     y,
-                    TextParams { font: Some(f), font_size: size as u16, color: colour, ..Default::default() },
+                    TextParams {
+                        font: Some(f),
+                        font_size: glyphs::snap(size) as u16,
+                        color: colour,
+                        ..Default::default()
+                    },
                 );
             }
             None => {
-                draw_text(s, x, y, size, colour);
+                glyphs::draw_text(s, x, y, size, colour);
             }
         }
     }
@@ -333,7 +342,10 @@ impl Ui {
 
     /// The width of a line of text.
     pub fn measure(&self, s: &str, size: f32) -> f32 {
-        measure_text(s, self.font.as_ref(), size as u16, 1.0).width
+        match &self.font {
+            Some(f) => measure_text(s, Some(f), glyphs::snap(size) as u16, 1.0).width,
+            None => glyphs::width(s, size),
+        }
     }
 }
 

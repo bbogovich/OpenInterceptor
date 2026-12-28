@@ -12,6 +12,9 @@
 //! The result is a [`Report`]: counts of what was checked plus a list of errors. The
 //! binary prints it and exits non-zero if there are errors.
 
+use crate::content::mission::MissionDef;
+use crate::content::orders::{resolve, Ask};
+use crate::content::rules::Ruleset;
 use crate::content::Content;
 use crate::sim::World;
 use std::collections::HashSet;
@@ -389,6 +392,13 @@ pub fn run(content: &Content) -> Report {
                 r.errors.push(format!("mission {}: hazards: unknown class '{c}'", m.id));
             }
         }
+        for e in unflyable_orders(rules, m) {
+            let e = format!("mission {}: {e}", m.id);
+            // (Each `random:` choice of a mission would say it again.)
+            if !r.errors.contains(&e) {
+                r.errors.push(e);
+            }
+        }
     }
     // Exhaustive pass over the original data: every mesh and texture must decode.
     // The exhaustive pass over the CD runs only for an active set that uses it.
@@ -412,10 +422,46 @@ pub fn run(content: &Content) -> Report {
     r
 }
 
+/// The lines of the mission's `orders:` that no behaviour can fly for a class they are given
+/// to. In a battle they would only show as a `MISSION ERROR` once their time came.
+fn unflyable_orders(rules: &Ruleset, m: &MissionDef) -> Vec<String> {
+    let mut out = Vec::new();
+    let roles = m.roles.iter().map(|r| (r, &r.orders, &r.path));
+    // A wave's own lines are flown by the role's classes.
+    let waves = m.waves.iter().filter_map(|w| m.roles.get(w.role).map(|r| (r, &w.orders, &w.path)));
+    for (role, lines, path) in roles.chain(waves) {
+        for line in lines {
+            let going = line.goal.is_some() || line.point.is_some() || path.is_some() || role.path.is_some();
+            let ask = Ask { line: line.behaviour.as_deref(), group: role.behaviour.as_deref(), going };
+            for class in role.classes.iter().filter_map(|c| rules.ship_id(c)) {
+                if let Err(e) = resolve(rules, line.order, ask, rules.ship(class)) {
+                    out.push(format!("roles.{}.orders: {e}", role.name));
+                }
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::content::ContentConfig;
+
+    #[test]
+    fn an_order_nobody_can_fly_is_reported_before_the_battle() {
+        let rules = crate::sim::test_support::rules();
+        let text = "player: {class: fighter}\nobjectives: {win: time > 1h}\nroles:\n  \
+                    a: {class: raider, at: {distance: 1km}, orders: [{do: hold}, {when: time > 1s, do: steal_cargo}]}\n";
+        let doc = crate::formats::yaml::parse(text).expect("valid");
+        let classes: Vec<String> = rules.ships.iter().map(|c| c.id.clone()).collect();
+        let get = crate::content::schema::Get(&doc);
+        let m = MissionDef::parse("t", get, 0, &classes, &rules.difficulty_levels).expect("reads");
+        let found = unflyable_orders(&rules, &m);
+        // These rules have no `orders:` table, and a raider has no tractor beam.
+        assert!(found.iter().any(|e| e.contains("hold: the rules do not say")), "{found:?}");
+        assert!(found.iter().any(|e| e.contains("no tractor beam")), "{found:?}");
+    }
 
     /// The repository's own default campaign must always pass the check: it is the
     /// template modders copy, and the one campaign every build can test without
