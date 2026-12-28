@@ -8013,6 +8013,10 @@ what was destroyed and <code>Campaign::parts_lost</code> takes it off the craft;
 <code>World::jump_free</code> names the side that no longer needs one. <code>MissionRun</code> places them (<code>jump_points</code>, <code>mark_way_out</code>) and sets <code>jump_free</code> each tick
 (<code>open_ways</code>). Without <code>flight.jump_points</code> all of it answers "anywhere". Debugging: a craft that circles a jump point is usually too fast for its
 turning circle; <code>make_for</code> slows it down.</p>
+<p><strong>Opening</strong> (app 0.22.130). <code>mission/gates.rs</code> chooses the jump point of an arrival <code>notice</code> seconds before it is due (<code>announce</code>), remembers it in
+<code>RoleRun::gate</code> or <code>waves_gate</code>, and closes every open one nobody is on the way to (<code>close_gates</code>). A <code>JumpPoint</code> holds only the times <code>opened</code> and
+<code>closed</code>; <code>size()</code> and <code>flash()</code> work out the picture from them, so the simulation knows nothing of drawing. <code>render::draw_open_jump_points</code> draws the
+bubble with the shells of <code>render/jump.rs</code> and the lens flare (<code>jump::flare</code>).</p>
 <h2 id="gliding-aiglide-controlsglide-app-022120">Gliding (<code>ai::glide</code>, <code>Controls::glide</code>, app 0.22.120)<a class="headerlink" href="#gliding-aiglide-controlsglide-app-022120" title="Permanent link">&para;</a></h2>
 <p>The AI writes the velocity it wants into <code>Controls::glide</code>, and <code>flight::step</code> brings a class with <code>glide</code> to it before any other flight model is
 asked. Steering stays as it was, so the nose and the course are independent.</p>

@@ -7598,9 +7598,9 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 </tr>
 <tr>
 <td><code>jump_point</code></td>
-<td><code>random</code> or <code>nearest</code></td>
+<td><code>random</code>, <code>other</code> or <code>nearest</code></td>
 <td>none</td>
-<td>App 0.22.127: it comes out of one of the battle's <a href="#jump-points">jump points</a>: any, drawn by lot for each arrival, or the one nearest to <code>from</code>. It faces the <code>from</code> role. <code>distance</code> and <code>bearing</code> do not count then.</td>
+<td>App 0.22.127: it comes out of one of the battle's <a href="#jump-points">jump points</a>: any, drawn by lot for each arrival; any but the player's own (<code>other</code>, app 0.22.130); or the one nearest to <code>from</code>. It faces the <code>from</code> role. <code>distance</code> and <code>bearing</code> do not count then.</td>
 </tr>
 </tbody>
 </table>
@@ -7734,7 +7734,7 @@ craft can start its hyperdrive anywhere. With it only inside a <strong>jump poin
 the view only from inside, as lightning.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">flight</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">jump_points</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">radius</span><span class="p">:</span><span class="w"> </span><span class="nv">800m</span><span class="p p-Indicator">,</span><span class="nt"> time</span><span class="p">:</span><span class="w"> </span><span class="nv">3s</span><span class="p p-Indicator">,</span><span class="nt"> arrival_speed</span><span class="p">:</span><span class="w"> </span><span class="nv">260</span><span class="p p-Indicator">,</span><span class="nt"> ambush_distance</span><span class="p">:</span><span class="w"> </span><span class="nv">6km</span><span class="p p-Indicator">,</span>
-<span class="nt">                color</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.72</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.35</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1.0</span><span class="p p-Indicator">],</span><span class="nt"> texture</span><span class="p">:</span><span class="w"> </span><span class="nv">textures/jump_lightning.png</span><span class="p p-Indicator">}</span>
+<span class="nt">                notice</span><span class="p">:</span><span class="w"> </span><span class="nv">15s</span><span class="p p-Indicator">,</span><span class="nt"> open_time</span><span class="p">:</span><span class="w"> </span><span class="nv">2s</span><span class="p p-Indicator">,</span><span class="nt"> color</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.72</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.35</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1.0</span><span class="p p-Indicator">],</span><span class="nt"> texture</span><span class="p">:</span><span class="w"> </span><span class="nv">textures/jump_lightning.png</span><span class="p p-Indicator">}</span>
 </code></pre></div>
 <table>
 <thead>
@@ -7766,6 +7766,16 @@ the view only from inside, as lightning.</p>
 <td>How far behind an <code>ambushed</code> player the way in lies</td>
 </tr>
 <tr>
+<td><code>notice</code></td>
+<td>0</td>
+<td>App 0.22.130: a jump point opens this long before a role or a wave comes out of it: a bubble of lightning seen from outside, and a flashing spiral on the radar. 0: it does not</td>
+</tr>
+<tr>
+<td><code>open_time</code></td>
+<td>2 s</td>
+<td>How long the bubble takes to grow. It collapses in half of that, with a flash, once nobody else is on the way there</td>
+</tr>
+<tr>
 <td><code>color</code></td>
 <td>purple</td>
 <td>The spiral and the lightning</td>
@@ -7785,6 +7795,9 @@ the view only from inside, as lightning.</p>
 </ul>
 <p>Two never overlap, and none lies outside the arena. <strong>Over a planet</strong> (an environment with atmosphere and a <code>ceiling</code>) there are
 none: the way out is up, above the ceiling, where the player is asked instead of being taken out of the battle.</p>
+<p><strong>Announced arrivals</strong> (<code>notice</code>). They hold for whoever comes with <code>at: {jump_point: …}</code>, not for arrivals at a <code>distance</code> and not for hangars. The point is
+chosen when it opens. An arrival never comes sooner than <code>notice</code> after its condition holds, whatever its <code>delay</code> or <code>after</code> says; so for craft that
+should be there when something happens, ask for something that happens 15 seconds before.</p>
 <p>AI craft with <code>travel</code>, <code>retreat</code> (<code>jump: true</code>), <code>tow</code> and <code>dock</code> fly to one before they jump. Not bound to jump points are classes
 with <a href="../reference/#ship-classes"><code>free_jump</code></a>, a craft with an <a href="../strategy/#items-and-hulls"><code>off_lanes</code></a> engine, the player's side once the mission is
 decided or <code>secured</code>, and the step into a <a href="#missions-in-two-parts">second part</a>, which has a new jump point where it begins.</p>
