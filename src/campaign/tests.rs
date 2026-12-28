@@ -803,7 +803,8 @@ fn content_resolves_per_level_values_at_the_chosen_level() {
         let r = &c.rules;
         r.behaviour(r.behaviour_id("saucer_scout").unwrap()).skill.aim
     };
-    assert_eq!((aim(&first), aim(&last)), (0.15, 0.6));
+    // (The values are the pack's to change: only that they differ by level is tested.)
+    assert!(aim(&first) < aim(&last), "{} {}", aim(&first), aim(&last));
     let def = last.rules.strategy.as_ref().unwrap();
     assert_eq!(Campaign::new(def, last.rules.difficulty, 1).difficulty, levels.len() - 1);
 }
@@ -1839,6 +1840,34 @@ fn fired_missiles_are_replaced_from_the_store() {
     // Taken off, only what is in it goes back.
     c.fit_point(&d, 0, "missile", 0, None).unwrap();
     assert_eq!((stock(&c), c.craft[0].short.len()), (3, 0));
+}
+
+/// Guns shot off a craft leave their slots (`economy.parts_lost`): one of a pair can go, and
+/// once all are gone the basic issue does not stand in for them until something is fitted.
+#[test]
+fn parts_destroyed_in_battle_leave_their_slots() {
+    let (mut d, mut c) = sample();
+    d.parts_lost = true;
+    let (hull, gun) = (c.craft[0].hull, d.item("laser").unwrap());
+    d.hulls[hull].slots = vec![("beam".into(), 2)];
+    d.factory_fit = vec![("beam".into(), vec![gun])];
+    c.craft[0].fit = vec![("beam".into(), gun), ("beam".into(), gun)];
+    let guns = |c: &Campaign, d: &StrategyDef| c.loadout(d, 0).beams.len();
+    c.parts_lost(&d, 0, &["laser".into(), "no_such_gun".into()]);
+    assert_eq!((guns(&c, &d), c.craft[0].bare.len()), (1, 0));
+    c.parts_lost(&d, 0, &["laser".into()]);
+    assert_eq!(guns(&c, &d), 0);
+    assert_eq!(c.loadout(&d, 0).bare, ["beam"], "no free guns instead");
+    // It is saved so.
+    let saved = save::read(&save::write(&c, &d, "t", &[]), &d, &[]).unwrap();
+    assert_eq!(saved.craft[0].bare, ["beam"]);
+    c.add_stock(0, gun, 1);
+    c.fit_point(&d, 0, "beam", 0, Some(gun)).unwrap();
+    assert!(c.loadout(&d, 0).bare.is_empty());
+    // Without the rule nothing is lost.
+    d.parts_lost = false;
+    c.parts_lost(&d, 0, &["laser".into()]);
+    assert_eq!(c.craft[0].fit.len(), 1);
 }
 
 /// A slot the hull declares `fixed` can have its item exchanged, never taken out

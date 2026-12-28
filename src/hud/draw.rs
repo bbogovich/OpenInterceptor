@@ -413,7 +413,7 @@ pub fn draw_instrument(f: &HudFrame, me: &crate::sim::Ship, name: &str, r: [f32;
         "beam_charge" => draw_beam_charge(f, me, r, px),
         "mfd" => draw_mfd(f, me, r, px),
         "message" => {
-            if let Some(m) = f.messages.visible(f.now, 1).last() {
+            if let Some(m) = f.messages.line(f.now, rules.flight.calls_first) {
                 let size = legible(fit_size(&[m], 1, r[2], r[3], 20.0 * f.text_scale), f).min(r[3] * 1.1);
                 let m = &clip(m, size, r[2]);
                 let w = measure_text(m, None, size as u16, 1.0).width;
@@ -615,6 +615,9 @@ fn draw_target_screen(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4]) {
     if t.protected_by == Some(me.faction) {
         top.push("PROTECT".into());
     }
+    if let Some(state) = instruments::stopped(rules, t) {
+        top.push(state.into());
+    }
     for (i, line) in top.iter().enumerate() {
         centred(line, r[1] + r[3] * 0.04 + size * i as f32);
     }
@@ -633,7 +636,10 @@ fn draw_target_screen(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4]) {
     }
     // The bottom row stays inside the screen's narrower lower edge.
     let y = r[1] + r[3] * 0.96 - size;
-    let strength = instruments::target_strength(rules, t);
+    let strength = match rules.flight.target_facing {
+        true => instruments::target_facing(rules, t, me.position),
+        false => instruments::target_strength(rules, t),
+    };
     let distance = instruments::kilometres(t.position.distance(me.position));
     let (left, right) = (r[0] + r[2] * 0.1, r[0] + r[2] * 0.9);
     let (reading, hurt) = strength;
@@ -989,7 +995,9 @@ pub fn draw_targeting(f: &HudFrame) {
     let screen = Vec2::new(screen_width(), screen_height());
     let centre = screen * 0.5;
     let s = 10.0 * f.layout.scale.max(1.0);
-    let [ar, ag, ab] = f.world.rules.flight.sight.aim;
+    let look = &f.world.rules.flight.sight;
+    let on_target = look.on_target.filter(|_| crate::sim::targeting::would_hit(f.world, f.player));
+    let [ar, ag, ab] = on_target.unwrap_or(look.aim);
     let aim = Color::new(ar, ag, ab, 0.95);
     draw_sight(centre, s, aim);
     draw_lock_ring(f, me, centre, screen);

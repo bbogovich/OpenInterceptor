@@ -41,6 +41,8 @@ pub struct MateReport {
     pub kills: (u32, f32),
     /// The missiles left in its racks, by id.
     pub missiles: Vec<(String, u32)>,
+    /// Its parts that were destroyed ([`parts_lost`]).
+    pub parts: Vec<String>,
 }
 
 /// The missiles ship `id` has left, by id (racks of one kind together).
@@ -54,6 +56,22 @@ pub fn missiles_left(w: &World, id: ShipId) -> Vec<(String, u32)> {
         }
     }
     left
+}
+
+/// What ship `id` lost for good: the id of each beam and launcher destroyed, and `shield` for
+/// its generator.
+pub fn parts_lost(w: &World, id: ShipId) -> Vec<String> {
+    let Some(s) = w.ships.get(id.index as usize) else { return Vec::new() };
+    let class = w.rules.ship(s.class);
+    // (A mount without hit points of its own cannot be destroyed: it always reads 0.)
+    let beams = class.beams.iter().zip(&s.beam_hp).map(|(b, hp)| (w.rules.beam(*b), *hp));
+    let racks = s.missiles.iter().zip(&s.rack_hp).map(|((m, _), hp)| (w.rules.missile(*m), *hp));
+    let mut out: Vec<String> =
+        beams.filter(|(b, hp)| b.hit_points > 0.0 && *hp <= 0.0).map(|(b, _)| b.id.clone()).collect();
+    out.extend(racks.filter(|(m, hp)| m.launcher_hit_points > 0.0 && *hp <= 0.0).map(|(m, _)| m.id.clone()));
+    let shields = s.system(crate::content::equipment::SystemKind::Shields).is_some_and(|(_, g)| g.destroyed);
+    out.extend(shields.then(|| "shield".to_string()));
+    out
 }
 
 /// The enemies ship `id` shot down, and what they are worth (`kill_points`).
@@ -124,6 +142,7 @@ pub fn report(w: &World, run: &MissionRun, mates: &[Mate]) -> Vec<MateReport> {
             pilot_health: ship.and_then(|s| s.pilot_health),
             kills: credit(w, id),
             missiles: missiles_left(w, id),
+            parts: parts_lost(w, id),
         })
     };
     mates.iter().enumerate().filter_map(one).collect()

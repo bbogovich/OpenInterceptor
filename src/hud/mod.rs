@@ -256,7 +256,7 @@ pub fn system_lamps(ship: &Ship) -> Vec<(&'static str, Lamp, bool)> {
 pub fn status_flags(ship: &Ship) -> Vec<String> {
     let mut v = Vec::new();
     if ship.disabled {
-        v.push("DISABLED".to_string());
+        v.push(if ship.broken_down { "ENGINE OUT" } else { "DISABLED" }.to_string());
     }
     if ship.cloaked() {
         v.push("CLOAKED".into());
@@ -314,6 +314,9 @@ pub fn mfd_lines(world: &World, player: ShipId, page: MfdPage, nav: Option<(&str
                 let mut lines = vec![format!("{} [{}]", c.name, rules.faction(t.faction).name)];
                 if t.protected_by == Some(me.faction) {
                     lines.push("OBJECTIVE: PROTECT".into());
+                }
+                if let Some(word) = instruments::stopped(rules, t) {
+                    lines.push(word.into());
                 }
                 lines.extend([
                     format!("RANGE {}  SPD {:.0}", format_distance(dist), t.forward_speed()),
@@ -401,7 +404,8 @@ pub fn format_distance(m: f32) -> String {
 /// Recent pilot messages with timestamps.
 #[derive(Debug, Default)]
 pub struct MessageLog {
-    entries: Vec<(f64, String)>,
+    /// When each came, its text, and whether somebody said it (a call) or an instrument did.
+    entries: Vec<(f64, String, bool)>,
     /// Messages pushed since the start (including ones dropped from `entries`), so a
     /// reader such as the tablet console can ask for "everything since my last look".
     total: u64,
@@ -413,7 +417,17 @@ pub const MESSAGE_TIME: f64 = 4.0;
 impl MessageLog {
     /// Adds a line that arrived at time `now`.
     pub fn push(&mut self, now: f64, text: impl Into<String>) {
-        self.entries.push((now, text.into()));
+        self.add(now, text.into(), false);
+    }
+
+    /// Adds a call: a line somebody says to the player (the radio, the mission). With
+    /// `flight.calls_first` nothing else shows until it has had its time.
+    pub fn push_call(&mut self, now: f64, text: impl Into<String>) {
+        self.add(now, text.into(), true);
+    }
+
+    fn add(&mut self, now: f64, text: String, call: bool) {
+        self.entries.push((now, text, call));
         self.total += 1;
         if self.entries.len() > 32 {
             self.entries.remove(0);
@@ -422,7 +436,7 @@ impl MessageLog {
 
     /// The newest message, however old (for "repeat last message").
     pub fn last(&self) -> Option<&str> {
-        self.entries.last().map(|(_, s)| s.as_str())
+        self.entries.last().map(|(_, s, _)| s.as_str())
     }
 
     /// How many messages have been pushed in all.
@@ -433,13 +447,21 @@ impl MessageLog {
     /// The messages pushed after the first `seen` (oldest first), as many as are kept.
     pub fn since(&self, seen: u64) -> impl Iterator<Item = &str> {
         let new = (self.total.saturating_sub(seen) as usize).min(self.entries.len());
-        self.entries[self.entries.len() - new..].iter().map(|(_, s)| s.as_str())
+        self.entries[self.entries.len() - new..].iter().map(|(_, s, _)| s.as_str())
+    }
+
+    /// What the message line shows: the newest call for as long as it lasts, and only then
+    /// the newest message.
+    pub fn line(&self, now: f64, calls_first: bool) -> Option<&str> {
+        let fresh = |e: &&(f64, String, bool)| now - e.0 < MESSAGE_TIME;
+        let call = self.entries.iter().rev().filter(fresh).find(|e| calls_first && e.2);
+        call.or_else(|| self.entries.last().filter(fresh)).map(|e| e.1.as_str())
     }
 
     /// Up to `n` messages younger than [`MESSAGE_TIME`], newest last.
     pub fn visible(&self, now: f64, n: usize) -> Vec<&str> {
         let recent: Vec<&str> =
-            self.entries.iter().filter(|(t, _)| now - t < MESSAGE_TIME).map(|(_, s)| s.as_str()).collect();
+            self.entries.iter().filter(|(t, ..)| now - t < MESSAGE_TIME).map(|(_, s, _)| s.as_str()).collect();
         recent[recent.len().saturating_sub(n)..].to_vec()
     }
 }
@@ -473,6 +495,17 @@ mod tests {
     use crate::sim::test_support::world;
     use crate::sim::Pilot;
     use glam::Quat;
+
+    #[test]
+    fn a_call_keeps_the_message_line_until_its_time_is_over() {
+        let mut log = MessageLog::default();
+        log.push_call(10.0, "Help us, Comet!");
+        log.push(11.0, "MISSILE LOCK");
+        assert_eq!(log.line(11.0, true), Some("Help us, Comet!"));
+        assert_eq!(log.line(11.0, false), Some("MISSILE LOCK"), "without the rule the newest shows");
+        log.push(10.5 + MESSAGE_TIME, "WEAPONS FULL");
+        assert_eq!(log.line(10.5 + MESSAGE_TIME, true), Some("WEAPONS FULL"));
+    }
 
     #[test]
     fn the_message_log_reports_what_is_new_since_a_count() {

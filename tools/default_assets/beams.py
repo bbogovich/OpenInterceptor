@@ -137,6 +137,38 @@ def lightning(size=512, bolts=11, seed=115, length=420):
     return c
 
 
+def fire(size=256, seed=19):
+    """A tiling picture of tongues of flame on black, for a craft whose engines have broken down
+    (flight.breakdown.effect). The engine adds it to the scene, so black is invisible."""
+    rnd = random.Random(seed)
+    octaves = []
+    for cells in (4, 8, 16, 32):
+        octaves.append((cells, [[rnd.random() for _ in range(cells)] for _ in range(cells)]))
+
+    def noise(x, y):
+        # Smooth random hills; the grids wrap round, so that the picture tiles.
+        total, power = 0.0, 0.5
+        for cells, grid in octaves:
+            gx, gy = x / size * cells, y / size * cells
+            i, j = int(gx), int(gy)
+            u, v = gx - i, gy - j
+            u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
+            a, b = grid[j % cells], grid[(j + 1) % cells]
+            i, k = i % cells, (i + 1) % cells
+            total += power * ((a[i] * (1 - u) + a[k] * u) * (1 - v) + (b[i] * (1 - u) + b[k] * u) * v)
+            power *= 0.5
+        return total / 0.9375
+
+    def pixel(x, y, _):
+        heat = max(0.0, (noise(x, y) - 0.47) / 0.3)
+        # From dark red through orange to pale yellow, as it gets hotter.
+        return min(1.0, heat * 1.6), min(1.0, max(0.0, heat * 1.25 - 0.22)), min(1.0, max(0.0, heat * 1.1 - 0.62))
+
+    c = Canvas(size, size)
+    c.shade(pixel)
+    return c
+
+
 def build_all():
     """Paints and writes every bolt texture. Returns (file name, width, height) rows."""
     os.makedirs(OUT, exist_ok=True)
@@ -152,4 +184,8 @@ def build_all():
     c = lightning(256, 9, 83, 170)
     c.save(os.path.join(OUT, "disabled_arcs.png"))
     written.append(("disabled_arcs.png", c.w, c.h))
+    # The fire over one with broken engines (flight.breakdown.effect).
+    c = fire()
+    c.save(os.path.join(OUT, "breakdown_fire.png"))
+    written.append(("breakdown_fire.png", c.w, c.h))
     return written

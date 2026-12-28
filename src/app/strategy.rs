@@ -578,6 +578,8 @@ pub struct BattleReport {
     pub gunnery: [u32; 4],
     /// The classes of everything that was in the battle, each once.
     pub met: Vec<String>,
+    /// The player's craft's parts that were destroyed (`flight::squadron::parts_lost`).
+    pub parts: Vec<String>,
     /// The missiles left in its racks, by id.
     pub missiles: Vec<(String, u32)>,
     /// The player's craft's state at the end, `[hull, shield fore, aft, armour fore, aft]`
@@ -1217,6 +1219,11 @@ impl StrategyScreen {
         let racks = report.squadron.iter().map(|m| (m.craft, &m.missiles)).chain(lead.map(|k| (k, &report.missiles)));
         for (k, left) in racks {
             self.campaign.rounds_left(def, k, left);
+        }
+        // And what was shot off the craft that came home.
+        let home = report.squadron.iter().filter(|m| m.condition.is_some()).map(|m| (m.craft, &m.parts));
+        for (k, parts) in home.chain(lead.filter(|_| !report.player_lost).map(|k| (k, &report.parts))) {
+            self.campaign.parts_lost(def, k, parts);
         }
         // The record of everyone who came back; and whether those shot down can be picked up.
         self.campaign.field_held = report.result == "win";

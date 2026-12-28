@@ -262,11 +262,20 @@ pub struct Craft {
     pub condition: Option<[f32; 5]>,
     /// Missing missiles: `(item index, rounds short of full racks)` (`craft_damage.rounds_spent`).
     pub short: Vec<(usize, u32)>,
+    /// Slot kinds of which everything was shot away (`economy.parts_lost`): nothing flies there
+    /// until something is fitted in the hangar.
+    pub bare: Vec<String>,
     /// Its squadron's leader, which the player flies: the first chosen at the launch.
     pub leads: bool,
 }
 
 impl Craft {
+    /// Whether nothing is fitted in the `kind` slots, and nothing was shot off them either: then
+    /// the basic issue flies there.
+    fn nothing_of(&self, kind: &str) -> bool {
+        !self.fit.iter().any(|(k, _)| k == kind) && !self.bare.iter().any(|k| k == kind)
+    }
+
     /// `n` more rounds of missile `item` are missing from its racks.
     pub fn add_short(&mut self, item: usize, n: u32) {
         match self.short.iter_mut().find(|(i, _)| *i == item) {
@@ -425,6 +434,8 @@ pub struct Loadout {
     pub speed: f32,
     /// It needs no lanes, and so no jump points (`items.<id>.off_lanes`).
     pub free_jump: bool,
+    /// Slot kinds shot away and not replaced: the class's own do not stand in for them.
+    pub bare: Vec<String>,
 }
 
 /// One campaign in progress.
@@ -1039,6 +1050,7 @@ impl Campaign {
             leads: false,
             condition: None,
             short: Vec::new(),
+            bare: Vec::new(),
         });
     }
 
@@ -3705,6 +3717,8 @@ impl Campaign {
     /// armour. Empty parts leave the class's own (its weapons, its `shields`/`armor`).
     pub fn loadout(&self, def: &StrategyDef, k: usize) -> Loadout {
         let mut l = Loadout::default();
+        let cr = &self.craft[k];
+        l.bare = cr.bare.iter().filter(|b| !cr.fit.iter().any(|(f, _)| f == *b)).cloned().collect();
         for (slot, i) in self.equipped(def, k) {
             let it = &def.items[i];
             if slot == "engine" {
@@ -3747,6 +3761,43 @@ impl Campaign {
                 self.craft[k].add_short(i, before - now);
             }
         }
+    }
+
+    /// Craft `k` comes home without these parts: item ids of guns and launchers that were
+    /// destroyed, one for each, and `shield` for its generator (`economy.parts_lost`). They leave
+    /// their slots and have to be replaced in the hangar.
+    pub fn parts_lost(&mut self, def: &StrategyDef, k: usize, lost: &[String]) {
+        if !def.parts_lost || lost.is_empty() || k >= self.craft.len() {
+            return;
+        }
+        // The basic issue counts as fitted now, so that one gun of a pair can go.
+        let mut fit: Vec<(String, usize)> = self.equipped(def, k).map(|(kind, i)| (kind.to_string(), i)).collect();
+        let mut gone = Vec::new();
+        for id in lost {
+            let hit = |(kind, i): &(String, usize)| def.items[*i].id == *id || kind == id;
+            // (The class's own equipment is no item: the ground crew sees to it.)
+            if let Some(n) = fit.iter().position(hit) {
+                gone.push(fit.remove(n));
+            }
+        }
+        if gone.is_empty() {
+            return;
+        }
+        let craft = &mut self.craft[k];
+        for (kind, i) in &gone {
+            if !fit.iter().any(|(f, _)| f == kind) && !craft.bare.contains(kind) {
+                craft.bare.push(kind.clone());
+            }
+            // What was missing from a rack that is gone is no longer missing.
+            if !fit.iter().any(|(_, f)| f == i) {
+                craft.short.retain(|(s, _)| s != i);
+            }
+        }
+        craft.fit = fit;
+        let names: Vec<&str> = gone.iter().map(|(_, i)| def.items[*i].name.as_str()).collect();
+        let text = format!("{}: destroyed in battle, to be replaced in the hangar: {}", craft.name, names.join(", "));
+        self.notices.push(text.clone());
+        self.log(text);
     }
 
     /// Loads craft `k`'s racks from its base's store, one missile after another while there
@@ -3815,12 +3866,10 @@ impl Campaign {
         // Where nothing of a kind is fitted, the basic issue flies: the class's own weapons
         // may be ones the campaign has yet to research.
         let basic =
-            def.hulls[cr.hull].factory.iter().filter(move |(kind, _)| !cr.fit.iter().any(|(k, _)| k == kind)).flat_map(
-                |(kind, ranks)| {
-                    let points = ranks.iter().filter(|r| **r > 0).count();
-                    def.basic_issue(kind).into_iter().flat_map(move |i| std::iter::repeat_n((kind.as_str(), i), points))
-                },
-            );
+            def.hulls[cr.hull].factory.iter().filter(move |(kind, _)| cr.nothing_of(kind)).flat_map(|(kind, ranks)| {
+                let points = ranks.iter().filter(|r| **r > 0).count();
+                def.basic_issue(kind).into_iter().flat_map(move |i| std::iter::repeat_n((kind.as_str(), i), points))
+            });
         cr.fit.iter().map(|(kind, i)| (kind.as_str(), *i)).chain(basic)
     }
 

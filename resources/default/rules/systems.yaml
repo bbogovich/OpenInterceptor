@@ -7,9 +7,12 @@ systems:
   engines:
     name: "@system.engines.name"
     hit_points: 100
+    min_hit_points: 1
+    disables_below: 25%      # without engines a craft drifts
   manoeuvring:
     name: "@system.manoeuvring.name"
     hit_points: 100
+    min_hit_points: 1
   sensors:
     name: "@system.sensors.name"
     hit_points: 60
@@ -25,7 +28,7 @@ systems:
   tractor:
     name: "@system.tractor.name"
     hit_points: 200
-    power: 2
+    power: 1                 # the one step a craft has free (power.budget)
     range: 300
     strength: 70
   cloak:
@@ -45,16 +48,49 @@ systems:
     hit_points: 120
     repair_rate: 4
 
-# Five charge settings, A (off) to E (full). Rockets start at C/C with two steps free.
+# Five charge settings, A (off) to E (full). Rockets start at C/C with one step free, for more
+# rays, more shield or the ECM. Both draw on the same energy: a shield point costs
+# shield_energy of it, and the rays pay per shot.
 power:
   beam_recharge: [0, 0.4, 0.6, 0.8, 1]
   shield_recharge: [0, 0.25, 0.5, 0.75, 1]
-  budget: 6
+  budget: 5
   start_beam: 2
   start_shield: 2
   balance_shift: 0.5
+  shield_energy: 2
 
+# What gets past shields and armour hurts the hull and strikes one part of the craft, by chance.
+# Below a quarter of its hit points a part is broken and does nothing until the crew has mended
+# it; at nothing it is destroyed, and is replaced in the hangar. Engines and thrusters break but
+# are never destroyed. Bigger craft have tougher parts (hull_share).
 damage:
   system_share: 1
-  destroy_below: 0.5
+  destroy_below: 0
+  broken_below: 25%
+  hull_share: 25%
   repair_rate: 3
+  repair_order: [engines, manoeuvring, shields, beams, launchers, sensors, others]
+  mounts: {half_rate: 50%, no_fire: 25%}
+  system_table:
+    tries: 3
+    rolls:
+      - {chance: 14%, hit: engines}
+      - {chance: 10%, hit: manoeuvring}
+      - {chance: 12%, hit: shields}
+      - {chance: 8%, hit: sensors}
+      - {chance: 5%, hit: hyperdrive}
+      - {chance: 20%, hit: beams}
+      - {chance: 13%, hit: launchers}
+      - {chance: 8%, hit: special}
+      - {chance: 10%, hit: none}
+  # Rays that stop a craft go for what moves it, and leave everything repairable.
+  rays_destroy: no
+  tachyon_table:
+    tries: 3
+    rolls:
+      - {chance: 45%, hit: engines}
+      - {chance: 25%, hit: manoeuvring}
+      - {chance: 12%, hit: shields}
+      - {chance: 10%, hit: hyperdrive}
+      - {chance: 8%, hit: sensors}

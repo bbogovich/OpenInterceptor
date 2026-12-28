@@ -37,8 +37,12 @@ impl FlightSession {
         self.effects.on_events(&self.world);
         let ear = self.world.ships[self.player.index as usize].position;
         ctx.sounds.play_events(&self.world, self.player, ear);
-        for m in event_messages(&self.world, self.player) {
-            self.messages.push(self.world.time, m);
+        for (m, call) in event_messages(&self.world, self.player) {
+            if call {
+                self.messages.push_call(self.world.time, m);
+            } else {
+                self.messages.push(self.world.time, m);
+            }
         }
         self.referee_tick(ctx);
         self.react_to_events(ctx);
@@ -49,7 +53,7 @@ impl FlightSession {
         if let Some(m) = &mut self.mission {
             let ended = m.debrief.is_some();
             for line in m.update(&mut self.world) {
-                self.messages.push(self.world.time, line);
+                self.messages.push_call(self.world.time, line);
             }
             // Chatter spoken on the radio, and the computer's verdict at the end.
             for (clip, speaker) in m.voices.drain(..) {

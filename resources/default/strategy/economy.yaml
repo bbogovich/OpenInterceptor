@@ -5,6 +5,7 @@ economy:
   delivery: 48h
   salvage_per_kill: 0            # wrecks are goods now: see salvage_fits
   dismantle: 50%                 # of a module's or base's cost, back when dismantled
+  parts_lost: yes                # a gun, launcher or shield destroyed in battle has to be replaced
   repair: 50%                    # of a wrecked module's cost and build time, to repair it
 
 incomes:
@@ -66,8 +67,8 @@ items:
   hull_plating: {name: Hull plating, kind: goods, cost: 2500, sell_price: 1600, size: 0.5}
   # Protection: a fitted shield sets shield points per facing, armour sets armour points
   # (protection:); a craft without them flies its class's own values.
-  deflector_screen: {name: Deflector screen, kind: shield, protection: 300, cost: 60000, sell_price: 45000, sell_floor: 105%, prod_time: 400, labour: 14000, components: {ray_emitter: 1, iron: 4}}
-  force_field: {name: Force field, kind: shield, protection: 480, cost: 140000, sell_price: 105000, prod_time: 900, labour: 35000, components: {ray_emitter: 2, dilithium: 4}}
+  deflector_screen: {name: Deflector screen, kind: shield, protection: 200, cost: 60000, sell_price: 45000, sell_floor: 105%, prod_time: 400, labour: 14000, components: {ray_emitter: 1, iron: 4}}
+  force_field: {name: Force field, kind: shield, protection: 320, cost: 140000, sell_price: 105000, prod_time: 900, labour: 35000, components: {ray_emitter: 2, dilithium: 4}}
   steel_plating: {name: Steel plating, kind: armor, protection: 180, cost: 30000, sell_price: 22000, sell_floor: 105%, prod_time: 250, labour: 10000, components: {hull_plating: 2}}
   saucer_alloy: {name: Saucer-alloy plating, kind: armor, protection: 380, cost: 110000, sell_price: 82000, prod_time: 800, labour: 40000, components: {hull_plating: 4, cosmium: 3}}
   # A craft's own motor has fuel for launch.endurance (raids.yaml); these, fitted in the engine

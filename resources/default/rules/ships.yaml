@@ -17,7 +17,7 @@ ships:
     cockpit: guard
     silhouette: textures/silhouette_comet.png   # tools/default_assets/silhouettes.py
     hit_points: 440
-    shields: 280
+    shields: 180
     shield_recharge: 6
     armor: 160
     max_speed: 340
@@ -27,8 +27,8 @@ ships:
     yaw_rate: 110
     angular_damp: 2
     lock_speed: 1100
-    energy: 400
-    energy_recharge: 55
+    energy: 240
+    energy_recharge: 46
     beams: [blaster, blaster]
     missiles: {seeker: 4}
     systems+: [ecm]
@@ -44,7 +44,7 @@ ships:
     cockpit: guard
     silhouette: textures/silhouette_meteor.png   # tools/default_assets/silhouettes.py
     hit_points: 640
-    shields: 440
+    shields: 250
     shield_recharge: 7
     armor: 360
     max_speed: 310
@@ -54,8 +54,8 @@ ships:
     yaw_rate: 90
     angular_damp: 2.5
     lock_speed: 1050
-    energy: 500
-    energy_recharge: 60
+    energy: 320
+    energy_recharge: 54
     beams: [heat_ray, heat_ray, blaster, blaster]
     missiles: {seeker: 4, atomic_torpedo: 1, decoy_rocket: 2}
     systems+: [ecm, damage_control, tractor]
@@ -71,7 +71,7 @@ ships:
     cockpit: guard
     silhouette: textures/silhouette_thunderbolt.png   # tools/default_assets/silhouettes.py
     hit_points: 920
-    shields: 640
+    shields: 360
     shield_recharge: 8
     armor: 640
     max_speed: 280
@@ -81,8 +81,8 @@ ships:
     yaw_rate: 75
     angular_damp: 3
     lock_speed: 1000
-    energy: 650
-    energy_recharge: 70
+    energy: 420
+    energy_recharge: 62
     vct: true
     beams: [disintegrator, disintegrator, heat_ray, heat_ray]
     missiles: {seeker: 4, atomic_torpedo: 3, cluster_rocket: 2}
@@ -250,9 +250,9 @@ ships:
     faction: dominion
     kind: capital
     mass: 60000
-    hit_points: 2400
-    shields: 800
-    armor: 600
+    hit_points: 700          # with its armour about 40 blaster hits once the shields are down
+    shields: 600
+    armor: 200
     max_speed: 350
     acceleration: 70
     roll_rate: 60
@@ -398,7 +398,8 @@ ships:
     description: "@ship.dominion_shuttle.desc"
     model_set: dominion_shuttle
     faction: dominion
-    hit_points: 2200
+    hit_points: 1200
+    repair_rate: 0.3         # no engineer aboard but the one being rescued
     shields: 250
     shield_recharge: 1
     armor: 250

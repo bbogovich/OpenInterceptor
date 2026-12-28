@@ -241,6 +241,8 @@ impl Campaign {
             (None, Some(new)) => self.craft[craft].fit.push((kind.to_string(), new)),
             (None, None) => {}
         }
+        // An emptied hard point is free for the basic issue again.
+        self.craft[craft].bare.retain(|b| b != kind);
         if let Some(old) = old {
             self.stow(def, craft, old);
         }
@@ -258,6 +260,7 @@ impl Campaign {
         let (keep, out): (Vec<_>, Vec<_>) =
             std::mem::take(&mut cr.fit).into_iter().partition(|(k, _)| fixed.contains(k));
         cr.fit = keep;
+        cr.bare.clear();
         for (_, item) in out {
             self.stow(def, craft, item);
         }

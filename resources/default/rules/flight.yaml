@@ -6,7 +6,7 @@ flight:
   # Contacts on the scopes, as a share of the scope: small, so that a crowd stays readable.
   radar_blip: 2%
   # The missile-lock ring round the sight.
-  sight: {dashes: 0, ticks: 8, radius: 45, max_radius: 48, color: [0.35, 0.75, 0.45]}
+  sight: {dashes: 0, ticks: 8, radius: 45, max_radius: 48, color: [0.35, 0.75, 0.45], on_target: [1.0, 0.25, 0.2]}
   # A battle that is won or lost goes on while enemy craft are left; the player may leave.
   stay_for_enemies: yes
   # Taunts on the radio; what the enemy answers is in its voice set (voices.yaml).
@@ -31,10 +31,17 @@ flight:
   # it has to be stopped once more. When only disabled enemies are left they are beaten: those
   # that can be captured are.
   disabled:
-    recovers: [75s, 120s]
+    recovers: [120s, 180s]
     recovers_to: 60%
     beaten: yes
     effect: {texture: textures/disabled_arcs.png, color: [0.55, 0.85, 1.0], size: 1.08, repeat: 0.8}
+  # Ordinary damage can break the engines too: that craft burns instead of sparking.
+  breakdown:
+    effect: {texture: textures/breakdown_fire.png, color: [1.0, 0.8, 0.6], size: 1.06, repeat: 0.7}
+  # What is said on the radio stays on the message line for its time; instruments wait.
+  calls_first: yes
+  # The target screen reads the shields fore and aft, and what is left behind a bank that is down.
+  target_facing: yes
   # Running into something costs a fifth of the shield on that side, however slowly it is done
   # (from 10 m/s).
   collision: {shields: 20%}
@@ -45,7 +52,7 @@ flight:
   boost: 120
   # At most this many enemies go for the player (and for any other ship) at a time; the
   # rest find someone else, or their mission's goal.
-  attackers: {player: {per_level: [1, 2, 3, 4]}, other: {per_level: [2, 2, 3, 3]}}
+  attackers: {player: {per_level: [2, 2, 3, 4]}, other: {per_level: [2, 2, 3, 3]}}
   cost: 40
   lock_angle: 12
   radar_range: 6000

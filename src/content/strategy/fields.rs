@@ -931,6 +931,11 @@ fn clock_and_economy_fields() -> Vec<Field> {
                     "share of unopposed raids each point of defence turns away (15 %)",
                 ),
                 f(
+                    "parts_lost",
+                    Ty::Bool,
+                    "guns, launchers and shields destroyed in battle leave the craft's slots (no)",
+                ),
+                f(
                     "craft_equipment",
                     Ty::Qty(Unit::Fraction),
                     "share of what it comes fitted with that is added to a new craft's price (0 %)",

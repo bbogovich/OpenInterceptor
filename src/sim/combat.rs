@@ -378,7 +378,7 @@ pub fn mount_rate(
     ship: &super::Ship,
     k: usize,
 ) -> f32 {
-    let max = rules.beam(class.beams[k]).hit_points;
+    let max = rules.damage.part_points(rules.beam(class.beams[k]).hit_points, class.hull);
     match ship.beam_hp.get(k) {
         Some(hp) if max > 0.0 => rules.damage.mounts.rate(hp / max),
         _ => 1.0,
@@ -389,7 +389,7 @@ pub fn mount_rate(
 /// launcher fires above a quarter of its `HitPoints` and twice as slowly at half or less).
 pub fn rack_rate(rules: &crate::content::rules::Ruleset, ship: &super::Ship, k: usize) -> f32 {
     let Some((m, _)) = ship.missiles.get(k) else { return 0.0 };
-    let max = rules.missile(*m).launcher_hit_points;
+    let max = rules.damage.part_points(rules.missile(*m).launcher_hit_points, rules.ship(ship.class).hull);
     match ship.rack_hp.get(k) {
         Some(hp) if max > 0.0 => rules.damage.mounts.rate(hp / max),
         _ => 1.0,
@@ -808,6 +808,11 @@ pub fn tachyon_hit(w: &mut World, id: ShipId, amount: f32, at: Vec3, slowdown: f
     s.repair_slow = s.repair_slow.max(slowdown);
     w.events.push(SimEvent::Hit { ship: id, position: at, shield: rest <= 0.0 });
     if rest > 0.0 {
+        if let Some(s) = w.get_mut(id) {
+            s.ray_struck = true;
+            // Stopped by a ray now, whatever stopped it before.
+            s.broken_down = false;
+        }
         match &rules.damage.tachyon_table {
             Some(t) => super::systems::damage_by_table(w, id, rest, t),
             None => super::systems::damage_system(w, id, rest),
@@ -912,6 +917,9 @@ fn hit_chain(
     let d = &rules.damage;
     let struck = !station && rest > 0.0 && (d.system_below >= 1.0 || s.hull < d.system_below * hull_max);
     let to_system = if struck { rest * d.system_share } else { 0.0 };
+    if to_system > 0.0 {
+        s.ray_struck = false;
+    }
     if d.system_divert {
         rest -= to_system.min(rest);
     }

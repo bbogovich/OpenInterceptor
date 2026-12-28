@@ -128,6 +128,7 @@ impl StrategyDef {
             evaluations,
             delivery_loss: economy::share(economy.as_ref(), "delivery_loss", 0.0),
             dismantle_refund: economy::share(economy.as_ref(), "dismantle", 0.5),
+            parts_lost: economy.as_ref().and_then(|n| Get(n).bool("parts_lost")).unwrap_or(false),
             craft_equipment: economy::share(economy.as_ref(), "craft_equipment", 0.0),
             craft_sale: {
                 let shares = economy.as_ref().map(|n| Get(n).list("craft_sale")).unwrap_or_default();

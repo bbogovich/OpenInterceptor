@@ -286,6 +286,8 @@ pub struct SystemState {
     pub min_hp: f32,
     /// The share of its hit points at which it works again (`online_at:`).
     pub online_at: f32,
+    /// The share below which it is broken (`damage.broken_below`).
+    pub broken_below: f32,
 }
 
 impl SystemState {
@@ -302,6 +304,7 @@ impl SystemState {
             curve: Efficiency::Standard,
             min_hp: 0.0,
             online_at: 0.25,
+            broken_below: 0.0,
         }
     }
 
@@ -315,13 +318,28 @@ impl SystemState {
         }
     }
 
+    /// An undamaged system as craft of `class` carry it: bigger craft have tougher ones
+    /// (`damage.hull_share`).
+    pub fn fitted(id: SystemId, rules: &Ruleset, class: &crate::content::rules::ShipClass) -> SystemState {
+        let mut s = SystemState::from_def(id, rules.system(id));
+        s.max = rules.damage.part_points(s.max, class.hull);
+        s.hp = s.max;
+        s.broken_below = rules.damage.broken_below;
+        s
+    }
+
+    /// Whether it is too badly damaged to work, though it may be repaired.
+    fn broken(&self) -> bool {
+        self.hp <= 0.0 || self.hp < self.max * self.broken_below
+    }
+
     /// The fraction of its normal effect it delivers now: its `efficiency` table at its
     /// share of hit points. The standard table also honours the knocked-out state.
     pub fn efficiency(&self) -> f32 {
         match self.curve {
             Efficiency::Ignore => 1.0,
             Efficiency::Standard => self.condition().efficiency(),
-            _ if self.destroyed || self.hp <= 0.0 => 0.0,
+            _ if self.destroyed || self.broken() => 0.0,
             curve => curve.factor(self.hp / self.max.max(1e-6)),
         }
     }
@@ -332,7 +350,7 @@ impl SystemState {
         // threshold (`damage.destroy_below`).
         let floored = if self.min_hp > 0.0 { hp.max(self.min_hp) } else { hp };
         self.hp = floored.min(self.max);
-        if self.hp <= 0.0 {
+        if self.broken() {
             self.offline = true;
         } else if self.hp >= self.max * self.online_at {
             self.offline = false;
@@ -343,7 +361,7 @@ impl SystemState {
     pub fn condition(&self) -> Condition {
         if self.destroyed {
             Condition::Destroyed
-        } else if self.offline || self.hp <= 0.0 {
+        } else if self.offline || self.broken() {
             Condition::Inoperative
         } else if self.hp <= self.max * 0.5 {
             Condition::Damaged
@@ -475,6 +493,13 @@ pub struct Ship {
     /// It has been disabled before, so it is wanted whole: wingmen stop it again rather than
     /// destroy it, until it fires at one of them (`flight.disabled`).
     pub wanted_whole: bool,
+    /// Its engines were broken by ordinary damage (`flight.breakdown`), not stopped by a ray:
+    /// it drifts like a disabled craft, but burns instead of sparking.
+    pub broken_down: bool,
+    /// The last blow to its systems came from a weapon made for that (`effect: systems`).
+    pub ray_struck: bool,
+    /// Once disabled it stays so (a mission role's `stays_disabled:`).
+    pub stays_disabled: bool,
     /// It has given up (a mission role's `yields:`): disabled for good, whatever is repaired.
     pub yielded: bool,
     /// The pilot's health with `damage.pilot_injury` (`None`: pilots are never hurt). At
@@ -829,6 +854,21 @@ pub fn protection_max(rules: &Ruleset, class: ShipClassId, faction: FactionId) -
     (shields, armor)
 }
 
+/// The hit points of each beam mount of an undamaged craft of `class`.
+pub fn beam_points(rules: &Ruleset, class: &crate::content::rules::ShipClass) -> Vec<f32> {
+    class.beams.iter().map(|b| rules.damage.part_points(rules.beam(*b).hit_points, class.hull)).collect()
+}
+
+/// The hit points of the launchers of `racks` on an undamaged craft of `class`.
+pub fn rack_points(
+    rules: &Ruleset,
+    class: &crate::content::rules::ShipClass,
+    racks: &[(crate::content::rules::MissileId, u32)],
+) -> Vec<f32> {
+    let points = |m: &crate::content::rules::MissileId| rules.missile(*m).launcher_hit_points;
+    racks.iter().map(|(m, _)| rules.damage.part_points(points(m), class.hull)).collect()
+}
+
 /// Sets a ship's bank maxima from its class and side and fills every bank (both shields;
 /// one armour pool, or both armour banks with `damage.armor: per_side`). A station with a
 /// `shield_pool` gets its pool, held in both shield banks (see [`stations`]).
@@ -1084,14 +1124,14 @@ impl World {
             let s = &mut self.ships[i];
             s.class = fitted;
             s.beam_cooldown = vec![0.0; c.beams.len()];
-            s.beam_hp = c.beams.iter().map(|b| rules.beam(*b).hit_points).collect();
+            s.beam_hp = beam_points(&rules, c);
             s.next_mount = 0;
             s.missiles = c.missiles.clone();
-            s.rack_hp = c.missiles.iter().map(|(m, _)| rules.missile(*m).launcher_hit_points).collect();
+            s.rack_hp = rack_points(&rules, c, &s.missiles);
             s.selected_rack = 0;
             // Equipment the mission had already wrecked (`destroyed_systems`) stays wrecked.
             let old = std::mem::take(&mut s.systems);
-            s.systems = c.systems.iter().map(|&k| SystemState::from_def(k, rules.system(k))).collect();
+            s.systems = c.systems.iter().map(|&k| SystemState::fitted(k, &rules, c)).collect();
             for new in &mut s.systems {
                 if let Some(o) = old.iter().find(|o| o.id == new.id && o.destroyed) {
                     *new = *o;
@@ -1120,7 +1160,7 @@ impl World {
             state.rng = (state.rng ^ salt ^ self.rng.wrapping_mul(0xBF58_476D_1CE4_E5B9)) | 1;
         }
         let c = self.rules.ship(class);
-        let systems = c.systems.iter().map(|&sid| SystemState::from_def(sid, self.rules.system(sid))).collect();
+        let systems = c.systems.iter().map(|&sid| SystemState::fitted(sid, &self.rules, c)).collect();
         let p = &self.rules.power;
         // The original starts a pilot's guns unlinked (0x4d0f7f); the AI sets its own.
         let link_mode = match self.rules.flight.link_modes {
@@ -1171,10 +1211,10 @@ impl World {
             disabling: None,
             beam_cooldown: vec![0.0; c.beams.len()],
             next_mount: 0,
-            beam_hp: c.beams.iter().map(|b| self.rules.beam(*b).hit_points).collect(),
+            beam_hp: beam_points(&self.rules, c),
             missiles: c.missiles.clone(),
             hard_hp: c.hard_points.iter().map(|h| h.hit_points).collect(),
-            rack_hp: c.missiles.iter().map(|(m, _)| self.rules.missile(*m).launcher_hit_points).collect(),
+            rack_hp: rack_points(&self.rules, c, &c.missiles),
             selected_rack: 0,
             missile_cooldown: 0.0,
             lock: Lock::default(),
@@ -1187,6 +1227,9 @@ impl World {
             towing: None,
             hyperspace: None,
             disabled: false,
+            broken_down: false,
+            ray_struck: false,
+            stays_disabled: false,
             yielded: false,
             recovers_in: None,
             wanted_whole: false,
@@ -1619,6 +1662,7 @@ impl World {
             s.throttle = if max > 0.0 { (p.speed / max).clamp(0.0, 1.0) } else { 0.0 };
             s.hull *= p.hull;
             s.disabled = s.efficiency(SystemKind::Engines) <= 0.0 && s.efficiency(SystemKind::Manoeuvring) <= 0.0;
+            s.broken_down = s.disabled && p.broken_down;
         }
         Ok(id)
     }

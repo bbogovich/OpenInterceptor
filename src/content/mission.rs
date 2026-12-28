@@ -123,6 +123,8 @@ pub struct RoleDef {
     pub goal: Option<GoalDef>,
     /// How the player inspects its members (`inspect: {range: 400m, time: 2s}`).
     pub inspect: Option<InspectDef>,
+    /// Once disabled its members stay so (`stays_disabled:`): stopping them is the mission.
+    pub stays_disabled: bool,
     /// When its members give up (`yields: {hull: 50%}`).
     pub yields: Option<YieldDef>,
     /// They arrive as one flight, in formation until the enemy is near (`flight: true`).
@@ -167,6 +169,7 @@ impl RoleDef {
             destroy_when: None,
             goal: None,
             inspect: None,
+            stays_disabled: false,
             yields: None,
             flight: false,
             personalities: Vec::new(),
@@ -617,6 +620,7 @@ impl MissionDef {
                         disabled: g.bool("disabled").unwrap_or(false),
                     }
                 }),
+                stays_disabled: r.bool("stays_disabled").unwrap_or(false),
                 yields: r.node("yields").map(|n| {
                     let g = Get(n);
                     YieldDef {

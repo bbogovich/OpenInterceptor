@@ -42,6 +42,16 @@ pub fn strike(time: f32, ship: u32) -> (Vec2, f32) {
     (Vec2::new(noise(n, ship * 4 + 1), noise(n, ship * 4 + 2)), light)
 }
 
+/// What the fire over craft number `ship` does at `time`: it creeps along the hull without a
+/// jump, and flickers between half and full light.
+pub fn burn(time: f32, ship: u32) -> (Vec2, f32) {
+    let start = Vec2::new(noise(1, ship), noise(2, ship));
+    // Two slow waves of different length never look like a pattern.
+    let own = ship as f32 * 1.7;
+    let light = 0.75 + 0.15 * (time * 11.0 + own).sin() + 0.1 * (time * 27.0 + own).sin();
+    (start + Vec2::new((time * 0.6 + own).sin() * 0.06, time * 0.32).fract(), light)
+}
+
 /// The larger copy of one level of detail of a model.
 pub struct Shell {
     pub meshes: Vec<Mesh>,

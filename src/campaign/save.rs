@@ -785,6 +785,7 @@ pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRe
                                 .map(|(i, x)| map(vec![("item", s(&def.items[*i].id)), ("count", n(*x as f64))]))
                                 .collect()),
                         ),
+                        ("bare", seq(k.bare.iter().map(s).collect())),
                         ("fuel", k.fuel.map_or(Node::null(0), |h| n(h as f64))),
                         ("patrol", k.patrol.map_or(Node::null(0), |p| nums(&[p[0] as f64, p[1] as f64]))),
                         ("leads", s(k.leads)),

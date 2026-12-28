@@ -36,7 +36,7 @@ behaviours:
     prefer: {fighter: 1.2}
     states:
       guns: {do: turret, range: 4.2km, burst: 1.5s, pause: 1.5s}
-    skill: {aim: 0.85, reaction: 0.5s}
+    skill: {aim: {per_level: [0.4, 0.5, 0.65, 0.75]}, reaction: 0.5s}
   # A colony ship lumbers along its lane, whatever happens.
   colony_lane:
     states:

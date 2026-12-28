@@ -1334,6 +1334,8 @@ pub struct StrategyDef {
     pub speed_by_mass: Vec<[f32; 2]>,
     /// How much of its equipment's price a new craft's own price takes in (0: it comes free).
     pub craft_equipment: f32,
+    /// Guns, launchers and shields destroyed in battle leave their slots (`economy.parts_lost`).
+    pub parts_lost: bool,
     /// What a craft sells for: the share of its hull's price, and of its equipment's (0: not sold).
     pub craft_sale: [f32; 2],
     /// Production by outpost technicians (`manufacture:`), if the campaign has it.

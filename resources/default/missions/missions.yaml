@@ -398,7 +398,7 @@ missions:
     starfield_seed: 62
     player: {class: choose}
     roles:
-      courier: {priority: true, class: dominion_courier, ai: enemy, speed: 150, at: {distance: 5km, bearing: [-12, 4]}}
+      courier: {priority: true, class: dominion_courier, stays_disabled: true, ai: enemy, speed: 150, at: {distance: 5km, bearing: [-12, 4]}}
       escort:
         class: [raider_saucer, scout_saucer]
         goal: {guard: courier, respond: 2.5km, leash: 3km}
@@ -511,6 +511,7 @@ missions:
       rocks: {class: cosmium_asteroid, ai: idle, count: 5, at: {distance: 5km, bearing: [0, 0], spread: 1.2km}}
       harvesters:
         class: dominion_harvester
+        stays_disabled: true
         ai: enemy
         priority: true
         goal: {guard: rocks}
@@ -547,6 +548,7 @@ missions:
       ring: {class: dominion_resonator, ai: idle, at: {distance: 5km, bearing: [6, 2]}}
       scholars:
         class: dominion_science
+        stays_disabled: true
         ai: enemy
         priority: true
         goal: {guard: ring}
@@ -582,6 +584,7 @@ missions:
     roles:
       surveyor:
         class: dominion_surveyor
+        stays_disabled: true
         ai: enemy
         priority: true
         speed: 120

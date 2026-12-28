@@ -26,28 +26,29 @@ missions:
         ai: enemy
         protect: true
         speed: 90
-        at: {distance: 3km, bearing: [5, 2]}
+        at: {distance: 9km, bearing: [5, 2]}
       wing: {class: comet, ai: wingman, at: {distance: 0m, spread: 80m}}
       frigate:
         class: dominion_frigate
         ai: enemy
         speed: 60
         goal: {guard: passenger}
-        at: {distance: 6.2km, bearing: [5, 2]}
+        at: {distance: 11km, bearing: [5, 2]}
         # Its hunt is over, one way or the other: home.
         change: {when: passenger_aboard(frigate) or passenger_away(shuttle) or passenger_away(rescue) or passenger_lost, behaviour: frigate_leaves}
       raiders:
         class: dominion_catcher
         flight: true
-        goal: {take: passenger, destroy_when: members(grapplers) >= 3 and count(grapplers) == disabled(grapplers), at_least: 2, respond: 1.2km, leash: 5km}
+        goal: {take: passenger, destroy_when: members(grapplers) >= 3 and count(grapplers) == disabled(grapplers), at_least: {per_level: [2, 2, 3, 3]}, respond: 600m, leash: 3km}
         count: {per_level: [2, 2, 3, 3]}
         at: {distance: 500m, from: frigate, bearing: random, spread: 200m}
       grapplers:
         class: grappler
         behaviour: catcher_tug
         priority: true
+        stays_disabled: true     # the next one is sent when this one is out of it
         goal: {take: passenger, to: frigate}
-        arrive: disabled(shuttle) > 0 or time > 30s
+        arrive: time > 70s
         at: {distance: 250m, from: frigate, bearing: random}
       rescue:
         class: guard_shuttle
@@ -93,6 +94,7 @@ missions:
     roles:
       courier:
         class: dominion_messenger
+        stays_disabled: true
         yields: {hull: 50%, line: "@chat.message_stopped"}
         inspect: {range: 300m, time: 4s, disabled: yes, line: "@chat.message_taken"}
       escort: {class: scout_saucer, count: {per_level: [1, 2, 2, 3]}}
@@ -256,7 +258,7 @@ missions:
       asteroids: {class: cosmium_asteroid, count: 26, radius: 4.5km, center: [0, 0, -7000], spin: 5}
     roles:
       station: {class: dominion_minehead, ai: enemy, at: {distance: 7km, bearing: [0, 0]}}
-      vessel: {priority: true, class: dominion_ore_vessel, ai: enemy, goal: {guard: station}, at: {distance: 900m, from: station, bearing: [180, 10]}}
+      vessel: {priority: true, class: dominion_ore_vessel, stays_disabled: true, ai: enemy, goal: {guard: station}, at: {distance: 900m, from: station, bearing: [180, 10]}}
       escorts:
         class: [scout_saucer, raider_saucer]
         goal: {guard: vessel, respond: 3km, leash: 4km}
@@ -283,7 +285,7 @@ missions:
     hazards:
       asteroids: {class: cosmium_asteroid, count: 30, radius: 4km, center: [0, 0, -6000], spin: 5}
     roles:
-      pod: {priority: true, class: dominion_cargo_pod, ai: idle, at: {distance: 6km, bearing: [0, 0]}}
+      pod: {priority: true, class: dominion_cargo_pod, stays_disabled: true, ai: idle, at: {distance: 6km, bearing: [0, 0]}}
       minders:
         class: [robot_sentinel, scout_saucer]
         goal: {guard: pod, respond: 3km, leash: 4km}
@@ -307,7 +309,7 @@ missions:
     starfield_seed: 147
     player: {class: choose}
     roles:
-      flagship: {priority: true, class: dominion_flagship, ai: enemy, at: {distance: 6km, bearing: [0, 2]}}
+      flagship: {priority: true, class: dominion_flagship, stays_disabled: true, ai: enemy, at: {distance: 6km, bearing: [0, 2]}}
       escorts:
         class: [raider_saucer, scout_saucer]
         goal: {guard: flagship, respond: 3km, leash: 4km}

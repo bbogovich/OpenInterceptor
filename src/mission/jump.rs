@@ -112,9 +112,9 @@ fn repair(s: &mut Ship, rules: &Ruleset) {
     let class = rules.ship(s.class);
     (s.hull, s.energy, s.disabled) = (class.hull, class.energy, false);
     fill_protection(s, rules);
-    s.systems = class.systems.iter().map(|&k| SystemState::from_def(k, rules.system(k))).collect();
-    s.beam_hp = class.beams.iter().map(|b| rules.beam(*b).hit_points).collect();
-    s.rack_hp = class.missiles.iter().map(|(m, _)| rules.missile(*m).launcher_hit_points).collect();
+    s.systems = class.systems.iter().map(|&k| SystemState::fitted(k, rules, class)).collect();
+    s.beam_hp = crate::sim::beam_points(rules, class);
+    s.rack_hp = crate::sim::rack_points(rules, class, &class.missiles);
     s.repairing = None;
 }
 

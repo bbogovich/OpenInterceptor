@@ -49,6 +49,7 @@
           "offset": {"description": "wingmen: formation slot relative to the leader", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
           "speed": {"description": "starting speed, m/s", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "destroyed_systems": {"description": "systems (kinds or ids) that start destroyed", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+          "broken_down": {"description": "stopped by ordinary damage: it burns (flight.breakdown) where one stopped by rays sparks", "type": "boolean"},
           "state": {"description": "model-set state to show it in (a construction stage such as build_60)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "protect": {"description": "an objective the player must keep alive: marked on the HUD, skipped by nearest-enemy targeting", "type": "boolean"},
           "priority": {"description": "what the battle turns on: ringed on the radar", "type": "boolean"},

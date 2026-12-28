@@ -121,6 +121,34 @@ pub fn target_strength(rules: &Ruleset, t: &Ship) -> (String, bool) {
     (format!("{word}: {:.0}%", (frac * 100.0).ceil()), frac < 1.0)
 }
 
+/// What has stopped the target, where the campaign tells (`flight.disabled`, `.breakdown`).
+pub fn stopped(rules: &Ruleset, t: &Ship) -> Option<&'static str> {
+    let told = rules.flight.disabled.is_some() || rules.flight.breakdown.is_some();
+    (told && t.disabled).then_some(if t.broken_down { "ENGINE OUT" } else { "DISABLED" })
+}
+
+/// `flight.target_facing`: the target's two shield banks, or, once the bank on the side
+/// towards `from` is down, what is left of the armour or the hull behind it. A craft can lose
+/// one bank and keep the other whole, which a single figure would show as half its shields.
+pub fn target_facing(rules: &Ruleset, t: &Ship, from: glam::Vec3) -> (String, bool) {
+    let p = protection(rules, t);
+    let front = (from - t.position).dot(t.forward()) >= 0.0;
+    let side = usize::from(!front);
+    let pc = |v: f32| (v * 100.0).ceil();
+    if p.shields[side] > 0.0 {
+        let hurt = p.shields[0] < 1.0 || p.shields[1] < 1.0;
+        return (format!("SHLD F{:.0} A{:.0}", pc(p.shields[0]), pc(p.shields[1])), hurt);
+    }
+    // (A craft without shields has no bank to lose.)
+    let lost = match (t.shield_max > 0.0, front) {
+        (false, _) => "",
+        (_, true) => "FORE DOWN ",
+        (_, false) => "AFT DOWN ",
+    };
+    let (word, left) = if p.armor[side] > 0.0 { ("ARMOR", p.armor[side]) } else { ("HULL", p.hull) };
+    (format!("{lost}{word} {:.0}%", pc(left)), left < 1.0 || t.shield_max > 0.0)
+}
+
 /// A distance as the original writes it: "0.80 km".
 pub fn kilometres(metres: f32) -> String {
     format!("{:.2} km", metres / 1000.0)

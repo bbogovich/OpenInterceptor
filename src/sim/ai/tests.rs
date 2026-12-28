@@ -1092,6 +1092,7 @@ fn wingmen_start_with_the_campaigns_standing_order() {
         offset: Vec3::ZERO,
         speed: 0.0,
         destroyed_systems: Vec::new(),
+        broken_down: false,
         hull: 1.0,
         modules: None,
         protect: false,

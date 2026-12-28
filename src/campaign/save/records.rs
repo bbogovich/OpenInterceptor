@@ -381,6 +381,7 @@ pub(super) fn craft(k: &Node, def: &StrategyDef, bases: usize) -> Result<Craft, 
                 Some((item, Get(x).num("count")? as u32))
             })
             .collect(),
+        bare: k.list("bare"),
         fuel: k.num("fuel"),
         leads: k.bool("leads").unwrap_or(false),
         patrol: k

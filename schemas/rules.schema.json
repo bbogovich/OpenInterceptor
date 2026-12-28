@@ -810,6 +810,7 @@
                     "hull": {"description": "the hull below which it gives up (50 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                     "line": {"description": "the message then; {name}: the craft", "type": "string"}
                   }},
+                "stays_disabled": {"description": "a disabled member never recovers: for craft the mission wants stopped (no)", "type": "boolean"},
                 "scuttle": {"description": "a disabled member blows itself up while this holds (disabled enemies count as destroyed in it)", "type": "string"},
                 "change": {"description": "its members take up another behaviour", "type": "object", "additionalProperties": false, "properties": {
                     "when": {"description": "when it first holds, also after the mission is decided", "type": "string"},
@@ -2044,7 +2045,8 @@
             "max_radius": {"description": "its largest radius, design px, for a wide cone; 0 = no limit (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
             "aim": {"description": "the sight's triangles and the lead reticle", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
             "color": {"description": "the ring, and what lights while the lock builds", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
-            "locked": {"description": "the ring once locked", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
+            "locked": {"description": "the ring once locked", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "on_target": {"description": "the sight and lead reticle while a shot fired now would hit an enemy (as aim)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
           }},
         "wing_order": {"description": "what wingmen do until ordered otherwise, and again after evading (fire_at_will)", "enum": ["formation", "fire_at_will", "cover", "attack_my_target"]},
         "wing": {"description": "how wingmen choose and treat their targets", "type": "object", "additionalProperties": false, "properties": {
@@ -2098,12 +2100,22 @@
             "recovers_to": {"description": "how much of the engines and thrusters works then (60%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
             "beaten": {"description": "once no enemy that can fight is left, disabled ones count as destroyed, or captured if they can be (no)", "type": "boolean"},
             "effect": {"description": "electric arcs drawn round a disabled craft (default: none)", "type": "object", "additionalProperties": false, "properties": {
-                "texture": {"description": "a tiling picture of lightning on black", "type": "string"},
-                "color": {"description": "its colour", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
-                "size": {"description": "the size of the arcs' shell against the craft's (1.08)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                "texture": {"description": "a tiling picture on black, added to the scene", "type": "string"},
+                "color": {"description": "[r, g, b], 0..1", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                "size": {"description": "how much larger than the craft (1.08)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "repeat": {"description": "how often the picture repeats along the craft's radius (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
               }}
           }},
+        "breakdown": {"description": "a craft whose engines ordinary damage has broken is told from one a ray has disabled", "type": "object", "additionalProperties": false, "properties": {
+            "effect": {"description": "the fire over a craft with broken engines", "type": "object", "additionalProperties": false, "properties": {
+                "texture": {"description": "a tiling picture on black, added to the scene", "type": "string"},
+                "color": {"description": "[r, g, b], 0..1", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                "size": {"description": "how much larger than the craft (1.08)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                "repeat": {"description": "how often the picture repeats along the craft's radius (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+              }}
+          }},
+        "calls_first": {"description": "while a radio or mission message shows, other messages wait (no)", "type": "boolean"},
+        "target_facing": {"description": "the target screen reads both shield banks and the side towards you (no)", "type": "boolean"},
         "formation": {"description": "the formation wingmen fly in when a role names none (formations.<id>; vee)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
         "attackers": {"description": "how many AI pilots go for one target at a time (default: no limit)", "type": "object", "additionalProperties": false, "properties": {
             "player": {"description": "the most AI pilots on the player", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -2239,6 +2251,7 @@
         "balance": {"description": "shift: balance moves shield capacity; share: it sends the recharge to one facing first (the original)", "enum": ["shift", "share"]},
         "energy": {"description": "energy pool of classes without their own energy (500)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "energy_recharge": {"description": "pool recharge at the top beam level, per second, for classes without their own (40)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "shield_energy": {"description": "energy from the pool that each point of recharged shield costs (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "recharge_while_burning": {"description": "the energy pool keeps recharging while the afterburner burns (false)", "type": "boolean"},
         "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
         "delete": {"type": "boolean"},
@@ -2260,6 +2273,9 @@
             "hits_on_player": {"description": "per level: beam damage the player's craft takes", "type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}}
           }},
         "destroy_below": {"description": "a system this far below zero is destroyed", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "broken_below": {"description": "a system below this share of its hit points does not work (0)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "hull_share": {"description": "systems, beam mounts and launchers have at least this share of the craft's hull as hit points (0)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "rays_destroy": {"description": "weapons with effect: systems can destroy a system, not only break it (yes)", "type": "boolean"},
         "repair_rate": {"description": "default crew repair rate, hit points per second", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "repair_order": {"description": "the whole repair rate goes to the first that needs it: system kinds, hull, beams, launchers, others", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
         "system_table": {"description": "the system share is shared out by weighted rolls", "type": "object", "additionalProperties": false, "properties": {
@@ -3269,6 +3285,7 @@
         "dismantle": {"description": "share of a module's or base's cost refunded when dismantled (50 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
         "repair": {"description": "share of a module's cost and build time a repair takes (50 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
         "defence_point": {"description": "share of unopposed raids each point of defence turns away (15 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "parts_lost": {"description": "guns, launchers and shields destroyed in battle leave the craft's slots (no)", "type": "boolean"},
         "craft_equipment": {"description": "share of what it comes fitted with that is added to a new craft's price (0 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
         "order_limits": {"description": "a quantity on an order form stops where the money or the room does (no)", "type": "boolean"},
         "craft_sale": {"description": "what a craft sells for: [share of its hull's cost, share of its equipment's] (not sold)", "type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}},

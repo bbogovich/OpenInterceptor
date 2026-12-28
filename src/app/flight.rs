@@ -169,15 +169,22 @@ pub fn apply_loadout(world: &mut World, player: ShipId, loadout: &crate::campaig
             rules.missiles.iter().position(|x| &x.id == m).map(|i| (crate::content::rules::MissileId(i as u16), *n))
         })
         .collect();
-    if !beam_ids.is_empty() {
+    // What was shot away and not replaced leaves its slots empty.
+    let bare = |kind: &str| loadout.bare.iter().any(|b| b == kind);
+    if bare("shield") {
+        rules.ships[class.0 as usize].shields = 0.0;
+    }
+    if !beam_ids.is_empty() || bare("beam") {
         rules.ships[class.0 as usize].beams = beam_ids;
     }
     let mounts = rules.ships[class.0 as usize].beams.len();
     for s in world.ships.iter_mut().filter(|s| s.alive && s.class == class) {
         s.beam_cooldown = vec![0.0; mounts];
         s.next_mount = 0;
+        // The guns fitted here are whole, whatever the class carried before.
+        s.beam_hp = crate::sim::beam_points(&world.rules, world.rules.ship(class));
     }
-    let fitted = loadout.shields.is_some() || loadout.armor.is_some();
+    let fitted = loadout.shields.is_some() || bare("shield") || loadout.armor.is_some();
     let rules = world.rules.clone();
     if let Some(me) = world.get_mut(player) {
         if fitted {
@@ -185,7 +192,8 @@ pub fn apply_loadout(world: &mut World, player: ShipId, loadout: &crate::campaig
             // with every bank full.
             crate::sim::fill_protection(me, &rules);
         }
-        if !racks.is_empty() {
+        if !racks.is_empty() || bare("missile") {
+            me.rack_hp = crate::sim::rack_points(&rules, rules.ship(class), &racks);
             me.missiles = racks;
             me.selected_rack = 0;
         }
@@ -310,14 +318,19 @@ pub fn apply_command(world: &mut World, player: ShipId, cmd: Command) -> Vec<Str
 }
 
 /// Message-line texts for this tick's events, from the player's point of view.
-pub fn event_messages(world: &World, player: ShipId) -> Vec<String> {
+pub fn event_messages(world: &World, player: ShipId) -> Vec<(String, bool)> {
     let me = world.ships.get(player.index as usize);
     let (target, marked) = (me.and_then(|s| s.target), me.and_then(|s| s.marked));
-    let mut out = Vec::new();
+    let mut out: Vec<String> = Vec::new();
+    // Which of them somebody said.
+    let mut calls = Vec::new();
     for e in &world.events {
         match e {
             SimEvent::Message { ship, text } if *ship == player => out.push(text.clone()),
-            SimEvent::Radio { text, .. } => out.push(text.clone()),
+            SimEvent::Radio { text, .. } => {
+                calls.push(out.len());
+                out.push(text.clone())
+            }
             // A station's weak point falling is news to everyone (the original's
             // "Connection Point Destroyed").
             SimEvent::HardPointDestroyed { text, .. } if !text.is_empty() => out.push(text.clone()),
@@ -339,9 +352,18 @@ pub fn event_messages(world: &World, player: ShipId) -> Vec<String> {
                 });
             }
             SimEvent::Disabled { ship } if *ship == player => {
-                out.push("ENGINES AND THRUSTERS OUT: SHIP DISABLED".into())
+                out.push(if world.ships[ship.index as usize].broken_down {
+                    "ENGINE BREAKDOWN: REPAIRS UNDERWAY".into()
+                } else {
+                    "ENGINES AND THRUSTERS OUT: SHIP DISABLED".into()
+                })
             }
-            SimEvent::Disabled { ship } if Some(*ship) == target => out.push("TARGET DISABLED".into()),
+            SimEvent::Disabled { ship } if Some(*ship) == target => {
+                out.push(match world.ships[ship.index as usize].broken_down {
+                    true => "TARGET ENGINES BROKEN DOWN".into(),
+                    false => "TARGET DISABLED".into(),
+                })
+            }
             SimEvent::Recovered { ship } if Some(*ship) == target => out.push("TARGET UNDER POWER AGAIN".into()),
             SimEvent::Departed { ship, .. } if *ship == player => out.push("HYPERJUMP COMPLETE".into()),
             SimEvent::Departed { ship, .. } | SimEvent::Destroyed { ship, .. } if Some(*ship) == marked => {
@@ -373,7 +395,7 @@ pub fn event_messages(world: &World, player: ShipId) -> Vec<String> {
             _ => {}
         }
     }
-    out
+    out.into_iter().enumerate().map(|(k, text)| (text, calls.contains(&k))).collect()
 }
 
 /// Plays voice clip `clip` on the radio and shows who is speaking: `speaker`'s face, or
@@ -1517,6 +1539,7 @@ mod tests {
             thrust: None,
             speed: 0.5,
             free_jump: true,
+            ..Default::default()
         };
         let top = w.rules.ship(f).max_speed;
         apply_loadout(&mut w, me, &l);
@@ -1586,7 +1609,7 @@ mod tests {
         assert_eq!(apply_command(&mut w, me, Command::MarkTarget), ["MARK REMOVED"]);
         w.get_mut(me).unwrap().marked = Some(ward);
         w.events = vec![SimEvent::Departed { ship: ward, position: Vec3::ZERO }];
-        assert_eq!(event_messages(&w, me), ["MARKED FIGHTER JUMPED OUT"]);
+        assert_eq!(event_messages(&w, me), [("MARKED FIGHTER JUMPED OUT".to_string(), false)]);
     }
 
     #[test]
@@ -1655,7 +1678,7 @@ mod tests {
             SimEvent::Destroyed { ship: me, position: Vec3::ZERO, radius: 5.0 },
         ];
         assert_eq!(
-            event_messages(&w, me),
+            event_messages(&w, me).into_iter().map(|(text, _)| text).collect::<Vec<_>>(),
             vec![
                 "WEAPONS FULL",
                 "MISSILE LOCK",

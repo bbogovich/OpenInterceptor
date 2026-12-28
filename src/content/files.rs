@@ -824,6 +824,7 @@ fn mission() -> Ty {
             ]),
             "a member shot down to this gives up: it is disabled for good",
         ),
+        f("stays_disabled", Ty::Bool, "a disabled member never recovers: for craft the mission wants stopped (no)"),
         f(
             "scuttle",
             Ty::Condition,
@@ -1290,6 +1291,7 @@ fn flight() -> Ty {
                 f("aim", rgb(), "the sight's triangles and the lead reticle"),
                 f("color", rgb(), "the ring, and what lights while the lock builds"),
                 f("locked", rgb(), "the ring once locked"),
+                f("on_target", rgb(), "the sight and lead reticle while a shot fired now would hit an enemy (as aim)"),
             ]),
             "the sight and missile-lock ring of the head-up display",
         ),
@@ -1406,6 +1408,13 @@ fn flight() -> Ty {
             Ty::Struct(super::rules::DisabledRules::schema()),
             "what becomes of disabled craft: when they recover, whether they count as beaten, how they look",
         ),
+        f(
+            "breakdown",
+            Ty::Struct(super::rules::DisabledEffect::breakdown_schema()),
+            "a craft whose engines ordinary damage has broken is told from one a ray has disabled",
+        ),
+        f("calls_first", Ty::Bool, "while a radio or mission message shows, other messages wait (no)"),
+        f("target_facing", Ty::Bool, "the target screen reads both shield banks and the side towards you (no)"),
         f("formation", Ty::Name, "the formation wingmen fly in when a role names none (formations.<id>; vee)"),
         f(
             "attackers",
@@ -1545,6 +1554,7 @@ fn power() -> Ty {
             Ty::Num,
             "pool recharge at the top beam level, per second, for classes without their own (40)",
         ),
+        f("shield_energy", Ty::Num, "energy from the pool that each point of recharged shield costs (0)"),
         f("recharge_while_burning", Ty::Bool, "the energy pool keeps recharging while the afterburner burns (false)"),
     ])
 }
@@ -1590,6 +1600,13 @@ fn damage() -> Ty {
             "protection and damage factors by difficulty level (a short list gives 100 % for the rest)",
         ),
         f("destroy_below", Ty::Qty(Unit::Fraction), "a system this far below zero is destroyed"),
+        f("broken_below", Ty::Qty(Unit::Fraction), "a system below this share of its hit points does not work (0)"),
+        f(
+            "hull_share",
+            Ty::Qty(Unit::Fraction),
+            "systems, beam mounts and launchers have at least this share of the craft's hull as hit points (0)",
+        ),
+        f("rays_destroy", Ty::Bool, "weapons with effect: systems can destroy a system, not only break it (yes)"),
         f("repair_rate", Ty::Num, "default crew repair rate, hit points per second"),
         f(
             "repair_order",
@@ -1769,6 +1786,11 @@ pub fn scenario() -> Ty {
         f("offset", Ty::Numbers(3), "wingmen: formation slot relative to the leader"),
         f("speed", Ty::Num, "starting speed, m/s"),
         f("destroyed_systems", names(), "systems (kinds or ids) that start destroyed"),
+        f(
+            "broken_down",
+            Ty::Bool,
+            "stopped by ordinary damage: it burns (flight.breakdown) where one stopped by rays sparks",
+        ),
         f("state", name(), "model-set state to show it in (a construction stage such as build_60)"),
         f(
             "protect",

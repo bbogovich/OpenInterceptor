@@ -86,6 +86,12 @@ pub struct FlightRules {
     /// A battle whose result is in goes on while enemy craft are left to fight, until the
     /// last is gone or the player leaves (`flight: {stay_for_enemies: yes}`).
     pub stay_for_enemies: bool,
+    /// Craft whose engines ordinary damage has broken burn (`breakdown:`).
+    pub breakdown: Option<Breakdown>,
+    /// While a call shows on the message line, other messages wait (`calls_first: yes`).
+    pub calls_first: bool,
+    /// The target screen reads both shield banks (`target_facing: yes`).
+    pub target_facing: bool,
     /// Where craft can leave a battle (`flight: {jump_points: {…}}`); `None`: from anywhere.
     pub jump_points: Option<JumpRules>,
     /// What becomes of disabled craft (`flight: {disabled: {…}}`).
@@ -566,6 +572,41 @@ pub struct DisabledEffect {
     pub repeat: f32,
 }
 
+impl DisabledEffect {
+    /// Reads an effect's keys; `None` without a texture.
+    fn parse(e: Get, color: [f32; 3]) -> Option<DisabledEffect> {
+        Some(DisabledEffect {
+            texture: e.str("texture")?.to_string(),
+            color: rgb(e, "color", color),
+            size: e.num("size").unwrap_or(1.08).clamp(1.0, 2.0),
+            repeat: e.num("repeat").unwrap_or(1.0).max(0.01),
+        })
+    }
+
+    pub(crate) fn schema() -> Vec<crate::content::schema::Field> {
+        use crate::content::schema::{f, Ty};
+        vec![
+            f("texture", Ty::Asset, "a tiling picture on black, added to the scene"),
+            f("color", Ty::Numbers(3), "[r, g, b], 0..1"),
+            f("size", Ty::Num, "how much larger than the craft (1.08)"),
+            f("repeat", Ty::Num, "how often the picture repeats along the craft's radius (1)"),
+        ]
+    }
+
+    pub(crate) fn breakdown_schema() -> Vec<crate::content::schema::Field> {
+        use crate::content::schema::{f, Ty};
+        vec![f("effect", Ty::Struct(DisabledEffect::schema()), "the fire over a craft with broken engines")]
+    }
+}
+
+/// `flight.breakdown`: a craft whose engines ordinary damage has broken (see
+/// `sim::Ship::broken_down`) is told apart from a disabled one.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Breakdown {
+    /// The fire over it.
+    pub effect: Option<DisabledEffect>,
+}
+
 impl DisabledRules {
     fn parse(g: Get) -> DisabledRules {
         let time = |t: &String| crate::content::schema::quantity(t, Unit::Time).unwrap_or(0.0).max(0.0);
@@ -576,14 +617,7 @@ impl DisabledRules {
             },
             recovers_to: g.qty("recovers_to", Unit::Fraction).unwrap_or(0.6).clamp(0.05, 1.0),
             beaten: g.bool("beaten").unwrap_or(false),
-            effect: g.node("effect").map(Get).and_then(|e| {
-                Some(DisabledEffect {
-                    texture: e.str("texture")?.to_string(),
-                    color: rgb(e, "color", [0.55, 0.8, 1.0]),
-                    size: e.num("size").unwrap_or(1.08).clamp(1.0, 2.0),
-                    repeat: e.num("repeat").unwrap_or(1.0).max(0.01),
-                })
-            }),
+            effect: g.node("effect").map(Get).and_then(|e| DisabledEffect::parse(e, [0.55, 0.8, 1.0])),
         }
     }
 
@@ -604,12 +638,7 @@ impl DisabledRules {
             ),
             f(
                 "effect",
-                Ty::Struct(vec![
-                    f("texture", Ty::Asset, "a tiling picture of lightning on black"),
-                    f("color", Ty::Numbers(3), "its colour"),
-                    f("size", Ty::Num, "the size of the arcs' shell against the craft's (1.08)"),
-                    f("repeat", Ty::Num, "how often the picture repeats along the craft's radius (1)"),
-                ]),
+                Ty::Struct(DisabledEffect::schema()),
                 "electric arcs drawn round a disabled craft (default: none)",
             ),
         ]
@@ -696,6 +725,8 @@ pub struct SightLook {
     pub color: [f32; 3],
     /// Every dash, once locked.
     pub locked: [f32; 3],
+    /// The sight and the lead reticle while a beam fired now would hit an enemy.
+    pub on_target: Option<[f32; 3]>,
 }
 
 impl Default for SightLook {
@@ -708,6 +739,7 @@ impl Default for SightLook {
             aim: [0.35, 1.0, 0.45],
             color: [0.7, 1.0, 0.75],
             locked: [1.0, 0.3, 0.2],
+            on_target: None,
         }
     }
 }
@@ -724,6 +756,7 @@ fn sight(g: Get) -> SightLook {
         aim: rgb(g, "aim", d.aim),
         color: rgb(g, "color", d.color),
         locked: rgb(g, "locked", d.locked),
+        on_target: g.node("on_target").map(|_| rgb(g, "on_target", d.locked)),
     }
 }
 
@@ -828,6 +861,11 @@ pub(super) fn flight_rules(node: Option<&Node>, errors: &mut Vec<String>) -> Fli
         finish_own: fl.and_then(|g| g.qty("finish_own", Unit::Fraction)).unwrap_or(0.0).clamp(0.0, 1.0),
         formation: fl.and_then(|g| g.str("formation")).unwrap_or("vee").to_string(),
         debrief_delay: fl.and_then(|g| g.qty("debrief_delay", Unit::Time)).unwrap_or(30.0).max(0.0),
+        breakdown: fl.and_then(|g| g.node("breakdown")).map(|n| Breakdown {
+            effect: Get(n).node("effect").and_then(|e| DisabledEffect::parse(Get(e), [1.0, 0.75, 0.5])),
+        }),
+        calls_first: fl.and_then(|g| g.bool("calls_first")).unwrap_or(false),
+        target_facing: fl.and_then(|g| g.bool("target_facing")).unwrap_or(false),
         stay_for_enemies: fl.and_then(|g| g.bool("stay_for_enemies")).unwrap_or(false),
         jump_points: fl.and_then(|g| g.node("jump_points")).map(|n| JumpRules::parse(Get(n))),
         disabled: fl.and_then(|g| g.node("disabled")).map(|n| DisabledRules::parse(Get(n))),

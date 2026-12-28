@@ -360,6 +360,8 @@ pub struct PowerRules {
     /// The energy pool keeps recharging while the afterburner burns (the original; the
     /// engine's default stops it: `recharge_while_burning: true`).
     pub recharge_while_burning: bool,
+    /// Energy each point of recharged shield takes from the pool (0: shields are fed apart).
+    pub shield_energy: f32,
     /// The energy pool of every class that gives no `energy` of its own.
     pub energy: f32,
     /// The pool's recharge at the top beam level, per second, for classes without
@@ -392,6 +394,7 @@ impl Default for PowerRules {
             energy: 500.0,
             energy_recharge: 40.0,
             recharge_while_burning: false,
+            shield_energy: 0.0,
         }
     }
 }
@@ -438,6 +441,7 @@ impl PowerRules {
             energy: g.num("energy").unwrap_or(d.energy).max(0.0),
             energy_recharge: g.num("energy_recharge").unwrap_or(d.energy_recharge).max(0.0),
             recharge_while_burning: g.bool("recharge_while_burning").unwrap_or(false),
+            shield_energy: g.num("shield_energy").unwrap_or(d.shield_energy).max(0.0),
             beam_recharge,
             shield_recharge,
         })
@@ -480,6 +484,15 @@ pub struct DamageRules {
     pub tachyon_table: Option<SystemTable>,
     /// How a damaged beam mount or missile launcher fires (`mounts:`).
     pub mounts: MountRules,
+    /// Below this share of its hit points a system is broken: it does nothing until it is
+    /// repaired (`broken_below:`; 0: only at zero).
+    pub broken_below: f32,
+    /// A system, beam mount or launcher has at least this share of its craft's hull as hit
+    /// points (`hull_share:`), so that a big ship's engines take more than a fighter's.
+    pub hull_share: f32,
+    /// Weapons that strike systems only (`effect: systems`) can destroy one
+    /// (`rays_destroy:`); if not, they leave it broken.
+    pub rays_destroy: bool,
     /// Pilots get hurt (`pilot_injury:`); `None`: they never are.
     pub pilot_injury: Option<PilotInjury>,
 }
@@ -639,12 +652,35 @@ impl Default for DamageRules {
             system_table: None,
             tachyon_table: None,
             mounts: MountRules { half_rate: 0.5, no_fire: 0.25 },
+            broken_below: 0.0,
+            hull_share: 0.0,
+            rays_destroy: true,
             pilot_injury: None,
         }
     }
 }
 
 impl DamageRules {
+    /// The hit points of a system or weapon mount with `points` of its own, on a craft whose
+    /// hull is `hull`. One without hit points cannot be struck, whatever carries it.
+    pub fn part_points(&self, points: f32, hull: f32) -> f32 {
+        if points <= 0.0 {
+            0.0
+        } else {
+            points.max(self.hull_share * hull)
+        }
+    }
+
+    /// How many times faster such a part is mended than one of its own hit points: a big craft's
+    /// crew is as much bigger as its parts are, so that mending takes as long on every craft.
+    pub fn mending(&self, points: f32, hull: f32) -> f32 {
+        if points > 0.0 {
+            self.part_points(points, hull) / points
+        } else {
+            1.0
+        }
+    }
+
     /// Parses the `damage:` section (or defaults when absent). Problems are pushed to
     /// `errors` and the default is used for that key.
     pub fn parse(g: Option<Get>, errors: &mut Vec<String>) -> DamageRules {
@@ -764,6 +800,9 @@ impl DamageRules {
             system_table,
             tachyon_table,
             mounts,
+            broken_below: frac("broken_below", d.broken_below).clamp(0.0, 1.0),
+            hull_share: frac("hull_share", d.hull_share).max(0.0),
+            rays_destroy: g.bool("rays_destroy").unwrap_or(d.rays_destroy),
             pilot_injury,
             system_share: frac("system_share", d.system_share).max(0.0),
             system_below: frac("system_below", d.system_below).clamp(0.0, 1.0),

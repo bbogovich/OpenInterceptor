@@ -682,6 +682,7 @@ impl MissionRun {
                 },
                 speed: role.speed,
                 destroyed_systems: role.destroyed_systems.clone(),
+                broken_down: false,
                 hull: role.hulls.get(k as usize).copied().unwrap_or(role.hull),
                 modules: role.modules.clone(),
                 protect: role.protect,
@@ -695,6 +696,9 @@ impl MissionRun {
                 goal: None,
             };
             let id = w.spawn_placement(&p, self.player)?;
+            if let Some(s) = w.get_mut(id) {
+                s.stays_disabled = role.stays_disabled;
+            }
             let on_it = |m: &ShipId| w.get(*m).is_some_and(|s| s.mount.is_some_and(|(hub, _, _)| hub == id));
             let mounts: Vec<ShipId> = w.live_ids().into_iter().filter(on_it).collect();
             self.roles[i].mounts.extend(mounts.into_iter().map(|m| (id, m)));

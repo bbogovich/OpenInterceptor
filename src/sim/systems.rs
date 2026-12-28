@@ -354,7 +354,19 @@ pub fn recharge(ship: &mut Ship, class: &ShipClass, p: &PowerRules, dt: f32) {
     // A ship hit a moment ago gets nothing back yet (`shield_delay`).
     let held = ship.shield_hold > 0.0;
     ship.shield_hold = (ship.shield_hold - dt).max(0.0);
-    let rate = if held { 0.0 } else { class.shield_recharge * level(&p.shield_recharge, ship.power.shield) * eff };
+    let mut rate = if held { 0.0 } else { class.shield_recharge * level(&p.shield_recharge, ship.power.shield) * eff };
+    // Shields fed from the energy pool (`power.shield_energy`) gain no more than it pays for.
+    let before = ship.shield_fore + ship.shield_aft;
+    if p.shield_energy > 0.0 {
+        rate = rate.min(ship.energy.max(0.0) / (p.shield_energy * dt));
+    }
+    fill_banks(ship, class, p, rate, eff, dt);
+    let gained = (ship.shield_fore + ship.shield_aft - before).max(0.0);
+    ship.energy = (ship.energy - gained * p.shield_energy).max(0.0);
+}
+
+/// Spreads `rate` shield points a second over the two banks, as the shield balance says.
+fn fill_banks(ship: &mut Ship, class: &ShipClass, p: &PowerRules, rate: f32, eff: f32, dt: f32) {
     if p.balance == BalanceMode::Share {
         share_recharge(ship, rate * dt);
         return;
@@ -441,7 +453,8 @@ pub fn repair(ship: &mut Ship, class: &ShipClass, rules: &Ruleset, dt: f32) -> O
     let slow = ship.repair_slow.max(1.0);
     let s = &mut ship.systems[i];
     let before = s.condition();
-    s.set_hp(s.hp + class.repair_rate * dc * dt / slow);
+    let faster = rules.damage.mending(rules.system(s.id).hit_points, class.hull);
+    s.set_hp(s.hp + class.repair_rate * faster * dc * dt / slow);
     let after = s.condition();
     (before != after).then_some((i, before, after))
 }
@@ -475,8 +488,10 @@ pub fn repair_in_order(
     // A disabled ship (rt flag 0x8 in the original) takes a branch that repairs the hull
     // first; the rest keeps its order. `chain` puts that one item in front without
     // building a new list.
-    let first = ship.disabled.then_some(RepairItem::Hull);
-    let items = first.into_iter().chain(order.iter().copied().filter(|i| !(ship.disabled && *i == RepairItem::Hull)));
+    // (Where the crew mends hulls at all.)
+    let hull_first = ship.disabled && order.contains(&RepairItem::Hull);
+    let first = hull_first.then_some(RepairItem::Hull);
+    let items = first.into_iter().chain(order.iter().copied().filter(|i| !(hull_first && *i == RepairItem::Hull)));
     let mut job = None;
     for item in items {
         let found = match item {
@@ -484,11 +499,12 @@ pub fn repair_in_order(
             RepairItem::System(k) => ship.systems.iter().position(|s| s.kind == k && needs(s)).map(Job::System),
             RepairItem::Others => ship.systems.iter().position(|s| !named(s.kind) && needs(s)).map(Job::System),
             RepairItem::Beams => {
-                let max = |k: usize| rules.beam(class.beams[k]).hit_points;
+                let max = |k: usize| rules.damage.part_points(rules.beam(class.beams[k]).hit_points, class.hull);
                 (0..ship.beam_hp.len()).find(|&k| ship.beam_hp[k] > 0.0 && ship.beam_hp[k] < max(k)).map(Job::Beam)
             }
             RepairItem::Launchers => {
-                let max = |k: usize| rules.missile(ship.missiles[k].0).launcher_hit_points;
+                let points = |k: usize| rules.missile(ship.missiles[k].0).launcher_hit_points;
+                let max = |k: usize| rules.damage.part_points(points(k), class.hull);
                 (0..ship.rack_hp.len()).find(|&k| ship.rack_hp[k] > 0.0 && ship.rack_hp[k] < max(k)).map(Job::Rack)
             }
         };
@@ -511,15 +527,20 @@ pub fn repair_in_order(
     };
     match job {
         Job::Hull => ship.hull = (ship.hull + amount).min(class.hull),
-        Job::Beam(k) => ship.beam_hp[k] = (ship.beam_hp[k] + amount).min(rules.beam(class.beams[k]).hit_points),
+        Job::Beam(k) => {
+            let points = rules.beam(class.beams[k]).hit_points;
+            let mended = ship.beam_hp[k] + amount * rules.damage.mending(points, class.hull);
+            ship.beam_hp[k] = mended.min(rules.damage.part_points(points, class.hull));
+        }
         Job::Rack(k) => {
-            let max = rules.missile(ship.missiles[k].0).launcher_hit_points;
-            ship.rack_hp[k] = (ship.rack_hp[k] + amount).min(max);
+            let points = rules.missile(ship.missiles[k].0).launcher_hit_points;
+            let mended = ship.rack_hp[k] + amount * rules.damage.mending(points, class.hull);
+            ship.rack_hp[k] = mended.min(rules.damage.part_points(points, class.hull));
         }
         Job::System(i) => {
             let s = &mut ship.systems[i];
             let before = s.condition();
-            s.set_hp(s.hp + amount);
+            s.set_hp(s.hp + amount * rules.damage.mending(rules.system(s.id).hit_points, class.hull));
             let after = s.condition();
             return (before != after).then_some((i, before, after));
         }
@@ -658,11 +679,14 @@ fn is_special(kind: SystemKind) -> bool {
 /// destroys it past `damage.destroy_below` (at 0 when that is 0), switches it off when it
 /// stops working, and reports a change of condition.
 fn strike_system(w: &mut World, id: ShipId, pick: usize, amount: f32) {
-    let destroy_below = w.rules.damage.destroy_below;
+    let (destroy_below, rays_destroy) = (w.rules.damage.destroy_below, w.rules.damage.rays_destroy);
     let Some(ship) = w.get_mut(id) else { return };
+    let spared = ship.ray_struck && !rays_destroy;
     let s = &mut ship.systems[pick];
     let before = s.condition();
-    s.set_hp(s.hp - amount);
+    // A ray that only stops things leaves a last hundredth, which can be repaired.
+    let floor = if spared { (s.max * 0.01).min(s.hp) } else { f32::NEG_INFINITY };
+    s.set_hp((s.hp - amount).max(floor));
     // `destroy_below: 0` makes 0 hit points final (the original never repairs a system
     // at 0); a floored system (`min_hit_points`) never gets there.
     if s.hp < -destroy_below * s.max || (destroy_below <= 0.0 && s.hp <= 0.0) {
@@ -735,7 +759,7 @@ pub fn step(w: &mut World, dt: f32) {
                 let flown = matches!(s.pilot, super::Pilot::Ai(_));
                 s.wanted_whole = flown;
                 // (A factor of 0 means never, and endless minus a tick is still endless.)
-                let factor = if class.recovery > 0.0 { class.recovery } else { f32::INFINITY };
+                let factor = if class.recovery > 0.0 && !s.stays_disabled { class.recovery } else { f32::INFINITY };
                 if let Some([lo, hi]) = rule.recovers.filter(|_| flown) {
                     let wait = lo + (hi - lo) * w.random();
                     w.ships[i].recovers_in = Some(wait.max(0.1) * factor);
@@ -752,6 +776,13 @@ pub fn step(w: &mut World, dt: f32) {
             }
         }
         let s = &mut w.ships[i];
+        if !disabled {
+            s.broken_down = false;
+        } else if !s.disabled {
+            // A pilot who is out, or has given up, is no engine trouble.
+            let engines = !s.yielded && s.pilot_health.is_none_or(|h| h > 0.0);
+            s.broken_down = rules.flight.breakdown.is_some() && engines && !s.ray_struck;
+        }
         s.disabled = disabled;
         // Some leave nothing to be taken (`self_destruct`).
         if disabled && class.self_destruct {

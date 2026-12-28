@@ -702,3 +702,89 @@ fn a_disabled_craft_that_gave_up_or_is_held_does_not_recover() {
         assert!(w.get(id).unwrap().disabled, "held: {held}");
     }
 }
+
+/// Rules of the campaign's kind: parts break below a quarter and grow with the hull.
+fn breaking(r: &mut Ruleset) {
+    r.damage.broken_below = 0.25;
+    r.damage.hull_share = 0.25;
+    r.damage.rays_destroy = false;
+    r.flight.breakdown = Some(crate::content::rules::Breakdown { effect: None });
+}
+
+#[test]
+fn a_part_below_a_quarter_is_broken_and_works_again_once_mended() {
+    let (w, me) = original_world(breaking);
+    let mut generator = sys(&w, me, SystemKind::Shields);
+    generator.set_hp(generator.max * 0.24);
+    assert_eq!(generator.efficiency(), 0.0, "broken");
+    assert!(!generator.destroyed, "but not lost");
+    generator.set_hp(generator.max * 0.6);
+    assert!(generator.efficiency() > 0.0);
+}
+
+#[test]
+fn a_bigger_craft_has_tougher_parts_that_take_as_long_to_mend() {
+    let (w, _) = original_world(breaking);
+    let d = &w.rules.damage;
+    assert_eq!((d.part_points(70.0, 100.0), d.part_points(70.0, 2400.0)), (70.0, 600.0));
+    assert_eq!(d.part_points(0.0, 2400.0), 0.0, "what cannot be struck stays so");
+    assert_eq!((d.mending(100.0, 100.0), d.mending(100.0, 2400.0), d.mending(0.0, 2400.0)), (1.0, 6.0, 1.0));
+}
+
+#[test]
+fn broken_engines_and_disabling_rays_are_told_apart() {
+    for by_ray in [false, true] {
+        let (mut w, me) = original_world(breaking);
+        let s = w.get_mut(me).unwrap();
+        s.ray_struck = by_ray;
+        s.systems.iter_mut().filter(|x| x.kind == SystemKind::Engines).for_each(|x| x.set_hp(x.max * 0.05));
+        w.step();
+        let s = w.get(me).unwrap();
+        assert!(s.disabled);
+        assert_eq!(s.broken_down, !by_ray);
+    }
+}
+
+#[test]
+fn a_craft_that_must_stay_stopped_never_recovers() {
+    let (mut w, _) = original_world(breaking);
+    let r = std::sync::Arc::make_mut(&mut w.rules);
+    r.flight.disabled = Some(crate::content::rules::DisabledRules {
+        recovers: Some([1.0, 1.0]),
+        recovers_to: 0.6,
+        beaten: true,
+        effect: None,
+    });
+    let mut stopped = |stays: bool| {
+        let id = fighter(&mut w);
+        let s = w.get_mut(id).unwrap();
+        // (A crew of the computer's: the player's own craft is mended like any other.)
+        s.pilot = Pilot::Ai(crate::sim::ai::AiState::new(crate::sim::ai::Behaviour::Idle, None, Vec3::ZERO));
+        s.stays_disabled = stays;
+        s.systems.iter_mut().filter(|x| x.kind == SystemKind::Engines).for_each(|x| x.set_hp(x.max * 0.05));
+        for _ in 0..180 {
+            w.step();
+        }
+        w.get(id).unwrap().disabled
+    };
+    assert!(stopped(true));
+    assert!(!stopped(false), "another one is under way after its second");
+}
+
+#[test]
+fn shield_points_are_paid_for_in_energy() {
+    let (mut w, me) = original_world(|r| r.power.shield_energy = 2.0);
+    let (rules, class) = (w.rules.clone(), w.get(me).unwrap().class);
+    let class = rules.ship(class);
+    let s = w.get_mut(me).unwrap();
+    // (At setting A the pool itself gets nothing.)
+    s.power.beam = 0;
+    (s.shield_fore, s.shield_aft, s.energy) = (0.0, 0.0, 0.0);
+    recharge(s, class, &rules.power, 1.0);
+    let empty = s.shield_fore + s.shield_aft;
+    s.energy = 1000.0;
+    (s.shield_fore, s.shield_aft) = (0.0, 0.0);
+    recharge(s, class, &rules.power, 1.0);
+    let gained = s.shield_fore + s.shield_aft;
+    assert!(gained > empty, "without energy the shields hardly charge: {empty} against {gained}");
+}

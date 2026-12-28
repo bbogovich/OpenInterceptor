@@ -318,7 +318,7 @@ pub struct Renderer {
     beams: beams::BeamBatches,
     /// The larger copies of disabled craft ([`arcs`]), by model (its address: models stay
     /// loaded) and level of detail.
-    shells: std::collections::HashMap<(usize, usize), arcs::Shell>,
+    shells: std::collections::HashMap<(usize, usize, bool), arcs::Shell>,
     glow_vertices: Vec<Vertex>,
     glow_indices: Vec<u16>,
     sky_vertices: Vec<Vertex>,
@@ -1064,32 +1064,39 @@ impl Renderer {
         gl_use_default_material();
     }
 
-    /// The electric arcs round disabled craft (`flight.disabled.effect`, [`arcs`]).
+    /// The electric arcs round disabled craft (`flight.disabled.effect`, [`arcs`]), and the fire
+    /// over those with broken engines (`flight.breakdown.effect`).
     pub fn draw_arcs(&mut self, content: &Content, world: &World, cam: &SpaceCamera, hide: Option<ShipId>) {
-        let Some(look) = world.rules.flight.disabled.as_ref().and_then(|d| d.effect.as_ref()) else { return };
+        let flight = &world.rules.flight;
+        let arcs = flight.disabled.as_ref().and_then(|d| d.effect.as_ref());
+        let fire = flight.breakdown.as_ref().and_then(|d| d.effect.as_ref());
+        if arcs.is_none() && fire.is_none() {
+            return;
+        }
         // Usually nobody is disabled: then this costs one look at each ship.
         let helpless = |i: &usize| world.ships[*i].alive && world.ships[*i].disabled && Some(world.id_of(*i)) != hide;
         let hit: Vec<usize> = (0..world.ships.len()).filter(helpless).collect();
         if hit.is_empty() {
             return;
         }
-        let Some(picture) = self.models.texture(content, &look.texture, content.packs.len().saturating_sub(1)) else {
-            return;
-        };
         set_camera(cam);
         gl_use_material(&self.glow);
         for i in hit {
             let s = &world.ships[i];
+            let Some(look) = (if s.broken_down { fire } else { arcs }) else { continue };
+            let pack = content.packs.len().saturating_sub(1);
+            let Some(picture) = self.models.texture(content, &look.texture, pack) else { continue };
             let Some(model) = self.ship_look(content, world, s) else { continue };
             let rel = s.position - cam.position;
             if rel.dot(cam.rotation * Vec3::NEG_Z) < -model.radius {
                 continue;
             }
             let lod = model.lod_index(rel.length());
-            let key = (Rc::as_ptr(&model) as usize, lod);
+            let key = (Rc::as_ptr(&model) as usize, lod, s.broken_down);
             let scale = look.repeat / model.radius.max(0.1);
             let shell = self.shells.entry(key).or_insert_with(|| arcs::Shell::new(&model.lods[lod], &picture, scale));
-            let (at, light) = arcs::strike(world.time as f32, i as u32);
+            let strike = if s.broken_down { arcs::burn } else { arcs::strike };
+            let (at, light) = strike(world.time as f32, i as u32);
             let [r, g, b, _] = rgb8(look.color, 1.0);
             shell.strike(at, [r, g, b, (light * 255.0) as u8]);
             let gl = unsafe_gl();

@@ -11,9 +11,11 @@
 //! They take `&World` (a shared borrow) because choosing a target only *reads* the
 //! world; the caller stores the result in `ship.target`.
 
+use super::collision::{segment_shape, segment_sphere};
 use super::{ShipId, World};
 use crate::content::behaviour::Selector;
 use crate::content::rules::FactionId;
+use glam::Vec3;
 
 /// Every live ship except `me` that `me`'s sensors can see (cloaked enemies beyond
 /// their cloak's range are invisible), as `(id, distance)`.
@@ -132,6 +134,45 @@ pub fn in_sights(w: &World, me: ShipId, max_angle_deg: f32) -> Option<ShipId> {
         .map(|(id, _)| id)
 }
 
+/// Whether a beam `me` fired now would hit an enemy that keeps its course: what turns the
+/// sight red (`flight.sight.on_target`). It asks for the mounts that would fire next, so a
+/// long gun and a short one answer for themselves.
+pub fn would_hit(w: &World, me: ShipId) -> bool {
+    let Some(s) = w.get(me) else { return false };
+    let rules = &w.rules;
+    let class = rules.ship(s.class);
+    let n = class.beams.len();
+    if n == 0 {
+        return false;
+    }
+    let forward = s.forward();
+    let radius = w.shapes[s.class.0 as usize].radius;
+    // One gun, or all of them: whichever fire, one hit is enough.
+    let mounts = match s.link_mode {
+        crate::sim::LinkMode::Unlinked => s.next_mount % n..s.next_mount % n + 1,
+        _ => 0..n,
+    };
+    let foes = || w.ships.iter().filter(|o| o.alive && rules.hostile(s.faction, o.faction));
+    mounts.into_iter().any(|k| {
+        let beam = rules.beam(class.beams[k]);
+        let muzzle = s.position + s.rotation * super::combat::mount_offset(k, n, radius);
+        let carried = if rules.flight.bolt_inherit { s.velocity } else { Vec3::ZERO };
+        let life = beam.range / beam.speed.max(1.0);
+        foes().any(|o| {
+            // Seen from the target, the bolt flies a straight line.
+            let end = muzzle + (carried + forward * beam.speed - o.velocity) * life;
+            let shape = &w.shapes[o.class.0 as usize];
+            match shape.mesh {
+                None if o.mount.is_none() => {
+                    let r = shape.radius + rules.flight.physics.hit_margin;
+                    segment_sphere(muzzle, end, o.position, r).is_some()
+                }
+                _ => segment_shape(muzzle, end, shape, o.position, o.rotation).is_some(),
+            }
+        })
+    })
+}
+
 /// The ship `me` has marked, while it lives and may be shown. One of ours, or one that is no
 /// enemy, is known wherever it is; an enemy only while the radar has it.
 pub fn marked(w: &World, me: ShipId) -> Option<ShipId> {
@@ -221,6 +262,22 @@ mod tests {
         w.get_mut(me).unwrap().marked = Some(friend);
         w.get_mut(friend).unwrap().alive = false;
         assert_eq!(marked(&w, me), None, "gone with its ship");
+    }
+
+    #[test]
+    fn the_sight_knows_when_a_shot_would_hit() {
+        let (mut w, me, _, far, near) = setup();
+        let ahead = w.get(me).unwrap().position + w.get(me).unwrap().forward() * 200.0;
+        for id in [far, near] {
+            w.get_mut(id).unwrap().position = Vec3::splat(1.0e6);
+        }
+        assert!(!would_hit(&w, me), "nobody there");
+        w.get_mut(near).unwrap().position = ahead;
+        w.get_mut(near).unwrap().velocity = Vec3::ZERO;
+        assert!(would_hit(&w, me));
+        // One that crosses fast is gone before the bolt arrives.
+        w.get_mut(near).unwrap().velocity = Vec3::X * 2000.0;
+        assert!(!would_hit(&w, me));
     }
 
     #[test]

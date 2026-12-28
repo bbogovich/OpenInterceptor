@@ -79,6 +79,8 @@ pub struct Placement {
     pub speed: f32,
     /// Systems (kinds or system ids) that start destroyed.
     pub destroyed_systems: Vec<String>,
+    /// Stopped by ordinary damage, not by disabling rays (`Ship::broken_down`).
+    pub broken_down: bool,
     /// Starting hull as a fraction of the class's hit points.
     pub hull: f32,
     /// Mounted instead of the class's own modules: `(attachment point, class)`.
@@ -282,6 +284,7 @@ impl Scenario {
                 leader: o.str("leader").map(str::to_string),
                 offset: vec3(o, "offset", Vec3::new(-60.0, 0.0, 30.0)),
                 speed: o.num("speed").unwrap_or(0.0),
+                broken_down: o.bool("broken_down").unwrap_or(false),
                 destroyed_systems: o.list("destroyed_systems").iter().map(|x| x.to_ascii_lowercase()).collect(),
                 hull: o.qty("hull", Unit::Fraction).unwrap_or(1.0).clamp(0.01, 1.0),
                 modules: None,
