@@ -9562,7 +9562,7 @@ never refused. A whole base can be dismantled too (<a href="#dismantling-a-whole
 <td><code>hangar</code>, <code>quarters</code></td>
 <td>number</td>
 <td>0</td>
-<td>Craft and pilots the hub alone houses. The default Guard base houses 6 pilots (4 before app 0.16.15, which the opening crew filled).</td>
+<td>Craft and pilots the hub alone houses. The default Guard base houses 6 pilots (4 before app 0.16.15, which the opening crew filled), besides the crew quarters in its <code>template</code> (app 0.22.135). A save from before is given, once, the <code>quarters</code> and <code>storage</code> modules of the template that a base with room of its own has none of.</td>
 </tr>
 <tr>
 <td><code>storage</code></td>
@@ -9621,7 +9621,8 @@ the content loads and from <code>--check</code>, and the value is ignored — it
 <span class="w">    </span><span class="nt">storage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">120</span><span class="w">                                </span><span class="c1"># the hub's store, in item sizes</span>
 <span class="w">    </span><span class="nt">placement</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">base_distance(system) &lt;= 3500</span>
 <span class="w">    </span><span class="nt">limits</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nv">…</span><span class="p p-Indicator">,</span><span class="nt"> storage</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">}</span><span class="w">                     </span><span class="c1"># at most two supply depots</span>
-<span class="w">    </span><span class="nt">template</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">hangar</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">sensor</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">laboratory</span><span class="p p-Indicator">]</span><span class="w">      </span><span class="c1"># sensor: a group — the deep radar once known</span>
+<span class="w">    </span><span class="c1"># sensor: a group — the deep radar once known</span>
+<span class="w">    </span><span class="nt">template</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">hangar</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">sensor</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">laboratory</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">quarters</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">supply_depot</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">ray_battery</span><span class="p p-Indicator">]</span>
 </code></pre></div>
 <p>The <code>interceptor</code> base type sets <code>placement: base_distance(system) &lt;= 9000</code> (1.5 light years)
 and <code>template: [beam_defense_laser, beam_defense_laser, downlink, shield, sensor]</code> — the best
@@ -11804,7 +11805,13 @@ left, and the rest is ordered from another mine.</p>
 <td><code>convoy_speed</code></td>
 <td>number</td>
 <td>500</td>
-<td>Convoy speed, map units an hour.</td>
+<td>Convoy speed, map units an hour. <code>default</code>: 60 for both since app 0.22.135 (before, 900 and 450).</td>
+</tr>
+<tr>
+<td><code>attacks_per_day</code></td>
+<td>yes/no</td>
+<td>no</td>
+<td>App 0.22.135: <code>ambush_chance</code>, <code>survey_attack_chance</code> and <code>trade.transports.ambush_chance</code> are for <strong>each day under way</strong> instead of for a trip: a trip of <em>h</em> hours is attacked with 1 − (1 − chance)^(<em>h</em> / 24). With <code>response</code>, a survey ship is then caught anywhere on its way out, and <code>tempo</code>'s peace after an alarm is asked for when the raiders would set out, not when the ship does. <code>default</code>: yes, with 18 %, 16 % and 4 %.</td>
 </tr>
 <tr>
 <td><code>construction_strikes</code></td>
@@ -12929,7 +12936,8 @@ for more than it cost.</p>
   (each with a <code>shield</code> and an <code>armor</code> slot since 0.16.1), ten module kinds (hangar, quarters, radar,
   deep radar, laboratory, workshop, shipyard, cosmium refinery, ray battery and, since app 0.19.0,
   the supply depot: 150 more store room, at most two a base) and the <code>guard_base</code> type
-  (template hangar, the best <code>sensor</code> — the radar, the deep radar once known — and laboratory;
+  (template hangar, the best <code>sensor</code> — the radar, the deep radar once known —, laboratory, ray battery and, since
+  app 0.22.135, crew quarters and supply depot;
   at most 6 bases, <code>placement: base_distance(system) &lt;= 3500</code>; a hub store of 120 since app
   0.19.0). The hangar loses its craft and the quarters their pilots when wrecked
   (<code>on_destroyed</code>); <code>economy.dismantle</code> and <code>economy.repair</code> are both 50 %.</li>

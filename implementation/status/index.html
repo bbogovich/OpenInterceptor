@@ -8827,6 +8827,11 @@ blinking bar there, in every skin; the name stands on its own line. Checked by u
 <p><strong>A marked craft</strong> (app 0.22.99; branch <code>flight/kept-target</code>). <code>mark_target</code> keeps one craft (<code>Ship::marked</code>) on the scopes and in the view with
 cross-hairs and its distance while the target changes; <code>target_marked</code> returns to it. <em>Target in sights</em> no longer drops the target when nothing
 is ahead. Checked by unit tests and screenshots; not flown yet (MT-6-125).</p>
+<p><strong>Slow ships and a furnished base</strong> (app 0.22.135; branch <code>bases/starting-quarters</code>). Guard bases come with crew quarters and a supply
+depot, older saves too (<code>housing:</code> marks a save). Convoys, survey ships, freighters and capital ships of the default campaign are slow;
+<code>logistics.attacks_per_day</code> makes the chance of an attack grow with the days under way, and survey ships are caught between the stars
+(<code>Survey::ambush_in</code>, <code>LogisticsDef::attack_chance</code>). Unit-tested. Over 80 campaigns of six months played by the computer: research,
+battles and facilities as before, funds 12 % and score about 20 % lower. X-COM is unchanged. Not played yet (MT-6-253 to 255).</p>
 <h2 id="mission-editor">Mission editor<a class="headerlink" href="#mission-editor" title="Permanent link">&para;</a></h2>
 <p><strong>ME1</strong> (app 0.22.133; branch <code>modding/mission-editor</code>). <em>Edit missions</em> on the Mods and Packs pages: the
 list of a mod's missions and its base's, New, Copy, Rename, Remove; briefing and texts; the simple fields, made
