@@ -374,6 +374,9 @@ Objects entirely behind the camera are skipped.
 where each vertex is, since many parts have none that would do. `arcs::strike` moves the picture and changes its brightness 14 times a second,
 from the battle's clock and the ship's number, so that it is the same in a repeat. Nothing in `sim` knows of it.
 
+A craft that has broken down (app 0.22.123) wears `flight.breakdown.effect` instead: a shell of its own, since `repeat` and `size` may differ, moved by `arcs::burn`, which creeps
+and flickers where `strike` jumps.
+
 ## Inside a jump point (`render::jump`, app 0.22.120)
 
 `Renderer::draw_jump_point` draws three spheres round the jump point's middle while the eye is inside, after the glows and with the same

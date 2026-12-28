@@ -110,6 +110,7 @@ missions:
 | `inspect` | `{range, time, line, disabled}` | none | The player can inspect its members: keep one as the target within `range` (400 m) for `time` (2 s). `line` is shown then, `{name}` being the craft (app 0.22.70). `disabled: yes` (app 0.22.105): only a disabled craft can be inspected. |
 | `yields` | `{hull, line}` | none | App 0.22.105: a member shot down to `hull` (a fraction, 50 %) gives up: it is disabled for good, whatever the weapon. `line` is shown then, `{name}` being the craft. With `inspect: {disabled: yes}` it makes a capture that needs no special gun (`regents_message`). |
 | `scuttle` | condition | none | App 0.22.122: while it holds, a disabled member blows itself up. The default Engine cargo: `count(guards) == 0`. [Disabled enemies](#disabled-enemies) count as gone in it. |
+| `stays_disabled` | bool | no | App 0.22.123: once disabled, its members never recover. For those a mission wants stopped or taken. |
 | `change` | `{when, behaviour}` | none | App 0.22.122: once `when` holds, also after the result, the members fly that behaviour and forget their goal. |
 | `at` | arrival | the player's start | **Where** it enters (below). |
 | `arrive` | condition | at the start | **When** it enters: the role spawns the first time this holds. |

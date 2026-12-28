@@ -2078,6 +2078,7 @@ brackets is what holds without the key. `<id>` stands for a name of yours, `[]` 
 | `words.ask_drop_fit` | asked before a saved configuration is deleted (empty: not asked) |
 | `clock.calendar_months` | months end with the calendar's, not every 30 days (no) |
 | `economy.craft_equipment` | share of what it comes fitted with that is added to a new craft's price (0 %) |
+| `economy.parts_lost` | app 0.22.123: beams, launchers and shield generators destroyed in battle leave the craft's slots and have to be replaced in the hangar; until then not even the basic issue flies there (no). Their hit points: `beams.<id>.hit_points`, `missiles.<id>.launcher_hit_points` |
 | `economy.craft_sale` | what a craft sells for: [share of its hull's cost, share of its equipment's] (not sold) |
 | `economy.order_limits` | app 0.22.118: a quantity on an order form stops where the money or the room does; the step beyond is undone with the sound `ui_refuse` (off: the order is refused when it is placed) |
 | `events.<id>.latest` | checked daily: once it holds the event fires for certain, whatever `check`, `when` and `chance` say |

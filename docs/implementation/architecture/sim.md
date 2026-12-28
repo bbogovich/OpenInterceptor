@@ -868,6 +868,16 @@ kind.
 set afterwards: `wing::plan` then answers `Plan::Disable`, until `wing::note_shot` sees the craft fire at a wingman. `tactics::GoalKind::Take` is the
 goal of those who want a craft whole; `ai` flies it with the same `to_disable` and `restrain` as a wingman's help, and a tug's `tow` hauls to `Goal::to`.
 
+## Broken parts (app 0.22.123)
+
+`SystemState::fitted`, `beam_points` and `rack_points` give a craft its parts, as tough as `damage.hull_share` says; `DamageRules::mending` makes repairs keep pace.
+`Ship::ray_struck` remembers what kind of hit struck a system last. When `systems::step` finds the engines out, it sets `Ship::broken_down` unless that was a ray; the renderer
+and the target screen read it, nothing else does. `Ship::stays_disabled` comes from the mission's role. After a battle `flight::squadron::parts_lost` lists
+what was destroyed and `Campaign::parts_lost` takes it off the craft; `Craft::bare` keeps the basic issue from filling the gap.
+`targeting::would_hit` answers for the sight: it follows one bolt as seen from each enemy, where its path is a straight line.
+
+Debugging: a tug that hovers beside its prey without towing has no free power step for the tractor (`power.budget`, `systems.tractor.power`).
+
 ## Jump points (`sim::jump`, app 0.22.120)
 
 `World::jump_points` holds the ways out of a battle in space. `World::may_jump` is the one question everybody asks: the hyperdrive

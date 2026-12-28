@@ -1059,6 +1059,13 @@ works meanwhile. Things under way are drawn at their true place on the map.
 **Room at the start of a battle** (app 0.22.104). Craft enter clear of those already there (`at.clear`), and a craft inside a
 large hull is eased out. Unit-tested; not played yet (MT-6-131).
 
+**Breakdowns** (app 0.22.123; branch `battle/breakdowns`). In the default campaign parts break and can be destroyed, chosen by chance; broken engines burn, disabled craft spark, and
+destroyed guns, launchers and shields have to be replaced in the hangar. Enemies aim better, first shields are weaker and cost energy, missiles hit harder, the atomic torpedo is
+slow. In *The Man Who Knew* the shuttle starts beside the frigate and each grappler waits for the one before. In nine simulated battles the shuttle was stopped in five and
+towed in three. `interceptor` is unchanged: ten simulated battles match 0.22.122. MT-6-197 to 200.
+Grapplers have 700 hull and 200 armour (2,400 and 600 before): about 40 blaster hits once the
+shields are down. The runaway shuttle has 1,200 hull.
+
 **Disabled craft and the runaway** (app 0.22.122; branch `battle/disabled-craft`). In the default campaign electric arcs play round a disabled craft,
 its crew recovers after a minute or two, wingmen spare it, and it counts as beaten and captured once nobody is left to fight. Engine cargo scuttles itself. A new
 chapter 3, *The Man Who Knew*, tells of the Eclipse Engine and starts its shipments; the serial has fifteen chapters. `interceptor` is unchanged.

@@ -2129,6 +2129,42 @@ No case has been run yet.
 
 How to start: the launcher, or `--no-original` for the default campaign. References: [Music](../../modding/music.md), [Skins](../../modding/skins.md), [Cutscenes](../../modding/cutscenes.md), [Radio voices › Faces](../../modding/voices.md#faces-on-the-comms-panel).
 
+### MT-6-200 — Hits, energy and missiles
+
+| | |
+|---|---|
+| Scenario | Any default campaign battle on Cadet and Ranger |
+| Preconditions | App 0.22.123 or later. |
+| Steps | Fly the first Comet. Let yourself be shot at. Set beams and shields as high as they go and keep firing. Take a missile on full shields. Fire an atomic torpedo at a saucer and at a frigate. |
+| Expected | Enemies hit now and then on Cadet and often on Ranger. The energy runs down while you fire and the shields recharge. A missile takes most of a shield bank or all of it. The torpedo is too slow for a saucer that moves and hits the frigate. |
+
+### MT-6-199 — The sight and the message line
+
+| | |
+|---|---|
+| Scenario | `--no-original --mission runaway` |
+| Preconditions | App 0.22.123 or later. |
+| Steps | Bring the sight over an enemy at different ranges and while it crosses. Get a missile lock while somebody speaks on the radio. |
+| Expected | The sight is red only while a shot would hit. The call stays on the dashboard for its four seconds; lock messages come after it. |
+
+### MT-6-198 — Destroyed parts and the hangar
+
+| | |
+|---|---|
+| Scenario | A default campaign battle flown from the strategy screen |
+| Preconditions | App 0.22.123 or later. |
+| Steps | Fight on with shields and armour gone until a gun is destroyed, and come home. Look at the hangar, fly again without a replacement, then fit one. |
+| Expected | A notice names what was lost. Its slot is empty and nothing fires from it until it is replaced. Save and load keep it so. |
+
+### MT-6-197 — Fire and arcs
+
+| | |
+|---|---|
+| Scenario | `--no-original --scenario disabled-showcase`; then *Duel: grappler* with blasters, and with magnet rays |
+| Preconditions | App 0.22.123 or later. |
+| Steps | Look at the three craft and make each your target. Stop the grappler with either weapon and watch the target screen. |
+| Expected | The saucer sparks, the other two burn. Shot with blasters the grappler loses its shields fore or aft to 0 before anything breaks; with broken engines it burns and the screen says ENGINE OUT. With magnet rays it sparks and the screen says DISABLED. It recovers after two to three minutes. |
+
 ### MT-6-196 — The man who knew
 
 | | |
