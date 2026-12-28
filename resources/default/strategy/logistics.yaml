@@ -27,6 +27,8 @@ facility_types:
   # facility follows its role's rule; the manufacturing center spells its rule out.
   manufacturing_center: {name: Manufacturing center, role: manufacturing, hub: manufacturing_center, cost: 1200000, time: 15d, lines: 2, storage: 800, placement: "bases > 0 and lane_distance(system, nearest_base) <= 2"}
   research_station: {name: Research station, role: research, hub: research_station, cost: 900000, time: 20d, research_rate: 40}
+  # The Consortium's: nobody else can order one.
+  science_station: {name: Science station, role: research, hub: science_station, cost: 0, time: 20d, buildable: no}
 
 research_sites:
   nebula_lab: {features: [nebula]}
@@ -73,6 +75,35 @@ corporations:
   # Fine work: a third of the others' pace.
   faraday: {name: Faraday Labs, color: [0.82, 0.58, 1.0], trade: Shields and engines, money: 800000, income: 240000, rate: 3, max_sites: 2,
             makes: {deflector_screen: 3, force_field: 2, rocket_motor: 4, cosmium_motor: 2, hum_drive: 1}}
+  # No company at all: it takes no side, sells nothing and never counts the money (science).
+  consortium: {name: Interstellar Science Consortium, color: [0.93, 0.96, 1.0], trade: "Knowledge", money: 0, income: 0, max_sites: 6,
+               start: [{facility: science_station, system: vesta_reach}, {facility: science_station, system: blue_ridge}, {facility: science_station, system: anvil},
+                       {facility: science_station, system: kestrels_rest}, {facility: science_station, system: argosy}, {facility: science_station, system: thorn}]}
+
+# The Consortium's stations are on nobody's chart until a probe or a survey ship has looked, or
+# they call for help. Its research ship goes from one to another by way of a star that somebody
+# has asked a question about; ore and parts come from the companies, at whatever they ask.
+science:
+  corporation: consortium
+  voyages: {every: 4d, stay: 30h, freighters: [0, 3]}
+  freight: {every: 30h, goods: cosmium}
+  escorts: {max: 2, time: 12d, repel: 5%}
+  ship: {refinery: 5, factory: 5}          # deliveries a new research ship is built from
+  attacks:
+    every: 8d
+    chance: 60%
+    warning: 12h
+    ships: 35%
+    raids:
+      - {raid: science_raid, boards: yes, weight: 3}
+      - {raid: science_strike, weight: 2}
+      - {raid: science_theft, boards: yes, weight: 2}
+      - {raid: science_carriers, boards: yes, weight: 1}
+      - {raid: science_comet, weight: 1.5}
+      - {raid: voyage_raid, ships: yes, weight: 3}
+      - {raid: voyage_comet, ships: yes, weight: 1.5}
+  # Nobody came: one attack in ten leaves a wreck. Boarded three times, a station goes over.
+  fall: {chance: 10%, rebuild: 20d, boardings: 3, raid: turned_station}
 
 trade:
   rival: the Dominion

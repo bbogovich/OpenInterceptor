@@ -675,6 +675,41 @@ def dominion_shuttle():
     return shuttle("dominion_shuttle", dict(DOMINION, exhaust=(GLOW_GREEN, None)), "violet", "black", "violet", "black", "dome")
 
 
+def senate_shuttle():
+    return shuttle("senate_shuttle", dict(SENATE, chrome=(CHROME, None)), "white", "gold", "gold", "navy", "glass")
+
+
+def senate_courier():
+    """Solar Senate courier, ~90 m: a small capital ship with the lines of a yacht. A white needle
+    with gold bands and a long glass gallery, a hangar with a lit mouth under its bow, four swept
+    navy fins and two slim engine drums, and one gun on its back."""
+    m = Model("senate_courier", dict(SENATE, chrome=(CHROME, None), **SLOT), CAPITAL)
+    prof = [(-46.0, 0.0, "gold"), (-42.0, 0.35, "gold"), (-39.0, 0.6, "white")] + ogive(-39.0, -24.0, 5.4, 6, "white")[1:] + [
+        (-23.6, 5.9, "gold"), (-22.4, 5.9, "gold"), (-22.0, 5.6, "hull"), (4.0, 7.2, "hull"), (4.4, 7.6, "gold"),
+        (6.0, 7.6, "gold"), (6.4, 7.1, "hull"), (26.0, 5.4, "hull"), (26.4, 5.8, "gold"), (28.0, 5.4, "gold"), (33.0, 4.0, "white")]
+    m.add(lathe("hull", prof, "hull", 28, uv=(0, 1, 0, 1), u_repeat=4))
+    # The envoys' gallery: a long window on a raised deck.
+    m.add(box("deck", -2.6, 2.6, 4.6, 8.6, -19.0, 0.0, "white"))
+    m.add(ellipsoid("gallery", (0, 8.6, -10.5), (2.3, 1.9, 8.4), "glass", 20, 10))
+    # The hangar: a white keel with a lit mouth, open to the front.
+    m.add(box("hangar", -4.6, 4.6, -12.6, -4.4, -16.0, 12.0, "white"))
+    m.add(box("frame", -5.2, 5.2, -13.2, -4.0, -17.4, -16.0, "gold"))
+    m.add(box("mouth", -4.0, 4.0, -12.0, -5.2, -17.8, -17.2, "exhaust"))
+    for a in (45, 135, 225, 315):
+        m.add(fin(f"fin{a}", a, [(5.8, 10.0), (4.6, 28.0), (17.0, 39.0), (17.0, 32.0)], "navy", 1.0, 0.35))
+    for s in (-1, 1):
+        x = s * 11.0
+        for z in (10.0, 22.0):
+            m.add(cylinder_between("spar", (s * 5.0, 0, z), (x, 0, z), 0.7, "gold", 8))
+        drum = ogive(2.0, 8.0, 2.4, 5, "gold") + [(28.0, 2.5, "white"), (29.0, 2.8, "gold"), (31.0, 2.2, "gold")]
+        m.add(lathe("drum", drum, "white", 16).transformed(IDENTITY, (x, 0, 0)))
+        m.add(bell("engine", 30.6, 4.4, 1.5, 2.4, 16, "gold", "dark", "exhaust").transformed(IDENTITY, (x, 0, 0)))
+    m.add(bell("engine", 32.5, 6.5, 2.6, 4.0, 18, "gold", "dark", "exhaust"))
+    m.add(slot("slot_gun1", (0, 7.4, 9.0), (0, 1, 0), 1.6))
+    m.add(slot("slot_hangar", (0, -8.6, -18.2), (0, 0, -1), 2.0))
+    return m
+
+
 def dominion_frigate():
     """Dominion frigate, ~120 m: a long black keel with a saucer for a bridge, a hangar mouth
     under it that the grapplers come out of, two outrigger drums and four guns."""
@@ -2169,6 +2204,96 @@ def visitor_probe():
     return m
 
 
+def dominion_carrier():
+    """Dominion carrier, ~280 m: a broad black keel under a great disc, a crown of domes on it, a
+    lit hangar mouth under the bow and eight gun mounts that look every way."""
+    m = Model("dominion_carrier", dict(DOMINION, **SLOT), CAPITAL + 2000)
+    prof = [(-104.0, 0.0, "glow"), (-102.0, 6.0, "chrome"), (-98.0, 11.0, "black"), (-60.0, 20.0, "hull"),
+            (50.0, 23.0, "hull"), (54.0, 25.0, "chrome"), (62.0, 25.0, "chrome"), (66.0, 21.0, "violet"), (118.0, 12.0, "violet")]
+    m.add(lathe("keel", prof, "hull", 28, uv=(0, 1, 0, 1), u_repeat=8).transformed(scale_m(1.25, 0.95, 1)))
+    # The great disc on its back.
+    m.add(upright(lathe("disc", saucer_profile(78, 9.0, 11.0, 44), "hull", 44, uv=(0, 1, 0, 1), uv_mode="around",
+                        u_repeat=8), y=27.0, z=4.0))
+    m.add(upright(dome("crown", 37.0, 34.0, 17.0, "dome", 28), z=4.0))
+    for a in (45, 135, 225, 315):
+        r = math.radians(a)
+        m.add(upright(dome("bubble", 36.0, 8.0, 5.0, "violet", 14), x=56 * math.sin(r), z=4.0 + 56 * math.cos(r)))
+    m.add(box("neck", -12.0, 12.0, 14.0, 24.0, -34.0, 40.0, "black"))
+    # The hangar: a long violet box under the keel, its mouth forward, dark behind the glow.
+    m.add(box("hangar", -19.0, 19.0, -45.0, -14.0, -58.0, 46.0, "violet"))
+    for y0, y1, x0, x1 in ((-46.5, -42.0, -21, 21), (-17.0, -12.5, -21, 21), (-42.0, -17.0, -21, -16.5), (-42.0, -17.0, 16.5, 21)):
+        m.add(box("frame", x0, x1, y0, y1, -62.0, -58.0, "chrome"))
+    m.add(box("mouth", -16.5, 16.5, -42.0, -17.0, -59.0, -58.2, "glow"))
+    for s in (-1, 1):
+        x = s * 52.0
+        for z in (34.0, 72.0):
+            m.add(cylinder_between("spar", (s * 20.0, -4, z), (x, -8.0, z), 2.6, "black", 8))
+        drum = ogive(8.0, 24.0, 12.0, 5, "violet") + [(84.0, 12.5, "hull"), (88.0, 13.5, "chrome"), (96.0, 10.5, "black")]
+        m.add(lathe("drum", drum, "hull", 20, uv=(0, 1, 0, 1), u_repeat=4).transformed(IDENTITY, (x, -8.0, 0)))
+        m.add(bell("engine", 95.0, 16.0, 7.0, 11.0, 18, "chrome", "dark", "glow").transformed(IDENTITY, (x, -8.0, 0)))
+    m.add(bell("engine", 117.0, 20.0, 8.0, 13.0, 20, "chrome", "dark", "glow"))
+    guns = [((0, 53.5, 4), (0, 1, 0)), ((66, 35.4, -36), (0, 1, 0)), ((-66, 35.4, -36), (0, 1, 0)),
+            ((0, -45, -6), (0, -1, 0)), ((78, 27, 6), (1, 0, 0)), ((-78, 27, 6), (-1, 0, 0)),
+            ((0, 18.5, -74), (0, 1, 0)), ((0, -20.6, 76), (0, -1, 0))]
+    for k, (at, normal) in enumerate(guns, start=1):
+        m.add(slot(f"slot_gun{k}", at, normal, 3.0))
+    m.add(slot("slot_shield1", (0, 21.0, 88), (0, 1, 0), 3.0))
+    m.add(slot("slot_hangar", (0, -29.5, -60), (0, 0, -1), 2.0))
+    return m
+
+
+def science_station():
+    """Station of the Interstellar Science Consortium, ~170 m: a white globe in a tilted hoop, a
+    mast with a great dish on top and three glass gardens on arms. It docks visitors top and
+    bottom, and at the end of each arm."""
+    m = Model("science_station", dict(GUARD, **SLOT, garden=((0.35, 0.8, 0.5), None), blue=((0.2, 0.45, 0.75), None)), CAPITAL)
+    m.add(sphere("globe", 34, "cream", 32, 18))
+    m.add(upright(torus("belt", 34.6, 2.2, "blue", 40, 8)))
+    m.add(torus("hoop", 58, 2.6, "chrome", 48, 8).transformed(frame_from_z(norm((0.35, 1.0, 0.2)))))
+    m.add(cylinder_between("mast", (0, 32, 0), (0, 62, 0), 4.0, "chrome", 12))
+    dish = [(0.0, 1.5, "chrome"), (3.0, 12.0, "cream"), (9.0, 22.0, "chrome"), (9.6, 22.0, "cream"), (4.0, 11.0, "cream"), (1.2, 0.0, "cream")]
+    m.add(lathe("dish", dish, "cream", 28).transformed(frame_from_z(norm((0.3, 1.0, -0.5))), (0, 62, 0)))
+    m.add(cylinder_between("stem", (0, -32, 0), (0, -66, 0), 5.5, "chrome", 12))
+    m.add(upright(lathe("lock", [(-76, 5, "chrome"), (-74, 10, "blue"), (-64, 10, "cream"), (-62, 6, "chrome")], "cream", 20)))
+    for a in (30, 150, 270):
+        d = horizontal(a)
+        end = mul(d, 70)
+        m.add(cylinder_between("arm", mul(d, 32), end, 3.0, "chrome", 10))
+        m.add(ellipsoid("garden", end, (13, 9, 13), "glass", 20, 10))
+        m.add(upright(torus("rim", 13.2, 1.1, "blue", 24, 6), x=end[0], y=end[1], z=end[2]))
+        m.add(ellipsoid("trees", add(end, (0, 1.5, 0)), (8.5, 9.6, 8.5), "garden", 12, 6))
+    for k, a in enumerate((90, 210, 330), start=1):
+        d = horizontal(a)
+        m.add(slot(f"slot_turret{k}", mul(d, 36.6), d, 2.0))
+    m.add(slot("slot_shield1", (0, 24.0, 24.0), norm((0, 1, 1)), 2.0))
+    m.add(slot("slot_dock1", (0, -76, 0), (0, -1, 0), 2.0))
+    for k, a in enumerate((30, 150, 270), start=2):
+        m.add(slot(f"slot_dock{k}", add(mul(horizontal(a), 70), (0, -9.2, 0)), (0, -1, 0), 2.0))
+    return m
+
+
+def science_ship():
+    """The Consortium's research ship, ~60 m: a white hull with a glass nose, a blue band, a dish
+    on its back and two long instrument booms."""
+    m = Model("science_ship", dict(GUARD, **SLOT, white=((0.95, 0.95, 0.97), None), blue=((0.2, 0.45, 0.75), None)), FIGHTER + 1800)
+    prof = ogive(-26, -14, 6.2, 5, "glass") + [(-13.6, 6.6, "chrome"), (-12.6, 6.6, "white"), (4, 6.8, "white"),
+           (4.2, 7.1, "blue"), (8.0, 7.1, "blue"), (8.2, 6.7, "white"), (20, 5.4, "white"), (23, 4.2, "chrome")]
+    m.add(lathe("hull", prof, "white", 24, uv=(0, 1, 0, 1), u_repeat=3))
+    m.add(cylinder_between("mast", (0, 6, 0), (0, 11, 0), 0.7, "chrome", 8))
+    dish = [(0.0, 0.6, "chrome"), (1.0, 4.0, "cream"), (3.0, 7.0, "chrome"), (3.3, 7.0, "cream"), (1.4, 3.6, "cream"), (0.6, 0.0, "cream")]
+    m.add(lathe("dish", dish, "cream", 20).transformed(frame_from_z(norm((0, 1.0, -0.6))), (0, 11, 0)))
+    for s in (-1, 1):
+        m.add(cylinder_between("boom", (s * 5, 0, 2), (s * 19, 0, -6), 0.5, "chrome", 8))
+        m.add(ellipsoid("sonde", (s * 19, 0, -6), (1.6, 1.6, 4.2), "blue", 12, 6))
+        m.add(cylinder_between("strut", (s * 5, -1, 14), (s * 11, -1, 16), 0.9, "chrome", 8))
+        drum = ogive(8, 11, 2.4, 4, "red") + [(21, 2.5, "chrome"), (22.5, 2.0, "chrome")]
+        m.add(lathe("drum", drum, "cream", 14).transformed(IDENTITY, (s * 11, -1, 0)))
+        m.add(bell("engine", 22, 4.5, 1.6, 2.4, 14).transformed(IDENTITY, (s * 11, -1, 0)))
+    m.add(bell("engine", 22.5, 6, 2.4, 3.8, 16))
+    m.add(slot("slot_pd", (0, 7.0, 13.0), (0, 1, 0), 1.0))
+    return m
+
+
 SHIPS = [
     (comet, 4), (meteor, 4), (thunderbolt, 4), (victory, 5),
     (scout_saucer, 4), (raider_saucer, 4), (dreadnought, 5), (robot_sentinel, 3), (grappler, 4), (cargo_orb, 4),
@@ -2199,6 +2324,10 @@ SHIPS = [
     (dominion_minehead, 5),
     # The runaway's shuttle and the ship it runs from.
     (dominion_shuttle, 4), (dominion_frigate, 6),
+    # The carrier of chapter 2, and the Interstellar Science Consortium.
+    (dominion_carrier, 7), (science_station, 5), (science_ship, 4),
+    # The Senate's envoys.
+    (senate_courier, 5), (senate_shuttle, 4),
 ]
 
 

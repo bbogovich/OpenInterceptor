@@ -50,6 +50,9 @@ impl Campaign {
             if events.contains(&Event::Battle { contact: id }) {
                 continue;
             }
+            if self.brings_story(def, id, events) {
+                continue;
+            }
             if !self.besiege(def, id, events) {
                 self.unopposed(def, id, events);
             }
@@ -59,6 +62,19 @@ impl Campaign {
         self.step_probes(def, dt, events);
         self.chart_lanes(def, events);
         story::step(self, def, dt, events);
+    }
+
+    /// A flight that brings a chapter with it (`raids.<id>.fires`) has arrived: it leaves the map,
+    /// and the event fires, unless it has already.
+    fn brings_story(&mut self, def: &StrategyDef, id: u32, events: &mut Vec<Event>) -> bool {
+        let raid = self.contacts.iter().find(|c| c.id == id).map(|c| &def.raids[c.raid]);
+        let Some(event) = raid.and_then(|r| r.fires.as_ref()) else { return false };
+        let e = def.story.events.iter().position(|x| x.id == *event);
+        self.contacts.retain(|c| c.id != id);
+        if let Some(e) = e.filter(|&e| self.story.fired[e] == 0) {
+            story::fire(self, def, e, events);
+        }
+        true
     }
 
     /// Logs `text` and hands it to the player as a notice of this `kind`.

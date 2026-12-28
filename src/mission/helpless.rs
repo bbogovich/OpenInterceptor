@@ -21,7 +21,9 @@ impl MissionRun {
     /// Whether `m` is an enemy craft that drifts helpless.
     pub(super) fn helpless(&self, w: &World, m: ShipId) -> bool {
         let me = w.ships[self.player.index as usize].faction;
+        // (A stolen ship that has been stopped is no beaten enemy: it waits to be won back.)
         w.get(m)
+            .filter(|_| !self.is_stolen(m))
             .is_some_and(|s| s.disabled && w.rules.hostile(me, s.faction) && !w.rules.ship(s.class).kind.is_static())
     }
 
@@ -83,6 +85,9 @@ impl MissionRun {
             if !s.alive || s.disabled || s.yielded || s.mount.is_some() || !w.rules.hostile(me, s.faction) {
                 continue;
             }
+            if self.is_stolen(w.id_of(i)) {
+                continue;
+            }
             let class = w.rules.ship(s.class);
             let Pilot::Ai(st) = &s.pilot else { continue };
             // (A tug's errand is to tow, with or without a gun.)
@@ -142,6 +147,66 @@ impl MissionRun {
         }
     }
 
+    /// Remembers who has docked for as long as they had to: the pilot forgets it, and a lost craft's
+    /// place may be taken by another.
+    pub(super) fn note_docked(&mut self, w: &World) {
+        for r in &mut self.roles {
+            for m in &r.members {
+                let done = w.get(*m).is_some_and(|s| matches!(&s.pilot, Pilot::Ai(a) if a.docked));
+                if done && !r.docked.contains(m) {
+                    r.docked.push(*m);
+                }
+            }
+        }
+    }
+
+    /// Whether role `i` came to dock, never did, and never will: its last wave is beaten, or there
+    /// is nothing left to dock with.
+    pub(super) fn docking_failed(&self, w: &World, i: usize) -> bool {
+        let Some(r) = self.roles.get(i) else { return false };
+        if !r.arrived || !r.docked.is_empty() {
+            return false;
+        }
+        let more = |(k, wave): (usize, &crate::content::mission::WaveDef)| {
+            wave.role == i && (self.waves_done[k] < wave.times || self.waves_due[k].is_some())
+        };
+        let beaten = r.at_work(w) == 0 && !self.def.waves.iter().enumerate().any(more);
+        beaten || self.dock_target_gone(w, i)
+    }
+
+    /// Whether what role `i` was to dock with has been there and is there no more.
+    fn dock_target_gone(&self, w: &World, i: usize) -> bool {
+        let left = |r: usize| self.roles[r].members.iter().any(|m| w.get(*m).is_some());
+        let came = |r: usize| self.roles[r].arrived;
+        if let Some(b) = self.def.boarding.as_ref().filter(|b| b.boarders.contains(&i)) {
+            return b.ships.iter().all(|&r| came(r) && self.roles[r].boardable(w).is_empty());
+        }
+        let Some(goal) = &self.def.roles[i].goal else { return false };
+        let roles = || goal.names.iter().filter_map(|n| self.def.roles.iter().position(|r| &r.name == n));
+        roles().next().is_some() && roles().all(|r| came(r) && !left(r))
+    }
+
+    /// `spare:` and `turns:`: whom the wingmen leave alone, and who counts for another faction from
+    /// now on.
+    pub(super) fn turn_coats(&mut self, w: &mut World) {
+        let def = self.def.clone();
+        for (i, role) in def.roles.iter().enumerate() {
+            if let Some(when) = &role.spare {
+                let spared = self.holds(w, when);
+                for m in &self.roles[i].members {
+                    w.get_mut(*m).into_iter().for_each(|s| s.spared = spared);
+                }
+            }
+            let Some((when, to)) = &role.turns else { continue };
+            let Some(to) = w.rules.faction_id(to).filter(|_| self.holds(w, when)) else { continue };
+            for m in self.roles[i].members.clone() {
+                if w.get(m).is_some_and(|s| s.faction != to) {
+                    super::boarding::change_side(w, m, to);
+                }
+            }
+        }
+    }
+
     /// Pilots whose errand changes: from taking to destroying (`goal: {destroy_when:}`), or to
     /// another behaviour altogether (`change:`).
     pub(super) fn change_errands(&mut self, w: &mut World) {
@@ -156,13 +221,18 @@ impl MissionRun {
                     }
                 }
             }
-            let Some((when, name)) = &role.change else { continue };
-            let Some(new) = w.rules.behaviour_id(name).filter(|_| self.holds(w, when)) else { continue };
-            for m in &self.roles[i].members {
+            let Some(change) = role.change.as_ref().filter(|c| self.holds(w, &c.when)) else { continue };
+            let new = change.behaviour.as_ref().and_then(|b| w.rules.behaviour_id(b));
+            for (k, m) in self.roles[i].members.iter().enumerate() {
+                // (Compared first: whoever has the new errand already is left to it.)
+                let goal = change.goal.as_ref().and_then(|g| self.goal_for(g, k));
                 if let Some(Pilot::Ai(st)) = w.get_mut(*m).map(|s| &mut s.pilot) {
-                    if st.def != Some(new) {
+                    if new.is_some_and(|n| st.def != Some(n)) {
                         // (No such state: the pilot begins at the new behaviour's first.)
-                        (st.def, st.state, st.goal, st.anchor, st.exit) = (Some(new), usize::MAX, None, None, None);
+                        (st.def, st.state, st.goal, st.anchor, st.exit) = (new, usize::MAX, None, None, None);
+                    }
+                    if goal.is_some() && st.goal != goal {
+                        st.goal = goal;
                     }
                 }
             }

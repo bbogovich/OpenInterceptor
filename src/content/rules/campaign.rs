@@ -111,6 +111,14 @@ fn check_campaign(s: &StrategyDef, battle: &Battle, errors: &mut Vec<String>) {
         if !battle.has_mission(&r.mission) {
             errors.push(format!("raids.{}: unknown mission '{}'", r.id, r.mission));
         }
+        if let Some(e) = r.fires.as_ref().filter(|e| !s.story.events.iter().any(|x| x.id == **e)) {
+            errors.push(format!("raids.{}.fires: unknown event '{e}'", r.id));
+        }
+        for (key, m) in [("siege", &r.siege), ("ambush", &r.ambush)] {
+            if let Some(m) = m.as_ref().filter(|m| !battle.has_mission(m)) {
+                errors.push(format!("raids.{}.{key}: unknown mission '{m}'", r.id));
+            }
+        }
         if let Some(m) = r.en_route.as_ref().filter(|m| !battle.has_mission(m)) {
             errors.push(format!("raids.{}.en_route: unknown mission '{m}'", r.id));
         }
@@ -124,6 +132,11 @@ fn check_campaign(s: &StrategyDef, battle: &Battle, errors: &mut Vec<String>) {
     if let Some(l) = &s.logistics {
         if let Some(r) = l.response.as_ref().filter(|r| !s.raids.iter().any(|x| x.id == r.raid)) {
             errors.push(format!("logistics.response.raid: unknown raid '{}'", r.raid));
+        }
+        for (key, raid) in l.science.iter().flat_map(|x| x.raid_names()) {
+            if !s.raids.iter().any(|r| r.id == raid) {
+                errors.push(format!("{key}: unknown raid '{raid}'"));
+            }
         }
         check_logistics(l, battle, errors);
     }

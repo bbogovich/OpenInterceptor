@@ -82,6 +82,7 @@ use globals::cue_file; // the unit tests check it
 use globals::{Globals, SoundCues};
 pub use merge::{merge_into, snake_case};
 use merge::{Entry, Resolved};
+pub use world::gather_choices;
 
 /// Index of a [`ShipClass`] in [`Ruleset::ships`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -1338,7 +1339,7 @@ pub fn build_with(
     world::check_ship_voices(&ships, &voices, &mut errors);
     let terrains = world::terrains(&resolved, &mut errors);
     let environments = world::environments(&resolved, &terrains, &mut errors);
-    world::check_missions(&missions, &environments, &missiles, &mut errors);
+    world::check_missions(&missions, &environments, &missiles, &behaviours, &factions, &mut errors);
     let skins = world::skins(&resolved, campaign, &mut errors);
     let screens = world::screens(&resolved, &mut errors);
     world::check_screen_names(&screens, campaign, &mut errors);

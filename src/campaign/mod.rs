@@ -43,6 +43,7 @@ pub mod production;
 pub mod pursuit;
 pub mod reports;
 pub mod save;
+pub mod science;
 mod step;
 pub mod story;
 pub mod supplies;
@@ -2345,6 +2346,9 @@ impl Campaign {
         if !self.in_sight(def, c) {
             return Err("not on the sensors".into());
         }
+        if def.raids[c.raid].fires.is_some() {
+            return Err("too strong to be met in open space: be ready where it is going".into());
+        }
         // (Raiders are met where they are going.)
         let target = self.meeting_point(def, c);
         // A rescue needs somewhere to put the people: a transport flies along, with its own
@@ -3166,6 +3170,7 @@ impl Campaign {
             match name {
                 "score" => {} // counted by the tally above
                 "money" => self.money += arg.trim_start_matches('+').parse::<f64>().unwrap_or(0.0),
+                "wreck" => self.wreck_sites(def, arg),
                 "set_flag" => {
                     if !self.flags.iter().any(|f| f == arg) {
                         self.flags.push(arg.to_string());
@@ -3294,6 +3299,7 @@ impl Campaign {
         }
         if matches!(result, "win" | "draw") {
             self.hangar_battle(contact);
+            self.freed_station(def, contact, result == "win");
         }
         self.relieve(def, contact, result);
         self.fly_on(def, contact, result, fastest);
@@ -4172,7 +4178,12 @@ pub fn autoplay_run(def: &StrategyDef, o: &Autoplay, mut c: Campaign, days: f64)
                 }
                 Event::Mission { .. } => {
                     battles += 1;
-                    c.mission_result(def, if battles % 3 == 0 { "lose" } else { "win" }, &[], 2);
+                    // (Nobody flies it, so the missions' own outcomes are not known here. The first
+                    // one won is taken for the one that lifts the veil.)
+                    let lifts = def.veil.as_ref().map(|v| format!("set_flag({})", v.until));
+                    let won = battles % 3 != 0;
+                    let actions: Vec<String> = lifts.into_iter().filter(|_| won).collect();
+                    c.mission_result(def, if won { "win" } else { "lose" }, &actions, 2);
                 }
                 Event::Ending { .. } => return c,
                 Event::Card { .. } | Event::Video { .. } | Event::Cutscene { .. } => {}

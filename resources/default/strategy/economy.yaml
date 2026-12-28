@@ -130,6 +130,7 @@ captures:
     dominion_frigate: {parts: dominion_ship, crew: dominion_officer}
     hotrod: {parts: hotrod, crew: comet_pilot}
     raider_shuttle: {parts: hotrod, crew: comet_pilot}
+    hijack_shuttle: {parts: hotrod, crew: comet_pilot}
 
 # What new ships are fitted with, best first: each hull's `factory` picks, per hard point, the
 # best (1) or next best (2) of what is researched when it is delivered.

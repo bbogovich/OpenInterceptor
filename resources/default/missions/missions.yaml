@@ -21,7 +21,7 @@ missions:
         at: {distance: 6km, from: station, bearing: random}
       robots: {class: robot_sentinel, goal: {attack: station, at_least: 1, leash: 2.5km}, count: 2, arrive: "time > 75s and alive(station)", at: {distance: 5km, from: station, bearing: random}}
     waves:
-      - {role: raiders, when: "count(raiders) < 2 and time > 30s", count: [1, 2]}
+      - {role: raiders, when: "active(raiders) < 2 and time > 30s", count: [1, 2]}
     objectives:
       lose: destroyed(station) or not player_alive
       win: arrived(raiders) and count(raiders) == 0 and arrived(robots) and count(robots) == 0
@@ -77,7 +77,7 @@ missions:
     waves:
       - {role: tugs, when: "time > 140s and alive(clippers)", every: 120s, count: 1, at: {distance: 5km, from: clippers, bearing: random}}
       - {role: escorts, when: "time > 140s and alive(clippers)", every: 120s, at: {distance: 150m, from: tugs, spread: 80m}}
-      - {role: raiders, when: "time > 200s and count(raiders) == 0 and alive(clippers)", every: 150s}
+      - {role: raiders, when: "time > 200s and active(raiders) == 0 and alive(clippers)", every: 150s}
     objectives:
       # The Dominion wins by taking a clipper or every container.
       lose: captured_any(clippers) or destroyed_all(clippers) or cargo(clippers) == 0
@@ -113,8 +113,8 @@ missions:
       tugs: {arrive: "time > 120s"}
       escorts: {arrive: "time > 120s", count: {per_level: [1, 2, 2, 3]}}
     waves:
-      - {role: tugs, when: "time > 270s and count(tugs) == 0 and alive(clippers)", every: 150s, count: 1, at: {distance: 5km, from: clippers, bearing: random}}
-      - {role: raiders, when: "time > 240s and count(raiders) == 0 and alive(clippers)", every: 150s}
+      - {role: tugs, when: "time > 270s and active(tugs) == 0 and alive(clippers)", every: 150s, count: 1, at: {distance: 5km, from: clippers, bearing: random}}
+      - {role: raiders, when: "time > 240s and active(raiders) == 0 and alive(clippers)", every: 150s}
     objectives:
       # The ship matters; samples can be taken again.
       lose: captured_any(clippers) or destroyed_all(clippers)
@@ -704,7 +704,7 @@ missions:
         at: {distance: 6km, from: ship, bearing: random}
       robots: {class: robot_sentinel, goal: {attack: ship, at_least: 1, leash: 3km}, count: {per_level: [1, 2, 2, 3]}, arrive: "time > 60s", at: {distance: 5km, from: ship, bearing: random}}
     waves:
-      - {role: raiders, when: "count(raiders) < 2 and time > 45s", count: [1, 2]}
+      - {role: raiders, when: "active(raiders) < 2 and time > 45s", count: [1, 2]}
     objectives:
       lose: destroyed(ship)
       win: arrived(raiders) and count(raiders) == 0 and arrived(robots) and count(robots) == 0
@@ -780,7 +780,7 @@ missions:
         arrive: "time > 25s and (taken(colony) >= 3 or time > 240s)"
         at: {distance: 5km, from: colony, bearing: random}
     waves:
-      - {role: tugs, when: "time > 90s and count(tugs) == 0 and members(tugs) < 4", every: 60s, count: 1}
+      - {role: tugs, when: "time > 90s and active(tugs) == 0 and members(tugs) < 4", every: 60s, count: 1}
     objectives:
       lose: destroyed(colony) or cargo(colony) == 0
       win: arrived(raiders) and count(guards) == 0 and count(tugs) == 0 and count(raiders) == 0
@@ -854,44 +854,3 @@ missions:
     player: {class: choose, position: [0, 2500, 7000]}
     roles:
       prison: {class: prison_fort, ai: idle, at: {distance: 5km, bearing: [0, 0]}}
-
-  # The finale (chapter 14): break the Regent's fleet at the Eclipse Engine and destroy it.
-  eclipse_assault:
-    name: "@mission.eclipse_assault.name"
-    briefing: "@mission.eclipse_assault.brief"
-    order: 20
-    # In two parts (jump:): the pickets at the mouth of the Dark Moon, then the Engine in its
-    # nebula. The hyperdrive leads there once the pickets are gone.
-    starfield_seed: 112
-    hazards:
-      black_hole: {position: [-3000, -900, -15000], pull: 10, radius: 450}
-    player: {class: choose}
-    roles:
-      pickets: {class: [raider_saucer, scout_saucer], count: {per_level: [[2, 2], [2, 3], [3, 3], [3, 4]]}, flight: true, at: {distance: 5km, bearing: [0, 3], spread: 200m}}
-      engine: {priority: true, class: dominion_outpost, ai: enemy, arrive: jumped, at: {distance: 6km, bearing: [0, 0]}}
-      # (No wing: only the craft that flew there without a lane are there.)
-      guard_fleet:
-        class: [raider_saucer, robot_sentinel, scout_saucer]
-        goal: {guard: engine, respond: 3.5km, leash: 5km}
-        count: {per_level: [[4, 4], [5, 6], [6, 7], [7, 8]]}
-        arrive: jumped
-        at: {distance: 2km, from: engine, bearing: random, spread: 600m}
-      dreadnought: {class: dreadnought, goal: {guard: engine}, arrive: "jumped and time > 150s", at: {distance: 3km, from: engine, bearing: random}}
-    waves:
-      - {role: guard_fleet, when: "time > 210s and alive(engine)", every: 120s, count: [2, 3]}
-    jump:
-      when: count(pickets) == 0
-      ready: "@msg.eclipse_assault.jump"
-      environment: pocket
-      at: [0, 0, 0]
-      repair: yes
-      rearm: yes
-    objectives:
-      win: destroyed(engine)
-    outcomes:
-      win: [score(engine_destroyed), set_flag(engine_destroyed)]
-    chatter:
-      - {when: "time > 3s", line: "@chat.eclipse_pickets"}
-      - {when: jumped, line: "@chat.eclipse_assault"}
-      - {when: arrived(dreadnought), line: "@chat.dreadnought"}
-    debrief: {win: "@debrief.eclipse.win", killed: "@debrief.killed", retreat: "@debrief.retreat"}

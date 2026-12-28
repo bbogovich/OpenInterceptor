@@ -46,3 +46,15 @@ intelligence:
     - {once: true, weight: 3, do: ["message(A company with a grudge against the Guard hires pirates. The Archive has all of it: Who pays the Black Comet.)", set_flag(told_payers)]}
     - {once: true, weight: 2, do: ["message(The prisoner was treated well, and word gets round. The Archive has all of it: A cup of tea.)", set_flag(told_truce), "relation(raiders, 10)"]}
     - {weight: 0.5, do: ["message(The pirate has heard of a Dominion supply run. He would have robbed it himself.)", track(supply_run)]}
+
+  # What a science station does for whoever saved it: usually it pays, sometimes it hands over a
+  # paper for the Archive (story.yaml, thanks_...), and now and then somebody there simply knows.
+  station_thanks:
+    - {weight: 6, do: ["message(The Consortium has sent a cheque. It did not say for how much; it seems not to have noticed.)", "money(150000)"]}
+    - {once: true, weight: 0.6, do: ["message(The scientists have sent us a paper with their thanks. The Archive has it: On the hum of empty space.)", set_flag(thanks_paper)]}
+    - {once: true, weight: 0.6, do: ["message(The scientists have sent us a paper with their thanks. The Archive has it: Two clocks and a black hole.)", set_flag(thanks_clocks)]}
+    - {once: true, weight: 0.6, do: ["message(The scientists have sent us a paper with their thanks. The Archive has it: A moss that prefers starlight.)", set_flag(thanks_moss)]}
+    - {once: true, weight: 0.6, do: ["message(The scientists have sent us a paper with their thanks. The Archive has it: The late echo.)", set_flag(thanks_echo)]}
+    - {once: true, weight: 0.6, do: ["message(The scientists have sent us a paper with their thanks. The Archive has it: Cosmium in the dark.)", set_flag(thanks_glass)]}
+    - {once: true, weight: 0.6, do: ["message(The scientists have sent us a paper with their thanks. The Archive has it: The spacing of the stones.)", set_flag(thanks_stones)]}
+    - {weight: 1.2, do: [finish_research]}

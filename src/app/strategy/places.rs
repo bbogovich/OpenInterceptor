@@ -284,6 +284,17 @@ impl StrategyScreen {
         }
     }
 
+    /// What a convoy on the map is called: the research ship is not a freighter.
+    pub(super) fn ship_name(&self, def: &StrategyDef, x: &crate::campaign::logistics::Convoy) -> String {
+        use crate::campaign::science::Errand;
+        match (x.errand, x.owner, &def.logistics) {
+            (Some(Errand::Voyage { .. }), Some(k), Some(l)) if k < l.corporations.len() => {
+                format!("{} research ship", l.corporations[k].name)
+            }
+            _ => self.convoy_name(def, x.owner),
+        }
+    }
+
     /// What a convoy carries, and where to.
     pub(super) fn convoy_text(&self, def: &StrategyDef, x: &crate::campaign::logistics::Convoy) -> String {
         use crate::campaign::logistics::Dest;
@@ -293,6 +304,31 @@ impl StrategyScreen {
             Dest::Base(b) => self.campaign.bases.get(b).map(|b| b.name.clone()),
             Dest::Facility(f) => self.facility_name(def, f),
         };
+        // (The ships of the science stations carry no goods the player counts.)
+        if let Some(errand) = x.errand {
+            use crate::campaign::science::Errand;
+            let c = &self.campaign;
+            let to = to.unwrap_or_else(|| "its station".into());
+            return match errand {
+                Errand::Ore => format!("Carrying {} to {to}.", what.join(", ")),
+                Errand::Parts => format!("Carrying components to {to}."),
+                Errand::Between => format!("Carrying supplies to {to}."),
+                Errand::Voyage { goal, until } => {
+                    let star = &c.systems[goal].name;
+                    let company = match x.vessels {
+                        0 => "It flies alone".to_string(),
+                        1 => "A freighter flies with it".to_string(),
+                        n => format!("{n} freighters fly with it"),
+                    };
+                    let guard = if x.escorted { ", with rockets of its own as escort" } else { "" };
+                    match until {
+                        Some(t) if t > c.hours => format!("At work at {star}. {company}{guard}."),
+                        Some(_) => format!("On its way from {star} to {to}. {company}{guard}."),
+                        None => format!("On its way to study {star}. {company}{guard}."),
+                    }
+                }
+            };
+        }
         format!("Carrying {} to {}.", what.join(", "), to.unwrap_or_else(|| "its destination".into()))
     }
 

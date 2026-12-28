@@ -1,0 +1,92 @@
+# yaml-language-server: $schema=../../../schemas/missions.schema.json
+# Diplomatic envoys. The Senate's courier calls on somebody, sends a shuttle across for a few
+# minutes of talk, takes it aboard again and leaves; somebody else would rather it did not.
+#
+# One mission, and every time another one: `random:` draws where it is, who is being called on and
+# who objects. Whatever a choice says is merged over the mission above it.
+
+missions:
+  diplomatic_envoy:
+    name: "@mission.diplomatic_envoy.name"
+    briefing: "@mission.diplomatic_envoy.brief"
+    orders: "@orders.diplomatic_envoy"
+    order: 42
+    starfield_seed: 160
+    player: {class: choose}
+    # Besides the one everybody comes by.
+    jump_points:
+      - {distance: 9km, bearing: [48, 5]}
+    roles:
+      courier:
+        class: senate_courier
+        ai: enemy
+        protect: true
+        goal: {guard: host}
+        speed: 80
+        heading: [0, 0]
+        at: {distance: 1.5km, bearing: [14, -5], clear: 200m}
+        change: {when: returned(envoys) > 0 or members(envoys) >= 2 and gone(envoys), behaviour: courier_leaves}
+      escorts: {class: senate_patrol, ai: enemy, count: 2, goal: {guard: courier, respond: 3km, leash: 4km}, speed: 80, heading: [0, 0], at: {distance: 260m, from: courier, bearing: [90, 0], spread: 150m}}
+      wing: {class: comet, ai: wingman, at: {distance: 0m, spread: 80m}}
+      # Who is being called on: `random: host` says.
+      host: {class: science_station, ai: idle, protect: true, at: {distance: 10.5km, bearing: [0, 0]}}
+      envoys:
+        class: senate_shuttle
+        ai: enemy
+        protect: true
+        goal: {guard: host}
+        home: courier
+        arrive: distance(courier, host) < 5km
+        delay: 4s
+        at: {hangar: courier}
+      # They wait for the shuttle; once the talks are over they want the courier.
+      raiders:
+        class: raider_saucer
+        flight: true
+        speed: 200
+        goal: {attack: envoys, at_least: 1, respond: 2.5km, leash: 4km}
+        count: {per_level: [2, 2, 3, 4]}
+        arrive: arrived(envoys)
+        delay: [10s, 25s]
+        at: {jump_point: random, from: envoys}
+        change: {when: returned(envoys) > 0 or members(envoys) >= 2 and gone(envoys), goal: {attack: [courier, escorts, courier], respond: 1.5km, leash: 5km}}
+    waves:
+      # A second shuttle, if the first does not come back.
+      - {role: envoys, when: gone(envoys) and returned(envoys) == 0, after: 20s, times: 1}
+      - {role: raiders, when: "gone(raiders) and returned(envoys) == 0 and not (members(envoys) >= 2 and gone(envoys))", after: [50s, 80s], times: 99}
+      - {role: raiders, when: "gone(raiders) and (returned(envoys) > 0 or members(envoys) >= 2 and gone(envoys))", after: 4s, times: 1}
+    objectives:
+      win: escaped(courier) > 0 and returned(envoys) > 0
+      lose: destroyed(courier) or destroyed(host) and docked(envoys) == 0 or arrived(courier) and count(courier) == 0 and returned(envoys) == 0
+    # Somebody adrift with a dead hyperdrive must not keep the battle open for good.
+    timer: {after: 25min, then: draw}
+    secondary:
+      escorts_safe: {keep: not destroyed_any(escorts), text: "@task.escorts_safe", reward: ["money(50000)"]}
+    outcomes:
+      win: ["money(150000)", salvage, "relation(senate, +6)"]
+      draw: [salvage]
+      lose: ["relation(senate, -6)"]
+    chatter:
+      - {when: "time > 2s", line: "@chat.envoy_hello"}
+      - {when: arrived(envoys), line: "@chat.envoy_shuttle"}
+      - {when: docking(envoys) > 0, line: "@chat.envoy_docked"}
+      - {when: docked(envoys) > 0, line: "@chat.envoy_done"}
+      - {when: members(envoys) >= 2, line: "@chat.envoy_second"}
+      - {when: returned(envoys) > 0, line: "@chat.envoy_home"}
+      - {when: members(envoys) >= 2 and gone(envoys) and returned(envoys) == 0, line: "@chat.envoy_failed"}
+    debrief: {win: "@debrief.envoy.win", draw: "@debrief.envoy.draw", lose: "@debrief.envoy.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+    random:
+      place:
+        - {}                              # open space
+        - {environment: orbit}
+        - {environment: pocket}
+        - {hazards: {asteroids: {class: cosmium_asteroid, count: 24, radius: 3.5km, center: [-6500, 0, -6000], spin: 6}}}
+      host:
+        - {weight: 2, briefing: "@mission.envoy_station.brief"}
+        - {briefing: "@mission.envoy_ship.brief", roles: {host: {class: science_ship}}}
+        - {briefing: "@mission.envoy_works.brief", roles: {host: {class: manufacturing_center, faction: prospectors}}}
+        - {briefing: "@mission.envoy_mine.brief", roles: {host: {class: mining_facility, faction: prospectors}}}
+      enemy:
+        - {roles: {raiders: {class: [scout_saucer, raider_saucer]}}, chatter+: [{when: arrived(raiders), line: "@chat.envoy_dominion"}]}
+        - {roles: {raiders: {class: [patched_rod, hotrod]}}, chatter+: [{when: arrived(raiders), line: "@chat.envoy_pirates"}]}

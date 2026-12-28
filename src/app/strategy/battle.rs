@@ -102,9 +102,10 @@ pub fn mission_of(
     carry: &CampaignCarry,
 ) -> Result<MissionDef, String> {
     let m = rules.missions.iter().find(|m| m.id == mission).ok_or(format!("no mission '{mission}'"))?;
+    let m = m.pick(carry.roll.unwrap_or(0));
     let m = match stand_in {
         Some(s) => m.with_stand_in(s)?,
-        None => m.clone(),
+        None => m,
     };
     let m = match &carry.size {
         Some(s) if !s.classes.is_empty() => m.with_fleet(&s.classes),
@@ -145,7 +146,7 @@ pub fn ships(rules: &Ruleset, m: &MissionDef, ship: Option<&str>, stances: &[(St
     if let Some(id) = me {
         out.push(entry(rules.ship(id), rules.ship(id).faction, Side::Ours, None));
     }
-    for role in &m.roles {
+    for role in m.roles.iter().filter(|r| !r.surprise) {
         for k in 0..role.count.1 as usize {
             // A settled role lists its members one by one; else the first class it can send.
             let own = role.classes.get(k).filter(|_| role.settled);

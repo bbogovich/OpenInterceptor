@@ -62,6 +62,8 @@ flight:
   hyperspace_time: 8
   # Hyperdrives need a lane, and a lane opens into a battle only at its jump points: the one
   # the squadron comes out of, and those the traffic makes for. Over a planet: up.
+  # Craft that dock are held at each other's dock points; big ships have hangars.
+  docking: yes
   jump_points: {radius: 800m, time: 3s, arrival_speed: 260, ambush_distance: 6km, color: [0.72, 0.35, 1.0], texture: textures/jump_lightning.png}
   # Shots fly straight once fired (physics); "ship" makes them turn with the nose for
   # bolt_carry. Lighting: a rim light outlines hulls against black space, and ships

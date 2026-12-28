@@ -100,6 +100,21 @@ pub(super) fn tempo(src: &Source, errors: &mut Vec<String>) -> Option<Tempo> {
     })
 }
 
+/// `veiled:`, if the campaign has it.
+pub(super) fn veil(src: &Source, errors: &mut Vec<String>) -> Option<Veil> {
+    let n = src.global("veiled")?;
+    let g = Get(&n);
+    let meanwhile = g.str("meanwhile").map(str::to_string);
+    if let Some(r) = meanwhile.as_ref().filter(|r| !of(src.defs, "raids").any(|(id, _)| id == r.as_str())) {
+        errors.push(format!("veiled.meanwhile: no raid '{r}'"));
+    }
+    let (Some(faction), Some(until)) = (g.str("faction"), g.str("until")) else {
+        errors.push("veiled: needs a faction and the flag that lifts it (until)".into());
+        return None;
+    };
+    Some(Veil { faction: faction.to_string(), until: until.to_string(), meanwhile })
+}
+
 /// `pursuit:`, if the campaign has it.
 pub(super) fn pursuit(src: &Source) -> Option<Pursuit> {
     let n = src.global("pursuit")?;
@@ -175,6 +190,9 @@ pub(super) fn raids(src: &Source, errors: &mut Vec<String>) -> Vec<Raid> {
             from: g.str("from").map(str::to_string),
             known: g.bool("known").unwrap_or(false),
             transport: g.bool("transport").unwrap_or(false),
+            ambush: g.str("ambush").map(str::to_string),
+            fires: g.str("fires").map(str::to_string),
+            capital: g.bool("capital").unwrap_or(false),
             jams: g.node("jams").map(|n| {
                 let j = Get(n);
                 Jams {

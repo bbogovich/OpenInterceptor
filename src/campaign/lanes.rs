@@ -396,7 +396,12 @@ impl Campaign {
             return;
         }
         let bases = self.bases.iter().filter(|b| b.ship.is_none() && b.ready_at <= self.hours).map(|b| b.system);
-        let sites = self.logistics.facilities.iter().filter(|f| f.ready_at <= self.hours).map(|f| f.system);
+        // (The scientists do not share their charts.)
+        let science = def.logistics.as_ref().and_then(|l| l.science.as_ref()).map(|s| s.corporation);
+        let ours = |f: &&super::logistics::Facility| {
+            f.ready_at <= self.hours && (science.is_none() || f.site.as_ref().map(|s| s.owner) != science)
+        };
+        let sites = self.logistics.facilities.iter().filter(ours).map(|f| f.system);
         let homes: Vec<usize> = bases.chain(sites).collect();
         for s in homes {
             self.chart(def, s);
@@ -572,8 +577,10 @@ mod tests {
         let d = rules.strategy.as_ref().unwrap();
         let c = Campaign::new(d, 0, 1);
         assert!(d.map.uncharted);
+        // (The scientists keep theirs to themselves.)
+        let sites = (0..c.logistics.facilities.len()).filter(|&f| !c.is_science(d, f));
         let homes: Vec<usize> =
-            c.bases.iter().map(|b| b.system).chain(c.logistics.facilities.iter().map(|f| f.system)).collect();
+            c.bases.iter().map(|b| b.system).chain(sites.map(|f| c.logistics.facilities[f].system)).collect();
         for l in 0..d.map.lanes.len() {
             let (a, b) = c.lane_ends(d, l).unwrap();
             // (And the way from Earth's gate.)

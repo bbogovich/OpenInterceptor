@@ -775,7 +775,20 @@ fn system() -> Ty {
     ])
 }
 
+/// A mission, with its `random:` choices: each of those is a piece of a mission.
 fn mission() -> Ty {
+    let mut piece = mission_fields();
+    piece.push(f("weight", Ty::Num, "how likely this choice is beside the others (1)"));
+    let mut all = mission_fields();
+    all.push(f(
+        "random",
+        Ty::Dict(Box::new(Ty::List(Box::new(Ty::Def(piece))))),
+        "groups of choices, one of each drawn for every battle and merged over the mission: {place: [{…}, {…}], enemy: [{…}, {…}]}",
+    ));
+    Ty::Def(all)
+}
+
+fn mission_fields() -> Vec<Field> {
     let at = || {
         Ty::Struct(vec![
             f("distance", dist(), "from the reference point"),
@@ -786,6 +799,12 @@ fn mission() -> Ty {
             ),
             f("from", name(), "a role to place it relative to (default: the player's start)"),
             f("spread", dist(), "how far apart the members are (default 120m)"),
+            f("hangar", name(), "it comes out of the hangar of this role's ship, instead of the rest"),
+            f(
+                "jump_point",
+                Ty::Enum(&["random", "nearest"]),
+                "it comes by one of the battle's jump points, instead of the rest: any, or the one nearest to from:",
+            ),
             f("clear", dist(), "free space kept to every craft already there, hull to hull (default the bigger hull's radius, at least 25m)"),
         ])
     };
@@ -830,13 +849,23 @@ fn mission() -> Ty {
             Ty::Condition,
             "a disabled member blows itself up while this holds (disabled enemies count as destroyed in it)",
         ),
+        f("spare", Ty::Condition, "while it holds the player's wingmen leave its members and their modules alone"),
+        f(
+            "turns",
+            Ty::Struct(vec![
+                f("when", Ty::Condition, "when it first holds"),
+                f("faction", name(), "the faction (factions.<id>) they count for from then on"),
+            ]),
+            "its members and their modules change sides",
+        ),
         f(
             "change",
             Ty::Struct(vec![
                 f("when", Ty::Condition, "when it first holds, also after the mission is decided"),
                 f("behaviour", Ty::Name, "the behaviour they fly from then on"),
+                f("goal", goal(), "whom they attack or guard from then on"),
             ]),
-            "its members take up another behaviour",
+            "its members take up another behaviour, or go for somebody else",
         ),
         f("flight", Ty::Bool, "they fly in formation until the enemy is near (the behaviour's tactics:)"),
         f("protect", Ty::Bool, "an objective the player must keep alive"),
@@ -851,8 +880,20 @@ fn mission() -> Ty {
         f("destroyed_systems", names(), "systems that start destroyed"),
         f("formation", name(), "wingmen and escorts: the formation they fly in (formations.<id>)"),
         f("escort", name(), "escorts: the role whose newest member they fly in formation on (a tug)"),
+        f(
+            "heading",
+            Ty::Numbers(2),
+            "which way they face, [yaw, pitch] in degrees as in bearing (default: towards the player's start)",
+        ),
         f("speed", Ty::Num, "starting speed, m/s"),
         f("at", at(), "where it enters"),
+        f("surprise", Ty::Bool, "the briefing's list of forces keeps quiet about it (no)"),
+        f("home", name(), "the role whose ship's hangar it goes back to (do: hangar)"),
+        f(
+            "aim",
+            Ty::Qty(Unit::Fraction),
+            "how well it and its turrets shoot, 100 % = without error (the behaviours' skill.aim)",
+        ),
         f("arrive", Ty::Condition, "when it enters (default: at the start)"),
         f(
             "delay",
@@ -860,12 +901,13 @@ fn mission() -> Ty {
             "how long after arrive: first held it enters: 20s, or [10s, 40s] for a time drawn by lot",
         ),
     ]);
-    Ty::Def(vec![
+    vec![
         f("name", Ty::Text, "shown in the launcher (a @key)"),
         f("briefing", Ty::Text, "the briefing text (a @key); {system}, {base}, {enemy} and {raid} are filled in"),
         f("briefing_names", Ty::List(Box::new(Ty::Name)), "what the %s of an original briefing text name, in order"),
         f("order", Ty::Num, "sort key in the launcher"),
         f("cargo", name(), "the role whose cargo containers count: the debrief reports the share still aboard"),
+        f("guards", name(), "the role that is the attacked ship's own fighters: the campaign says how many it has"),
         f(
             "prisoners",
             Ty::Bool,
@@ -896,6 +938,11 @@ fn mission() -> Ty {
             "somebody aboard one craft of a role, whom shuttles of both sides come to fetch",
         ),
         f(
+            "boarding",
+            Ty::Struct(super::mission::BoardingDef::schema()),
+            "ships that enemy craft take over by docking with them, and how they are won back",
+        ),
+        f(
             "hostile",
             Ty::List(Box::new(names())),
             "pairs of factions that are enemies in this battle, whatever they are elsewhere: [[dominion, raiders]]",
@@ -908,6 +955,12 @@ fn mission() -> Ty {
                 f("count", count(), "how many (default: the role's count)"),
                 f("at", at(), "where (default: the role's arrival)"),
                 f("every", time(), "comes again this long after it last came, while when holds"),
+                f(
+                    "after",
+                    Ty::Either(Box::new(time()), Box::new(Ty::List(Box::new(time())))),
+                    "how long after when: held it comes (0): 45s, or [60s, 90s] for any time between",
+                ),
+                f("times", Ty::Num, "it comes this many times at most, whenever when: holds (1; with every: no limit)"),
             ]))),
             "reinforcements",
         ),
@@ -922,6 +975,7 @@ fn mission() -> Ty {
                     Ty::Condition,
                     "once this holds the battle is won, but it goes on until the player leaves or is lost",
                 ),
+                f("over", Ty::Condition, "with secured: the battle ends when this holds, and no sooner by itself"),
             ]),
             "how the battle ends",
         ),
@@ -940,6 +994,9 @@ fn mission() -> Ty {
         ),
         f("jump", Ty::Struct(super::mission::JumpDef::schema()), "a second part of the battle, in another place"),
         f("optional", Ty::Dict(Box::new(Ty::Condition)), "optional objectives, reported on the debrief"),
+        f("orders", Ty::Text, "the primary objective in a few words, for the briefing (a @key)"),
+        f("secondary", super::mission::tasks_schema(), "objectives that are not needed to win, with a reward"),
+        f("tertiary", super::mission::tasks_schema(), "what the intelligence service would like, with a reward"),
         f(
             "timer",
             Ty::Struct(vec![
@@ -973,7 +1030,7 @@ fn mission() -> Ty {
             Ty::Dict(Box::new(Ty::List(Box::new(Ty::Name)))),
             "result: what the %s of an original debrief text name, in order",
         ),
-    ])
+    ]
 }
 
 /// `goal:` of a mission role or a scenario object.
@@ -1021,6 +1078,7 @@ fn behaviour() -> Ty {
         "mine",
         "stand_off",
         "dock",
+        "hangar",
     ];
     const DO: &[&str] = &[
         "idle",
@@ -1036,6 +1094,7 @@ fn behaviour() -> Ty {
         "mine",
         "stand_off",
         "dock",
+        "hangar",
         "script",
     ];
     let state = Ty::Struct(vec![
@@ -1047,12 +1106,16 @@ fn behaviour() -> Ty {
         f("fire_cone", Ty::Qty(Unit::Angle), "fire when the aim point is within this angle of the nose"),
         f("burst", time(), "seconds of firing"),
         f("pause", time(), "seconds holding fire between bursts"),
-        f("duration", time(), "evade: how long; dock: how long it stays alongside"),
+        f(
+            "duration",
+            Ty::Either(Box::new(time()), Box::new(Ty::List(Box::new(time())))),
+            "evade: how long; dock: how long it stays alongside, or [3min, 5min] for a time drawn by lot",
+        ),
         f("stops", Ty::Num, "dock: how many of the goal's ships it visits, one after the other (1)"),
         f(
             "waits",
             Ty::Bool,
-            "dock: with nowhere to dock, or when it is done, it keeps still instead of jumping out (no)",
+            "dock: with nowhere to dock, or when it is done, it keeps still instead of jumping out; stand_off: it stops once it is near enough (no)",
         ),
         f("speed", Ty::Qty(Unit::Fraction), "fraction of top speed"),
         f("missiles", time(), "seconds between missile launches (0 = none)"),
@@ -1169,7 +1232,7 @@ fn behaviour() -> Ty {
         f(
             "prefer",
             Ty::Dict(Box::new(Ty::Num)),
-            "target preferences: player, a kind (fighter, station…), class:<id> or faction:<id> → weight (2 = as if half as far)",
+            "target preferences: player, a kind (fighter, station…), class:<id> or faction:<id> → weight (2 = as if half as far, 0 = never picked by the pilot itself)",
         ),
         f("retreat_when_disarmed", Ty::Struct(vec![
                 f("to", name(), "the state to switch to (a retreat with jump: true)"),
@@ -1402,6 +1465,11 @@ fn flight() -> Ty {
             "jump_points",
             Ty::Struct(super::rules::JumpRules::schema()),
             "craft leave a battle only from jump points (without the key: from anywhere)",
+        ),
+        f(
+            "docking",
+            Ty::Bool,
+            "craft that dock are held at each other's dock points and move as one; hangars work (no)",
         ),
         f(
             "disabled",

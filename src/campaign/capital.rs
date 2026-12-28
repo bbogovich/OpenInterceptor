@@ -462,9 +462,12 @@ impl Campaign {
             return Some(m);
         }
         // Raiders at what they came for: the battle is over that.
-        let own = self.contacts.iter().find(|c| c.id == id).and_then(|c| def.raids[c.raid].siege.clone());
+        let raid = self.contacts.iter().find(|c| c.id == id).map(|c| &def.raids[c.raid]);
+        let own = raid.and_then(|r| r.siege.clone());
+        let ambush = raid.and_then(|r| r.ambush.clone());
         let siege = |p| match p {
             super::threats::Prey::Facility(_) if own.is_some() => own.clone(),
+            super::threats::Prey::Convoy(_) | super::threats::Prey::Survey(_) if ambush.is_some() => ambush.clone(),
             _ => self.prey_mission(def, p),
         };
         if let Some(m) = self.prey_of(id).filter(|_| self.besieging(id)).and_then(siege) {

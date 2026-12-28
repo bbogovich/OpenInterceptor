@@ -125,6 +125,7 @@ impl StrategyDef {
             flights: economy::flight_rules(&src),
             pursuit: economy::pursuit(&src),
             tempo: economy::tempo(&src, errors),
+            veil: economy::veil(&src, errors),
             priorities: economy::priorities(&src, errors),
             alien_bases,
             auto_resolve: crate::content::autoresolve::AutoResolveDef::parse(global("auto_resolve").as_ref().map(Get)),
@@ -188,9 +189,10 @@ fn name_table(defs: &[Def], global: &dyn Fn(&str) -> Option<Node>, extra_names: 
     if let Some(fl) = global("flags") {
         names.extend(fl.as_seq().unwrap_or(&[]).iter().filter_map(|x| x.as_str().map(str::to_string)));
     }
-    // And those that a finished topic or an intelligence entry sets.
+    // And those that a finished topic, a story event or an intelligence entry sets.
     let answers = global("intelligence");
-    for n in of(defs, "research").filter_map(|(_, g)| g.node("do")).chain(answers.as_ref()) {
+    let events = of(defs, "events").map(|(_, g)| g.0);
+    for n in of(defs, "research").filter_map(|(_, g)| g.node("do")).chain(events).chain(answers.as_ref()) {
         flags_set(n, &mut names);
     }
     if let Some(sc) = global("scores") {

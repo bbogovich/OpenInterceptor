@@ -1069,6 +1069,10 @@ pub fn ship_collisions(w: &mut World) {
             if mi == Some(idj) || mj == Some(idi) || (mi.is_some() && mi == mj) {
                 continue;
             }
+            // Nor do two that are docked, or are just parting.
+            if super::docking::joined(w, i, j) {
+                continue;
+            }
             // Order the pair so `m` is mobile; `o` may be mobile or static. Of two mobile ones
             // `o` is the one with a hull of its own shape.
             let mesh = |k: usize| w.shapes[w.ships[k].class.0 as usize].mesh.is_some();

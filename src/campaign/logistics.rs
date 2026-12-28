@@ -26,6 +26,7 @@
 //! The state lives in [`Logistics`] inside the campaign; [`step`] runs one slice of time.
 
 use super::corporations::{Firms, Site};
+use super::science::Errand;
 use super::threats::Prey;
 use super::{distance, travel, Campaign, Event, Message, NoticeKind};
 use crate::content::logistics::{FacilityType, LogisticsDef, Role};
@@ -113,6 +114,8 @@ pub struct Convoy {
     pub raider: Option<u32>,
     /// The corporation whose goods these are; `None`: the player's.
     pub owner: Option<usize>,
+    /// What a ship of the science stations is about ([`super::science`]).
+    pub errand: Option<Errand>,
 }
 
 /// A survey ship on its way.
@@ -175,6 +178,8 @@ pub struct Logistics {
     pub imports: Vec<super::supplies::Import>,
     /// What the corporations sold to Earth, on its way to the gate.
     pub exports: Vec<super::supplies::Export>,
+    /// The science stations' affairs.
+    pub science: super::science::Science,
 }
 
 impl Logistics {
@@ -333,6 +338,9 @@ impl Campaign {
             return Err("there is already one in this system".into());
         }
         let ft = &l.facility_types[ftype];
+        if !ft.buildable {
+            return Err("not ours to build".into());
+        }
         if !self.placement_ok(def, ft.placement.as_ref(), system) {
             let name = &self.systems[system].name;
             // The condition is the modder's; name the missing survey only when surveying
@@ -428,6 +436,7 @@ impl Campaign {
             state: self.construction_stage(l, f).map(|s| l.stages[s].0.clone()).or_else(|| Some(String::new())),
             count: None,
             hull: None,
+            ..Default::default()
         })
     }
 
@@ -438,6 +447,7 @@ impl Campaign {
             state: None,
             count: Some(1),
             hull: None,
+            ..Default::default()
         }
     }
 
@@ -589,6 +599,7 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
     super::supplies::step(c, def, l);
     work_facilities(c, def, l, dtf, events);
     super::corporations::step(c, def, l, dt, events);
+    super::science::step(c, def, events);
     dispatch_convoys(c, def, l);
     move_convoys(c, def, l, dtf, events);
     start_jobs_with_parts(c, def);
@@ -624,7 +635,10 @@ fn roll_strikes(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, now: f64,
             // (A corporation's are left alone at first and while they are built, and for good once
             // it has changed sides.)
             let spared = fac.site.as_ref().is_some_and(|s| {
-                now < l.trade.peace as f64 || fac.ready_at > now || c.logistics.firms.list[s.owner].defected
+                l.science.as_ref().is_some_and(|x| x.corporation == s.owner)
+                    || now < l.trade.peace as f64
+                    || fac.ready_at > now
+                    || c.logistics.firms.list[s.owner].defected
             });
             if fac.raider.is_some() || spared {
                 continue;
@@ -695,7 +709,8 @@ fn work_facilities(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, dtf: f
         match ft.role {
             Role::Mining => mine(c, l, f, ft, dtf),
             // (A corporation's factory works for itself: `corporations`.)
-            Role::Manufacturing if c.owner_of(f).is_some() => {}
+            // (And the science stations work for science.)
+            Role::Manufacturing | Role::Research if c.owner_of(f).is_some() => {}
             Role::Manufacturing => manufacture(c, l, f, ft, dtf),
             Role::Research => station_work(c, def, l, f, ft, dtf, events),
         }
@@ -871,6 +886,7 @@ fn dispatch_convoys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef) {
                     condition: 1.0,
                     raider: None,
                     owner: None,
+                    errand: None,
                 });
                 c.logistics.stats.convoys += 1;
                 c.logistics.stats.shipped += load;
@@ -902,6 +918,16 @@ fn move_convoys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, dtf: f32,
     }
     for v in arrived.into_iter().rev() {
         let cv = c.logistics.convoys.remove(v);
+        // What is brought to the scientists is used up at once.
+        if let Some(errand) = cv.errand {
+            let s = &mut c.logistics.science;
+            match errand {
+                Errand::Ore if s.ship_lost => s.parts[0] += 1,
+                Errand::Parts if s.ship_lost => s.parts[1] += 1,
+                _ => {}
+            }
+            continue;
+        }
         let share = cv.vessels as f32 / l.vessels as f32;
         for (g, a) in &cv.cargo {
             let n = a * share;
@@ -933,6 +959,19 @@ fn advance_convoy(
     let cv = &mut c.logistics.convoys[v];
     if cv.held {
         return false;
+    }
+    // A research ship at the system it was sent to works there for a while.
+    if let Some(Errand::Voyage { goal, until }) = &mut cv.errand {
+        match *until {
+            None if cv.pos == c.systems[*goal].pos => {
+                let stay = l.science.as_ref().map_or(0.0, |s| s.voyage_stay);
+                *until = Some(now + stay as f64);
+                return false;
+            }
+            // (Nor does it leave with raiders on their way to it.)
+            Some(t) if now < t || cv.raider.is_some() && cv.ambush_in.is_none() => return false,
+            _ => {}
+        }
     }
     // Raiders are seen before they strike, making for the place where they will.
     if let (Some(r), Some(left), None) = (&l.response, cv.ambush_in, cv.raider) {
@@ -1563,6 +1602,7 @@ logistics: {vessels: 4, ambush_chance: 0%, survey_attack_chance: 0%, survey_spee
             condition: 1.0,
             raider: None,
             owner: None,
+            errand: None,
         });
         let runs = c.supply_traffic(&d, &[]);
         assert_eq!((runs.len(), &runs[0].ahead), (1, &route));

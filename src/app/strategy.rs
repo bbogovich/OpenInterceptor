@@ -1909,7 +1909,10 @@ impl StrategyScreen {
         }
         // (First, so that their places round the star do not change as ships come and go.)
         if self.look.as_ref().is_some_and(|l| l.apart > 0.0) && !self.inside_one() {
-            for (f, x) in c.logistics.facilities.iter().enumerate().filter(|(_, x)| !c.systems[x.system].hidden) {
+            let known = |(f, x): &(usize, &crate::campaign::logistics::Facility)| {
+                !c.systems[x.system].hidden && c.facility_known(def, *f)
+            };
+            for (f, x) in c.logistics.facilities.iter().enumerate().filter(known) {
                 consider(c.systems[x.system].pos, Sel::Facility(f), 0.0);
             }
         }
@@ -2039,7 +2042,7 @@ impl StrategyScreen {
                         acts.push(("Survey".into(), Act::Survey(s)));
                     }
                     let here: Vec<String> = (0..c.logistics.facilities.len())
-                        .filter(|&f| c.logistics.facilities[f].system == s)
+                        .filter(|&f| c.logistics.facilities[f].system == s && c.facility_known(def, f))
                         .map(|f| c.facility_title(l, f))
                         .collect();
                     if !here.is_empty() {
@@ -2091,7 +2094,7 @@ impl StrategyScreen {
             Some(Sel::Convoy(v)) => match c.logistics.convoys.get(v) {
                 Some(x) => {
                     let (more, acts) = self.threat_info(x.raider, x.condition);
-                    (self.convoy_name(def, x.owner), self.convoy_text(def, x) + &more, acts)
+                    (self.ship_name(def, x), self.convoy_text(def, x) + &more, acts)
                 }
                 None => ("Convoy arrived".into(), String::new(), Vec::new()),
             },
@@ -3588,7 +3591,7 @@ impl StrategyScreen {
                 let raid = c.contacts.iter().find(|x| x.id == id).map(|x| def.raids[x.raid].name.clone());
                 raid.unwrap_or_default()
             }
-            Sel::Convoy(v) => self.convoy_name(def, c.logistics.convoys.get(v).and_then(|x| x.owner)),
+            Sel::Convoy(v) => c.logistics.convoys.get(v).map(|x| self.ship_name(def, x)).unwrap_or_default(),
             Sel::Flight(n) => self.flights.get(n).map_or_else(String::new, |f| self.flight_name(def, f)),
             Sel::Survey(_) => "Survey ship".into(),
             Sel::Facility(f) => self.facility_name(def, f).unwrap_or_default(),
@@ -4375,7 +4378,7 @@ impl StrategyScreen {
             }
         }
         let stages = def.logistics.as_ref().map_or(0, |l| l.stages.len());
-        for (f, fac) in c.logistics.facilities.iter().enumerate() {
+        for (f, fac) in c.logistics.facilities.iter().enumerate().filter(|(f, _)| c.facility_known(def, *f)) {
             if apart {
                 let p = at(c.systems[fac.system].pos) + shift(Sel::Facility(f));
                 if let Some(l) = def.logistics.as_ref().filter(|_| inside(p)) {

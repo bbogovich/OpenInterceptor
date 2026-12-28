@@ -584,6 +584,11 @@ fn flow_fields() -> Vec<Field> {
                     "the mission flown once it is attacking a facility (default: construction_strikes.mission)",
                 ),
                 f(
+                    "ambush",
+                    Ty::Name,
+                    "the mission flown once it is attacking a convoy, a survey or a research ship (default: that of logistics)",
+                ),
+                f(
                     "en_route",
                     Ty::Name,
                     "the mission flown when it is met on its way (with pursuit); mission is then the one at its target",
@@ -594,6 +599,12 @@ fn flow_fields() -> Vec<Field> {
                 f("from", Ty::Name, "the system it sets out from (far away)"),
                 f("known", Ty::Bool, "the player knows of it at once, whatever the sensors see (no)"),
                 f("transport", Ty::Bool, "craft sent there take a free transport along, as on a rescue (no)"),
+                f(
+                    "fires",
+                    Ty::Name,
+                    "a story event that fires when it arrives (it then leaves the map); nobody can go out to meet it",
+                ),
+                f("capital", Ty::Bool, "it has a capital ship: the map calls it a strike force, not a squadron (no)"),
                 f(
                     "jams",
                     Ty::Struct(vec![
@@ -831,6 +842,15 @@ fn rule_fields() -> Vec<Field> {
                 ),
             ]),
             "the enemy plans so many operations a month; a raid's chance is then its weight, and every: is not used",
+        ),
+        f(
+            "veiled",
+            Ty::Struct(vec![
+                f("faction", Ty::Name, "who has not been seen yet: none of its raids fly"),
+                f("until", Ty::Name, "the campaign flag that lifts it for good (set_flag)"),
+                f("meanwhile", Ty::Name, "the raid sent in place of its raiders (logistics.response)"),
+            ]),
+            "a faction that is a secret when the campaign begins",
         ),
         f(
             "production_priorities",

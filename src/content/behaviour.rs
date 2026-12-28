@@ -90,6 +90,9 @@ pub enum Manoeuvre {
     /// Come alongside the goal's ship (its `dock` attachment point, or its near side), stay
     /// for `duration` and leave by hyperspace: boarding parties and transports.
     Dock,
+    /// Fly into the hangar of the ship it belongs to (a mission role's `home:`), and so out of
+    /// the battle; by hyperspace when that ship is gone.
+    Hangar,
 }
 
 impl Manoeuvre {
@@ -108,6 +111,7 @@ impl Manoeuvre {
             "mine" => Manoeuvre::Mine,
             "stand_off" => Manoeuvre::StandOff,
             "dock" => Manoeuvre::Dock,
+            "hangar" => Manoeuvre::Hangar,
             _ => return None,
         })
     }
@@ -123,8 +127,10 @@ pub struct Params {
     /// Seconds of firing, then seconds of holding fire (fire discipline).
     pub burst: f32,
     pub pause: f32,
-    /// Evade: how long, seconds.
+    /// Evade: how long, seconds. Dock: the stay, at least.
     pub duration: f32,
+    /// Dock: the stay at most (`duration: [3min, 5min]`), drawn by each craft as it comes alongside.
+    pub duration_most: f32,
     /// Dock: how many of the goal's ships it stays alongside, one after the other.
     pub stops: u32,
     /// Dock: it keeps still when it has nowhere to dock, or has been everywhere, instead of
@@ -350,6 +356,7 @@ impl Default for Params {
             burst: 1.5,
             pause: 1.0,
             duration: 3.0,
+            duration_most: 0.0,
             stops: 1,
             waits: false,
             speed: 1.0,
@@ -651,7 +658,8 @@ pub struct BehaviourDef {
     pub transitions: Vec<Transition>,
     pub skill: Skill,
     /// Target preferences: a matching hostile counts as `distance / weight` when the
-    /// pilot picks the nearest one, so weight 2 makes it as attractive as one half as far.
+    /// pilot picks the nearest one, so weight 2 makes it as attractive as one half as far. Weight 0: never picked by the
+    /// pilot itself (it still answers fire, and follows orders).
     pub prefer: Vec<(Selector, f32)>,
     /// When to use cloak, ECM and power settings.
     pub systems: SystemsUse,
@@ -860,12 +868,19 @@ impl BehaviourDef {
                 hooks.push((states.len(), StateScript { program: Arc::new(program), every }));
             }
             let d = Params::default();
+            // `duration:` as two times is a range.
+            let time = |t: &String| crate::content::schema::quantity(t, Unit::Time).unwrap_or(0.0).max(0.0);
+            let stay = match sg.list("duration").as_slice() {
+                [a, b] => Some([time(a).min(time(b)), time(a).max(time(b))]),
+                _ => None,
+            };
             let params = Params {
                 range: sg.qty("range", Unit::Distance).unwrap_or(d.range),
                 fire_cone: sg.qty("fire_cone", Unit::Angle).unwrap_or(d.fire_cone).clamp(0.1, 180.0),
                 burst: sg.qty("burst", Unit::Time).unwrap_or(d.burst).max(0.0),
                 pause: sg.qty("pause", Unit::Time).unwrap_or(d.pause).max(0.0),
-                duration: sg.qty("duration", Unit::Time).unwrap_or(d.duration).max(0.0),
+                duration: stay.map_or(sg.qty("duration", Unit::Time).unwrap_or(d.duration).max(0.0), |s| s[0]),
+                duration_most: stay.map_or(0.0, |s| s[1]),
                 stops: sg.num("stops").map_or(d.stops, |n| n.max(1.0) as u32),
                 waits: sg.bool("waits").unwrap_or(d.waits),
                 speed: sg.qty("speed", Unit::Fraction).unwrap_or(d.speed).clamp(0.0, 1.0),
@@ -1016,8 +1031,8 @@ impl BehaviourDef {
         let mut prefer = Vec::new();
         for (k, v) in g.map("prefer") {
             let w: f32 = v.as_str().and_then(|x| x.parse().ok()).ok_or(format!("prefer.{k}: needs a number"))?;
-            if w <= 0.0 {
-                return Err(format!("prefer.{k}: weight must be above 0"));
+            if w < 0.0 || w.is_nan() {
+                return Err(format!("prefer.{k}: weight must be 0 (leave it alone) or more"));
             }
             prefer.push((Selector::parse(k)?, w));
         }

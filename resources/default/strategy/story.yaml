@@ -1,8 +1,7 @@
 # yaml-language-server: $schema=../../../schemas/rules.schema.json
 # The serial of Perils of the Void (Stage 5.9): fifteen chapters, each triggered by the
 # Guard's progress and the Regent's Eclipse Engine, as in the campaign definition (docs:
-# Definition > Campaigns > Default campaign). Chapters 3 to 14 fly missions of their own
-# (missions/chapters.yaml), chapters 1 and 2 a colony's and a convoy's defence.
+# Definition > Campaigns > Default campaign). Their missions are in missions/chapters.yaml.
 
 arcs:
   serial:
@@ -11,12 +10,26 @@ arcs:
     steps: [ch01, ch02, runaway, ch03, ch04, ch05, ch06, ch07, ch08, ch09, harvest, flagship, ch10, ch11, ch12]
 
 events:
+  # The Dominion is a secret until this one is won (`veiled` in raids.yaml), so it comes round
+  # until it is.
   ch01:
-    when: day >= 0
-    do: ["card(Chapter 1 - The Shadow Falls | Saucers are striking a mining colony: take off at once!)", "mission(colony_defence)"]
+    when: day >= 7
+    replayable: yes
+    do: ["card(Chapter 1 - The Shadow Falls | Two survey ships are in trouble with the Black Comet. It ought to be a morning's work.)", "mission(shadow_falls)"]
+  # Some days later a ship that nobody can name crosses the map. When it reaches the Vesta Reach,
+  # chapter 2 begins (`fires` in raids.yaml): that is why the scheduler never does.
+  carrier_sails:
+    when: flag(dominion_returned) and fired(ch02) < 1
+    delay: [3d, 5d]
+    do: ["message(Something very large has come out of the dark and is making for the Vesta Reach. There is a science station there.)", "track(carrier_strike)"]
   ch02:
-    when: day >= 15
-    do: ["card(Chapter 2 - Raiders of the Belt | A cosmium convoy must get through raider space.)", "mission(convoy_ambush)", "relation(prospectors, 10)"]
+    check: scheduled
+    replayable: no
+    do: ["card(Chapter 2 - The Empty Chairs | A Dominion carrier has opened its hangar beside a science station. Whatever it wants, it has brought shuttles for it.)", "mission(empty_chairs)", "set_flag(carrier_seen)"]
+  # The first was borrowed for the occasion. In time the Dominion has some to spare.
+  carriers_built:
+    when: fired(ch02) >= 1 and day >= 75
+    do: ["transmission(Our agents report launchings from the yards at Umbra: the Dominion is building carriers.)", "set_flag(carriers_built)"]
   runaway:
     when: day >= 21
     do: ["card(Chapter 3 - The Man Who Knew | A shuttle has broken out of a Dominion convoy and is calling for help on an open channel. Whoever is aboard, the Dominion wants him back alive.)", "mission(runaway)"]
@@ -100,16 +113,24 @@ events:
   # Side missions the scheduler below picks from (one at most per check).
   stray_scouts:
     check: scheduled
+    when: flag(dominion_returned)
     do: ["message(Dominion scouts are probing a colony. Chase them off.)", "mission(intercept_scouts)"]
   comet_ambush_call:
     check: scheduled
     do: ["message(A freighter calls for help: the Black Comet is on it.)", "mission(pocket_ambush)"]
   agent_in_danger:
     check: scheduled
+    when: flag(dominion_returned)
     once: false
     do: ["message(Our agent in the Dominion shipyards has been found out and is running for it!)", "mission(rescue_agent)"]
+  envoy_expected:
+    check: scheduled
+    when: flag(dominion_returned)
+    once: false
+    do: ["message(The Senate is sending envoys to a meeting and asks the Guard for an escort.)", "mission(diplomatic_envoy)"]
   silent_passenger:
     check: scheduled
+    when: flag(dominion_returned)
     once: false
     do: ["message(A defector is hiding aboard one of three freighters. Find the right one.)", "mission(cargo_inspection)"]
 
@@ -125,6 +146,7 @@ side_missions:
     - {event: stray_scouts, months: [1, 6], chance: 25%}
     - {event: comet_ambush_call, months: [3, 99], chance: 15%}
     - {event: agent_in_danger, months: [0, 99], chance: 20%}
+    - {event: envoy_expected, months: [0, 99], chance: 25%}
     - {event: silent_passenger, months: [1, 99], chance: 20%}
 
 plans:
@@ -145,7 +167,7 @@ plans:
 relations:
   dynamic: true
   start: {senate: 40, cartel: -5, prospectors: 15, raiders: -70, dominion: -100,
-          belt_mining: 0, vulcan: 0, meridian: 0, faraday: 0}
+          belt_mining: 0, vulcan: 0, meridian: 0, faraday: 0, consortium: 0}
   drift: 2
   stances: {hostile: -40, wary: -10, neutral: 20, friendly: 60}
 
@@ -230,12 +252,23 @@ encyclopaedia:
   told_truce: {shows: module_mind_scanner, category: What prisoners say, title: "A cup of tea", text: "The prisoner was given tea and asked about his mother. He was still talking at midnight. When he was put aboard the prison ship he shook hands with everybody, and the Black Comet has been a little politer on the radio since.", unlock: flag(told_truce)}
   # The powers of the frontier, as anybody there could tell of them on the first day.
   guard: {shows: thunderbolt, category: Powers of the void, title: The Interplanetary Guard, text: "The Guard was three rockets and a radio shack when the first colonists asked the Solar Senate for protection. It is still paid by the Senate, by the month and never on time, and its bases still stand where the Senate's cruisers will not go. It keeps the lanes open, escorts what flies in them and answers every distress call it can reach. Its pilots are volunteers. The oath is one sentence long: nobody is left out here alone.", unlock: day >= 0}
-  dominion: {shows: raider_saucer, category: Powers of the void, title: The Umbral Dominion, text: "Nobody saw the Dominion arrive. Eleven years ago a survey ship failed to come home from the dark end of the frontier; the next one came home on fire, with a saucer behind it. The Dominion's legions fly saucers and send robots where a saucer would be wasted. They carry off cosmium by the shipload and colonists by the dozen, and what they want with either is not known. They take orders from one voice: Regent Vexor's.", unlock: day >= 0}
+  dominion: {shows: raider_saucer, category: Powers of the void, title: The Umbral Dominion, text: "Nobody saw the Dominion arrive. Eleven years ago a survey ship failed to come home from the dark end of the frontier; the next one came home on fire, with a saucer behind it. For five years there was war. Then, between one week and the next, they stopped coming, and nobody knows why. The Guard keeps the training films. In those days the Dominion's legions flew saucers and sent robots where a saucer would be wasted. They carried off cosmium by the shipload and colonists by the dozen, and what they wanted with either was never found out. They took orders from one voice: Regent Vexor's.", unlock: day >= 0}
+  dominion_back: {shows: raider_saucer, category: Powers of the void, title: The Dominion returns, text: "Two squadrons of saucers came out of the dark and shot at the Guard, at the pirates and at two unarmed survey ships, without seeming to mind which. They are newer than the ones in the films. Whoever went away has not been idle.", unlock: flag(dominion_returned)}
+  dominion_carrier: {shows: dominion_carrier, category: Powers of the void, title: The carriers, text: "A disc as wide as a town square on a black keel, with a gun for every direction and a hangar under the bow. Raiders, grapplers and shuttles come out of it and go home to it. Its screens are as strong as a station's, and two squadrons of rockets might as well throw their boots. Take what it launches instead: when the last of its shuttles is spent it turns for home.", unlock: flag(carrier_seen)}
   regent: {shows: dreadnought, category: Powers of the void, title: Regent Vexor, text: "Nobody on our side of the frontier has met the Regent, and so everybody can tell you about him. The haulers say that he was human once, and an admiral. The miners say that he has no face, and that the voice on the radio is all there is of him. A trader at Cinder swears that he sold him a piano. What the Guard can confirm is short: he rules from a dark moon that is on no chart, he speaks to his captains every day, and he screams when he is disappointed. His captains take care not to disappoint him.", unlock: day >= 0}
   black_comet: {shows: hotrod, category: Powers of the void, title: The Black Comet, text: "The Black Comet flies for whoever pays, and robs whoever does not. What the Guard does not care to print is who leads it. Its first captains wore our uniform: a whole squadron that was left at a far post one winter, without fuel or orders, and got itself home. They never forgave it. They kept the rockets, painted them black and taught others to fly them. They will take the Dominion's money or a company's, but they serve neither, and they keep a list of old debts. Some of the names on it are ours.", unlock: day >= 0}
   belt_mining: {shows: mining_facility, category: Powers of the void, title: Belt Mining Co., text: "Ore and metals. Three families of prospectors founded the company with one drill between them, and lost the drill in the first year. They have dug at Ajax ever since, and sell iron, cosmium and rarer stuff to every workshop on the frontier. They pay late, complain early and have never abandoned a miner. If the belt has a government, it is their paymaster.", unlock: day >= 0}
   vulcan: {shows: item_heat_ray, category: Powers of the void, title: Vulcan Armaments, text: "Guns and rockets, and nothing else. Old Augusta Vulcan made boilers until a saucer burned her works; the company's first ray gun was built to shoot at that same saucer, and it hangs over the gate at Cinder with a small brass plate. Vulcan makes the blaster, all the greater rays, and every rocket that the Guard fires. It sells to the Guard first, and it notices who fails to protect its convoys.", unlock: day >= 0}
   meridian: {shows: item_watch_hound, category: Powers of the void, title: Meridian Stores, text: "Probes, plating and whatever else a ship needs to stay in one piece. Meridian began as a chandler's counter at the first colony port, and its catalogue still lists lamp oil. It buys steel by the ton, rolls it into hull plate and builds the Sky-Eye and the Watchhound beside it. The company has an opinion on everything, a branch wherever there is a customer, and no quarrel with anybody that a discount cannot settle.", unlock: day >= 0}
+  consortium: {shows: science_station, category: Powers of the void, title: The Interstellar Science Consortium, text: "It began as a quarrel in a tearoom about the colour of a star, and by closing time there was a charter. The Consortium takes money from everybody, orders from nobody and no side in anything. Its white stations hang in places where there is nothing to dig and nobody to sell to. It buys cosmium and valves without asking the price, and does not say what for. Neither the Guard nor the companies are given its charts: somebody has to send a probe and look.", unlock: day >= 0}
+  science_ships: {shows: science_ship, category: Powers of the void, title: The research ship, text: "The Consortium has one at a time, because it can never agree on the design of a second. It leaves a station when a question has been asked, spends a day or so at a star nobody else would look at twice, and goes home by another way. Freighters tag along for the company. If it is lost, the next is built out of ten shiploads of ore and parts, and two committees.", unlock: day >= 0}
+  senate: {shows: senate_courier, category: Powers of the void, title: The Solar Senate, text: "Three hundred senators sit on a station with a very good kitchen, and between them they pay for the Guard. They would like to know what they are getting. The Senate has no fleet, only white rockets with gold trim that look well beside a reviewing stand, and a few couriers. When it has something to say to a company or to the Consortium it sends two envoys across in a shuttle, because a letter can be denied. It is slower than the radio and it has prevented at least one war.", unlock: day >= 0}
+  thanks_paper: {shows: science_station, category: Papers of the Consortium, title: "On the hum of empty space", text: "\"We removed the ship, the instruments and, for one afternoon, ourselves. The hum remained.\" The paper finds that vacuum sounds at a pitch slightly below the lowest key of a piano, and that it is getting flatter. At the present rate it will reach the next note down in eleven thousand years. The authors recommend patience.", unlock: flag(thanks_paper)}
+  thanks_clocks: {shows: science_ship, category: Papers of the Consortium, title: "Two clocks and a black hole", text: "One clock was lowered towards the hole and one stayed aboard. The lowered clock came back slow, which was expected, and with somebody else's fingerprints on the glass, which was not. The second half of the paper is about who had handled the clock. It reaches no conclusion.", unlock: flag(thanks_clocks)}
+  thanks_moss: {shows: science_station, category: Papers of the Consortium, title: "A moss that prefers starlight", text: "A grey moss from an airless moon grows towards one star and no other, whichever way the pot is turned, and also indoors. The star is not the nearest or the brightest. It has been looked at through every telescope the Consortium owns, and appears to be perfectly ordinary. The moss has been asked to reconsider.", unlock: flag(thanks_moss)}
+  thanks_echo: {shows: science_station, category: Papers of the Consortium, title: "The late echo", text: "A radio pulse sent down a hyperspace lane comes back from the far star after a tenth of a second, and once more after nineteen days. The second echo is weaker and a little longer than the pulse that was sent. The extra piece has been recorded forty times. It is the same each time, and it is not noise.", unlock: flag(thanks_echo)}
+  thanks_glass: {shows: science_ship, category: Papers of the Consortium, title: "Cosmium in the dark", text: "Cosmium glows, as everybody knows. The paper shows that it glows a little more when somebody is in the room, and a little more again if that person is worried. The effect is too small to be useful and too steady to be a mistake. The refineries have asked for the paper not to be printed.", unlock: flag(thanks_glass)}
+  thanks_stones: {shows: chart_ruins, category: Papers of the Consortium, title: "The spacing of the stones", text: "The standing stones on eleven worlds are set at the same distances, to within a hand's breadth. Divided by one another those distances give the lengths of the hyperspace lanes between the same eleven worlds. Two of the numbers belong to lanes that nobody has found.", unlock: flag(thanks_stones)}
   faraday: {shows: item_force_field, category: Powers of the void, title: Faraday Labs, text: "Shields and engines, made slowly. Faraday is a laboratory that discovered, to its embarrassment, that it was also a business. Each deflector screen, force field and rocket motor is built by one team from first valve to last, and signed. It takes three times as long as anybody else would need, and nobody else can do it. The founders left Earth after a disagreement about a crater. They would rather not discuss it.", unlock: day >= 0}
   ruins: {shows: chart_ruins, category: Marvels, title: Is anybody out there?, text: "There is no direct evidence that a mind other than ours exists anywhere. That is the Senate's position, and the Guard's. There are, however, the ruins. Surveyors have found them on eleven worlds across the sector: rings of standing stones, stairs that lead nowhere, a carved eye. They are older than anything on Earth. Whoever raised them was here for a very long time, and has been gone for longer. No grave, no tool and no picture of the builders was ever found, only doorways, and those are the wrong height. Pilots tell other stories, of lights that keep to no lane. The Guard files them.", unlock: day >= 0}
   # Why everything but a probe keeps to the lines on the map (`travel: lanes` in map.yaml).

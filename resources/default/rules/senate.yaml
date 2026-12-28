@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# The Solar Senate's envoys: a courier with a shuttle in its hangar (missions/envoys.yaml).
+
+behaviours:
+  # To within five kilometres of whoever is to be met, and there it stays.
+  envoy_calls:
+    states:
+      call: {do: stand_off, keep: 3.5km, range: 4.8km, speed: 100%, waits: yes}
+  # Talks take as long as they take; then home into the hangar.
+  envoy_shuttle:
+    inherit: boarding_shuttle
+    states:
+      over: {duration: [3min, 5min], waits: yes}
+  # Out by the nearest jump point, at the pace of a ship with glasses aboard.
+  courier_leaves:
+    states:
+      run: {do: travel, range: 10m, speed: 100%}
+  # One gunner, who is also the steward.
+  courier_gunner:
+    states:
+      guns: {do: turret, range: 1.6km, burst: 0.6s, pause: 2.5s}
+    skill: {aim: 0.3, reaction: 1s}
+
+objects:
+  senate_gun:
+    inherit: guard_turret
+    name: "@object.senate_gun.name"
+    faction: senate
+    model_scale: 0.8
+    hit_points: 500
+    armor: 120
+    beams: [blaster]
+    behaviour: courier_gunner
+
+ships:
+  senate_courier:
+    name: "@ship.senate_courier.name"
+    description: "@ship.senate_courier.desc"
+    model_set: senate_courier
+    faction: senate
+    kind: capital
+    mass: 180000
+    playable: false
+    recovery: 2
+    hit_points: 6500
+    shields: 2200
+    shield_recharge: 12
+    armor: 1600
+    max_speed: 80
+    acceleration: 20
+    roll_rate: 16
+    pitch_rate: 9
+    yaw_rate: 9
+    angular_damp: 5
+    lock_speed: 400
+    energy: 1500
+    energy_recharge: 120
+    behaviour: envoy_calls
+    engine_color: [0.70, 0.85, 1.0]
+    modules:
+      - {slot: gun1, class: senate_gun}
+  # No gun: an envoy comes with a clean collar.
+  senate_shuttle:
+    inherit: guard_shuttle
+    name: "@ship.senate_shuttle.name"
+    description: "@ship.senate_shuttle.desc"
+    model_set: senate_shuttle
+    faction: senate
+    capturable: false
+    hit_points: 1600
+    shields: 600
+    armor: 300
+    behaviour: envoy_shuttle
+    engine_color: [0.70, 0.85, 1.0]
+    modules: []

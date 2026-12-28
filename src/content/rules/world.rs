@@ -17,20 +17,65 @@ pub(super) fn missions(
     let class_ids: Vec<String> = ships.iter().map(|c| c.id.clone()).collect();
     let mut missions = Vec::new();
     for (_, id, e) in resolved.of("missions") {
-        match crate::content::mission::MissionDef::parse_with(
-            id,
-            Get(&e.node),
-            e.pack,
-            &class_ids,
-            difficulty_levels,
-            scripts,
-        ) {
-            Ok(m) => missions.push(m),
-            Err(msg) => errors.push(format!("{}: missions.{id}: {msg}", e.origin)),
+        let forms = match choices(&e.node) {
+            Ok(f) => f,
+            Err(msg) => {
+                errors.push(format!("{}: missions.{id}: {msg}", e.origin));
+                continue;
+            }
+        };
+        for (node, weight, what) in forms {
+            match MissionDef::parse_with(id, Get(&node), e.pack, &class_ids, difficulty_levels, scripts) {
+                // (All of them by the same id, one after the other, until `gather_choices`.)
+                Ok(m) => missions.push(MissionDef { weight, ..m }),
+                Err(msg) => errors.push(format!("{}: missions.{id}{what}: {msg}", e.origin)),
+            }
         }
     }
     missions.sort_by(|a, b| a.order.cmp(&b.order).then(a.id.cmp(&b.id)));
     missions
+}
+
+/// Every form a mission's `random:` gives it: `(definition, weight, which)`. Each group of
+/// choices contributes one, merged over the mission in the order of the groups, so three groups
+/// of four make 64 forms: the most there may be. All of them are read when the pack is loaded, so a
+/// mistake in one shows at once and not on the day it is drawn.
+fn choices(node: &Node) -> Result<Vec<(Node, f32, String)>, String> {
+    let mut plain = node.clone();
+    merge::remove_key(&mut plain, "random");
+    let mut forms = vec![(plain, 1.0, String::new())];
+    for (group, list) in Get(node).map("random") {
+        let list = list.as_seq().filter(|l| !l.is_empty()).ok_or(format!("random.{group}: needs a list of choices"))?;
+        if forms.len() * list.len() > 64 {
+            return Err(format!("random.{group}: more than 64 combinations"));
+        }
+        let mut next = Vec::with_capacity(forms.len() * list.len());
+        for (form, weight, what) in &forms {
+            for (k, choice) in list.iter().enumerate() {
+                let own = Get(choice).num("weight").unwrap_or(1.0).max(0.0);
+                let mut over = choice.clone();
+                merge::remove_key(&mut over, "weight");
+                let mut form = form.clone();
+                merge::merge_into(&mut form, &over);
+                next.push((form, weight * own, format!("{what} (random.{group}[{k}])")));
+            }
+        }
+        forms = next;
+    }
+    Ok(forms)
+}
+
+/// Folds the forms of each mission with `random:` into its first one. Called once every pass over
+/// the missions (texts, voices) is done, so that none of those passes need know about them.
+pub fn gather_choices(missions: &mut Vec<MissionDef>) {
+    let mut out: Vec<MissionDef> = Vec::with_capacity(missions.len());
+    for m in missions.drain(..) {
+        match out.iter_mut().find(|x| x.id == m.id) {
+            Some(first) => first.others.push(m),
+            None => out.push(m),
+        }
+    }
+    *missions = out;
 }
 
 /// The `voices:` sets. Each line's clips are appended to `voice_clips`.
@@ -123,14 +168,30 @@ pub(super) fn terrains(resolved: &Resolved, errors: &mut Vec<String>) -> Vec<Ter
     terrains
 }
 
-/// The environments and missiles missions name must exist.
+/// The environments, missiles, behaviours and factions missions name must exist.
 pub(super) fn check_missions(
     missions: &[MissionDef],
     environments: &[EnvironmentDef],
     missiles: &[crate::content::rules::MissileClass],
+    behaviours: &[crate::content::behaviour::BehaviourDef],
+    factions: &[crate::content::rules::Faction],
     errors: &mut Vec<String>,
 ) {
     for m in missions {
+        let known = |b: &str| behaviours.iter().any(|x| x.id.eq_ignore_ascii_case(b));
+        if let Some(b) = m.boarding.as_ref().filter(|b| !known(&b.runs)) {
+            errors.push(format!("missions.{}.boarding.runs: unknown behaviour '{}'", m.id, b.runs));
+        }
+        for r in &m.roles {
+            if let Some(b) = r.change.as_ref().and_then(|c| c.behaviour.as_ref()).filter(|b| !known(b)) {
+                errors.push(format!("missions.{}.roles.{}.change: unknown behaviour '{b}'", m.id, r.name));
+            }
+            if let Some((_, f)) =
+                r.turns.as_ref().filter(|(_, f)| !factions.iter().any(|x| x.id.eq_ignore_ascii_case(f)))
+            {
+                errors.push(format!("missions.{}.roles.{}.turns: unknown faction '{f}'", m.id, r.name));
+            }
+        }
         let there = m.jump.as_ref().and_then(|j| j.environment.as_ref());
         for e in m.environment.iter().chain(there).filter(|e| !environments.iter().any(|x| &x.id == *e)) {
             errors.push(format!("missions.{}: unknown environment '{e}'", m.id));

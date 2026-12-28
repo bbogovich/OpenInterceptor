@@ -39,6 +39,11 @@ pub struct Site {
     pub imports: Vec<(String, f32, f64)>,
     /// Rockets of its own.
     pub guards: u32,
+    /// A science station ([`super::science`]): the player knows of it; how often attackers got
+    /// aboard; and once it has changed sides, the contact that stands for it on the map.
+    pub known: bool,
+    pub boarded: u32,
+    pub turned: Option<u32>,
 }
 
 impl Site {
@@ -495,7 +500,7 @@ impl Campaign {
     }
 
     /// A contact the player knows of, from `pos` to `dest`. Returns its id.
-    fn put_contact(
+    pub(super) fn put_contact(
         &mut self,
         def: &StrategyDef,
         raid: usize,
@@ -560,7 +565,9 @@ pub(super) fn step(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, dt: f6
             }
         }
     }
-    for k in 0..l.corporations.len() {
+    // (The scientists are nobody's enemy, build nothing for sale and hire no pirates.)
+    let trades = |k: &usize| l.science.as_ref().is_none_or(|s| s.corporation != *k);
+    for k in (0..l.corporations.len()).filter(trades) {
         change_sides(c, def, l, k, events);
         step_hangar(c, def, l, k, events);
     }
@@ -734,6 +741,7 @@ fn buy_material(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, f: usize,
             condition: 1.0,
             raider: None,
             owner: Some(owner),
+            errand: None,
         });
     } else if !dug {
         let each = price * t.earth_price;
@@ -769,9 +777,12 @@ fn day(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, events: &mut Vec<E
             Role::Mining => sell_ore(c, l, f, owner),
             _ => sell_goods(c, def, l, f, owner),
         }
-        buy_fighter(c, l, f, owner);
+        if l.science.as_ref().is_none_or(|s| s.corporation != owner) {
+            buy_fighter(c, l, f, owner);
+        }
     }
-    for k in 0..l.corporations.len() {
+    let trades = |k: &usize| l.science.as_ref().is_none_or(|s| s.corporation != *k);
+    for k in (0..l.corporations.len()).filter(trades) {
         hire_pirates(c, def, l, k, events);
         hangar_attacks(c, def, l, k, events);
         expand(c, def, l, k, events);

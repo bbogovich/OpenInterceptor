@@ -3,6 +3,156 @@
 # mission and change its cast, its text and what decides it.
 
 missions:
+  # Chapter 1: Black Comet bands fall on two survey ships. When the second band is beaten, the third
+  # comes in, and behind it two squadrons that nobody has seen for years, who shoot at everybody.
+  shadow_falls:
+    name: "@mission.shadow_falls.name"
+    briefing: "@mission.shadow_falls.brief"
+    orders: "@orders.shadow_falls"
+    order: 18
+    starfield_seed: 118
+    player: {class: choose}
+    hostile: [[dominion, raiders]]
+    roles:
+      wing: {class: comet, ai: wingman, at: {distance: 0m, spread: 80m}}
+      surveyors: {class: survey_ship, behaviour: survey_creep, ai: enemy, protect: true, count: 2, speed: 33, at: {distance: 1.2km, bearing: [0, 0], spread: 400m, clear: 200m}}
+      first_band:
+        class: patched_rod
+        goal: {attack: surveyors, respond: 4km, leash: 4km}
+        count: {per_level: [2, 2, 3, 3]}
+        at: {distance: 4km, from: surveyors, bearing: random, spread: 300m}
+      second_band:
+        class: patched_rod
+        goal: {attack: surveyors, respond: 4km, leash: 4km}
+        count: {per_level: [2, 2, 3, 3]}
+        arrive: gone(first_band)
+        delay: 12s
+        at: {distance: 4km, from: surveyors, bearing: random, spread: 300m}
+      third_band:
+        class: patched_rod
+        goal: {attack: surveyors, respond: 4km, leash: 4km}
+        count: {per_level: [1, 2, 2, 3]}
+        arrive: gone(second_band)
+        delay: 6s
+        at: {distance: 3.5km, from: surveyors, bearing: random, spread: 300m}
+      strangers:
+        class: scout_saucer
+        surprise: true
+        flight: true
+        goal: {attack: [third_band, surveyors], respond: 4km, leash: 5km}
+        count: {per_level: [2, 2, 3, 4]}
+        arrive: gone(second_band)
+        delay: 18s
+        at: {distance: 4km, from: surveyors, bearing: random, spread: 200m}
+      more_strangers:
+        class: raider_saucer
+        surprise: true
+        flight: true
+        goal: {attack: surveyors, respond: 4km, leash: 5km}
+        count: {per_level: [1, 2, 2, 3]}
+        arrive: gone(second_band)
+        delay: 45s
+        at: {distance: 5km, from: surveyors, bearing: random, spread: 200m}
+    objectives:
+      lose: destroyed_all(surveyors)
+      win: gone(third_band) and gone(strangers) and gone(more_strangers)
+    secondary:
+      both_home: {keep: not destroyed_any(surveyors), text: "@task.both_surveyors", reward: ["money(60000)"]}
+    tertiary:
+      a_stranger: {keep: "disabled(strangers) + disabled(more_strangers) > 0", text: "@task.a_stranger", hidden: true, reward: ["discover(old_enemy)"]}
+    outcomes:
+      win: [score(raiders_destroyed), salvage, set_flag(dominion_returned)]
+    chatter:
+      - {when: "time > 2s", line: "@chat.shadow_hello"}
+      - {when: arrived(second_band), line: "@chat.shadow_second"}
+      - {when: arrived(strangers), line: "@chat.shadow_strangers"}
+      - {when: "arrived(strangers) and count(strangers) < members(strangers)", line: "@chat.shadow_known"}
+      - {when: arrived(more_strangers), line: "@chat.shadow_more"}
+      - {when: destroyed_any(surveyors), line: "@chat.shadow_lost_one"}
+    debrief: {win: "@debrief.shadow.win", lose: "@debrief.shadow.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  # Chapter 2: a carrier lies off a science station. Its shuttles fetch the people, its grapplers the
+  # cargo of two clippers that have just cast off, and its raiders keep everybody busy. It leaves
+  # when its third pair of shuttles is home, or lost.
+  empty_chairs:
+    name: "@mission.empty_chairs.name"
+    briefing: "@mission.empty_chairs.brief"
+    orders: "@orders.empty_chairs"
+    order: 19
+    starfield_seed: 119
+    player: {class: choose}
+    cargo: clippers
+    roles:
+      wing: {class: comet, ai: wingman, count: 2, at: {distance: 0m, spread: 80m}}
+      station: {class: science_station, ai: enemy, protect: true, at: {distance: 5km, bearing: [0, 0]}}
+      clippers: {class: consortium_clipper, ai: enemy, protect: true, count: 2, speed: 40, at: {distance: 650m, from: station, bearing: [110, 0], spread: 420m, clear: 150m}}
+      carrier:
+        class: dominion_carrier
+        ai: enemy
+        aim: 100%
+        goal: {attack: station}
+        at: {distance: 2.5km, from: station, bearing: [-20, 10]}
+        change: {when: members(shuttles) >= 6 and gone(shuttles), behaviour: carrier_leaves}
+      raiders:
+        class: raider_saucer
+        home: carrier
+        goal: {attack: station, at_least: 1, respond: 3km, leash: 4km}
+        count: {per_level: [1, 2, 2, 3]}
+        arrive: "time > 8s"
+        at: {hangar: carrier}
+        change: {when: members(shuttles) >= 6 and gone(shuttles), behaviour: into_the_hangar}
+      # They came with the carrier, and are after the clippers.
+      hunters:
+        class: scout_saucer
+        flight: true
+        behaviour: freighter_raider
+        goal: {attack: clippers, respond: 2km, leash: 3km}
+        count: {per_level: [2, 2, 3, 4]}
+        at: {distance: 2km, from: clippers, bearing: [40, 10], spread: 150m}
+        change: {when: members(shuttles) >= 6 and gone(shuttles), behaviour: into_the_hangar}
+      grapplers:
+        class: grappler
+        behaviour: catcher_tug
+        home: carrier
+        goal: {take: clippers, to: carrier}
+        arrive: "time > 45s"
+        at: {hangar: carrier}
+        change: {when: count(clippers) == 0 or cargo(clippers) == 0 or members(shuttles) >= 6 and gone(shuttles), behaviour: into_the_hangar}
+      shuttles:
+        class: dominion_boarder
+        priority: true
+        home: carrier
+        goal: {attack: station}
+        count: 2
+        arrive: "time > 60s"
+        at: {hangar: carrier}
+    waves:
+      - {role: shuttles, when: gone(shuttles), after: 60s, times: 2}
+      - {role: raiders, when: gone(raiders), after: 40s, times: 2}
+      - {role: grapplers, when: "gone(grapplers) and count(clippers) > 0", after: 40s, times: 4}
+    objectives:
+      lose: destroyed(station)
+      win: retreated_all(carrier) or destroyed(carrier)
+    secondary:
+      shuttles_stopped: {keep: returned(shuttles) == 0, text: "@task.shuttles_stopped", reward: ["money(80000)"]}
+      clippers_safe: {keep: not destroyed_any(clippers) and not captured_any(clippers), text: "@task.clippers_safe", reward: ["money(60000)"]}
+      carrier_down: {when: destroyed(carrier), text: "@task.carrier_down", hidden: true, reward: ["money(600000)", score(flagship_lost)]}
+    tertiary:
+      shuttle_taken: {keep: disabled(shuttles) > 0, text: "@task.shuttle_taken", reward: ["discover(taken_scholars)"]}
+    outcomes:
+      win: [score(station_defended), salvage, "relation(consortium, +15)"]
+      lose: [score(station_lost), "relation(consortium, -10)", wreck(vesta_reach)]
+    chatter:
+      - {when: "time > 2s", line: "@chat.chairs_hello"}
+      - {when: arrived(shuttles), line: "@chat.chairs_shuttles"}
+      - {when: arrived(grapplers), line: "@chat.chairs_grapplers"}
+      - {when: returned(shuttles) > 0, line: "@chat.chairs_taken"}
+      - {when: members(shuttles) >= 4, line: "@chat.chairs_again"}
+      - {when: members(shuttles) >= 6, line: "@chat.chairs_last"}
+      - {when: "hull(station) < 40%", line: "@chat.chairs_failing"}
+      - {when: members(shuttles) >= 6 and gone(shuttles), line: "@chat.chairs_leaving"}
+    debrief: {win: "@debrief.chairs.win", lose: "@debrief.chairs.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
   # Chapter 3: a Dominion engineer on the run in a stolen shuttle, with a frigate behind him. The
   # raiders stop the shuttle, a grappler drags it back to the frigate; there are three of those,
   # one at a time, and when they are gone the raiders shoot to kill. A Guard shuttle takes the
@@ -385,3 +535,45 @@ missions:
       - {when: arrived(robots), line: "@chat.robots"}
       - {when: "hull(colony) < 50%", line: "@chat.colony_hurt"}
     debrief: {win: "@debrief.beam.win", lose: "@debrief.beam.lose"}
+
+  # Chapter 15, the last.
+  # The finale (chapter 14): break the Regent's fleet at the Eclipse Engine and destroy it.
+  eclipse_assault:
+    name: "@mission.eclipse_assault.name"
+    briefing: "@mission.eclipse_assault.brief"
+    order: 20
+    # In two parts (jump:): the pickets at the mouth of the Dark Moon, then the Engine in its
+    # nebula. The hyperdrive leads there once the pickets are gone.
+    starfield_seed: 112
+    hazards:
+      black_hole: {position: [-3000, -900, -15000], pull: 10, radius: 450}
+    player: {class: choose}
+    roles:
+      pickets: {class: [raider_saucer, scout_saucer], count: {per_level: [[2, 2], [2, 3], [3, 3], [3, 4]]}, flight: true, at: {distance: 5km, bearing: [0, 3], spread: 200m}}
+      engine: {priority: true, class: dominion_outpost, ai: enemy, arrive: jumped, at: {distance: 6km, bearing: [0, 0]}}
+      # (No wing: only the craft that flew there without a lane are there.)
+      guard_fleet:
+        class: [raider_saucer, robot_sentinel, scout_saucer]
+        goal: {guard: engine, respond: 3.5km, leash: 5km}
+        count: {per_level: [[4, 4], [5, 6], [6, 7], [7, 8]]}
+        arrive: jumped
+        at: {distance: 2km, from: engine, bearing: random, spread: 600m}
+      dreadnought: {class: dreadnought, goal: {guard: engine}, arrive: "jumped and time > 150s", at: {distance: 3km, from: engine, bearing: random}}
+    waves:
+      - {role: guard_fleet, when: "time > 210s and alive(engine)", every: 120s, count: [2, 3]}
+    jump:
+      when: active(pickets) == 0
+      ready: "@msg.eclipse_assault.jump"
+      environment: pocket
+      at: [0, 0, 0]
+      repair: yes
+      rearm: yes
+    objectives:
+      win: destroyed(engine)
+    outcomes:
+      win: [score(engine_destroyed), set_flag(engine_destroyed)]
+    chatter:
+      - {when: "time > 3s", line: "@chat.eclipse_pickets"}
+      - {when: jumped, line: "@chat.eclipse_assault"}
+      - {when: arrived(dreadnought), line: "@chat.dreadnought"}
+    debrief: {win: "@debrief.eclipse.win", killed: "@debrief.killed", retreat: "@debrief.retreat"}

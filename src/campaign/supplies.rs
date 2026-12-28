@@ -302,6 +302,7 @@ fn buy_raw(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, b: usize, good
             condition: 1.0,
             raider: None,
             owner: Some(k),
+            errand: None,
         });
     } else if c.mine_with(l, b, goods, 0.0).is_none() {
         let cost = (l.trade.material(goods) * l.trade.earth_price * n) as f64;
@@ -399,7 +400,8 @@ mod tests {
         assert!(!c.own_source(l, 0, "ray_emitter"), "no gold and no dilithium");
         assert!(until(&mut c, d, 25, |c| c.stock_at(0, ray) > 0), "bought instead");
         assert!(c.logistics.orders.iter().all(|o| o.goods != "ray_emitter"), "and not ordered twice");
-        let f = c.logistics.facilities.len() - 1;
+        // (Others may have built one since.)
+        let f = c.logistics.facilities.iter().rposition(|x| x.site.is_none()).unwrap();
         c.logistics.facilities[f].store = vec![("gold".into(), 10.0), ("dilithium".into(), 10.0)];
         c.logistics.facilities[f].ready_at = 0.0;
         assert!(c.own_source(l, 0, "ray_emitter"), "with them it makes its own");

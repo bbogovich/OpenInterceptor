@@ -349,6 +349,8 @@ behaviours:
 
   # The Guard's own pilots (wingmen and allied patrols): steady and loyal.
   guard_pilot:
+    # A carrier is no fighter's work: they go for it only when they are told to.
+    prefer: {"class:dominion_carrier": 0, "class:carrier_gun": 0, "class:carrier_shield": 0, "class:turned_station": 0, "class:turned_turret": 3, "class:dominion_boarder": 4}
     systems: {ecm: missiles_incoming(3km) > 0, shields_first: hull < 50%}
     states:
       engage: {do: attack, close: tail, keep: 350m, range: 1.2km, turn_speed: 55%, come_about: 800m, fire_cone: 3, burst: 1.2s, pause: 0.8s, missiles: 10s}

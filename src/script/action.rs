@@ -93,6 +93,20 @@ const RECOVER: ActionDef = ActionDef {
     doc: "so many of an item go into the store of the base the craft came from",
 };
 
+const FINISH_RESEARCH: ActionDef = ActionDef {
+    name: "finish_research",
+    args: &[],
+    scope: Scope::Campaign,
+    doc: "one of the topics the bases are working on is done at once",
+};
+
+const WRECK: ActionDef = ActionDef {
+    name: "wreck",
+    args: &[ArgKind::Name],
+    scope: Scope::Campaign,
+    doc: "the science station in this system is destroyed; its owner begins to rebuild it (science)",
+};
+
 /// The actions a mission outcome may use.
 pub static MISSION_ACTIONS: &[ActionDef] = &[
     ActionDef {
@@ -124,6 +138,8 @@ pub static MISSION_ACTIONS: &[ActionDef] = &[
     REVEAL,
     TRACK,
     RECOVER,
+    FINISH_RESEARCH,
+    WRECK,
     ActionDef { name: "cargo_lost", args: &[], scope: Scope::Campaign, doc: "the convoy's cargo never arrives" },
     ActionDef {
         name: "cargo_captured",
@@ -185,6 +201,8 @@ pub static EVENT_ACTIONS: &[ActionDef] = &[
     REVEAL,
     TRACK,
     RECOVER,
+    FINISH_RESEARCH,
+    WRECK,
     ActionDef { name: "mission", args: &[ArgKind::Name], scope: Scope::Campaign, doc: "offer a mission to fly now" },
     ActionDef {
         name: "assignment",

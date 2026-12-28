@@ -354,6 +354,7 @@ impl StrategyScreen {
         let ours: Vec<usize> = match self.look.is_some() {
             true => (0..self.campaign.logistics.facilities.len())
                 .filter(|&f| self.campaign.logistics.facilities[f].system == sys)
+                .filter(|&f| self.campaign.facility_known(def, f))
                 .collect(),
             false => Vec::new(),
         };

@@ -47,7 +47,9 @@ use super::schema::{Get, Unit};
 use crate::script::{self, action, Expr};
 use glam::Vec3;
 
+mod boarding;
 mod jump;
+pub use boarding::BoardingDef;
 pub use jump::{HomeDef, JumpDef};
 
 /// Where (and when) a role's craft enter the battle.
@@ -65,6 +67,18 @@ pub struct Arrival {
     /// Free space each member keeps, hull to hull, to every craft already there, metres.
     /// `None` = the bigger hull's radius, at least [`CLEARANCE`].
     pub clear: Option<f32>,
+    /// The role out of whose ship's hangar it comes; then the rest does not matter.
+    pub hangar: Option<usize>,
+    /// It comes by one of the battle's jump points (`jump_point: random`), where there are any.
+    pub jump_point: Option<JumpWay>,
+}
+
+/// Which of a battle's jump points somebody comes by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum JumpWay {
+    Random,
+    /// The one nearest to the role `from:` names, else to the player's start.
+    Nearest,
 }
 
 /// The least free space between an arriving craft and one already there, metres.
@@ -72,7 +86,15 @@ pub const CLEARANCE: f32 = 25.0;
 
 impl Default for Arrival {
     fn default() -> Self {
-        Arrival { distance: 0.0, bearing: Some([0.0, 0.0]), from: None, spread: 120.0, clear: None }
+        Arrival {
+            distance: 0.0,
+            bearing: Some([0.0, 0.0]),
+            from: None,
+            spread: 120.0,
+            clear: None,
+            hangar: None,
+            jump_point: None,
+        }
     }
 }
 
@@ -106,8 +128,11 @@ pub struct RoleDef {
     /// The ship's own name, instead of the role's name and a number.
     pub named: Option<String>,
     pub destroyed_systems: Vec<String>,
-    /// Starting speed, m/s, along the craft's heading (towards the player's start).
+    /// Starting speed, m/s, along the craft's heading.
     pub speed: f32,
+    /// Which way it faces when it arrives, yaw and pitch in degrees as in `at.bearing`; `None` =
+    /// towards the player's start.
+    pub heading: Option<[f32; 2]>,
     pub at: Arrival,
     /// Wingmen: the formation they fly in (`formations.<id>`; default `flight.formation`).
     pub formation: Option<String>,
@@ -116,15 +141,25 @@ pub struct RoleDef {
     /// A disabled member blows itself up while this holds (`scuttle:`).
     pub scuttle: Option<Expr>,
     /// Its members take up another behaviour when a condition first holds (`change:`).
-    pub change: Option<(Expr, String)>,
+    pub change: Option<ChangeDef>,
     /// `goal: {take: …, destroy_when: …}`, read.
     pub destroy_when: Option<Expr>,
     /// Whom the group attacks or guards (`goal: {attack: clippers}`); names are roles.
     pub goal: Option<GoalDef>,
+    /// The briefing says nothing of it (`surprise: yes`).
+    pub surprise: bool,
+    /// The role whose ship's hangar its members go back to (`home:`).
+    pub home: Option<usize>,
+    /// How well its members and their turrets shoot (`aim: 100%`); `None`: as their behaviours do.
+    pub aim: Option<f32>,
     /// How the player inspects its members (`inspect: {range: 400m, time: 2s}`).
     pub inspect: Option<InspectDef>,
     /// Once disabled its members stay so (`stays_disabled:`): stopping them is the mission.
     pub stays_disabled: bool,
+    /// While this holds the player's wingmen leave its members alone (`spare:`).
+    pub spare: Option<Expr>,
+    /// They count for another faction once a condition holds (`turns: {when, faction}`).
+    pub turns: Option<(Expr, String)>,
     /// When its members give up (`yields: {hull: 50%}`).
     pub yields: Option<YieldDef>,
     /// They arrive as one flight, in formation until the enemy is near (`flight: true`).
@@ -161,6 +196,7 @@ impl RoleDef {
             named: None,
             destroyed_systems: Vec::new(),
             speed: 0.0,
+            heading: None,
             at: Arrival::default(),
             formation: None,
             escort: None,
@@ -168,8 +204,13 @@ impl RoleDef {
             change: None,
             destroy_when: None,
             goal: None,
+            surprise: false,
+            home: None,
+            aim: None,
             inspect: None,
             stays_disabled: false,
+            spare: None,
+            turns: None,
             yields: None,
             flight: false,
             personalities: Vec::new(),
@@ -300,16 +341,26 @@ impl PassengerDef {
 }
 
 /// `delay: 20s` or `delay: [10s, 40s]`, in seconds.
-fn delay(g: Get) -> (f32, f32) {
-    let lo_hi = g.list("delay");
+fn seconds(g: Get, key: &str) -> (f32, f32) {
+    let lo_hi = g.list(key);
     let one = |t: &String| super::schema::quantity(t, Unit::Time).unwrap_or(0.0).max(0.0);
     match lo_hi.as_slice() {
         [lo, hi] => (one(lo).min(one(hi)), one(hi).max(one(lo))),
         _ => {
-            let t = g.qty("delay", Unit::Time).unwrap_or(0.0).max(0.0);
+            let t = g.qty(key, Unit::Time).unwrap_or(0.0).max(0.0);
             (t, t)
         }
     }
+}
+
+/// A role's new errand (`change:`): from when, and what its members do then.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ChangeDef {
+    pub when: Expr,
+    /// Another behaviour (`None`: the one they have).
+    pub behaviour: Option<String>,
+    /// Another goal (`None`: with a new behaviour none at all, else the one they have).
+    pub goal: Option<GoalDef>,
 }
 
 /// More craft of a role, when a condition first holds.
@@ -324,6 +375,102 @@ pub struct WaveDef {
     /// Comes again this many seconds after it last came, while `when` still holds
     /// (`every: 90s`; `None` = once).
     pub every: Option<f32>,
+    /// The least and the most seconds between `when` first holding and its coming (`after:`).
+    pub after: (f32, f32),
+    /// How many times it comes at most (`times:`).
+    pub times: u32,
+}
+
+/// The classes of objectives beside the primary ones (`objectives:`), which decide the battle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tier {
+    /// Not needed to win; it may be rewarded.
+    Secondary,
+    /// What the intelligence service is after: it opens research nobody needs to go on.
+    Tertiary,
+}
+
+impl Tier {
+    pub fn name(self) -> &'static str {
+        match self {
+            Tier::Secondary => "Secondary",
+            Tier::Tertiary => "Intelligence",
+        }
+    }
+}
+
+/// An objective that does not decide the battle.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TaskDef {
+    pub id: String,
+    pub tier: Tier,
+    /// What has to be reached, once.
+    pub when: Option<Expr>,
+    /// What has to be so at the end of a battle that was won (`keep:`).
+    pub keep: Option<Expr>,
+    /// What the briefing and the debriefing call it.
+    pub text: String,
+    /// The briefing says nothing of it, and neither does the debriefing until it is met.
+    pub hidden: bool,
+    /// Done for the player when it is met.
+    pub reward: Vec<action::Action>,
+    /// The role it is about: a campaign that sends none of it drops the objective.
+    pub about: Option<usize>,
+}
+
+impl TaskDef {
+    fn parse(
+        id: &str,
+        tier: Tier,
+        node: &crate::formats::yaml::Node,
+        cond: &dyn Fn(&str, &str) -> Result<Expr, String>,
+        hooks: &action::Hooks,
+        roles: &[String],
+    ) -> Result<TaskDef, String> {
+        let g = Get(node);
+        // `id: <condition>` for short.
+        let when = node.as_str().or(g.str("when")).map(|t| cond(t, "when")).transpose()?;
+        let keep = g.str("keep").map(|t| cond(t, "keep")).transpose()?;
+        if when.is_none() && keep.is_none() {
+            return Err("needs when: or keep: (a condition)".into());
+        }
+        let mut reward = Vec::new();
+        for text in g.list("reward") {
+            reward.push(
+                action::parse_with(&text, action::MISSION_ACTIONS, Some(hooks)).map_err(|e| format!("reward: {e}"))?,
+            );
+        }
+        Ok(TaskDef {
+            id: id.to_string(),
+            tier,
+            when,
+            keep,
+            text: g.str("text").map_or_else(|| id.replace('_', " "), str::to_string),
+            hidden: g.bool("hidden").unwrap_or(false),
+            reward,
+            about: g
+                .str("about")
+                .map(|r| {
+                    let at = roles.iter().position(|x| x.eq_ignore_ascii_case(r));
+                    at.ok_or(format!("about: unknown role '{r}'"))
+                })
+                .transpose()?,
+        })
+    }
+}
+
+/// `secondary:` and `tertiary:`.
+pub fn tasks_schema() -> crate::content::schema::Ty {
+    use crate::content::schema::{f, Ty};
+    let full = Ty::Struct(vec![
+        f("when", Ty::Condition, "met once this has held"),
+        f("keep", Ty::Condition, "met if this holds when the battle has been won"),
+        f("text", Ty::Text, "what the briefing calls it (a @key)"),
+        f("hidden", Ty::Bool, "not told in the briefing (no)"),
+        f("about", Ty::Name, "the role it is about; dropped when a campaign sends none of that role"),
+        f("reward", Ty::List(Box::new(Ty::Text)), "actions, as in outcomes: (money(50000), score(x), intel(y) …)"),
+    ]);
+    Ty::Dict(Box::new(Ty::Either(Box::new(Ty::Condition), Box::new(full))))
 }
 
 /// A radio line, said once when its condition first holds.
@@ -345,6 +492,11 @@ pub struct ChatterDef {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct MissionDef {
     pub id: String,
+    /// The same mission as its other `random:` choices make it, this one being the first. Empty
+    /// for a mission without choices, and once one has been picked ([`MissionDef::pick`]).
+    pub others: Vec<MissionDef>,
+    /// How likely it is among them.
+    pub weight: f32,
     pub name: String,
     /// Its briefing; `{system}`, `{base}`, `{enemy}` … stand for names
     /// ([`MissionDef::brief`]).
@@ -366,6 +518,10 @@ pub struct MissionDef {
     pub draw: Option<Expr>,
     /// Optional objectives: `(id, condition)`, reported on the debrief.
     pub optional: Vec<(String, Expr)>,
+    /// The primary objective in a few words, for the briefing (`orders:`).
+    pub orders: String,
+    /// Secondary and tertiary objectives.
+    pub tasks: Vec<TaskDef>,
     /// `(seconds, result)`: the battle ends with `result` when the time runs out.
     pub timer: Option<(f32, String)>,
     /// `(result, actions)`; results are win, lose, draw, retreat and killed.
@@ -390,6 +546,8 @@ pub struct MissionDef {
     /// The role whose cargo containers count for the campaign (`cargo: clippers`): the
     /// debrief reports the share still aboard.
     pub cargo: Option<usize>,
+    /// The role that is the attacked ship's own fighters (`guards: rockets`): as many as it has.
+    pub guards: Option<usize>,
     /// What the enemy carries off of the `cargo` role are people (`prisoners: true`): the
     /// campaign then has prisoners to rescue.
     pub prisoners: bool,
@@ -403,8 +561,12 @@ pub struct MissionDef {
     pub jump: Option<JumpDef>,
     /// Once this holds the battle is won, but it goes on until the player leaves.
     pub secured: Option<Expr>,
+    /// With `secured`: the battle ends when this holds, and no sooner by itself (`over:`).
+    pub over: Option<Expr>,
     /// Somebody aboard one of its craft (`passenger:`).
     pub passenger: Option<PassengerDef>,
+    /// Ships that boarders can take over (`boarding:`).
+    pub boarding: Option<BoardingDef>,
     /// Factions that are enemies in this battle, whatever they are elsewhere (`hostile:`).
     pub hostile: Vec<(String, String)>,
 }
@@ -448,6 +610,16 @@ fn arrival(g: Get, roles: &[String]) -> Result<Arrival, String> {
         from,
         spread: g.qty("spread", Unit::Distance).unwrap_or(120.0).max(0.0),
         clear: g.qty("clear", Unit::Distance).map(|c| c.max(0.0)),
+        hangar: match g.str("hangar") {
+            Some(r) => Some(roles.iter().position(|x| x == r).ok_or(format!("at.hangar: unknown role '{r}'"))?),
+            None => None,
+        },
+        jump_point: match g.str("jump_point") {
+            None => None,
+            Some("random") => Some(JumpWay::Random),
+            Some("nearest") => Some(JumpWay::Nearest),
+            Some(x) => return Err(format!("at.jump_point: '{x}' is not random or nearest")),
+        },
     })
 }
 
@@ -509,7 +681,14 @@ impl MissionDef {
     /// The briefing with its names filled in: `name("system")` answers for `{system}`, and
     /// a name nobody knows (a mission flown outside a campaign) reads as plain words.
     pub fn brief(&self, name: &dyn Fn(&str) -> Option<String>) -> String {
-        fill_names(&self.briefing, name)
+        let mut text = fill_names(&self.briefing, name);
+        let open = self.tasks.iter().filter(|t| !t.hidden).map(|t| (t.tier.name(), t.text.as_str()));
+        let first = (!self.orders.is_empty()).then_some(("Primary", self.orders.as_str()));
+        for (k, (tier, what)) in first.into_iter().chain(open).enumerate() {
+            text += if k == 0 { "\n\n" } else { "\n" };
+            text += &format!("{tier}: {what}");
+        }
+        text
     }
 
     /// Builds a mission from its resolved definition. `classes` are the known ship and
@@ -588,6 +767,7 @@ impl MissionDef {
                 named: None,
                 destroyed_systems: r.list("destroyed_systems"),
                 speed: r.num("speed").unwrap_or(0.0),
+                heading: r.nums("heading").filter(|v| v.len() == 2).map(|v| [v[0], v[1]]),
                 at: match r.node("at") {
                     Some(n) => arrival(Get(n), &role_names).map_err(at)?,
                     None => Arrival::default(),
@@ -601,8 +781,24 @@ impl MissionDef {
                 change: match r.node("change").map(Get) {
                     Some(c) => {
                         let when = c.str("when").ok_or(at("change: needs when:".into()))?;
-                        let to = c.str("behaviour").ok_or(at("change: needs behaviour:".into()))?;
-                        Some((cond(when, &at("change.when".into()))?, to.to_string()))
+                        let goal = GoalDef::parse(c).map_err(|e| at(format!("change.{e}")))?;
+                        let behaviour = c.str("behaviour").map(str::to_string);
+                        if behaviour.is_none() && goal.is_none() {
+                            return Err(at("change: needs behaviour: or goal:".into()));
+                        }
+                        Some(ChangeDef { when: cond(when, &at("change.when".into()))?, behaviour, goal })
+                    }
+                    None => None,
+                },
+                spare: match r.str("spare") {
+                    Some(t) => Some(cond(t, &at("spare".into()))?),
+                    None => None,
+                },
+                turns: match r.node("turns").map(Get) {
+                    Some(c) => {
+                        let when = c.str("when").ok_or(at("turns: needs when:".into()))?;
+                        let to = c.str("faction").ok_or(at("turns: needs faction:".into()))?;
+                        Some((cond(when, &at("turns.when".into()))?, to.to_string()))
                     }
                     None => None,
                 },
@@ -611,6 +807,17 @@ impl MissionDef {
                     None => None,
                 },
                 goal: GoalDef::parse(r).map_err(at)?,
+                home: match r.str("home") {
+                    Some(h) => Some(
+                        role_names
+                            .iter()
+                            .position(|x| x.eq_ignore_ascii_case(h))
+                            .ok_or(at(format!("home: unknown role '{h}'")))?,
+                    ),
+                    None => None,
+                },
+                surprise: r.bool("surprise").unwrap_or(false),
+                aim: r.qty("aim", Unit::Fraction).map(|a| a.clamp(0.0, 1.0)),
                 inspect: r.node("inspect").map(|n| {
                     let g = Get(n);
                     InspectDef {
@@ -635,7 +842,7 @@ impl MissionDef {
                     Some(t) => Some(cond(t, &at("arrive".into()))?),
                     None => None,
                 },
-                delay: delay(r),
+                delay: seconds(r, "delay"),
             });
         }
         let mut waves = Vec::new();
@@ -653,6 +860,13 @@ impl MissionDef {
                     None => None,
                 },
                 every: w.qty("every", Unit::Time).filter(|s| *s > 0.0),
+                after: seconds(w, "after"),
+                // (`as` cannot overflow here: a float that is too big becomes the biggest number.)
+                times: match (w.num("times"), w.node("every")) {
+                    (Some(n), _) => n.max(1.0) as u32,
+                    (None, Some(_)) => u32::MAX,
+                    (None, None) => 1,
+                },
             });
         }
         let obj = g.node("objectives").map(Get);
@@ -663,7 +877,7 @@ impl MissionDef {
             }
         };
         let (win, lose, draw) = (objective("win")?, objective("lose")?, objective("draw")?);
-        let secured = objective("secured")?;
+        let (secured, over) = (objective("secured")?, objective("over")?);
         if win.is_none() && secured.is_none() && lose.is_none() && g.node("timer").is_none() {
             return Err("objectives: a mission needs win, lose or a timer to end".into());
         }
@@ -699,6 +913,15 @@ impl MissionDef {
             }
             outcomes.push((result.clone(), actions));
         }
+        let mut tasks = Vec::new();
+        for (tier, key) in [(Tier::Secondary, "secondary"), (Tier::Tertiary, "tertiary")] {
+            for (id, node) in g.map(key) {
+                let at = format!("{key}.{id}");
+                tasks.push(
+                    TaskDef::parse(id, tier, node, &cond, &hooks, &role_names).map_err(|e| format!("{at}: {e}"))?,
+                );
+            }
+        }
         let mut chatter = Vec::new();
         for (k, c) in g.node("chatter").and_then(|n| n.as_seq()).unwrap_or(&[]).iter().enumerate() {
             let c = Get(c);
@@ -713,12 +936,14 @@ impl MissionDef {
             });
         }
         let player = g.node("player").map(Get);
-        let cargo = match g.str("cargo") {
-            Some(r) => Some(
-                roles.iter().position(|x| x.name == r.to_ascii_lowercase()).ok_or(format!("cargo: no role '{r}'"))?,
-            ),
-            None => None,
+        let named = |key: &str| match g.str(key) {
+            Some(r) => {
+                let k = roles.iter().position(|x| x.name == r.to_ascii_lowercase());
+                k.map(Some).ok_or(format!("{key}: no role '{r}'"))
+            }
+            None => Ok(None),
         };
+        let (cargo, guards) = (named("cargo")?, named("guards")?);
         for r in &roles {
             if let Some(e) = r.escort.as_ref().filter(|e| !roles.iter().any(|x| &x.name == *e)) {
                 return Err(format!("roles.{}.escort: no role '{e}'", r.name));
@@ -732,6 +957,8 @@ impl MissionDef {
         }
         Ok(MissionDef {
             id: id.to_string(),
+            others: Vec::new(),
+            weight: 1.0,
             name: g.str("name").unwrap_or(id).to_string(),
             briefing: g.str("briefing").unwrap_or_default().to_string(),
             briefing_names: g.list("briefing_names"),
@@ -749,6 +976,8 @@ impl MissionDef {
             lose,
             draw,
             optional,
+            orders: g.str("orders").unwrap_or_default().to_string(),
+            tasks,
             timer,
             outcomes,
             chatter,
@@ -772,6 +1001,7 @@ impl MissionDef {
             order: g.num("order").unwrap_or(100.0) as i64,
             pack,
             cargo,
+            guards,
             prisoners: g.bool("prisoners").unwrap_or(false),
             needs: g.node("needs").map(Get).and_then(|n| {
                 let missile = n.str("missile")?.to_string();
@@ -781,8 +1011,13 @@ impl MissionDef {
             flagship: g.str("flagship").map(str::to_string),
             jump: JumpDef::parse(g, &role_names, cond)?,
             secured,
+            over,
             passenger: match g.node("passenger") {
                 Some(n) => Some(PassengerDef::parse(Get(n), &role_names)?),
+                None => None,
+            },
+            boarding: match g.node("boarding") {
+                Some(n) => Some(BoardingDef::parse(Get(n), &role_names, &cond)?),
                 None => None,
             },
             hostile: match g.node("hostile").and_then(|n| n.as_seq()) {
@@ -831,6 +1066,14 @@ impl MissionDef {
         }
         if let Some(h) = s.hull {
             role.hull = h;
+        }
+        if let (Some(n), Some(k)) = (s.freighters, m.cargo) {
+            m.roles[k].count = (n, n);
+            // Nobody is paid for bringing home freighters that were never there.
+            m.tasks.retain(|t| n > 0 || t.about != Some(k));
+        }
+        if let (Some(n), Some(k)) = (s.guards, m.guards) {
+            m.roles[k].count = (n, n);
         }
         Ok(m)
     }
@@ -885,6 +1128,8 @@ impl MissionDef {
                     from: ward.filter(|w| m.roles[*w].arrive.is_none()),
                     spread: 0.0,
                     clear: None,
+                    hangar: None,
+                    jump_point: None,
                 },
                 ..RoleDef::empty()
             };
@@ -920,6 +1165,8 @@ impl MissionDef {
                     from: None,
                     spread: 0.0,
                     clear: None,
+                    hangar: None,
+                    jump_point: None,
                 },
                 ..RoleDef::empty()
             });
@@ -927,11 +1174,39 @@ impl MissionDef {
         m
     }
 
+    /// One of the mission's `random:` choices, drawn by `seed` and the choices' weights. Its star
+    /// field, and with it the dice of the battle, are the seed's too. A mission without choices
+    /// is itself.
+    pub fn pick(&self, seed: u64) -> MissionDef {
+        if self.others.is_empty() {
+            return self.clone();
+        }
+        // The bits are spread (splitmix64), so that neighbouring seeds do not pick alike.
+        let mut z = seed.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^= z >> 31;
+        let mut left = (z >> 40) as f32 / (1u64 << 24) as f32 * self.choices().map(|m| m.weight).sum::<f32>();
+        let drawn = self.choices().find(|m| {
+            left -= m.weight;
+            left < 0.0
+        });
+        let mut m = drawn.unwrap_or(self).clone();
+        m.others.clear();
+        m.starfield_seed ^= z >> 44;
+        m
+    }
+
+    /// Every form the mission can take: itself, then its other `random:` choices.
+    pub fn choices(&self) -> impl Iterator<Item = &MissionDef> {
+        std::iter::once(self).chain(&self.others)
+    }
+
     /// The mission with its dice already thrown: every role's number and its members' classes,
     /// from `seed`. The briefing then shows exactly the ships the battle will have. (A wave
     /// that calls a role again still throws its own.)
     pub fn settled(&self, seed: u64) -> MissionDef {
-        let mut m = self.clone();
+        let mut m = self.pick(seed);
         // A small generator of its own (xorshift64), so that the campaign's dice stay as they
         // are; 0 is the one state it cannot leave.
         let mut state = (seed ^ 0x9E37_79B9_7F4A_7C15).max(1);
@@ -1048,6 +1323,10 @@ pub struct StandIn {
     pub count: Option<u32>,
     /// The hull it has left, as a fraction.
     pub hull: Option<f32>,
+    /// How many ships of the mission's `cargo` role fly along.
+    pub freighters: Option<u32>,
+    /// And of its `guards` role.
+    pub guards: Option<u32>,
 }
 
 #[cfg(test)]
@@ -1154,8 +1433,13 @@ mod tests {
         )
         .unwrap();
         assert_eq!(m.stand_in_role(), Some(1), "the first protected role, not the first role");
-        let s =
-            StandIn { class: Some("comet".into()), state: Some("build_25".into()), count: Some(1), hull: Some(0.4) };
+        let s = StandIn {
+            class: Some("comet".into()),
+            state: Some("build_25".into()),
+            count: Some(1),
+            hull: Some(0.4),
+            ..Default::default()
+        };
         let c = m.with_stand_in(&s).unwrap();
         assert_eq!(c.roles[1].classes, vec!["comet".to_string()]);
         assert_eq!((c.roles[1].state.as_deref(), c.roles[1].count), (Some("build_25"), (1, 1)));

@@ -89,6 +89,8 @@ pub struct FacilityType {
     /// `placement:`, else [`Role::default_placement`]). Parsed by `StrategyDef::build`,
     /// which owns the name table; `None` only when the text did not parse.
     pub placement: Option<crate::script::Expr>,
+    /// The player can order one (`buildable`, default yes).
+    pub buildable: bool,
 }
 
 /// `recipes.<id>`: inputs → an amount of a component, at a manufacturing center.
@@ -191,6 +193,8 @@ pub struct LogisticsDef {
     /// Companies with facilities of their own, and how they trade.
     pub corporations: Vec<super::corporations::Corporation>,
     pub trade: super::corporations::TradeRules,
+    /// `science:`: one of the corporations keeps science stations.
+    pub science: Option<super::science::ScienceDef>,
 }
 
 /// The default construction stages (R-STR-022, the developer's logistics decisions of
@@ -300,6 +304,7 @@ impl LogisticsDef {
                 research_rate: g.num("research_rate").unwrap_or(0.0),
                 hub: g.str("hub").map(str::to_string),
                 placement: None, // parsed by the caller, which has the campaign's names
+                buildable: g.bool("buildable").unwrap_or(true),
             })
             .collect();
         if facility_types.is_empty() {
@@ -402,12 +407,17 @@ impl LogisticsDef {
             super::corporations::corporations(defs, &types, &item_ids, &stars, errors)
         };
         let trade = super::corporations::TradeRules::parse(global("trade").as_ref());
+        let science = {
+            let own: Vec<&str> = corporations.iter().map(|c| c.id.as_str()).collect();
+            super::science::ScienceDef::parse(global("science").as_ref(), &own, errors)
+        };
         if let Some(g) = trade.gate.as_ref().filter(|g| !map_systems.iter().any(|(id, _)| *id == g.system)) {
             errors.push(format!("trade.earth.gate: no system '{}'", g.system));
         }
         Some(LogisticsDef {
             corporations,
             trade,
+            science,
             resources,
             components,
             recipes,
@@ -534,6 +544,7 @@ pub fn sections() -> Vec<super::schema::Field> {
                 f("cost", Ty::Num, "build price"),
                 f("time", Ty::Qty(Unit::Time), "time to build"),
                 f("storage", Ty::Num, "store capacity"),
+                f("buildable", Ty::Bool, "the player can order one (yes); no: only corporations have them"),
                 f("lines", Ty::Num, "manufacturing: recipes at once"),
                 f("research_rate", Ty::Num, "research: work units an hour"),
                 f("hub", Ty::Name, "the battle object at the facility"),

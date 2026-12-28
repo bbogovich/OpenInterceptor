@@ -83,6 +83,8 @@ pub fn preferred_among(
             let weight: f32 = prefer.iter().filter(|(sel, _)| matches(w, s, sel)).map(|(_, k)| k).product();
             (id, d, d / weight)
         })
+        // (A weight of 0: left alone, unless somebody orders otherwise.)
+        .filter(|(_, _, d)| d.is_finite())
         .min_by(|a, b| a.2.total_cmp(&b.2))
         .map(|(id, d, _)| (id, d))
 }
@@ -99,6 +101,7 @@ pub(super) fn weighted_hostiles(w: &World, me: ShipId, prefer: &[(Selector, f32)
             let weight: f32 = prefer.iter().filter(|(sel, _)| matches(w, s, sel)).map(|(_, k)| k).product();
             (id, d / weight)
         })
+        .filter(|(_, d)| d.is_finite())
         .collect()
 }
 

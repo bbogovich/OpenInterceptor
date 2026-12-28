@@ -17,6 +17,10 @@ impl MissionRun {
         let me = w.ships[self.player.index as usize].faction;
         w.ships
             .iter()
+            .enumerate()
+            // (A stolen ship is somebody to stop, not somebody to fight.)
+            .filter(|(i, _)| !self.is_stolen(w.id_of(*i)))
+            .map(|(_, s)| s)
             .filter(|s| s.alive && !s.disabled && !s.yielded && s.mount.is_none())
             .filter(|s| w.rules.hostile(me, s.faction) && matches!(s.pilot, crate::sim::Pilot::Ai(_)))
             .filter(|s| {
@@ -48,7 +52,10 @@ impl MissionRun {
             // (At least a little: with none it would not be here.)
             (class.id.clone(), (s.hull / class.hull.max(1.0)).clamp(0.02, 1.0))
         };
-        let mut band: Vec<(String, f32)> = w.ships.iter().filter(out).map(left).collect();
+        let mut band: Vec<(String, f32)> = {
+            let ours = |(i, _): &(usize, &crate::sim::Ship)| !self.is_stolen(w.id_of(*i));
+            w.ships.iter().enumerate().filter(ours).map(|(_, s)| s).filter(out).map(left).collect()
+        };
         for (role, run) in self.def.roles.iter().zip(&self.roles) {
             let theirs = role.ai == AiRole::Enemy && !role.protect && role.faction.is_none();
             let class = role.classes.first().and_then(|c| w.rules.ships.iter().find(|s| &s.id == c));

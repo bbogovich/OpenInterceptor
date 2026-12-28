@@ -213,6 +213,7 @@ impl Simulator {
     /// The battle as set up, or why it cannot be flown.
     fn fly(&self, rules: &Ruleset) -> Result<Next, String> {
         let def = rules.missions.get(self.setup.mission).ok_or("This campaign has no missions to simulate.")?;
+        let def = &def.pick(macroquad::miniquad::date::now().to_bits());
         let m = apply(def, &self.setup, rules);
         let chosen = rules.playable_ships().get(self.setup.ship).copied();
         let class = match &def.player_class {

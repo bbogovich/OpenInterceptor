@@ -124,6 +124,9 @@ impl Campaign {
                     (None, _) => format!("the facility at {at}"),
                 }
             }
+            Prey::Convoy(v) if matches!(l.convoys[v].errand, Some(super::science::Errand::Voyage { .. })) => {
+                "the research ship of the scientists".into()
+            }
             Prey::Convoy(v) => match (&def.logistics, l.convoys[v].owner) {
                 (Some(d), Some(k)) => format!("the {} convoy", d.corporations[k].name),
                 _ => "the supply convoy".into(),
@@ -185,6 +188,13 @@ impl Campaign {
         let mut s = match prey {
             Prey::Facility(f) => self.strike_stand_in(def, f)?,
             Prey::Survey(_) => self.survey_stand_in(def),
+            // As many freighters as fly along with a research ship.
+            Prey::Convoy(v) if self.is_voyage(v) => crate::content::mission::StandIn {
+                count: Some(1),
+                freighters: Some(self.logistics.convoys[v].vessels),
+                guards: Some(if self.logistics.convoys[v].escorted { self.logistics.science.rockets } else { 0 }),
+                ..Default::default()
+            },
             Prey::Convoy(_) | Prey::Colony(_) => Default::default(),
         };
         s.hull = Some(self.prey_now(prey).1.clamp(0.05, 1.0));
@@ -202,7 +212,9 @@ impl Campaign {
         events: &mut Vec<Event>,
     ) {
         let Some(r) = response(def) else { return };
-        let Some(raid) = def.raids.iter().position(|x| x.id == r.raid) else { return };
+        let veiled = def.raids.iter().any(|x| x.id == r.raid && self.veiled(def, &x.faction));
+        let instead = def.veil.as_ref().and_then(|v| v.meanwhile.as_ref()).filter(|_| veiled);
+        let Some(raid) = def.raids.iter().position(|x| x.id == *instead.unwrap_or(&r.raid)) else { return };
         self.send_band(def, raid, prey, at, hours, events);
     }
 
@@ -330,6 +342,15 @@ impl Campaign {
                 }
                 _ => 1.0,
             };
+            if let Prey::Convoy(v) = prey {
+                if self.escorts_win(def, v, dt) {
+                    self.contacts.retain(|c| c.id != id);
+                    let text = format!("The rockets of {} have driven the raiders off", self.prey_name(def, prey));
+                    self.notice(text, NoticeKind::Contact, events);
+                    self.let_go(prey);
+                    continue;
+                }
+            }
             let left = condition - r.wear * guard * self.unguarded(def, at) * dt;
             *self.prey_mut(prey).0 = left.max(0.0);
             // Nobody builds under fire.
@@ -340,7 +361,10 @@ impl Campaign {
                 }
             }
             if left <= 0.0 {
-                let text = self.destroy_prey(def, prey, true);
+                let text = match prey {
+                    Prey::Facility(f) if self.is_science(def, f) => self.overrun(def, f, id),
+                    _ => self.destroy_prey(def, prey, true),
+                };
                 // (Raiders have what they came for. A visitor came for something else.)
                 let stays = self.is_visitor(id);
                 self.contacts.retain(|c| c.id != id || stays);
@@ -401,10 +425,13 @@ impl Campaign {
             self.move_corp(def, k, l.trade.lost);
         }
         match prey {
+            // (The scientists rebuild theirs.)
+            Prey::Facility(f) if self.is_science(def, f) => self.ruin_station(def, f),
             Prey::Facility(f) => self.remove_facility(f),
             Prey::Convoy(v) => {
                 let gone = self.logistics.convoys.remove(v);
                 self.logistics.stats.vessels_lost += gone.vessels;
+                self.voyage_lost(&gone);
             }
             Prey::Survey(s) => {
                 self.logistics.surveys.remove(s);
@@ -430,6 +457,7 @@ impl Campaign {
         if !self.besieging(id) {
             return;
         }
+        self.fought_for_science(def, prey);
         match result {
             "win" | "draw" => {
                 if let Some(h) = relief.hull {
@@ -571,6 +599,7 @@ logistics: {ambush_chance: 0%, survey_attack_chance: 0%, response: {raid: band, 
                 condition: 1.0,
                 raider: None,
                 owner: None,
+                errand: None,
             });
         }
         run(&mut c, &d, 12.0);

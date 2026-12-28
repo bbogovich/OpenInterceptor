@@ -28,6 +28,7 @@
 pub mod ai;
 pub mod collision;
 pub mod combat;
+pub mod docking;
 pub mod env;
 pub mod flight;
 pub mod guidance;
@@ -498,6 +499,9 @@ pub struct Ship {
     /// It has been disabled before, so it is wanted whole: wingmen stop it again rather than
     /// destroy it, until it fires at one of them (`flight.disabled`).
     pub wanted_whole: bool,
+    /// Its mission wants it left alone from now on: wingmen do not shoot at it or its modules
+    /// of their own accord (a mission role's `spare:`).
+    pub spared: bool,
     /// Its engines were broken by ordinary damage (`flight.breakdown`), not stopped by a ray:
     /// it drifts like a disabled craft, but burns instead of sparking.
     pub broken_down: bool,
@@ -529,6 +533,8 @@ pub struct Ship {
     pub marked: Option<ShipId>,
     /// Station modules: the hub it is mounted on, and where (in the hub's frame).
     pub mount: Option<(ShipId, Vec3, Quat)>,
+    /// Docked at another craft, or just leaving one ([`docking`]).
+    pub hold: Option<docking::Hold>,
     /// A scenario objective protected by this faction (the player's): its pilots never
     /// pick it as the nearest enemy, and the HUD marks it.
     pub protected_by: Option<FactionId>,
@@ -1232,6 +1238,7 @@ impl World {
             repairing: None,
             repair_slow: 1.0,
             towing: None,
+            hold: None,
             hyperspace: None,
             disabled: false,
             broken_down: false,
@@ -1240,6 +1247,7 @@ impl World {
             yielded: false,
             recovers_in: None,
             wanted_whole: false,
+            spared: false,
             pilot_health: None,
             mind: None,
             departed: false,
@@ -1537,6 +1545,7 @@ impl World {
                 }
             }
         }
+        docking::step(self);
         self.update_modules();
         // Radio lines whose time has come (a Nova bomb's warnings).
         if !self.timed_lines.is_empty() {

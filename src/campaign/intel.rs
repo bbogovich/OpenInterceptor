@@ -72,7 +72,8 @@ impl Campaign {
     /// every sensor's range: that is the point of it.
     pub(super) fn track_raid(&mut self, def: &StrategyDef, raid: &str, events: &mut Vec<Event>) {
         let Some(r) = def.raids.iter().position(|x| x.id == raid) else { return };
-        if self.bases.is_empty() {
+        // (Nobody hears of those nobody knows exist.)
+        if self.bases.is_empty() || self.veiled(def, &def.raids[r].faction) {
             return;
         }
         self.launch(def, r);
@@ -91,6 +92,20 @@ impl Campaign {
             None => format!("Intelligence: {name} on its way to {place}, {:.0} hours out", way / def.raids[r].speed),
         };
         notice(self, text, events);
+    }
+
+    /// `finish_research`: one of the topics the bases work on is done.
+    pub(super) fn finish_research(&mut self, def: &StrategyDef, events: &mut Vec<Event>) {
+        let busy: Vec<usize> =
+            self.bases.iter().filter_map(|b| b.research).filter(|&t| !def.research[t].repeat).collect();
+        if busy.is_empty() {
+            self.log("Nobody was working on anything the scientists could help with".to_string());
+            return;
+        }
+        let t = busy[((self.roll() * busy.len() as f32) as usize).min(busy.len() - 1)];
+        // (The base's next hour of work finds it finished, and does all that belongs to that.)
+        self.progress[t] = def.research[t].size;
+        notice(self, format!("The scientists you helped had the answer to {}", def.research[t].name), events);
     }
 
     /// Contacts that `stay` in one place leave when their time is over.

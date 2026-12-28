@@ -1,0 +1,227 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# The Interstellar Science Consortium's station and craft, and the Dominion carrier that comes
+# for its scientists (chapter 2, and the raids on science stations after it).
+
+beams:
+  # A gun that hits every time need not hit hard.
+  carrier_ray:
+    inherit: death_ray
+    name: "@beam.carrier_ray.name"
+    damage: {per_level: [14, 20, 27, 34]}
+
+behaviours:
+  # A survey ship creeping out of trouble with its instruments still trailing.
+  survey_creep:
+    states:
+      run: {do: travel, range: 34km, speed: 70%}
+  # A clipper on its way out: 28 km, ten minutes at its 47 m/s.
+  clipper_lane:
+    states:
+      run: {do: travel, range: 28km, speed: 100%}
+  # A research ship crossing the battle to its own jump point.
+  science_course:
+    states:
+      run: {do: travel, range: 20km, speed: 100%}
+  # A carrier lies off its victim, near enough for its guns.
+  carrier_siege:
+    states:
+      lie_off: {do: stand_off, keep: 2.3km, range: 2.55km, speed: 60%}
+  carrier_leaves:
+    states:
+      run: {do: travel, range: 10km, speed: 100%}
+  # Under way with its squadrons aboard: seven minutes to its jump.
+  carrier_cruise:
+    states:
+      run: {do: travel, range: 14km, speed: 50%}
+  # Whatever came out of the hangar goes back into it; without a carrier it jumps.
+  into_the_hangar:
+    states:
+      home: {do: hangar}
+  # Over to the station, half a minute at its lock, and home with whoever was behind it.
+  boarding_shuttle:
+    start: over
+    states:
+      over: {do: dock, duration: 30s, waits: yes}
+      home: {do: hangar}
+    transitions:
+      - {from: over, to: home, when: docked}
+
+  # Pirates who come with shuttles leave the ships whole: they are after whoever defends them.
+  # (A goal goes before this: what has been won back they do shoot at.)
+  hijack_escort:
+    inherit: raider_hotrod
+    prefer: {class:science_ship: 0, class:consortium_clipper: 0, class:supply_pod: 0, class:supply_pd: 0, class:guard_shuttle_gun: 0, class:turned_station: 0}
+  hijack_shuttle:
+    inherit: boarding_shuttle
+    states:
+      over: {duration: {per_level: [25s, 20s, 16s, 12s]}, waits: no}   # nothing left to take: home
+  # A ship in the wrong hands: for the jump point ahead, or the one abeam if that is nearer.
+  stolen_run:
+    states:
+      run: {do: travel, range: 6km, speed: 100%}
+
+  # Right across a battle, from one jump point to the one on the other side.
+  crossing:
+    states:
+      run: {do: travel, range: 14km, speed: 100%}
+  # Grapplers with a long way to go to their prey.
+  cargo_thief:
+    inherit: tug
+    states:
+      work: {range: 24km}
+  # Nothing left to do here: to the jump point and out.
+  heads_home:
+    states:
+      run: {do: retreat, jump: true}
+
+  # A carrier's gunners pound the station it has come for, and turn on a fighter that comes near.
+  # How well they shoot is the mission's affair (a role's `aim:`).
+  carrier_gunner:
+    prefer: {station: 4}
+    states:
+      guns: {do: turret, range: 2.7km, burst: 0.7s, pause: {per_level: [7s, 6.5s, 6s, 5s]}}
+    skill: {aim: 0.6, reaction: 0.6s}
+  turned_gunner:
+    states:
+      guns: {do: turret, range: 1.8km, burst: 0.6s, pause: {per_level: [4s, 3s, 2.5s, 2s]}}
+    skill: {aim: 0.5, reaction: 0.8s}
+
+objects:
+  carrier_gun:
+    inherit: dominion_turret_pod
+    name: "@object.carrier_gun.name"
+    beams: [carrier_ray]
+    behaviour: carrier_gunner
+  carrier_shield:
+    inherit: dominion_shield_pod
+  science_station:
+    name: "@object.science_station.name"
+    description: "@object.science_station.desc"
+    model_set: science_station
+    faction: consortium
+    kind: station
+    hit_points: 21000
+    shields: 6000
+    armor: 1500
+    point_defence: {range: 1.2km, rate: 4, chance: 40%, energy: 3}
+    modules:
+      - {slot: turret1, class: guard_turret}
+      - {slot: turret2, class: guard_turret}
+      - {slot: turret3, class: guard_turret}
+      - {slot: shield1, class: guard_shield_generator}
+  # What the Dominion leaves in a station that has gone over: one ray to a turret, and gunners who
+  # were librarians last week.
+  turned_turret:
+    inherit: guard_turret
+    faction: dominion
+    hit_points: 450
+    armor: 100
+    beams: [blaster]
+    behaviour: turned_gunner
+  turned_station:
+    inherit: science_station
+    faction: dominion
+    # Hard to destroy by mistake.
+    hit_points: 90000
+    shields: 2500
+    modules:
+      - {slot: turret1, class: turned_turret}
+      - {slot: turret2, class: turned_turret}
+      - {slot: turret3, class: turned_turret}
+      - {slot: shield1, class: guard_shield_generator}
+
+ships:
+  # What the Black Comet flew before business picked up.
+  patched_rod:
+    inherit: hotrod
+    name: "@ship.patched_rod.name"
+    description: "@ship.patched_rod.desc"
+    hit_points: 240
+    shields: 60
+    armor: 60
+    max_speed: 285
+    acceleration: 140
+    missiles: {}
+  # Fast, thin and full of people with boarding axes.
+  hijack_shuttle:
+    inherit: raider_shuttle
+    name: "@ship.hijack_shuttle.name"
+    description: "@ship.hijack_shuttle.desc"
+    hit_points: 500           # some thirty hits of a blaster in all
+    shields: 100
+    armor: 100
+    max_speed: 190
+    acceleration: 80
+    repair_rate: 1
+    behaviour: hijack_shuttle
+  science_ship:
+    inherit: survey_ship
+    name: "@ship.science_ship.name"
+    description: "@ship.science_ship.desc"
+    model_set: science_ship
+    faction: consortium
+    hit_points: 5200
+    shields: 1800
+    behaviour: science_course
+    modules:
+      - {slot: pd, class: guard_shuttle_gun}
+  consortium_clipper:
+    inherit: supply_ship
+    name: "@ship.consortium_clipper.name"
+    description: "@ship.consortium_clipper.desc"
+    faction: consortium
+    behaviour: clipper_lane
+  consortium_rocket:
+    inherit: comet
+    name: "@ship.consortium_rocket.name"
+    description: "@ship.consortium_rocket.desc"
+    faction: consortium
+    playable: false
+    behaviour: guard_pilot
+  dominion_carrier:
+    name: "@ship.dominion_carrier.name"
+    description: "@ship.dominion_carrier.desc"
+    model_set: dominion_carrier
+    voice: dominion_pilot
+    faction: dominion
+    kind: capital
+    mass: 2000000
+    playable: false
+    recovery: 6
+    point_defence: {range: 1.2km, rate: 4, chance: 60%, energy: 3}
+    hit_points: 32000
+    shields: 6000           # a science station's
+    shield_recharge: 40
+    armor: 9000
+    max_speed: 70
+    acceleration: 12
+    roll_rate: 8
+    pitch_rate: 4
+    yaw_rate: 4
+    angular_damp: 6
+    lock_speed: 300
+    energy: 4000
+    energy_recharge: 300
+    behaviour: carrier_siege
+    engine_color: [0.5, 1.0, 0.3]
+    # One gun for every direction.
+    modules:
+      - {slot: gun1, class: carrier_gun}
+      - {slot: gun2, class: carrier_gun}
+      - {slot: gun3, class: carrier_gun}
+      - {slot: gun4, class: carrier_gun}
+      - {slot: gun5, class: carrier_gun}
+      - {slot: gun6, class: carrier_gun}
+      - {slot: gun7, class: carrier_gun}
+      - {slot: gun8, class: carrier_gun}
+      - {slot: shield1, class: carrier_shield}
+  dominion_boarder:
+    # Room for twenty, and the seats have straps.
+    inherit: dominion_shuttle
+    name: "@ship.dominion_boarder.name"
+    description: "@ship.dominion_boarder.desc"
+    hit_points: 850
+    shields: 150
+    max_speed: 120
+    repair_rate: 1
+    behaviour: boarding_shuttle

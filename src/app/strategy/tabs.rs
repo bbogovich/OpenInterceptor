@@ -174,7 +174,9 @@ pub(super) fn corporations(c: &Campaign, def: &StrategyDef) -> Vec<Row> {
     };
     (l.corporations.iter().enumerate())
         .map(|(k, corp)| {
-            let sites: Vec<usize> = (0..c.logistics.facilities.len()).filter(|&f| c.owner_of(f) == Some(k)).collect();
+            let sites: Vec<usize> = (0..c.logistics.facilities.len())
+                .filter(|&f| c.owner_of(f) == Some(k) && c.facility_known(def, f))
+                .collect();
             let (score, stance) = (c.reputation(l, k), stance(k));
             let mut lines: Vec<String> = sites
                 .iter()
@@ -206,7 +208,10 @@ pub(super) fn corporations(c: &Campaign, def: &StrategyDef) -> Vec<Row> {
                 });
             }
             if lines.is_empty() {
-                lines.push("No site here yet: its goods come from Earth".into());
+                lines.push(match l.science.as_ref().is_some_and(|s| s.corporation == k) {
+                    true => "None of its stations is on our charts yet".into(),
+                    false => "No site here yet: its goods come from Earth".into(),
+                });
             }
             Row::new(format!("{} ({}): {score:.0} of 100, {stance}", corp.name, corp.trade), Act::None)
                 .cells(vec![
@@ -421,7 +426,7 @@ pub(super) fn logistics(c: &Campaign, def: &StrategyDef, base: usize, system: Op
                             Act::Survey(s),
                         ));
                     }
-                    for (t, ft) in l.facility_types.iter().enumerate() {
+                    for (t, ft) in l.facility_types.iter().enumerate().filter(|(_, ft)| ft.buildable) {
                         let why = c.facility_allowed(def, t, s).err().map(|e| format!(" ({e})")).unwrap_or_default();
                         rows.push(Row::new(
                             format!("Build a {} at {} - {}{why}", ft.name, c.systems[s].name, money(ft.cost as f64)),

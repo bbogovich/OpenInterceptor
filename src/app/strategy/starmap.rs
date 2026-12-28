@@ -153,7 +153,11 @@ impl StrategyScreen {
                 let k = c.contacts.iter().find(|k| k.id == id)?;
                 match c.is_visitor(id) {
                     true => [kind("visitor"), Err(def.raids[k.raid].name.clone()), kind("unknown")],
-                    false => [kind("rival_squadron"), Err(def.raids[k.raid].name.clone()), kind("rival")],
+                    false => {
+                        let raid = &def.raids[k.raid];
+                        let what = if raid.capital { "strike_force" } else { "rival_squadron" };
+                        [kind(what), Err(raid.name.clone()), kind("rival")]
+                    }
                 }
             }
             Sel::Craft(k) => {

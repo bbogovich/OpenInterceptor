@@ -1077,6 +1077,17 @@ pub struct Tempo {
     pub climax: Option<Climax>,
 }
 
+/// `veiled:` — a faction nobody has seen yet. Until the flag is set it flies nothing against the
+/// player, and nothing it does is reported; whoever it would have sent, somebody else flies.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Veil {
+    pub faction: String,
+    /// The campaign flag that lifts it for good.
+    pub until: String,
+    /// The raid that takes the place of its raiders (`logistics.response`), if any.
+    pub meanwhile: Option<String>,
+}
+
 /// The great attack that may end a month (`tempo.climax`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Climax {
@@ -1176,6 +1187,13 @@ pub struct Raid {
     pub known: bool,
     /// Craft sent there take a transport along (`transport`), as on a rescue.
     pub transport: bool,
+    /// The mission flown once it is attacking a ship: a convoy or a survey ship (`ambush`).
+    pub ambush: Option<String>,
+    /// Arriving, it leaves the map and this story event fires (`fires`): the battle that awaits it
+    /// there is a mission of the story. Nobody can go out to meet it.
+    pub fires: Option<String>,
+    /// There is a capital ship in it (`capital`): the map calls it a strike force.
+    pub capital: bool,
     /// It disturbs the research of bases near it (`jams`).
     pub jams: Option<Jams>,
     /// Artefacts a won battle may recover: `(item, goodies table)` — each
@@ -1400,6 +1418,7 @@ pub struct StrategyDef {
     pub flights: FlightRules,
     pub pursuit: Option<Pursuit>,
     pub tempo: Option<Tempo>,
+    pub veil: Option<Veil>,
     pub priorities: Option<Priorities>,
     /// The rival's bases and outposts (`alien_bases:`); `None`: raids by their schedules.
     pub alien_bases: Option<super::aliens::AlienBasesDef>,
@@ -1525,6 +1544,7 @@ pub fn sections() -> Vec<super::schema::Field> {
     let mut all = fields::sections_core();
     all.extend(super::logistics::sections());
     all.extend(super::corporations::sections());
+    all.push(super::science::fields());
     all.extend(super::story::sections());
     all
 }

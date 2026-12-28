@@ -655,9 +655,11 @@ impl FlightSession {
         is_mission: bool,
     ) -> Result<FlightSession, String> {
         let mission_def = match is_mission {
-            true => Some(
-                ctx.content.rules.missions.iter().find(|m| m.id == id).ok_or(format!("no mission '{id}'"))?.clone(),
-            ),
+            true => Some({
+                // (The clock picks among a mission's random choices.)
+                let m = ctx.content.rules.missions.iter().find(|m| m.id == id);
+                m.ok_or(format!("no mission '{id}'"))?.pick(macroquad::miniquad::date::now().to_bits())
+            }),
             false => None,
         };
         Self::start_with(ctx, id, ship, mission_def)

@@ -83,14 +83,15 @@ fn bank_facing(s: &Ship, from: glam::Vec3) -> f32 {
 }
 
 /// True when a wingman leaves `t` alone although it is hostile: it drifts helpless (and could
-/// be captured, unless the rule is `spare_disabled: all`). An order to attack it, given while it was already helpless, overrides that.
+/// be captured, unless the rule is `spare_disabled: all`). Or its mission wants it spared. An order to attack it, given while it was already helpless, overrides that.
 pub fn spared(w: &World, st: &AiState, t: ShipId) -> bool {
     let spares = |class: &crate::content::rules::ShipClass| match w.rules.flight.wing.spare_disabled {
         Spare::Never => false,
         Spare::Capturable => class.capturable,
         Spare::All => !class.kind.is_static(),
     };
-    st.cleared != Some(t) && w.get(t).is_some_and(|s| s.disabled && spares(w.rules.ship(s.class)))
+    let told = |s: &Ship| s.spared || s.mount.and_then(|(hub, _, _)| w.get(hub)).is_some_and(|h| h.spared);
+    st.cleared != Some(t) && w.get(t).is_some_and(|s| told(s) || s.disabled && spares(w.rules.ship(s.class)))
 }
 
 /// How soon a wingman would take `t`: 0 first; `None` = never of its own accord.

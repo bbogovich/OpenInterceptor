@@ -617,17 +617,17 @@
           "start": {"description": "the first state", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "vars": {"description": "object variables (at most 8): read with var(name), set by scripts with set_var", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
           "states": {"description": "state name: manoeuvre and parameters", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
-                "do": {"description": "the manoeuvre, or script (a Tier 2 script decides; see call:)", "enum": ["idle", "circle", "patrol", "attack", "evade", "retreat", "turret", "tow", "escort", "travel", "mine", "stand_off", "dock", "script"]},
+                "do": {"description": "the manoeuvre, or script (a Tier 2 script decides; see call:)", "enum": ["idle", "circle", "patrol", "attack", "evade", "retreat", "turret", "tow", "escort", "travel", "mine", "stand_off", "dock", "hangar", "script"]},
                 "call": {"description": "do: script: the function to run, scripts/<file>.ois:<function> (object context)", "type": "string"},
                 "every": {"description": "do: script: seconds between runs (0.5 s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
-                "fly": {"description": "do: script: the manoeuvre flown meanwhile (attack)", "enum": ["idle", "circle", "patrol", "attack", "evade", "retreat", "turret", "tow", "escort", "travel", "mine", "stand_off", "dock"]},
+                "fly": {"description": "do: script: the manoeuvre flown meanwhile (attack)", "enum": ["idle", "circle", "patrol", "attack", "evade", "retreat", "turret", "tow", "escort", "travel", "mine", "stand_off", "dock", "hangar"]},
                 "range": {"description": "attack: open fire inside; patrol: radius; turret: reach; mine: trigger distance", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "fire_cone": {"description": "fire when the aim point is within this angle of the nose", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(deg)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(deg)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "burst": {"description": "seconds of firing", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "pause": {"description": "seconds holding fire between bursts", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
-                "duration": {"description": "evade: how long; dock: how long it stays alongside", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                "duration": {"description": "evade: how long; dock: how long it stays alongside, or [3min, 5min] for a time drawn by lot", "anyOf": [{"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}, {"type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}}]},
                 "stops": {"description": "dock: how many of the goal's ships it visits, one after the other (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
-                "waits": {"description": "dock: with nowhere to dock, or when it is done, it keeps still instead of jumping out (no)", "type": "boolean"},
+                "waits": {"description": "dock: with nowhere to dock, or when it is done, it keeps still instead of jumping out; stand_off: it stops once it is near enough (no)", "type": "boolean"},
                 "speed": {"description": "fraction of top speed", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "missiles": {"description": "seconds between missile launches (0 = none)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "missile_range": {"description": "launch missiles only this close (default 2.5 × range, at least 2 km)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -677,7 +677,7 @@
               "shields_first": {"description": "while this holds, move power to shields", "type": "string"},
               "beams_first": {"description": "while this holds (and shields_first does not), move power to beams", "type": "string"}
             }},
-          "prefer": {"description": "target preferences: player, a kind (fighter, station…), class:<id> or faction:<id> → weight (2 = as if half as far)", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+          "prefer": {"description": "target preferences: player, a kind (fighter, station…), class:<id> or faction:<id> → weight (2 = as if half as far, 0 = never picked by the pilot itself)", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
           "retreat_when_disarmed": {"description": "jump out by chance when every beam mount is gone", "type": "object", "additionalProperties": false, "properties": {
               "to": {"description": "the state to switch to (a retreat with jump: true)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
               "every": {"description": "roll at most this often (5s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -745,6 +745,7 @@
           "briefing_names": {"description": "what the %s of an original briefing text name, in order", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
           "order": {"description": "sort key in the launcher", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "cargo": {"description": "the role whose cargo containers count: the debrief reports the share still aboard", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+          "guards": {"description": "the role that is the attacked ship's own fighters: the campaign says how many it has", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "prisoners": {"description": "containers of the cargo role the enemy tows away hold people: the campaign can rescue them (no)", "type": "boolean"},
           "starfield_seed": {"description": "the star field", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "environment": {"description": "the battle environment (environments.<id>; default open space)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
@@ -812,9 +813,27 @@
                   }},
                 "stays_disabled": {"description": "a disabled member never recovers: for craft the mission wants stopped (no)", "type": "boolean"},
                 "scuttle": {"description": "a disabled member blows itself up while this holds (disabled enemies count as destroyed in it)", "type": "string"},
-                "change": {"description": "its members take up another behaviour", "type": "object", "additionalProperties": false, "properties": {
+                "spare": {"description": "while it holds the player's wingmen leave its members and their modules alone", "type": "string"},
+                "turns": {"description": "its members and their modules change sides", "type": "object", "additionalProperties": false, "properties": {
+                    "when": {"description": "when it first holds", "type": "string"},
+                    "faction": {"description": "the faction (factions.<id>) they count for from then on", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+                  }},
+                "change": {"description": "its members take up another behaviour, or go for somebody else", "type": "object", "additionalProperties": false, "properties": {
                     "when": {"description": "when it first holds, also after the mission is decided", "type": "string"},
-                    "behaviour": {"description": "the behaviour they fly from then on", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+                    "behaviour": {"description": "the behaviour they fly from then on", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                    "goal": {"description": "whom they attack or guard from then on", "type": "object", "additionalProperties": false, "properties": {
+                        "attack": {"description": "destroy these; turn on a defender only near them", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
+                        "guard": {"description": "stay with these and meet what comes near them", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
+                        "take": {"description": "disable these and leave them to the tugs; tugs fetch them (passenger: whoever has the passenger aboard)", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
+                        "to": {"description": "with take, tugs: the role they bring them to, instead of jumping out with them", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                        "destroy_when": {"description": "with take: once this holds they are to be destroyed after all", "type": "string"},
+                        "leash": {"description": "how far from them a fight may drift (default: the behaviour's tactics.leash)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "respond": {"description": "enemies nearer than this are met (default: tactics.respond)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "chance": {"description": "with attack: the chance that a pilot choosing a target takes the goal", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "attackers": {"description": "with attack: no more than this many go for it at a time (0 = none)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "at_least": {"description": "with attack: this many stay on it whoever else comes (with chance: the next pilot goes without a roll)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "near_me": {"description": "with guard: enemies nearer to the guard than this come first, then those nearest its charge", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      }}
                   }},
                 "flight": {"description": "they fly in formation until the enemy is near (the behaviour's tactics:)", "type": "boolean"},
                 "protect": {"description": "an objective the player must keep alive", "type": "boolean"},
@@ -825,14 +844,20 @@
                 "destroyed_systems": {"description": "systems that start destroyed", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
                 "formation": {"description": "wingmen and escorts: the formation they fly in (formations.<id>)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                 "escort": {"description": "escorts: the role whose newest member they fly in formation on (a tug)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                "heading": {"description": "which way they face, [yaw, pitch] in degrees as in bearing (default: towards the player's start)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                 "speed": {"description": "starting speed, m/s", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "at": {"description": "where it enters", "type": "object", "additionalProperties": false, "properties": {
                     "distance": {"description": "from the reference point", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                     "bearing": {"description": "[yaw, pitch] in degrees from straight ahead, or random", "anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}, {"enum": ["random"]}]},
                     "from": {"description": "a role to place it relative to (default: the player's start)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                     "spread": {"description": "how far apart the members are (default 120m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "hangar": {"description": "it comes out of the hangar of this role's ship, instead of the rest", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                    "jump_point": {"description": "it comes by one of the battle's jump points, instead of the rest: any, or the one nearest to from:", "enum": ["random", "nearest"]},
                     "clear": {"description": "free space kept to every craft already there, hull to hull (default the bigger hull's radius, at least 25m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
                   }},
+                "surprise": {"description": "the briefing's list of forces keeps quiet about it (no)", "type": "boolean"},
+                "home": {"description": "the role whose ship's hangar it goes back to (do: hangar)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                "aim": {"description": "how well it and its turrets shoot, 100 % = without error (the behaviours' skill.aim)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "arrive": {"description": "when it enters (default: at the start)", "type": "string"},
                 "delay": {"description": "how long after arrive: first held it enters: 20s, or [10s, 40s] for a time drawn by lot", "anyOf": [{"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}, {"type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}}]}
               }}},
@@ -841,6 +866,8 @@
                 "bearing": {"description": "[yaw, pitch] in degrees from straight ahead, or random", "anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}, {"enum": ["random"]}]},
                 "from": {"description": "a role to place it relative to (default: the player's start)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                 "spread": {"description": "how far apart the members are (default 120m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                "hangar": {"description": "it comes out of the hangar of this role's ship, instead of the rest", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                "jump_point": {"description": "it comes by one of the battle's jump points, instead of the rest: any, or the one nearest to from:", "enum": ["random", "nearest"]},
                 "clear": {"description": "free space kept to every craft already there, hull to hull (default the bigger hull's radius, at least 25m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
               }}},
           "passenger": {"description": "somebody aboard one craft of a role, whom shuttles of both sides come to fetch", "type": "object", "additionalProperties": false, "properties": {
@@ -857,6 +884,22 @@
               "found": {"description": "the message when the player has found them; {name}: the craft", "type": "string"},
               "taken": {"description": "the message when a shuttle has them aboard; {name}: the shuttle", "type": "string"}
             }},
+          "boarding": {"description": "ships that enemy craft take over by docking with them, and how they are won back", "type": "object", "additionalProperties": false, "properties": {
+              "ships": {"description": "the roles whose ships can be taken over, the most wanted first", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "boarders": {"description": "the enemy roles that dock with them; each goes for a ship of its own if it can", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "rescue": {"description": "the role of the player's side that docks with a stopped one and wins it back", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "avengers": {"description": "enemy roles that shoot at what has been won back", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "destroy": {"description": "ships the avengers shoot at although nobody could take them", "type": "object", "additionalProperties": false, "properties": {
+                  "ships": {"description": "the roles", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+                  "when": {"description": "from when on: docking_failed(shuttles)", "type": "string"}
+                }},
+              "runs": {"description": "the behaviour (behaviours.<id>) that flies a stolen ship away", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "runs_at_least": {"description": "it makes for the nearest jump point that is at least this far off, or for the farthest (0)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "stops_after": {"description": "damage to armour and hull after which a stolen ship gives up (never)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "taken": {"description": "the message when a ship is taken over; {name}: the ship", "type": "string"},
+              "stopped": {"description": "the message when a stolen one gives up; {name}: the ship", "type": "string"},
+              "retaken": {"description": "the message when it is won back; {name}: the ship", "type": "string"}
+            }},
           "hostile": {"description": "pairs of factions that are enemies in this battle, whatever they are elsewhere: [[dominion, raiders]]", "type": "array", "items": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
           "waves": {"description": "reinforcements", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
                 "role": {"description": "the role that gets more craft", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
@@ -867,15 +910,20 @@
                     "bearing": {"description": "[yaw, pitch] in degrees from straight ahead, or random", "anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}, {"enum": ["random"]}]},
                     "from": {"description": "a role to place it relative to (default: the player's start)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                     "spread": {"description": "how far apart the members are (default 120m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "hangar": {"description": "it comes out of the hangar of this role's ship, instead of the rest", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                    "jump_point": {"description": "it comes by one of the battle's jump points, instead of the rest: any, or the one nearest to from:", "enum": ["random", "nearest"]},
                     "clear": {"description": "free space kept to every craft already there, hull to hull (default the bigger hull's radius, at least 25m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
                   }},
-                "every": {"description": "comes again this long after it last came, while when holds", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+                "every": {"description": "comes again this long after it last came, while when holds", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                "after": {"description": "how long after when: held it comes (0): 45s, or [60s, 90s] for any time between", "anyOf": [{"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}, {"type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}}]},
+                "times": {"description": "it comes this many times at most, whenever when: holds (1; with every: no limit)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
               }}},
           "objectives": {"description": "how the battle ends", "type": "object", "additionalProperties": false, "properties": {
               "win": {"description": "the player wins when this holds", "type": "string"},
               "lose": {"description": "the player loses when this holds (checked first)", "type": "string"},
               "draw": {"description": "a draw", "type": "string"},
-              "secured": {"description": "once this holds the battle is won, but it goes on until the player leaves or is lost", "type": "string"}
+              "secured": {"description": "once this holds the battle is won, but it goes on until the player leaves or is lost", "type": "string"},
+              "over": {"description": "with secured: the battle ends when this holds, and no sooner by itself", "type": "string"}
             }},
           "needs": {"description": "in a campaign, what one of the craft sent must carry", "type": "object", "additionalProperties": false, "properties": {
               "missile": {"description": "a missile (missiles.<id>)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
@@ -898,6 +946,23 @@
                 }}
             }},
           "optional": {"description": "optional objectives, reported on the debrief", "type": "object", "additionalProperties": {"type": "string"}},
+          "orders": {"description": "the primary objective in a few words, for the briefing (a @key)", "type": "string"},
+          "secondary": {"description": "objectives that are not needed to win, with a reward", "type": "object", "additionalProperties": {"anyOf": [{"type": "string"}, {"type": "object", "additionalProperties": false, "properties": {
+                  "when": {"description": "met once this has held", "type": "string"},
+                  "keep": {"description": "met if this holds when the battle has been won", "type": "string"},
+                  "text": {"description": "what the briefing calls it (a @key)", "type": "string"},
+                  "hidden": {"description": "not told in the briefing (no)", "type": "boolean"},
+                  "about": {"description": "the role it is about; dropped when a campaign sends none of that role", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                  "reward": {"description": "actions, as in outcomes: (money(50000), score(x), intel(y) …)", "type": "array", "items": {"type": "string"}}
+                }}]}},
+          "tertiary": {"description": "what the intelligence service would like, with a reward", "type": "object", "additionalProperties": {"anyOf": [{"type": "string"}, {"type": "object", "additionalProperties": false, "properties": {
+                  "when": {"description": "met once this has held", "type": "string"},
+                  "keep": {"description": "met if this holds when the battle has been won", "type": "string"},
+                  "text": {"description": "what the briefing calls it (a @key)", "type": "string"},
+                  "hidden": {"description": "not told in the briefing (no)", "type": "boolean"},
+                  "about": {"description": "the role it is about; dropped when a campaign sends none of that role", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                  "reward": {"description": "actions, as in outcomes: (money(50000), score(x), intel(y) …)", "type": "array", "items": {"type": "string"}}
+                }}]}},
           "timer": {"description": "a time limit", "type": "object", "additionalProperties": false, "properties": {
               "after": {"description": "battle time", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
               "then": {"description": "the result when it runs out", "enum": ["win", "lose", "draw", "retreat"]}
@@ -911,6 +976,248 @@
               }}},
           "debrief": {"description": "result: debrief text (a @key); {system}, {base}, {corporation} … are filled in", "type": "object", "additionalProperties": {"type": "string"}},
           "debrief_names": {"description": "result: what the %s of an original debrief text name, in order", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
+          "random": {"description": "groups of choices, one of each drawn for every battle and merged over the mission: {place: [{…}, {…}], enemy: [{…}, {…}]}", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
+                  "name": {"description": "shown in the launcher (a @key)", "type": "string"},
+                  "briefing": {"description": "the briefing text (a @key); {system}, {base}, {enemy} and {raid} are filled in", "type": "string"},
+                  "briefing_names": {"description": "what the %s of an original briefing text name, in order", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+                  "order": {"description": "sort key in the launcher", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "cargo": {"description": "the role whose cargo containers count: the debrief reports the share still aboard", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                  "guards": {"description": "the role that is the attacked ship's own fighters: the campaign says how many it has", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                  "prisoners": {"description": "containers of the cargo role the enemy tows away hold people: the campaign can rescue them (no)", "type": "boolean"},
+                  "starfield_seed": {"description": "the star field", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "environment": {"description": "the battle environment (environments.<id>; default open space)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                  "hazards": {"description": "asteroids, a minefield, a black hole, an ion storm", "type": "object", "additionalProperties": false, "properties": {
+                      "asteroids": {"description": "an asteroid field", "type": "object", "additionalProperties": false, "properties": {
+                          "class": {"description": "the asteroid object class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                          "count": {"description": "how many", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                          "radius": {"description": "the sphere they are scattered in", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                          "center": {"description": "the sphere's centre [x, y, z], metres", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                          "spin": {"description": "largest turn rate, degrees per second", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                          "faction": {"description": "their faction (default: the class's own)", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+                        }},
+                      "minefield": {"description": "a minefield", "type": "object", "additionalProperties": false, "properties": {
+                          "class": {"description": "the mine class (kind: mine)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                          "count": {"description": "how many", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                          "radius": {"description": "the sphere they are scattered in", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                          "center": {"description": "the sphere's centre [x, y, z], metres", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                          "spin": {"description": "largest turn rate, degrees per second", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                          "faction": {"description": "their faction (default: the class's own)", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+                        }},
+                      "black_hole": {"description": "a black hole", "type": "object", "additionalProperties": false, "properties": {
+                          "position": {"description": "where it is [x, y, z], metres", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                          "pull": {"description": "acceleration towards it at 1 km, m/s² (grows with 1/d²)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                          "radius": {"description": "craft closer than this are destroyed", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+                        }},
+                      "ion_storm": {"description": "an ion storm", "type": "object", "additionalProperties": false, "properties": {
+                          "sensors": {"description": "radar range factor, e.g. 40%", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+                        }}
+                    }},
+                  "sun": {"description": "direction of the sun", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                  "player": {"description": "the player's craft", "type": "object", "additionalProperties": false, "properties": {
+                      "class": {"description": "the player's ship class, or choose", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                      "position": {"description": "the player's start", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                      "ambushed": {"description": "it starts deep in the battle, not coming out of a jump point (no)", "type": "boolean"}
+                    }},
+                  "roles": {"description": "role name: a group of craft", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
+                        "class": {"description": "a class id, or a list: each member picks one at random", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
+                        "count": {"description": "how many: 3, or [min, max]", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}, {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}]},
+                        "faction": {"description": "faction id (default: the class's)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                        "ai": {"description": "how it is flown (default enemy)", "enum": ["enemy", "wingman", "target", "idle"]},
+                        "behaviour": {"description": "behaviour id instead of the class's", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                        "personalities": {"description": "behaviours its pilots are drawn from, with weights: {bold: 3, cautious: 1}", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                        "goal": {"description": "whom the group attacks or guards (roles)", "type": "object", "additionalProperties": false, "properties": {
+                            "attack": {"description": "destroy these; turn on a defender only near them", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
+                            "guard": {"description": "stay with these and meet what comes near them", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
+                            "take": {"description": "disable these and leave them to the tugs; tugs fetch them (passenger: whoever has the passenger aboard)", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
+                            "to": {"description": "with take, tugs: the role they bring them to, instead of jumping out with them", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                            "destroy_when": {"description": "with take: once this holds they are to be destroyed after all", "type": "string"},
+                            "leash": {"description": "how far from them a fight may drift (default: the behaviour's tactics.leash)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                            "respond": {"description": "enemies nearer than this are met (default: tactics.respond)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                            "chance": {"description": "with attack: the chance that a pilot choosing a target takes the goal", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                            "attackers": {"description": "with attack: no more than this many go for it at a time (0 = none)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                            "at_least": {"description": "with attack: this many stay on it whoever else comes (with chance: the next pilot goes without a roll)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                            "near_me": {"description": "with guard: enemies nearer to the guard than this come first, then those nearest its charge", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+                          }},
+                        "inspect": {"description": "the player can inspect its members: conditions ask inspected(role)", "type": "object", "additionalProperties": false, "properties": {
+                            "range": {"description": "how near the player must hold it as the target (400 m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                            "time": {"description": "for how long (2 s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                            "line": {"description": "the message when it is done; {name}: the craft", "type": "string"},
+                            "disabled": {"description": "only a disabled craft can be inspected (no)", "type": "boolean"}
+                          }},
+                        "yields": {"description": "a member shot down to this gives up: it is disabled for good", "type": "object", "additionalProperties": false, "properties": {
+                            "hull": {"description": "the hull below which it gives up (50 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                            "line": {"description": "the message then; {name}: the craft", "type": "string"}
+                          }},
+                        "stays_disabled": {"description": "a disabled member never recovers: for craft the mission wants stopped (no)", "type": "boolean"},
+                        "scuttle": {"description": "a disabled member blows itself up while this holds (disabled enemies count as destroyed in it)", "type": "string"},
+                        "spare": {"description": "while it holds the player's wingmen leave its members and their modules alone", "type": "string"},
+                        "turns": {"description": "its members and their modules change sides", "type": "object", "additionalProperties": false, "properties": {
+                            "when": {"description": "when it first holds", "type": "string"},
+                            "faction": {"description": "the faction (factions.<id>) they count for from then on", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+                          }},
+                        "change": {"description": "its members take up another behaviour, or go for somebody else", "type": "object", "additionalProperties": false, "properties": {
+                            "when": {"description": "when it first holds, also after the mission is decided", "type": "string"},
+                            "behaviour": {"description": "the behaviour they fly from then on", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                            "goal": {"description": "whom they attack or guard from then on", "type": "object", "additionalProperties": false, "properties": {
+                                "attack": {"description": "destroy these; turn on a defender only near them", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
+                                "guard": {"description": "stay with these and meet what comes near them", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
+                                "take": {"description": "disable these and leave them to the tugs; tugs fetch them (passenger: whoever has the passenger aboard)", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
+                                "to": {"description": "with take, tugs: the role they bring them to, instead of jumping out with them", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                                "destroy_when": {"description": "with take: once this holds they are to be destroyed after all", "type": "string"},
+                                "leash": {"description": "how far from them a fight may drift (default: the behaviour's tactics.leash)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                                "respond": {"description": "enemies nearer than this are met (default: tactics.respond)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                                "chance": {"description": "with attack: the chance that a pilot choosing a target takes the goal", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                                "attackers": {"description": "with attack: no more than this many go for it at a time (0 = none)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                                "at_least": {"description": "with attack: this many stay on it whoever else comes (with chance: the next pilot goes without a roll)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                                "near_me": {"description": "with guard: enemies nearer to the guard than this come first, then those nearest its charge", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+                              }}
+                          }},
+                        "flight": {"description": "they fly in formation until the enemy is near (the behaviour's tactics:)", "type": "boolean"},
+                        "protect": {"description": "an objective the player must keep alive", "type": "boolean"},
+                        "priority": {"description": "what the mission turns on (a grappler, a courier): the radar rings its members", "type": "boolean"},
+                        "state": {"description": "model-set state (a construction stage)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                        "modules": {"description": "attachment point: the class mounted there, instead of the class's own modules", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+                        "hull": {"description": "starting hull", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "destroyed_systems": {"description": "systems that start destroyed", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+                        "formation": {"description": "wingmen and escorts: the formation they fly in (formations.<id>)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                        "escort": {"description": "escorts: the role whose newest member they fly in formation on (a tug)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                        "heading": {"description": "which way they face, [yaw, pitch] in degrees as in bearing (default: towards the player's start)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                        "speed": {"description": "starting speed, m/s", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "at": {"description": "where it enters", "type": "object", "additionalProperties": false, "properties": {
+                            "distance": {"description": "from the reference point", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                            "bearing": {"description": "[yaw, pitch] in degrees from straight ahead, or random", "anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}, {"enum": ["random"]}]},
+                            "from": {"description": "a role to place it relative to (default: the player's start)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                            "spread": {"description": "how far apart the members are (default 120m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                            "hangar": {"description": "it comes out of the hangar of this role's ship, instead of the rest", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                            "jump_point": {"description": "it comes by one of the battle's jump points, instead of the rest: any, or the one nearest to from:", "enum": ["random", "nearest"]},
+                            "clear": {"description": "free space kept to every craft already there, hull to hull (default the bigger hull's radius, at least 25m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+                          }},
+                        "surprise": {"description": "the briefing's list of forces keeps quiet about it (no)", "type": "boolean"},
+                        "home": {"description": "the role whose ship's hangar it goes back to (do: hangar)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                        "aim": {"description": "how well it and its turrets shoot, 100 % = without error (the behaviours' skill.aim)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "arrive": {"description": "when it enters (default: at the start)", "type": "string"},
+                        "delay": {"description": "how long after arrive: first held it enters: 20s, or [10s, 40s] for a time drawn by lot", "anyOf": [{"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}, {"type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}}]}
+                      }}},
+                  "jump_points": {"description": "further ways out (flight.jump_points), besides the one the player comes by and those its travellers make for", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                        "distance": {"description": "from the reference point", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "bearing": {"description": "[yaw, pitch] in degrees from straight ahead, or random", "anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}, {"enum": ["random"]}]},
+                        "from": {"description": "a role to place it relative to (default: the player's start)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                        "spread": {"description": "how far apart the members are (default 120m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "hangar": {"description": "it comes out of the hangar of this role's ship, instead of the rest", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                        "jump_point": {"description": "it comes by one of the battle's jump points, instead of the rest: any, or the one nearest to from:", "enum": ["random", "nearest"]},
+                        "clear": {"description": "free space kept to every craft already there, hull to hull (default the bigger hull's radius, at least 25m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      }}},
+                  "passenger": {"description": "somebody aboard one craft of a role, whom shuttles of both sides come to fetch", "type": "object", "additionalProperties": false, "properties": {
+                      "aboard": {"description": "the role: they are on one of its craft, drawn by lot, which inspect: tells", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                      "seekers": {"description": "how the enemy finds them", "type": "object", "additionalProperties": false, "properties": {
+                          "role": {"description": "the enemy craft that look for them", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                          "range": {"description": "how near a craft they must be (400 m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                          "time": {"description": "for how long, all in all (8 s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                          "line": {"description": "the message when they have found them; {name}: the craft", "type": "string"}
+                        }},
+                      "known": {"description": "both sides know from the start which craft it is (no)", "type": "boolean"},
+                      "stopped": {"description": "they can be taken off a craft only once it is disabled, also the first one (no)", "type": "boolean"},
+                      "shuttles": {"description": "the roles of either side that dock and take them away", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+                      "found": {"description": "the message when the player has found them; {name}: the craft", "type": "string"},
+                      "taken": {"description": "the message when a shuttle has them aboard; {name}: the shuttle", "type": "string"}
+                    }},
+                  "boarding": {"description": "ships that enemy craft take over by docking with them, and how they are won back", "type": "object", "additionalProperties": false, "properties": {
+                      "ships": {"description": "the roles whose ships can be taken over, the most wanted first", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+                      "boarders": {"description": "the enemy roles that dock with them; each goes for a ship of its own if it can", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+                      "rescue": {"description": "the role of the player's side that docks with a stopped one and wins it back", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                      "avengers": {"description": "enemy roles that shoot at what has been won back", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+                      "destroy": {"description": "ships the avengers shoot at although nobody could take them", "type": "object", "additionalProperties": false, "properties": {
+                          "ships": {"description": "the roles", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+                          "when": {"description": "from when on: docking_failed(shuttles)", "type": "string"}
+                        }},
+                      "runs": {"description": "the behaviour (behaviours.<id>) that flies a stolen ship away", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                      "runs_at_least": {"description": "it makes for the nearest jump point that is at least this far off, or for the farthest (0)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "stops_after": {"description": "damage to armour and hull after which a stolen ship gives up (never)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "taken": {"description": "the message when a ship is taken over; {name}: the ship", "type": "string"},
+                      "stopped": {"description": "the message when a stolen one gives up; {name}: the ship", "type": "string"},
+                      "retaken": {"description": "the message when it is won back; {name}: the ship", "type": "string"}
+                    }},
+                  "hostile": {"description": "pairs of factions that are enemies in this battle, whatever they are elsewhere: [[dominion, raiders]]", "type": "array", "items": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
+                  "waves": {"description": "reinforcements", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                        "role": {"description": "the role that gets more craft", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                        "when": {"description": "when (once, unless every:)", "type": "string"},
+                        "count": {"description": "how many (default: the role's count)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}, {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}]},
+                        "at": {"description": "where (default: the role's arrival)", "type": "object", "additionalProperties": false, "properties": {
+                            "distance": {"description": "from the reference point", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                            "bearing": {"description": "[yaw, pitch] in degrees from straight ahead, or random", "anyOf": [{"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}, {"enum": ["random"]}]},
+                            "from": {"description": "a role to place it relative to (default: the player's start)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                            "spread": {"description": "how far apart the members are (default 120m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                            "hangar": {"description": "it comes out of the hangar of this role's ship, instead of the rest", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                            "jump_point": {"description": "it comes by one of the battle's jump points, instead of the rest: any, or the one nearest to from:", "enum": ["random", "nearest"]},
+                            "clear": {"description": "free space kept to every craft already there, hull to hull (default the bigger hull's radius, at least 25m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+                          }},
+                        "every": {"description": "comes again this long after it last came, while when holds", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "after": {"description": "how long after when: held it comes (0): 45s, or [60s, 90s] for any time between", "anyOf": [{"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}, {"type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}}]},
+                        "times": {"description": "it comes this many times at most, whenever when: holds (1; with every: no limit)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      }}},
+                  "objectives": {"description": "how the battle ends", "type": "object", "additionalProperties": false, "properties": {
+                      "win": {"description": "the player wins when this holds", "type": "string"},
+                      "lose": {"description": "the player loses when this holds (checked first)", "type": "string"},
+                      "draw": {"description": "a draw", "type": "string"},
+                      "secured": {"description": "once this holds the battle is won, but it goes on until the player leaves or is lost", "type": "string"},
+                      "over": {"description": "with secured: the battle ends when this holds, and no sooner by itself", "type": "string"}
+                    }},
+                  "needs": {"description": "in a campaign, what one of the craft sent must carry", "type": "object", "additionalProperties": false, "properties": {
+                      "missile": {"description": "a missile (missiles.<id>)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                      "text": {"description": "said when nobody carries it (a @key)", "type": "string"}
+                    }},
+                  "flagship": {"description": "in a campaign, the capital ship (base_types.<id>) that takes the first protected role", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                  "jump": {"description": "a second part of the battle, in another place", "type": "object", "additionalProperties": false, "properties": {
+                      "when": {"description": "when the player's hyperdrive leads there instead of home; it stays so", "type": "string"},
+                      "ready": {"description": "the line that says so (a @key)", "type": "string"},
+                      "environment": {"description": "the second part's environment (environments.<id>; default open space)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                      "at": {"description": "where the player comes out, facing -Z; bearings count from here afterwards", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                      "spacing": {"description": "how far apart the player's side stands (125m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "repair": {"description": "the player's side is whole again (no)", "type": "boolean"},
+                      "rearm": {"description": "the player's side's missile racks are full again: yes, or a condition (no)", "anyOf": [{"type": "boolean"}, {"type": "string"}]},
+                      "rearm_except": {"description": "missiles that are not replaced", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+                      "home": {"description": "the way home from the second part (default: from anywhere)", "type": "object", "additionalProperties": false, "properties": {
+                          "role": {"description": "the role whose ship takes the player home", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                          "within": {"description": "how near to it the player must be to jump (1km)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                          "line": {"description": "said when the player is farther away (a @key)", "type": "string"}
+                        }}
+                    }},
+                  "optional": {"description": "optional objectives, reported on the debrief", "type": "object", "additionalProperties": {"type": "string"}},
+                  "orders": {"description": "the primary objective in a few words, for the briefing (a @key)", "type": "string"},
+                  "secondary": {"description": "objectives that are not needed to win, with a reward", "type": "object", "additionalProperties": {"anyOf": [{"type": "string"}, {"type": "object", "additionalProperties": false, "properties": {
+                          "when": {"description": "met once this has held", "type": "string"},
+                          "keep": {"description": "met if this holds when the battle has been won", "type": "string"},
+                          "text": {"description": "what the briefing calls it (a @key)", "type": "string"},
+                          "hidden": {"description": "not told in the briefing (no)", "type": "boolean"},
+                          "about": {"description": "the role it is about; dropped when a campaign sends none of that role", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                          "reward": {"description": "actions, as in outcomes: (money(50000), score(x), intel(y) …)", "type": "array", "items": {"type": "string"}}
+                        }}]}},
+                  "tertiary": {"description": "what the intelligence service would like, with a reward", "type": "object", "additionalProperties": {"anyOf": [{"type": "string"}, {"type": "object", "additionalProperties": false, "properties": {
+                          "when": {"description": "met once this has held", "type": "string"},
+                          "keep": {"description": "met if this holds when the battle has been won", "type": "string"},
+                          "text": {"description": "what the briefing calls it (a @key)", "type": "string"},
+                          "hidden": {"description": "not told in the briefing (no)", "type": "boolean"},
+                          "about": {"description": "the role it is about; dropped when a campaign sends none of that role", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                          "reward": {"description": "actions, as in outcomes: (money(50000), score(x), intel(y) …)", "type": "array", "items": {"type": "string"}}
+                        }}]}},
+                  "timer": {"description": "a time limit", "type": "object", "additionalProperties": false, "properties": {
+                      "after": {"description": "battle time", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "then": {"description": "the result when it runs out", "enum": ["win", "lose", "draw", "retreat"]}
+                    }},
+                  "outcomes": {"description": "result: actions (score(x), salvage, relation(f, +n) …)", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
+                  "chatter": {"description": "radio lines", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                        "when": {"description": "said once when this first holds", "type": "string"},
+                        "line": {"description": "the line (a @key)", "type": "string"},
+                        "voice": {"description": "a radio clip spoken with the line", "type": "string"},
+                        "speaker": {"description": "who says it (voices.<id>): its name and face on the comms panel", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+                      }}},
+                  "debrief": {"description": "result: debrief text (a @key); {system}, {base}, {corporation} … are filled in", "type": "object", "additionalProperties": {"type": "string"}},
+                  "debrief_names": {"description": "result: what the %s of an original debrief text name, in order", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
+                  "weight": {"description": "how likely this choice is beside the others (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
+                  "delete": {"type": "boolean"},
+                  "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
+                }}}},
           "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
           "delete": {"type": "boolean"},
           "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
@@ -1456,6 +1763,7 @@
                           "rival": {"description": "The enemy", "type": "string"},
                           "squadron": {"description": "Squadron", "type": "string"},
                           "rival_squadron": {"description": "Enemy squadron", "type": "string"},
+                          "strike_force": {"description": "Enemy strike force", "type": "string"},
                           "freighter": {"description": "Freighter", "type": "string"},
                           "survey": {"description": "Survey ship", "type": "string"},
                           "probe": {"description": "Probe", "type": "string"},
@@ -1837,6 +2145,7 @@
                         "rival": {"description": "The enemy", "type": "string"},
                         "squadron": {"description": "Squadron", "type": "string"},
                         "rival_squadron": {"description": "Enemy squadron", "type": "string"},
+                        "strike_force": {"description": "Enemy strike force", "type": "string"},
                         "freighter": {"description": "Freighter", "type": "string"},
                         "survey": {"description": "Survey ship", "type": "string"},
                         "probe": {"description": "Probe", "type": "string"},
@@ -2095,6 +2404,7 @@
             "color": {"description": "on the radar and of the lightning ([0.72, 0.35, 1.0])", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
             "texture": {"description": "the lightning seen from inside: a tiling picture (none)", "type": "string"}
           }},
+        "docking": {"description": "craft that dock are held at each other's dock points and move as one; hangars work (no)", "type": "boolean"},
         "disabled": {"description": "what becomes of disabled craft: when they recover, whether they count as beaten, how they look", "type": "object", "additionalProperties": false, "properties": {
             "recovers": {"description": "AI craft have their engines back after this long: 90s, or [75s, 120s] (default: as they repair them)", "anyOf": [{"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}, {"type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}}]},
             "recovers_to": {"description": "how much of the engines and thrusters works then (60%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -2708,6 +3018,7 @@
           "react_on_detect": {"description": "chance it turns on the base whose sensors see it (per_level allowed)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
           "speed": {"description": "map units per hour", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "siege": {"description": "the mission flown once it is attacking a facility (default: construction_strikes.mission)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+          "ambush": {"description": "the mission flown once it is attacking a convoy, a survey or a research ship (default: that of logistics)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "en_route": {"description": "the mission flown when it is met on its way (with pursuit); mission is then the one at its target", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "strikes": {"description": "attacks what it reaches unopposed (default yes); no: a courier or supply run", "type": "boolean"},
           "stays": {"description": "does not fly: it is at one system for this long (a hidden base)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -2715,6 +3026,8 @@
           "from": {"description": "the system it sets out from (far away)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "known": {"description": "the player knows of it at once, whatever the sensors see (no)", "type": "boolean"},
           "transport": {"description": "craft sent there take a free transport along, as on a rescue (no)", "type": "boolean"},
+          "fires": {"description": "a story event that fires when it arrives (it then leaves the map); nobody can go out to meet it", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+          "capital": {"description": "it has a capital ship: the map calls it a strike force, not a squadron (no)", "type": "boolean"},
           "jams": {"description": "disturbs the research of bases near it until it is beaten or leaves", "type": "object", "additionalProperties": false, "properties": {
               "radius": {"description": "how near a base it must be, in map units", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
               "share": {"description": "the part of the base's research lost (default all; none with links)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -2832,6 +3145,11 @@
             "days": {"description": "between which days of the month (22, 28)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
             "raids": {"description": "one of these raids", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}
           }}
+      }},
+    "veiled": {"description": "a faction that is a secret when the campaign begins", "type": "object", "additionalProperties": false, "properties": {
+        "faction": {"description": "who has not been seen yet: none of its raids fly", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+        "until": {"description": "the campaign flag that lifts it for good (set_flag)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+        "meanwhile": {"description": "the raid sent in place of its raiders (logistics.response)", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
       }},
     "production_priorities": {"description": "how the jobs of a production queue share the workers (default: the first takes all)", "type": "object", "additionalProperties": false, "properties": {
         "levels": {"description": "the levels, least first", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
@@ -3393,6 +3711,7 @@
           "cost": {"description": "build price", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "time": {"description": "time to build", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
           "storage": {"description": "store capacity", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+          "buildable": {"description": "the player can order one (yes); no: only corporations have them", "type": "boolean"},
           "lines": {"description": "manufacturing: recipes at once", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "research_rate": {"description": "research: work units an hour", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "hub": {"description": "the battle object at the facility", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
@@ -3536,6 +3855,45 @@
           }},
         "defection": {"description": "added to the rival's aggression when one changes sides (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
       }},
+    "science": {"description": "a neutral scientific body: stations, a research ship and freight between them", "type": "object", "additionalProperties": false, "properties": {
+        "corporation": {"description": "which of the corporations it is; its start sites are its stations", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+        "voyages": {"description": "one research ship at a time flies from a station to a system, then to another station", "type": "object", "additionalProperties": false, "properties": {
+            "every": {"description": "time between two voyages of the research ship (4d)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "stay": {"description": "how long it works in the system it was sent to (30h)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "freighters": {"description": "how many freighters go along, least and most (0, 3)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}
+          }},
+        "freight": {"description": "what is brought to its stations; it pays whatever it costs", "type": "object", "additionalProperties": false, "properties": {
+            "every": {"description": "time between two loads: ore, parts, or from station to station (3d)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "goods": {"description": "the raw material it orders from the mines", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+          }},
+        "escorts": {"description": "its own rockets", "type": "object", "additionalProperties": false, "properties": {
+            "max": {"description": "rockets it keeps to escort the research ship (2)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "time": {"description": "how long one takes to build (12d)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "repel": {"description": "chance an hour, for each, to drive attackers off (5 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+          }},
+        "ship": {"description": "what a new research ship needs once the old one is lost", "type": "object", "additionalProperties": false, "properties": {
+            "refinery": {"description": "deliveries from mines (5)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "factory": {"description": "deliveries from factories (5)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+          }},
+        "attacks": {"description": "raids on its stations and ships", "type": "object", "additionalProperties": false, "properties": {
+            "every": {"description": "time between rolls (7d)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "chance": {"description": "chance per roll (50 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "warning": {"description": "how long before they arrive they are seen (10h)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "ships": {"description": "the part of the attacks that goes for its ships (35 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "raids": {"description": "who comes", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                  "raid": {"description": "a raid; its siege is the battle", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                  "boards": {"description": "it wants the people: unanswered, it counts as a boarding (no)", "type": "boolean"},
+                  "ships": {"description": "it goes for the ships, not a station (no)", "type": "boolean"},
+                  "weight": {"description": "how often, against the others (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                }}}
+          }},
+        "fall": {"description": "what becomes of its stations", "type": "object", "additionalProperties": false, "properties": {
+            "chance": {"description": "chance that an attack nobody answers destroys the station (10 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "rebuild": {"description": "time to rebuild one (20d)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "boardings": {"description": "boardings after which it changes sides (3)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "raid": {"description": "the raid that stands for a station that has: a target on the map", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+          }}
+      }},
     "events": {"description": "story events", "type": "object", "additionalProperties": {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
           "arc": {"description": "the arc it is a step of", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "when": {"description": "when it may fire", "type": "string"},
@@ -3549,6 +3907,7 @@
           "once": {"description": "fires only once (default true)", "type": "boolean"},
           "cooldown": {"description": "repeating events: time between firings", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
           "delay": {"description": "[min, max]: once it would fire, it fires this much later", "type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}},
+          "replayable": {"description": "yes: its mission is offered again until it is won, and the arc's next step waits for it; no: never again (default: once more after the arc's retry)", "type": "boolean"},
           "latest": {"description": "checked daily: once it holds the event fires for certain, whatever `check`, `when` and `chance` say", "type": "string"},
           "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
           "delete": {"type": "boolean"},

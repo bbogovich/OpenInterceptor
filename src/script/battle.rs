@@ -61,6 +61,17 @@ pub mod id {
     pub const PASSENGER_AWAY: u16 = 34;
     pub const PASSENGER_LOST: u16 = 35;
     pub const DISABLED: u16 = 36;
+    pub const GONE: u16 = 37;
+    pub const RETURNED: u16 = 38;
+    pub const DELIVERED: u16 = 39;
+    pub const ACTIVE: u16 = 40;
+    pub const STOLEN: u16 = 41;
+    pub const STRANDED: u16 = 42;
+    pub const RETAKEN: u16 = 43;
+    pub const ESCAPED: u16 = 44;
+    pub const BOARDABLE: u16 = 45;
+    pub const DOCKING_FAILED: u16 = 46;
+    pub const DISTANCE: u16 = 47;
 }
 
 /// The battle context's queries (index = id above).
@@ -237,6 +248,72 @@ pub static QUERIES: &[QueryDef] = &[
         result: Type::Num,
         doc: "how many of the role are disabled, adrift in the battle",
     },
+    QueryDef {
+        name: "gone",
+        args: &[Arg::Num],
+        result: Type::Bool,
+        doc: "the role has come, and none of it is at work any more: destroyed, disabled or away",
+    },
+    QueryDef {
+        name: "returned",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "how many of the role are back in their ship's hangar",
+    },
+    QueryDef {
+        name: "delivered",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "how many of the role have docked and then left the battle safely",
+    },
+    QueryDef {
+        name: "active",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "how many of the role are in the battle and able to fly: count() less the disabled and those who gave up",
+    },
+    QueryDef {
+        name: "stolen",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "how many of the role are in the hands of boarders (boarding:), or have left in them",
+    },
+    QueryDef {
+        name: "stranded",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "how many of the stolen ones have been stopped and wait to be won back",
+    },
+    QueryDef {
+        name: "retaken",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "how many of the role have been won back from boarders",
+    },
+    QueryDef {
+        name: "escaped",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "how many of the role have left the battle safely and in their own hands",
+    },
+    QueryDef {
+        name: "boardable",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "how many of the role boarders can still take over: in the battle, never taken yet",
+    },
+    QueryDef {
+        name: "docking_failed",
+        args: &[Arg::Num],
+        result: Type::Bool,
+        doc: "none of the role has docked and none will: its last wave is beaten, or its target is gone",
+    },
+    QueryDef {
+        name: "distance",
+        args: &[Arg::Num, Arg::Num],
+        result: Type::Num,
+        doc: "between the nearest members of two roles, m (very large while either is not there): distance(envoy, host) < 5km",
+    },
 ];
 
 /// The battle schema for a mission: its role names and the campaign's difficulty level
@@ -293,6 +370,17 @@ mod tests {
             (id::PASSENGER_AWAY, "passenger_away"),
             (id::PASSENGER_LOST, "passenger_lost"),
             (id::DISABLED, "disabled"),
+            (id::GONE, "gone"),
+            (id::RETURNED, "returned"),
+            (id::DELIVERED, "delivered"),
+            (id::ACTIVE, "active"),
+            (id::STOLEN, "stolen"),
+            (id::STRANDED, "stranded"),
+            (id::RETAKEN, "retaken"),
+            (id::ESCAPED, "escaped"),
+            (id::BOARDABLE, "boardable"),
+            (id::DOCKING_FAILED, "docking_failed"),
+            (id::DISTANCE, "distance"),
         ];
         assert_eq!(names.len(), QUERIES.len());
         for (i, n) in names {

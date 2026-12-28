@@ -95,7 +95,11 @@ pub fn place(m: &Muster, area: [f32; 4], ships: &[Shape], line: f32, title: f32)
     }
     let mut taken: Vec<[f32; 4]> = out.iter().map(|s| round(s.at, s.size)).collect();
     taken.extend(m.title.map(|at| round(at, [title, line])));
-    taken.extend(m.pilot.as_ref().map(|b| [b.rect[0], b.rect[1], b.rect[0] + b.rect[2], b.rect[1] + b.rect[3]]));
+    // (With the line over it: "you fly this craft".)
+    taken.extend(m.pilot.as_ref().map(|b| {
+        let over = if b.yours.is_some() || b.take.is_some() { line + 7.0 } else { 0.0 };
+        [b.rect[0], b.rect[1] - over, b.rect[0] + b.rect[2], b.rect[1] + b.rect[3]]
+    }));
     for i in 0..out.len() {
         let Spot { at, size, .. } = out[i];
         let width = ships[i].2;

@@ -1,0 +1,464 @@
+# yaml-language-server: $schema=../../../schemas/missions.schema.json
+# The raids on the Interstellar Science Consortium after chapter 2 (strategy/raids.yaml says who
+# flies which): shuttles that come for its people, guns that come for a station, grapplers that
+# come for the cargo, any of them together; pirates; and what is left when a station has gone over.
+#
+# The results mean something to the campaign: a win saves the station, a draw is a station that
+# stands but has lost people (three of those, and it changes sides), a loss is a wreck.
+
+missions:
+  # Pirates at a convoy or at a survey ship: whatever they attacked stands in for the clippers.
+  pirate_ambush:
+    name: "@mission.pirate_ambush.name"
+    briefing: "@mission.pirate_ambush.brief"
+    order: 32
+    starfield_seed: 140
+    player: {class: choose, position: [0, 80, 250]}
+    cargo: clippers
+    roles:
+      clippers: {class: supply_ship, ai: enemy, protect: true, count: 2, speed: 47, at: {distance: 0m, spread: 400m, clear: 200m}}
+      hotrods:
+        class: patched_rod
+        flight: true
+        goal: {attack: clippers, respond: 4km, leash: 4km}
+        count: {per_level: [2, 2, 3, 4]}
+        at: {distance: 4km, from: clippers, bearing: random}
+      more_hotrods:
+        class: patched_rod
+        flight: true
+        goal: {attack: clippers, respond: 4km, leash: 4km}
+        count: {per_level: [2, 2, 3, 4]}
+        arrive: gone(hotrods)
+        delay: 15s
+        at: {distance: 4km, from: clippers, bearing: random}
+    objectives:
+      lose: destroyed_all(clippers)
+      win: gone(more_hotrods)
+    outcomes:
+      win: [score(raiders_destroyed), salvage]
+    chatter:
+      - {when: "time > 2s", line: "@chat.pirate_ambush"}
+    debrief: {win: "@debrief.pirate_ambush.win", lose: "@debrief.pirate_ambush.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  # Three pairs of boarding shuttles, and saucers to keep the guns busy. They came without a
+  # carrier: the shuttles jump out with whoever they have.
+  science_boarding:
+    name: "@mission.science_boarding.name"
+    briefing: "@mission.science_boarding.brief"
+    orders: "@orders.science_station"
+    order: 33
+    starfield_seed: 141
+    player: {class: choose}
+    roles:
+      station: {class: science_station, ai: enemy, protect: true, at: {distance: 3km, bearing: [0, 0]}}
+      wing: {class: comet, ai: wingman, at: {distance: 0m, spread: 80m}}
+      raiders:
+        class: scout_saucer
+        flight: true
+        goal: {attack: station, at_least: 1, respond: 3km, leash: 4km}
+        count: {per_level: [2, 2, 3, 4]}
+        at: {distance: 3km, from: station, bearing: random, spread: 200m}
+        change: {when: members(shuttles) >= 6 and gone(shuttles), behaviour: into_the_hangar}
+      shuttles:
+        class: dominion_boarder
+        priority: true
+        goal: {attack: station}
+        count: 2
+        arrive: "time > 30s"
+        at: {distance: 5.5km, from: station, bearing: random, spread: 200m}
+    waves:
+      - {role: shuttles, when: gone(shuttles), after: 45s, times: 2}
+      - {role: raiders, when: "gone(raiders) and members(shuttles) < 6", after: 40s, times: 2}
+    objectives:
+      lose: destroyed(station)
+      win: members(shuttles) >= 6 and gone(shuttles) and delivered(shuttles) <= 1
+      draw: members(shuttles) >= 6 and gone(shuttles)
+    outcomes:
+      win: [score(station_defended), salvage, "relation(consortium, +8)", intel(station_thanks)]
+      draw: [salvage, set_flag(station_boarded)]
+      lose: [score(station_lost), "relation(consortium, -8)"]
+    chatter:
+      - {when: arrived(shuttles), line: "@chat.science_shuttles"}
+      - {when: delivered(shuttles) > 0, line: "@chat.science_taken"}
+      - {when: members(shuttles) >= 6, line: "@chat.science_last"}
+      - {when: "hull(station) < 40%", line: "@chat.science_failing"}
+    debrief: {win: "@debrief.science.win", draw: "@debrief.science.draw", lose: "@debrief.science.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  # They want it gone.
+  science_siege:
+    name: "@mission.science_siege.name"
+    briefing: "@mission.science_siege.brief"
+    orders: "@orders.science_station"
+    order: 34
+    starfield_seed: 142
+    player: {class: choose}
+    roles:
+      station: {class: science_station, ai: enemy, protect: true, at: {distance: 3km, bearing: [0, 0]}}
+      wing: {class: comet, ai: wingman, at: {distance: 0m, spread: 80m}}
+      raiders:
+        class: raider_saucer
+        flight: true
+        priority: true
+        goal: {attack: station, at_least: 2, respond: 3km, leash: 4km}
+        count: {per_level: [2, 3, 3, 4]}
+        at: {distance: 3.5km, from: station, bearing: random, spread: 200m}
+      second_squadron:
+        class: raider_saucer
+        flight: true
+        priority: true
+        goal: {attack: station, at_least: 2, respond: 3km, leash: 4km}
+        count: {per_level: [2, 3, 3, 4]}
+        arrive: gone(raiders)
+        delay: 30s
+        at: {distance: 3.5km, from: station, bearing: random, spread: 200m}
+    objectives:
+      lose: destroyed(station)
+      win: gone(second_squadron)
+    secondary:
+      hardly_a_scratch: {keep: hull(station) > 70%, text: "@task.hardly_a_scratch", reward: ["money(40000)"]}
+    outcomes:
+      win: [score(station_defended), salvage, "relation(consortium, +8)", intel(station_thanks)]
+      lose: [score(station_lost), "relation(consortium, -8)"]
+    chatter:
+      - {when: "time > 2s", line: "@chat.science_siege"}
+      - {when: "hull(station) < 40%", line: "@chat.science_failing"}
+    debrief: {win: "@debrief.science.win", lose: "@debrief.science.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  # The shuttles again, and grapplers for a clipper that has just cast off.
+  science_robbery:
+    inherit: science_boarding
+    name: "@mission.science_robbery.name"
+    briefing: "@mission.science_robbery.brief"
+    order: 35
+    starfield_seed: 143
+    cargo: clippers
+    roles:
+      wing: {class: comet, ai: wingman, count: 2, at: {distance: 0m, spread: 80m}}
+      clippers: {class: consortium_clipper, ai: enemy, protect: true, speed: 40, at: {distance: 650m, from: station, bearing: [110, 0], clear: 150m}}
+      grapplers:
+        class: grappler
+        behaviour: catcher_tug
+        goal: {take: clippers}
+        arrive: "time > 45s"
+        at: {distance: 4km, from: clippers, bearing: random}
+        change: {when: count(clippers) == 0 or cargo(clippers) == 0 or members(shuttles) >= 6 and gone(shuttles), behaviour: into_the_hangar}
+    waves:
+      - {role: shuttles, when: gone(shuttles), after: 45s, times: 2}
+      - {role: raiders, when: "gone(raiders) and members(shuttles) < 6", after: 40s, times: 2}
+      - {role: grapplers, when: "gone(grapplers) and count(clippers) > 0", after: 45s, times: 2}
+    secondary:
+      clipper_safe: {keep: not destroyed_any(clippers) and not captured_any(clippers), text: "@task.clipper_safe", reward: ["money(50000)"]}
+
+  # The Black Comet has heard that professors are rich.
+  science_pirates:
+    inherit: science_siege
+    name: "@mission.science_pirates.name"
+    briefing: "@mission.science_pirates.brief"
+    order: 36
+    starfield_seed: 144
+    roles:
+      raiders: {class: patched_rod, count: {per_level: [2, 3, 4, 4]}}
+      second_squadron: {class: patched_rod, count: {per_level: [2, 3, 4, 4]}}
+    chatter:
+      - {when: "time > 2s", line: "@chat.science_pirates"}
+      - {when: "hull(station) < 40%", line: "@chat.science_failing"}
+
+  # Once the Dominion has carriers of its own to spare (story.yaml, carriers_built).
+  science_carrier:
+    inherit: empty_chairs
+    name: "@mission.science_carrier.name"
+    briefing: "@mission.science_carrier.brief"
+    order: 37
+    starfield_seed: 145
+    objectives:
+      lose: destroyed(station)
+      win: destroyed(carrier) or retreated_all(carrier) and returned(shuttles) <= 1
+      draw: retreated_all(carrier)
+    tertiary: null
+    outcomes:
+      win: [score(station_defended), salvage, "relation(consortium, +10)", intel(station_thanks)]
+      draw: [salvage, set_flag(station_boarded)]
+      lose: [score(station_lost), "relation(consortium, -8)"]
+    chatter:
+      - {when: arrived(shuttles), line: "@chat.science_shuttles"}
+      - {when: arrived(grapplers), line: "@chat.chairs_grapplers"}
+      - {when: returned(shuttles) > 0, line: "@chat.science_taken"}
+      - {when: members(shuttles) >= 6, line: "@chat.science_last"}
+      - {when: "hull(station) < 40%", line: "@chat.science_failing"}
+      - {when: members(shuttles) >= 6 and gone(shuttles), line: "@chat.chairs_leaving"}
+    debrief: {win: "@debrief.science.win", draw: "@debrief.science.draw", lose: "@debrief.science.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  # A strike force met in open space, on its way to somebody.
+  carrier_chase:
+    name: "@mission.carrier_chase.name"
+    briefing: "@mission.carrier_chase.brief"
+    order: 38
+    starfield_seed: 146
+    player: {class: choose}
+    roles:
+      wing: {class: comet, ai: wingman, at: {distance: 0m, spread: 80m}}
+      carrier:
+        class: dominion_carrier
+        ai: enemy
+        priority: true
+        aim: 30%
+        behaviour: carrier_cruise
+        at: {distance: 5km, bearing: [0, 0]}
+      raiders:
+        class: raider_saucer
+        home: carrier
+        goal: {guard: carrier, respond: 4km, leash: 5km}
+        count: {per_level: [2, 2, 3, 4]}
+        arrive: "time > 5s"
+        at: {hangar: carrier}
+    waves:
+      - {role: raiders, when: gone(raiders), after: 30s, times: 2}
+    objectives:
+      win: destroyed(carrier)
+      draw: retreated_all(carrier)
+    outcomes:
+      win: [score(flagship_lost), salvage]
+    debrief: {win: "@debrief.carrier.win", draw: "@debrief.carrier.draw", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  # The research ship at work far from anywhere, with the freighters and rockets that fly with it.
+  voyage_ambush:
+    name: "@mission.voyage_ambush.name"
+    briefing: "@mission.voyage_ambush.brief"
+    orders: "@orders.voyage"
+    order: 39
+    starfield_seed: 147
+    player: {class: choose}
+    cargo: clippers
+    guards: rockets
+    roles:
+      # Well ahead and to one side of where the squadron comes in, and going the same way.
+      scholar: {class: science_ship, ai: enemy, protect: true, speed: 47, heading: [0, 0], at: {distance: 1.6km, bearing: [16, -5], clear: 200m}}
+      clippers: {class: consortium_clipper, behaviour: science_course, ai: enemy, protect: true, count: 2, speed: 47, heading: [0, 0], at: {distance: 500m, from: scholar, bearing: [-90, 0], spread: 420m, clear: 150m}}
+      rockets: {class: consortium_rocket, count: [0, 2], goal: {guard: scholar}, at: {distance: 300m, from: scholar, bearing: [90, 0], spread: 120m}}
+      raiders:
+        class: [raider_saucer, scout_saucer]
+        flight: true
+        goal: {attack: scholar, respond: 3km, leash: 4km}
+        count: {per_level: [2, 3, 3, 4]}
+        at: {distance: 4km, from: scholar, bearing: random}
+      more_raiders:
+        class: raider_saucer
+        flight: true
+        goal: {attack: scholar, respond: 3km, leash: 4km}
+        count: {per_level: [1, 2, 3, 3]}
+        arrive: gone(raiders)
+        delay: 30s
+        at: {distance: 4km, from: scholar, bearing: random}
+      grapplers:
+        class: grappler
+        behaviour: catcher_tug
+        priority: true
+        goal: {take: [clippers, scholar]}
+        arrive: "time > 40s"
+        at: {distance: 4km, from: scholar, bearing: random}
+    waves:
+      - {role: grapplers, when: gone(grapplers), after: 45s, times: 1}
+    objectives:
+      lose: destroyed(scholar) or captured_any(scholar)
+      win: gone(more_raiders) and gone(grapplers) and members(grapplers) >= 2
+    secondary:
+      freight_safe: {about: clippers, keep: not destroyed_any(clippers) and not captured_any(clippers), text: "@task.freight_safe", reward: ["money(40000)"]}
+    outcomes:
+      win: [score(raiders_destroyed), salvage, "relation(consortium, +6)", intel(station_thanks)]
+      lose: ["relation(consortium, -6)"]
+    chatter:
+      - {when: "time > 2s", line: "@chat.voyage_hello"}
+      - {when: arrived(grapplers), line: "@chat.voyage_grapplers"}
+    debrief: {win: "@debrief.voyage.win", lose: "@debrief.voyage.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  # Pirates who want the ships whole. Three shuttles, each with a mind of its own and two more
+  # behind it, dock with the research ship and the freighters; one stay alongside and the ship is
+  # theirs. Stopped by the squadron it can be won back by a Guard shuttle, and after that the
+  # pirates would rather see it in pieces. It is over when the last of the ships is off the map.
+  voyage_pirates:
+    name: "@mission.voyage_pirates.name"
+    briefing: "@mission.voyage_pirates.brief"
+    orders: "@orders.voyage_pirates"
+    order: 40
+    starfield_seed: 148
+    player: {class: choose}
+    cargo: clippers
+    guards: rockets
+    # The third one: the squadron comes by the first, and the ships are making for the second.
+    jump_points:
+      - {distance: 10km, bearing: [-42, 6]}
+    roles:
+      scholar: {class: science_ship, ai: enemy, protect: true, speed: 47, heading: [0, 0], at: {distance: 1.6km, bearing: [16, -5], clear: 200m}}
+      clippers: {class: consortium_clipper, behaviour: science_course, ai: enemy, protect: true, count: 2, speed: 47, heading: [0, 0], at: {distance: 500m, from: scholar, bearing: [-90, 0], spread: 420m, clear: 150m}}
+      rockets: {class: consortium_rocket, count: [0, 2], goal: {guard: scholar}, at: {distance: 300m, from: scholar, bearing: [90, 0], spread: 120m}}
+      raiders:
+        class: [patched_rod, hotrod]
+        behaviour: hijack_escort
+        flight: true
+        speed: 200
+        count: {per_level: [2, 3, 4, 5]}
+        arrive: "time > 12s"
+        at: {jump_point: random, from: scholar}
+      shuttle_a:
+        class: hijack_shuttle
+        priority: true
+        speed: 150
+        arrive: "time > 40s"
+        at: {jump_point: random, from: scholar}
+      shuttle_b: {class: hijack_shuttle, priority: true, speed: 150, arrive: "time > 65s", at: {jump_point: random, from: scholar}}
+      shuttle_c: {class: hijack_shuttle, priority: true, speed: 150, arrive: "time > 90s", at: {jump_point: random, from: scholar}}
+      rescue:
+        class: guard_shuttle
+        behaviour: rescue_shuttle
+        ai: enemy
+        protect: true
+        speed: 140
+        arrive: stranded(scholar) + stranded(clippers) > 0
+        delay: 3s
+        at: {jump_point: nearest, from: scholar}
+    boarding:
+      ships: [scholar, clippers]
+      boarders: [shuttle_a, shuttle_b, shuttle_c]
+      rescue: rescue
+      avengers: [raiders]
+      runs: stolen_run
+      runs_at_least: 6km
+      stops_after: {per_level: [700, 900, 1100, 1300]}
+      taken: "@msg.voyage_taken"
+      stopped: "@msg.voyage_stopped"
+      retaken: "@msg.voyage_retaken"
+    waves:
+      - {role: raiders, when: gone(raiders), after: [60s, 90s], times: 99}
+      - {role: shuttle_a, when: "gone(shuttle_a) and boardable(scholar) + boardable(clippers) > 0", after: [60s, 90s], times: 2}
+      - {role: shuttle_b, when: "gone(shuttle_b) and boardable(scholar) + boardable(clippers) > 0", after: [60s, 90s], times: 2}
+      - {role: shuttle_c, when: "gone(shuttle_c) and boardable(scholar) + boardable(clippers) > 0", after: [60s, 90s], times: 2}
+      - {role: rescue, when: "gone(rescue) and stranded(scholar) + stranded(clippers) > 0", after: 10s, times: 99}
+    objectives:
+      win: count(scholar) == 0 and count(clippers) == 0 and escaped(scholar) > 0
+      lose: count(scholar) == 0 and count(clippers) == 0 and escaped(scholar) == 0
+    # Somebody adrift with a dead hyperdrive must not keep the battle open for good.
+    timer: {after: 20min, then: draw}
+    secondary:
+      freight_safe: {about: clippers, keep: escaped(clippers) == members(clippers), text: "@task.freight_through", reward: ["money(60000)"]}
+    outcomes:
+      win: [score(raiders_destroyed), salvage, "relation(consortium, +6)", intel(station_thanks)]
+      draw: [salvage]
+      lose: ["relation(consortium, -6)"]
+    chatter:
+      - {when: "time > 2s", line: "@chat.voyage_pirates"}
+      - {when: arrived(shuttle_a), line: "@chat.voyage_shuttles"}
+      - {when: stolen(scholar) > 0, line: "@chat.voyage_stolen"}
+      - {when: stolen(clippers) > 0, line: "@chat.voyage_clipper_stolen"}
+      - {when: arrived(rescue), line: "@chat.voyage_rescue"}
+      - {when: retaken(scholar) + retaken(clippers) > 0, line: "@chat.voyage_retaken"}
+      - {when: destroyed(scholar) or count(scholar) == 0 and stolen(scholar) > 0, line: "@chat.voyage_scholar_lost"}
+    debrief: {win: "@debrief.voyage.win", draw: "@debrief.voyage.draw", lose: "@debrief.voyage.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  # A station that has gone over. Its guns are the trouble, not its people: with those silenced a
+  # Guard shuttle can dock and take it back, three tries in all, while the Dominion sends more
+  # saucers. In the middle of it the Consortium's research ship and two freighters come through,
+  # with pirates waiting for them on the far side: nobody has to help them, but it pays.
+  # Shot to pieces the station is no use to anybody (a draw: the Consortium builds anew).
+  station_turned:
+    name: "@mission.station_turned.name"
+    briefing: "@mission.station_turned.brief"
+    orders: "@orders.station_turned"
+    order: 41
+    starfield_seed: 149
+    player: {class: choose}
+    # The convoy comes by the first and makes for the second, four kilometres beyond the station.
+    jump_points:
+      - {distance: 10.6km, bearing: [41.2, 5]}
+      - {distance: 10.6km, bearing: [-41.2, 5]}
+    roles:
+      station: {class: turned_station, ai: enemy, at: {distance: 4km, bearing: [0, 0]}, spare: armed(station) == 0, turns: {when: docked(rescuers) > 0, faction: guard}}
+      wing: {class: comet, ai: wingman, count: 2, at: {distance: 0m, spread: 80m}}
+      keepers:
+        class: scout_saucer
+        flight: true
+        goal: {guard: station, respond: 3km, leash: 4km}
+        count: {per_level: [1, 2, 3, 4]}
+        at: {distance: 1.8km, from: station, bearing: random, spread: 200m}
+        change: {when: docked(rescuers) > 0, behaviour: heads_home}
+      rescuers:
+        class: guard_shuttle
+        behaviour: rescue_shuttle
+        ai: enemy
+        goal: {guard: station}
+        speed: 140
+        arrive: armed(station) == 0
+        delay: 5s
+        at: {distance: 0m}
+      # In five minutes, wherever the fight stands.
+      scholar: {class: science_ship, behaviour: crossing, ai: enemy, protect: true, surprise: true, speed: 47, heading: [-90, 0], arrive: "time > 300s", at: {distance: 10.6km, bearing: [41.2, 5]}}
+      clippers: {class: consortium_clipper, behaviour: crossing, ai: enemy, protect: true, surprise: true, count: 2, speed: 47, heading: [-90, 0], arrive: "time > 300s", at: {distance: 300m, from: scholar, bearing: [0, 0], spread: 420m, clear: 150m}}
+      raiders:
+        class: [patched_rod, hotrod]
+        behaviour: hijack_escort
+        surprise: true
+        flight: true
+        speed: 200
+        count: {per_level: [2, 2, 3, 4]}
+        arrive: arrived(scholar)
+        delay: 30s
+        at: {distance: 10.6km, bearing: [-41.2, 5]}
+        change: {when: arrived(raiders) and active(scholar) + active(clippers) == 0, behaviour: heads_home}
+      thieves:
+        class: grappler
+        faction: raiders
+        behaviour: cargo_thief
+        surprise: true
+        priority: true
+        speed: 150
+        arrive: arrived(scholar)
+        delay: 32s
+        at: {distance: 10.6km, bearing: [-41.2, 5]}
+        change: {when: arrived(thieves) and active(scholar) + active(clippers) == 0, behaviour: heads_home}
+      shuttle_a: {class: hijack_shuttle, surprise: true, priority: true, speed: 150, arrive: arrived(scholar), delay: 34s, at: {distance: 10.6km, bearing: [-41.2, 5]}}
+      shuttle_b: {class: hijack_shuttle, surprise: true, priority: true, speed: 150, arrive: arrived(scholar), delay: 44s, at: {distance: 10.6km, bearing: [-41.2, 5]}}
+      shuttle_c: {class: hijack_shuttle, surprise: true, priority: true, speed: 150, arrive: arrived(scholar), delay: 54s, at: {distance: 10.6km, bearing: [-41.2, 5]}}
+    boarding:
+      ships: [scholar, clippers]
+      boarders: [shuttle_a, shuttle_b, shuttle_c]
+      avengers: [raiders]
+      # What they cannot have, nobody shall.
+      destroy: {ships: [scholar], when: docking_failed(shuttle_a) and docking_failed(shuttle_b) and docking_failed(shuttle_c)}
+      runs: stolen_run
+      runs_at_least: 5km
+      stops_after: {per_level: [700, 900, 1100, 1300]}
+      taken: "@msg.voyage_taken"
+      stopped: "@msg.voyage_stopped"
+      retaken: "@msg.voyage_retaken"
+    waves:
+      - {role: rescuers, when: gone(rescuers) and docked(rescuers) == 0, after: [30s, 45s], times: 2}
+      - {role: keepers, when: gone(keepers) and docked(rescuers) == 0, after: [50s, 80s], times: 99}
+      - {role: raiders, when: gone(raiders) and active(scholar) + active(clippers) > 0, after: [30s, 50s], times: 1}
+      - {role: thieves, when: gone(thieves) and active(clippers) > 0, after: [30s, 50s], times: 1}
+      - {role: shuttle_a, when: gone(shuttle_a) and boardable(scholar) + boardable(clippers) > 0, after: [30s, 50s], times: 1}
+      - {role: shuttle_b, when: gone(shuttle_b) and boardable(scholar) + boardable(clippers) > 0, after: [30s, 50s], times: 1}
+      - {role: shuttle_c, when: gone(shuttle_c) and boardable(scholar) + boardable(clippers) > 0, after: [30s, 50s], times: 1}
+    objectives:
+      # The station is ours again: won, whatever happens to the convoy.
+      secured: alive(station) and docked(rescuers) > 0
+      # It ends once the convoy has come through or been stopped, and the pirates are gone.
+      over: >-
+        arrived(scholar) and active(scholar) + active(clippers) == 0 and gone(raiders) and gone(thieves)
+        and gone(shuttle_a) and gone(shuttle_b) and gone(shuttle_c)
+      lose: docking_failed(rescuers)
+      draw: destroyed(station)
+    secondary:
+      scholar_safe: {keep: escaped(scholar) + disabled(scholar) > 0, text: "@task.scholar_through", reward: ["money(50000)"]}
+      freight_safe: {keep: arrived(clippers) and escaped(clippers) + disabled(clippers) == members(clippers), text: "@task.both_through", reward: ["money(60000)"]}
+    outcomes:
+      win: [score(station_defended), salvage, "relation(consortium, +15)", intel(station_thanks)]
+      draw: [score(station_lost), "relation(consortium, -10)"]
+    chatter:
+      - {when: "time > 2s", line: "@chat.station_turned"}
+      - {when: arrived(rescuers), line: "@chat.turned_shuttle"}
+      - {when: destroyed_any(rescuers) and docked(rescuers) == 0, line: "@chat.turned_shuttle_lost"}
+      - {when: docked(rescuers) > 0, line: "@chat.turned_ours"}
+      - {when: arrived(scholar), line: "@chat.turned_convoy"}
+      - {when: arrived(raiders), line: "@chat.turned_distress"}
+      - {when: stolen(scholar) > 0, line: "@chat.voyage_stolen"}
+      - {when: docking_failed(shuttle_a) and docking_failed(shuttle_b) and docking_failed(shuttle_c) and active(scholar) > 0 and active(raiders) > 0, line: "@chat.turned_spite"}
+    debrief: {win: "@debrief.turned.win", lose: "@debrief.turned.lose", draw: "@debrief.turned.draw", killed: "@debrief.killed", retreat: "@debrief.retreat"}

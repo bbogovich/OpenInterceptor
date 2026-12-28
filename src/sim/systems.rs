@@ -822,6 +822,13 @@ fn recover(w: &mut World, id: ShipId, rules: &Ruleset, dt: f32) {
         return;
     }
     let share = rules.flight.disabled.as_ref().map_or(1.0, |d| d.recovers_to);
+    restart(s, share);
+    s.repair_slow = 1.0;
+    w.events.push(SimEvent::Recovered { ship: id });
+}
+
+/// Gives a craft that was stopped the use of what moves it again, up to `share` of its hit points.
+pub fn restart(s: &mut Ship, share: f32) {
     for sys in &mut s.systems {
         if matches!(sys.kind, SystemKind::Engines | SystemKind::Manoeuvring) {
             sys.destroyed = false;
@@ -830,8 +837,6 @@ fn recover(w: &mut World, id: ShipId, rules: &Ruleset, dt: f32) {
         }
     }
     s.recovers_in = None;
-    s.repair_slow = 1.0;
-    w.events.push(SimEvent::Recovered { ship: id });
 }
 
 /// What a tractor beam does this tick.

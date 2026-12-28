@@ -1560,6 +1560,7 @@ fn the_eclipse_engine_is_reached_with_the_drive_that_needs_no_lanes() {
     .unwrap();
     let def = content.rules.strategy.as_ref().unwrap();
     let mut c = Campaign::new(def, 1, 3);
+    c.flags.push("dominion_returned".into());
     let topic = |id: &str| def.topic(id).unwrap();
     let contact = |c: &Campaign, raid: &str| c.contacts.iter().find(|x| def.raids[x.raid].id == raid).map(|x| x.id);
     let (metal, drive) = (def.item("cosmium_115").unwrap(), def.item("void_drive").unwrap());

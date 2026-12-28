@@ -86,7 +86,7 @@ OPTIONS:
                         report what happened to the player (balance testing); the
                         player is --soak-pilot passive (default), ai or idle
     --seconds <N>       Length of a --soak run
-    --soak-pilot <P>    passive, ai or idle
+    --soak-pilot <P>    passive, ai, idle or lead (an AI pilot who picks targets as a player would)
     --soak-wing <N>     With --soak on a mission: N more craft of the player's class fly along,
                         as a campaign's squadron does
     --soak-log <N>      With --soak on a mission: print the state of its roles every N
@@ -302,7 +302,7 @@ pub fn parse(args: &[String], env_data: Option<String>) -> Result<Options, Strin
                 let v = value("--soak-pilot")?;
                 o.soak_pilot = Some(
                     crate::soak::SoakPilot::parse(&v)
-                        .ok_or(format!("--soak-pilot is passive, ai or idle, not '{v}'"))?,
+                        .ok_or(format!("--soak-pilot is passive, ai, idle or lead, not '{v}'"))?,
                 );
             }
             "--frames" => {

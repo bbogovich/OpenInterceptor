@@ -415,6 +415,7 @@ visitors:
             condition: 1.0,
             raider: None,
             owner: None,
+            errand: None,
         });
         c.visitor_attacks(&d, id, Met::Prey(Prey::Convoy(0)), &mut Vec::new());
         assert!(c.logistics.convoys[0].held && c.besieging(id));

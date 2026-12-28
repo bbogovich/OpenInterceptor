@@ -42,6 +42,7 @@ pub mod pack;
 pub mod rules;
 pub mod scenario;
 pub mod schema;
+pub mod science;
 pub mod screens;
 pub mod side_box;
 pub mod skin;
@@ -938,6 +939,7 @@ fn resolve_text(t: &text::TextTable, rules: &mut rules::Ruleset, scenarios: &mut
         fix(&mut s.title, &format!("scenario {}.title", s.id));
         fix(&mut s.description, &format!("scenario {}.description", s.id));
     }
+    crate::content::rules::gather_choices(&mut rules.missions);
     errors.extend(script_errors);
     errors
 }

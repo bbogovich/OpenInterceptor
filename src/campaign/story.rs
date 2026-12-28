@@ -73,6 +73,9 @@ pub struct Retry {
     pub mission: usize,
 }
 
+/// Hours until a mission that must be won comes round again, where its arc has no `retry`.
+const REPLAY_AFTER: f32 = 72.0;
+
 /// The story's state in a campaign.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct StoryState {
@@ -210,12 +213,20 @@ impl Campaign {
     /// Whether raids of `faction` may fly: with dynamic relations, only while it is
     /// hostile (a bribed or befriended faction stops raiding).
     pub fn raids_allowed(&self, def: &StrategyDef, faction: &str) -> bool {
+        if self.veiled(def, faction) {
+            return false;
+        }
         match &def.story.relations {
             Some(r) if r.dynamic && self.story.standing.iter().any(|(f, _)| f == faction) => {
                 r.stance(self.story.standing(faction)) == "hostile"
             }
             _ => true,
         }
+    }
+
+    /// Whether `faction` is still a secret (`veiled:`).
+    pub fn veiled(&self, def: &StrategyDef, faction: &str) -> bool {
+        def.veil.as_ref().is_some_and(|v| v.faction == faction && !self.flags.contains(&v.until))
     }
 
     /// Applies a list of story actions.
@@ -281,6 +292,8 @@ impl Campaign {
                 }
                 "intel" => self.draw_intel(def, arg(0), events),
                 "advance" => self.advance_topic(def, arg(0), num(1), events),
+                "finish_research" => self.finish_research(def, events),
+                "wreck" => self.wreck_sites(def, arg(0)),
                 "reveal" => self.reveal_system(arg(0), events),
                 "track" => self.track_raid(def, arg(0), events),
                 "recover" => self.recover_named(def, 0, &format!("{}, {}", arg(0), num(1))),
@@ -414,15 +427,29 @@ impl Campaign {
             _ => "lost",
         };
         self.log(format!("{chapter}: {how}"));
-        if matches!(result, "win" | "draw") {
-            return;
-        }
         // (With a choice of missions, the one that was taken comes round again, not another.)
         let named = |e: &crate::content::story::EventDef| e.card_title() == Some(chapter);
         let Some(e) = def.story.events.iter().position(named) else { return };
         let ev = &def.story.events[e];
         let Some(m) = ev.missions().position(|m| m == mission) else { return };
-        let Some(hours) = ev.arc.and_then(|a| def.story.arcs[a].retry) else { return };
+        let retry = ev.arc.and_then(|a| def.story.arcs[a].retry);
+        match (ev.replayable, result) {
+            (Some(true), "win") => {
+                self.story.retries.retain(|r| r.event != e);
+                return;
+            }
+            // Until it is won.
+            (Some(true), _) => {
+                let at = Some(self.hours + retry.unwrap_or(REPLAY_AFTER) as f64);
+                self.story.retries.retain(|r| r.event != e);
+                self.story.retries.push(Retry { event: e, at, mission: m });
+                self.log(format!("{chapter}: it is not over, and will come round again"));
+                return;
+            }
+            (Some(false), _) | (None, "win" | "draw") => return,
+            _ => {}
+        }
+        let Some(hours) = retry else { return };
         if self.story.retries.iter().all(|r| r.event != e) {
             self.story.retries.push(Retry { event: e, at: Some(self.hours + hours as f64), mission: m });
             self.log(format!("{chapter}: it will be offered once more"));
@@ -488,12 +515,15 @@ impl Campaign {
 }
 
 /// Fires event `e`: counts it, steps its arc, runs its actions and offers its choices.
-fn fire(c: &mut Campaign, def: &StrategyDef, e: usize, events: &mut Vec<Event>) {
+pub(super) fn fire(c: &mut Campaign, def: &StrategyDef, e: usize, events: &mut Vec<Event>) {
     let ev = &def.story.events[e];
     c.story.fired[e] += 1;
     c.story.last_fired[e] = c.hours;
     if let Some(a) = ev.arc {
-        c.story.arc_step[a] += 1;
+        // (One a flight brought on may come out of its turn: then the arc stays where it is.)
+        if s_step(c, def, a) == Some(e) {
+            c.story.arc_step[a] += 1;
+        }
     }
     let actions = ev.actions.clone();
     c.apply_actions(def, &actions, events);
@@ -548,6 +578,11 @@ fn alien_economy(c: &mut Campaign, def: &StrategyDef, now: f64) {
     }
 }
 
+/// The event that is the next step of arc `a`.
+fn s_step(c: &Campaign, def: &StrategyDef, a: usize) -> Option<usize> {
+    def.story.arcs[a].steps.get(c.story.arc_step[a]).copied()
+}
+
 /// One slice of story time (`dt` hours that ended at `c.hours`).
 pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event>) {
     let s = &def.story;
@@ -596,6 +631,12 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
             if last.is_some_and(|at| now - at < arc.gap as f64) {
                 continue;
             }
+            // One that must be won holds up all that follows it.
+            let before = step.checked_sub(1).map(|k| arc.steps[k]);
+            let unwon = |e: usize| s.events[e].replayable == Some(true) && c.story.retries.iter().any(|r| r.event == e);
+            if before.is_some_and(unwon) {
+                continue;
+            }
         }
         if !overdue && (!c.holds(def, ev.when.as_ref()) || c.roll() >= ev.chance) {
             continue;
@@ -612,8 +653,10 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
         if r.at.is_none_or(|at| at > now) {
             continue;
         }
-        c.story.retries[k].at = None;
         let ev = &s.events[r.event];
+        // (One that must be won is offered again and again, until its result takes it off the list.)
+        let again = now + ev.arc.and_then(|a| s.arcs[a].retry).unwrap_or(REPLAY_AFTER) as f64;
+        c.story.retries[k].at = (ev.replayable == Some(true)).then_some(again);
         if let (Some(title), Some(mission)) = (ev.card_title(), ev.missions().nth(r.mission)) {
             let text = def.words.second_call.clone();
             c.log(format!("{title}: offered once more"));
@@ -654,6 +697,9 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
     // 2. Rival plans.
     for p in 0..s.plans.len() {
         let plan = &s.plans[p];
+        if c.veiled(def, &plan.owner) {
+            continue;
+        }
         if !c.story.plan_started[p] {
             if c.holds(def, plan.start_when.as_ref()) {
                 c.story.plan_started[p] = true;

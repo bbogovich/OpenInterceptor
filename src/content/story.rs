@@ -86,6 +86,9 @@ pub struct EventDef {
     /// `latest`: checked every day whatever `check` says; once it holds the event fires, chance
     /// or no chance (what a battle may bring early comes by itself in the end).
     pub latest: Option<Expr>,
+    /// `replayable`: whether its mission comes round again when it was not won. Yes: until it is
+    /// won, and the next step of its arc waits for that. No: never. Not said: its arc's `retry`.
+    pub replayable: Option<bool>,
 }
 
 /// One entry of the side-mission scheduler: a `scheduled` event, the months it may fire
@@ -540,6 +543,7 @@ fn event(rd: &Reader, id: &str, g: Get, arc_ids: &[String], errors: &mut Vec<Str
         arc: arc.filter(|a| *a != usize::MAX),
         delay: event_delay(g, &at, errors),
         latest: rd.cond(g.str("latest"), &format!("{at}.latest"), errors),
+        replayable: g.bool("replayable"),
     }
 }
 
@@ -906,6 +910,7 @@ pub fn sections() -> Vec<super::schema::Field> {
                     Ty::List(Box::new(Ty::Qty(Unit::Time))),
                     "[min, max]: once it would fire, it fires this much later",
                 ),
+                f("replayable", Ty::Bool, "yes: its mission is offered again until it is won, and the arc's next step waits for it; no: never again (default: once more after the arc's retry)"),
                 f("latest", Ty::Condition, "checked daily: once it holds the event fires for certain, whatever `check`, `when` and `chance` say"),
             ])),
             "story events",

@@ -207,11 +207,18 @@ pub struct AiState {
     /// whether its stay is over.
     pub docking: Option<ShipId>,
     pub alongside: f32,
+    /// How long it will stay there, once drawn (`duration: [3min, 5min]`).
+    pub stay: Option<f32>,
     pub docked: bool,
     /// Stays that are over (`stops:`).
     pub stops: u32,
     /// `do: travel`: the jump point it makes for.
     pub exit: Option<Vec3>,
+    /// `do: hangar`: the group of the world its own ship is in, and whether it has got there.
+    pub port: Option<usize>,
+    pub housed: bool,
+    /// How well it shoots, instead of its behaviour's `skill.aim` (a mission role's `aim:`).
+    pub aim: Option<f32>,
 }
 
 impl AiState {
@@ -263,9 +270,13 @@ impl AiState {
             stripping: None,
             docking: None,
             alongside: 0.0,
+            stay: None,
             docked: false,
             stops: 0,
             exit: None,
+            port: None,
+            housed: false,
+            aim: None,
             bomb: None,
         }
     }
@@ -836,6 +847,7 @@ fn fly(
         Manoeuvre::Travel => (travel(w, me, st, p), None),
         Manoeuvre::StandOff => (stand_off(w, me, st, p), None),
         Manoeuvre::Dock => (dock(w, me, st, p), None),
+        Manoeuvre::Hangar => (go_home(w, me, st), None),
         Manoeuvre::Mine => {
             // Detonate when a hostile is inside the trigger distance; `range: 0` means on
             // contact — the two hulls' radii touching (the original's mines, derived).
@@ -1060,6 +1072,10 @@ pub fn escape_black_hole(w: &World, ship: &Ship) -> Option<Controls> {
 
 /// Ship `i` is what `ship` is docking at, or stands on it.
 fn docking(w: &World, ship: &Ship, i: usize) -> bool {
+    // (Also what it is just leaving: its way out of a hangar leads along the hull.)
+    if ship.hold.is_some_and(|h| h.by == w.id_of(i)) {
+        return true;
+    }
     let Pilot::Ai(AiState { docking: Some(at), .. }) = &ship.pilot else { return false };
     w.id_of(i) == *at || w.ships[i].mount.is_some_and(|(hub, _, _)| hub == *at)
 }
@@ -1232,7 +1248,8 @@ fn aim_point(w: &World, me: &Ship, target: ShipId, st: &mut AiState, skill: &Ski
             st.aim_error = Vec2::new(scale, off);
         } else {
             // A new aim error, uniform over a disc of radius (1 − aim) × `flight.ai.max_aim_error`.
-            let max = (1.0 - skill.aim).clamp(0.0, 1.0) * w.rules.flight.ai.max_aim_error.to_radians();
+            let max =
+                (1.0 - st.aim.unwrap_or(skill.aim)).clamp(0.0, 1.0) * w.rules.flight.ai.max_aim_error.to_radians();
             let (r, a) = (next_random(&mut st.rng).sqrt() * max, next_random(&mut st.rng) * std::f32::consts::TAU);
             st.aim_error = Vec2::new(a.cos(), a.sin()) * r;
         }
@@ -1698,6 +1715,23 @@ fn tow(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> (Controls, Option
         if o.disabled {
             return (pull(w, ship, id), Some(id));
         }
+        // One with a ship to bring things to takes the cargo meanwhile: a container of any of the
+        // craft it was sent for, or one that has come loose.
+        if g.to.is_some() {
+            let group = w.groups.get(g.group);
+            let theirs = |x: &Ship| x.mount.is_none_or(|(hub, _, _)| group.is_some_and(|v| v.contains(&hub)));
+            let container = w
+                .live_ids()
+                .into_iter()
+                .filter_map(|c| w.get(c).map(|x| (c, x)))
+                .filter(|(_, x)| w.rules.ship(x.class).towable && w.rules.hostile(ship.faction, x.faction) && theirs(x))
+                .filter(|(c, _)| !w.ships.iter().any(|x| x.alive && x.towing == Some(*c)))
+                .map(|(c, x)| (c, x.position.distance_squared(ship.position)))
+                .min_by(|a, b| a.1.total_cmp(&b.1));
+            if let Some((c, _)) = container {
+                return (pull(w, ship, c), Some(c));
+            }
+        }
         let (pitch, yaw, roll, _) = steer_towards(ship, o.position);
         let far = ship.position.distance(o.position) - 600.0;
         let speed = (o.velocity.length() + far * 0.3).clamp(0.0, top_speed(w, ship));
@@ -1876,7 +1910,8 @@ fn stand_off(w: &World, me: ShipId, st: &AiState, p: &Params) -> Controls {
     } else if far > p.range {
         (to, top)
     } else {
-        return Controls { hold_speed: Some(top * 0.2), ..Default::default() };
+        let drift = if p.waits { 0.0 } else { top * 0.2 };
+        return Controls { hold_speed: Some(drift), ..Default::default() };
     };
     let (pitch, yaw, roll, _) = steer_towards(ship, ship.position + heading.normalize_or(ship.forward()) * 1000.0);
     Controls { pitch, yaw, roll, hold_speed: Some(speed), ..Default::default() }
@@ -1904,7 +1939,17 @@ fn dock(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> Controls {
     let shape = &w.shapes[o.class.0 as usize];
     let gap = w.rules.flight.ai.dock_gap;
     let berth = shape.mounts.iter().find(|(n, _, _)| n.as_deref() == Some("dock"));
-    let (point, outwards) = match berth {
+    // With real docking (`flight.docking`) it makes for the nearest free dock point, its own
+    // back or belly towards it.
+    let real = w.rules.flight.docking.is_some();
+    let own =
+        super::docking::points(&w.shapes[ship.class.0 as usize]).iter().map(|(at, _)| at.length()).fold(0.0, f32::max);
+    let free = real.then(|| super::docking::berth(w, me, id)).flatten();
+    let (point, outwards) = match berth.filter(|_| free.is_none()) {
+        None if free.is_some() => {
+            let (at, out) = free.expect("just checked");
+            (at + out * (own + gap), out)
+        }
         Some((_, at, facing)) => {
             let out = o.rotation * facing.normalize_or(Vec3::Y);
             (o.position + o.rotation * *at + out * (mine + gap), out)
@@ -1920,14 +1965,21 @@ fn dock(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> Controls {
     let aim = if above { point } else { point + outwards * (shape.radius * 1.5 + mine) };
     // Close in, the ship itself is no obstacle.
     st.docking = (above && far < shape.radius * 3.0 + 500.0).then_some(id);
-    let there = far < gap.max(12.0) * 2.5;
+    let held = |a: &Ship, b: ShipId| a.hold.is_some_and(|h| h.by == b && !h.leaving);
+    let there = far < gap.max(12.0) * 2.5 || held(ship, id) || held(o, me);
     if there {
         st.alongside += TICK;
-        if st.alongside >= p.duration {
+        // A stay of no fixed length is drawn on arrival. The world's dice are only read here, not
+        // thrown, so that nothing else in the battle changes with it.
+        let stay = *st.stay.get_or_insert_with(|| {
+            let mut dice = (w.rng ^ (me.index as u64 + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15)).max(1);
+            p.duration + (p.duration_most - p.duration).max(0.0) * next_random(&mut dice)
+        });
+        if st.alongside >= stay {
             st.stops += 1;
             st.docked = st.stops >= p.stops;
             if !st.docked {
-                st.alongside = 0.0;
+                (st.alongside, st.stay) = (0.0, None);
             }
         }
     }
@@ -1942,6 +1994,36 @@ fn dock(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> Controls {
     let (pitch, yaw, roll, ahead) = steer_towards(ship, ship.position + want * 100.0);
     // Turning comes before thrust: speed along the wrong course only carries it away.
     Controls { pitch, yaw, roll, hold_speed: Some(want.length() * ahead.max(0.0)), ..Default::default() }
+}
+
+/// Home: round to the mouth of its own ship's hangar and in ([`super::docking`]). Without that
+/// ship it leaves by hyperspace.
+fn go_home(w: &World, me: ShipId, st: &mut AiState) -> Controls {
+    let ship = w.get(me).expect("think only visits live ships");
+    let ports = st.port.and_then(|g| w.groups.get(g)).map_or(&[][..], |g| g.as_slice());
+    let home = ports.iter().find_map(|&id| {
+        let o = w.get(id)?;
+        Some((id, o, super::docking::hangar(&w.shapes[o.class.0 as usize])?))
+    });
+    let Some((id, o, (at, out))) = home else {
+        st.docking = None;
+        return retreat(w, me, true);
+    };
+    let (mouth, out) = (o.position + o.rotation * at, o.rotation * out);
+    let mine = w.shapes[ship.class.0 as usize].radius;
+    let from = ship.position - mouth;
+    // In front of the mouth and near the line out of it? Then in; else to a place out there.
+    let ahead = from.dot(out);
+    let aside = (from - out * ahead).length();
+    let lined_up = ahead > 0.0 && aside < 40.0 + ahead * 0.3;
+    let aim = if lined_up { mouth } else { mouth + out * (w.shapes[o.class.0 as usize].radius + 200.0) };
+    st.docking = lined_up.then_some(id);
+    st.housed = lined_up && from.length() < mine + 30.0;
+    let top = top_speed(w, ship);
+    let to = aim - ship.position;
+    let want = (o.velocity + to.clamp_length_max((to.length() * 0.4).clamp(15.0, top))).clamp_length_max(top);
+    let (pitch, yaw, roll, facing) = steer_towards(ship, ship.position + want * 100.0);
+    Controls { pitch, yaw, roll, hold_speed: Some(want.length() * facing.max(0.0)), ..Default::default() }
 }
 
 /// Weaving flight around `centre`: hard, changing turns at full speed, so a pursuer's
@@ -1979,6 +2061,11 @@ pub(super) fn retreat(w: &World, me: ShipId, jump: bool) -> Controls {
         let mut c = Controls { hold_speed: Some(top_speed(w, ship)), ..Default::default() };
         make_for(w, me, there, &mut c);
         c.afterburner = !w.may_jump(me) && ship.energy > 0.2 * class.energy;
+        if ship.towing.is_some() {
+            // Gently, or it swings wide round its load and never gets there.
+            c.afterburner = false;
+            c.hold_speed = c.hold_speed.map(|v| v.min(top_speed(w, ship) * 0.2));
+        }
         return c;
     }
     let away = match targeting::nearest_hostile(w, me) {

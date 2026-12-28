@@ -31,6 +31,8 @@ pub struct Shape {
     pub mesh: Option<TriMesh>,
     /// Attachment points in model space: `(name if any, position, facing)`.
     pub mounts: Vec<(Option<String>, Vec3, Vec3)>,
+    /// How far the hull reaches above and below its origin, for docking ([`super::docking`]).
+    pub back_and_belly: Option<[f32; 2]>,
 }
 
 impl Shape {
@@ -46,6 +48,7 @@ impl Shape {
             radius: model.radius,
             mesh: solid.then(|| TriMesh { triangles: model.collision_lod().triangles().collect() }),
             mounts: model.attachments.iter().map(|a| (a.name.clone(), a.position, a.forward)).collect(),
+            back_and_belly: super::docking::back_and_belly(model.collision_lod().triangles(), model.radius),
         }
     }
 }

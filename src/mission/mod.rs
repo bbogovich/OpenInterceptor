@@ -22,7 +22,7 @@
 //! battle conditions are evaluated through [`BattleCx`], which implements the script
 //! language's [`Context`] trait for this battle.
 
-use crate::content::mission::{Arrival, MissionDef, RoleDef};
+use crate::content::mission::{Arrival, JumpWay, MissionDef, RoleDef};
 use crate::content::rules::{MissileId, ShipKind};
 use crate::content::scenario::{Placement, Scenario};
 use crate::script::action::{Action, Scope};
@@ -35,6 +35,7 @@ use std::cell::Cell;
 use std::sync::Arc;
 
 mod after;
+mod boarding;
 mod helpless;
 mod jump;
 mod passenger;
@@ -58,6 +59,11 @@ pub struct RoleRun {
     pub mounts: Vec<(ShipId, ShipId)>,
     /// Their modules an enemy has carried off.
     pub taken: u32,
+    /// Members in enemy hands (`boarding:`), and those won back.
+    pub stolen: Vec<ShipId>,
+    pub retaken: Vec<ShipId>,
+    /// Members that have docked for as long as they had to (`do: dock`).
+    pub docked: Vec<ShipId>,
 }
 
 /// What a battle did to a capital ship.
@@ -112,11 +118,15 @@ pub struct MissionRun {
     pub def: std::sync::Arc<MissionDef>,
     pub player: ShipId,
     pub roles: Vec<RoleRun>,
-    waves_done: Vec<bool>,
+    /// Per wave: how often it has come, and when it is due (`after:`).
+    waves_done: Vec<u32>,
+    waves_due: Vec<Option<f64>>,
     /// Per wave with `every:`: the battle time it may come again.
     waves_again: Vec<f64>,
     chatter_done: Vec<bool>,
     optional_met: Vec<bool>,
+    /// Which of the mission's `tasks` are met.
+    tasks_met: Vec<bool>,
     start: f64,
     rng: u64,
     kills: u32,
@@ -137,6 +147,8 @@ pub struct MissionRun {
     beaten: bool,
     /// Somebody aboard one of the craft (`passenger:`).
     pub passenger: passenger::Passenger,
+    /// Ships taken over by boarders (`boarding:`).
+    boarding: boarding::Boarding,
     /// Set when the battle ends.
     pub debrief: Option<Debrief>,
     /// Voice clips of chatter lines said since the screen last took them (indices into
@@ -144,6 +156,9 @@ pub struct MissionRun {
     /// app plays and clears them.
     pub voices: Vec<(u32, Option<usize>)>,
 }
+
+/// How fast craft leave a hangar, m/s.
+const LAUNCH_SPEED: f32 = 70.0;
 
 /// xorshift64: the mission's own deterministic random numbers (counts, bearings).
 fn next(rng: &mut u64) -> f32 {
@@ -214,12 +229,25 @@ impl Context for BattleCx<'_> {
                 }
                 _ => false,
             }),
+            id::DISTANCE => n(match (role(args[0]), role(args[1])) {
+                (Some(a), Some(b)) => {
+                    let at = |r: &RoleRun| -> Vec<Vec3> {
+                        r.members.iter().filter_map(|m| w.get(*m)).map(|s| s.position).collect()
+                    };
+                    let there = at(b);
+                    let far =
+                        at(a).into_iter().flat_map(|p| there.iter().map(move |q| p.distance(*q)).collect::<Vec<_>>());
+                    far.fold(1.0e9, f32::min)
+                }
+                _ => 1.0e9,
+            }),
             id::INSPECTED => n(role(args[0]).map(|r| r.inspected.len() as f32).unwrap_or(0.0)),
             id::DOCKED => n(role(args[0]).map_or(0.0, |r| {
                 let has = |m: &&ShipId| {
                     w.same_slot(**m) && matches!(&w.ships[m.index as usize].pilot, Pilot::Ai(a) if a.docked)
                 };
-                r.members.iter().filter(has).count() as f32
+                // (Whoever has docked and left, or been lost since, still has.)
+                (r.members.iter().filter(has).count().max(r.docked.len())) as f32
             })),
             id::DOCKING => n(role(args[0]).map_or(0.0, |r| {
                 let has = |m: &&ShipId| {
@@ -256,6 +284,22 @@ impl Context for BattleCx<'_> {
                 }
             }
             id::JUMPED => b(self.run.jumped),
+            id::GONE => b(role(args[0]).is_some_and(|r| r.arrived && r.at_work(w) == 0)),
+            id::ACTIVE => n(role(args[0]).map_or(0.0, |r| r.at_work(w) as f32)),
+            id::STOLEN => n(role(args[0]).map_or(0.0, |r| r.stolen.len() as f32)),
+            id::STRANDED => n(role(args[0]).map_or(0.0, |r| r.stranded(w).len() as f32)),
+            id::RETAKEN => n(role(args[0]).map_or(0.0, |r| r.retaken.len() as f32)),
+            id::DOCKING_FAILED => b(self.run.docking_failed(w, args[0] as usize)),
+            id::BOARDABLE => n(role(args[0]).map_or(0.0, |r| r.boardable(w).len() as f32)),
+            id::ESCAPED => n(role(args[0]).map_or(0.0, |r| r.escaped(w) as f32)),
+            id::RETURNED | id::DELIVERED => n(role(args[0]).map_or(0.0, |r| {
+                let did = |m: &&ShipId| {
+                    let s = &w.ships[m.index as usize];
+                    let Pilot::Ai(a) = &s.pilot else { return false };
+                    w.same_slot(**m) && s.departed && if q == id::RETURNED { a.housed } else { a.docked }
+                };
+                r.members.iter().filter(did).count() as f32
+            })),
             id::NOVA_BOMBS => n(nova_bombs(w, w.ships[self.run.player.index as usize].faction) as f32),
             _ => b(false),
         }
@@ -325,6 +369,7 @@ pub fn cargo_share(w: &World, r: &RoleRun) -> f32 {
         .filter(|s| {
             s.mount.is_some_and(|(hub, _, _)| {
                 r.members.contains(&hub)
+                    && !r.stolen.contains(&hub)
                     && ((s.alive && w.get(hub).is_some())
                         || (s.departed && w.same_slot(hub) && w.ships[hub.index as usize].departed))
             })
@@ -385,7 +430,7 @@ impl MissionRun {
         let members = &self.roles.get(self.def.stand_in_role()?)?.members;
         let left = |id: &ShipId| {
             let s = &w.ships[id.index as usize];
-            let here = w.same_slot(*id) && (s.alive || s.departed);
+            let here = w.same_slot(*id) && (s.alive || s.departed) && !self.is_stolen(*id);
             if here {
                 s.hull / w.rules.ship(s.class).hull.max(1.0)
             } else {
@@ -399,7 +444,7 @@ impl MissionRun {
     fn saved(&self, w: &World) -> Vec<String> {
         let kept = |m: &&ShipId| {
             let s = &w.ships[m.index as usize];
-            w.get(**m).is_some() || (w.same_slot(**m) && s.departed)
+            !self.is_stolen(**m) && (w.get(**m).is_some() || (w.same_slot(**m) && s.departed))
         };
         self.roles
             .iter()
@@ -436,7 +481,9 @@ impl MissionRun {
             def: std::sync::Arc::new(def.clone()),
             player: ShipId { index: 0, generation: 0 },
             roles: vec![RoleRun::default(); def.roles.len()],
-            waves_done: vec![false; def.waves.len()],
+            waves_done: vec![0; def.waves.len()],
+            waves_due: vec![None; def.waves.len()],
+            tasks_met: vec![false; def.tasks.len()],
             waves_again: vec![0.0; def.waves.len()],
             chatter_done: vec![false; def.chatter.len()],
             optional_met: vec![false; def.optional.len()],
@@ -452,6 +499,7 @@ impl MissionRun {
             secured: false,
             beaten: false,
             passenger: Default::default(),
+            boarding: Default::default(),
             debrief: None,
             voices: Vec::new(),
         };
@@ -495,6 +543,7 @@ impl MissionRun {
             // (And a third: the craft they are on, for those who hunt it.)
             w.groups.resize(run.passenger_groups().1 + 2, Vec::new());
         }
+        run.prepare_boarding(&mut w);
         for (i, role) in def.roles.iter().enumerate() {
             if role.arrive.is_none() {
                 run.spawn_role(&mut w, i, None, None)?;
@@ -536,6 +585,32 @@ impl MissionRun {
         me.throttle = if top > 0.0 { (j.arrival_speed / top).clamp(0.0, 1.0) } else { 0.0 };
     }
 
+    /// What the `k`-th member of a role is sent to do by `g`: the world's groups are this
+    /// mission's roles, by the same index. A goal may name several roles; each member takes one
+    /// in turn. `None`: nobody by that name.
+    fn goal_for(&self, g: &crate::content::scenario::GoalDef, k: usize) -> Option<crate::sim::tactics::Goal> {
+        use crate::sim::tactics::{Goal, GoalKind};
+        let name = &g.names[k % g.names.len()];
+        let aboard = (name == crate::content::mission::PASSENGER).then(|| self.passenger_groups().1 + 1);
+        let named = |n: &String| self.def.roles.iter().position(|r| &r.name == n);
+        let group = named(name).or(aboard)?;
+        let kind = match (g.guard, g.take) {
+            (true, _) => GoalKind::Guard,
+            (_, true) => GoalKind::Take,
+            _ => GoalKind::Attack,
+        };
+        Some(Goal {
+            kind,
+            group,
+            leash: g.leash,
+            respond: g.respond,
+            near_me: g.near_me,
+            share: g.share,
+            at_least: g.at_least,
+            to: g.to.as_ref().and_then(named),
+        })
+    }
+
     /// Craft of role `i` whose orders are to travel through have a jump point at the end of
     /// their way.
     fn mark_way_out(&self, w: &mut World, i: usize) {
@@ -563,6 +638,24 @@ impl MissionRun {
     /// Where a role's craft enter: the reference point (the player's start, or another
     /// role's survivors' centre), then the bearing and distance.
     fn arrival_point(&mut self, w: &World, at: &Arrival) -> Vec3 {
+        let place = |w: &World, r: usize| -> Option<Vec3> {
+            let there: Vec<Vec3> = self.roles[r].members.iter().filter_map(|m| w.get(*m)).map(|s| s.position).collect();
+            (!there.is_empty()).then(|| there.iter().sum::<Vec3>() / there.len() as f32)
+        };
+        // Out of a jump point, where there are any.
+        if let Some(way) = at.jump_point.filter(|_| !w.jump_points.is_empty()) {
+            let near = at.from.and_then(|r| place(w, r)).unwrap_or(self.def.player_position);
+            let k = match way {
+                JumpWay::Random => {
+                    ((next(&mut self.rng) * w.jump_points.len() as f32) as usize).min(w.jump_points.len() - 1)
+                }
+                JumpWay::Nearest => {
+                    let far = |k: &usize| w.jump_points[*k].at.distance_squared(near);
+                    (0..w.jump_points.len()).min_by(|a, b| far(a).total_cmp(&far(b))).unwrap_or(0)
+                }
+            };
+            return w.jump_points[k].at;
+        }
         let origin = match at.from {
             Some(r) => {
                 let alive: Vec<Vec3> =
@@ -613,6 +706,16 @@ impl MissionRun {
         from
     }
 
+    /// The hangar of the first ship of role `r` that is there and in working order: the ship,
+    /// the mouth and the way out of it.
+    fn port_of(&self, w: &World, r: usize) -> Option<(ShipId, Vec3, Vec3)> {
+        self.roles[r].members.iter().find_map(|&id| {
+            let s = w.get(id).filter(|s| !s.disabled && !s.yielded)?;
+            let (at, out) = crate::sim::docking::hangar(&w.shapes[s.class.0 as usize])?;
+            Some((id, s.position + s.rotation * at, s.rotation * out))
+        })
+    }
+
     /// Spawns `count` (or the role's own count) members of role `i` at `at` (or the
     /// role's own arrival). Returns how many entered.
     pub fn spawn_role(
@@ -628,9 +731,27 @@ impl MissionRun {
         let (lo, hi) = count.unwrap_or(role.count);
         let n = lo + ((next(&mut self.rng) * (hi - lo + 1) as f32) as u32).min(hi - lo);
         let at = at.cloned().unwrap_or_else(|| role.at.clone());
-        let centre = self.arrival_point(w, &at);
+        // Out of a hangar: with no such ship there any more, nobody comes.
+        let port = match at.hangar {
+            Some(r) => match self.port_of(w, r) {
+                Some(p) => Some(p),
+                None => return Ok(0),
+            },
+            None => None,
+        };
+        let centre = port.map_or_else(|| self.arrival_point(w, &at), |(_, mouth, _)| mouth);
         // Face the player's start (or, if placed on it, straight ahead).
         let look = (self.def.player_position - centre).normalize_or(Vec3::NEG_Z);
+        // Those who come by a jump point look for whomever they have come for.
+        let prey = at.from.filter(|_| at.jump_point.is_some()).and_then(|r| {
+            let m = self.roles[r].members.iter().find_map(|m| w.get(*m))?;
+            (m.position - centre).try_normalize()
+        });
+        let look = prey.unwrap_or(look);
+        let look = role.heading.map_or(look, |[yaw, pitch]| {
+            Quat::from_euler(glam::EulerRot::YXZ, yaw.to_radians(), pitch.to_radians(), 0.0) * Vec3::NEG_Z
+        });
+        let look = port.map_or(look, |(_, _, out)| out);
         let yaw = (-look.x).atan2(-look.z).to_degrees();
         let pitch = look.y.clamp(-1.0, 1.0).asin().to_degrees();
         // Members side by side across the line of sight.
@@ -662,7 +783,14 @@ impl MissionRun {
             };
             // Outward from the middle of the row, so that members do not cross each other.
             let way = if offset < 0.0 { -side } else { side };
-            let position = Self::clear_place(w, &class, centre + side * offset, way, at.clear);
+            let position = match port {
+                // One behind the other, the first farthest out.
+                Some((_, mouth, out)) => {
+                    let r = w.rules.ship_id(&class).map_or(20.0, |c| w.shapes[c.0 as usize].radius);
+                    mouth + out * (r + (n - 1 - k) as f32 * (r * 2.0 + 15.0))
+                }
+                None => Self::clear_place(w, &class, centre + side * offset, way, at.clear),
+            };
             let p = Placement {
                 name: role
                     .named
@@ -696,11 +824,26 @@ impl MissionRun {
                 goal: None,
             };
             let id = w.spawn_placement(&p, self.player)?;
+            let launch =
+                port.map(|(by, _, out)| (by, w.get(by).map_or(Vec3::ZERO, |h| h.velocity) + out * LAUNCH_SPEED));
             if let Some(s) = w.get_mut(id) {
                 s.stays_disabled = role.stays_disabled;
+                if let Some((by, velocity)) = launch {
+                    s.velocity = velocity;
+                    s.hold = Some(crate::sim::docking::Hold::launched(by));
+                }
+                if let Pilot::Ai(a) = &mut s.pilot {
+                    a.port = role.home;
+                }
             }
             let on_it = |m: &ShipId| w.get(*m).is_some_and(|s| s.mount.is_some_and(|(hub, _, _)| hub == id));
             let mounts: Vec<ShipId> = w.live_ids().into_iter().filter(on_it).collect();
+            // Its gunners shoot as well as the role says, as it does itself.
+            for g in mounts.iter().chain([&id]).filter(|_| role.aim.is_some()) {
+                if let Some(Pilot::Ai(a)) = w.get_mut(*g).map(|s| &mut s.pilot) {
+                    a.aim = role.aim;
+                }
+            }
             self.roles[i].mounts.extend(mounts.into_iter().map(|m| (id, m)));
             // Escorts fly in formation on the newest live member of the role they guard.
             if let Some(target) = role.escort.as_ref().and_then(|e| self.def.roles.iter().position(|r| &r.name == e)) {
@@ -719,27 +862,8 @@ impl MissionRun {
             if let Some(crate::sim::Ship { pilot: Pilot::Ai(state), .. }) = w.get_mut(id) {
                 // The world's groups are this mission's roles, by the same index.
                 if let Some(g) = &role.goal {
-                    // (A goal may name several roles; each member takes one in turn.)
-                    let name = &g.names[k as usize % g.names.len()];
-                    let aboard = (name == crate::content::mission::PASSENGER).then(|| self.passenger_groups().1 + 1);
-                    let named = |n: &String| self.def.roles.iter().position(|r| &r.name == n);
-                    if let Some(group) = named(name).or(aboard) {
-                        use crate::sim::tactics::{Goal, GoalKind};
-                        let kind = match (g.guard, g.take) {
-                            (true, _) => GoalKind::Guard,
-                            (_, true) => GoalKind::Take,
-                            _ => GoalKind::Attack,
-                        };
-                        state.goal = Some(Goal {
-                            kind,
-                            group,
-                            leash: g.leash,
-                            respond: g.respond,
-                            near_me: g.near_me,
-                            share: g.share,
-                            at_least: g.at_least,
-                            to: g.to.as_ref().and_then(named),
-                        });
+                    if let Some(goal) = self.goal_for(g, k as usize) {
+                        state.goal = Some(goal);
                         if g.guard {
                             state.offset = formation.slot(k as usize);
                         }
@@ -856,6 +980,9 @@ impl MissionRun {
                     departed += 1;
                 } else {
                     destroyed += 1;
+                    if r.stolen.contains(m) {
+                        continue; // ours, whoever flew it: no kill
+                    }
                     if w.rules.hostile(me, s.faction) {
                         kills += 1;
                         destroyed_classes.push(w.rules.ship(s.class).id.clone());
@@ -890,6 +1017,9 @@ impl MissionRun {
         self.inspect(w, &mut lines);
         self.deliver(w);
         self.carry_passenger(w, &mut lines);
+        self.board(w, &mut lines);
+        self.note_docked(w);
+        self.turn_coats(w);
         // 2. Arrivals, waves, chatter and optional objectives.
         self.second_part(w, &mut lines);
         let check = MissionRun::holds;
@@ -914,12 +1044,18 @@ impl MissionRun {
         for k in 0..self.def.waves.len() {
             let wave = &def.waves[k];
             // A repeating wave may come again once its interval has passed.
-            let again = wave.every.is_some() && w.time >= self.waves_again[k];
-            if self.waves_done[k] && !again {
+            let times = self.waves_done[k];
+            if times >= wave.times || (times > 0 && w.time < self.waves_again[k]) {
                 continue;
             }
-            if won(self, w, &wave.when) {
-                self.waves_done[k] = true;
+            if self.waves_due[k].is_none() && won(self, w, &wave.when) {
+                let (lo, hi) = wave.after;
+                let wait = if hi > lo { lo + (hi - lo) * next(&mut self.rng) } else { lo };
+                self.waves_due[k] = Some(w.time + wait as f64);
+            }
+            if self.waves_due[k].is_some_and(|t| w.time >= t) {
+                self.waves_due[k] = None;
+                self.waves_done[k] += 1;
                 if let Some(e) = wave.every {
                     self.waves_again[k] = w.time + e as f64;
                 }
@@ -927,6 +1063,11 @@ impl MissionRun {
                     lines.push(format!("MISSION ERROR: {e}"));
                 }
             }
+        }
+        // Boarders who have just come know at once where to go: without a ship to dock with they
+        // would turn back.
+        if let Some(b) = &def.boarding {
+            self.point_boarders(w, b);
         }
         for k in 0..self.def.chatter.len() {
             let c = &def.chatter[k];
@@ -939,6 +1080,15 @@ impl MissionRun {
         for k in 0..self.def.optional.len() {
             if !self.optional_met[k] && check(self, w, &def.optional[k].1) {
                 self.optional_met[k] = true;
+            }
+        }
+        for (k, task) in def.tasks.iter().enumerate() {
+            if !self.tasks_met[k] && task.when.as_ref().is_some_and(|c| won(self, w, c)) {
+                self.tasks_met[k] = true;
+                // (A surprise stays one until the debriefing.)
+                if !task.hidden {
+                    lines.push(format!("{} objective: {}", task.tier.name(), task.text));
+                }
             }
         }
         // 3. The end.
@@ -956,7 +1106,11 @@ impl MissionRun {
         let result = if self.secured {
             // Won whatever comes now; it only has to end.
             // (With nobody left to fight it is over, and the prizes are ours.)
-            (player_gone || player_killed || over || self.only_helpless(w)).then_some("win")
+            let done = match &def.over {
+                Some(c) => won(self, w, c),
+                None => self.only_helpless(w),
+            };
+            (player_gone || player_killed || over || done).then_some("win")
         } else if player_gone {
             Some("retreat")
         } else if player_killed {
@@ -1008,6 +1162,22 @@ impl MissionRun {
                 }
             }
             self.rng = rng;
+            // What had to be so at the end counts only for the winner, who stayed for it.
+            for (k, task) in def.tasks.iter().enumerate() {
+                if let Some(c) = &task.keep {
+                    let reached = task.when.is_none() || self.tasks_met[k];
+                    self.tasks_met[k] = reached && result == "win" && won(self, w, c);
+                }
+                if self.tasks_met[k] {
+                    for a in &task.reward {
+                        match a.scope {
+                            Scope::Battle => lines.extend(a.args.first().cloned()),
+                            Scope::Campaign => campaign.push(a.display()),
+                            Scope::Object => {}
+                        }
+                    }
+                }
+            }
             let text = self.def.closing_words(&result);
             lines.push(match result.as_str() {
                 "win" => "MISSION ACCOMPLISHED".into(),
@@ -1028,7 +1198,12 @@ impl MissionRun {
                 ships: self.ship_reports(w),
                 result,
                 text,
-                optional: self.def.optional.iter().zip(&self.optional_met).map(|((k, _), m)| (k.clone(), *m)).collect(),
+                optional: {
+                    let old = self.def.optional.iter().zip(&self.optional_met).map(|((k, _), m)| (k.clone(), *m));
+                    let tasks = self.def.tasks.iter().zip(&self.tasks_met);
+                    let told = tasks.filter(|(t, met)| **met || !t.hidden);
+                    old.chain(told.map(|(t, m)| (format!("{}: {}", t.tier.name(), t.text), *m))).collect()
+                },
                 campaign,
                 kills: self.kills,
                 losses: self.losses,
@@ -1399,5 +1574,50 @@ mod tests {
         assert_eq!(d.result, "killed", "not 'lose': the ward is fine");
         assert_eq!(d.text, "", "the lose text describes the ward, so it is not shown");
         assert_eq!(d.campaign, vec!["lose(ward)".to_string()], "the lose outcomes apply");
+    }
+
+    /// `after:` and `times:` of a wave.
+    #[test]
+    fn a_wave_waits_and_comes_only_so_often() {
+        let (mut w, mut m) = mission(
+            "player: {class: fighter}\nroles:\n  foes: {class: raider, ai: idle, at: {distance: 9km}}\nwaves:\n  - {role: foes, when: gone(foes), after: 3s, times: 2}\nobjectives: {win: time > 1h}\n",
+        );
+        let n = |m: &MissionRun, w: &World| -> usize { m.evaluate(w, "members(foes)", &[]).unwrap().parse().unwrap() };
+        for wave in 1..=3 {
+            assert_eq!(n(&m, &w), wave);
+            let id = *m.roles[0].members.last().unwrap();
+            kill(&mut w, id);
+            run(&mut w, &mut m, 2.5);
+            assert_eq!(n(&m, &w), wave, "not yet");
+            run(&mut w, &mut m, 1.5);
+        }
+        assert_eq!(n(&m, &w), 3, "twice more, and that was all");
+    }
+
+    /// Secondary and tertiary objectives do not decide the battle; they are rewarded.
+    #[test]
+    fn side_objectives_are_kept_or_met_and_the_hidden_ones_told_only_when_met() {
+        let text = "player: {class: fighter}\nroles:\n  foes: {class: raider, ai: idle, at: {distance: 9km}}\n  ward: {class: raider, ai: idle, at: {distance: 12km}}\n\
+            objectives: {win: time > 2s}\n\
+            secondary:\n  safe: {keep: not destroyed_any(ward), reward: [money(5)]}\n  secret: {when: destroyed(foes), hidden: yes, reward: [money(7)]}\n\
+            tertiary:\n  fast: {when: time < 1s, text: Be quick}\n";
+        let (mut w, mut m) = mission(text);
+        run(&mut w, &mut m, 3.0);
+        let d = m.debrief.unwrap();
+        assert_eq!(d.result, "win");
+        assert!(d.optional.iter().any(|(t, met)| t.ends_with("safe") && *met));
+        assert!(d.optional.iter().any(|(t, met)| t.ends_with("Be quick") && *met));
+        assert!(!d.optional.iter().any(|(t, _)| t.contains("secret")));
+        assert!(d.campaign.iter().any(|a| a == "money(5)") && !d.campaign.iter().any(|a| a == "money(7)"));
+
+        let (mut w, mut m) = mission(text);
+        let (foe, ward) = (m.roles[0].members[0], m.roles[1].members[0]);
+        kill(&mut w, foe);
+        kill(&mut w, ward);
+        run(&mut w, &mut m, 3.0);
+        let d = m.debrief.unwrap();
+        assert!(d.optional.iter().any(|(t, met)| t.ends_with("secret") && *met));
+        assert!(d.optional.iter().any(|(t, met)| t.ends_with("safe") && !*met));
+        assert!(d.campaign.iter().any(|a| a == "money(7)") && !d.campaign.iter().any(|a| a == "money(5)"));
     }
 }

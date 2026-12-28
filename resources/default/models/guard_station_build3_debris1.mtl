@@ -11,3 +11,5 @@ Kd 1.000 1.000 1.000
 map_Kd ../textures/scaffold.png
 newmtl scar
 Kd 0.160 0.130 0.120
+newmtl white
+Kd 0.950 0.950 0.970

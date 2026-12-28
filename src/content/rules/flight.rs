@@ -94,6 +94,9 @@ pub struct FlightRules {
     pub target_facing: bool,
     /// Where craft can leave a battle (`flight: {jump_points: {…}}`); `None`: from anywhere.
     pub jump_points: Option<JumpRules>,
+    /// Craft that dock hold on to each other, and there are hangars (`flight: {docking: yes}`,
+    /// see `sim::docking`); `None`: a docking craft only stays close by.
+    pub docking: Option<()>,
     /// What becomes of disabled craft (`flight: {disabled: {…}}`).
     pub disabled: Option<DisabledRules>,
     /// The original's motion model (`flight: {drive: {…}}`), if the campaign uses it.
@@ -876,6 +879,7 @@ pub(super) fn flight_rules(node: Option<&Node>, errors: &mut Vec<String>) -> Fli
         calls_first: fl.and_then(|g| g.bool("calls_first")).unwrap_or(false),
         target_facing: fl.and_then(|g| g.bool("target_facing")).unwrap_or(false),
         stay_for_enemies: fl.and_then(|g| g.bool("stay_for_enemies")).unwrap_or(false),
+        docking: fl.and_then(|g| g.bool("docking")).unwrap_or(false).then_some(()),
         jump_points: fl.and_then(|g| g.node("jump_points")).map(|n| JumpRules::parse(Get(n))),
         disabled: fl.and_then(|g| g.node("disabled")).map(|n| DisabledRules::parse(Get(n))),
         ai: crate::content::tuning::AiTuning::parse(fl.and_then(|g| g.node("ai")).map(Get)),

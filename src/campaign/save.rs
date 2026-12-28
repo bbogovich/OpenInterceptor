@@ -87,6 +87,33 @@ fn dest(d: &logistics::Dest) -> Node {
     }
 }
 
+/// What a ship of the science stations is about.
+fn errand(e: super::science::Errand) -> Node {
+    use super::science::Errand;
+    match e {
+        Errand::Ore => s("ore"),
+        Errand::Parts => s("parts"),
+        Errand::Between => s("between"),
+        // (-1: it has not got there yet.)
+        Errand::Voyage { goal, until } => nums(&[goal as f64, until.unwrap_or(-1.0)]),
+    }
+}
+
+/// Reads it back; `systems`: how many there are.
+fn read_errand(n: &Node, systems: usize) -> Option<super::science::Errand> {
+    use super::science::Errand;
+    match n.as_str() {
+        Some("ore") => Some(Errand::Ore),
+        Some("parts") => Some(Errand::Parts),
+        Some("between") => Some(Errand::Between),
+        _ => {
+            let x: Vec<f64> = n.as_seq()?.iter().filter_map(|x| x.as_str()?.parse().ok()).collect();
+            let (goal, until) = (*x.first()? as usize, *x.get(1)?);
+            (goal < systems).then_some(Errand::Voyage { goal, until: (until >= 0.0).then_some(until) })
+        }
+    }
+}
+
 /// The logistics state (facilities, orders, convoys, surveys, reserves, base stores).
 fn write_logistics(l: &logistics::Logistics, def: &StrategyDef) -> Node {
     // Corporations and items are written by their ids, which outlive a change of the lists.
@@ -138,6 +165,9 @@ fn write_logistics(l: &logistics::Logistics, def: &StrategyDef) -> Node {
                                             .collect()),
                                     ),
                                     ("guards", n(x.guards as f64)),
+                                    ("known", s(x.known)),
+                                    ("boarded", n(x.boarded as f64)),
+                                    ("turned", x.turned.map_or(Node::null(0), |c| n(c as f64))),
                                 ])
                             }),
                         ),
@@ -178,9 +208,23 @@ fn write_logistics(l: &logistics::Logistics, def: &StrategyDef) -> Node {
                         ("owner", v.owner.map_or(Node::null(0), |k| s(corp(k)))),
                         ("condition", n(v.condition as f64)),
                         ("raider", v.raider.map_or(Node::null(0), |r| n(r as f64))),
+                        ("errand", v.errand.map_or(Node::null(0), errand)),
                     ])
                 })
                 .collect()),
+        ),
+        (
+            "science",
+            map(vec![
+                ("begun", s(l.science.begun)),
+                ("next", nums(&[l.science.next_voyage, l.science.next_freight, l.science.next_attack])),
+                ("rockets", n(l.science.rockets as f64)),
+                ("rocket_at", n(l.science.rocket_at)),
+                ("ship_lost", s(l.science.ship_lost)),
+                ("parts", nums(&l.science.parts.map(|p| p as f64))),
+                ("loads", n(l.science.loads as f64)),
+                ("fought", l.science.fought.map_or(Node::null(0), |x| n(x as f64))),
+            ]),
         ),
         ("hire_escorts", s(l.hire_escorts)),
         (
@@ -453,6 +497,9 @@ fn read_logistics(
                 .map(|e| (e.str("goods").unwrap_or("").to_string(), num(e, "amount") as f32, num(e, "at")))
                 .collect(),
             guards: num(x, "guards") as u32,
+            known: x.bool("known").unwrap_or(false),
+            boarded: num(x, "boarded") as u32,
+            turned: x.num("turned").map(|c| c as u32),
         })
     };
     let mut out = logistics::Logistics::default();
@@ -560,7 +607,23 @@ fn read_logistics(
             owner: v.str("owner").and_then(corp_of),
             condition: v.num("condition").unwrap_or(1.0),
             raider: v.num("raider").map(|r| r as u32),
+            errand: v.node("errand").and_then(|n| read_errand(n, systems)),
         });
+    }
+    if let Some(x) = g.node("science").map(Get) {
+        let of = |k: &str, i: usize| x.node(k).map(nums_of).and_then(|v| v.get(i).copied()).unwrap_or(0.0);
+        out.science = super::science::Science {
+            begun: x.bool("begun").unwrap_or(false),
+            next_voyage: of("next", 0),
+            next_freight: of("next", 1),
+            next_attack: of("next", 2),
+            rockets: num(x, "rockets") as u32,
+            rocket_at: num(x, "rocket_at"),
+            ship_lost: x.bool("ship_lost").unwrap_or(false),
+            parts: [of("parts", 0) as u32, of("parts", 1) as u32],
+            loads: num(x, "loads") as u32,
+            fought: x.num("fought").map(|s| s as usize).filter(|s| *s < systems),
+        };
     }
     for m in list("imports") {
         let m = Get(&m);
@@ -880,6 +943,8 @@ pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRe
         ("score", n(c.score)),
         ("month_score", n(c.month_score)),
         ("flags", seq(c.flags.iter().map(s).collect())),
+        // (That this save knows of `veiled:`. In one that does not, the secret is long out.)
+        ("veil", s(true)),
         ("salvaged", seq(c.salvaged.iter().map(s).collect())),
         (
             "messages",
@@ -1194,6 +1259,15 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
                 upgrade: None,
             });
         }
+    }
+    // A save from before `veiled:`: whoever it hides now had been fighting all along. (And a chapter
+    // offered twice under the old rules is not one that holds up the next.)
+    if let (None, Some(v)) = (g.str("veil"), &def.veil) {
+        if !campaign.flags.contains(&v.until) {
+            campaign.flags.push(v.until.clone());
+        }
+        let story = &def.story.events;
+        campaign.story.retries.retain(|r| story.get(r.event).and_then(|e| e.replayable) != Some(true));
     }
     // (A save from before the corporations: they set up now.)
     campaign.found_corporations(def);

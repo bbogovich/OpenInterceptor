@@ -12,7 +12,7 @@ factions:
     name: "@faction.dominion.name"
     called: "@faction.dominion.called"
     color: [0.72, 0.35, 1.0]
-    hostile: [guard, senate, prospectors, colonists]
+    hostile: [guard, senate, prospectors, colonists, consortium]
   senate:
     name: "@faction.senate.name"
     color: [1.0, 0.85, 0.4]
@@ -27,17 +27,22 @@ factions:
     name: "@faction.raiders.name"
     called: "@faction.raiders.called"
     color: [0.95, 0.25, 0.6]
-    hostile: [guard, senate, prospectors, cartel, colonists]
+    hostile: [guard, senate, prospectors, cartel, colonists, consortium]
   # Settlers from Earth: nobody's soldiers, everybody's prey.
   colonists:
     name: "@faction.colonists.name"
     color: [0.45, 0.9, 0.55]
+  # The Interstellar Science Consortium: nobody's soldiers either, and paid by nobody we know.
+  consortium:
+    name: "@faction.consortium.name"
+    called: "@faction.consortium.called"
+    color: [0.35, 0.75, 0.95]
   # Nobody knows. They look for no quarrel, but in a battle they are against everybody.
   visitors:
     name: "@faction.visitors.name"
     called: "@faction.visitors.called"
     color: [0.75, 0.85, 1.0]
-    hostile: [guard, dominion, senate, prospectors, cartel, raiders, colonists]
+    hostile: [guard, dominion, senate, prospectors, cartel, raiders, colonists, consortium]
   neutral:
     name: "@faction.neutral.name"
     color: [0.6, 0.6, 0.6]

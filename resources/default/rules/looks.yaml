@@ -437,6 +437,36 @@ debris:
     speed: [10, 45]
     spin: [10, 60]
     life: 25s
+  dominion_carrier:
+    pieces: [models/dominion_carrier_debris1.obj, models/dominion_carrier_debris2.obj, models/dominion_carrier_debris3.obj, models/dominion_carrier_debris4.obj, models/dominion_carrier_debris5.obj, models/dominion_carrier_debris6.obj, models/dominion_carrier_debris7.obj]
+    pick: [6, 7]
+    speed: [5, 30]
+    spin: [10, 60]
+    life: 25s
+  science_station:
+    pieces: [models/science_station_debris1.obj, models/science_station_debris2.obj, models/science_station_debris3.obj, models/science_station_debris4.obj, models/science_station_debris5.obj]
+    pick: [4, 5]
+    speed: [5, 30]
+    spin: [10, 60]
+    life: 25s
+  senate_courier:
+    pieces: [models/senate_courier_debris1.obj, models/senate_courier_debris2.obj, models/senate_courier_debris3.obj, models/senate_courier_debris4.obj, models/senate_courier_debris5.obj]
+    pick: [4, 5]
+    speed: [10, 45]
+    spin: [10, 60]
+    life: 25s
+  senate_shuttle:
+    pieces: [models/senate_shuttle_debris1.obj, models/senate_shuttle_debris2.obj, models/senate_shuttle_debris3.obj, models/senate_shuttle_debris4.obj]
+    pick: [3, 4]
+    speed: [10, 45]
+    spin: [10, 60]
+    life: 25s
+  science_ship:
+    pieces: [models/science_ship_debris1.obj, models/science_ship_debris2.obj, models/science_ship_debris3.obj, models/science_ship_debris4.obj]
+    pick: [3, 4]
+    speed: [10, 45]
+    spin: [10, 60]
+    life: 25s
   dominion_science:
     pieces: [models/dominion_science_debris1.obj, models/dominion_science_debris2.obj, models/dominion_science_debris3.obj, models/dominion_science_debris4.obj]
     pick: [3, 4]
@@ -899,4 +929,39 @@ modelsets:
       - {below: 66%, textures: {dominion_hull: textures/dominion_hull_scorched.png}}
       - {below: 33%, textures: {dominion_hull: textures/dominion_hull_burnt.png}}
     debris: dominion_launch
+    destroyed_effect: explosion_large
+  dominion_carrier:
+    intact: models/dominion_carrier.obj
+    damage:
+      - {below: 66%, textures: {dominion_hull: textures/dominion_hull_scorched.png}}
+      - {below: 33%, textures: {dominion_hull: textures/dominion_hull_burnt.png}}
+    debris: dominion_carrier
+    destroyed_effect: explosion_station
+  science_station:
+    intact: models/science_station.obj
+    damage:
+      - {below: 66%, textures: {guard_hull: textures/guard_hull_scorched.png}}
+      - {below: 33%, textures: {guard_hull: textures/guard_hull_burnt.png}}
+    debris: science_station
+    destroyed_effect: explosion_station
+  senate_courier:
+    intact: models/senate_courier.obj
+    damage:
+      - {below: 66%, textures: {senate_hull: textures/senate_hull_scorched.png}}
+      - {below: 33%, textures: {senate_hull: textures/senate_hull_burnt.png}}
+    debris: senate_courier
+    destroyed_effect: explosion_large
+  senate_shuttle:
+    intact: models/senate_shuttle.obj
+    damage:
+      - {below: 66%, textures: {senate_hull: textures/senate_hull_scorched.png}}
+      - {below: 33%, textures: {senate_hull: textures/senate_hull_burnt.png}}
+    debris: senate_shuttle
+    destroyed_effect: explosion_large
+  science_ship:
+    intact: models/science_ship.obj
+    damage:
+      - {below: 66%, textures: {guard_hull: textures/guard_hull_scorched.png}}
+      - {below: 33%, textures: {guard_hull: textures/guard_hull_burnt.png}}
+    debris: science_ship
     destroyed_effect: explosion_large

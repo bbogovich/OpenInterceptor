@@ -75,7 +75,7 @@ pub struct Details {
 }
 
 /// The words [`Details::names`] can set, with their defaults.
-pub const DETAIL_NAMES: [(&str, &str); 25] = [
+pub const DETAIL_NAMES: [(&str, &str); 26] = [
     ("star", "Star"),
     ("installation", "Installation"),
     ("base", "Base"),
@@ -86,6 +86,7 @@ pub const DETAIL_NAMES: [(&str, &str); 25] = [
     ("rival", "The enemy"),
     ("squadron", "Squadron"),
     ("rival_squadron", "Enemy squadron"),
+    ("strike_force", "Enemy strike force"),
     ("freighter", "Freighter"),
     ("survey", "Survey ship"),
     ("probe", "Probe"),

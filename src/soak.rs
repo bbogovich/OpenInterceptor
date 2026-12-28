@@ -25,17 +25,30 @@ use std::sync::Arc;
 pub enum SoakPilot {
     Passive,
     Ai,
+    /// As a wingman without a leader: it looks round for the best target all the time, and leaves
+    /// alone what its behaviour does not `prefer`. Nearest to how a player flies.
+    Lead,
     Idle,
 }
 
 impl SoakPilot {
-    /// Reads `passive`, `ai` or `idle` (the `--soak-pilot` values).
+    /// Reads `passive`, `ai` or `idle` (the `--soak-pilot` values), or `lead`.
     pub fn parse(s: &str) -> Option<SoakPilot> {
         match s {
             "passive" => Some(SoakPilot::Passive),
             "ai" => Some(SoakPilot::Ai),
+            "lead" => Some(SoakPilot::Lead),
             "idle" => Some(SoakPilot::Idle),
             _ => None,
+        }
+    }
+
+    /// The behaviour that flies the player's craft; `None`: `drive` does.
+    fn flies_as(self) -> Option<ai::Behaviour> {
+        match self {
+            SoakPilot::Ai => Some(ai::Behaviour::Enemy),
+            SoakPilot::Lead => Some(ai::Behaviour::Wingman),
+            SoakPilot::Passive | SoakPilot::Idle => None,
         }
     }
 
@@ -44,6 +57,7 @@ impl SoakPilot {
         match self {
             SoakPilot::Passive => "passive",
             SoakPilot::Ai => "ai",
+            SoakPilot::Lead => "lead",
             SoakPilot::Idle => "idle",
         }
     }
@@ -249,6 +263,7 @@ pub fn run_mission(
     wing: usize,
 ) -> Result<(SoakReport, Option<String>), String> {
     let def = content.rules.missions.iter().find(|m| m.id == id).ok_or(format!("no mission '{id}'"))?;
+    let def = &def.pick(seed.unwrap_or(0));
     run_def(content, def, ship, seconds, pilot, seed, log, wing)
 }
 
@@ -279,9 +294,9 @@ pub fn run_def(
     }
     w.reseed(seed);
     let player = run.player;
-    if pilot == SoakPilot::Ai {
+    if let Some(as_a) = pilot.flies_as() {
         if let Some(s) = w.get_mut(player) {
-            s.pilot = Pilot::Ai(ai::AiState::new(ai::Behaviour::Enemy, None, glam::Vec3::ZERO));
+            s.pilot = Pilot::Ai(ai::AiState::new(as_a, None, glam::Vec3::ZERO));
         }
     }
     let ticks = (seconds / TICK) as usize;
@@ -294,7 +309,7 @@ pub fn run_def(
         }
         tally.count(&w, player, (k + 1) as f32 * TICK);
         run.update(&mut w);
-        if pilot == SoakPilot::Ai {
+        if pilot.flies_as().is_some() {
             second_part(&mut w, &run);
         }
         if log.is_some_and(|every| k % ((every / TICK) as usize).max(1) == 0) {
@@ -347,7 +362,7 @@ fn drive(w: &mut World, player: crate::sim::ShipId, pilot: SoakPilot) {
                 s.controls = crate::sim::Controls { throttle_set: Some(0.0), ..Default::default() };
             }
         }
-        SoakPilot::Ai => {}
+        SoakPilot::Ai | SoakPilot::Lead => {}
     }
 }
 
@@ -383,9 +398,9 @@ pub fn run(
     w.reseed(seed);
     let me = w.get(player).expect("just spawned").faction;
     let enemies = w.ships.iter().filter(|s| s.alive && rules.hostile(me, s.faction)).count();
-    if pilot == SoakPilot::Ai {
+    if let Some(as_a) = pilot.flies_as() {
         if let Some(s) = w.get_mut(player) {
-            s.pilot = Pilot::Ai(ai::AiState::new(ai::Behaviour::Enemy, None, glam::Vec3::ZERO));
+            s.pilot = Pilot::Ai(ai::AiState::new(as_a, None, glam::Vec3::ZERO));
         }
     }
     let mut report = SoakReport {
@@ -878,5 +893,457 @@ mod tests {
         let of = |b: usize| d.ships.iter().find(|s| s.base == b).unwrap();
         assert_eq!((of(3).lost, of(3).wrecked.clone()), (false, vec![2]), "the radar, by its place in the base");
         assert_eq!((of(4).lost, of(4).wrecked.is_empty()), (false, true));
+    }
+
+    /// A mission of the default campaign, with nobody at the player's stick.
+    fn battle(c: &Content, id: &str) -> (World, crate::mission::MissionRun) {
+        let def = c.rules.missions.iter().find(|m| m.id == id).unwrap();
+        let shapes = Arc::new(collision_shapes(c));
+        let (mut w, run) = crate::mission::MissionRun::start(def, Arc::new(c.rules.clone()), shapes, None).unwrap();
+        let player = run.player;
+        drive(&mut w, player, SoakPilot::Passive);
+        (w, run)
+    }
+
+    /// Docking for real: a shuttle that has docked with the station is held at one of its dock
+    /// points, point to point, and does not drift; then it is let go and goes home into the
+    /// carrier's hangar, which takes it out of the battle. The next pair comes a minute later.
+    #[test]
+    fn shuttles_dock_point_to_point_and_go_home_into_the_hangar() {
+        let c = content("cadet");
+        let (mut w, mut run) = battle(&c, "empty_chairs");
+        let class = w.rules.ships.iter().position(|s| s.id == "dominion_boarder").unwrap();
+        let (mut met, mut home, mut again) = (false, None, None);
+        for k in 0..(420.0 / TICK) as usize {
+            // Nobody may stop them, and nobody may lose the battle meanwhile.
+            for s in w.ships.iter_mut().filter(|s| s.alive) {
+                s.hull = s.hull.max(5000.0);
+            }
+            w.step();
+            run.update(&mut w);
+            let t = k as f32 * TICK;
+            let held =
+                |s: &&crate::sim::Ship| s.alive && s.class.0 as usize == class && s.hold.is_some_and(|h| !h.leaving);
+            if let Some(s) = w.ships.iter().find(held) {
+                let by = w.get(s.hold.unwrap().by).unwrap();
+                let at = |x: &crate::sim::Ship| -> Vec<glam::Vec3> {
+                    let own = crate::sim::docking::points(&w.shapes[x.class.0 as usize]);
+                    own.iter().map(|(p, _)| x.position + x.rotation * *p).collect()
+                };
+                let near =
+                    at(s).iter().flat_map(|p| at(by).into_iter().map(|q| q.distance(*p))).fold(f32::MAX, f32::min);
+                met |= near < 0.5;
+            }
+            let holds = |text: &str| run.evaluate(&w, text, &[]).as_deref() == Ok("true");
+            // (The station's guns may have stopped one of the two.)
+            if holds("gone(shuttles)") && home.is_none() {
+                assert!(holds("returned(shuttles) >= 1"));
+                home = Some(t);
+            }
+            if home.is_some() && run.evaluate(&w, "members(shuttles) >= 4", &[]).as_deref() == Ok("true") {
+                again = Some(t);
+                break;
+            }
+        }
+        assert!(met, "the dock points meet");
+        let wait = again.expect("a second pair") - home.expect("the first pair went home");
+        assert!((58.0..=63.0).contains(&wait), "{wait} s");
+    }
+
+    /// The carrier's guns cover it all round, and several targets at once.
+    #[test]
+    fn a_carrier_shoots_at_several_targets_at_once() {
+        let c = content("cadet");
+        let (mut w, mut run) = battle(&c, "empty_chairs");
+        let mut most = 0;
+        for _ in 0..(60.0 / TICK) as usize {
+            w.step();
+            run.update(&mut w);
+            let gun = |s: &&crate::sim::Ship| s.alive && w.rules.ship(s.class).id == "carrier_gun";
+            let mut aims: Vec<_> = w.ships.iter().filter(gun).filter_map(|s| s.target).map(|t| t.index).collect();
+            aims.sort();
+            aims.dedup();
+            most = most.max(aims.len());
+        }
+        assert!(most >= 2, "{most}");
+    }
+
+    /// Craft whose engines are shot out make way for the next wave as destroyed ones do.
+    #[test]
+    fn the_next_wave_does_not_wait_for_drifting_wrecks() {
+        for (id, role) in [("science_boarding", "raiders"), ("convoy_ambush", "raiders"), ("voyage_pirates", "raiders")]
+        {
+            let c = content("cadet");
+            let (mut w, mut run) = battle(&c, id);
+            let r = run.def.roles.iter().position(|x| x.name == role).unwrap();
+            let mut first = 0;
+            for _ in 0..(330.0 / TICK) as usize {
+                w.step();
+                run.update(&mut w);
+                if first == 0 {
+                    first = run.roles[r].members.len();
+                }
+                for m in run.roles[r].members.iter().take(first) {
+                    // What an ordinary hit on the engines does.
+                    if let Some(s) = w.get_mut(*m) {
+                        let engines =
+                            |x: &&mut crate::sim::SystemState| x.kind == crate::content::equipment::SystemKind::Engines;
+                        if let Some(e) = s.systems.iter_mut().find(engines) {
+                            e.set_hp(e.max * 0.1);
+                        }
+                    }
+                }
+                if run.roles[r].members.len() > first {
+                    break;
+                }
+            }
+            let adrift = run.roles[r].members.iter().take(first).filter_map(|m| w.get(*m));
+            assert!(adrift.filter(|s| s.disabled && s.broken_down).count() == first, "{id}: still there, adrift");
+            assert!(run.roles[r].members.len() > first, "{id}: no second wave");
+        }
+    }
+
+    /// A squadron that comes out of its jump point and touches nothing meets nobody's hull.
+    #[test]
+    fn nobody_starts_a_mission_on_a_collision_course() {
+        let c = content("ranger");
+        let mut bad = Vec::new();
+        let shapes = Arc::new(collision_shapes(&c));
+        let rules = Arc::new(c.rules.clone());
+        for m in c.rules.missions.iter().flat_map(|m| m.choices()) {
+            let (mut w, run) = crate::mission::MissionRun::start(m, rules.clone(), shapes.clone(), None).unwrap();
+            drive(&mut w, run.player, SoakPilot::Passive);
+            let player = w.ships.iter().position(|s| s.is_player()).unwrap();
+            let id = w.id_of(player);
+            for k in 0..(6.0 / TICK) as usize {
+                if let Some(s) = w.get_mut(id) {
+                    s.controls = Default::default();
+                }
+                w.step();
+                let hit =
+                    |e: &crate::sim::SimEvent| matches!(e, crate::sim::SimEvent::Collision { ship, .. } if *ship == id);
+                if w.events.iter().any(hit) {
+                    bad.push(format!("{} after {:.1} s", m.id, k as f32 * TICK));
+                    break;
+                }
+            }
+        }
+        assert!(bad.is_empty(), "{bad:?}");
+    }
+
+    /// The question ship: boarded, it changes sides and runs; stopped, it is won back by a Guard
+    /// shuttle; and then it goes on its way and gets off the map in its own hands.
+    #[test]
+    fn a_boarded_ship_is_lost_stopped_won_back_and_brought_through() {
+        let c = content("cadet");
+        let (mut w, mut run) = battle(&c, "voyage_pirates");
+        let at = |n: &str| run.def.roles.iter().position(|x| x.name == n).unwrap();
+        let (scholar, raiders, rescue) = (at("scholar"), at("raiders"), at("rescue"));
+        let ship = run.roles[scholar].members[0];
+        let own = w.get(ship).unwrap().faction;
+        let exit = w.jump_points.len();
+        assert_eq!(exit, 3, "three jump points: {:?}", w.jump_points);
+        // Only the pirates' shuttles are in this: no fighters, no guns.
+        let (mut stolen, mut stopped, mut back) = (false, false, false);
+        let mut lines = Vec::new();
+        for _ in 0..(1100.0 / TICK) as usize {
+            for i in 0..w.ships.len() {
+                w.ships[i].hull = w.ships[i].hull.max(300.0);
+                w.ships[i].controls.fire_beams = false;
+                let gun = w.ships[i].mount.is_some() || run.roles[raiders].members.contains(&w.id_of(i));
+                if gun && w.ships[i].alive && !w.rules.ship(w.ships[i].class).cargo {
+                    w.ships[i].beam_cooldown.iter_mut().for_each(|b| *b = 9.0);
+                }
+            }
+            w.step();
+            lines.extend(run.update(&mut w));
+            if run.roles[scholar].stolen.contains(&ship) && !stolen {
+                stolen = true;
+                let s = w.get(ship).unwrap();
+                assert!(s.faction != own && s.shield_fore == 0.0 && !s.disabled);
+                assert!(run.debrief.is_none());
+            }
+            if stolen && !stopped {
+                // Somebody shoots at it.
+                let hull = w.rules.ship(w.get(ship).unwrap().class).hull;
+                let s = w.get_mut(ship).unwrap();
+                s.armor = 0.0;
+                s.hull = hull * 0.6;
+                stopped = s.disabled;
+            }
+            if stopped && !back && run.roles[scholar].retaken.contains(&ship) {
+                back = true;
+                assert_eq!(w.get(ship).unwrap().faction, own);
+                assert!(run.roles[rescue].arrived);
+            }
+            if run.debrief.is_some() {
+                break;
+            }
+        }
+        assert!(stolen && stopped && back, "stolen {stolen}, stopped {stopped}, won back {back}: {lines:#?}");
+        assert!(run.roles[scholar].stolen.is_empty());
+        let d = run.debrief.expect("over when the last ship is off the map");
+        assert_eq!(d.result, "win", "{lines:#?}");
+        assert!(!d.destroyed.iter().any(|x| x == "science_ship"));
+    }
+
+    /// Without freighters there is nothing to be paid for bringing them home.
+    #[test]
+    fn an_objective_about_nobody_is_dropped() {
+        let c = content("cadet");
+        let m = c.rules.missions.iter().find(|m| m.id == "voyage_pirates").unwrap();
+        let with = |n| {
+            let s = crate::content::mission::StandIn { freighters: Some(n), ..Default::default() };
+            m.with_stand_in(&s).unwrap().tasks.len()
+        };
+        assert_eq!((with(0), with(2)), (0, 1));
+    }
+
+    /// Runs "Nobody answers" with nobody shooting but what `each` does; its lines, and whether it
+    /// has ended.
+    fn act(
+        w: &mut World,
+        run: &mut crate::mission::MissionRun,
+        seconds: f32,
+        mut each: impl FnMut(&mut World, &crate::mission::MissionRun),
+        until: impl Fn(&World, &crate::mission::MissionRun) -> bool,
+    ) -> (bool, Vec<String>) {
+        let mut lines = Vec::new();
+        for _ in 0..(seconds / TICK) as usize {
+            each(w, run);
+            w.step();
+            lines.extend(run.update(w));
+            if until(w, run) {
+                return (true, lines);
+            }
+        }
+        (false, lines)
+    }
+
+    /// No beam of anybody's fires.
+    fn hold_fire(w: &mut World) {
+        w.ships.iter_mut().for_each(|s| s.beam_cooldown.iter_mut().for_each(|b| *b = 9.0));
+    }
+
+    fn members(run: &crate::mission::MissionRun, name: &str) -> Vec<crate::sim::ShipId> {
+        let r = run.def.roles.iter().position(|r| r.name == name).unwrap();
+        run.roles[r].members.clone()
+    }
+
+    fn says(run: &crate::mission::MissionRun, w: &World, what: &str) -> String {
+        run.evaluate(w, what, &[]).unwrap()
+    }
+
+    /// Without its guns the station is docked with and changes sides, which wins the battle; the
+    /// saucers go home, the convoy still comes, and the battle ends when it is through and the
+    /// pirates are gone.
+    #[test]
+    fn a_turned_station_is_silenced_taken_back_and_the_battle_waits_for_the_convoy() {
+        let c = content("cadet");
+        let (mut w, mut run) = battle(&c, "station_turned");
+        let station = members(&run, "station")[0];
+        let (_, _) = act(&mut w, &mut run, 5.0, |w, _| hold_fire(w), |_, _| false);
+        assert!(members(&run, "rescuers").is_empty(), "not while its guns are there");
+        for i in 0..w.ships.len() {
+            let gun =
+                w.ships[i].mount.is_some_and(|m| m.0 == station) && !w.rules.ship(w.ships[i].class).beams.is_empty();
+            if gun {
+                w.ships[i].hull = 0.0;
+                w.ships[i].alive = false;
+            }
+        }
+        let (won, lines) = act(&mut w, &mut run, 150.0, |w, _| hold_fire(w), |_, r| r.secured);
+        assert!(won, "{lines:?}");
+        assert_eq!(w.rules.faction(w.get(station).unwrap().faction).id, "guard");
+        let gone =
+            |w: &World, r: &crate::mission::MissionRun| members(r, "keepers").iter().all(|m| w.get(*m).is_none());
+        assert!(act(&mut w, &mut run, 120.0, |w, _| hold_fire(w), gone).0, "the saucers go home");
+        assert!(w.time < 300.0 && run.debrief.is_none(), "{} s: the convoy is still to come", w.time);
+        let (over, lines) = act(
+            &mut w,
+            &mut run,
+            800.0,
+            |w, run| {
+                hold_fire(w);
+                // Somebody sees to the shuttles and grapplers, not to the fighters.
+                for r in ["shuttle_a", "shuttle_b", "shuttle_c", "thieves"] {
+                    for m in members(run, r) {
+                        if let Some(s) = w.get_mut(m) {
+                            s.disabled = true;
+                            s.yielded = true;
+                        }
+                    }
+                }
+            },
+            |_, r| r.debrief.is_some(),
+        );
+        assert!(over, "{lines:?} {}", says(&run, &w, "active(scholar) + active(clippers)"));
+        let d = run.debrief.as_ref().unwrap();
+        assert_eq!(d.result, "win");
+        assert!(d.optional.iter().all(|(_, met)| *met) && d.optional.len() == 2, "{:?}", d.optional);
+        assert_eq!(
+            members(&run, "raiders").len() as u32,
+            run.def.roles[role(&run, "raiders")].count.0,
+            "nobody shot them: one wave"
+        );
+    }
+
+    /// Three shuttles lost, and it is lost; and a docking counts as failed only after the last.
+    #[test]
+    fn a_docking_has_failed_when_the_last_wave_is_beaten() {
+        let c = content("cadet");
+        let (mut w, mut run) = battle(&c, "station_turned");
+        let station = members(&run, "station")[0];
+        for i in 0..w.ships.len() {
+            if w.ships[i].mount.is_some_and(|m| m.0 == station) {
+                w.ships[i].alive = false;
+            }
+        }
+        for wave in 1..=3 {
+            let n = |r: &crate::mission::MissionRun| members(r, "rescuers").len();
+            assert!(act(&mut w, &mut run, 60.0, |w, _| hold_fire(w), |_, r| n(r) == wave).0, "wave {wave}");
+            assert_eq!(says(&run, &w, "docking_failed(rescuers)"), "false");
+            assert!(run.debrief.is_none());
+            let last = *members(&run, "rescuers").last().unwrap();
+            crate::sim::combat::blow_up(&mut w, last);
+        }
+        act(&mut w, &mut run, 1.0, |w, _| hold_fire(w), |_, _| false);
+        assert_eq!(run.debrief.as_ref().map(|d| d.result.as_str()), Some("lose"));
+    }
+
+    /// Once no shuttle is left to take the research ship, the pirates shoot at it.
+    #[test]
+    fn what_the_pirates_cannot_take_they_destroy() {
+        let c = content("cadet");
+        let (mut w, mut run) = battle(&c, "station_turned");
+        act(&mut w, &mut run, 335.0, |w, _| hold_fire(w), |_, r| !members(r, "raiders").is_empty());
+        let scholar = members(&run, "scholar")[0];
+        let after = |w: &World, r: &crate::mission::MissionRun| {
+            let aims = |m: &crate::sim::ShipId| {
+                let at = w.get(*m).and_then(|s| s.target);
+                at.is_some_and(|t| t == scholar || w.get(t).and_then(|s| s.mount).is_some_and(|m| m.0 == scholar))
+            };
+            members(r, "raiders").iter().any(aims)
+        };
+        assert!(!act(&mut w, &mut run, 40.0, |w, _| hold_fire(w), after).0, "they want it whole");
+        let beat = |w: &mut World, run: &crate::mission::MissionRun| {
+            hold_fire(w);
+            for r in ["shuttle_a", "shuttle_b", "shuttle_c"] {
+                members(run, r).iter().for_each(|m| {
+                    w.get_mut(*m).into_iter().for_each(|s| (s.disabled, s.yielded) = (true, true));
+                });
+            }
+        };
+        assert!(act(&mut w, &mut run, 150.0, beat, after).0, "{}", says(&run, &w, "docking_failed(shuttle_a)"));
+    }
+
+    /// One definition, drawn anew for each battle: the same seed gives the same one, and the
+    /// seeds between them give every combination of place, host and enemy.
+    #[test]
+    fn a_missions_random_choices_are_drawn_by_the_seed() {
+        let c = content("ranger");
+        let def = mission(&c, "diplomatic_envoy");
+        assert_eq!(def.choices().count(), 4 * 4 * 2);
+        assert_eq!(c.rules.missions.iter().filter(|m| m.id == def.id).count(), 1, "one mission in every list");
+        let form = |m: &crate::content::mission::MissionDef| {
+            let role = |n: &str| m.roles.iter().find(|r| r.name == n).unwrap().classes.clone();
+            (m.environment.clone(), m.hazards.classes().count() > 0, role("host"), role("raiders"))
+        };
+        let mut seen: Vec<_> = Vec::new();
+        let mut stations = 0;
+        for seed in 0..600 {
+            let m = def.pick(seed);
+            assert!(m.others.is_empty());
+            assert_eq!(m, def.pick(seed));
+            assert_eq!(m.pick(seed + 1), m, "picked once is picked");
+            stations += usize::from(form(&m).2 == ["science_station"]);
+            if !seen.contains(&form(&m)) {
+                seen.push(form(&m));
+            }
+        }
+        assert_eq!(seen.len(), 32);
+        assert!((180..300).contains(&stations), "weight 2 of 5: {stations} of 600");
+        let plain = mission(&c, "voyage_pirates");
+        assert_eq!(&plain.pick(7), plain, "a mission without choices is itself");
+    }
+
+    /// An envoy's visit without the raiders: the courier stops within five kilometres, only then
+    /// does the shuttle leave its hangar; it stays three to five minutes, is taken aboard again,
+    /// and the courier jumps out. At every host.
+    #[test]
+    fn an_envoy_calls_talks_and_goes_home() {
+        let c = content("ranger");
+        let def = mission(&c, "diplomatic_envoy");
+        let mut stays = Vec::new();
+        for host in ["science_station", "science_ship", "manufacturing_center", "mining_facility"] {
+            let named = |m: &&crate::content::mission::MissionDef| {
+                m.roles.iter().any(|r| r.name == "host" && r.classes == [host])
+            };
+            let m = def.choices().find(named).unwrap().pick(0);
+            let shapes = Arc::new(collision_shapes(&c));
+            let (mut w, mut run) =
+                crate::mission::MissionRun::start(&m, Arc::new(c.rules.clone()), shapes, None).unwrap();
+            let player = run.player;
+            drive(&mut w, player, SoakPilot::Passive);
+            let (envoys, raiders, courier) = (role(&run, "envoys"), role(&run, "raiders"), role(&run, "courier"));
+            let (mut from, mut until) = (None, None);
+            for _ in 0..(900.0 / TICK) as usize {
+                hold_fire(&mut w);
+                w.step();
+                run.update(&mut w);
+                let there = |r: usize| run.roles[r].members.first().and_then(|m| w.get(*m)).map(|s| s.position);
+                if let (Some(a), Some(b), None) = (there(courier), there(role(&run, "host")), from) {
+                    assert!(run.roles[envoys].members.is_empty() || a.distance(b) < 5000.0, "{host}: too early");
+                }
+                let shuttle = run.roles[envoys].members.first().and_then(|m| w.get(*m));
+                if let Some(crate::sim::Pilot::Ai(a)) = shuttle.map(|s| &s.pilot) {
+                    from = from.or((a.alongside > 0.0).then_some(w.time));
+                    until = until.or(a.docked.then_some(w.time));
+                }
+                if run.debrief.is_some() {
+                    break;
+                }
+            }
+            let stay = (until.expect(host) - from.unwrap()) as f32;
+            assert!((179.0..301.0).contains(&stay), "{host}: {stay} s");
+            stays.push(stay);
+            assert_eq!(run.roles[envoys].members.len(), 1, "{host}: no second shuttle is needed");
+            let d = run.debrief.as_ref().unwrap_or_else(|| panic!("{host}: the courier never left"));
+            assert_eq!(d.result, "win", "{host}");
+            assert!(!run.roles[raiders].members.is_empty());
+        }
+        assert!(stays.iter().any(|s| (s - stays[0]).abs() > 5.0), "each its own length: {stays:?}");
+    }
+
+    /// The first shuttle shot down is no defeat: a second one flies. With that gone too the
+    /// raiders go for the courier, which runs for it, and the mission is lost.
+    #[test]
+    fn an_envoy_has_two_shuttles_and_then_the_raiders_want_the_courier() {
+        let c = content("ranger");
+        let (mut w, mut run) = battle(&c, "diplomatic_envoy");
+        let (envoys, raiders, courier) = (role(&run, "envoys"), role(&run, "raiders"), role(&run, "courier"));
+        let mut hunted = false;
+        for _ in 0..(700.0 / TICK) as usize {
+            hold_fire(&mut w);
+            for m in run.roles[envoys].members.clone() {
+                if let Some(s) =
+                    w.get_mut(m).filter(|s| matches!(&s.pilot, crate::sim::Pilot::Ai(a) if a.alongside > 5.0))
+                {
+                    (s.hull, s.alive) = (0.0, false);
+                }
+            }
+            w.step();
+            run.update(&mut w);
+            hunted |=
+                run.roles[raiders].members.iter().filter_map(|m| w.get(*m)).any(
+                    |s| matches!(&s.pilot, crate::sim::Pilot::Ai(a) if a.goal.is_some_and(|g| g.group == courier)),
+                );
+            if run.debrief.is_some() {
+                break;
+            }
+        }
+        assert_eq!(run.roles[envoys].members.len(), 2);
+        assert!(hunted, "nobody went for the courier");
+        assert_eq!(run.debrief.as_ref().map(|d| d.result.as_str()), Some("lose"));
     }
 }
