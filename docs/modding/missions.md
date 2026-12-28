@@ -198,6 +198,9 @@ raider always goes for an outpost or platform (the original sends none on the fi
 | `every` | time | none | A **repeating** wave (app 0.9.2): it comes again this long after it last came, for as long as `when` still holds (`every: 120s`). |
 | `after` | time, or `[least, most]` | 0 | App 0.22.126: how long after `when` first held it comes; since 0.22.127 also two times, drawn by lot each time. |
 | `times` | number | 1 (with `every`: no limit) | App 0.22.126: it comes whenever `when` holds again, this many times at most. |
+| `still` | condition | none | App 0.22.132, with `after`: checked while the wave is on its way. Once it no longer holds the wave is called off, does not count, and may be due again when `when` holds. |
+
+Craft that come out of a `hangar` wait while the ship they are aboard is disabled and will recover (app 0.22.132).
 
 So a wave may wait for the one before: `{role: shuttles, when: gone(shuttles), after: 60s, times: 2}` sends the next pair a minute after the last of a
 pair is destroyed, disabled or home again. With `when: returned(shuttles) > 0` a pair that succeeds brings the next one; with
@@ -571,7 +574,7 @@ misspelled role is an error with file and line. Difficulty level names are const
 | `inspected(role)` | number | How many of the role the player has inspected (`inspect:`), lost ones included (app 0.22.70). |
 | `disabled(role)` | number | How many of the role are disabled, adrift in the battle (app 0.22.115). |
 | `modules_lost(role)` | number | Modules shot or torn off the ships and stations of the role ([capital ships](capital-ships.md)). |
-| `docking(role)` | number | How many of the role have come alongside their goal (`do: dock`), done or not (app 0.22.115). |
+| `docking(role)` | number | How many of the role have come alongside their goal (`do: dock`), done or not (app 0.22.115). Since app 0.22.132 one destroyed while alongside no longer counts. |
 | `returned(role)` | number | App 0.22.126: how many are back in their hangar. |
 | `delivered(role)` | number | App 0.22.126: how many docked and then left the battle safely, by hangar or jump. |
 | `active(role)` | number | App 0.22.127: how many are in the battle and at work: not disabled, broken down or beaten. |

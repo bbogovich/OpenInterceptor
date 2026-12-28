@@ -535,6 +535,7 @@ them home. See [Capital ships, colony ships and prisoners](capital-ships.md).
 | `capital` | bool | no | App 0.22.126: there is a capital ship in it: the map calls it a *strike force*, not a squadron. |
 | `fires` | event | none | App 0.22.126: the [event](story.md#events) that happens when it arrives; it then leaves the map. Nobody can intercept it. `default`: the carrier that opens chapter 2. |
 | `known` | bool | no | App 0.22.116: the player knows of it at once, wherever it is. |
+| `must_fly` | bool | no | App 0.22.132: the battle can only be flown. The order to let the craft fight it out is not offered, so a place of the story cannot be settled by a roll of the dice. |
 | `transport` | bool | no | App 0.22.116: craft sent there take a free transport along, as on a [rescue](capital-ships.md); without one they cannot go. |
 | `jams` | `{radius, share, links}` | none | App 0.22.85: while the contact is within `radius` map units of a base, the base loses `share` (default all) of its research rate, seen or not. Several do not add up: the strongest counts. With `stays`, it appears at a system from which it reaches a base, else (app 0.22.87) in open space near one. The research screen's `alarm` frames show while any base is jammed. `default`: the Dominion static buoy, 2,800 units, 50%. App 0.22.87: `links: 1` cuts off that many downlinks of one base in reach instead (modules of the group `research_model.links`), the first still free; each further contact takes the next. |
 

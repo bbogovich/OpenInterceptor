@@ -4146,3 +4146,12 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | Preconditions | App 0.22.131 or later. |
 | Steps | Fly each to the end. |
 | Expected | Everybody who comes later comes out of a jump point that opened 15 s before. As it opens a short alarm sounds, once, clearly unlike the damage alarm. The battles are about as hard as before. |
+
+### MT-6-234 — A chapter left in the middle
+
+| | |
+|---|---|
+| Scenario | Default campaign, a new game, at the offer of chapter 1 (or `--strategy --chapter 1`) |
+| Preconditions | App 0.22.132 or later. |
+| Steps | Fly the mission; close the program in the middle of the battle. Start it and choose Continue. |
+| Expected | The chapter's card and its offer are shown again. Flown to the end, it is not offered again after the next loading. |

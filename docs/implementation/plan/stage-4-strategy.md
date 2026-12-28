@@ -62,6 +62,8 @@ campaigns; manual long-run test).
 
 ## Remaining work in batches
 
+*Superseded on 2026-12-28 by the [order of the open issues](queue.md); kept for the detail of each batch.*
+
 Written 2026-11-20 from the digest of the open Stage 4 issues; code checked at `6462799` (app 0.17.1).
 Copied here from the code repository's `plan/stage-4-batches.md` on 2026-11-20 (Stage 3 closed in app
 0.18.0); this section is now the checklist of record.

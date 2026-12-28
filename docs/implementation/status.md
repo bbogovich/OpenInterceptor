@@ -1059,6 +1059,16 @@ works meanwhile. Things under way are drawn at their true place on the map.
 **Room at the start of a battle** (app 0.22.104). Craft enter clear of those already there (`at.clear`), and a craft inside a
 large hull is eased out. Unit-tested; not played yet (MT-6-131).
 
+**Code audit of everything since 0.22.117** (app 0.22.132; branch `audit/fixes-131`). Fixed: an older save whose later
+chapters had been told stood still for good behind a chapter added since; a chapter left in the middle of its battle was
+lost on loading, and with chapter 1 the whole story (now it is put to the player again, `story.open` in the save);
+`strange_ring` could be lost and `mining_raid` never end when the ships to stop were all disabled; the courier's attackers
+came in the wrong order; craft in the hangar of a disabled ship never came out; the robots of `test_beam` appeared on top
+of the colony; `station_turned` gave no penalty for a destroyed station; the places of chapters 11 to 15 could be settled
+by the dice (`must_fly`); a retreat reported full missile racks and no kills; a mod's model was ignored when another mod
+changed the ship; the glow of a disabled craft could keep the shape of a model of the pack before. New keys: `still`
+(waves), `must_fly` (raids). Unit-tested; not yet tried by hand (MT-6-234).
+
 **Jumping out, and arrivals by jump point everywhere** (app 0.22.131; branch `missions/jump-out`). A jump takes ten seconds and shows
 (`flight.jump_effect`, `render/jump_out.rs`); the drive only has to be started inside the jump point (`stay: no`). In 24 more missions those who come later come out of a
 jump point; craft launched from a ship or station, and battles over a planet, stay as they were. `jump_point:` takes a number. The Senate's shuttle flies at half speed (`speed` now counts for `do: dock` and `do: hangar`) and is attacked all the way. Unit-tested, simulated,

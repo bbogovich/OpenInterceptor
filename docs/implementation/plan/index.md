@@ -17,6 +17,8 @@ playtest one component at a time. Later stages add scenarios; none are removed.
 | [7 Modding toolkit and Remastered](stage-7-modding.md) | 0.8.0 | Full validator, recipes (upscale, mesh patch), `interceptor-remastered`, modding guide; the **Mod Designer** and **Cutscene Designer** (MD4–MD6) | Planned |
 | [8 Platforms and release](stage-8-release.md) | 1.0.0 | macOS app, Linux packages, Windows, release process; **game bundling** (MD7) | Planned |
 
+What is left of stages 4 to 8, issue by issue, and the order it is built in: [Order of the open issues](queue.md).
+
 Cross-stage tracks:
 
 | Track | Delivers | Status |

@@ -101,6 +101,7 @@ nav:
       - implementation/index.md
       - "Implementation plan":
           - implementation/plan/index.md
+          - "Order of the open issues": implementation/plan/queue.md
           - "Stage 0 — Foundation": implementation/plan/stage-0-foundation.md
           - "Stage 1 — Flight simulator": implementation/plan/stage-1-flight.md
           - "Stage 2 — Enemies and combat": implementation/plan/stage-2-combat.md
