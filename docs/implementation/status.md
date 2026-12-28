@@ -1155,3 +1155,11 @@ blinking bar there, in every skin; the name stands on its own line. Checked by u
 **A marked craft** (app 0.22.99; branch `flight/kept-target`). `mark_target` keeps one craft (`Ship::marked`) on the scopes and in the view with
 cross-hairs and its distance while the target changes; `target_marked` returns to it. *Target in sights* no longer drops the target when nothing
 is ahead. Checked by unit tests and screenshots; not flown yet (MT-6-125).
+
+## Mission editor
+
+**ME1** (app 0.22.133; branch `modding/mission-editor`). *Edit missions* on the Mods and Packs pages: the
+list of a mod's missions and its base's, New, Copy, Rename, Remove; briefing and texts; the simple fields, made
+from the schema; undo, redo, save. A YAML writer that changes only what was edited. Unit-tested (every mission of
+both campaigns is saved into a mod and read back); pages seen in screenshots; not yet tried by hand
+(MT-6-235 to 238). ME2 (the map) to ME7 are designed only. See [Mission editor](../modding/mission-editor.md).

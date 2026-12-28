@@ -122,6 +122,7 @@ nav:
           - "Simulation": implementation/architecture/sim.md
           - "Conditions and scripts (script)": implementation/architecture/script.md
           - "Missions": implementation/architecture/mission.md
+          - "Mission editor": implementation/architecture/mission-editor.md
           - "Campaign (strategy layer)": implementation/architecture/campaign.md
           - "Rendering": implementation/architecture/rendering.md
           - "Cockpit and HUD": implementation/architecture/hud.md
@@ -164,6 +165,7 @@ nav:
       - "Stations, modules and probes": modding/stations.md
       - "Text and translation": modding/text.md
       - "Missions": modding/missions.md
+      - "Mission editor": modding/mission-editor.md
       - "Radio voices": modding/voices.md
       - "Music": modding/music.md
       - "Skins": modding/skins.md

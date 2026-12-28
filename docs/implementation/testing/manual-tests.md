@@ -4155,3 +4155,39 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | Preconditions | App 0.22.132 or later. |
 | Steps | Fly the mission; close the program in the middle of the battle. Start it and choose Continue. |
 | Expected | The chapter's card and its offer are shown again. Flown to the end, it is not offered again after the next loading. |
+
+### MT-6-235 — Mission editor: change a base mission
+
+| | |
+|---|---|
+| Scenario | *Options* > *Mods*, a mod of your own for the default campaign |
+| Preconditions | App 0.22.133 or later. |
+| Steps | *Edit missions*; open a mission of the base; change its briefing (with Shift+Enter for a second paragraph) and `order`; undo, redo; Save; Back; leave the Mods page and fly the mission from the simulator. Look at the mod's `missions/` and `text/en/` files. |
+| Expected | The briefing shows as typed. The mission moved in the list. The copy in the mod has the comments of the original, the base's files are unchanged, and the list says *changed here*. |
+
+### MT-6-236 — Mission editor: new, copy, rename, remove
+
+| | |
+|---|---|
+| Scenario | The same mod |
+| Preconditions | App 0.22.133 or later. |
+| Steps | *New mission*; open and save a change; *Copy* a base mission; *Rename* the copy; *Remove* each (answer *Keep* once). Fly the new mission before removing it. |
+| Expected | The new mission can be flown. Each question is asked and *Keep* keeps. Nothing of the base changes; `--check` reports no errors. |
+
+### MT-6-237 — Mission editor: keyboard only
+
+| | |
+|---|---|
+| Scenario | The same mod |
+| Preconditions | App 0.22.133 or later; no mouse. |
+| Steps | With arrows, Tab, Enter and Esc: open a mission, change a yes/no and a number, type a text, save, go back with an unsaved change and choose *Stay*, then *Discard*. |
+| Expected | Every control can be reached and pressed. Typing is not disturbed by arrows or Enter. Cmd or Ctrl with Z, Y and S work. |
+
+### MT-6-238 — Mission editor: typing and pasting
+
+| | |
+|---|---|
+| Scenario | The same mod |
+| Preconditions | App 0.22.133 or later. |
+| Steps | Edit a briefing: type accented letters, move with arrows, Home and End, hold Backspace, paste with Cmd+V, cancel with Esc once and confirm with Enter once. |
+| Expected | The cursor is where the next letter goes; held keys repeat; Esc leaves the old text. |

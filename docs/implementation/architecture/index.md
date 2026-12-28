@@ -138,6 +138,7 @@ flowchart LR
 | `FlightSession` | `src/app/flight.rs` | One running scenario: world, camera view, HUD state, accumulator. |
 | `Campaign` | `src/campaign/mod.rs` | One strategy-layer game: map, bases, research, craft, pilots, contacts; advanced an hour at a time, saved as YAML ([Campaign](campaign.md)). |
 | `ConsoleServer` | `src/remote/server.rs` | The tablet console's server threads, seen from the game: `poll` events, `broadcast` messages ([Remote console](remote.md)). |
+| `Library`, `Doc` | `src/content/mission_edit.rs` | A mod's missions as the editor handles them: where each comes from, and one being changed, with undo ([Mission editor](mission-editor.md)). |
 
 ## API Reference
 

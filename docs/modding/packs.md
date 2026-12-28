@@ -133,6 +133,7 @@ listed with the reason.
 | **New mod**, **New pack** | Asks for a name and a **base campaign**, and writes the folder: `pack.yaml` (`kind: addon` with `targets:`, or `kind: campaign` with `parent:`) and empty content folders. The folder's name and the `id` come from the name. |
 | **Take from base** | Lists everything the base offers, its own parents' things included: each definition of `missions/`, `rules/`, `strategy/` and `campaign/`, by section, and each file of models, textures, images, sounds, music, scripts, scenarios and cutscenes. *Take it* copies one into the mod. Only for mods and packs in your mods folder. |
 | **Show folder** | Opens the folder in the system's file browser. |
+| **Edit missions** | Opens the [mission editor](mission-editor.md). Only for mods and packs in your mods folder. |
 
 What was taken **replaces** the original:
 
