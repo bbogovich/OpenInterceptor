@@ -4824,6 +4824,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#orders-and-paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Orders and paths
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Paths
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#waves" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6993,6 +7015,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#orders-and-paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Orders and paths
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Paths
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#waves" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7634,6 +7678,18 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>App 0.22.122: once <code>when</code> holds, also after the result, the members fly that behaviour and forget their goal. App 0.22.128: <code>goal:</code> as well, or instead of <code>behaviour</code>, gives them another goal: <code>{when: gone(envoys), goal: {attack: [courier, escorts]}}</code>.</td>
 </tr>
 <tr>
+<td><code>orders</code></td>
+<td>list</td>
+<td>none</td>
+<td>App 0.22.136: what they are told to do, line by line (<a href="#orders-and-paths">Orders</a>). Not together with <code>goal</code>, <code>change</code> or <code>escort</code>; only for <code>ai: enemy</code>.</td>
+</tr>
+<tr>
+<td><code>path</code></td>
+<td>points, or <code>{points, then}</code></td>
+<td>none</td>
+<td>App 0.22.136: points they fly through (<a href="#paths">Paths</a>).</td>
+</tr>
+<tr>
 <td><code>at</code></td>
 <td>arrival</td>
 <td>the player's start</td>
@@ -7808,6 +7864,161 @@ goal stays on it, and the rest pick the nearest hostile outside the goal's roles
 goal a shared one: <code>respond</code> and <code>leash</code> then do nothing. They go with <code>attack</code>, not <code>guard</code>. The
 <code>interceptor</code> campaign uses this for raids on bases, outposts and mining platforms, as the original does, except that at least one
 raider always goes for an outpost or platform (the original sends none on the first level).</p>
+<h3 id="orders-and-paths">Orders and paths<a class="headerlink" href="#orders-and-paths" title="Permanent link">&para;</a></h3>
+<p>App 0.22.136. <code>orders:</code> says in words what a group does, without naming behaviours:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">grapplers</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">grappler</span>
+<span class="w">  </span><span class="nt">at</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">distance</span><span class="p">:</span><span class="w"> </span><span class="nv">6km</span><span class="p p-Indicator">,</span><span class="nt"> bearing</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">30</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">]}</span>
+<span class="w">  </span><span class="nt">orders</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">do</span><span class="p">:</span><span class="w"> </span><span class="nv">steal_cargo</span><span class="p p-Indicator">,</span><span class="nt"> of</span><span class="p">:</span><span class="w"> </span><span class="nv">lamplighter</span><span class="p p-Indicator">,</span><span class="nt"> to</span><span class="p">:</span><span class="w"> </span><span class="nv">carrier</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">when</span><span class="p">:</span><span class="w"> </span><span class="nv">destroyed_all(carrier)</span><span class="p p-Indicator">,</span><span class="nt"> do</span><span class="p">:</span><span class="w"> </span><span class="nv">escape</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p>The <strong>last line in the list whose <code>when:</code> has held</strong> counts. Only the first line may leave
+<code>when:</code> out; it then counts from the start. A list whose first line has a <code>when:</code> leaves the craft
+to their own behaviour until then. A line that begins to count is a fresh start: the stay of a
+docking, the leader and the goal of the line before are forgotten. A line, once passed, never
+comes back. Craft that enter later are given the line that counts at that time.</p>
+<table>
+<thead>
+<tr>
+<th><code>do:</code></th>
+<th>What they do</th>
+<th><code>of:</code></th>
+<th>Also</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>attack</code></td>
+<td>fight the named groups (<a href="#goals-and-flights">goal</a> <code>attack</code>)</td>
+<td>needed</td>
+<td><code>leash</code>, <code>respond</code>, <code>chance</code>, <code>attackers</code>, <code>at_least</code></td>
+</tr>
+<tr>
+<td><code>destroy</code></td>
+<td>the same, and at least one (<code>at_least</code>) stays on it whoever defends it</td>
+<td>needed</td>
+<td>as <code>attack</code></td>
+</tr>
+<tr>
+<td><code>disable</code></td>
+<td>shoot until it is adrift, then leave it (goal <code>take</code>)</td>
+<td>needed</td>
+<td><code>leash</code>, <code>respond</code>, <code>at_least</code></td>
+</tr>
+<tr>
+<td><code>defend</code></td>
+<td>stay with it and meet what comes near (goal <code>guard</code>)</td>
+<td>needed</td>
+<td><code>leash</code>, <code>respond</code>, <code>near_me</code></td>
+</tr>
+<tr>
+<td><code>follow</code></td>
+<td>keep formation on its newest member and leave the fighting to others</td>
+<td>needed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>escort</code></td>
+<td>keep formation and fight what comes near</td>
+<td>needed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>dock</code></td>
+<td>go alongside and stay as long as the behaviour says</td>
+<td>needed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>steal_cargo</code></td>
+<td>tugs take pods and modules at once and fly off with them</td>
+<td>optional: without it, whatever is nearest</td>
+<td><code>to:</code></td>
+</tr>
+<tr>
+<td><code>capture</code></td>
+<td>tugs wait for the craft to be disabled and tow it away</td>
+<td>needed</td>
+<td><code>to:</code> (else they jump out with it)</td>
+</tr>
+<tr>
+<td><code>board</code></td>
+<td>dock and take it over; only for the <code>boarders</code> or <code>rescue</code> of the mission's <a href="#ships-that-can-be-boarded"><code>boarding:</code></a></td>
+<td>from <code>boarding:</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>travel</code></td>
+<td>fly to the group, to <code>point:</code> or along the <code>path:</code>; with none, straight on</td>
+<td>optional</td>
+<td><code>point: [x, y, z]</code></td>
+</tr>
+<tr>
+<td><code>patrol</code>, <code>circle</code></td>
+<td>go round the group, <code>point:</code>, or where they are</td>
+<td>optional</td>
+<td><code>point:</code>, <code>radius:</code></td>
+</tr>
+<tr>
+<td><code>escape</code></td>
+<td>run for a jump point, or jump from where they are</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>return</code></td>
+<td>back into a hangar</td>
+<td></td>
+<td><code>to:</code> a role (else the role's <code>home:</code>)</td>
+</tr>
+<tr>
+<td><code>stand_off</code></td>
+<td>keep their distance and shoot</td>
+<td>optional</td>
+<td></td>
+</tr>
+<tr>
+<td><code>hold</code></td>
+<td>stay where they are</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><em>(no <code>do:</code>)</em></td>
+<td><code>behaviour: id</code>, flown as that behaviour</td>
+<td>optional: whom it attacks</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>of:</code> and <code>to:</code> are role names (<code>of:</code> may be a list: each member takes one in turn, and
+  <code>passenger</code> works as in a goal). The <a href="#goals-and-flights">distances and shares</a> mean what they mean in <code>goal:</code>.</li>
+<li>A line may name a <code>behaviour:</code> to fly the order with. It must have a state that can do it
+  (for <code>dock</code> a <code>do: dock</code> state, for <code>capture</code> a <code>do: tow</code> one), else the mission says so.</li>
+<li><code>lay_mines</code> and <code>scan</code> are not in the engine yet, and are refused when the mission is read.</li>
+<li><code>change:</code> and <code>goal:</code> keep working in missions that do not use <code>orders:</code>.</li>
+</ul>
+<p><strong>Who flies an order.</strong> The line's <code>behaviour:</code>; else the role's <code>behaviour:</code>, if it can do this;
+else the <a href="../behaviours/#the-orders-table">rules' <code>orders:</code> table</a>; else the class's own behaviour, if
+it can. If nothing can, the battle shows <code>MISSION ERROR: roles.x: dock: the rules do not say how
+y flies this</code> once, and the craft carry on as before. <code>steal_cargo</code> and <code>capture</code> also need a
+class with a tractor beam. <code>--check</code> reports every line that no behaviour can fly for one of the
+role's classes.</p>
+<h3 id="paths">Paths<a class="headerlink" href="#paths" title="Permanent link">&para;</a></h3>
+<p>App 0.22.136. <code>path:</code> is a list of points <code>[x, y, z]</code> in metres, in the mission's coordinates (as
+<code>player.position</code>; straight ahead of the player's usual start is −z):</p>
+<div class="highlight"><pre><span></span><code><span class="nt">rounds</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">scout_saucer</span>
+<span class="w">  </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">points</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">-3000</span><span class="p p-Indicator">],</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1500</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">200</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">-4500</span><span class="p p-Indicator">]],</span><span class="nt"> then</span><span class="p">:</span><span class="w"> </span><span class="nv">loop</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p><code>then: stop</code> (the default, and what the plain list <code>path: [[…]]</code> does) stops at the last point;
+<code>then: loop</code> begins again. A role with a <code>path:</code> and no <code>orders:</code> travels it from the start (and
+then takes no <code>goal:</code> or <code>escort:</code>). With <code>orders:</code>, the path is flown while the line that counts is
+<code>travel</code> without <code>of:</code> or <code>point:</code>, or names a <code>behaviour:</code> with a <code>do: path</code> state. Each member keeps its
+own place beside the points, and a point counts as passed when a craft is near enough to turn
+for the next, so slow turners cut the corners more widely.</p>
 <h3 id="waves">Waves<a class="headerlink" href="#waves" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -7866,6 +8077,18 @@ raider always goes for an outpost or platform (the original sends none on the fi
 <td>condition</td>
 <td>none</td>
 <td>App 0.22.132, with <code>after</code>: checked while the wave is on its way. Once it no longer holds the wave is called off, does not count, and may be due again when <code>when</code> holds.</td>
+</tr>
+<tr>
+<td><code>orders</code></td>
+<td>list</td>
+<td>the role's</td>
+<td>App 0.22.136: the <a href="#orders-and-paths">orders</a> of those who come with this wave.</td>
+</tr>
+<tr>
+<td><code>path</code></td>
+<td>points, or <code>{points, then}</code></td>
+<td>the role's</td>
+<td>App 0.22.136: their own <a href="#paths">path</a>.</td>
 </tr>
 </tbody>
 </table>
@@ -9063,6 +9286,26 @@ example of cargo, tugs, escorts and repeating waves:</p>
 <tr>
 <td><code>missions.x: roles.y.class: needed (a class id or a list)</code></td>
 <td>A role without <code>class</code>.</td>
+</tr>
+<tr>
+<td><code>orders[0]: do: 'x' is not an order</code></td>
+<td>A misspelled order (<a href="#orders-and-paths">Orders</a>).</td>
+</tr>
+<tr>
+<td><code>orders[0]: do: attack needs of: (a role)</code></td>
+<td>An order about somebody, without saying who.</td>
+</tr>
+<tr>
+<td><code>orders[1]: needs when:, as every line but the first</code></td>
+<td>A later line without a condition.</td>
+</tr>
+<tr>
+<td><code>roles.y.orders: and goal: together</code></td>
+<td>Old and new keys on one role; write the goal as a line.</td>
+</tr>
+<tr>
+<td><code>MISSION ERROR: roles.y: dock: the rules do not say how z flies this</code></td>
+<td>No <code>orders:</code> table entry for that class: add one, or give the line a <code>behaviour:</code>.</td>
 </tr>
 <tr>
 <td><code>roles: 'player' is reserved (the player's craft)</code></td>

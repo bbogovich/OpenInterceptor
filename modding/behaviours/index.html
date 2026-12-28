@@ -4594,6 +4594,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-orders-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The orders table
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#using-the-ships-systems" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6799,6 +6810,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-orders-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The orders table
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#using-the-ships-systems" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7077,12 +7099,46 @@ sets how well the pilot aims and how fast it reacts.</p>
 <td><code>range</code>, <code>speed</code></td>
 </tr>
 <tr>
+<td><code>hold</code></td>
+<td>App 0.22.136: engines idle, stays where it is.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>path</code></td>
+<td>App 0.22.136: flies through the mission's <a href="../missions/#paths"><code>path:</code></a>; without one, to the ship or <code>point:</code> of its <a href="../missions/#orders-and-paths">order</a>; with neither, straight on.</td>
+<td><code>speed</code></td>
+</tr>
+<tr>
 <td><code>script</code></td>
 <td>Flies the manoeuvre named by <code>fly:</code> (default <code>attack</code>) while a <a href="../scripts/">script</a> function (<code>call:</code>) runs every <code>every</code> seconds (default 0.5 s) and may switch state, set object variables (<code>vars:</code>) or say a radio line (app 0.18.0).</td>
 <td><code>call</code>, <code>every</code>, <code>fly</code>, and the parameters of the <code>fly</code> manoeuvre</td>
 </tr>
 </tbody>
 </table>
+<h2 id="the-orders-table">The orders table<a class="headerlink" href="#the-orders-table" title="Permanent link">&para;</a></h2>
+<p>App 0.22.136. A mission's <a href="../missions/#orders-and-paths"><code>orders:</code></a> say <code>dock</code> or <code>escape</code>; the
+rules' <code>orders:</code> section says which behaviour does that. It is a section of any rules file, merged
+and overridden like the others. The <code>default</code> campaign's:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">orders</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">follow</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">order_follow</span>
+<span class="w">  </span><span class="nt">escort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tug_escort</span>
+<span class="w">  </span><span class="nt">dock</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">order_dock</span>
+<span class="w">  </span><span class="nt">travel</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">order_travel</span>
+<span class="w">  </span><span class="nt">escape</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">order_escape</span>
+<span class="w">  </span><span class="nt">hold</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">order_hold</span>
+<span class="w">  </span><span class="c1"># ... and board, patrol, circle, return, stand_off</span>
+</code></pre></div>
+<p>An entry is a behaviour, or a mapping that chooses by craft:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">orders</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">dock</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">behaviour</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">order_dock</span><span class="w">              </span><span class="c1"># any other class</span>
+<span class="w">    </span><span class="nt">kinds</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">capital</span><span class="p">:</span><span class="w"> </span><span class="nv">frigate_docks</span><span class="p p-Indicator">}</span><span class="w">    </span><span class="c1"># by kind: fighter, freighter, capital, drone, ...</span>
+<span class="w">    </span><span class="nt">classes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">grappler</span><span class="p">:</span><span class="w"> </span><span class="nv">tug_docks</span><span class="p p-Indicator">}</span><span class="w">     </span><span class="c1"># by class, before the kind</span>
+</code></pre></div>
+<p>The keys are the order words. A behaviour named here must have a state that can carry the order
+out, which <code>--check</code> verifies. <code>attack</code>, <code>destroy</code>, <code>disable</code>, <code>defend</code> and the tug orders need no
+entry where the classes' own behaviours already attack or tow. A pack without the table can still
+use <code>behaviour:</code>, on a role or on an order line.</p>
 <p><strong>Craft that glide</strong> (app 0.22.120). A class with <code>glide: true</code> moves in any direction without turning. The same manoeuvres then look
 different: <code>attack</code> hangs at <code>keep</code> from the target and slides round it, <code>evade</code> is a sudden slip to one side, <code>retreat</code> flies off with
 the nose towards the pursuer, and it keeps clear of others by moving aside. With <code>hidden_guns: true</code> its beams leave the hull on the

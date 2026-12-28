@@ -3483,6 +3483,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#orders-and-paths-app-022136" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Orders and paths (app 0.22.136)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -6845,6 +6856,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#orders-and-paths-app-022136" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Orders and paths (app 0.22.136)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7014,6 +7036,23 @@ query <code>inspected(role)</code> counts.</p>
 2 km); the first launch comes 3 s plus a random part of one interval into the attack, and each
 interval varies by ±25 %. Every AI pilot's random sequence is seeded per ship in <code>World::spawn</code>,
 so pilots that start together do not act together.</p>
+<h3 id="orders-and-paths-app-022136">Orders and paths (app 0.22.136)<a class="headerlink" href="#orders-and-paths-app-022136" title="Permanent link">&para;</a></h3>
+<p>An order is nothing new to fly. <code>content::orders</code> holds the words, the rules' <code>orders:</code> table and
+<code>resolve</code>, which picks the behaviour for one craft. <code>mission/orders.rs</code> sets the pilot's fields that
+already existed (behaviour, goal, leader, home port) when a line begins to count and when a craft
+enters; new are only <code>path</code>, <code>path_at</code>, <code>around</code> and <code>radius</code> on the pilot and <code>World::paths</code>.</p>
+<pre class="mermaid"><code>flowchart LR
+  F[orders: in the mission] --&gt; D[OrderDef lines]
+  T[orders: table in the rules] --&gt; R[resolve]
+  D --&gt; M[MissionRun: enlist on arrival, follow_orders each tick]
+  R --&gt; M
+  M --&gt; P[AiState: behaviour, goal, leader, path]
+  P --&gt; A[ai::think flies the manoeuvre]</code></pre>
+<p><code>follow_orders</code> runs in the fixed tick before the waves. With no <code>orders:</code> and no <code>path:</code> nothing
+is tasked, no condition is evaluated and no random number is drawn, so older missions fly exactly
+as before. A craft under orders is skipped by <code>change:</code> and <code>destroy_when:</code>; delivery by a tug
+(<code>to:</code>) and <code>docking_failed</code> ask the order instead of the role's <code>goal:</code>. To debug, look at
+<code>Orders::active</code> (the line per role, then per wave) and the pilot's <code>def</code>, <code>goal</code> and <code>path</code>.</p>
 <h2 id="key-symbols">Key Symbols<a class="headerlink" href="#key-symbols" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

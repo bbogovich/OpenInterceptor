@@ -4840,6 +4840,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#groups" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Groups
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Groups">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-condition-builder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The condition builder
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#saving" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6749,6 +6777,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#groups" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Groups
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Groups">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-condition-builder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The condition builder
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#saving" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6800,10 +6856,11 @@
 
 <h1 id="the-mission-editor">The mission editor<a class="headerlink" href="#the-mission-editor" title="Permanent link">&para;</a></h1>
 <p>Change missions inside the game: their map, briefing, texts and simple settings, and make,
-copy, rename and remove missions. Two parts of the
-<a href="../../specification/design/mission-editor/">design</a> are built: ME1 (app 0.22.133) and ME2 (app 0.22.134), the
-map. The rest of a group's settings, orders, waves, triggers, goals and the test flight come
-later; the editor shows these parts as <em>not editable yet</em> and keeps them exactly as they are.</p>
+copy, rename and remove missions. Of the
+<a href="../../specification/design/mission-editor/">design</a> are built: ME1 (app 0.22.133), ME2 (app 0.22.134, the
+map) and the first half of ME3 (app 0.22.136, <a href="#groups">the Groups page</a>). Orders, waves, triggers,
+goals and the test flight come later; the editor shows these parts as <em>not editable yet</em> and keeps
+them exactly as they are.</p>
 <p>It writes the <a href="../missions/">mission format</a> the game already reads, so a mission can be changed
 in the editor one day and by hand the next.</p>
 <h2 id="opening-it">Opening it<a class="headerlink" href="#opening-it" title="Permanent link">&para;</a></h2>
@@ -6879,6 +6936,10 @@ parents. The column at the right says where each comes from:</p>
 <td>Where everything is (<a href="#the-map">below</a>).</td>
 </tr>
 <tr>
+<td><strong>Groups</strong></td>
+<td>Everything about each group of ships that is not on the map (<a href="#groups">below</a>).</td>
+</tr>
+<tr>
 <td><strong>Briefing and texts</strong></td>
 <td>Name, order, briefing, the debriefing for each result, and the words of the radio lines.</td>
 </tr>
@@ -6888,7 +6949,7 @@ parents. The column at the right says where each comes from:</p>
 </tr>
 <tr>
 <td><strong>Other parts</strong></td>
-<td>What cannot be edited yet (groups, waves, objectives, outcomes …) and whether the mission uses it.</td>
+<td>What cannot be edited yet (waves, objectives, outcomes …) and whether the mission uses it.</td>
 </tr>
 </tbody>
 </table>
@@ -6991,6 +7052,59 @@ field's seed.</p>
 </tbody>
 </table>
 <p>Not on the map yet: the places of waves, paths, and a handle to set a heading (type it instead).</p>
+<h2 id="groups">Groups<a class="headerlink" href="#groups" title="Permanent link">&para;</a></h2>
+<p>A <em>group</em> is what the <a href="../missions/">mission format</a> calls a role. The groups are listed at the
+left with their number of ships; the chosen one's settings are in the middle and at the right.
+Press a value to change it: you get a list to pick from, a box to type into, or one of the
+editors below. A grey value is not written in the mission: it is what the game takes then. An
+empty box typed in takes your value away.</p>
+<table>
+<thead>
+<tr>
+<th>Panel</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The group's own</td>
+<td>Class, faction, how it is flown, how many, characters (<code>bold 3, cautious 1</code>), formation, aim, hull, speed, model state, broken systems, modules; <em>must survive</em>, <em>ring on radar</em>, <em>formation until near</em>, <em>not in briefing</em>, <em>never recovers</em>; while what holds the wingmen spare it, the hull it gives up at, when it scuttles itself or changes side.</td>
+</tr>
+<tr>
+<td>How it comes in</td>
+<td>When (at the start, or on a condition), the delay (<code>20s</code>, or <code>10s to 40s</code>), whether it is simply there, comes out of a ship's <strong>hangar</strong> or through a <strong>jump point</strong>, where it is measured from, distance, bearing, spread, room kept clear, heading and the ship it goes home to.</td>
+</tr>
+<tr>
+<td>Scanning</td>
+<td>Whether the player can scan it, how near, how long, whether only when disabled, and the message.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Class.</strong> Mark one or several: with several, every ship draws one. The lists hold what your
+  pack and its bases define.</li>
+<li><strong>How many.</strong> A number or a range (<code>2-4</code>), the same at every difficulty or one for each level.</li>
+<li><strong>Modules.</strong> Each attachment point of a station or capital ship and what is mounted there.
+  <strong>As the class</strong> goes back to the class's own. A class that places modules by position cannot
+  be changed here, because a group's own list would drop them.</li>
+<li><strong>Kept.</strong> A value the page cannot show in one box, such as one written per difficulty level,
+  says so and is left as it is. A note below names the <code>random:</code> choices and difficulty
+  <code>variants:</code> that also change the group, and the groups that only those bring.</li>
+<li><strong>Orders</strong> (<code>goal</code>, <code>behaviour</code>, <code>change</code>, <code>escort</code>) come with the next part. They are kept.</li>
+</ul>
+<p><strong>New</strong> asks for a class and puts one ship (or station) 4 km ahead of the player. <strong>Copy</strong> makes
+a second group with the same settings. <strong>Rename</strong> lists where the group is named and renames it
+in all those places (roles, waves, conditions, objectives) as one step to undo; the words of
+briefings and messages are not touched. <strong>Remove</strong> is refused while something names the group,
+and says what does; the last group cannot be removed.</p>
+<h3 id="the-condition-builder">The condition builder<a class="headerlink" href="#the-condition-builder" title="Permanent link">&para;</a></h3>
+<p>Where the page asks <em>when</em>, a box opens with the condition as <strong>questions</strong>: what is asked
+(every question of <a href="../behaviours/#the-condition-language">the condition language</a>, with its help), the group asked about, and for a
+number a comparison. Each question can be turned round with <code>not</code>, and they are joined all with
+<em>and</em> or all with <em>or</em>. The text they make stands below and can be typed instead. A condition
+with brackets, both <code>and</code> and <code>or</code>, arithmetic or a question about one member is shown as text
+only, and stays as written unless you change it. <strong>OK</strong> is only offered when the game's own
+parser accepts the text.</p>
 <h2 id="saving">Saving<a class="headerlink" href="#saving" title="Permanent link">&para;</a></h2>
 <p><strong>Undo</strong>, <strong>Redo</strong> and <strong>Save</strong> are at the top. Leaving with unsaved changes asks whether to save
 them. Closing the game does <strong>not</strong> ask.</p>

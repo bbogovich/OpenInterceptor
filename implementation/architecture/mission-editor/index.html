@@ -3434,6 +3434,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-groups-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Groups page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#data-flow" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3471,6 +3482,17 @@
     <span class="md-ellipsis">
       
         Key symbols
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#orders-as-words" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Orders as words
       
     </span>
   </a>
@@ -6718,6 +6740,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-groups-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Groups page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#data-flow" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6755,6 +6788,17 @@
     <span class="md-ellipsis">
       
         Key symbols
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#orders-as-words" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Orders as words
       
     </span>
   </a>
@@ -6837,6 +6881,26 @@ default campaign's missions.</p>
 because packs are numbered differently there than in the running game. The plan is made again only
 when <code>Doc::revision</code> or the dragged changes differ, not every frame. During a drag it shows
 <code>Doc::tried</code>, the mission as it would become; letting go calls <code>Doc::set_all</code>, one undo step.</p>
+<h2 id="the-groups-page">The Groups page<a class="headerlink" href="#the-groups-page" title="Permanent link">&para;</a></h2>
+<pre class="mermaid"><code>flowchart LR
+  G["app/editor/groups.rs&lt;br/&gt;list, panels, popups"] --&gt; Pk["pick.rs&lt;br/&gt;choose from a list"]
+  G --&gt; Cb["condition.rs&lt;br/&gt;the condition builder"]
+  Cb --&gt; Pk
+  G --&gt; Mg["content/mission_edit/groups.rs&lt;br/&gt;rows, set, rename"]
+  Cb --&gt; Mc["content/mission_edit/condition.rs&lt;br/&gt;split, text, check"]
+  Mc --&gt; S["script&lt;br/&gt;the game's own parser"]
+  Mg --&gt; Doc["Doc::set_all, rename_role"]</code></pre>
+<p><code>groups::rows</code> turns one role into the page's rows, each with a <code>Control</code> that says how it is
+changed; <code>groups::set</code> turns what was typed or picked into changes. A value that cannot be shown
+whole becomes <code>Control::Kept</code>, so nothing is ever flattened.</p>
+<p><code>condition::split</code> offers the builder's shape only if writing that shape back gives <strong>the same
+syntax tree</strong> as the original text, so the builder cannot change the meaning of a condition by
+opening it. Another page can use the builder by making a <code>ConditionBox</code> and calling its <code>frame</code>.</p>
+<p>A rename (<code>Doc::rename_role</code>) changes keys, name values and conditions in one undo step
+(<code>groups::renamed</code>). Saving renames the key in the file's text first, so that the comments inside
+the group survive.</p>
+<p>A popup is drawn last (<code>GroupsPage::popup</code>), after the page and its <em>Back</em> button, and the page
+under it is given no input. Each popup takes a focus layer of its own.</p>
 <h2 id="data-flow">Data flow<a class="headerlink" href="#data-flow" title="Permanent link">&para;</a></h2>
 <ol>
 <li><code>Library::open</code> reads the missions and texts of the base chain (merged in load order, as the
@@ -6913,6 +6977,21 @@ several files is not one transaction.</p>
 <td>The views' arithmetic.</td>
 </tr>
 <tr>
+<td><code>groups::{rows, set, renamed, check_name}</code></td>
+<td><code>content/mission_edit/groups.rs</code></td>
+<td>The Groups page's rows and changes.</td>
+</tr>
+<tr>
+<td><code>condition::{split, check, rename, questions}</code></td>
+<td><code>content/mission_edit/condition.rs</code></td>
+<td>A condition as questions, and back.</td>
+</tr>
+<tr>
+<td><code>GroupsPage</code>, <code>ConditionBox</code>, <code>Picker</code></td>
+<td><code>app/editor/{groups,condition,pick}.rs</code></td>
+<td>The Groups tab and what lies over it.</td>
+</tr>
+<tr>
 <td><code>Editor</code></td>
 <td><code>app/editor/mod.rs</code></td>
 <td>The pages, the questions, the check after saving.</td>
@@ -6922,8 +7001,20 @@ several files is not one transaction.</p>
 <td><code>app/editor/textbox.rs</code></td>
 <td>Typing.</td>
 </tr>
+<tr>
+<td><code>words::{read, write, can, Line}</code></td>
+<td><code>content/orders/words.rs</code></td>
+<td>A group's orders in words, whichever keys it is written with, and back to <code>orders:</code>; which orders a craft flies (app 0.22.136).</td>
+</tr>
 </tbody>
 </table>
+<h2 id="orders-as-words">Orders as words<a class="headerlink" href="#orders-as-words" title="Permanent link">&para;</a></h2>
+<p>The pages need no knowledge of behaviours. <code>words::read</code> turns a role <strong>as written</strong> into
+<code>Line</code>s: from <code>orders:</code> directly, else from <code>goal:</code>, <code>escort:</code>, <code>behaviour:</code> and <code>change:</code> (the
+behaviour's first manoeuvre picks the word). A line with <code>own</code> set is how the craft fly anyway and
+is never written. <code>words::write</code> puts the lines back as <code>orders:</code> and removes <code>goal:</code>, <code>escort:</code> and
+<code>change:</code>. It is meant to be called only when the orders have been changed: a converted group gives
+each craft its own formation place, so its battle is close to the old one but not the same.</p>
 <h2 id="where-later-stages-go">Where later stages go<a class="headerlink" href="#where-later-stages-go" title="Permanent link">&para;</a></h2>
 <p>A new page is a module in <code>app/editor/</code> and a tab in <code>mission.rs</code>. A key leaves <em>Other parts</em> by
 itself once the schema gives it a simple type; keys with pages of their own are filtered in
