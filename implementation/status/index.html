@@ -2661,6 +2661,8 @@
       
         
       
+        
+      
     
     
     
@@ -2710,6 +2712,34 @@
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plan/queue/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Order of the open issues
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
               
             
               
@@ -8659,6 +8689,15 @@ other (<code>StrategyScreen::told</code>). Battles of the default campaign no lo
 works meanwhile. Things under way are drawn at their true place on the map.</p>
 <p><strong>Room at the start of a battle</strong> (app 0.22.104). Craft enter clear of those already there (<code>at.clear</code>), and a craft inside a
 large hull is eased out. Unit-tested; not played yet (MT-6-131).</p>
+<p><strong>Code audit of everything since 0.22.117</strong> (app 0.22.132; branch <code>audit/fixes-131</code>). Fixed: an older save whose later
+chapters had been told stood still for good behind a chapter added since; a chapter left in the middle of its battle was
+lost on loading, and with chapter 1 the whole story (now it is put to the player again, <code>story.open</code> in the save);
+<code>strange_ring</code> could be lost and <code>mining_raid</code> never end when the ships to stop were all disabled; the courier's attackers
+came in the wrong order; craft in the hangar of a disabled ship never came out; the robots of <code>test_beam</code> appeared on top
+of the colony; <code>station_turned</code> gave no penalty for a destroyed station; the places of chapters 11 to 15 could be settled
+by the dice (<code>must_fly</code>); a retreat reported full missile racks and no kills; a mod's model was ignored when another mod
+changed the ship; the glow of a disabled craft could keep the shape of a model of the pack before. New keys: <code>still</code>
+(waves), <code>must_fly</code> (raids). Unit-tested; not yet tried by hand (MT-6-234).</p>
 <p><strong>Jumping out, and arrivals by jump point everywhere</strong> (app 0.22.131; branch <code>missions/jump-out</code>). A jump takes ten seconds and shows
 (<code>flight.jump_effect</code>, <code>render/jump_out.rs</code>); the drive only has to be started inside the jump point (<code>stay: no</code>). In 24 more missions those who come later come out of a
 jump point; craft launched from a ship or station, and battles over a planet, stay as they were. <code>jump_point:</code> takes a number. The Senate's shuttle flies at half speed (<code>speed</code> now counts for <code>do: dock</code> and <code>do: hangar</code>) and is attacked all the way. Unit-tested, simulated,

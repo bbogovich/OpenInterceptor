@@ -2659,6 +2659,8 @@
       
         
       
+        
+      
     
     
     
@@ -2708,6 +2710,34 @@
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../implementation/plan/queue/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Order of the open issues
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
               
             
               
@@ -7743,8 +7773,15 @@ raider always goes for an outpost or platform (the original sends none on the fi
 <td>1 (with <code>every</code>: no limit)</td>
 <td>App 0.22.126: it comes whenever <code>when</code> holds again, this many times at most.</td>
 </tr>
+<tr>
+<td><code>still</code></td>
+<td>condition</td>
+<td>none</td>
+<td>App 0.22.132, with <code>after</code>: checked while the wave is on its way. Once it no longer holds the wave is called off, does not count, and may be due again when <code>when</code> holds.</td>
+</tr>
 </tbody>
 </table>
+<p>Craft that come out of a <code>hangar</code> wait while the ship they are aboard is disabled and will recover (app 0.22.132).</p>
 <p>So a wave may wait for the one before: <code>{role: shuttles, when: gone(shuttles), after: 60s, times: 2}</code> sends the next pair a minute after the last of a
 pair is destroyed, disabled or home again. With <code>when: returned(shuttles) &gt; 0</code> a pair that succeeds brings the next one; with
 <code>gone(shuttles) and returned(shuttles) == 0</code> a pair that succeeds is the last.</p>
@@ -8400,7 +8437,7 @@ misspelled role is an error with file and line. Difficulty level names are const
 <tr>
 <td><code>docking(role)</code></td>
 <td>number</td>
-<td>How many of the role have come alongside their goal (<code>do: dock</code>), done or not (app 0.22.115).</td>
+<td>How many of the role have come alongside their goal (<code>do: dock</code>), done or not (app 0.22.115). Since app 0.22.132 one destroyed while alongside no longer counts.</td>
 </tr>
 <tr>
 <td><code>returned(role)</code></td>
