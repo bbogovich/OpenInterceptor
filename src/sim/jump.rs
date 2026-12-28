@@ -19,6 +19,51 @@ use glam::Vec3;
 pub struct JumpPoint {
     pub at: Vec3,
     pub radius: f32,
+    /// The battle time it began to open for somebody on the way, and to close after them.
+    pub opened: Option<f64>,
+    pub closed: Option<f64>,
+}
+
+/// How long the flash of an opening or closing jump point lasts, seconds.
+const FLASH: f64 = 1.2;
+
+impl JumpPoint {
+    /// Whether somebody is about to come out of it.
+    pub fn open(&self) -> bool {
+        self.opened.is_some() && self.closed.is_none()
+    }
+
+    /// How far it is open, 0 to 1, growing evenly over `open_time` seconds.
+    fn share(&self, now: f64, open_time: f32) -> f64 {
+        let Some(from) = self.opened else { return 0.0 };
+        let grown = |t: f64| ((t - from) / open_time as f64).clamp(0.0, 1.0);
+        match self.closed {
+            Some(c) => (grown(c) - (now - c).max(0.0) / (open_time as f64 * 0.5)).max(0.0),
+            None => grown(now),
+        }
+    }
+
+    /// The size of its bubble as a share of the whole, 0 to 1: quick at first, then settling.
+    pub fn size(&self, now: f64, open_time: f32) -> f32 {
+        let x = self.share(now, open_time) as f32;
+        1.0 - (1.0 - x) * (1.0 - x)
+    }
+
+    /// How bright its flash is, 0 to 1: one as it opens, and a stronger one as it is gone.
+    pub fn flash(&self, now: f64, open_time: f32) -> f32 {
+        let light = |since: f64| {
+            let rise = (since / 0.08).clamp(0.0, 1.0);
+            let fall = (1.0 - since / FLASH).clamp(0.0, 1.0);
+            if since < 0.0 {
+                0.0
+            } else {
+                (rise * fall * fall) as f32
+            }
+        };
+        let opening = self.opened.map_or(0.0, |t| 0.6 * light(now - t));
+        let gone = self.closed.map_or(0.0, |c| light(now - c - self.share(c, open_time) * open_time as f64 * 0.5));
+        opening.max(gone)
+    }
 }
 
 impl World {
@@ -72,6 +117,17 @@ impl World {
         self.jump_points.iter().min_by(|a, b| far(a).total_cmp(&far(b))).map(|j| j.at)
     }
 
+    /// Opens the jump point at `at` for somebody on the way. One that is open stays as it is; one
+    /// that is closing opens again from the size it has.
+    pub fn open_jump_point(&mut self, at: Vec3) {
+        let Some(open_time) = self.rules.flight.jump_points.as_ref().map(|r| r.open_time) else { return };
+        let now = self.time;
+        if let Some(j) = self.jump_points.iter_mut().find(|j| j.at == at && !j.open()) {
+            let share = j.share(now, open_time);
+            (j.opened, j.closed) = (Some(now - share * open_time as f64), None);
+        }
+    }
+
     /// Adds a jump point, unless one is already there or nearly so.
     pub fn add_jump_point(&mut self, at: Vec3) {
         let Some(r) = &self.rules.flight.jump_points else { return };
@@ -80,7 +136,7 @@ impl World {
         let arena = self.env.arena.unwrap_or(self.rules.flight.arena_radius);
         let at = at.clamp_length_max((arena - radius).max(0.0));
         if self.jump_points.iter().all(|j| j.at.distance(at) > radius) {
-            self.jump_points.push(JumpPoint { at, radius });
+            self.jump_points.push(JumpPoint { at, radius, opened: None, closed: None });
         }
     }
 }
@@ -164,6 +220,31 @@ mod tests {
         w.step();
         assert!(w.get(id).is_some(), "it is asked, not taken");
         assert!(w.may_jump(id));
+    }
+
+    #[test]
+    fn a_jump_point_opens_stays_and_closes_with_flashes() {
+        let (mut w, _) = battle();
+        let at = w.jump_points[0].at;
+        assert_eq!((w.jump_points[0].size(w.time, 2.0), w.jump_points[0].flash(w.time, 2.0)), (0.0, 0.0));
+        w.time = 10.0;
+        w.open_jump_point(at);
+        let j = w.jump_points[0];
+        assert!(j.open() && j.size(10.0, 2.0) == 0.0 && j.flash(10.1, 2.0) > 0.3);
+        assert!(j.size(11.0, 2.0) > 0.5 && j.size(11.0, 2.0) < 1.0 && j.size(12.0, 2.0) == 1.0);
+        // For a second craft an open one does not start again.
+        w.time = 20.0;
+        w.open_jump_point(at);
+        assert_eq!(w.jump_points[0].size(20.0, 2.0), 1.0);
+        // Closed in one second, and the flash comes when it is gone.
+        w.jump_points[0].closed = Some(25.0);
+        let j = w.jump_points[0];
+        assert!(!j.open() && j.size(25.5, 2.0) < 1.0 && j.size(26.0, 2.0) == 0.0);
+        assert!(j.flash(25.9, 2.0) == 0.0 && j.flash(26.1, 2.0) > 0.7 && j.flash(28.0, 2.0) == 0.0);
+        // Opened again half way, it grows from there.
+        w.time = 25.5;
+        w.open_jump_point(at);
+        assert!((w.jump_points[0].size(25.5, 2.0) - j.size(25.5, 2.0)).abs() < 0.01);
     }
 
     #[test]

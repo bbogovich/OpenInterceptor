@@ -802,8 +802,8 @@ fn mission_fields() -> Vec<Field> {
             f("hangar", name(), "it comes out of the hangar of this role's ship, instead of the rest"),
             f(
                 "jump_point",
-                Ty::Enum(&["random", "nearest"]),
-                "it comes by one of the battle's jump points, instead of the rest: any, or the one nearest to from:",
+                Ty::Enum(&["random", "other", "nearest"]),
+                "it comes by one of the battle's jump points, instead of the rest: any, any but the player's, or the one nearest to from:",
             ),
             f("clear", dist(), "free space kept to every craft already there, hull to hull (default the bigger hull's radius, at least 25m)"),
         ])

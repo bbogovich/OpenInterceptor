@@ -77,6 +77,8 @@ pub struct Arrival {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum JumpWay {
     Random,
+    /// Any but the one the player came by (that one, if there is no other).
+    Other,
     /// The one nearest to the role `from:` names, else to the player's start.
     Nearest,
 }
@@ -617,8 +619,9 @@ fn arrival(g: Get, roles: &[String]) -> Result<Arrival, String> {
         jump_point: match g.str("jump_point") {
             None => None,
             Some("random") => Some(JumpWay::Random),
+            Some("other") => Some(JumpWay::Other),
             Some("nearest") => Some(JumpWay::Nearest),
-            Some(x) => return Err(format!("at.jump_point: '{x}' is not random or nearest")),
+            Some(x) => return Err(format!("at.jump_point: '{x}' is not random, other or nearest")),
         },
     })
 }

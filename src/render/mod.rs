@@ -1064,6 +1064,48 @@ impl Renderer {
         gl_use_default_material();
     }
 
+    /// The jump points somebody is about to come out of: a bubble of lightning that opens and
+    /// closes, and its flashes ([`jump::flare`]).
+    pub fn draw_open_jump_points(&mut self, content: &Content, world: &World, cam: &SpaceCamera) {
+        let Some(rules) = world.jump_rules() else { return };
+        // Usually none has ever opened, or long ago.
+        let shows = |j: &&crate::sim::jump::JumpPoint| {
+            j.size(world.time, rules.open_time) > 0.0 || j.flash(world.time, rules.open_time) > 0.0
+        };
+        let open: Vec<_> = world.jump_points.iter().filter(shows).collect();
+        if open.is_empty() {
+            return;
+        }
+        let name = rules.texture.as_ref();
+        let picture = name.and_then(|n| self.models.texture(content, n, content.packs.len().saturating_sub(1)));
+        let axes = [cam.rotation * Vec3::X, cam.rotation * Vec3::Y, cam.rotation * Vec3::NEG_Z];
+        set_camera(cam);
+        gl_use_material(&self.glow);
+        for j in open {
+            let rel = j.at - cam.position;
+            let size = j.size(world.time, rules.open_time) * j.radius;
+            // (From inside it is drawn already, by `draw_jump_point`.)
+            if let Some(picture) = picture.as_ref().filter(|_| size > 1.0 && rel.length() > j.radius) {
+                for mesh in jump::shells(rel, size, rules.color, 1.0, world.time as f32, picture) {
+                    draw_mesh(&mesh);
+                }
+            }
+            let (mut v, mut i) = (Vec::new(), Vec::new());
+            if size > 1.0 {
+                // A glow at its heart, so that it is seen as a light from far off.
+                push_billboard(&mut v, &mut i, rel, size * 1.1, axes[0], axes[1], rgb8(rules.color, 0.35));
+            }
+            let light = j.flash(world.time, rules.open_time);
+            for (at, half, color, bright) in jump::flare(rel, axes[2], j.radius, rules.color, light) {
+                push_billboard(&mut v, &mut i, at, 1.0, axes[0] * half.x, axes[1] * half.y, rgb8(color, bright));
+            }
+            if !i.is_empty() {
+                draw_mesh(&Mesh { vertices: v, indices: i, texture: Some(self.glow_texture.clone()) });
+            }
+        }
+        gl_use_default_material();
+    }
+
     /// The electric arcs round disabled craft (`flight.disabled.effect`, [`arcs`]), and the fire
     /// over those with broken engines (`flight.breakdown.effect`).
     pub fn draw_arcs(&mut self, content: &Content, world: &World, cam: &SpaceCamera, hide: Option<ShipId>) {

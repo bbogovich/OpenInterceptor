@@ -1243,26 +1243,30 @@ mod tests {
     fn a_missions_random_choices_are_drawn_by_the_seed() {
         let c = content("ranger");
         let def = mission(&c, "diplomatic_envoy");
-        assert_eq!(def.choices().count(), 4 * 4 * 2);
+        assert_eq!(def.choices().count(), 4 * 4 * 2 * 2);
         assert_eq!(c.rules.missions.iter().filter(|m| m.id == def.id).count(), 1, "one mission in every list");
         let form = |m: &crate::content::mission::MissionDef| {
             let role = |n: &str| m.roles.iter().find(|r| r.name == n).unwrap().classes.clone();
             (m.environment.clone(), m.hazards.classes().count() > 0, role("host"), role("raiders"))
         };
         let mut seen: Vec<_> = Vec::new();
-        let mut stations = 0;
+        let (mut stations, mut sieges) = (0, 0);
         for seed in 0..600 {
             let m = def.pick(seed);
             assert!(m.others.is_empty());
             assert_eq!(m, def.pick(seed));
             assert_eq!(m.pick(seed + 1), m, "picked once is picked");
             stations += usize::from(form(&m).2 == ["science_station"]);
+            // Those who do come arrive with the others, once the shuttle has docked.
+            let arrive = |n: &str| m.roles.iter().find(|r| r.name == n).unwrap().arrive.clone();
+            sieges += usize::from(arrive("besiegers") == arrive("dock_raiders"));
             if !seen.contains(&form(&m)) {
                 seen.push(form(&m));
             }
         }
         assert_eq!(seen.len(), 32);
         assert!((180..300).contains(&stations), "weight 2 of 5: {stations} of 600");
+        assert!((110..190).contains(&sieges), "one in four: {sieges} of 600");
         let plain = mission(&c, "voyage_pirates");
         assert_eq!(&plain.pick(7), plain, "a mission without choices is itself");
     }
@@ -1313,6 +1317,50 @@ mod tests {
             assert!(!run.roles[raiders].members.is_empty());
         }
         assert!(stays.iter().any(|s| (s - stays[0]).abs() > 5.0), "each its own length: {stays:?}");
+    }
+
+    /// Who comes when: two for the courier after 40 s and every two minutes, not by the player's
+    /// jump point, which opens 15 s before; one as the shuttle leaves; two once it has docked.
+    #[test]
+    fn an_envoys_enemies_come_in_waves_through_open_jump_points() {
+        let c = content("ranger");
+        let (mut w, mut run) = battle(&c, "diplomatic_envoy");
+        let of = |n: &str| role(&run, n);
+        let (hunters, raiders, dock, envoys) = (of("hunters"), of("raiders"), of("dock_raiders"), of("envoys"));
+        let start = w.time;
+        let (mut opened, mut waves, mut docked) = (None, Vec::new(), None);
+        let (mut launched, mut raided, mut besieged) = (None, None, None);
+        for _ in 0..(300.0 / TICK) as usize {
+            hold_fire(&mut w);
+            w.step();
+            run.update(&mut w);
+            let now = (w.time - start) as f32;
+            let come = |r: usize| (!run.roles[r].members.is_empty()).then_some(now);
+            if w.jump_points.iter().any(|j| j.open()) {
+                opened = opened.or(Some(now));
+            }
+            let count = run.roles[hunters].members.len();
+            if count > waves.len() * 2 {
+                assert_eq!(count, (waves.len() + 1) * 2, "two at a time");
+                let at = w.get(run.roles[hunters].members[count - 1]).unwrap().position;
+                assert!(at.distance(run.def.player_position) > 5000.0, "by the player's own way: {at}");
+                waves.push(now);
+            }
+            (launched, raided) = (launched.or(come(envoys)), raided.or(come(raiders)));
+            besieged = besieged.or(come(dock));
+            let alongside = run.roles[envoys]
+                .members
+                .first()
+                .and_then(|m| w.get(*m))
+                .is_some_and(|s| matches!(&s.pilot, crate::sim::Pilot::Ai(a) if a.alongside > 0.0));
+            docked = docked.or(alongside.then_some(now));
+        }
+        let near = |a: Option<f32>, b: f32, by: f32| assert!((a.unwrap() - b).abs() < by, "{a:?}, not {b}");
+        near(opened, 25.0, 0.5);
+        assert_eq!(waves.len(), 3, "{waves:?}");
+        [40.0, 160.0, 280.0].iter().zip(&waves).for_each(|(b, a)| near(Some(*a), *b, 0.5));
+        near(raided, launched.unwrap(), 6.0);
+        near(besieged, docked.unwrap() + 15.0, 1.0);
     }
 
     /// The first shuttle shot down is no defeat: a second one flies. With that gone too the

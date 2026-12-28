@@ -16,6 +16,7 @@ missions:
     # Besides the one everybody comes by.
     jump_points:
       - {distance: 9km, bearing: [48, 5]}
+      - {distance: 9.5km, bearing: [-52, -4]}
     roles:
       courier:
         class: senate_courier
@@ -39,22 +40,66 @@ missions:
         arrive: distance(courier, host) < 5km
         delay: 4s
         at: {hangar: courier}
-      # They wait for the shuttle; once the talks are over they want the courier.
+      # The enemies. `random: enemy` says who they are. Each lot has its own errand; once the talks
+      # are over, or there is no shuttle left, all of them want the courier.
+      # Two at a time for the courier, from 40 seconds on, by another way than the Guard's.
+      hunters:
+        class: raider_saucer
+        flight: true
+        speed: 200
+        count: 2
+        goal: {attack: courier, at_least: 1, respond: 2km, leash: 4km}
+        arrive: time > 0s
+        delay: 40s
+        at: {jump_point: other, from: courier, spread: 90m}
+      # One for the shuttle, as it leaves the hangar (the jump point opens 15 seconds before).
       raiders:
         class: raider_saucer
         flight: true
         speed: 200
-        goal: {attack: envoys, at_least: 1, respond: 2.5km, leash: 4km}
-        count: {per_level: [2, 2, 3, 4]}
-        arrive: arrived(envoys)
-        delay: [10s, 25s]
-        at: {jump_point: random, from: envoys}
+        goal: {attack: envoys, at_least: 1, respond: 1km, leash: 5km}
+        arrive: distance(courier, host) < 5.9km
+        at: {jump_point: random, from: courier}
         change: {when: returned(envoys) > 0 or members(envoys) >= 2 and gone(envoys), goal: {attack: [courier, escorts, courier], respond: 1.5km, leash: 5km}}
+      # Two for the shuttle while it is docked.
+      dock_raiders:
+        class: raider_saucer
+        flight: true
+        speed: 200
+        count: 2
+        goal: {attack: envoys, at_least: 1, respond: 2km, leash: 4km}
+        arrive: docking(envoys) > 0
+        at: {jump_point: random, from: envoys, spread: 90m}
+        change: {when: returned(envoys) > 0 or members(envoys) >= 2 and gone(envoys), goal: {attack: [courier, escorts, courier], respond: 1.5km, leash: 5km}}
+      # Three for its way home, if those before them are beaten.
+      chasers:
+        class: raider_saucer
+        flight: true
+        speed: 200
+        count: 3
+        goal: {attack: envoys, at_least: 2, respond: 1.5km, leash: 5km}
+        arrive: docked(envoys) > 0 and count(envoys) > 0 and gone(raiders) and gone(dock_raiders)
+        at: {jump_point: random, from: envoys, spread: 90m}
+        change: {when: returned(envoys) > 0 or members(envoys) >= 2 and gone(envoys), goal: {attack: [courier, escorts, courier], respond: 1.5km, leash: 5km}}
+      # And, one time in four (`random: siege`), two for whoever is being called on.
+      besiegers:
+        class: raider_saucer
+        flight: true
+        speed: 200
+        count: 2
+        goal: {attack: host, at_least: 1, respond: 2km, leash: 4km}
+        arrive: docking(envoys) > 0
+        at: {jump_point: random, from: host, spread: 90m}
     waves:
       # A second shuttle, if the first does not come back.
       - {role: envoys, when: gone(envoys) and returned(envoys) == 0, after: 20s, times: 1}
-      - {role: raiders, when: "gone(raiders) and returned(envoys) == 0 and not (members(envoys) >= 2 and gone(envoys))", after: [50s, 80s], times: 99}
-      - {role: raiders, when: "gone(raiders) and (returned(envoys) > 0 or members(envoys) >= 2 and gone(envoys))", after: 4s, times: 1}
+      # Three waves for the courier, two minutes apart, whatever became of the one before.
+      - {role: hunters, when: arrived(hunters), after: 2min, times: 2}
+      # Three each for the shuttle on its way and at the dock, two on its way home.
+      - {role: raiders, when: gone(raiders) and docked(envoys) == 0, after: 20s, times: 2}
+      - {role: dock_raiders, when: gone(dock_raiders) and docked(envoys) == 0, after: 20s, times: 2}
+      - {role: chasers, when: gone(chasers) and count(envoys) > 0, after: 15s, times: 1}
+      - {role: besiegers, when: gone(besiegers), after: 30s, times: 2}
     objectives:
       win: escaped(courier) > 0 and returned(envoys) > 0
       lose: destroyed(courier) or destroyed(host) and docked(envoys) == 0 or arrived(courier) and count(courier) == 0 and returned(envoys) == 0
@@ -69,7 +114,10 @@ missions:
     chatter:
       - {when: "time > 2s", line: "@chat.envoy_hello"}
       - {when: arrived(envoys), line: "@chat.envoy_shuttle"}
+      - {when: arrived(raiders), line: "@chat.envoy_hunted"}
       - {when: docking(envoys) > 0, line: "@chat.envoy_docked"}
+      - {when: arrived(chasers), line: "@chat.envoy_chased"}
+      - {when: arrived(besiegers), line: "@chat.envoy_siege"}
       - {when: docked(envoys) > 0, line: "@chat.envoy_done"}
       - {when: members(envoys) >= 2, line: "@chat.envoy_second"}
       - {when: returned(envoys) > 0, line: "@chat.envoy_home"}
@@ -81,12 +129,16 @@ missions:
         - {}                              # open space
         - {environment: orbit}
         - {environment: pocket}
-        - {hazards: {asteroids: {class: cosmium_asteroid, count: 24, radius: 3.5km, center: [-6500, 0, -6000], spin: 6}}}
+        - {hazards: {asteroids: {class: cosmium_asteroid, count: 24, radius: 3.5km, center: [0, -4600, -6000], spin: 6}}}
       host:
         - {weight: 2, briefing: "@mission.envoy_station.brief"}
         - {briefing: "@mission.envoy_ship.brief", roles: {host: {class: science_ship}}}
         - {briefing: "@mission.envoy_works.brief", roles: {host: {class: manufacturing_center, faction: prospectors}}}
         - {briefing: "@mission.envoy_mine.brief", roles: {host: {class: mining_facility, faction: prospectors}}}
       enemy:
-        - {roles: {raiders: {class: [scout_saucer, raider_saucer]}}, chatter+: [{when: arrived(raiders), line: "@chat.envoy_dominion"}]}
-        - {roles: {raiders: {class: [patched_rod, hotrod]}}, chatter+: [{when: arrived(raiders), line: "@chat.envoy_pirates"}]}
+        - {roles: {hunters: {class: [scout_saucer, raider_saucer]}, raiders: {class: [scout_saucer, raider_saucer]}, dock_raiders: {class: [scout_saucer, raider_saucer]}, chasers: {class: [scout_saucer, raider_saucer]}, besiegers: {class: [scout_saucer, raider_saucer]}}, chatter+: [{when: arrived(hunters), line: "@chat.envoy_dominion"}]}
+        - {roles: {hunters: {class: [patched_rod, hotrod]}, raiders: {class: [patched_rod, hotrod]}, dock_raiders: {class: [patched_rod, hotrod]}, chasers: {class: [patched_rod, hotrod]}, besiegers: {class: [patched_rod, hotrod]}}, chatter+: [{when: arrived(hunters), line: "@chat.envoy_pirates"}]}
+      # Is the host attacked too?
+      siege:
+        - {weight: 3, roles: {besiegers: {arrive: "time < 0s"}}}      # they never come
+        - {}

@@ -342,7 +342,16 @@ pub fn draw_instrument(f: &HudFrame, me: &crate::sim::Ship, name: &str, r: [f32;
             for j in &f.world.jump_points {
                 let [jr, jg, jb] = f.world.jump_rules().map_or([1.0; 3], |r| r.color);
                 let Some(p) = radar_point(me.rotation.inverse() * (j.at - me.position), front) else { continue };
-                let (at, color) = (c + p * radius * 0.92, Color::new(jr, jg, jb, 1.0));
+                let (at, mut color) = (c + p * radius * 0.92, Color::new(jr, jg, jb, 1.0));
+                // Somebody is about to come out of it: it flashes, in a ring that closes in.
+                if j.open() {
+                    let beat = (f.now * 2.0).fract() as f32; // twice a second, no faster
+                    if beat < 0.5 {
+                        color = WHITE;
+                    }
+                    let ring = (radius * 0.13).max(blip * 4.0) * (2.2 - beat);
+                    draw_circle_lines(at.x, at.y, ring, f.text_scale.max(1.0) * 1.3, color);
+                }
                 draw_circle(at.x, at.y, (blip * 0.8).max(1.0), color);
                 let arm = super::spiral((radius * 0.13).max(blip * 4.0), f.now as f32);
                 for (a, b) in arm.iter().zip(&arm[1..]) {

@@ -36,6 +36,7 @@ use std::sync::Arc;
 
 mod after;
 mod boarding;
+mod gates;
 mod helpless;
 mod jump;
 mod passenger;
@@ -48,6 +49,8 @@ pub struct RoleRun {
     pub arrived: bool,
     /// The battle time it arrives, once `arrive:` has held and `delay:` runs.
     pub due: Option<f64>,
+    /// The jump point that has opened for it (`flight.jump_points.notice`).
+    pub gate: Option<Vec3>,
     pub destroyed: u32,
     pub retreated: u32,
     pub captured: u32,
@@ -121,6 +124,10 @@ pub struct MissionRun {
     /// Per wave: how often it has come, and when it is due (`after:`).
     waves_done: Vec<u32>,
     waves_due: Vec<Option<f64>>,
+    /// Per wave: the jump point that has opened for it.
+    waves_gate: Vec<Option<Vec3>>,
+    /// Where the craft now entering come from, if that was settled before.
+    gate: Option<Vec3>,
     /// Per wave with `every:`: the battle time it may come again.
     waves_again: Vec<f64>,
     chatter_done: Vec<bool>,
@@ -483,6 +490,8 @@ impl MissionRun {
             roles: vec![RoleRun::default(); def.roles.len()],
             waves_done: vec![0; def.waves.len()],
             waves_due: vec![None; def.waves.len()],
+            waves_gate: vec![None; def.waves.len()],
+            gate: None,
             tasks_met: vec![false; def.tasks.len()],
             waves_again: vec![0.0; def.waves.len()],
             chatter_done: vec![false; def.chatter.len()],
@@ -642,12 +651,28 @@ impl MissionRun {
             let there: Vec<Vec3> = self.roles[r].members.iter().filter_map(|m| w.get(*m)).map(|s| s.position).collect();
             (!there.is_empty()).then(|| there.iter().sum::<Vec3>() / there.len() as f32)
         };
+        // Settled when the jump point opened for them.
+        if let Some(gate) = self.gate.take() {
+            return gate;
+        }
         // Out of a jump point, where there are any.
         if let Some(way) = at.jump_point.filter(|_| !w.jump_points.is_empty()) {
             let near = at.from.and_then(|r| place(w, r)).unwrap_or(self.def.player_position);
             let k = match way {
                 JumpWay::Random => {
                     ((next(&mut self.rng) * w.jump_points.len() as f32) as usize).min(w.jump_points.len() - 1)
+                }
+                JumpWay::Other => {
+                    let far = |k: &usize| w.jump_points[*k].at.distance_squared(self.def.player_position);
+                    let count = w.jump_points.len();
+                    let own = (0..count).min_by(|a, b| far(a).total_cmp(&far(b))).unwrap_or(0);
+                    // One of the others: skipping over the player's own.
+                    let k = (next(&mut self.rng) * (count - 1) as f32) as usize;
+                    if count < 2 {
+                        own
+                    } else {
+                        k.min(count - 2) + usize::from(k.min(count - 2) >= own)
+                    }
                 }
                 JumpWay::Nearest => {
                     let far = |k: &usize| w.jump_points[*k].at.distance_squared(near);
@@ -1007,6 +1032,7 @@ impl MissionRun {
         self.change_errands(w);
         if self.debrief.is_some() {
             self.aftermath(w);
+            self.close_gates(w);
             return lines;
         }
         // 1. Losses.
@@ -1032,9 +1058,15 @@ impl MissionRun {
                 if self.roles[i].due.is_none() && won(self, w, cond) {
                     let (lo, hi) = def.roles[i].delay;
                     let wait = if hi > 0.0 { lo + (hi - lo) * next(&mut self.rng) } else { 0.0 };
+                    // (Not before the jump point has been open for as long as it should.)
+                    let wait = wait.max(Self::notice(w, &def.roles[i].at));
                     self.roles[i].due = Some(w.time + wait as f64);
                 }
+                if let Some(due) = self.roles[i].due {
+                    self.roles[i].gate = self.announce(w, &def.roles[i].at, due, self.roles[i].gate);
+                }
                 if self.roles[i].due.is_some_and(|t| w.time >= t) {
+                    self.gate = self.roles[i].gate;
                     if let Err(e) = self.spawn_role(w, i, None, None) {
                         lines.push(format!("MISSION ERROR: {e}"));
                     }
@@ -1051,10 +1083,16 @@ impl MissionRun {
             if self.waves_due[k].is_none() && won(self, w, &wave.when) {
                 let (lo, hi) = wave.after;
                 let wait = if hi > lo { lo + (hi - lo) * next(&mut self.rng) } else { lo };
+                let wait = wait.max(Self::notice(w, wave.at.as_ref().unwrap_or(&def.roles[wave.role].at)));
                 self.waves_due[k] = Some(w.time + wait as f64);
+            }
+            if let Some(due) = self.waves_due[k] {
+                let at = wave.at.as_ref().unwrap_or(&def.roles[wave.role].at);
+                self.waves_gate[k] = self.announce(w, at, due, self.waves_gate[k]);
             }
             if self.waves_due[k].is_some_and(|t| w.time >= t) {
                 self.waves_due[k] = None;
+                self.gate = self.waves_gate[k].take();
                 self.waves_done[k] += 1;
                 if let Some(e) = wave.every {
                     self.waves_again[k] = w.time + e as f64;
@@ -1064,6 +1102,7 @@ impl MissionRun {
                 }
             }
         }
+        self.close_gates(w);
         // Boarders who have just come know at once where to go: without a ship to dock with they
         // would turn back.
         if let Some(b) = &def.boarding {

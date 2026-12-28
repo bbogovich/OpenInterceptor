@@ -54,6 +54,7 @@ impl FlightSession {
         ctx.renderer.draw_glows(&ctx.content, &self.world, &self.effects, &cam, hide, Some(self.player));
         ctx.renderer.draw_arcs(&ctx.content, &self.world, &cam, hide);
         ctx.renderer.draw_jump_point(&ctx.content, &self.world, &cam);
+        ctx.renderer.draw_open_jump_points(&ctx.content, &self.world, &cam);
         if let (true, View::Cockpit, Some((model, offset))) = (alive, view, &self.cockpit_model) {
             ctx.renderer.draw_cockpit_model(&cam, model, *offset, self.sun);
         }

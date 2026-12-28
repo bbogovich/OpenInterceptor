@@ -5,6 +5,10 @@
 //! swirls and bends as time goes by. The inner shells are passed on the way out, so the
 //! lightning goes by the canopy.
 //!
+//! When somebody is about to come out of it, it opens for all to see: the same shells from outside,
+//! growing and shrinking with the jump point's own size, and a lens flare as it opens and as it is
+//! gone ([`flare`]).
+//!
 //! The spheres are made anew each frame from a fixed grid of points. That is only a few hundred
 //! of them, and only while the eye is inside, so it costs next to nothing.
 
@@ -64,12 +68,53 @@ pub fn shells(middle: Vec3, radius: f32, color: [f32; 3], light: f32, time: f32,
     SHELLS.iter().map(one).collect()
 }
 
+/// One spot of light of a lens flare: where (relative to the eye), its half size across and
+/// upwards, its colour and brightness.
+pub type Spot = (Vec3, Vec2, [f32; 3], f32);
+
+/// The lens flare of a flash `light` strong at `at`, for an eye that looks along `forward`: the
+/// flash itself, a streak across it, and ghosts on the line through the middle of the picture,
+/// as in a camera's lenses. Nothing behind the eye.
+pub fn flare(at: Vec3, forward: Vec3, radius: f32, color: [f32; 3], light: f32) -> Vec<Spot> {
+    let depth = at.dot(forward);
+    if light <= 0.0 || depth <= 1.0 {
+        return Vec::new();
+    }
+    let middle = forward * depth;
+    let warm = color.map(|c| 0.5 + 0.5 * c);
+    // Far away it keeps a size that is seen; near, it is as big as the bubble was.
+    let size = (radius * 0.9).max(depth * 0.09) * (0.5 + 0.5 * light);
+    let ghost = |along: f32, share: f32, tint: [f32; 3], bright: f32| {
+        (at + (middle - at) * along, Vec2::splat(depth * share), tint, bright * light)
+    };
+    vec![
+        (at, Vec2::splat(size * 3.0), color, light),
+        (at, Vec2::splat(size * 1.2), [1.0; 3], light),
+        (at, Vec2::new(size * 9.0, size * 0.22), warm, light),
+        (at, Vec2::new(size * 0.16, size * 3.0), warm, light * 0.7),
+        ghost(0.55, 0.025, [0.5, 0.8, 1.0], 0.35),
+        ghost(1.25, 0.045, color, 0.25),
+        ghost(1.6, 0.02, [1.0, 0.8, 0.5], 0.35),
+        ghost(2.0, 0.075, [0.6, 0.5, 1.0], 0.18),
+    ]
+}
+
 // Checked while compiling: a shell has to fit one draw call.
 const _: () = assert!(ROUND * DOWN * 6 <= super::gpu::MAX_CHUNK_INDICES);
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_flare_lies_on_the_line_through_the_middle() {
+        let (at, forward) = (Vec3::new(300.0, 0.0, -1000.0), Vec3::NEG_Z);
+        let spots = flare(at, forward, 800.0, [0.7, 0.3, 1.0], 1.0);
+        assert!(spots.iter().all(|s| s.0.y == 0.0 && (s.0.z + 1000.0).abs() < 0.01));
+        assert!(spots.last().unwrap().0.x < -299.0, "the last ghost is on the other side");
+        assert!(flare(at, Vec3::Z, 800.0, [1.0; 3], 1.0).is_empty(), "behind the eye");
+        assert!(flare(at, forward, 800.0, [1.0; 3], 0.0).is_empty());
+    }
 
     #[test]
     fn the_lightning_comes_up_inside_the_edge() {

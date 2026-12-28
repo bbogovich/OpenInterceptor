@@ -910,6 +910,10 @@ pub struct JumpRules {
     pub arrival_speed: f32,
     /// An ambushed player starts this far from the way in, metres.
     pub ambush_distance: f32,
+    /// A jump point opens this many seconds before somebody comes out of it (0: it does not show).
+    pub notice: f32,
+    /// Seconds it takes to open; it closes in half of that.
+    pub open_time: f32,
     pub color: [f32; 3],
     /// The lightning seen inside one: a tiling picture (an asset; `None`: nothing is drawn).
     pub texture: Option<String>,
@@ -922,6 +926,8 @@ impl Default for JumpRules {
             time: 3.0,
             arrival_speed: 0.0,
             ambush_distance: 6000.0,
+            notice: 0.0,
+            open_time: 2.0,
             color: [0.72, 0.35, 1.0],
             texture: None,
         }
@@ -936,6 +942,8 @@ impl JumpRules {
             time: g.qty("time", Unit::Time).unwrap_or(d.time).max(0.0),
             arrival_speed: g.num("arrival_speed").unwrap_or(d.arrival_speed).max(0.0),
             ambush_distance: g.qty("ambush_distance", Unit::Distance).unwrap_or(d.ambush_distance).max(0.0),
+            notice: g.qty("notice", Unit::Time).unwrap_or(d.notice).max(0.0),
+            open_time: g.qty("open_time", Unit::Time).unwrap_or(d.open_time).max(0.1),
             color: g.nums("color").filter(|v| v.len() == 3).map_or(d.color, |v| [v[0], v[1], v[2]]),
             texture: g.str("texture").map(str::to_string),
         }
@@ -948,6 +956,12 @@ impl JumpRules {
             f("time", Ty::Qty(Unit::Time), "how long a hyperdrive takes there (3s)"),
             f("arrival_speed", Ty::Num, "how fast the player's side comes out of the one it arrives by, m/s (0)"),
             f("ambush_distance", Ty::Qty(Unit::Distance), "how far from the way in an ambushed player starts (6km)"),
+            f(
+                "notice",
+                Ty::Qty(Unit::Time),
+                "one opens, for all to see, this long before somebody comes out of it (0: it does not)",
+            ),
+            f("open_time", Ty::Qty(Unit::Time), "how long it takes to open; it closes in half of that (2s)"),
             f("color", Ty::Numbers(3), "on the radar and of the lightning ([0.72, 0.35, 1.0])"),
             f("texture", Ty::Asset, "the lightning seen from inside: a tiling picture (none)"),
         ]
