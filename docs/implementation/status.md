@@ -1059,6 +1059,22 @@ works meanwhile. Things under way are drawn at their true place on the map.
 **Room at the start of a battle** (app 0.22.104). Craft enter clear of those already there (`at.clear`), and a craft inside a
 large hull is eased out. Unit-tested; not played yet (MT-6-131).
 
+**Diplomatic envoys** (app 0.22.128; branch `story/consortium`). One new mission in 32 forms, drawn per battle by `random:` (place, host, enemy), with the
+Senate's courier and shuttle as new craft. New for modders: `random:`, `distance(role, role)`, `change: {goal:}`, `duration: [least, most]` for docking.
+Unit-tested and simulated; not played yet (MT-6-227 and MT-6-228).
+
+**The question ship** (app 0.22.127; branch `story/consortium`). Pirates board the research ship and its freighters (`boarding:`), which can be stopped
+and won back; arrivals from a random jump point; travelling ships enter with a heading of their own, clear of the squadron; waves no longer wait for
+wrecks that drift. "Nobody answers" (`station_turned`) is a new battle: the silenced station is taken back by a Guard
+shuttle (`turns:`), more saucers come until then, and a convoy meets pirates in the middle of it; it ends with `objectives.over`. A docking can fail
+(`docking_failed`). Unit-tested and simulated; not played yet (MT-6-216 to MT-6-219).
+
+**The Consortium and the first two chapters** (app 0.22.126; branch `story/consortium`). The Dominion is a secret until chapter 1 is won. Carriers with
+hangars, dock points on every craft, secondary and tertiary objectives, waves that wait for the one before, chapters that come round until they are won,
+raids that start a chapter when they arrive. The neutral Interstellar Science Consortium has six stations, a research ship, freight and escorts; ten new
+missions. Every chapter's own mission is in `chapters.yaml`. Unit-tested and simulated; `interceptor` is unchanged (two simulated 60-day campaigns match
+0.22.125). Not played yet: MT-6-206 to 215.
+
 **Prisoners and gravity** (app 0.22.125; branch `battle/prisoners`). Enemies that can neither fight nor leave give up, which ends battles that used to
 stay open. Captured craft yield their sound parts and their pilots; the mind scanner module and repeatable topics question them. Craft without
 engine power fall, gravity goes with the difficulty, and pilots see the ground ahead. Unit-tested on the default campaign's own data and simulated;

@@ -3895,6 +3895,132 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | Steps | Click each open socket on Weapons and Armour. Rename a craft there; also a base, a pilot and an X-COM ship. Lose or sell Comet-1 and buy a Comet. |
 | Expected | A bright ring marks the chosen socket. A bar blinks behind the name while it is typed (app 0.22.102), spaces included. The new name shows everywhere. The new craft is COMET-1. |
 
+### MT-6-206 — Chapter 1
+
+| | |
+|---|---|
+| Scenario | Default campaign, `--strategy --chapter 1` |
+| Preconditions | App 0.22.126 or later. |
+| Steps | Fly the mission. Beat both bands of pirates. |
+| Expected | Two squadrons of saucers appear and shoot at pirates and Guard alike; the briefing did not show them. Won: Dominion flights begin. Lost: it is offered again some days later, and chapter 2 waits. |
+
+### MT-6-207 — Chapter 2
+
+| | |
+|---|---|
+| Scenario | `--strategy --chapter 2` |
+| Preconditions | App 0.22.126 or later. |
+| Steps | Fly the mission to the end. |
+| Expected | A strike force crosses the map first. In the battle raiders, grapplers and shuttles come out of the carrier's hangar and go back in; the next pair of shuttles comes a minute after the last; the carrier leaves after the third. |
+
+### MT-6-208 — Docking
+
+| | |
+|---|---|
+| Scenario | `--mission empty_chairs` |
+| Preconditions | App 0.22.126 or later. |
+| Steps | Follow a shuttle to the station. |
+| Expected | It settles onto a dock point without a jolt or a gap, stays put, and lets go. |
+
+### MT-6-209 — Carrier
+
+| | |
+|---|---|
+| Scenario | `--mission empty_chairs` |
+| Preconditions | App 0.22.126 or later. |
+| Steps | Attack the carrier. |
+| Expected | Several guns fire at once from all sides; its shields hold as long as a station's. Destroying it is nearly hopeless with a Comet. |
+
+### MT-6-210 — Objectives
+
+| | |
+|---|---|
+| Scenario | `--strategy --chapter 2` |
+| Preconditions | App 0.22.126 or later. |
+| Steps | Read the briefing, disable one shuttle, win. |
+| Expected | Primary, secondary and tertiary objectives are listed; the debriefing says which were met; *taken scholars* can be researched. |
+
+### MT-6-211 — Science stations on the map
+
+| | |
+|---|---|
+| Scenario | Default campaign |
+| Preconditions | App 0.22.126 or later. |
+| Steps | Probe the Vesta Reach. |
+| Expected | A flask appears beside the star; before, nothing hinted at it. The panel names the Consortium. |
+
+### MT-6-212 — Science traffic
+
+| | |
+|---|---|
+| Scenario | Default campaign, some weeks with probes out |
+| Preconditions | App 0.22.126 or later. |
+| Steps | Watch the map. |
+| Expected | A research ship and freighters travel between stations. The research ship stops at a star before it goes on. |
+
+### MT-6-213 — Attack on a station
+
+| | |
+|---|---|
+| Scenario | Default campaign after chapter 2 |
+| Preconditions | App 0.22.126 or later. |
+| Steps | Answer one attack, ignore others. |
+| Expected | The missions differ. A reward follows a win. Ignored: usually the station stands; now and then it is a wreck that is rebuilt. |
+
+### MT-6-214 — A station that has gone over
+
+| | |
+|---|---|
+| Scenario | `--mission station_turned` |
+| Preconditions | App 0.22.126 or later. |
+| Steps | Silence three modules and beat the guard without destroying the station. |
+| Expected | Win. Judge the difficulty: the simulated pilot, who shoots at everything, won half the time. |
+
+### MT-6-215 — An older save
+
+| | |
+|---|---|
+| Scenario | A save from before app 0.22.126 |
+| Preconditions | App 0.22.126 or later. |
+| Steps | Load it and play some days. |
+| Expected | The Dominion is not a secret in it, science stations are there, and the story goes on where it was. |
+
+### MT-6-216 — The question ship: start and shuttles
+
+| | |
+|---|---|
+| Scenario | Default campaign, mission `voyage_pirates` (Launcher, Missions, "The question ship") |
+| Preconditions | App 0.22.127 or later. |
+| Steps | Coast for ten seconds, then defend the ships. |
+| Expected | You touch nobody. Fighters come first, then three shuttles one by one, from any of the three jump points. The next of each comes 60 to 90 seconds after the last is gone. |
+
+### MT-6-217 — The question ship: boarded
+
+| | |
+|---|---|
+| Scenario | As above |
+| Preconditions | App 0.22.127 or later. |
+| Steps | Let a shuttle dock. Shoot at the ship it has taken until it stops, then hold fire. |
+| Expected | A message says the ship is taken; it turns enemy and runs. Stopped, a Guard shuttle docks and wins it back; then the fighters shoot at it. The battle ends when the last of the ships is off the map. |
+
+### MT-6-218 — A wreck does not hold up the next wave
+
+| | |
+|---|---|
+| Scenario | "They come for the people" |
+| Preconditions | App 0.22.127 or later. |
+| Steps | Break the engine of the last saucer of a wave and leave it. |
+| Expected | The next wave comes 40 to 45 seconds later. |
+
+### MT-6-219 — Nobody answers
+
+| | |
+|---|---|
+| Scenario | Default campaign, mission `station_turned` (Launcher, Missions, "Nobody answers") |
+| Preconditions | App 0.22.127 or later. |
+| Steps | Shoot the station's three turrets away and hold fire on the station. Cover the shuttle for the half minute it is docked. Stay for the convoy at five minutes and fight the pirates. Fly it again and leave as soon as the station is ours. |
+| Expected | Wingmen leave the silenced station alone. After the docking it counts as a friend and the saucers jump out. The research ship sends a mayday when the pirates come, 30 seconds after it. With all pirate shuttles beaten, the fighters shoot at the research ship. The battle ends when the convoy and the pirates are gone. Leaving early is a win without the secondary rewards. |
+
 ### MT-6-220 — Blockade
 
 | | |
@@ -3957,3 +4083,21 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | Preconditions | App 0.22.124 or later. |
 | Steps | Let one fall. |
 | Expected | score falls, money does not. |
+
+### MT-6-227 — Diplomatic envoy
+
+| | |
+|---|---|
+| Scenario | Default campaign, mission `diplomatic_envoy` (Launcher, Missions, "Diplomatic envoy") |
+| Preconditions | App 0.22.128 or later. |
+| Steps | Escort the courier. Stay with the shuttle while it is docked, and until it is back in the hangar. See the courier out. Fly it three or four times. Once, let the first shuttle be shot down. |
+| Expected | The courier stops about 4.8 km from its host; only then does the shuttle leave the hangar. It stays 3 to 5 minutes. Raiders go for the shuttle, and for the courier and its rockets once the talks are over. A lost shuttle is replaced once. Place, host and enemy differ from battle to battle. |
+
+### MT-6-228 — The Senate asks for an escort
+
+| | |
+|---|---|
+| Scenario | Default campaign, after chapter 1 is won |
+| Preconditions | App 0.22.128 or later; days pass until the Senate's message comes (a chance of 25 % every 6 to 9 days). |
+| Steps | Take the mission. Compare the briefing with the battle. Win it. |
+| Expected | The briefing names the host that is there. The debriefing shows 150 000 for the win and 50 000 more if both Senate rockets survived. |

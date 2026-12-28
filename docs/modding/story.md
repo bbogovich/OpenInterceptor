@@ -101,6 +101,7 @@ An event is a condition, a chance, a list of actions and, optionally, choices fo
 | `cooldown` | time | 0 | For a repeating event (`once: false`): the least time between firings (`60d`). |
 | `delay` | `[min, max]` times | none | App 0.22.50: once the event would fire (its check, condition and chance passed), it fires a random time in this range later instead, whatever its `check` (`interceptor`: the MacArthur arrives `[24h, 48h]` after the request, RQ-S-15, **verified**). |
 | `arc` | arc id | none | The arc it is a step of. Not needed when the arc lists it in `steps`. |
+| `replayable` | bool | none | App 0.22.126: `yes`: the mission it offers is offered again (after the arc's `retry`, else 3 days) **until it is won**, and the arc's next step waits for that. For chapters that open something the story needs. `no`: never again. Not given: once more after the arc's `retry`. |
 
 An event fires when, at a check, it is not spent (`once`) or cooling down, it is its arc's next
 step (if it belongs to an arc), `when` holds, and its chance comes up. Events are checked in the
@@ -365,6 +366,8 @@ wrong argument is an error with its place. A text argument may be a [text key](t
 | `score(x)` | score id | Add a score entry ([`scores`](strategy.md#pilots-and-scores)). |
 | `relation(faction, n)` | faction, number | Change a standing (dynamic relations only). |
 | `research(x)` | topic | The topic becomes known. |
+| `finish_research` | none | App 0.22.126: one topic being worked on is finished at once. Without any, nothing happens. |
+| `wreck(system)` | system | App 0.22.126: the [science station](strategy.md#science-stations-that-belong-to-nobody) there is destroyed; its owner rebuilds it. |
 | `discover(x)` | topic | A [`hidden`](strategy.md#research-and-research_model) topic is discovered: from now on it is offered once its prerequisites hold. A notice says *New research possible: <name>*; kept as the flag `discovered.<x>` (app 0.16.6). An unknown topic is logged and sets no flag (app 0.16.15). |
 | `mission(x)` | mission | **Offer** a mission to fly now: the player accepts with Enter (the first ready craft with a pilot flies it) or declines with Esc. The outcome's campaign actions (`score`, `money`, `set_flag`, `salvage`, `relation`, and since app 0.16.3 `capture`, `lose`, `cargo_lost`, `cargo_captured`) apply as for a raid's battle ([Raids and battles](strategy.md#raids-and-battles)), and a win counts towards `battles_won`. |
 | `assignment(x)` | mission | The mission **waits** until it is won (app 0.22.78). It is offered at once, with *Later* instead of declining; after that the menu of the current base's star has *Fly: &lt;name&gt;*. The player picks the squadron as for an interception. |
@@ -413,7 +416,8 @@ the [campaign definition](../definition/campaigns/default-campaign.md):
 - **Arc `serial`**, fifteen chapters (`ch01`, `ch02`, `runaway` (app 0.22.122), `ch03` – `ch09`, `harvest`, `flagship`, `ch10` – `ch12`; saves know them by these ids), each a title card (`card(Chapter N -
   Title | hook)`, app 0.11.1; a `message` before that) and a `mission` offer. Chapters are triggered by the Guard's progress (days,
   research, bases), its relations and the Eclipse Engine's progress (`plan(eclipse_engine)`).
-  Chapter 3, `runaway`, sets `eclipse_known` when it is won, which starts the plan; chapter 4 sets `regent_revealed`; chapter 8 is **the Cartel's choice** —
+  Chapter 1 is `replayable` and lifts the [veil](strategy.md#veiled) from the Dominion when it is won; chapter 2 begins when the carrier that
+  `carrier_sails` puts on the map reaches the Vesta Reach (app 0.22.126); chapter 3, `runaway`, sets `eclipse_known` when it is won, which starts the plan; chapter 4 sets `regent_revealed`; chapter 8 is **the Cartel's choice** —
   escort the Cartel's shipment (the Cartel becomes an ally, money) or raid it (the Cartel turns
   hostile, the Dominion's aggression falls, a mission); since app 0.22.116
   chapters 11 to 15 are places on the map (`track`) that wait until they are won: **11** a mining station in an asteroid
@@ -421,8 +425,7 @@ the [campaign definition](../definition/campaigns/default-campaign.md):
   transport, whose charts open the topic `engine_location`; **13** the Engine's site at the Dark Moon (sets
   `engine_site_found`); **14** the test beam; **15** the finale `eclipse_assault`.
 - **Chapters whose bespoke mission is not built yet fly the nearest existing mission**
-  (`colony_defence`, `convoy_ambush`, `intercept_scouts`, `pocket_ambush`, `ground_strike`,
-  `defend_station`, `outpost_raid`); only the finale has its own.
+  (`intercept_scouts`, `pocket_ambush`, `ground_strike`, `defend_station`, `outpost_raid` …).
 - **`pod_115`** (app 0.22.116): when a cosmium-115 drive is lost, a cargo pod with metal for one more is hidden in an asteroid belt. An example
   of `fitted()` and `lost()`.
 - **Side events**: the Cartel's offers (monthly, 40 %, `once: false`, `cooldown: 60d`), the Belt
@@ -441,7 +444,7 @@ the [campaign definition](../definition/campaigns/default-campaign.md):
 - **Encyclopaedia**: the Guard, the Dominion, cosmium, the Eclipse Engine (once it is known
   of) and the Cartel (once chapter 8 has fired).
 
-The finale mission `eclipse_assault` (in `missions/missions.yaml`) is an `assignment`: it waits until it
+The finale mission `eclipse_assault` (in `missions/chapters.yaml`, with every other chapter) is an `assignment`: it waits until it
 is won. It has [two parts](missions.md#missions-in-two-parts) (app 0.22.78): pickets at the Dark Moon, then a jump
 into the `pocket` nebula to the Engine (a `dominion_outpost`), a guard fleet that comes again
 every two minutes while the Engine stands, and a dreadnought. Three Thunderbolt wingmen come along.

@@ -74,6 +74,9 @@ missions:
 | `waves` | list | none | Reinforcements (below). |
 | `objectives` | `{win, lose, draw}` | none | Conditions that end the battle (below). |
 | `optional` | mapping name: condition | none | Optional objectives, latched when first met and reported on the debrief. |
+| `orders` | text | none | App 0.22.126: the primary objective in a few words, for the briefing (a `@key`). |
+| `secondary`, `tertiary` | mapping id: objective | none | App 0.22.126: objectives that do not decide the battle ([below](#three-classes-of-objectives)). |
+| `guards` | role name | none | App 0.22.126: the attacked ship's own fighters. A campaign that knows how many it has says so (a research ship's escorts). |
 | `timer` | `{after, then}` | none | A time limit: after `after` (a time) the result is `then` (`win`, `lose`, `draw`, `retreat` or `killed`; default `draw`). |
 | `outcomes` | mapping result: list of actions | none | What each result does (below). Results: `win`, `lose`, `draw`, `retreat`, `killed`. A mission without `killed` outcomes uses its `lose` outcomes for it. |
 | `chatter` | list of `{when, line, voice, speaker}` | none | Radio lines, each said once when its condition first holds. `voice` (optional, app 0.6.2) is a sound asset spoken on the radio with the line: `voice: sounds/colony_control.wav`, or a `cue:<Name>` (app 0.6.7). `speaker` (optional, app 0.13.1) is the voice set whose name and face the comms panel shows while the clip plays ([Radio voices › Faces](voices.md#faces-on-the-comms-panel)). |
@@ -111,10 +114,16 @@ missions:
 | `yields` | `{hull, line}` | none | App 0.22.105: a member shot down to `hull` (a fraction, 50 %) gives up: it is disabled for good, whatever the weapon. `line` is shown then, `{name}` being the craft. With `inspect: {disabled: yes}` it makes a capture that needs no special gun (`regents_message`). |
 | `scuttle` | condition | none | App 0.22.122: while it holds, a disabled member blows itself up. The default Engine cargo: `count(guards) == 0`. [Disabled enemies](#disabled-enemies) count as gone in it. |
 | `stays_disabled` | bool | no | App 0.22.123: once disabled, its members never recover. For those a mission wants stopped or taken. |
-| `change` | `{when, behaviour}` | none | App 0.22.122: once `when` holds, also after the result, the members fly that behaviour and forget their goal. |
+| `change` | `{when, behaviour}` | none | App 0.22.122: once `when` holds, also after the result, the members fly that behaviour and forget their goal. App 0.22.128: `goal:` as well, or instead of `behaviour`, gives them another goal: `{when: gone(envoys), goal: {attack: [courier, escorts]}}`. |
 | `at` | arrival | the player's start | **Where** it enters (below). |
 | `arrive` | condition | at the start | **When** it enters: the role spawns the first time this holds. |
 | `delay` | time, or `[least, most]` | none | App 0.22.115: how long after `arrive` first held it really enters; with two times, drawn by lot. |
+| `surprise` | bool | no | App 0.22.126: the briefing's picture of the forces keeps quiet about it. |
+| `home` | role name | none | App 0.22.126: the role whose ship has the hangar its members go back to (`do: hangar`). |
+| `turns` | `{when, faction}` | none | App 0.22.127: once `when` holds, its members and their modules count for `faction`. The turned station: `{when: docked(rescuers) > 0, faction: guard}`. |
+| `spare` | condition | none | App 0.22.127: while it holds, the player's wingmen do not shoot at its members or their modules unless ordered to. `armed(station) == 0` keeps a silenced station standing. |
+| `heading` | `[yaw, pitch]` degrees | towards the player's start | App 0.22.127: which way its members face and move when they enter, as in `bearing`. Give a ship that travels the player's own heading, or the two fly at each other. |
+| `aim` | fraction | the behaviour's `skill.aim` | App 0.22.126: how well its members and their gun modules shoot. `100%` for the carrier of chapter 2. |
 
 **Arrival (`at:`).**
 
@@ -125,6 +134,8 @@ missions:
 | `from` | role name | the player's start | Place it relative to a role (the centre of its surviving members). |
 | `spread` | distance | 120 m | How far apart the members are, side by side across the line of sight. |
 | `clear` | distance | the bigger hull's radius, at least 25 m | App 0.22.104: free space, hull to hull, to every craft already in the battle. A member that would enter closer is moved sideways until it has it, so one ship to protect `at: {distance: 0m}` stands beside the player, not on top. |
+| `hangar` | role name | none | App 0.22.126: it comes out of the hangar of that role's ship, instead of everything above ([Carriers](#carriers-and-docking)). |
+| `jump_point` | `random` or `nearest` | none | App 0.22.127: it comes out of one of the battle's [jump points](#jump-points): any, drawn by lot for each arrival, or the one nearest to `from`. It faces the `from` role. `distance` and `bearing` do not count then. |
 
 Members face the player's start. A role placed `from` another role that has not arrived (or has
 no survivors) is placed relative to the player's start.
@@ -185,6 +196,15 @@ raider always goes for an outpost or platform (the original sends none on the fi
 | `count` | number or `[min, max]` | the role's count | How many. |
 | `at` | arrival | the role's `at` | Where. |
 | `every` | time | none | A **repeating** wave (app 0.9.2): it comes again this long after it last came, for as long as `when` still holds (`every: 120s`). |
+| `after` | time, or `[least, most]` | 0 | App 0.22.126: how long after `when` first held it comes; since 0.22.127 also two times, drawn by lot each time. |
+| `times` | number | 1 (with `every`: no limit) | App 0.22.126: it comes whenever `when` holds again, this many times at most. |
+
+So a wave may wait for the one before: `{role: shuttles, when: gone(shuttles), after: 60s, times: 2}` sends the next pair a minute after the last of a
+pair is destroyed, disabled or home again. With `when: returned(shuttles) > 0` a pair that succeeds brings the next one; with
+`gone(shuttles) and returned(shuttles) == 0` a pair that succeeds is the last.
+
+**Wait for `gone(role)` or `active(role)`, not `count(role)`.** `count(raiders) == 0` also waits for a wreck with a broken engine that drifts
+about; `active(raiders) == 0` does not. The default campaign's waves use the latter since app 0.22.127.
 
 ### Jump points
 
@@ -253,6 +273,52 @@ The battle then freezes behind the **debrief**: the result, the debrief text, ki
 time, the optional objectives (met or not), and the outcome's campaign actions. **Enter** (pad
 **A**) flies the mission again; **Esc** or **L** returns to the launcher.
 
+### Three classes of objectives
+
+*App 0.22.126.* `win` and `lose` are the **primary** objectives: they decide the battle. Two more classes do not:
+
+- **secondary**: not needed to win, often rewarded;
+- **tertiary**: what the intelligence service would like. The default campaign rewards these with research topics nobody needs to go on.
+
+```yaml
+    orders: "@orders.empty_chairs"
+    objectives:
+      lose: destroyed(station)
+      win: retreated_all(carrier) or destroyed(carrier)
+    secondary:
+      clippers_safe: {keep: not destroyed_any(clippers), text: "@task.clippers_safe", reward: ["money(60000)"]}
+      carrier_down: {when: destroyed(carrier), text: "@task.carrier_down", hidden: true, reward: ["money(600000)"]}
+    tertiary:
+      shuttle_taken: {keep: disabled(shuttles) > 0, text: "@task.shuttle_taken", reward: ["discover(taken_scholars)"]}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `when` | none | Met once this has held |
+| `keep` | none | Met if this holds when the battle has been **won**. One of the two is required; `id: <condition>` is short for `when` |
+| `text` | the id | What the briefing and the debriefing call it |
+| `hidden` | no | Not told until it is met |
+| `about` | none | App 0.22.127: the role it is about. A campaign that sends none of that role (a research ship without freighters) drops the objective |
+| `reward` | none | [Actions](#actions), as in `outcomes` |
+
+### Carriers and docking
+
+*App 0.22.126; only with `flight: {docking: yes}` (the `default` campaign has it, `interceptor` not).* Without it a craft that docks just stays close by.
+
+**Dock points.** Every craft has one on its back and one under its belly, found from its model. A model may place its own: attachment points whose names
+begin with `dock` (in Blender an empty or a face group, as for [other attachments](models.md)). `do: dock` flies to the nearest free one, the two craft
+are turned until the points meet, and the smaller one is then held by the bigger and moves with it. A station holds whatever docks at it. The hold ends
+when `duration` is over, when either is destroyed, or when the one that came is disabled.
+
+**Hangars.** An attachment point named `hangar` (`slot_hangar` in the default models) is where craft come out (`at: {hangar: carrier}`) and go back in
+(`home: carrier` and [`do: hangar`](behaviours.md#manoeuvres)). A craft that is home has left the battle safely.
+
+**A carrier** is a class of kind `capital` with a hangar and modules: guns that look every way, each with a target of its own, and shield generators. The
+example is `dominion_carrier` in `resources/default/rules/consortium.yaml`.
+
+What a docking is worth is the mission's business: `docking(role)` counts those that came alongside, `returned(role)` those that got back into their
+hangar, `delivered(role)` those that docked and then left safely by either way. Use one or several in `win`, `lose`, `secondary` or a score.
+
 ## Missions in two parts
 
 App 0.22.78. With `jump:` the player's hyperdrive leads on to a second place instead of away, once
@@ -291,8 +357,84 @@ comes along. Roles and waves with `arrive: jumped` or `when: jumped` belong to t
 the win, and only the player's own craft can still be lost. A win gained this way is reported when the player
 jumps home, is shot down or the battle is over (`battle_over`).
 
+**`objectives.over`** (app 0.22.127) says when a secured battle ends by itself: when the condition holds, and no sooner, even with no enemy left.
+Use it when something is still to come. In `station_turned` the station is won back (`secured`), but the battle goes on until the convoy has come
+through or been stopped and the pirates are gone. The player may leave at any time and has won. `secondary` objectives with `keep:` are judged at
+the end.
+
 The squadron a campaign sends along takes the places of the mission's own `wingman` craft, one for
 one, so that a mission balanced for three wingmen does not suddenly have six.
+
+## One mission, many battles
+
+`random:` (app 0.22.128) saves writing the same mission several times. It holds groups of choices. For every battle one choice of each group is drawn and
+merged over the mission, by the same rules as [inheritance](rulesets.md): keys replace, `key+` adds to a list, an empty value removes.
+
+```yaml
+diplomatic_envoy:
+  roles:
+    host: {class: science_station, ai: idle, protect: true, at: {distance: 10.5km, bearing: [0, 0]}}
+    raiders: {class: raider_saucer, count: 3, arrive: arrived(envoys), at: {jump_point: random}}
+  # … the rest of the mission …
+  random:
+    place:
+      - {}                                    # as above: open space
+      - {environment: orbit}
+      - {environment: pocket}
+    host:
+      - {weight: 2, briefing: "@mission.envoy_station.brief"}
+      - {briefing: "@mission.envoy_mine.brief", roles: {host: {class: mining_facility, faction: prospectors}}}
+    enemy:
+      - {}
+      - {roles: {raiders: {class: [patched_rod, hotrod]}}, chatter+: [{when: arrived(raiders), line: "@chat.envoy_pirates"}]}
+```
+
+- The groups' names are yours; the groups are merged in the order they are written.
+- `weight` (default 1) says how likely a choice is beside the others of its group.
+- A choice may hold any key of a mission except `random` itself. Give all choices the same `name`: the offer is made before the draw.
+- There may be 64 combinations at most. `--check` reads every one, and an error names the choice: `missions.diplomatic_envoy (random.host[1]): …`.
+- In a campaign the draw is made for the briefing, which shows the battle that will be flown. In the Launcher every start draws again. `--soak` draws by
+  its `--seed`.
+
+## Ships that can be boarded
+
+*App 0.22.127.* Enemy shuttles can take a ship over by docking with it. It then belongs to them and makes for a jump point. Shot at enough, it
+stops, and a shuttle of the player's side can win it back. The default campaign's `voyage_pirates` ("The question ship"):
+
+```yaml
+boarding:
+  ships: [scholar, clippers]
+  boarders: [shuttle_a, shuttle_b, shuttle_c]
+  rescue: rescue
+  avengers: [raiders]
+  runs: stolen_run
+  runs_at_least: 6km
+  stops_after: {per_level: [700, 900, 1100, 1300]}
+  taken: "{name} has been boarded! Shoot until it stops"
+roles:
+  shuttle_a: {class: hijack_shuttle, arrive: "time > 40s", at: {jump_point: random, from: scholar}}
+  rescue: {class: guard_shuttle, behaviour: rescue_shuttle, ai: enemy, protect: true,
+           arrive: stranded(scholar) + stranded(clippers) > 0, at: {jump_point: nearest, from: scholar}}
+waves:
+  - {role: shuttle_a, when: gone(shuttle_a) and boardable(scholar) + boardable(clippers) > 0, after: [60s, 90s], times: 2}
+```
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `ships` | roles | *required* | Whose ships can be taken over, the most wanted first. |
+| `boarders` | roles | *required* | The enemy craft that dock with them. Each role picks a ship of its own while there are enough. |
+| `rescue` | role | none | The craft of the player's side that docks with a stopped ship and wins it back. |
+| `avengers` | roles | none | Enemy craft that shoot at a ship once it has been won back. |
+| `destroy` | `{ships, when}` | none | Ships the `avengers` shoot at from `when` on although nobody has taken them: `{ships: [scholar], when: docking_failed(shuttle_a)}`. |
+| `runs` | behaviour | *required* | What flies a stolen ship away. |
+| `runs_at_least` | distance | 0 | It makes for the nearest jump point at least this far off, or for the farthest if none is. |
+| `stops_after` | number | never | Damage to armour and hull after which it gives up and drifts. |
+| `taken`, `stopped`, `retaken` | text | plain English | The messages; `{name}` is the ship. |
+
+- `boarders` and `rescue` need a behaviour with `do: dock`; how long they stay alongside is that state's `duration`. Do not give them a `goal`.
+- A stolen ship has no shields. The player's side does not destroy it on purpose, but it can be destroyed.
+- A ship that has been won back is not boarded again.
+- A stolen ship that jumps out is lost: it does not count in `escaped`, `cargo` or as a kill.
 
 ## Somebody aboard
 
@@ -395,6 +537,15 @@ misspelled role is an error with file and line. Difficulty level names are const
 | `inspected(role)` | number | How many of the role the player has inspected (`inspect:`), lost ones included (app 0.22.70). |
 | `disabled(role)` | number | How many of the role are disabled, adrift in the battle (app 0.22.115). |
 | `docking(role)` | number | How many of the role have come alongside their goal (`do: dock`), done or not (app 0.22.115). |
+| `returned(role)` | number | App 0.22.126: how many are back in their hangar. |
+| `delivered(role)` | number | App 0.22.126: how many docked and then left the battle safely, by hangar or jump. |
+| `active(role)` | number | App 0.22.127: how many are in the battle and at work: not disabled, broken down or beaten. |
+| `stolen(role)`, `stranded(role)`, `retaken(role)` | number | App 0.22.127, with [`boarding:`](#ships-that-can-be-boarded): how many have been taken over so far and not won back; how many of those are stopped and still there; how many have been won back. |
+| `boardable(role)` | number | App 0.22.127: how many boarders can still take over: in the battle and never taken yet. |
+| `escaped(role)` | number | App 0.22.127: how many have left the battle safely in their own hands. |
+| `distance(role, role)` | metres | App 0.22.128: between the nearest members of two roles; very large while either is not there. A trigger for arriving: `arrive: distance(courier, host) < 5km`. |
+| `docking_failed(role)` | true/false | App 0.22.127: the role came to dock (`do: dock`), none of it has, and none will: its last wave is beaten, or what it was to dock with (its `goal`, or the `ships` of [`boarding:`](#ships-that-can-be-boarded)) is gone. |
+| `gone(role)` | true/false | App 0.22.126: the role has arrived, and none of it is at work any more: all destroyed, disabled, beaten or away. |
 | `passenger_found`, `passenger_spotted` | true/false | The player, or the enemy, knows which craft the [passenger](#somebody-aboard) is on (app 0.22.115). |
 | `passenger_aboard(role)`, `passenger_away(role)` | true/false | The passenger is aboard a craft of the role, or has left the battle with it (app 0.22.115). |
 | `passenger_lost` | true/false | The craft they were on was destroyed (app 0.22.115). |
@@ -446,6 +597,20 @@ Quote an action that contains a comma or a `+` sign in a YAML flow list:
 |---|---|
 | `default` | `defend_station`, `convoy_ambush`, `construction_defence`, `intercept_scouts`, and since app 0.6.4 `colony_defence`, `ground_strike`, `outpost_raid`, `asteroid_hunt`, `pocket_ambush`; since app 0.10.1 the serial's finale `eclipse_assault` ([Story layer](story.md#the-default-campaigns-serial)) (`missions/missions.yaml`; text in `text/en/missions.yaml`). Construction defence and convoy ambush are the [logistics](../specification/design/logistics.md) missions; the convoy ambush is flown from the strategy map since app 0.9.2 ([below](#the-convoy-ambush-app-092)), construction defence is not generated yet. The five from app 0.6.4 are worked examples of environments, hazards and ground installations (below). |
 | `interceptor` | `xcom_base_defense`, `defend_freighter_convoy`, `deep_space_encounter`, `attack_alien_outpost`, `destroy_alien_probe` — five of the original's 27 types, with the original's own names, briefings and debriefs by key (`@orig.BRIEFING_TYPE_1`, `@orig.DEBRIEF_XBASE_WIN` …, read from the CD); the force compositions are derived (DEV-041). `%s` in an original briefing is filled by the strategy layer later and shows as written for now. |
+
+### The Consortium (app 0.22.126)
+
+| Mission | What it is |
+|---|---|
+| `shadow_falls` | Chapter 1: two bands of pirates at two survey ships, then two squadrons of saucers that shoot at everybody. They are a `surprise` |
+| `empty_chairs` | Chapter 2: a carrier at a science station, with three waves each of raiders and shuttles, five grapplers and a squadron at two clippers |
+| `science_boarding`, `science_siege`, `science_robbery`, `science_carrier` | Dominion raids on a station: its people, the station itself, the cargo, and all of it with a carrier |
+| `science_pirates`, `voyage_ambush`, `voyage_pirates`, `pirate_ambush` | Pirates at a station; either enemy at a research ship, the pirates with boarding shuttles ([`boarding:`](#ships-that-can-be-boarded)); pirates at a convoy or survey ship |
+| `carrier_chase` | A strike force met on its way |
+| `station_turned` | A science station that has changed sides: silence its guns, cover the Guard shuttle that takes it back, and help a convoy that runs into pirates meanwhile (`secured`, `over`, `turns`, `spare`, `docking_failed`) |
+| `diplomatic_envoy` | A Senate courier calls on a station, a company's works or a research ship; its shuttle must get there, stay and come home (`random:`, `distance()`, `change: {goal:}`) |
+
+They are in `missions/chapters.yaml` and `missions/consortium.yaml`.
 
 ### Capital ships, colonists and prisoners (app 0.22.77)
 

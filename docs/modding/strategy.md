@@ -530,6 +530,9 @@ them home. See [Capital ships, colony ships and prisoners](capital-ships.md).
 | `strikes` | bool | yes | It attacks what it reaches unopposed. No: a courier or a supply run, which just gets through (app 0.22.70). |
 | `stays` | time | none | It does not fly: it is at one system without a base of the player's for this long, then gone (app 0.22.70). |
 | `at`, `from` | system ids | none | App 0.22.116: the system it stays at or flies to, and the one it sets out from. |
+| `ambush` | mission | that of `logistics` | App 0.22.126: the battle once it is attacking a convoy, a survey ship or a research ship. |
+| `capital` | bool | no | App 0.22.126: there is a capital ship in it: the map calls it a *strike force*, not a squadron. |
+| `fires` | event | none | App 0.22.126: the [event](story.md#events) that happens when it arrives; it then leaves the map. Nobody can intercept it. `default`: the carrier that opens chapter 2. |
 | `known` | bool | no | App 0.22.116: the player knows of it at once, wherever it is. |
 | `transport` | bool | no | App 0.22.116: craft sent there take a free transport along, as on a [rescue](capital-ships.md); without one they cannot go. |
 | `jams` | `{radius, share, links}` | none | App 0.22.85: while the contact is within `radius` map units of a base, the base loses `share` (default all) of its research rate, seen or not. Several do not add up: the strongest counts. With `stays`, it appears at a system from which it reaches a base, else (app 0.22.87) in open space near one. The research screen's `alarm` frames show while any base is jammed. `default`: the Dominion static buoy, 2,800 units, 50%. App 0.22.87: `links: 1` cuts off that many downlinks of one base in reach instead (modules of the group `research_model.links`), the first still free; each further contact takes the next. |
@@ -537,6 +540,18 @@ them home. See [Capital ships, colony ships and prisoners](capital-ships.md).
 On a free-travel map a launched raid appears well outside the map, in a random direction, and
 flies straight for its target; on a lane map it enters at a system and follows the lanes
 ([Travel](#travel)). See [Raids and battles](#raids-and-battles).
+
+### `veiled`
+
+*App 0.22.126, optional.* A faction that is a secret when the campaign begins. Until the flag `until` is set, none of its raids, plans or transfers
+happen; whoever it would have sent at a mine or a convoy, the raid `meanwhile` is sent instead.
+
+```yaml
+# resources/default/strategy/raids.yaml
+veiled: {faction: dominion, until: dominion_returned, meanwhile: comet_raiders}
+```
+
+A game saved before the campaign had this rule goes on with the faction known.
 
 ### `incomes` and `expenses`
 
@@ -1608,6 +1623,7 @@ An input or output that is neither a resource nor a component is a load error.
 | `research_rate` | number | 0 | Research: work units an hour on its project. |
 | `hub` | ship or object class | none | The battle object at the facility. Since app 0.20.0 it **stands in** for the site in its construction-strike defence, in the site's current [construction stage](#construction-stages-and-the-stand-in) (its model set should have those states). Without it, the defence mission's own object is shown, still in the right stage. A class that does not exist is a load error. |
 | `placement` | condition | its role's rule | Where it may be built: a condition over the candidate `system` (app 0.19.0). Without it, its role's default rule. |
+| `buildable` | bool | yes | App 0.22.126: `no`: the player cannot order one. |
 
 **Where a facility may be built**: at most one facility of each type per system, where its
 `placement:` holds — by default its role's rule (a surveyed system with a deposit for mining, a
@@ -1805,6 +1821,44 @@ a corporation's mine by convoy, or from Earth when nobody here digs them. The it
 | `defection` | 0 | Added to the rival's aggression when one changes sides |
 | `hangar` | none | What the rival gives it then: see below |
 
+
+#### Science stations that belong to nobody
+
+*App 0.22.126, optional.* One of the `corporations` may be a neutral **science consortium**. Its stations are facilities of a type with `buildable: no`, are
+unknown to the player until a probe or survey ship has looked at the system (or they call for help), and trade with nobody. Its money never runs out.
+
+```yaml
+# resources/default/strategy/logistics.yaml
+science:
+  corporation: consortium
+  voyages: {every: 4d, stay: 30h, freighters: [0, 3]}
+  freight: {every: 30h, goods: cosmium}
+  escorts: {max: 2, time: 12d, repel: 5%}
+  ship: {refinery: 5, factory: 5}
+  attacks:
+    every: 8d
+    chance: 60%
+    warning: 12h
+    ships: 35%
+    raids:
+      - {raid: science_raid, boards: yes, weight: 3}
+      - {raid: voyage_raid, ships: yes, weight: 3}
+  fall: {chance: 10%, rebuild: 20d, boardings: 3, raid: turned_station}
+```
+
+| Key | Meaning |
+|---|---|
+| `corporation` | Which one it is. Its `start` sites are its stations |
+| `voyages` | Every so often the one research ship goes from a station to a star that is drawn by lot, works there for `stay`, goes on to another station and leaves the map. `freighters`: how many go along, least and most |
+| `freight` | Every so often a load: ore from a mine, parts from a factory, or from station to station |
+| `escorts` | Rockets it builds, one at a time, and keeps up to `max`. Each drives attackers off with the chance `repel` an hour, and flies in the battle (the mission's `guards`) |
+| `ship` | A lost research ship is built again from this many loads that arrive from mines and from factories |
+| `attacks` | Every so often, with a `chance`, one of `raids` appears `warning` before it strikes. `ships` is the part that goes for the research ship. The raid's `siege` (stations) or `ambush` (ships) is the battle; `boards: yes` means it wants the people |
+| `fall` | Nobody came: with `chance` the station is a wreck, rebuilt in `rebuild`; otherwise a raid that `boards` counts as one boarding. After `boardings` of them the station changes sides, and `raid` stands for it on the map until it is freed |
+
+What a battle for a station means: **win**, it is saved; **draw**, it stands but was boarded; **lose**, it is a wreck. An attack on its ships that nobody
+meets succeeds, unless the escorts drive it off. The rewards for saving a station are the mission's: the default campaign gives money most often, then a
+page for the Archive, then `finish_research` ([`station_thanks`](story.md#intelligence)).
 
 #### Making to sell
 

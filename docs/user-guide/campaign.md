@@ -336,6 +336,36 @@ the cells. The debriefing lists them all.
 Captured paralyzer rays, death rays and saucer screens can be fitted once *Dominion ray guns* and *Saucer screens* are
 researched. Nobody can make more of them.
 
+## The scientists
+
+*App 0.22.126, default campaign.* The **Interstellar Science Consortium** belongs to neither the Guard nor the companies. Its stations are not on your
+map until a probe or a survey ship has looked at their star, or until they call for help.
+
+- Its research ship travels from station to station with up to three freighters, and ore and parts are brought to it. Raiders go for all of them.
+- Pirates want the research ship and its freighters whole (app 0.22.127). Three shuttles, each with two more behind it, try to dock. A ship they have
+  boarded turns and runs for a jump point: shoot at it until it stops, then hold your fire, and a Guard shuttle wins it back. After that they shoot to
+  destroy it. The battle goes on until the last of the ships has left. You win if the research ship gets away in its own hands; freighters earn more.
+- Attacks on a station differ. Shuttles come for its **people**, guns for the **station**, grapplers for the **cargo**; a carrier brings all of them.
+- Help, and there may be a reward: usually money, sometimes a page for the Archive, now and then a finished research topic.
+- Nobody comes: one attack in ten destroys the station, and the Consortium takes 20 days to rebuild it. A station that is boarded three times goes over
+  to the Dominion and shoots at you. Win it back by silencing its guns without destroying it: a Guard shuttle then docks and takes it over. There
+  are three shuttles, and saucers keep coming until one has docked. After five minutes a research ship and two freighters pass through and run into
+  pirates. Helping them is not needed to win, but each part pays (app 0.22.127).
+
+Most of them are out of your first rockets' reach. New bases bring them into it.
+
+**Diplomatic envoys** (app 0.22.128). Once the Dominion is back, the Senate now and then asks for an escort. Its courier, a small capital ship with one
+poor gun, flies to within five kilometres of a science station, a research ship or a company's works or mine, and sends a shuttle across. The shuttle stays
+three to five minutes and must get back into the courier's hangar; then the courier leaves by the nearest jump point. Saucers or pirates try to stop
+it: the shuttle first, and after the talks the courier. If the first shuttle is lost a second one flies. The Senate pays for a success, and more if both
+its rockets survive. No two of these battles need be alike.
+
+**Objectives.** A briefing lists the primary objective, which decides the battle, then secondary ones, which are worth something, and tertiary ones from
+Guard Intelligence, which open optional research. Some are not told beforehand. The debriefing says which you met.
+
+**The opening.** The Dominion is not seen until chapter 1 is won: before that you only meet pirates. If you lose chapter 1 it comes round again. A
+*strike force* on the map has a capital ship in it.
+
 ## Reports, news and advice
 
 Since app 0.22.81 the campaign reports in boxes, one after another:
