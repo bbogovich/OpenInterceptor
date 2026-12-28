@@ -1622,6 +1622,8 @@
       
         
       
+        
+      
     
     
     
@@ -2006,6 +2008,34 @@
     <span class="md-status md-status--current"></span>
   
 
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../specification/design/mission-editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mission editor
+  
+
+    
+  </span>
+  
   
 
       </a>
@@ -6524,7 +6554,7 @@
 <h1 id="modding">Modding<a class="headerlink" href="#modding" title="Permanent link">&para;</a></h1>
 <p><strong>Modding is the main objective of OpenInterceptor.</strong> The engine is a general space-combat
 simulator toolkit; <em>X-COM: Interceptor</em> is one content pack for it. Everything a game is made of
-— ships, weapons, stations, cockpits, scenarios, missions, later the tech tree and the campaign —
+— ships, weapons, stations, cockpits, missions, the tech tree, the economy and the story —
 is data in a <strong>pack</strong>, and packs layer on top of each other.</p>
 <p>The most likely use is a <strong>custom campaign that uses none of the original assets</strong>: your own
 models, textures, sounds, rules and missions. Such a pack runs with <code>--no-original</code> and can be
@@ -6553,23 +6583,23 @@ shared freely, because it contains nothing of MicroProse's.</p>
 <td>Ships (model, cockpit, flight values, mounts, hull/armour/shields, energy), the flight model itself (<code>newtonian</code> or <code>assisted</code>) and arena size, beam weapons, missiles, stations and objects, factions, cockpits (2D art at any resolution, own design space, 3D cockpit models), instrument layout, event sounds, scenarios with any mix of objects and nav points, additional models (OBJ) and textures (PNG/TGA), <strong>per-asset replacement of any original model, texture, image or sound</strong></td>
 </tr>
 <tr>
-<td>2 (in progress)</td>
+<td>2</td>
 <td><strong>Done:</strong> mod kinds (<code>campaign</code>, <code>addon</code>, <code>library</code>) with <code>parent</code>, <code>targets</code>, <code>format</code>; <strong>YAML mod files with schemas</strong> (format 2: units, did-you-mean errors, editor completion); ship systems and special equipment (<code>systems</code>, <code>systems+</code>), power sharing (<code>power</code>), damage to systems and repair (<code>damage</code>), capture (<code>capturable</code>), hyperspace time, crippled scenario objects (<code>destroyed_systems</code>, <code>hull</code>), the <code>power</code> and <code>systems</code> instruments; <strong>AI behaviours</strong> as state machines with the condition language; <strong>difficulty levels</strong> with per-level values and variants; 3D cockpit instruments anchored in perspective and the F12 layout editor; <strong>looks</strong> (model sets with damage textures and states, debris sets, effects); <strong>missile guidance</strong> kinds, damage modes and mines; <strong>station modules</strong> at attachment points; AI target preferences and systems use (cloak, ECM, power); the sound cue table; point defence; sensor and jamming probes; <strong>text keys and translations</strong>. <strong>To come:</strong> XSPT explosions, model-set extras</td>
 </tr>
 <tr>
-<td>3 (done, app 0.18.0)</td>
+<td>3</td>
 <td><strong>Done:</strong> missions as data — roles with class lists, counts and arrivals, waves, objectives, optional objectives, timers, outcomes (actions), radio chatter, debriefs; the tablet console's look per campaign and cockpit (<code>console</code>, <a href="console-themes/">Console themes</a>). <strong>hazards</strong> (asteroid fields, minefields, black holes, ion storms; <a href="missions/#hazards">Missions › Hazards</a>); <strong>environments</strong> — orbit, pockets and atmospheric battles over generated or heightmap <strong>terrain</strong> with sky, fog and ground installations (<a href="environments/">Environments and terrain</a>); <strong>radio voices</strong> — pilot voice sets, spoken chatter and the computer voice (<a href="voices/">Radio voices</a>). terrain <strong>detail textures</strong> and <strong>scattered objects</strong> (<code>detail</code>, <code>scatter</code>; <a href="environments/#detail-textures-app-0180">Environments and terrain › Detail textures</a>); the campaign context; Tier 2 <strong><a href="scripts/">scripts</a></strong> (<code>scripts/*.ois</code>, <code>do: script</code>, <code>script(...)</code>; app 0.18.0)</td>
 </tr>
 <tr>
-<td>4 (in progress)</td>
+<td>4</td>
 <td><strong>Done (app 0.6.6 – 0.9.2):</strong> <a href="reference/#formations">formations</a> for wingmen; the <a href="strategy/">strategy layer</a> as data — the start, fixed and generated star maps with lane travel, research with prerequisites and unlocks, items, hulls and fitting, base types and modules with limits and effects, incomes and expenses as expressions, raids that become battles, pilots, scores, saves; the <code>interceptor</code> strategy layer from the player's data through <a href="strategy/#tech_ids"><code>tech_ids</code></a> (0.8.0); <a href="strategy/#logistics">logistics</a> — resources, recipes, facilities, surveys, demand-driven supply convoys, research stations (0.9.0); flown convoy ambushes with cargo containers, tugs and escorts (<code>ambush_mission</code>, <code>cargo:</code>, <code>escort:</code>, waves <code>every:</code>, <code>towable</code>, <code>cargo</code>, the <code>escort</code> and <code>travel</code> manoeuvres) and the nebula backdrop (0.9.1 – 0.9.2); fitted shields and armour — <code>fitted:</code> on ship classes, item <code>protection</code> (0.15.0); construction strikes (0.16.4); evaluations (0.16.8); storage, wrecks and <code>placement:</code> conditions (0.19.0); cargo capacity, construction stages and the survey battle — <code>cargo_capacity</code>, <code>construction_stages</code>, <code>survey_mission</code>, <code>survey_class</code>, <code>survey_loss</code>, the <a href="strategy/#the-stand-in-rule">stand-in rule</a> (0.20.0). <strong>To come:</strong> fitting rules and power draw, fighter pools, depots, designs</td>
 </tr>
 <tr>
-<td>5 (in progress)</td>
+<td>5</td>
 <td><strong>Done (app 0.10.0 – 0.10.3):</strong> the <a href="story/">story layer</a> — events with choices and mission offers, arcs, rival plans built from interceptable shipments, dynamic relations that stop raids and decide who fights whom in battle, the strategist's aggression, endings and victory/defeat conditions, the encyclopaedia; both campaigns' stories. <strong>To come:</strong> rival logistics and depots, third-party convoys, allied factions in battle, relation effects on prices, the <code>Think.ini</code> strategist, the event debugger</td>
 </tr>
 <tr>
-<td>6 (in progress)</td>
+<td>6</td>
 <td><strong>Done (app 0.11.0 – 0.16.0):</strong> <a href="screens/">screen layouts</a> for the strategy screen (<code>screens.starmap</code>, app 0.16.0); the <a href="cockpits/#the-ship-status-display">ship status display</a> instrument (<code>ship_status</code>, app 0.15.1); the main menu and credits roll (<code>campaign.menu</code>, <code>campaign.credits</code>, <a href="skins/#the-main-menu-and-credits">Skins › The main menu</a>); interactive <a href="music/">music</a> sets with states, segments and stingers; <a href="skins/">skins</a> — colours, a nine-slice panel and a font — for the menu and strategy screens; chapter <strong>title cards</strong> (<code>card</code>); the original's Smacker films (<code>video</code>, <code>campaign.intro_video</code>, an ending's <code>video</code>); engine <a href="cutscenes/">cutscenes</a> with keyframed craft, timed fire, cameras, cuts and captions (<code>campaign.intro</code>, <code>play_cutscene</code>); the cockpit comms panel with speakers' names and faces (<a href="voices/#faces-on-the-comms-panel">voices</a> <code>name</code>, <code>face</code>, chatter <code>speaker</code>; app 0.13.1). <strong>To come:</strong> layouts for the other screens, custom panels, X-COM talking heads mapped to speakers, the X-COM wrapper screens, video files other than Smacker, the rest of the cutscene format</td>
 </tr>
 </tbody>
@@ -6614,7 +6644,7 @@ repository; ModDB refused automated access) describe its approach:</p>
 <tr>
 <td>Switching</td>
 <td>Whole packs activated in the launcher's <em>Game Content</em> screen</td>
-<td>Whole packs switched off in <code>settings.yaml</code> (<code>packs: {disabled: […]}</code>)</td>
+<td>Whole packs switched on and off on the options' <a href="packs/#the-mods-and-packs-pages">Mods page</a></td>
 </tr>
 <tr>
 <td>Granularity</td>
@@ -6640,7 +6670,7 @@ repository; ModDB refused automated access) describe its approach:</p>
 </table>
 <p>Both keep original files untouched and never redistribute them. XWVM's lesson on pack
 activation (toggling a pack had no effect until a restart path was taken) is why our pack list
-is read once, deterministically, at start-up.</p>
+is read deterministically, at start-up and whenever the Mods page is left after a change.</p>
 <h2 id="pages">Pages<a class="headerlink" href="#pages" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="first-mod/">Make your first mod</a>: a walkthrough starting from the <code>default</code> campaign.</li>

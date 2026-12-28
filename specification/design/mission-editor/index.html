@@ -1,0 +1,10026 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="OpenInterceptor as built: a moddable space-combat simulator engine. Plan, architecture, original formats, modding, Rust practice and testing (docs branch)">
+      
+      
+      
+      
+        <link rel="prev" href="../designer/">
+      
+      
+        <link rel="next" href="../coverage/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Mission editor - OpenInterceptor — Implementation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="blue-grey" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#mission-editor" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="OpenInterceptor — Implementation" class="md-header__button md-logo" aria-label="OpenInterceptor — Implementation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            OpenInterceptor — Implementation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Mission editor
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="blue-grey" data-md-color-accent="indigo"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="blue-grey" data-md-color-accent="indigo"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="OpenInterceptor — Implementation" class="md-nav__button md-logo" aria-label="OpenInterceptor — Implementation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    OpenInterceptor — Implementation
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../definition/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Definition
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Definition
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../definition/flight/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flight
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../definition/combat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Combat
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../definition/cockpit-hud/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cockpit & HUD
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../definition/control-console/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controls & control console
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../definition/missions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Missions
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../definition/strategy-logistics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Strategy & logistics
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../definition/interface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Strategy interface
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_9" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../definition/campaigns/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Campaigns
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2_9" id="__nav_2_9_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Campaigns
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../definition/campaigns/features/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Campaign features
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../definition/campaigns/interceptor-campaign/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Interceptor campaign mod
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../definition/campaigns/default-campaign/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The default campaign
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../definition/campaigns/remastered/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interceptor Remastered
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../definition/modding-toolkit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modding toolkit
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../definition/compatibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compatibility (original data)
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../definition/platforms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Platforms
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../definition/testbed-tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testbed & tools
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specification
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specification
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Requirements
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Requirements
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../requirements/flight/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flight
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../requirements/combat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Combat
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../requirements/cockpit-hud/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cockpit & HUD
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../requirements/control-console/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controls & control console
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../requirements/missions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Missions
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../requirements/strategy-logistics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Strategy & logistics
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../requirements/interface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Strategy interface
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../requirements/campaigns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Campaigns
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../requirements/modding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modding
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../requirements/compatibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compatibility
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../requirements/platforms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Platforms
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../requirements/testbed-tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testbed & tools
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../console-protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Console protocol
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mod formats and design
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Mod formats and design
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../original-analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The original, system by system
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mod-structure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mod structure
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../format-campaign/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Format: campaign and game flow
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../format-strategy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Format: strategy layer
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../logistics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Logistics: facilities and supply lines
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../format-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Format: objects and models
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../format-missions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Format: missions, environments, events
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../format-behaviour/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Format: behaviours and scripting
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../format-interface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Format: interface, text and media
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../designer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mod designer, cutscenes and bundling
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mission editor
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mission editor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-in-short" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. In short
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-getting-there" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Getting there
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-the-map" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. The map
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-groups" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Groups
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-orders-and-waves" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Orders and waves
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-triggers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Triggers
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Triggers">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Events
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-a-trigger-can-do" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a trigger can do
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#an-example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An example
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-goals-rewards-and-the-campaign" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Goals, rewards and the campaign
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="7. Goals, rewards and the campaign">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#goals-and-rewards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals and rewards
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-the-campaign-offers-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the campaign offers it
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#seen-coming" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Seen coming
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-story-and-special-things" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Story and special things
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. Story and special things">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#checking-and-flying-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking and flying it
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-what-the-engine-needs-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. What the engine needs first
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-how-it-is-built" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. How it is built
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-order-of-work" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Order of work
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-decisions-and-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Decisions and questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13-all-options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. All options
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="13. All options">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mission" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mission
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#group" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Group
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#questions-a-condition-can-ask-in-a-battle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Questions a condition can ask in a battle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-a-result-or-a-side-objective-can-do" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a result or a side objective can do
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#craft-on-the-map-raids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Craft on the map (raids)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#events-of-the-campaign-events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Events of the campaign (events)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-an-event-can-do" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What an event can do
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#questions-a-condition-can-ask-in-the-campaign" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Questions a condition can ask in the campaign
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coverage matrix
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../original-formats/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Original data formats
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_5" id="__nav_3_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Original data formats
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../original-formats/pe-resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PE resource container
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../original-formats/xmsh/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    XMSH meshes
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../original-formats/xtxr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    XTXR textures
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../original-formats/tga/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    TGA images and cockpits
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../original-formats/xspt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    XSPT sprites
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../original-formats/audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audio
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../original-formats/smacker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Smacker video
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../original-formats/mpsrc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MPSRC packs
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../original-formats/ini/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    INI rule files
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../original-formats/object-table/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Object and ship table
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../implementation/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Implementation
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Implementation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../implementation/plan/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Implementation plan
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Implementation plan
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/plan/stage-0-foundation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stage 0 — Foundation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/plan/stage-1-flight/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stage 1 — Flight simulator
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/plan/stage-2-combat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stage 2 — Enemies and combat
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/plan/stage-3-missions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stage 3 — Missions and scripting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/plan/stage-3-interlude/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stage 3 interlude — Feedback and control console
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/plan/stage-4-strategy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stage 4 — Strategy layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/plan/stage-5-campaign/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stage 5 — Campaigns
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/plan/stage-6-presentation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stage 6 — Presentation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/plan/stage-7-modding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stage 7 — Modding toolkit and Remastered
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/plan/stage-8-release/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stage 8 — Platforms and release
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/plan/track-a-fidelity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Track A — Combat-stat fidelity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../implementation/architecture/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/architecture/formats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Formats layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/architecture/packs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Packs, VFS and rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/architecture/settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings and data discovery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/architecture/assets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assets and GPU cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/architecture/sim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/architecture/script/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conditions and scripts (script)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/architecture/mission/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Missions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/architecture/campaign/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Campaign (strategy layer)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/architecture/rendering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rendering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/architecture/hud/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cockpit and HUD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/architecture/input/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input and gamepads
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/architecture/audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/architecture/presentation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentation: skins, videos, cutscenes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/architecture/platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Platform layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/architecture/remote/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Remote console
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/architecture/testbed/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testbed
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/architecture/extract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extractor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Implementation status
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/deviations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deviations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../implementation/testing/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Testing
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/testing/unit-tests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unit tests
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/testing/manual-tests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Manual tests
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_7" id="__nav_4_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Build
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/build/setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development environment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/build/packaging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Packaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../implementation/workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../user-guide/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User guide
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user-guide/getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user-guide/controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user-guide/settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user-guide/console/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tablet console
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user-guide/cockpit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cockpit and HUD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user-guide/simulator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulator
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user-guide/campaign/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Campaign
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../modding/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modding
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Modding
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/first-mod/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Make your first mod
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/packs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Packs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/rulesets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rulesets and layering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/behaviours/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Behaviours and conditions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/scripts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scripts (Tier 2)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/looks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Looks: model sets, debris, effects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/weapons/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Missiles and mines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/environments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Environments and terrain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/stations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stations, modules and probes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/text/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Text and translation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/missions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Missions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/voices/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Radio voices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/music/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Music
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/skins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Skins
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/screens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Screen layouts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/cutscenes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cutscenes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/strategy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Strategy layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/capital-ships/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capital ships, colony ships and prisoners
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/story/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Story layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mod file reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models and textures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/overrides/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overrides and extraction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/cockpits/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cockpits (HD and 3D)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/3d-cockpit-tutorial/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial: a 3D X-COM cockpit
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/console-themes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Console themes
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/scenarios/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scenarios and missions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/campaign/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Campaigns (design)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/validating/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validating a mod
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../learning/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Learning
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Learning
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../learning/rust/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Learn Rust with this codebase
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_2" id="__nav_7_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Learn Rust with this codebase
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/rust/ownership/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ownership and borrowing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/rust/lifetimes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lifetimes and borrowed bytes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/rust/types/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Structs, enums and pattern matching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/rust/traits/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Traits and generics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/rust/errors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Error handling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/rust/modules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modules and visibility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/rust/iterators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iterators and closures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/rust/collections/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Collections
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/rust/ffi-unsafe/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FFI, repr(C) and unsafe
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/rust/macros/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Macros
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/rust/cfg/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Platforms with cfg
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/rust/testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing in Rust
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/rust/cargo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cargo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/rust/async-loop/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Async and the macroquad loop
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/rust/immediate-mode-ui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Immediate-mode UI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../learning/best-practices/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Best practices
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_3" id="__nav_7_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Best practices
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/best-practices/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architectural design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/best-practices/patterns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coding patterns
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/best-practices/data-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data model and performance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/best-practices/dependencies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dependency policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/best-practices/comments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commenting standard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/best-practices/testing-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/game-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Game design (planned)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/mathematics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mathematics (planned)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/physics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Physics (planned)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Engine (planned)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning/networking/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Networking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../reference/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../reference/original-game/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Original game
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8_2" id="__nav_8_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Original game
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/original-game/gameplay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gameplay
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/original-game/controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/original-game/cd-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CD layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/revision-history/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Revision history
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../meta/change-history/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Change history
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-in-short" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. In short
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-getting-there" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Getting there
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-the-map" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. The map
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-groups" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Groups
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-orders-and-waves" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Orders and waves
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-triggers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Triggers
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Triggers">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Events
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-a-trigger-can-do" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a trigger can do
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#an-example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An example
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-goals-rewards-and-the-campaign" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Goals, rewards and the campaign
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="7. Goals, rewards and the campaign">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#goals-and-rewards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals and rewards
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-the-campaign-offers-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the campaign offers it
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#seen-coming" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Seen coming
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-story-and-special-things" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Story and special things
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. Story and special things">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#checking-and-flying-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking and flying it
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-what-the-engine-needs-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. What the engine needs first
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-how-it-is-built" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. How it is built
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-order-of-work" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Order of work
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-decisions-and-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Decisions and questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13-all-options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. All options
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="13. All options">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mission" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mission
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#group" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Group
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#questions-a-condition-can-ask-in-a-battle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Questions a condition can ask in a battle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-a-result-or-a-side-objective-can-do" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a result or a side objective can do
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#craft-on-the-map-raids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Craft on the map (raids)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#events-of-the-campaign-events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Events of the campaign (events)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-an-event-can-do" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What an event can do
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#questions-a-condition-can-ask-in-the-campaign" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Questions a condition can ask in the campaign
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="mission-editor">Mission editor<a class="headerlink" href="#mission-editor" title="Permanent link">&para;</a></h1>
+<div class="admonition warning">
+<p class="admonition-title">Status: designed, not built; first decisions made by the user on 2026-12-28</p>
+<p>Written on 2026-12-28 for app 0.22.129. The <em>Mods</em> and <em>Packs</em> pages it starts from <strong>are</strong>
+built (<a href="../../../modding/packs/#the-mods-and-packs-pages">Packs</a>). The screens below are mock-ups,
+except the first two; names and figures in them are examples. Decisions and
+open questions: <a href="#12-decisions-and-questions">section 12</a>. The same as a <a href="../mission-editor.pdf">PDF</a>.</p>
+</div>
+<h2 id="1-in-short">1. In short<a class="headerlink" href="#1-in-short" title="Permanent link">&para;</a></h2>
+<p>A modder makes and changes missions <strong>inside the game</strong>: on a map seen from above, from the
+side and in depth, with pages for the groups of ships, their orders, waves, triggers, goals and rewards,
+and for how the campaign offers the mission.</p>
+<ul>
+<li><strong>It writes the mission format the game already has.</strong> A mission made by hand opens in the
+  editor, and a mission made in the editor can be changed by hand.</li>
+<li><strong>Nothing the engine can do is left out.</strong> Every key of the mission format has its page. The
+  program that writes the tables in this document stops if one has none.</li>
+<li><strong>Eleven additions to the engine</strong> are needed for what the format cannot say today: variables,
+  triggers started by events, lists of orders, items that change hands, and a mission that brings
+  its own place in the campaign (<a href="#9-what-the-engine-needs-first">section 9</a>).</li>
+<li><strong>It lives in the game, not in a program of its own.</strong> This changes decision D5 of the
+  <a href="../designer/">Mod Designer</a> for missions.</li>
+</ul>
+<h2 id="2-getting-there">2. Getting there<a class="headerlink" href="#2-getting-there" title="Permanent link">&para;</a></h2>
+<p><em>Options</em> has three buttons at its foot: <strong>Back</strong>, <strong>Mods</strong> and <strong>Packs</strong>.</p>
+<p><img alt="The options page with the three buttons" src="01-options.png" /></p>
+<p><em>Mods</em> switches mods on and off and makes new ones; <em>Packs</em> does the same for campaigns. Both kinds
+name a base campaign, and <em>Take from base</em> copies missions, rules or art from it, to override or
+extend.</p>
+<p><img alt="The Mods page as built" src="02-mods.png" /></p>
+<p>With the editor, that page gets a button <strong>Edit</strong>. It opens the mod's own pages, first of all its
+missions. A mission of the base can be opened too. Saving puts the changed mission into the mod and
+leaves the base alone. If the pack extends another one, the missions of all its parents are listed.</p>
+<p><img alt="The missions of a mod" src="03-missions.png" /></p>
+<table>
+<thead>
+<tr>
+<th>Button</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Open</strong></td>
+<td>Edits the mission. One of the base is copied into the mod at the first save, under the same id: it then <strong>replaces</strong> the original.</td>
+</tr>
+<tr>
+<td><strong>New from this one</strong></td>
+<td>A copy with a new id, <strong>beside</strong> the original.</td>
+</tr>
+<tr>
+<td><strong>New, empty</strong></td>
+<td>The player's start, one jump point and an order; everything else is up to you.</td>
+</tr>
+<tr>
+<td><strong>Test flight</strong></td>
+<td>Flies it at once, and comes back here.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-the-map">3. The map<a class="headerlink" href="#3-the-map" title="Permanent link">&para;</a></h2>
+<p><img alt="The map page: three views, tools at the left, the picked group at the right" src="04-map.png" /></p>
+<p>The left view looks <strong>down</strong> on the battle: left and right, ahead and back. The right view looks
+<strong>from the side</strong>: ahead and back, up and down. Both show the same things and the same selection,
+and dragging in either moves the group. <strong>V</strong> changes between
+all three views, the two flat ones at full height, and one alone.</p>
+<p>The third view shows the battle <strong>in depth</strong>, with the game's own models. It can be turned, panned
+and zoomed freely.</p>
+<p><img alt="The view in depth alone" src="04b-depth.png" /></p>
+<table>
+<thead>
+<tr>
+<th>In the view in depth</th>
+<th>Mouse</th>
+<th>Trackpad</th>
+<th>Keys</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Turn</strong> round the middle of the view</td>
+<td>drag empty space</td>
+<td>drag empty space</td>
+<td>arrows</td>
+</tr>
+<tr>
+<td><strong>Pan</strong></td>
+<td>drag with the right button</td>
+<td>two fingers</td>
+<td>Shift + arrows</td>
+</tr>
+<tr>
+<td><strong>Zoom</strong></td>
+<td>wheel</td>
+<td>pinch</td>
+<td>+ and -</td>
+</tr>
+<tr>
+<td><strong>Go to the picked group</strong></td>
+<td>double click on it</td>
+<td>double click on it</td>
+<td>F</td>
+</tr>
+<tr>
+<td><strong>Move the picked group</strong></td>
+<td>drag it: level; with Alt: up and down</td>
+<td>the same</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>A thin line drops from everything to the level of the player's start, so that height can be read.</li>
+<li><em>Above</em>, <em>Side</em> and <em>All</em> turn the camera to a fixed view, or fit everything into the window.</li>
+<li>Things keep a smallest size on the screen, so a fighter is still seen from 10 km. Close to, they
+  have their true size.</li>
+<li>What is picked in one view is picked in all three.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Puts down</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Pick</strong></td>
+<td>Selects, moves and turns. The handle on the ring sets the heading.</td>
+</tr>
+<tr>
+<td><strong>Start</strong></td>
+<td>The player's start. The wingmen's group is placed the same way.</td>
+</tr>
+<tr>
+<td><strong>Group</strong></td>
+<td>A group of ships, a station or a facility: any class of the pack, for any faction of the pack.</td>
+</tr>
+<tr>
+<td><strong>Jump</strong></td>
+<td>A jump point.</td>
+</tr>
+<tr>
+<td><strong>Rock</strong>, <strong>Mine</strong>, <strong>Hole</strong>, <strong>Storm</strong></td>
+<td>An asteroid field or one asteroid; a minefield or one mine; a black hole; an ion storm.</td>
+</tr>
+<tr>
+<td><strong>Box</strong></td>
+<td>Any other object of the pack: cargo pod, colony hub, wreck, probe, buoy.</td>
+</tr>
+<tr>
+<td><strong>Path</strong></td>
+<td>Points a group flies through (<a href="#9-what-the-engine-needs-first">addition 8</a>).</td>
+</tr>
+</tbody>
+</table>
+<p>A group that arrives later is drawn hollow where it will appear. One that comes out of a hangar or a
+jump point is drawn there, with a line to its parent. A place drawn by lot (<code>bearing: random</code>) shows
+as a ring.</p>
+<p><img alt="Placing objects and choosing the surroundings" src="05-place.png" /></p>
+<p><strong>What is saved</strong> are the format's own places: a distance and a bearing from the player's start, or
+from another group. The editor works them out from the map. If a place is given from another group, it
+moves with that group.</p>
+<h2 id="4-groups">4. Groups<a class="headerlink" href="#4-groups" title="Permanent link">&para;</a></h2>
+<p>A <em>group</em> is what the format calls a role: one or more craft or stations with the same task. This page
+has everything about it that is not on the map.</p>
+<p><img alt="A group's settings" src="06-groups.png" /></p>
+<ul>
+<li><strong>Faction, class, number.</strong> The lists hold what the pack and its parents define. A list of
+  classes draws one for every ship. The number may be a range, and may differ by difficulty level.</li>
+<li><strong>How it comes in.</strong> At the start or when something happens, at once or after a delay. It comes
+  out of a ship's or a station's <strong>hangar</strong>, through a <strong>jump point</strong>, or is simply there.</li>
+<li><strong>Can be scanned.</strong> How near, how long, whether only when disabled, and the message. <em>Item
+  aboard</em> names what a scan finds (<a href="#8-story-and-special-things">section 8</a>).</li>
+<li><strong>Modules.</strong> Each attachment point of a station or capital ship, with what is mounted there.</li>
+</ul>
+<h2 id="5-orders-and-waves">5. Orders and waves<a class="headerlink" href="#5-orders-and-waves" title="Permanent link">&para;</a></h2>
+<p><img alt="Orders of a group" src="07-orders.png" /></p>
+<p>Each group has an order at first, and changes that follow when something happens. The last line whose
+condition has come true counts.</p>
+<table>
+<thead>
+<tr>
+<th>Order</th>
+<th>What it does</th>
+<th>In the engine today</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Attack</strong></td>
+<td>Fights the target; turns on defenders only near it</td>
+<td><code>goal: {attack: …}</code></td>
+</tr>
+<tr>
+<td><strong>Destroy</strong></td>
+<td>The same, with a number of ships that always stay on it</td>
+<td><code>goal: {attack, at_least}</code></td>
+</tr>
+<tr>
+<td><strong>Disable</strong></td>
+<td>Shoots until the target is adrift, then leaves it</td>
+<td><code>goal: {take: …}</code></td>
+</tr>
+<tr>
+<td><strong>Defend</strong></td>
+<td>Stays with the charge and meets what comes near</td>
+<td><code>goal: {guard: …}</code></td>
+</tr>
+<tr>
+<td><strong>Follow</strong>, <strong>Escort</strong></td>
+<td>Flies in formation on a ship; an escort also fights</td>
+<td><code>escort:</code>, manoeuvre <code>escort</code></td>
+</tr>
+<tr>
+<td><strong>Dock</strong></td>
+<td>Goes alongside and stays for a time, fixed or drawn by lot</td>
+<td>manoeuvre <code>dock</code></td>
+</tr>
+<tr>
+<td><strong>Steal cargo</strong></td>
+<td>Tugs seize pods or modules and fly off with them</td>
+<td>manoeuvre <code>tow</code>, <code>cargo:</code></td>
+</tr>
+<tr>
+<td><strong>Capture</strong></td>
+<td>A tug seizes a disabled craft and brings it to a ship or a jump point</td>
+<td><code>goal: {take, to}</code>, <code>tow</code></td>
+</tr>
+<tr>
+<td><strong>Board</strong></td>
+<td>Docks with a ship and takes it over</td>
+<td><code>boarding:</code></td>
+</tr>
+<tr>
+<td><strong>Scan</strong></td>
+<td>Holds near each target for a time and tells its side what it finds</td>
+<td>only for the passenger (<code>seekers:</code>)</td>
+</tr>
+<tr>
+<td><strong>Travel</strong></td>
+<td>Flies to a place, a ship or a jump point</td>
+<td>manoeuvre <code>travel</code></td>
+</tr>
+<tr>
+<td><strong>Patrol</strong>, <strong>Circle</strong></td>
+<td>Goes round an area or an object</td>
+<td>manoeuvres <code>patrol</code>, <code>circle</code></td>
+</tr>
+<tr>
+<td><strong>Escape</strong></td>
+<td>Makes for a jump point and leaves</td>
+<td>manoeuvres <code>retreat</code>, <code>travel</code></td>
+</tr>
+<tr>
+<td><strong>Return to mothership</strong></td>
+<td>Goes back into a hangar</td>
+<td>manoeuvre <code>hangar</code>, <code>home:</code></td>
+</tr>
+<tr>
+<td><strong>Stand off</strong></td>
+<td>Keeps its distance and shoots</td>
+<td>manoeuvre <code>stand_off</code></td>
+</tr>
+<tr>
+<td><strong>Lay mines</strong></td>
+<td>Lays mines on its way</td>
+<td>manoeuvre <code>mine</code></td>
+</tr>
+<tr>
+<td><strong>Hold</strong></td>
+<td>Stays where it is</td>
+<td>manoeuvre <code>idle</code></td>
+</tr>
+<tr>
+<td><strong>Behaviour</strong></td>
+<td>Any behaviour of the pack, by name</td>
+<td><code>behaviour:</code></td>
+</tr>
+</tbody>
+</table>
+<p>Today a group can change its order <strong>once</strong>, and an order that needs a special behaviour needs it
+named. Additions 3 and 4 make these a list and a choice.</p>
+<p><strong>Player's wingmen</strong> take orders from the player. The order given here is what they do until then.</p>
+<p><img alt="Waves, with a trial run above them" src="08-waves.png" /></p>
+<p>A <strong>wave</strong> sends more ships of a group: how many, when, after which delay, how many times and out of
+what. <em>The wave before is beaten</em> counts ships that are destroyed, disabled, broken down, have given
+up or have left. The chart comes from a battle flown by the computer, so that gaps and crowds can be
+seen before anybody flies it.</p>
+<h2 id="6-triggers">6. Triggers<a class="headerlink" href="#6-triggers" title="Permanent link">&para;</a></h2>
+<p><img alt="The state of the mission, and its triggers" src="09-triggers.png" /></p>
+<ul>
+<li>A <strong>variable</strong> belongs to the mission. It is a number with a value at the start; <em>yes</em> and <em>no</em> are
+  1 and 0.</li>
+<li>A <strong>trigger</strong> says: when <em>this</em> happens, and only if <em>that</em> holds, do <em>these things</em>. It belongs to
+  the mission or to one group, which only decides where it is listed and what <em>it</em> means.</li>
+<li>Whatever has a condition (a wave, an order, a radio line, an objective, an arrival) can use a
+  variable, so one trigger can move several things.</li>
+</ul>
+<p><img alt="Choosing an event" src="10-event.png" /></p>
+<h3 id="events">Events<a class="headerlink" href="#events" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Happens when</th>
+<th>Today</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>arrived</code></td>
+<td>the group has entered the battle, or has reached a place</td>
+<td>the first: <code>arrived(group)</code>; the second with <code>distance</code></td>
+</tr>
+<tr>
+<td><code>departed</code>, <code>jumped</code>, <code>returned</code></td>
+<td>it has left: anyhow, by a jump, into its hangar</td>
+<td><code>retreated_all</code>, <code>escaped</code>, <code>delivered</code>, <code>returned</code></td>
+</tr>
+<tr>
+<td><code>wave_beaten</code></td>
+<td>all ships of its latest wave are out of the fight</td>
+<td>written out with <code>count</code> and <code>active</code></td>
+</tr>
+<tr>
+<td><code>attacked</code></td>
+<td>somebody hits it, or its shield</td>
+<td><strong>new</strong></td>
+</tr>
+<tr>
+<td><code>damaged</code></td>
+<td>its hull falls below a share</td>
+<td><code>hull(group) &lt; 50%</code></td>
+</tr>
+<tr>
+<td><code>component_destroyed</code></td>
+<td>a part or a module is shot away: any, or a named one</td>
+<td>modules counted: <code>modules_lost</code>; parts: <strong>new</strong></td>
+</tr>
+<tr>
+<td><code>disabled</code>, <code>recovered</code></td>
+<td>it is adrift; it is under way again</td>
+<td><code>disabled(group)</code>; the second is <strong>new</strong></td>
+</tr>
+<tr>
+<td><code>destroyed</code></td>
+<td>one of it, or all of it, is destroyed</td>
+<td><code>destroyed_any</code>, <code>destroyed_all</code></td>
+</tr>
+<tr>
+<td><code>docked</code></td>
+<td>it has come alongside</td>
+<td><code>docking(group)</code></td>
+</tr>
+<tr>
+<td><code>docking_complete</code></td>
+<td>it has stayed its full time</td>
+<td><code>docked(group)</code></td>
+</tr>
+<tr>
+<td><code>docking_failed</code></td>
+<td>it can no longer dock: its last wave is beaten or its target is gone</td>
+<td><code>docking_failed(group)</code></td>
+</tr>
+<tr>
+<td><code>cargo_seized</code>, <code>cargo_delivered</code></td>
+<td>a tug has a pod; the pod has reached the ship or the jump point</td>
+<td>the share left aboard: <code>cargo(group)</code>; the events are <strong>new</strong></td>
+</tr>
+<tr>
+<td><code>boarded</code></td>
+<td>it has been taken over; it has been won back</td>
+<td><code>stolen</code>, <code>retaken</code></td>
+</tr>
+<tr>
+<td><code>target_destroyed</code>, <code>target_disabled</code>, <code>target_seized</code></td>
+<td>what it was ordered to go for is destroyed, adrift or taken</td>
+<td>the same questions asked about the target; as events of the attacker <strong>new</strong></td>
+</tr>
+<tr>
+<td><code>target_distance</code></td>
+<td>the distance to a group is less than, at most, equal to, at least or more than a value, or inside or outside a range</td>
+<td><code>distance(a, b)</code> with <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;=</code>, <code>&gt;</code>, <code>and</code>, <code>or</code></td>
+</tr>
+<tr>
+<td><code>scanned</code></td>
+<td>the player has scanned it</td>
+<td><code>inspected(group)</code></td>
+</tr>
+<tr>
+<td><code>target_scanned</code></td>
+<td>the group has scanned its target</td>
+<td><code>passenger_spotted</code>, for the passenger only</td>
+</tr>
+<tr>
+<td><code>item_found</code>, <code>item_moved</code></td>
+<td>somebody knows where an item is; it has changed hands</td>
+<td><code>passenger_found</code>, <code>passenger_aboard</code></td>
+</tr>
+<tr>
+<td><code>started</code>, <code>timer</code></td>
+<td>the battle begins; a time has passed</td>
+<td><code>time &gt; 70s</code></td>
+</tr>
+<tr>
+<td><code>variable_changed</code></td>
+<td>a variable has a new value</td>
+<td><strong>new</strong></td>
+</tr>
+<tr>
+<td><em>a condition holds</em></td>
+<td>any condition comes true</td>
+<td>every <code>when:</code></td>
+</tr>
+</tbody>
+</table>
+<p>Two notes. <em>Equal</em> is measured with a margin, 5 % unless set: two ships are never exactly 2,000 m
+apart. And an event is seen in the tick in which it happens, so a trigger cannot miss one.</p>
+<h3 id="what-a-trigger-can-do">What a trigger can do<a class="headerlink" href="#what-a-trigger-can-do" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Example</th>
+<th>Today</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Set, or add to, a variable</td>
+<td><code>set_var(lamp_lit, 1)</code></td>
+<td><strong>new</strong> in missions</td>
+</tr>
+<tr>
+<td>Give a group an order</td>
+<td><code>order(raiders, destroy, lamplighter)</code></td>
+<td><strong>new</strong>; one <code>change:</code></td>
+</tr>
+<tr>
+<td>Send a group or a wave</td>
+<td><code>send(raiders)</code></td>
+<td><code>arrive:</code> and <code>waves:</code> with a condition</td>
+</tr>
+<tr>
+<td>Move an item, change what a scan finds</td>
+<td><code>move_item(lamp, boat, station)</code></td>
+<td><strong>new</strong></td>
+</tr>
+<tr>
+<td>Change a group's side</td>
+<td><code>side(station, guard)</code></td>
+<td><code>turns:</code>, once</td>
+</tr>
+<tr>
+<td>Radio line, message</td>
+<td><code>say(lamp_lit)</code>, <code>message(…)</code></td>
+<td><code>chatter:</code>, <code>message</code></td>
+</tr>
+<tr>
+<td>Mark as target of the mission</td>
+<td><code>priority(grapplers, yes)</code></td>
+<td><code>priority:</code>, fixed</td>
+</tr>
+<tr>
+<td>Open or close a jump point</td>
+<td><code>jump_point(2, open)</code></td>
+<td><strong>new</strong></td>
+</tr>
+<tr>
+<td>Lead the squadron to the second place</td>
+<td><code>jump_ready</code></td>
+<td><code>jump: {when: …}</code></td>
+</tr>
+<tr>
+<td>Win, lose, draw, or meet an objective</td>
+<td><code>win</code>, <code>lose</code>, <code>met(no_pod_lost)</code></td>
+<td>conditions of <code>objectives:</code></td>
+</tr>
+<tr>
+<td>Run a script</td>
+<td><code>script(scripts/lamp.ois:lit)</code></td>
+<td>at the end of a battle only</td>
+</tr>
+</tbody>
+</table>
+<p>Winning and losing can thus be set either way: by a condition on the <em>Goals</em> page or by a trigger.
+Both are the same to the engine.</p>
+<h3 id="an-example">An example<a class="headerlink" href="#an-example" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="nt">missions</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">lamplighter</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">variables</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">lamp_lit</span><span class="p">:</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="nt"> pods_lost</span><span class="p">:</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">triggers</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docking_complete(boat, station)</span>
+<span class="w">        </span><span class="nt">do</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"set_var(lamp_lit,</span><span class="nv"> </span><span class="s">1)"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"move_item(lamp,</span><span class="nv"> </span><span class="s">boat,</span><span class="nv"> </span><span class="s">station)"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"say(lamp_lit)"</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">of</span><span class="p">:</span><span class="w"> </span><span class="nv">lamplighter</span><span class="p p-Indicator">,</span><span class="nt"> on</span><span class="p">:</span><span class="w"> </span><span class="nv">cargo_seized</span><span class="p p-Indicator">,</span><span class="nt"> do</span><span class="p">:</span><span class="w"> </span><span class="s">"add_var(pods_lost,</span><span class="nv"> </span><span class="s">1)"</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">on</span><span class="p">:</span><span class="w"> </span><span class="nv">component_destroyed(carrier</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">hangar)</span><span class="p p-Indicator">,</span><span class="nt"> if</span><span class="p">:</span><span class="w"> </span><span class="nv">var(lamp_lit) == 0</span><span class="p p-Indicator">,</span><span class="nt"> do</span><span class="p">:</span><span class="w"> </span><span class="s">"order(raiders,</span><span class="nv"> </span><span class="s">destroy,</span><span class="nv"> </span><span class="s">lamplighter)"</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">roles</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">grapplers</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">grappler</span>
+<span class="w">        </span><span class="nt">at</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">hangar</span><span class="p">:</span><span class="w"> </span><span class="nv">carrier</span><span class="p p-Indicator">}</span>
+<span class="w">        </span><span class="nt">orders</span><span class="p">:</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">do</span><span class="p">:</span><span class="w"> </span><span class="nv">steal_cargo</span><span class="p p-Indicator">,</span><span class="nt"> of</span><span class="p">:</span><span class="w"> </span><span class="nv">lamplighter</span><span class="p p-Indicator">,</span><span class="nt"> to</span><span class="p">:</span><span class="w"> </span><span class="nv">carrier</span><span class="p p-Indicator">}</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">when</span><span class="p">:</span><span class="w"> </span><span class="nv">destroyed(carrier)</span><span class="p p-Indicator">,</span><span class="nt"> do</span><span class="p">:</span><span class="w"> </span><span class="nv">escape</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">objectives</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">win</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">var(lamp_lit) == 1 and gone(lamplighter) and not destroyed(lamplighter)</span>
+<span class="w">      </span><span class="nt">lose</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">destroyed(lamplighter) or destroyed(station)</span>
+</code></pre></div>
+<h2 id="7-goals-rewards-and-the-campaign">7. Goals, rewards and the campaign<a class="headerlink" href="#7-goals-rewards-and-the-campaign" title="Permanent link">&para;</a></h2>
+<h3 id="goals-and-rewards">Goals and rewards<a class="headerlink" href="#goals-and-rewards" title="Permanent link">&para;</a></h3>
+<p><img alt="How the mission ends, side objectives, and what each result brings" src="11-goals.png" /></p>
+<p>A mission needs a way to be won or lost, or a time limit. <em>Secured</em> means won while the battle goes
+on until the player leaves. Side objectives are <strong>secondary</strong> (a bonus) or <strong>tertiary</strong> (for the
+intelligence service), may be hidden, and are met either once they have held or if they hold at the end.</p>
+<p>Every <strong>result</strong> (won, lost, draw, left early, shot down) and every <strong>side objective</strong> has its own
+rewards. None is needed: what is shot down or taken whole yields salvage anyway, if the result has
+<code>salvage</code> and <code>capture</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Reward</th>
+<th>Today</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Money, score, standing with a faction</td>
+<td><code>money</code>, <code>score</code>, <code>relation</code></td>
+</tr>
+<tr>
+<td>Salvage of wrecks, captured craft, prisoners</td>
+<td><code>salvage</code>, <code>capture</code>, <code>prisoners:</code></td>
+</tr>
+<tr>
+<td>Finish the research under way; intelligence</td>
+<td><code>finish_research</code>, <code>intel</code>, <code>advance</code></td>
+</tr>
+<tr>
+<td>Reveal or track an enemy flight</td>
+<td><code>reveal</code>, <code>track</code></td>
+</tr>
+<tr>
+<td>A flag that later missions and events ask about</td>
+<td><code>set_flag</code></td>
+</tr>
+<tr>
+<td>Goods or a craft; a research topic; a page of the archive</td>
+<td><strong>new</strong> as mission rewards (events can: a topic with <code>research</code>, a capital ship with <code>deliver</code>)</td>
+</tr>
+<tr>
+<td>One of several, drawn by lot, with weights</td>
+<td><strong>new</strong> (only the science stations' rewards have it)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="how-the-campaign-offers-it">How the campaign offers it<a class="headerlink" href="#how-the-campaign-offers-it" title="Permanent link">&para;</a></h3>
+<p><img alt="Availability, frequency and what the player must have" src="12-campaign.png" /></p>
+<p>Today a mission says nothing about when it is flown. Seven other places in the campaign's rules name
+it, and a mod must change those files:</p>
+<table>
+<thead>
+<tr>
+<th>Way</th>
+<th>Rules</th>
+<th>Seen on the map</th>
+<th>Chance and conditions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Launcher, simulator</td>
+<td>none</td>
+<td>no</td>
+<td>always there</td>
+</tr>
+<tr>
+<td>Craft on the map</td>
+<td><code>raids:</code> <code>mission</code>, <code>en_route</code>, <code>siege</code>, <code>ambush</code></td>
+<td><strong>yes</strong>, crossing the map</td>
+<td><code>every</code>, <code>chance</code>, <code>requires</code>; how many a month: <code>tempo</code></td>
+</tr>
+<tr>
+<td>Place to go to</td>
+<td><code>raids:</code> with <code>stays</code>, <code>at</code>, <code>known</code></td>
+<td>yes, at its star</td>
+<td>as above, or started by an event</td>
+</tr>
+<tr>
+<td>Message, side mission</td>
+<td><code>events:</code> with <code>mission(…)</code> or <code>assignment(…)</code>; <code>side_missions:</code></td>
+<td>no</td>
+<td><code>check_every</code>; <code>months</code> and <code>chance</code> of each; <code>when</code></td>
+</tr>
+<tr>
+<td>Chapter</td>
+<td><code>arcs:</code> with <code>events:</code></td>
+<td>only if a raid brings it (<code>fires</code>)</td>
+<td>in order, <code>gap</code>, <code>retry</code>, <code>replayable</code>, <code>latest</code></td>
+</tr>
+<tr>
+<td>Attack on something of the player's or a company's</td>
+<td><code>logistics:</code>, <code>colony_ships:</code>, <code>base_types:</code>, <code>trade:</code>, <code>science:</code></td>
+<td>yes</td>
+<td>by each rule's own chance</td>
+</tr>
+<tr>
+<td>Found by intelligence</td>
+<td><code>intelligence:</code> with <code>track(…)</code></td>
+<td>from then on</td>
+<td>by the progress of the agents</td>
+</tr>
+</tbody>
+</table>
+<p>The editor puts all this on one page and saves it <strong>in the mission</strong> (addition 9), so that a mod with one
+mission is one file:</p>
+<div class="highlight"><pre><span></span><code><span class="w">    </span><span class="nt">offer</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">by</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">contact</span><span class="w">                </span><span class="c1"># contact, place, message, chapter, attack, intelligence</span>
+<span class="w">      </span><span class="nt">every</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">9d</span>
+<span class="w">      </span><span class="nt">chance</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">35%</span>
+<span class="w">      </span><span class="nt">months</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">99</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">requires</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fired(ch01) &gt;= 1 and relation(consortium) &gt; -10</span>
+<span class="w">      </span><span class="nt">ready</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">research</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">heat_ray</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">deflector_screen</span><span class="p p-Indicator">],</span><span class="nt"> craft</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="nt"> pilots</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">after</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">lost</span><span class="p">:</span><span class="w"> </span><span class="nv">again</span><span class="p p-Indicator">,</span><span class="nt"> won</span><span class="p">:</span><span class="w"> </span><span class="nv">again</span><span class="p p-Indicator">,</span><span class="nt"> rest</span><span class="p">:</span><span class="w"> </span><span class="nv">3d</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">approach</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">jumps</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="nt"> from</span><span class="p">:</span><span class="w"> </span><span class="nv">dominion</span><span class="p p-Indicator">,</span><span class="nt"> to</span><span class="p">:</span><span class="w"> </span><span class="nv">science_station</span><span class="p p-Indicator">,</span><span class="nt"> speed</span><span class="p">:</span><span class="w"> </span><span class="nv">180</span><span class="p p-Indicator">,</span><span class="nt"> known</span><span class="p">:</span><span class="w"> </span><span class="nv">no</span><span class="p p-Indicator">,</span><span class="nt"> en_route</span><span class="p">:</span><span class="w"> </span><span class="nv">intercept_raiders</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p>When the pack is loaded, <code>offer:</code> becomes the raid, event or chapter it describes. The campaign itself
+works as before.</p>
+<p><strong>Is the player ready?</strong> <code>ready:</code> names the least the player must have: finished research, craft,
+pilots, an item in store or fitted, or the enemy's level of technology. Until then the mission is not
+drawn. <em>Suggest</em> fills it in from the mission:</p>
+<ol>
+<li>what <code>needs:</code> asks for, such as the Nova Bomb;</li>
+<li>a weapon that disables, if a goal asks for something to be disabled, scanned adrift or captured;</li>
+<li>the weakest gun with which the toughest enemy <strong>that must be beaten</strong> falls in a fair number of
+   hits, from its shields, armour and hull;</li>
+<li>for each of these, the research that opens it, with the earliest day it can be finished.</li>
+</ol>
+<p>The <em>Check</em> page warns when a chapter could come up before its needs can be met, because a chapter
+that waits holds up the story.</p>
+<h3 id="seen-coming">Seen coming<a class="headerlink" href="#seen-coming" title="Permanent link">&para;</a></h3>
+<p><img alt="The enemy's way across the map" src="13-approach.png" /></p>
+<p><em>The enemy crosses the map</em> decides whether there is anything to see before the battle. If it is on:</p>
+<ul>
+<li><strong>Sets out from</strong> a number of jumps away from the place of the mission, or from a star of a
+  faction. The start is drawn from the stars that fit; if none is that far off, the farthest is taken.</li>
+<li>The page shows how long the journey takes, and how long rockets from the first base need. That is
+  the player's warning.</li>
+<li>The enemy may be met on its way, in a battle of its own, or pass unhindered (as in chapter 2).</li>
+<li><strong>If nobody comes</strong> it does what it came for, stays for a time or leaves.</li>
+</ul>
+<p>If it is off, the mission comes as a message, or its place simply appears.</p>
+<h2 id="8-story-and-special-things">8. Story and special things<a class="headerlink" href="#8-story-and-special-things" title="Permanent link">&para;</a></h2>
+<p><img alt="Briefing, debriefing and radio" src="14-story.png" /></p>
+<p>Texts are saved under a key in <code>text/&lt;language&gt;/</code>, so a mission can be translated. Names in braces are
+filled in for each battle, so a text can name the system, the enemy or the corporation.</p>
+<p><img alt="Items, boarding, a second place, and choices drawn by lot" src="15-special.png" /></p>
+<ul>
+<li><strong>Items.</strong> Something or somebody aboard one ship: a defector, a message, a lamp. A scan finds it. A
+  docking, a tug or a trigger moves it to another ship or station, and the scan then finds it there.
+  Today there is one per mission, the <em>passenger</em>, with rules of its own; addition 7 makes it general.</li>
+<li><strong>Boarding</strong>, <strong>a second place</strong> (the battle goes on after a jump) and the rest are what the engine
+  has today.</li>
+<li><strong>Drawn anew.</strong> Groups of choices, one of each drawn for every battle: another place, enemy, host or
+  station. <em>Edit as map</em> shows the mission with one choice, and what is changed then belongs to that
+  choice alone. The diplomatic envoys are 32 forms of one mission in this way.</li>
+</ul>
+<h3 id="checking-and-flying-it">Checking and flying it<a class="headerlink" href="#checking-and-flying-it" title="Permanent link">&para;</a></h3>
+<p><img alt="Faults, trial runs and the test flight" src="16-check.png" /></p>
+<ul>
+<li><strong>What does not fit</strong>: unknown names, a group that can never arrive, a mission that cannot end,
+  ships placed inside each other, a trigger nobody can start, a chapter that can block the story.
+  <em>Go there</em> opens the page and field.</li>
+<li><strong>Trial runs</strong> by the computer's pilot, as <code>--soak</code> does today. They find missions that hang and
+  waves that never come. They are a poor guide to how hard a mission feels.</li>
+<li><strong>Test flight</strong> starts now, or at a trigger. Variables, events and orders can be shown while flying.</li>
+<li><strong>Show YAML</strong> shows what will be saved, next to what was there.</li>
+</ul>
+<p>A hand-written part that the pages cannot show, such as a long condition or a script, stays as it is
+and is shown as text.</p>
+<h2 id="9-what-the-engine-needs-first">9. What the engine needs first<a class="headerlink" href="#9-what-the-engine-needs-first" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Addition</th>
+<th>Why</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>variables:</code>, <code>var(x)</code>, <code>set_var</code>, <code>add_var</code> in missions</td>
+<td>the global triggers asked for</td>
+<td>small: scripts have variables already</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>triggers:</code> with events</td>
+<td>what happens <em>once</em> cannot be asked today, only what <em>is</em></td>
+<td>medium: the battle reports hits, destruction and collisions already, the others are added</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>orders:</code>, a list for each group and wave</td>
+<td>today one <code>change:</code></td>
+<td>medium</td>
+</tr>
+<tr>
+<td>4</td>
+<td>An <code>orders:</code> table in the rules: which behaviour flies <em>dock</em>, <em>escape</em> … for a class</td>
+<td>so that an order can be chosen without knowing behaviours</td>
+<td>small</td>
+</tr>
+<tr>
+<td>5</td>
+<td>The order <em>Scan</em> for any group; <em>target</em> events</td>
+<td>seekers exist for the passenger only</td>
+<td>small</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Single objects by position; several fields of rocks or mines</td>
+<td>today one field of each kind, and one-off objects only as groups</td>
+<td>small</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>items:</code> that change hands</td>
+<td>the passenger, made general; <code>passenger:</code> goes on working</td>
+<td>medium</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Paths: points a group flies through</td>
+<td><em>Travel</em> knows one goal</td>
+<td>small</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>offer:</code> in the mission, with <code>ready:</code> and <code>approach: {jumps}</code></td>
+<td>today spread over the campaign's files; a number of jumps cannot be given</td>
+<td>large</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Rewards: goods, craft, topics, pages, one of several by lot</td>
+<td>today only events and science stations have them</td>
+<td>small</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Writing YAML</td>
+<td>the game reads it but cannot write it. Comments at the head of a mission are kept, those inside it only where its part was not changed</td>
+<td>medium</td>
+</tr>
+</tbody>
+</table>
+<p>Every addition is a new key. Missions written before go on working, and X-COM uses none of them.
+Events must not depend on frame rate or drawing: they are collected in the simulation's fixed ticks, so
+that a battle with the same seed runs the same way.</p>
+<h2 id="10-how-it-is-built">10. How it is built<a class="headerlink" href="#10-how-it-is-built" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>content/mission_edit.rs</code>: a mission as an editable tree, with undo; it reads and writes YAML. No
+  drawing, so it can be tested: every mission of both campaigns is read, written, read again and compared.</li>
+<li><code>app/editor/</code>: one file for each page, drawn with the skin of the campaign like the <em>Mods</em> page.</li>
+<li>Fields are made from the <strong>schema</strong>, the same that checks the files: a key added to the engine
+  appears in the editor with its help text, and lists offer the names the pack knows.</li>
+<li>The flat views draw the models' outlines from above and from the side, at their true size when near.</li>
+<li>The view in depth uses the renderer of the battle and the camera of the model viewer: one more
+  view of the same scene, not a second renderer. All views share one list of what stands where.</li>
+<li>Mouse and keyboard; the gamepad can move about and fly the test, not edit.</li>
+<li>No new dependency.</li>
+</ul>
+<h2 id="11-order-of-work">11. Order of work<a class="headerlink" href="#11-order-of-work" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Brings</th>
+<th>Usable for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ME1</td>
+<td>Writing YAML; list of missions; copy, new, remove; briefing, texts and simple fields</td>
+<td>changing numbers and words of missions</td>
+</tr>
+<tr>
+<td>ME2</td>
+<td>The map: the two flat views and the view in depth, placing, hazards, surroundings (addition 6)</td>
+<td>new battles from existing parts</td>
+</tr>
+<tr>
+<td>ME3</td>
+<td>Groups, orders and waves (3, 4, 8)</td>
+<td>whole missions without writing</td>
+</tr>
+<tr>
+<td>ME4</td>
+<td>Goals, rewards, check, test flight (10)</td>
+<td>finished missions on the Launcher</td>
+</tr>
+<tr>
+<td>ME5</td>
+<td>The campaign page and the approach (9)</td>
+<td>missions that come up in a campaign</td>
+</tr>
+<tr>
+<td>ME6</td>
+<td>Variables, triggers, events (1, 2, 5)</td>
+<td>missions with turns</td>
+</tr>
+<tr>
+<td>ME7</td>
+<td>Items, boarding, second place, drawn choices (7)</td>
+<td>everything the default campaign does</td>
+</tr>
+</tbody>
+</table>
+<p>Each step is playable and leaves the format valid. ME5 comes before ME6 because conditions already do
+much of what triggers will do, while a mission that never comes up in a campaign is of little use.</p>
+<h2 id="12-decisions-and-questions">12. Decisions and questions<a class="headerlink" href="#12-decisions-and-questions" title="Permanent link">&para;</a></h2>
+<p>Q1, Q2 and Q4 were decided by the user on 2026-12-28. For the others the proposal stands until it is
+changed.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Decision or proposal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q1</td>
+<td>In the game, or in a program of its own as decided in D5?</td>
+<td><strong>Decided: in the game.</strong> <em>Mods</em> and <em>Packs</em> are there already, and a test flight is one click away. The cutscene and cockpit tools can follow later.</td>
+</tr>
+<tr>
+<td>Q2</td>
+<td>The two views: from above and from the side?</td>
+<td><strong>Decided: both, and a third view in depth</strong> that can be panned, zoomed and turned.</td>
+</tr>
+<tr>
+<td>Q3</td>
+<td>Shall the default campaign's missions move to <code>offer:</code>, <code>orders:</code> and <code>triggers:</code>?</td>
+<td>Proposal: <strong>not at once.</strong> Both ways work; move one when it is changed anyway.</td>
+</tr>
+<tr>
+<td>Q4</td>
+<td>May a mod change how many attacks a month there are?</td>
+<td><strong>Decided: no.</strong> Missions of mods share the campaign's <code>tempo</code>; otherwise five mods bring five times the attacks.</td>
+</tr>
+<tr>
+<td>Q5</td>
+<td>What if a mission's needs can never be met, because a mod took the topic away?</td>
+<td>Proposal: <strong>say so</strong> on the <em>Check</em> page and at loading, and leave the mission out.</td>
+</tr>
+<tr>
+<td>Q6</td>
+<td>Sharing mods: a file to send?</td>
+<td>Proposal: <strong>later</strong>. <em>Show folder</em> is enough for now.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="13-all-options">13. All options<a class="headerlink" href="#13-all-options" title="Permanent link">&para;</a></h2>
+<p>The tables are made from the engine's own definitions (app 0.22.129).</p>
+<h3 id="mission">Mission<a class="headerlink" href="#mission" title="Permanent link">&para;</a></h3>
+<p>Under <code>missions.&lt;id&gt;</code>:</p>
+<!-- table: mission -->
+
+<p><strong>On the page Map</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Value</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>environment</code></td>
+<td>text</td>
+<td>the battle environment (environments.&lt;id&gt;; default open space)</td>
+</tr>
+<tr>
+<td><code>hazards</code></td>
+<td>group</td>
+<td>asteroids, a minefield, a black hole, an ion storm</td>
+</tr>
+<tr>
+<td><code>hazards.asteroids</code></td>
+<td>group</td>
+<td>an asteroid field</td>
+</tr>
+<tr>
+<td><code>hazards.asteroids.class</code></td>
+<td>text</td>
+<td>the asteroid object class</td>
+</tr>
+<tr>
+<td><code>hazards.asteroids.count</code></td>
+<td>number</td>
+<td>how many</td>
+</tr>
+<tr>
+<td><code>hazards.asteroids.radius</code></td>
+<td>number or distance</td>
+<td>the sphere they are scattered in</td>
+</tr>
+<tr>
+<td><code>hazards.asteroids.center</code></td>
+<td>3 numbers</td>
+<td>the sphere's centre [x, y, z], metres</td>
+</tr>
+<tr>
+<td><code>hazards.asteroids.spin</code></td>
+<td>number</td>
+<td>largest turn rate, degrees per second</td>
+</tr>
+<tr>
+<td><code>hazards.asteroids.faction</code></td>
+<td>text</td>
+<td>their faction (default: the class's own)</td>
+</tr>
+<tr>
+<td><code>hazards.minefield</code></td>
+<td>group</td>
+<td>a minefield</td>
+</tr>
+<tr>
+<td><code>hazards.black_hole</code></td>
+<td>group</td>
+<td>a black hole</td>
+</tr>
+<tr>
+<td><code>hazards.black_hole.position</code></td>
+<td>3 numbers</td>
+<td>where it is [x, y, z], metres</td>
+</tr>
+<tr>
+<td><code>hazards.black_hole.pull</code></td>
+<td>number</td>
+<td>acceleration towards it at 1 km, m/s² (grows with 1/d²)</td>
+</tr>
+<tr>
+<td><code>hazards.black_hole.radius</code></td>
+<td>number or distance</td>
+<td>craft closer than this are destroyed</td>
+</tr>
+<tr>
+<td><code>hazards.ion_storm</code></td>
+<td>group</td>
+<td>an ion storm</td>
+</tr>
+<tr>
+<td><code>hazards.ion_storm.sensors</code></td>
+<td>number or fraction</td>
+<td>radar range factor, e.g. 40%</td>
+</tr>
+<tr>
+<td><code>sun</code></td>
+<td>3 numbers</td>
+<td>direction of the sun</td>
+</tr>
+<tr>
+<td><code>starfield_seed</code></td>
+<td>number</td>
+<td>the star field</td>
+</tr>
+<tr>
+<td><code>player</code></td>
+<td>group</td>
+<td>the player's craft</td>
+</tr>
+<tr>
+<td><code>player.class</code></td>
+<td>text</td>
+<td>the player's ship class, or choose</td>
+</tr>
+<tr>
+<td><code>player.position</code></td>
+<td>3 numbers</td>
+<td>the player's start</td>
+</tr>
+<tr>
+<td><code>player.ambushed</code></td>
+<td>yes or no</td>
+<td>it starts deep in the battle, not coming out of a jump point (no)</td>
+</tr>
+<tr>
+<td><code>jump_points</code></td>
+<td>list of group</td>
+<td>further ways out (flight.jump_points), besides the one the player comes by and those its travellers make for</td>
+</tr>
+<tr>
+<td><code>jump_points.distance</code></td>
+<td>number or distance</td>
+<td>from the reference point</td>
+</tr>
+<tr>
+<td><code>jump_points.bearing</code></td>
+<td>[number, number] or random</td>
+<td>[yaw, pitch] in degrees from straight ahead, or random</td>
+</tr>
+<tr>
+<td><code>jump_points.from</code></td>
+<td>text</td>
+<td>a role to place it relative to (default: the player's start)</td>
+</tr>
+<tr>
+<td><code>jump_points.spread</code></td>
+<td>number or distance</td>
+<td>how far apart the members are (default 120m)</td>
+</tr>
+<tr>
+<td><code>jump_points.hangar</code></td>
+<td>text</td>
+<td>it comes out of the hangar of this role's ship, instead of the rest</td>
+</tr>
+<tr>
+<td><code>jump_points.jump_point</code></td>
+<td>random, nearest</td>
+<td>it comes by one of the battle's jump points, instead of the rest: any, or the one nearest to from:</td>
+</tr>
+<tr>
+<td><code>jump_points.clear</code></td>
+<td>number or distance</td>
+<td>free space kept to every craft already there, hull to hull (default the bigger hull's radius, at least 25m)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>On the page Waves</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Value</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>waves</code></td>
+<td>list of group</td>
+<td>reinforcements</td>
+</tr>
+<tr>
+<td><code>waves.role</code></td>
+<td>text</td>
+<td>the role that gets more craft</td>
+</tr>
+<tr>
+<td><code>waves.when</code></td>
+<td>text</td>
+<td>when (once, unless every:)</td>
+</tr>
+<tr>
+<td><code>waves.count</code></td>
+<td>number or [number, number]</td>
+<td>how many (default: the role's count)</td>
+</tr>
+<tr>
+<td><code>waves.at</code></td>
+<td>group</td>
+<td>where (default: the role's arrival)</td>
+</tr>
+<tr>
+<td><code>waves.every</code></td>
+<td>number or time</td>
+<td>comes again this long after it last came, while when holds</td>
+</tr>
+<tr>
+<td><code>waves.after</code></td>
+<td>number or time or list of number or time</td>
+<td>how long after when: held it comes (0): 45s, or [60s, 90s] for any time between</td>
+</tr>
+<tr>
+<td><code>waves.times</code></td>
+<td>number</td>
+<td>it comes this many times at most, whenever when: holds (1; with every: no limit)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>On the page Goals</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Value</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>objectives</code></td>
+<td>group</td>
+<td>how the battle ends</td>
+</tr>
+<tr>
+<td><code>objectives.win</code></td>
+<td>text</td>
+<td>the player wins when this holds</td>
+</tr>
+<tr>
+<td><code>objectives.lose</code></td>
+<td>text</td>
+<td>the player loses when this holds (checked first)</td>
+</tr>
+<tr>
+<td><code>objectives.draw</code></td>
+<td>text</td>
+<td>a draw</td>
+</tr>
+<tr>
+<td><code>objectives.secured</code></td>
+<td>text</td>
+<td>once this holds the battle is won, but it goes on until the player leaves or is lost</td>
+</tr>
+<tr>
+<td><code>objectives.over</code></td>
+<td>text</td>
+<td>with secured: the battle ends when this holds, and no sooner by itself</td>
+</tr>
+<tr>
+<td><code>optional</code></td>
+<td>group</td>
+<td>optional objectives, reported on the debrief</td>
+</tr>
+<tr>
+<td><code>orders</code></td>
+<td>text</td>
+<td>the primary objective in a few words, for the briefing (a @key)</td>
+</tr>
+<tr>
+<td><code>secondary</code></td>
+<td>group</td>
+<td>objectives that are not needed to win, with a reward</td>
+</tr>
+<tr>
+<td><code>secondary.when</code></td>
+<td>text</td>
+<td>met once this has held</td>
+</tr>
+<tr>
+<td><code>secondary.keep</code></td>
+<td>text</td>
+<td>met if this holds when the battle has been won</td>
+</tr>
+<tr>
+<td><code>secondary.text</code></td>
+<td>text</td>
+<td>what the briefing calls it (a @key)</td>
+</tr>
+<tr>
+<td><code>secondary.hidden</code></td>
+<td>yes or no</td>
+<td>not told in the briefing (no)</td>
+</tr>
+<tr>
+<td><code>secondary.about</code></td>
+<td>text</td>
+<td>the role it is about; dropped when a campaign sends none of that role</td>
+</tr>
+<tr>
+<td><code>secondary.reward</code></td>
+<td>list of text</td>
+<td>actions, as in outcomes: (money(50000), score(x), intel(y) …)</td>
+</tr>
+<tr>
+<td><code>tertiary</code></td>
+<td>group</td>
+<td>what the intelligence service would like, with a reward</td>
+</tr>
+<tr>
+<td><code>tertiary.when</code></td>
+<td>text</td>
+<td>met once this has held</td>
+</tr>
+<tr>
+<td><code>tertiary.keep</code></td>
+<td>text</td>
+<td>met if this holds when the battle has been won</td>
+</tr>
+<tr>
+<td><code>tertiary.text</code></td>
+<td>text</td>
+<td>what the briefing calls it (a @key)</td>
+</tr>
+<tr>
+<td><code>tertiary.hidden</code></td>
+<td>yes or no</td>
+<td>not told in the briefing (no)</td>
+</tr>
+<tr>
+<td><code>tertiary.about</code></td>
+<td>text</td>
+<td>the role it is about; dropped when a campaign sends none of that role</td>
+</tr>
+<tr>
+<td><code>tertiary.reward</code></td>
+<td>list of text</td>
+<td>actions, as in outcomes: (money(50000), score(x), intel(y) …)</td>
+</tr>
+<tr>
+<td><code>timer</code></td>
+<td>group</td>
+<td>a time limit</td>
+</tr>
+<tr>
+<td><code>timer.after</code></td>
+<td>number or time</td>
+<td>battle time</td>
+</tr>
+<tr>
+<td><code>timer.then</code></td>
+<td>win, lose, draw, retreat</td>
+<td>the result when it runs out</td>
+</tr>
+<tr>
+<td><code>outcomes</code></td>
+<td>group</td>
+<td>result: actions (score(x), salvage, relation(f, +n) …)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>On the page Story</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Value</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>text</td>
+<td>shown in the launcher (a @key)</td>
+</tr>
+<tr>
+<td><code>briefing</code></td>
+<td>text</td>
+<td>the briefing text (a @key); &#123;system}, &#123;base}, &#123;enemy} and &#123;raid} are filled in</td>
+</tr>
+<tr>
+<td><code>briefing_names</code></td>
+<td>list of text</td>
+<td>what the %s of an original briefing text name, in order</td>
+</tr>
+<tr>
+<td><code>order</code></td>
+<td>number</td>
+<td>sort key in the launcher</td>
+</tr>
+<tr>
+<td><code>chatter</code></td>
+<td>list of group</td>
+<td>radio lines</td>
+</tr>
+<tr>
+<td><code>chatter.when</code></td>
+<td>text</td>
+<td>said once when this first holds</td>
+</tr>
+<tr>
+<td><code>chatter.line</code></td>
+<td>text</td>
+<td>the line (a @key)</td>
+</tr>
+<tr>
+<td><code>chatter.voice</code></td>
+<td>text</td>
+<td>a radio clip spoken with the line</td>
+</tr>
+<tr>
+<td><code>chatter.speaker</code></td>
+<td>text</td>
+<td>who says it (voices.&lt;id&gt;): its name and face on the comms panel</td>
+</tr>
+<tr>
+<td><code>debrief</code></td>
+<td>group</td>
+<td>result: debrief text (a @key); &#123;system}, &#123;base}, &#123;corporation} … are filled in</td>
+</tr>
+<tr>
+<td><code>debrief_names</code></td>
+<td>group</td>
+<td>result: what the %s of an original debrief text name, in order</td>
+</tr>
+</tbody>
+</table>
+<p><strong>On the page Special</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Value</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>passenger</code></td>
+<td>group</td>
+<td>somebody aboard one craft of a role, whom shuttles of both sides come to fetch</td>
+</tr>
+<tr>
+<td><code>passenger.aboard</code></td>
+<td>text</td>
+<td>the role: they are on one of its craft, drawn by lot, which inspect: tells</td>
+</tr>
+<tr>
+<td><code>passenger.seekers</code></td>
+<td>group</td>
+<td>how the enemy finds them</td>
+</tr>
+<tr>
+<td><code>passenger.seekers.role</code></td>
+<td>text</td>
+<td>the enemy craft that look for them</td>
+</tr>
+<tr>
+<td><code>passenger.seekers.range</code></td>
+<td>number or distance</td>
+<td>how near a craft they must be (400 m)</td>
+</tr>
+<tr>
+<td><code>passenger.seekers.time</code></td>
+<td>number or time</td>
+<td>for how long, all in all (8 s)</td>
+</tr>
+<tr>
+<td><code>passenger.seekers.line</code></td>
+<td>text</td>
+<td>the message when they have found them; &#123;name}: the craft</td>
+</tr>
+<tr>
+<td><code>passenger.known</code></td>
+<td>yes or no</td>
+<td>both sides know from the start which craft it is (no)</td>
+</tr>
+<tr>
+<td><code>passenger.stopped</code></td>
+<td>yes or no</td>
+<td>they can be taken off a craft only once it is disabled, also the first one (no)</td>
+</tr>
+<tr>
+<td><code>passenger.shuttles</code></td>
+<td>list of text</td>
+<td>the roles of either side that dock and take them away</td>
+</tr>
+<tr>
+<td><code>passenger.found</code></td>
+<td>text</td>
+<td>the message when the player has found them; &#123;name}: the craft</td>
+</tr>
+<tr>
+<td><code>passenger.taken</code></td>
+<td>text</td>
+<td>the message when a shuttle has them aboard; &#123;name}: the shuttle</td>
+</tr>
+<tr>
+<td><code>boarding</code></td>
+<td>group</td>
+<td>ships that enemy craft take over by docking with them, and how they are won back</td>
+</tr>
+<tr>
+<td><code>boarding.ships</code></td>
+<td>list of text</td>
+<td>the roles whose ships can be taken over, the most wanted first</td>
+</tr>
+<tr>
+<td><code>boarding.boarders</code></td>
+<td>list of text</td>
+<td>the enemy roles that dock with them; each goes for a ship of its own if it can</td>
+</tr>
+<tr>
+<td><code>boarding.rescue</code></td>
+<td>text</td>
+<td>the role of the player's side that docks with a stopped one and wins it back</td>
+</tr>
+<tr>
+<td><code>boarding.avengers</code></td>
+<td>list of text</td>
+<td>enemy roles that shoot at what has been won back</td>
+</tr>
+<tr>
+<td><code>boarding.destroy</code></td>
+<td>group</td>
+<td>ships the avengers shoot at although nobody could take them</td>
+</tr>
+<tr>
+<td><code>boarding.destroy.ships</code></td>
+<td>list of text</td>
+<td>the roles</td>
+</tr>
+<tr>
+<td><code>boarding.destroy.when</code></td>
+<td>text</td>
+<td>from when on: docking_failed(shuttles)</td>
+</tr>
+<tr>
+<td><code>boarding.runs</code></td>
+<td>text</td>
+<td>the behaviour (behaviours.&lt;id&gt;) that flies a stolen ship away</td>
+</tr>
+<tr>
+<td><code>boarding.runs_at_least</code></td>
+<td>number or distance</td>
+<td>it makes for the nearest jump point that is at least this far off, or for the farthest (0)</td>
+</tr>
+<tr>
+<td><code>boarding.stops_after</code></td>
+<td>number</td>
+<td>damage to armour and hull after which a stolen ship gives up (never)</td>
+</tr>
+<tr>
+<td><code>boarding.taken</code></td>
+<td>text</td>
+<td>the message when a ship is taken over; &#123;name}: the ship</td>
+</tr>
+<tr>
+<td><code>boarding.stopped</code></td>
+<td>text</td>
+<td>the message when a stolen one gives up; &#123;name}: the ship</td>
+</tr>
+<tr>
+<td><code>boarding.retaken</code></td>
+<td>text</td>
+<td>the message when it is won back; &#123;name}: the ship</td>
+</tr>
+<tr>
+<td><code>jump</code></td>
+<td>group</td>
+<td>a second part of the battle, in another place</td>
+</tr>
+<tr>
+<td><code>jump.when</code></td>
+<td>text</td>
+<td>when the player's hyperdrive leads there instead of home; it stays so</td>
+</tr>
+<tr>
+<td><code>jump.ready</code></td>
+<td>text</td>
+<td>the line that says so (a @key)</td>
+</tr>
+<tr>
+<td><code>jump.environment</code></td>
+<td>text</td>
+<td>the second part's environment (environments.&lt;id&gt;; default open space)</td>
+</tr>
+<tr>
+<td><code>jump.at</code></td>
+<td>3 numbers</td>
+<td>where the player comes out, facing -Z; bearings count from here afterwards</td>
+</tr>
+<tr>
+<td><code>jump.spacing</code></td>
+<td>number or distance</td>
+<td>how far apart the player's side stands (125m)</td>
+</tr>
+<tr>
+<td><code>jump.repair</code></td>
+<td>yes or no</td>
+<td>the player's side is whole again (no)</td>
+</tr>
+<tr>
+<td><code>jump.rearm</code></td>
+<td>yes or no or text</td>
+<td>the player's side's missile racks are full again: yes, or a condition (no)</td>
+</tr>
+<tr>
+<td><code>jump.rearm_except</code></td>
+<td>list of text</td>
+<td>missiles that are not replaced</td>
+</tr>
+<tr>
+<td><code>jump.home</code></td>
+<td>group</td>
+<td>the way home from the second part (default: from anywhere)</td>
+</tr>
+<tr>
+<td><code>jump.home.role</code></td>
+<td>text</td>
+<td>the role whose ship takes the player home</td>
+</tr>
+<tr>
+<td><code>jump.home.within</code></td>
+<td>number or distance</td>
+<td>how near to it the player must be to jump (1km)</td>
+</tr>
+<tr>
+<td><code>jump.home.line</code></td>
+<td>text</td>
+<td>said when the player is farther away (a @key)</td>
+</tr>
+<tr>
+<td><code>hostile</code></td>
+<td>list of list of text</td>
+<td>pairs of factions that are enemies in this battle, whatever they are elsewhere: [[dominion, raiders]]</td>
+</tr>
+<tr>
+<td><code>needs</code></td>
+<td>group</td>
+<td>in a campaign, what one of the craft sent must carry</td>
+</tr>
+<tr>
+<td><code>needs.missile</code></td>
+<td>text</td>
+<td>a missile (missiles.&lt;id&gt;)</td>
+</tr>
+<tr>
+<td><code>needs.text</code></td>
+<td>text</td>
+<td>said when nobody carries it (a @key)</td>
+</tr>
+<tr>
+<td><code>flagship</code></td>
+<td>text</td>
+<td>in a campaign, the capital ship (base_types.&lt;id&gt;) that takes the first protected role</td>
+</tr>
+<tr>
+<td><code>random</code></td>
+<td>group</td>
+<td>groups of choices, one of each drawn for every battle and merged over the mission: &#123;place: [&#123;…}, &#123;…}], enemy: [&#123;…}, &#123;…}]}</td>
+</tr>
+<tr>
+<td><code>cargo</code></td>
+<td>text</td>
+<td>the role whose cargo containers count: the debrief reports the share still aboard</td>
+</tr>
+<tr>
+<td><code>guards</code></td>
+<td>text</td>
+<td>the role that is the attacked ship's own fighters: the campaign says how many it has</td>
+</tr>
+<tr>
+<td><code>prisoners</code></td>
+<td>yes or no</td>
+<td>containers of the cargo role the enemy tows away hold people: the campaign can rescue them (no)</td>
+</tr>
+</tbody>
+</table>
+<!-- end -->
+
+<h3 id="group">Group<a class="headerlink" href="#group" title="Permanent link">&para;</a></h3>
+<p>Under <code>roles.&lt;name&gt;</code>:</p>
+<!-- table: roles -->
+
+<p><strong>On the page Map</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Value</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>roles.*.class</code></td>
+<td>text or list of text</td>
+<td>a class id, or a list: each member picks one at random</td>
+</tr>
+<tr>
+<td><code>roles.*.faction</code></td>
+<td>text</td>
+<td>faction id (default: the class's)</td>
+</tr>
+<tr>
+<td><code>roles.*.count</code></td>
+<td>number or [number, number]</td>
+<td>how many: 3, or [min, max]</td>
+</tr>
+<tr>
+<td><code>roles.*.at</code></td>
+<td>group</td>
+<td>where it enters</td>
+</tr>
+<tr>
+<td><code>roles.*.at.distance</code></td>
+<td>number or distance</td>
+<td>from the reference point</td>
+</tr>
+<tr>
+<td><code>roles.*.at.bearing</code></td>
+<td>[number, number] or random</td>
+<td>[yaw, pitch] in degrees from straight ahead, or random</td>
+</tr>
+<tr>
+<td><code>roles.*.at.from</code></td>
+<td>text</td>
+<td>a role to place it relative to (default: the player's start)</td>
+</tr>
+<tr>
+<td><code>roles.*.at.spread</code></td>
+<td>number or distance</td>
+<td>how far apart the members are (default 120m)</td>
+</tr>
+<tr>
+<td><code>roles.*.at.hangar</code></td>
+<td>text</td>
+<td>it comes out of the hangar of this role's ship, instead of the rest</td>
+</tr>
+<tr>
+<td><code>roles.*.at.jump_point</code></td>
+<td>random, nearest</td>
+<td>it comes by one of the battle's jump points, instead of the rest: any, or the one nearest to from:</td>
+</tr>
+<tr>
+<td><code>roles.*.at.clear</code></td>
+<td>number or distance</td>
+<td>free space kept to every craft already there, hull to hull (default the bigger hull's radius, at least 25m)</td>
+</tr>
+<tr>
+<td><code>roles.*.heading</code></td>
+<td>[number, number]</td>
+<td>which way they face, [yaw, pitch] in degrees as in bearing (default: towards the player's start)</td>
+</tr>
+<tr>
+<td><code>roles.*.speed</code></td>
+<td>number</td>
+<td>starting speed, m/s</td>
+</tr>
+</tbody>
+</table>
+<p><strong>On the page Orders</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Value</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>roles.*.goal</code></td>
+<td>group</td>
+<td>whom the group attacks or guards (roles)</td>
+</tr>
+<tr>
+<td><code>roles.*.goal.attack</code></td>
+<td>text or list of text</td>
+<td>destroy these; turn on a defender only near them</td>
+</tr>
+<tr>
+<td><code>roles.*.goal.guard</code></td>
+<td>text or list of text</td>
+<td>stay with these and meet what comes near them</td>
+</tr>
+<tr>
+<td><code>roles.*.goal.take</code></td>
+<td>text or list of text</td>
+<td>disable these and leave them to the tugs; tugs fetch them (passenger: whoever has the passenger aboard)</td>
+</tr>
+<tr>
+<td><code>roles.*.goal.to</code></td>
+<td>text</td>
+<td>with take, tugs: the role they bring them to, instead of jumping out with them</td>
+</tr>
+<tr>
+<td><code>roles.*.goal.destroy_when</code></td>
+<td>text</td>
+<td>with take: once this holds they are to be destroyed after all</td>
+</tr>
+<tr>
+<td><code>roles.*.goal.leash</code></td>
+<td>number or distance</td>
+<td>how far from them a fight may drift (default: the behaviour's tactics.leash)</td>
+</tr>
+<tr>
+<td><code>roles.*.goal.respond</code></td>
+<td>number or distance</td>
+<td>enemies nearer than this are met (default: tactics.respond)</td>
+</tr>
+<tr>
+<td><code>roles.*.goal.chance</code></td>
+<td>number or fraction</td>
+<td>with attack: the chance that a pilot choosing a target takes the goal</td>
+</tr>
+<tr>
+<td><code>roles.*.goal.attackers</code></td>
+<td>number</td>
+<td>with attack: no more than this many go for it at a time (0 = none)</td>
+</tr>
+<tr>
+<td><code>roles.*.goal.at_least</code></td>
+<td>number</td>
+<td>with attack: this many stay on it whoever else comes (with chance: the next pilot goes without a roll)</td>
+</tr>
+<tr>
+<td><code>roles.*.goal.near_me</code></td>
+<td>number or distance</td>
+<td>with guard: enemies nearer to the guard than this come first, then those nearest its charge</td>
+</tr>
+<tr>
+<td><code>roles.*.behaviour</code></td>
+<td>text</td>
+<td>behaviour id instead of the class's</td>
+</tr>
+<tr>
+<td><code>roles.*.change</code></td>
+<td>group</td>
+<td>its members take up another behaviour, or go for somebody else</td>
+</tr>
+<tr>
+<td><code>roles.*.change.when</code></td>
+<td>text</td>
+<td>when it first holds, also after the mission is decided</td>
+</tr>
+<tr>
+<td><code>roles.*.change.behaviour</code></td>
+<td>text</td>
+<td>the behaviour they fly from then on</td>
+</tr>
+<tr>
+<td><code>roles.*.change.goal</code></td>
+<td>group</td>
+<td>whom they attack or guard from then on</td>
+</tr>
+<tr>
+<td><code>roles.*.home</code></td>
+<td>text</td>
+<td>the role whose ship's hangar it goes back to (do: hangar)</td>
+</tr>
+<tr>
+<td><code>roles.*.escort</code></td>
+<td>text</td>
+<td>escorts: the role whose newest member they fly in formation on (a tug)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>On the page Groups</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Value</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>roles.*.ai</code></td>
+<td>enemy, wingman, target, idle</td>
+<td>how it is flown (default enemy)</td>
+</tr>
+<tr>
+<td><code>roles.*.personalities</code></td>
+<td>group</td>
+<td>behaviours its pilots are drawn from, with weights: &#123;bold: 3, cautious: 1}</td>
+</tr>
+<tr>
+<td><code>roles.*.inspect</code></td>
+<td>group</td>
+<td>the player can inspect its members: conditions ask inspected(role)</td>
+</tr>
+<tr>
+<td><code>roles.*.inspect.range</code></td>
+<td>number or distance</td>
+<td>how near the player must hold it as the target (400 m)</td>
+</tr>
+<tr>
+<td><code>roles.*.inspect.time</code></td>
+<td>number or time</td>
+<td>for how long (2 s)</td>
+</tr>
+<tr>
+<td><code>roles.*.inspect.line</code></td>
+<td>text</td>
+<td>the message when it is done; &#123;name}: the craft</td>
+</tr>
+<tr>
+<td><code>roles.*.inspect.disabled</code></td>
+<td>yes or no</td>
+<td>only a disabled craft can be inspected (no)</td>
+</tr>
+<tr>
+<td><code>roles.*.yields</code></td>
+<td>group</td>
+<td>a member shot down to this gives up: it is disabled for good</td>
+</tr>
+<tr>
+<td><code>roles.*.yields.hull</code></td>
+<td>number or fraction</td>
+<td>the hull below which it gives up (50 %)</td>
+</tr>
+<tr>
+<td><code>roles.*.yields.line</code></td>
+<td>text</td>
+<td>the message then; &#123;name}: the craft</td>
+</tr>
+<tr>
+<td><code>roles.*.stays_disabled</code></td>
+<td>yes or no</td>
+<td>a disabled member never recovers: for craft the mission wants stopped (no)</td>
+</tr>
+<tr>
+<td><code>roles.*.scuttle</code></td>
+<td>text</td>
+<td>a disabled member blows itself up while this holds (disabled enemies count as destroyed in it)</td>
+</tr>
+<tr>
+<td><code>roles.*.spare</code></td>
+<td>text</td>
+<td>while it holds the player's wingmen leave its members and their modules alone</td>
+</tr>
+<tr>
+<td><code>roles.*.turns</code></td>
+<td>group</td>
+<td>its members and their modules change sides</td>
+</tr>
+<tr>
+<td><code>roles.*.turns.when</code></td>
+<td>text</td>
+<td>when it first holds</td>
+</tr>
+<tr>
+<td><code>roles.*.turns.faction</code></td>
+<td>text</td>
+<td>the faction (factions.&lt;id&gt;) they count for from then on</td>
+</tr>
+<tr>
+<td><code>roles.*.flight</code></td>
+<td>yes or no</td>
+<td>they fly in formation until the enemy is near (the behaviour's tactics:)</td>
+</tr>
+<tr>
+<td><code>roles.*.protect</code></td>
+<td>yes or no</td>
+<td>an objective the player must keep alive</td>
+</tr>
+<tr>
+<td><code>roles.*.priority</code></td>
+<td>yes or no</td>
+<td>what the mission turns on (a grappler, a courier): the radar rings its members</td>
+</tr>
+<tr>
+<td><code>roles.*.state</code></td>
+<td>text</td>
+<td>model-set state (a construction stage)</td>
+</tr>
+<tr>
+<td><code>roles.*.modules</code></td>
+<td>group</td>
+<td>attachment point: the class mounted there, instead of the class's own modules</td>
+</tr>
+<tr>
+<td><code>roles.*.hull</code></td>
+<td>number or fraction</td>
+<td>starting hull</td>
+</tr>
+<tr>
+<td><code>roles.*.destroyed_systems</code></td>
+<td>list of text</td>
+<td>systems that start destroyed</td>
+</tr>
+<tr>
+<td><code>roles.*.formation</code></td>
+<td>text</td>
+<td>wingmen and escorts: the formation they fly in (formations.&lt;id&gt;)</td>
+</tr>
+<tr>
+<td><code>roles.*.surprise</code></td>
+<td>yes or no</td>
+<td>the briefing's list of forces keeps quiet about it (no)</td>
+</tr>
+<tr>
+<td><code>roles.*.aim</code></td>
+<td>number or fraction</td>
+<td>how well it and its turrets shoot, 100 % = without error (the behaviours' skill.aim)</td>
+</tr>
+<tr>
+<td><code>roles.*.arrive</code></td>
+<td>text</td>
+<td>when it enters (default: at the start)</td>
+</tr>
+<tr>
+<td><code>roles.*.delay</code></td>
+<td>number or time or list of number or time</td>
+<td>how long after arrive: first held it enters: 20s, or [10s, 40s] for a time drawn by lot</td>
+</tr>
+</tbody>
+</table>
+<!-- end -->
+
+<h3 id="questions-a-condition-can-ask-in-a-battle">Questions a condition can ask in a battle<a class="headerlink" href="#questions-a-condition-can-ask-in-a-battle" title="Permanent link">&para;</a></h3>
+<!-- table: queries -->
+
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>What it says or does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>time</code></td>
+<td>seconds since the battle began</td>
+</tr>
+<tr>
+<td><code>alive(group)</code></td>
+<td>any of the role is still in the battle: alive(station)</td>
+</tr>
+<tr>
+<td><code>count(group)</code></td>
+<td>how many of the role are still in the battle</td>
+</tr>
+<tr>
+<td><code>destroyed_all(group)</code></td>
+<td>every member of the role (that has arrived) was destroyed</td>
+</tr>
+<tr>
+<td><code>destroyed_any(group)</code></td>
+<td>at least one member of the role was destroyed</td>
+</tr>
+<tr>
+<td><code>retreated_all(group)</code></td>
+<td>every member of the role has left the battle, none destroyed (hyperspace)</td>
+</tr>
+<tr>
+<td><code>captured_any(group)</code></td>
+<td>a member of the role was captured (towed out by a tractor beam)</td>
+</tr>
+<tr>
+<td><code>player_alive</code></td>
+<td>the player's ship is still in the battle</td>
+</tr>
+<tr>
+<td><code>player_hull</code></td>
+<td>the player's hull as a fraction</td>
+</tr>
+<tr>
+<td><code>player_retreated</code></td>
+<td>the player jumped out</td>
+</tr>
+<tr>
+<td><code>difficulty</code></td>
+<td>the difficulty level index (compare with level names)</td>
+</tr>
+<tr>
+<td><code>random(number)</code></td>
+<td>true with probability p per check (seeded)</td>
+</tr>
+<tr>
+<td><code>hull(group)</code></td>
+<td>the lowest hull fraction among the role's survivors (1 if none)</td>
+</tr>
+<tr>
+<td><code>near(group, distance)</code></td>
+<td>a member of the role is within a distance of the player: near(attackers, 2km)</td>
+</tr>
+<tr>
+<td><code>destroyed(group)</code></td>
+<td>the same as destroyed_all (reads better for one object)</td>
+</tr>
+<tr>
+<td><code>arrived(group)</code></td>
+<td>the role has entered the battle</td>
+</tr>
+<tr>
+<td><code>cargo(group)</code></td>
+<td>the share (0..1) of the role's cargo containers still aboard: not destroyed, torn off or captured</td>
+</tr>
+<tr>
+<td><code>members(group)</code></td>
+<td>how many craft have entered for the role, alive or not (what a script's for each loops over)</td>
+</tr>
+<tr>
+<td><code>member_alive(group, number)</code></td>
+<td>member_alive(role, m): the role's m-th member (from 0) is still in the battle</td>
+</tr>
+<tr>
+<td><code>member_hull(group, number)</code></td>
+<td>member_hull(role, m): the m-th member's hull fraction (0 once it is gone)</td>
+</tr>
+<tr>
+<td><code>member_distance(group, number)</code></td>
+<td>member_distance(role, m): the m-th member's distance from the player, m (very large once gone)</td>
+</tr>
+<tr>
+<td><code>nova_time</code></td>
+<td>seconds since a Nova bomb went off (-1 before)</td>
+</tr>
+<tr>
+<td><code>battle_over</code></td>
+<td>a Nova bomb's ends_battle_after has run out</td>
+</tr>
+<tr>
+<td><code>inspected(group)</code></td>
+<td>how many of the role the player has inspected (roles.&lt;id&gt;.inspect), lost ones included</td>
+</tr>
+<tr>
+<td><code>docked(group)</code></td>
+<td>how many of the role have finished their stay alongside (do: dock)</td>
+</tr>
+<tr>
+<td><code>modules_lost(group)</code></td>
+<td>modules shot or torn off the role's ships and stations</td>
+</tr>
+<tr>
+<td><code>armed(group)</code></td>
+<td>modules with guns or missiles still standing on the role's ships and stations</td>
+</tr>
+<tr>
+<td><code>taken(group)</code></td>
+<td>modules of the role an enemy has carried off (containers, habitats)</td>
+</tr>
+<tr>
+<td><code>jumped</code></td>
+<td>the battle is in its second part (jump:)</td>
+</tr>
+<tr>
+<td><code>nova_bombs</code></td>
+<td>missiles with a fuse the player's side still has, aboard or in flight</td>
+</tr>
+<tr>
+<td><code>docking(group)</code></td>
+<td>how many of the role have come alongside (do: dock), their stay over or not</td>
+</tr>
+<tr>
+<td><code>passenger_found</code></td>
+<td>the player knows who has the passenger</td>
+</tr>
+<tr>
+<td><code>passenger_spotted</code></td>
+<td>the enemy knows who has the passenger</td>
+</tr>
+<tr>
+<td><code>passenger_aboard(group)</code></td>
+<td>the passenger is, or left, aboard a craft of the role: passenger_aboard(shuttle)</td>
+</tr>
+<tr>
+<td><code>passenger_away(group)</code></td>
+<td>a craft of the role has left the battle with the passenger aboard</td>
+</tr>
+<tr>
+<td><code>passenger_lost</code></td>
+<td>the craft with the passenger was destroyed</td>
+</tr>
+<tr>
+<td><code>disabled(group)</code></td>
+<td>how many of the role are disabled, adrift in the battle</td>
+</tr>
+<tr>
+<td><code>gone(group)</code></td>
+<td>the role has come, and none of it is at work any more: destroyed, disabled or away</td>
+</tr>
+<tr>
+<td><code>returned(group)</code></td>
+<td>how many of the role are back in their ship's hangar</td>
+</tr>
+<tr>
+<td><code>delivered(group)</code></td>
+<td>how many of the role have docked and then left the battle safely</td>
+</tr>
+<tr>
+<td><code>active(group)</code></td>
+<td>how many of the role are in the battle and able to fly: count() less the disabled and those who gave up</td>
+</tr>
+<tr>
+<td><code>stolen(group)</code></td>
+<td>how many of the role are in the hands of boarders (boarding:), or have left in them</td>
+</tr>
+<tr>
+<td><code>stranded(group)</code></td>
+<td>how many of the stolen ones have been stopped and wait to be won back</td>
+</tr>
+<tr>
+<td><code>retaken(group)</code></td>
+<td>how many of the role have been won back from boarders</td>
+</tr>
+<tr>
+<td><code>escaped(group)</code></td>
+<td>how many of the role have left the battle safely and in their own hands</td>
+</tr>
+<tr>
+<td><code>boardable(group)</code></td>
+<td>how many of the role boarders can still take over: in the battle, never taken yet</td>
+</tr>
+<tr>
+<td><code>docking_failed(group)</code></td>
+<td>none of the role has docked and none will: its last wave is beaten, or its target is gone</td>
+</tr>
+<tr>
+<td><code>distance(group, group)</code></td>
+<td>between the nearest members of two roles, m (very large while either is not there): distance(envoy, host) &lt; 5km</td>
+</tr>
+</tbody>
+</table>
+<!-- end -->
+
+<h3 id="what-a-result-or-a-side-objective-can-do">What a result or a side objective can do<a class="headerlink" href="#what-a-result-or-a-side-objective-can-do" title="Permanent link">&para;</a></h3>
+<!-- table: outcomes -->
+
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>What it says or does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>discover(name)</code></td>
+<td>a hidden topic is discovered: it can be researched once its prerequisites are met</td>
+</tr>
+<tr>
+<td><code>intel(name)</code></td>
+<td>reveal one useful entry of an intelligence table (intelligence.&lt;table&gt;)</td>
+</tr>
+<tr>
+<td><code>advance(name, number)</code></td>
+<td>notes worth a share (0 to 1) of a research topic; never the last tenth</td>
+</tr>
+<tr>
+<td><code>reveal(name)</code></td>
+<td>a hidden system is put on the map</td>
+</tr>
+<tr>
+<td><code>track(name)</code></td>
+<td>launch a raid's contact now with its course known, however far from any radar</td>
+</tr>
+<tr>
+<td><code>recover(name, number)</code></td>
+<td>so many of an item go into the store of the base the craft came from</td>
+</tr>
+<tr>
+<td><code>finish_research</code></td>
+<td>one of the topics the bases are working on is done at once</td>
+</tr>
+<tr>
+<td><code>wreck(name)</code></td>
+<td>the science station in this system is destroyed; its owner begins to rebuild it (science)</td>
+</tr>
+<tr>
+<td><code>message(text)</code></td>
+<td>show a line on the message display</td>
+</tr>
+<tr>
+<td><code>score(name)</code></td>
+<td>add a mission score entry</td>
+</tr>
+<tr>
+<td><code>money(number)</code></td>
+<td>add (or take) money</td>
+</tr>
+<tr>
+<td><code>relation(name, number)</code></td>
+<td>change a faction's relation</td>
+</tr>
+<tr>
+<td><code>salvage</code></td>
+<td>collect salvage from destroyed enemies</td>
+</tr>
+<tr>
+<td><code>capture</code></td>
+<td>keep the craft captured by tractor beam</td>
+</tr>
+<tr>
+<td><code>lose(name)</code></td>
+<td>the player loses an asset (an outpost, a facility)</td>
+</tr>
+<tr>
+<td><code>set_flag(name)</code></td>
+<td>set a campaign flag</td>
+</tr>
+<tr>
+<td><code>cargo_lost</code></td>
+<td>the convoy's cargo never arrives</td>
+</tr>
+<tr>
+<td><code>cargo_captured</code></td>
+<td>the enemy takes the cargo to a supply depot</td>
+</tr>
+<tr>
+<td><code>script(text)</code></td>
+<td>run a script function in the battle context: script(scripts/&lt;file&gt;.ois:&lt;function&gt;)</td>
+</tr>
+</tbody>
+</table>
+<!-- end -->
+
+<h3 id="craft-on-the-map-raids">Craft on the map (<code>raids</code>)<a class="headerlink" href="#craft-on-the-map-raids" title="Permanent link">&para;</a></h3>
+<!-- table: raids -->
+
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Value</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>text</td>
+<td>display name</td>
+</tr>
+<tr>
+<td><code>mission</code></td>
+<td>text</td>
+<td>the battle when it is intercepted</td>
+</tr>
+<tr>
+<td><code>faction</code></td>
+<td>text</td>
+<td>who flies it</td>
+</tr>
+<tr>
+<td><code>every</code></td>
+<td>number or time</td>
+<td>time between rolls</td>
+</tr>
+<tr>
+<td><code>chance</code></td>
+<td>number or fraction</td>
+<td>chance per roll</td>
+</tr>
+<tr>
+<td><code>requires</code></td>
+<td>text</td>
+<td>only while this holds</td>
+</tr>
+<tr>
+<td><code>target</code></td>
+<td>base, system</td>
+<td>what it heads for</td>
+</tr>
+<tr>
+<td><code>sighted</code></td>
+<td>text</td>
+<td>what the alert says when it is found (default: words.alert_text)</td>
+</tr>
+<tr>
+<td><code>react_on_detect</code></td>
+<td>number or fraction</td>
+<td>chance it turns on the base whose sensors see it (per_level allowed)</td>
+</tr>
+<tr>
+<td><code>speed</code></td>
+<td>number</td>
+<td>map units per hour</td>
+</tr>
+<tr>
+<td><code>siege</code></td>
+<td>text</td>
+<td>the mission flown once it is attacking a facility (default: construction_strikes.mission)</td>
+</tr>
+<tr>
+<td><code>ambush</code></td>
+<td>text</td>
+<td>the mission flown once it is attacking a convoy, a survey or a research ship (default: that of logistics)</td>
+</tr>
+<tr>
+<td><code>en_route</code></td>
+<td>text</td>
+<td>the mission flown when it is met on its way (with pursuit); mission is then the one at its target</td>
+</tr>
+<tr>
+<td><code>strikes</code></td>
+<td>yes or no</td>
+<td>attacks what it reaches unopposed (default yes); no: a courier or supply run</td>
+</tr>
+<tr>
+<td><code>stays</code></td>
+<td>number or time</td>
+<td>does not fly: it is at one system for this long (a hidden base)</td>
+</tr>
+<tr>
+<td><code>at</code></td>
+<td>text</td>
+<td>the system it stays at or flies to (any that suits)</td>
+</tr>
+<tr>
+<td><code>from</code></td>
+<td>text</td>
+<td>the system it sets out from (far away)</td>
+</tr>
+<tr>
+<td><code>known</code></td>
+<td>yes or no</td>
+<td>the player knows of it at once, whatever the sensors see (no)</td>
+</tr>
+<tr>
+<td><code>transport</code></td>
+<td>yes or no</td>
+<td>craft sent there take a free transport along, as on a rescue (no)</td>
+</tr>
+<tr>
+<td><code>fires</code></td>
+<td>text</td>
+<td>a story event that fires when it arrives (it then leaves the map); nobody can go out to meet it</td>
+</tr>
+<tr>
+<td><code>capital</code></td>
+<td>yes or no</td>
+<td>it has a capital ship: the map calls it a strike force, not a squadron (no)</td>
+</tr>
+<tr>
+<td><code>jams</code></td>
+<td>group</td>
+<td>disturbs the research of bases near it until it is beaten or leaves</td>
+</tr>
+<tr>
+<td><code>jams.radius</code></td>
+<td>number</td>
+<td>how near a base it must be, in map units</td>
+</tr>
+<tr>
+<td><code>jams.share</code></td>
+<td>number or fraction</td>
+<td>the part of the base's research lost (default all; none with links)</td>
+</tr>
+<tr>
+<td><code>jams.links</code></td>
+<td>number</td>
+<td>how many of one base's downlinks (research_model.links) it cuts off</td>
+</tr>
+<tr>
+<td><code>salvage_items</code></td>
+<td>list of group</td>
+<td>artefacts a won battle may recover</td>
+</tr>
+<tr>
+<td><code>salvage_items.item</code></td>
+<td>text</td>
+<td>the artefact item</td>
+</tr>
+<tr>
+<td><code>salvage_items.goodies</code></td>
+<td>text</td>
+<td>the goodies table giving its chance</td>
+</tr>
+<tr>
+<td><code>kinds</code></td>
+<td>list of text</td>
+<td>what each launch may be; a won battle reports kind(&lt;kind&gt;)</td>
+</tr>
+</tbody>
+</table>
+<!-- end -->
+
+<h3 id="events-of-the-campaign-events">Events of the campaign (<code>events</code>)<a class="headerlink" href="#events-of-the-campaign-events" title="Permanent link">&para;</a></h3>
+<!-- table: events -->
+
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Value</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>arc</code></td>
+<td>text</td>
+<td>the arc it is a step of</td>
+</tr>
+<tr>
+<td><code>when</code></td>
+<td>text</td>
+<td>when it may fire</td>
+</tr>
+<tr>
+<td><code>check</code></td>
+<td>daily, weekly, monthly, after_battle, on_research, scheduled</td>
+<td>how often it is checked</td>
+</tr>
+<tr>
+<td><code>chance</code></td>
+<td>number or fraction</td>
+<td>chance per check once when holds</td>
+</tr>
+<tr>
+<td><code>do</code></td>
+<td>list of text</td>
+<td>actions</td>
+</tr>
+<tr>
+<td><code>choices</code></td>
+<td>list of group</td>
+<td>a choice for the player</td>
+</tr>
+<tr>
+<td><code>choices.text</code></td>
+<td>text</td>
+<td>button text</td>
+</tr>
+<tr>
+<td><code>choices.do</code></td>
+<td>list of text</td>
+<td>actions</td>
+</tr>
+<tr>
+<td><code>once</code></td>
+<td>yes or no</td>
+<td>fires only once (default true)</td>
+</tr>
+<tr>
+<td><code>cooldown</code></td>
+<td>number or time</td>
+<td>repeating events: time between firings</td>
+</tr>
+<tr>
+<td><code>delay</code></td>
+<td>list of number or time</td>
+<td>[min, max]: once it would fire, it fires this much later</td>
+</tr>
+<tr>
+<td><code>replayable</code></td>
+<td>yes or no</td>
+<td>yes: its mission is offered again until it is won, and the arc's next step waits for it; no: never again (default: once more after the arc's retry)</td>
+</tr>
+<tr>
+<td><code>latest</code></td>
+<td>text</td>
+<td>checked daily: once it holds the event fires for certain, whatever <code>check</code>, <code>when</code> and <code>chance</code> say</td>
+</tr>
+</tbody>
+</table>
+<!-- end -->
+
+<h3 id="what-an-event-can-do">What an event can do<a class="headerlink" href="#what-an-event-can-do" title="Permanent link">&para;</a></h3>
+<!-- table: actions -->
+
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>What it says or does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>message(text)</code></td>
+<td>a message that stops the clock</td>
+</tr>
+<tr>
+<td><code>transmission(text)</code></td>
+<td>an intercepted message: a notice of the kind <code>transmission</code> (clock.notice_titles, notice_links)</td>
+</tr>
+<tr>
+<td><code>news(text)</code></td>
+<td>a news line in the log</td>
+</tr>
+<tr>
+<td><code>video(text)</code></td>
+<td>play a video (a Smacker file)</td>
+</tr>
+<tr>
+<td><code>play_cutscene(name)</code></td>
+<td>play a cutscene (cutscenes/&lt;id&gt;)</td>
+</tr>
+<tr>
+<td><code>card(text)</code></td>
+<td>a full-screen title card (a chapter title): 'Title | text'</td>
+</tr>
+<tr>
+<td><code>set_flag(name)</code></td>
+<td>set a campaign flag</td>
+</tr>
+<tr>
+<td><code>clear_flag(name)</code></td>
+<td>clear a campaign flag</td>
+</tr>
+<tr>
+<td><code>money(number)</code></td>
+<td>add (or take) money</td>
+</tr>
+<tr>
+<td><code>score(name)</code></td>
+<td>add a score entry</td>
+</tr>
+<tr>
+<td><code>relation(name, number)</code></td>
+<td>change a faction's standing with the player</td>
+</tr>
+<tr>
+<td><code>research(name)</code></td>
+<td>a topic becomes known</td>
+</tr>
+<tr>
+<td><code>mission(name)</code></td>
+<td>offer a mission to fly now</td>
+</tr>
+<tr>
+<td><code>assignment(name)</code></td>
+<td>offer a mission that waits, at the player's base, until it is flown and won</td>
+</tr>
+<tr>
+<td><code>deliver(name)</code></td>
+<td>a capital ship of this base type joins the player for nothing, unless there is one already</td>
+</tr>
+<tr>
+<td><code>raid(name)</code></td>
+<td>launch a raid's contact now</td>
+</tr>
+<tr>
+<td><code>plan(name, number)</code></td>
+<td>add components to a rival plan</td>
+</tr>
+<tr>
+<td><code>aggression(number)</code></td>
+<td>change the rival's aggression</td>
+</tr>
+<tr>
+<td><code>victory(name)</code></td>
+<td>end the campaign in this victory</td>
+</tr>
+<tr>
+<td><code>defeat(name)</code></td>
+<td>end the campaign in this defeat</td>
+</tr>
+<tr>
+<td><code>script(text)</code></td>
+<td>run a script function in the campaign context: script(scripts/&lt;file&gt;.ois:&lt;function&gt;)</td>
+</tr>
+</tbody>
+</table>
+<!-- end -->
+
+<h3 id="questions-a-condition-can-ask-in-the-campaign">Questions a condition can ask in the campaign<a class="headerlink" href="#questions-a-condition-can-ask-in-the-campaign" title="Permanent link">&para;</a></h3>
+<!-- table: campaign -->
+
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>What it says or does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>research(name)</code></td>
+<td>the topic has been researched</td>
+</tr>
+<tr>
+<td><code>researching(name)</code></td>
+<td>a base is working on the topic</td>
+</tr>
+<tr>
+<td><code>has(name)</code></td>
+<td>items of this id in stock, all bases</td>
+</tr>
+<tr>
+<td><code>module_count(name)</code></td>
+<td>working modules of this id (at the base being evaluated, else at all bases)</td>
+</tr>
+<tr>
+<td><code>bases</code></td>
+<td>the player's bases (capital ships not counted)</td>
+</tr>
+<tr>
+<td><code>money</code></td>
+<td>the player's money</td>
+</tr>
+<tr>
+<td><code>day</code></td>
+<td>days since the campaign began</td>
+</tr>
+<tr>
+<td><code>month</code></td>
+<td>whole months (30 days) since the campaign began</td>
+</tr>
+<tr>
+<td><code>difficulty</code></td>
+<td>the difficulty level (compare with level names)</td>
+</tr>
+<tr>
+<td><code>pilots</code></td>
+<td>pilots on the roster</td>
+</tr>
+<tr>
+<td><code>score</code></td>
+<td>the campaign score so far</td>
+</tr>
+<tr>
+<td><code>month_score</code></td>
+<td>score gained since the last monthly report</td>
+</tr>
+<tr>
+<td><code>random(number)</code></td>
+<td>true with this probability (0..1)</td>
+</tr>
+<tr>
+<td><code>flag(name)</code></td>
+<td>a campaign flag is set (set_flag)</td>
+</tr>
+<tr>
+<td><code>salvaged(name)</code></td>
+<td>this item or craft class has been salvaged or captured</td>
+</tr>
+<tr>
+<td><code>craft</code></td>
+<td>the player's craft, all bases</td>
+</tr>
+<tr>
+<td><code>arc(name)</code></td>
+<td>steps of the arc done so far</td>
+</tr>
+<tr>
+<td><code>plan(name)</code></td>
+<td>a rival plan's progress, 0..1</td>
+</tr>
+<tr>
+<td><code>relation(name)</code></td>
+<td>a faction's standing with the player (-100..100)</td>
+</tr>
+<tr>
+<td><code>fired(name)</code></td>
+<td>times an event has fired</td>
+</tr>
+<tr>
+<td><code>battles_won</code></td>
+<td>battles the player has won</td>
+</tr>
+<tr>
+<td><code>deposit(name, name)</code></td>
+<td>deposit(system, resource): its daily rate there, once surveyed (else 0)</td>
+</tr>
+<tr>
+<td><code>feature(name, name)</code></td>
+<td>feature(system, tag): the system has it</td>
+</tr>
+<tr>
+<td><code>research_site(name, name)</code></td>
+<td>research_site(system, site): the system meets the site's features</td>
+</tr>
+<tr>
+<td><code>survey_known(name)</code></td>
+<td>the system has been surveyed</td>
+</tr>
+<tr>
+<td><code>owned(name)</code></td>
+<td>the player has a base or a facility in the system</td>
+</tr>
+<tr>
+<td><code>lane_distance(name, name)</code></td>
+<td>lane_distance(a, b): jumps along lanes between two systems (-1: no route)</td>
+</tr>
+<tr>
+<td><code>facility_progress(name)</code></td>
+<td>the construction progress (0..1) of the system's least finished facility; 1 when none is building</td>
+</tr>
+<tr>
+<td><code>construction_attacks(name)</code></td>
+<td>strikes against facilities built in the system while under construction</td>
+</tr>
+<tr>
+<td><code>base_distance(name)</code></td>
+<td>map units from the system to the player's nearest base (1e9 with no base)</td>
+</tr>
+<tr>
+<td><code>centre_distance(name)</code></td>
+<td>map units from the system to the map's centre (a generated map's middle, else the systems' bounding box's)</td>
+</tr>
+<tr>
+<td><code>alien_tech</code></td>
+<td>the aliens' tech level, 1 - 3 (strategist.economy)</td>
+</tr>
+<tr>
+<td><code>alien_bases</code></td>
+<td>the rival's bases on the map (alien_bases)</td>
+</tr>
+<tr>
+<td><code>alien_outposts</code></td>
+<td>the rival's outposts on the map (alien_bases)</td>
+</tr>
+<tr>
+<td><code>capital_ships</code></td>
+<td>the player's capital ships</td>
+</tr>
+<tr>
+<td><code>systems_held</code></td>
+<td>systems the player holds with a base, or with a capital ship that claims the one it lies in</td>
+</tr>
+<tr>
+<td><code>colonies</code></td>
+<td>systems settled by colony ships</td>
+</tr>
+<tr>
+<td><code>prisoners_held</code></td>
+<td>habitats of people in enemy hands</td>
+</tr>
+<tr>
+<td><code>prisoners_lost</code></td>
+<td>habitats of people never brought home</td>
+</tr>
+<tr>
+<td><code>prisoners_rescued</code></td>
+<td>habitats of people brought home</td>
+</tr>
+<tr>
+<td><code>fleet(name)</code></td>
+<td>the player's capital ships of a base type: fleet(carrier)</td>
+</tr>
+<tr>
+<td><code>told(name)</code></td>
+<td>how often the weekly report has given this tip (reports.advice.tips)</td>
+</tr>
+<tr>
+<td><code>probes_out</code></td>
+<td>the player's probes on the map</td>
+</tr>
+<tr>
+<td><code>alien_bases_known</code></td>
+<td>the rival's bases the player's sensors have in range</td>
+</tr>
+<tr>
+<td><code>alien_outposts_known</code></td>
+<td>the rival's outposts the player's sensors have in range</td>
+</tr>
+<tr>
+<td><code>bases_researching</code></td>
+<td>the player's bases with a research topic under way</td>
+</tr>
+<tr>
+<td><code>fitted(name)</code></td>
+<td>how many of this item the player's craft carry</td>
+</tr>
+<tr>
+<td><code>lost(name)</code></td>
+<td>how many of this item were lost with craft so far</td>
+</tr>
+<tr>
+<td><code>sees(name)</code></td>
+<td>whether a base or probe sees the map's first system of a star class: sees(black_hole)</td>
+</tr>
+</tbody>
+</table>
+<!-- end -->
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.indexes", "navigation.top", "navigation.sections", "toc.follow", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -1622,6 +1622,8 @@
       
         
       
+        
+      
     
     
     
@@ -2006,6 +2008,34 @@
     <span class="md-status md-status--current"></span>
   
 
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specification/design/mission-editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mission editor
+  
+
+    
+  </span>
+  
   
 
       </a>
@@ -4485,6 +4515,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-mods-and-packs-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Mods and Packs pages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#layout" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4525,6 +4566,34 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Asset references">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#replacing-files-of-a-pack" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Replacing files of a pack
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#textures-and-original-assets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Textures and original assets
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -6674,6 +6743,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-mods-and-packs-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Mods and Packs pages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#layout" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6715,6 +6795,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Asset references">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#replacing-files-of-a-pack" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Replacing files of a pack
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#textures-and-original-assets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Textures and original assets
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -6736,7 +6844,7 @@
 
 <h1 id="packs">Packs<a class="headerlink" href="#packs" title="Permanent link">&para;</a></h1>
 <p>A <strong>pack</strong> is a folder of content with a <code>pack.yaml</code> manifest. The engine loads packs from three
-places, in this order (app 0.4.2):</p>
+places, in this order:</p>
 <ol>
 <li><code>resources/</code> — what ships with the game: the default campaign in <code>resources/default/</code>;</li>
 <li><code>packs/</code> — the bundled mods, such as <code>interceptor</code> (<code>--packs &lt;dir&gt;</code> replaces this folder only);</li>
@@ -6747,7 +6855,7 @@ places, in this order (app 0.4.2):</p>
 no <code>pack.yaml</code> and is read only through <code>original:</code> references. Within a folder, packs are found in folder-name order and then
 <strong>ordered so that every pack comes after the packs it depends on</strong> (otherwise keeping that
 order). Later packs override earlier ones, key by key.</p>
-<p>Since Stage 2 not every pack found is loaded: the player plays <strong>one campaign</strong>, and only the
+<p>Not every pack found is loaded: the player plays <strong>one campaign</strong>, and only the
 packs that belong with it load — see <a href="#mod-kinds-and-the-active-set">Mod kinds and the active set</a>.</p>
 <p>Default mods folder: macOS <code>~/Library/Application Support/OpenInterceptor/mods/</code>, Linux
 <code>$XDG_DATA_HOME/openinterceptor/mods/</code> (default <code>~/.local/share/openinterceptor/mods/</code>), or
@@ -6761,9 +6869,8 @@ includes them:</p>
 <li><strong>mods</strong> are added externally, in the user's local mods folder.</li>
 </ul>
 <p>A mod built on another pack, which adds to it or overrides its assets, is an <strong>extension</strong> of that
-pack (planned in the Mod Designer;
-<a href="../../specification/requirements/modding/#r-mod-023-new-pack-from-a-base">R-MOD-023</a>). Today it
-is written as a campaign with <code>parent:</code> or an addon with <code>targets:</code>, below.</p>
+pack: a campaign with <code>parent:</code> or an addon with <code>targets:</code>, below. The game's
+<a href="#the-mods-and-packs-pages">Mods and Packs pages</a> make both.</p>
 <div class="admonition note">
 <p class="admonition-title">Open</p>
 <p>Where exactly the line between a pack and a mod falls is to be settled, for example whether a
@@ -6831,6 +6938,10 @@ Interceptor campaign plus my changes".</p>
 </thead>
 <tbody>
 <tr>
+<td>Options, <strong>Packs</strong></td>
+<td><em>Play this</em> on the <a href="#the-mods-and-packs-pages">Packs page</a> (app 0.22.129); the options' <em>Campaign</em> row steps through them.</td>
+</tr>
+<tr>
 <td>Launcher</td>
 <td>The header shows <em>Campaign: …</em>; <strong>Tab</strong> (pad <strong>Y</strong>) switches to the next campaign and reloads content.</td>
 </tr>
@@ -6889,16 +7000,64 @@ every section.</p>
 </code></pre></div>
 <p>A disabled pack contributes nothing — no rules, no scenarios, no asset overrides — so removing
 an id from the list restores the mod, and adding it restores the originals. Packs that depend
-on a disabled pack are skipped too. (XWVM offers the same whole-pack switch in its launcher's
-<em>Game Content</em> screen; a launcher screen for this is planned for Stage 5.)</p>
+on a disabled pack are skipped too. The Mods page switches them with a click.</p>
+<h2 id="the-mods-and-packs-pages">The Mods and Packs pages<a class="headerlink" href="#the-mods-and-packs-pages" title="Permanent link">&para;</a></h2>
+<p>App 0.22.129: <em>Mods</em> and <em>Packs</em>, at the foot of the main menu's <strong>Options</strong>, list what is
+installed. <em>Mods</em> shows addons and libraries, <em>Packs</em> the campaigns. A pack that cannot be read is
+listed with the reason.</p>
+<table>
+<thead>
+<tr>
+<th>Button</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>On / Off</strong> (Mods)</td>
+<td>Switches the mod for every campaign: <code>packs: {disabled: …}</code> in <code>settings.yaml</code>.</td>
+</tr>
+<tr>
+<td><strong>Play this</strong> (Packs)</td>
+<td>Loads that campaign.</td>
+</tr>
+<tr>
+<td><strong>New mod</strong>, <strong>New pack</strong></td>
+<td>Asks for a name and a <strong>base campaign</strong>, and writes the folder: <code>pack.yaml</code> (<code>kind: addon</code> with <code>targets:</code>, or <code>kind: campaign</code> with <code>parent:</code>) and empty content folders. The folder's name and the <code>id</code> come from the name.</td>
+</tr>
+<tr>
+<td><strong>Take from base</strong></td>
+<td>Lists everything the base offers, its own parents' things included: each definition of <code>missions/</code>, <code>rules/</code>, <code>strategy/</code> and <code>campaign/</code>, by section, and each file of models, textures, images, sounds, music, scripts, scenarios and cutscenes. <em>Take it</em> copies one into the mod. Only for mods and packs in your mods folder.</td>
+</tr>
+<tr>
+<td><strong>Show folder</strong></td>
+<td>Opens the folder in the system's file browser.</td>
+</tr>
+</tbody>
+</table>
+<p>What was taken <strong>replaces</strong> the original:</p>
+<ul>
+<li>A <strong>definition</strong> goes into a file of its own, such as <code>missions/missions-convoy_ambush.yaml</code>,
+  with its comments. It is laid over the base's <a href="../rulesets/">key by key</a>, so delete the keys you
+  do not change: they then follow the base when it is updated. To <strong>extend</strong> instead, rename the
+  copy (a new id), or keep only <code>inherit: &lt;the original's id&gt;</code> and the keys that differ.</li>
+<li>A <strong>file</strong> keeps its path, and stands in for the base's file of that path (below). A model
+  brings its <code>.mtl</code> and textures along.</li>
+</ul>
+<p>Files are edited in your own editor. Leaving the page loads the content again; so does
+starting the game. <code>--screen mods</code> and <code>--screen packs</code> open the pages at once.</p>
 <h2 id="layout">Layout<a class="headerlink" href="#layout" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>my-campaign/
   pack.yaml             the manifest (required)
-  rules/*.yaml          ships, beams, missiles, objects, factions, cockpits, systems,
-                        behaviours, modelsets, debris, effects, flight, power, damage,
-                        sounds, audio
-                        (all files loaded, in file-name order)
-  campaign/*.yaml       campaigns: the campaign ruleset (name, difficulty levels)
+  rules/*.yaml          ships, beams, missiles, objects, stations, factions, cockpits,
+                        systems, behaviours, formations, modelsets, debris, effects,
+                        environments, flight, power, damage, sounds, audio, music, skins,
+                        screens (all files loaded, in file-name order)
+  missions/*.yaml       missions: the battles
+  strategy/*.yaml       the campaign's map, economy, research, bases, raids, events, arcs …
+  campaign/*.yaml       campaigns: the campaign ruleset (name, menu, difficulty levels)
+  scripts/*.ois         scripts for behaviours, missions and events
+  cutscenes/*.yaml      scenes played by the engine
   text/&lt;lang&gt;/*.yaml    player-visible strings by key; imports of the original's text
   scenarios/*.yaml      playable arenas (all files loaded)
   models/*.obj, *.mtl   models (any folder works; paths are written in the rules)
@@ -6906,8 +7065,9 @@ on a disabled pack are skipped too. (XWVM offers the same whole-pack switch in i
   images/&lt;dll&gt;/&lt;id&gt;.png replacement original images (cockpits, HUD art) — see Overrides
   sounds/*.wav          sounds; sounds/&lt;name&gt;.wav also replaces an original sound
 </code></pre></div>
-<p>Only <code>pack.yaml</code> is required; every folder is optional. Every rule file may live in any of
-<code>rules/</code> or <code>campaign/</code>; the split is a convention.</p>
+<p>Only <code>pack.yaml</code> is required; every folder is optional. The files of <code>rules/</code>, <code>missions/</code>,
+<code>strategy/</code> and <code>campaign/</code> are read alike: any section may stand in any of them, and the split
+is a convention.</p>
 <h2 id="packyaml"><code>pack.yaml</code><a class="headerlink" href="#packyaml" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="c1"># yaml-language-server: $schema=../../schemas/pack.schema.json</span>
 <span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-campaign</span><span class="w">            </span><span class="c1"># letters, digits, - and _ only; must be unique</span>
@@ -7002,13 +7162,13 @@ on a disabled pack are skipped too. (XWVM offers the same whole-pack switch in i
 <td><code>default</code></td>
 <td><code>resources/default</code></td>
 <td>no</td>
-<td>Campaign <strong>Perils of the Void</strong>: the original-free default campaign — 1950s film-serial rocket ships of the Interplanetary Guard against the flying saucers of the Umbral Dominion. Seven factions, six beams and two missiles, playable rockets <code>comet</code>, <code>meteor</code>, <code>thunderbolt</code> flown from the 3D cockpit <code>guard</code>, saucers, a robot sentinel, freighters, stations, systems and power rules, behaviours with four difficulty levels, and the scenarios <code>rocket-vs-saucer</code>, <code>dominion-raid</code>, <code>black-comet-ambush</code>, <code>systems-trial</code>. Models, textures and sounds are generated by <code>tools/default_assets/</code>. <strong>Copy this to start a mod</strong> — see <a href="../first-mod/">Make your first mod</a>.</td>
+<td>Campaign <strong>Perils of the Void</strong>: rocket ships of the Interplanetary Guard against the flying saucers of the Umbral Dominion, with a full strategy layer, a story of fifteen chapters and more than sixty missions. Everything the engine offers is used in it, so it is the worked example for every page here. Models, textures and sounds are generated by <code>tools/default_assets/</code>. To change it, make a mod on the <a href="#the-mods-and-packs-pages">Mods page</a>; to start from a copy, see <a href="../first-mod/">Make your first mod</a>.</td>
 </tr>
 <tr>
 <td><code>interceptor</code></td>
 <td><code>packs/interceptor</code></td>
 <td>yes</td>
-<td>Campaign. Rules that inherit the original <code>GameSettings.ini</code> sections, the class → mesh mapping, cockpits, systems and power rules (<code>rules/systems.yaml</code>), the campaign ruleset with the original's five difficulty levels, event sounds, and the test scenarios <code>flight-test</code>, <code>combat-test</code>, <code>gunnery-range</code>, <code>station-tour</code>, <code>systems-trial</code>. <strong>No assets</strong>: every model, texture, image and sound is an <code>original:</code> reference into the player's original data (an installed copy or the CD).</td>
+<td>Campaign <strong>X-COM: Interceptor</strong>, with the original's strategy layer, missions and five difficulty levels. <strong>No assets</strong>: every model, texture, image and sound is an <code>original:</code> reference into the player's original data (an installed copy or the CD).</td>
 </tr>
 </tbody>
 </table>
@@ -7024,7 +7184,7 @@ on a disabled pack are skipped too. (XWVM offers the same whole-pack switch in i
 <tbody>
 <tr>
 <td><code>models/scout.obj</code></td>
-<td>A file in the pack that wrote the reference. <code>\</code> is accepted; <code>.</code> and <code>..</code> are normalised <strong>inside the pack</strong> (<code>models/../textures/a.png</code> = <code>textures/a.png</code>); a path that would leave the pack, starts with <code>/</code> or contains <code>:</code> is refused.</td>
+<td>A file in the pack that wrote the reference, or the <a href="#replacing-files-of-a-pack">file that replaces it</a>. <code>\</code> is accepted; <code>.</code> and <code>..</code> are normalised <strong>inside the pack</strong> (<code>models/../textures/a.png</code> = <code>textures/a.png</code>); a path that would leave the pack, starts with <code>/</code> or contains <code>:</code> is refused.</td>
 </tr>
 <tr>
 <td><code>original:INTTYPEA</code></td>
@@ -7044,6 +7204,16 @@ on a disabled pack are skipped too. (XWVM offers the same whole-pack switch in i
 </tr>
 </tbody>
 </table>
+<h3 id="replacing-files-of-a-pack">Replacing files of a pack<a class="headerlink" href="#replacing-files-of-a-pack" title="Permanent link">&para;</a></h3>
+<p>App 0.22.129: a mod replaces a file of the campaign it changes by having a file at the <strong>same
+path</strong>: <code>models/comet.obj</code> in an addon for <code>default</code> is the Comet that is flown. No rule has to be
+written. The last pack loaded wins. This holds for the campaigns (their addons and the campaigns
+that extend them), and for any pack another one names in <code>depends</code>; two addons that know nothing
+of each other keep their own files, even under the same name.</p>
+<p>The other way round, a rule may name a file its own pack does not have: then the file of a pack
+loaded before it is meant. A definition copied into a mod therefore still finds its models and
+sounds.</p>
+<h3 id="textures-and-original-assets">Textures and original assets<a class="headerlink" href="#textures-and-original-assets" title="Permanent link">&para;</a></h3>
 <p>Textures named inside a model are looked up as <code>textures/&lt;name&gt;.png</code> then <code>.tga</code> in every pack,
 latest pack first, before falling back to the original <code>XTXR</code> texture of that name. Dropping
 <code>textures/cubetop.png</code> into a mod therefore re-skins every original model that uses <code>cubetop</code>.

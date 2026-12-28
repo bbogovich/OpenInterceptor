@@ -1622,6 +1622,8 @@
       
         
       
+        
+      
     
     
     
@@ -2006,6 +2008,34 @@
     <span class="md-status md-status--current"></span>
   
 
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specification/design/mission-editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mission editor
+  
+
+    
+  </span>
+  
   
 
       </a>
@@ -6705,7 +6735,9 @@ Void</em> and <em>Frontier</em> (or start with <code>--campaign frontier</code>)
 so the copy's ship ids do not clash with the original's. To change a few values of the default
 campaign instead of copying all of it, make a small addon (<code>kind: addon</code>,
 <code>targets: [default]</code>) that only contains the changed keys — see
-<a href="../packs/#mod-kinds-and-the-active-set">Packs</a>.</p>
+<a href="../packs/#mod-kinds-and-the-active-set">Packs</a>. The game makes one for you: <strong>Options</strong>, <strong>Mods</strong>,
+<em>New mod</em>, then <em>Take from base</em> for each thing you want to change
+(<a href="../packs/#the-mods-and-packs-pages">Packs</a>, app 0.22.129).</p>
 <p><strong>Editor help.</strong> The first line of every file names its JSON Schema. The copied files point at
 the repository's <code>schemas/</code> folder. In your mods folder, run
 <code>openinterceptor --write-schemas "$MODS/schemas"</code> once and change the first lines to
