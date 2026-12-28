@@ -468,7 +468,7 @@ never refused. A whole base can be dismantled too ([below](#dismantling-a-whole-
 | `limits` | mapping group: count | none | The most modules of each group. |
 | `template` | ids | none | Modules a new base comes with. An entry names a module, or (app 0.19.0) a module **group**: then the best module of that group available when the base is ordered — the costliest whose `requires` holds, the later one in the file on a tie — and nothing while none is. A starting base's template is taken at the start, with the start's research known. |
 | `sensor_range` | number | 0 | The hub's own sensor range, map units (modules add to it). `interceptor`: 0 since app 0.22.24 — the original's base sees only through its sensor module: SensorType1 – 3 scan 2,000 / 4,000 / 6,000 map units (⅓, ⅔, 1 ly; **verified**, strategy README §3.2). |
-| `hangar`, `quarters` | number | 0 | Craft and pilots the hub alone houses. The default Guard base houses 6 pilots (4 before app 0.16.15, which the opening crew filled). |
+| `hangar`, `quarters` | number | 0 | Craft and pilots the hub alone houses. The default Guard base houses 6 pilots (4 before app 0.16.15, which the opening crew filled), besides the crew quarters in its `template` (app 0.22.135). A save from before is given, once, the `quarters` and `storage` modules of the template that a base with room of its own has none of. |
 | `storage` | number | 0 | The hub's store capacity in item `size`s (app 0.16.15). 0: no store limit at bases of this type; above 0, its `storage` modules add to it. |
 | `placement` | condition | none (anywhere) | Where a base of this type may be built: a condition over the candidate `system` (app 0.19.0; [below](#where-a-base-or-facility-may-be-built)). `base_distance(system) <= 3500` is "within 3500 map units of one of your bases". |
 | `price_share`, `hub_cost` | number | 0, 0 | App 0.22.50 (RQ-S-08): when `price_share` is above 0, a new base costs `price_share` × (`hub_cost` + its `template`'s modules as they would be chosen now), in place of `cost`. `interceptor`: 0.75 and 1,500,000 (**verified**, README §3.1). |
@@ -496,7 +496,8 @@ base_types:
     storage: 120                                # the hub's store, in item sizes
     placement: base_distance(system) <= 3500
     limits: {…, storage: 2}                     # at most two supply depots
-    template: [hangar, sensor, laboratory]      # sensor: a group — the deep radar once known
+    # sensor: a group — the deep radar once known
+    template: [hangar, sensor, laboratory, quarters, supply_depot, ray_battery]
 ```
 
 The `interceptor` base type sets `placement: base_distance(system) <= 9000` (1.5 light years)
@@ -1672,7 +1673,8 @@ The supply settings (a global section).
 | `survey_loss` | fraction | 50 % | Chance that an attacked survey ship is lost when its battle is **not flown** — auto-resolved, let be, or left early (app 0.20.0; before, a fixed 50 % in the code). |
 | `survey_item` | item id | none | App 0.22.109: the item that **is** a survey ship. A survey then takes one from the base's store, and the ship flies back there after its report (to the nearest base if that one is gone). Give the player the first in `start.stock`, and give the item a price or a `prod_time`. Without the key survey ships are free and gone after the survey. |
 | `survey_speed` | number | 900 | Survey ship speed, map units an hour. |
-| `convoy_speed` | number | 500 | Convoy speed, map units an hour. |
+| `convoy_speed` | number | 500 | Convoy speed, map units an hour. `default`: 60 for both since app 0.22.135 (before, 900 and 450). |
+| `attacks_per_day` | yes/no | no | App 0.22.135: `ambush_chance`, `survey_attack_chance` and `trade.transports.ambush_chance` are for **each day under way** instead of for a trip: a trip of *h* hours is attacked with 1 − (1 − chance)^(*h* / 24). With `response`, a survey ship is then caught anywhere on its way out, and `tempo`'s peace after an alarm is asked for when the raiders would set out, not when the ship does. `default`: yes, with 18 %, 16 % and 4 %. |
 | `construction_strikes` | `{from, max, chance, mission, setback}` | none | Enemy strikes on facilities under construction ([below](#construction-strikes), app 0.16.4). Without it there are none. Its `mission` needs a protected role too (a load error since app 0.20.0). |
 | `construction_stages` | mapping model-set state: fraction | `{build_25: 0%, build_60: 60%, build_90: 90%}` (since app 0.20.1; 0.20.0 used 0 / 50 / 80 %) | The construction stages (app 0.20.0, R-STR-022): each **state of the hub's model set** with the progress it starts at. Listed in any order; sorted by where they start. A site shows the last stage it has reached, on the map and in its defence battle; when finished, the intact model. A value that is not a percentage is a load error. See [Construction stages and the stand-in](#construction-stages-and-the-stand-in). |
 | `ambush_mission` | mission id | none | The battle flown when the player escorts an ambushed convoy (app 0.9.2). With it, an ambushed convoy **waits** where it is and the clock stops: the player flies its escort, and the share of the mission's [`cargo:`](missions.md#the-mission) role still aboard at the end is delivered — or lets it fight through (auto-resolved as below). Without it every ambush is auto-resolved. An unknown mission is a load error. The default campaign sets `convoy_ambush`. |
@@ -2294,7 +2296,8 @@ A script can also ask `sees(<class>)`: whether a base or probe sees the map's fi
   (each with a `shield` and an `armor` slot since 0.16.1), ten module kinds (hangar, quarters, radar,
   deep radar, laboratory, workshop, shipyard, cosmium refinery, ray battery and, since app 0.19.0,
   the supply depot: 150 more store room, at most two a base) and the `guard_base` type
-  (template hangar, the best `sensor` — the radar, the deep radar once known — and laboratory;
+  (template hangar, the best `sensor` — the radar, the deep radar once known —, laboratory, ray battery and, since
+  app 0.22.135, crew quarters and supply depot;
   at most 6 bases, `placement: base_distance(system) <= 3500`; a hub store of 120 since app
   0.19.0). The hangar loses its craft and the quarters their pilots when wrecked
   (`on_destroyed`); `economy.dismantle` and `economy.repair` are both 50 %.

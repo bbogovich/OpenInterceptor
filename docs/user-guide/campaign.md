@@ -233,8 +233,9 @@ in store; research *Force fields* and *Saucer alloys* for better ones (app 0.16.
 **Training** (app 0.16.7): a pilot in training improves every stat a little each day (in the
 default campaign 0.4 points, up to the stat's best) and costs money each day (400) until you
 press *Stop training*. **Dismiss** removes a pilot from the roster for good. **Quarters**: you
-can keep only as many pilots as your bases house — the Gatehouse houses four, the four you start
-with, so build *Crew quarters* (six more) before hiring (app 0.16.10). **Defence**: each *Ray
+can keep only as many pilots as your bases house. Since app 0.22.135 every Guard base comes with a *Crew quarters* module and a
+*Supply depot*, the Gatehouse too: room for twelve pilots (six in the module, six bunks in the hub) and for 270 of stores
+(150 in the depot, 120 in the hub). A campaign saved before is given both once, when it is loaded. **Defence**: each *Ray
 battery* gives a base a 15 % chance of driving off a raid that reaches it unopposed (two: 28 %).
 
 ## Interceptions and battles
@@ -666,6 +667,26 @@ where they stand. A new base has one, on top of the spire. Build more on the *Ba
 sides they leave open. Hangars stand on the pods at the ends of the arms, and each kind of module has its own shape.
 A module shot off is a wreck until it is repaired.
 
+### How long journeys take
+
+*App 0.22.135, default campaign.* A typical lane is 2,700 map units. Rockets cross it in three to four hours; everything
+heavy is slow.
+
+| Who | From star to star |
+|---|---|
+| Your rockets | 3 to 4 hours |
+| Frigate, destroyer, carrier | half a day, 18 hours, a day |
+| Freighters of the companies and the colonies | a day and a half |
+| Your survey ships and supply convoys | two days |
+| Colony ships | two and a half days |
+
+**The longer the way, the greater the danger.** Raiders look for ships under way every day: a convoy has an 18 % chance a day
+of being ambushed, a survey ship 16 % on its way out, a company's freighter 4 %. Two days are twice as dangerous as one. A
+survey ship can be caught anywhere on the way out, not only at its star; raiders are seen four hours before they strike, and
+rockets get there in time from a base one lane away. Beat them off, and it flies on. Yours are left alone for the first five
+days and for three days after an alarm, counted from when the raiders would strike. So plan ahead: order parts early, and keep
+bases near your routes.
+
 ### Survey ship attacked
 
 *In the default campaign since app 0.22.103, the attackers are [seen first and help flies there](#raiders-on-their-way).
@@ -701,7 +722,7 @@ They buy from each other, sell to you and to others, and build more sites when t
 *Supply* > *Companies* lists them, with your reputation and what each site has in stock. Their sites are on the
 map like your own.
 
-- **Buying.** What a company has in stock comes from the nearest one by transport, within a day or so. The rest comes from
+- **Buying.** What a company has in stock comes from the nearest one by transport, within a few days. The rest comes from
   Earth: a quarter dearer, in five days. Select an item under *Market* > *Buy* to see who has it. Craft
   always come from Earth.
 - **Prices** rise when stock is low or something is in demand, and fall with your reputation.

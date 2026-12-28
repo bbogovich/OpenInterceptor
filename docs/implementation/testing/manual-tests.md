@@ -4227,3 +4227,30 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | Preconditions | App 0.22.134 or later. |
 | Steps | Set the environment in Surroundings, put down an object, two asteroid fields and a minefield; save; fly the mission. |
 | Expected | Everything is where the map showed it; the mission loads with no `--check` errors. |
+
+### MT-6-253 — The first base has quarters and a depot
+
+| | |
+|---|---|
+| Scenario | Strategy screen, *Bases* (default) |
+| Preconditions | App 0.22.135 or later; a new campaign, and a save from an older version. |
+| Steps | Open *Bases* and the Modules tab of the Gatehouse, in the new campaign and in the old save. Save, load again. |
+| Expected | Crew quarters and a supply depot stand on the station and in the list; 12 places for pilots, 270 of stores. The old save has one of each, and loading it again adds no more. |
+
+### MT-6-254 — Journeys of days
+
+| | |
+|---|---|
+| Scenario | Star map (default) |
+| Preconditions | App 0.22.135 or later. |
+| Steps | Send the survey ship to a neighbouring star and a rocket to the same place. Order goods from a company. |
+| Expected | The rocket is there in hours, the survey ship in about two days, the freighter in a day or two. The hours shown on the map agree. |
+
+### MT-6-255 — A survey ship caught between the stars
+
+| | |
+|---|---|
+| Scenario | Star map (default) |
+| Preconditions | App 0.22.135 or later; day 6 or later. An addon with `logistics: {survey_attack_chance: 90%}` saves waiting. |
+| Steps | Send a survey ship. When raiders are reported, send rockets to meet them or to the ship; win. Another time, let it be. |
+| Expected | Raiders are seen about four hours ahead, making for a point on the lane. The ship stops where they meet it and wears down. Relieved, it flies on, surveys and comes home; left alone, it is lost. |

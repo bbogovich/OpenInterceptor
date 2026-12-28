@@ -1156,6 +1156,12 @@ blinking bar there, in every skin; the name stands on its own line. Checked by u
 cross-hairs and its distance while the target changes; `target_marked` returns to it. *Target in sights* no longer drops the target when nothing
 is ahead. Checked by unit tests and screenshots; not flown yet (MT-6-125).
 
+**Slow ships and a furnished base** (app 0.22.135; branch `bases/starting-quarters`). Guard bases come with crew quarters and a supply
+depot, older saves too (`housing:` marks a save). Convoys, survey ships, freighters and capital ships of the default campaign are slow;
+`logistics.attacks_per_day` makes the chance of an attack grow with the days under way, and survey ships are caught between the stars
+(`Survey::ambush_in`, `LogisticsDef::attack_chance`). Unit-tested. Over 80 campaigns of six months played by the computer: research,
+battles and facilities as before, funds 12 % and score about 20 % lower. X-COM is unchanged. Not played yet (MT-6-253 to 255).
+
 ## Mission editor
 
 **ME1** (app 0.22.133; branch `modding/mission-editor`). *Edit missions* on the Mods and Packs pages: the

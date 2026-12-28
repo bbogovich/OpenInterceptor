@@ -30,7 +30,7 @@ base_types:
     view: {class: carrier, slots: [mount1, mount2], modules: {defence: naval_turret, default: none}}
     capital:
       class: carrier
-      speed: 220
+      speed: 110
       price: {of: guard_base, share: 66.7%}
       stock: 1
       restock: 90d
