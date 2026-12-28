@@ -357,7 +357,9 @@ Most of them are out of your first rockets' reach. New bases bring them into it.
 **Diplomatic envoys** (app 0.22.128). Once the Dominion is back, the Senate now and then asks for an escort. Its courier, a small capital ship with one
 poor gun, flies to within five kilometres of a science station, a research ship or a company's works or mine, and sends a shuttle across. The shuttle stays
 three to five minutes and must get back into the courier's hangar; then the courier leaves by the nearest jump point. Saucers or pirates try to stop
-it: the shuttle first, and after the talks the courier. If the first shuttle is lost a second one flies. The Senate pays for a success, and more if both
+it, in several lots (app 0.22.130): two at a time for the courier, three times, from 40 seconds on and two minutes apart; one for the shuttle as it
+leaves; two at a time while it is docked; three for its way home, if you have beaten those before. One time in four they attack the host as well. After
+the talks all of them want the courier. If the first shuttle is lost a second one flies. The Senate pays for a success, and more if both
 its rockets survive. No two of these battles need be alike.
 
 **Objectives.** A briefing lists the primary objective, which decides the battle, then secondary ones, which are worth something, and tertiary ones from
@@ -718,6 +720,8 @@ are inside: then there is purple lightning all round, and the line *Press H to j
 leave the point.
 
 - **Decided battles:** once the mission is won or lost you can jump from anywhere.
+- **Something is coming** (app 0.22.130): 15 seconds before craft come out of a jump point it opens, a bubble of lightning seen from far off, and
+  its spiral on the radar flashes in a closing ring. It collapses with a flash once they are all here.
 - **Over a planet** there are no jump points. Climb until the line appears.
 - **Ambushes:** the squadron starts well away from its jump point, which lies behind it.
 - **The pause menu** can still take you out before the end. Away from a jump point it costs you the craft, and says so.

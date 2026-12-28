@@ -135,7 +135,7 @@ missions:
 | `spread` | distance | 120 m | How far apart the members are, side by side across the line of sight. |
 | `clear` | distance | the bigger hull's radius, at least 25 m | App 0.22.104: free space, hull to hull, to every craft already in the battle. A member that would enter closer is moved sideways until it has it, so one ship to protect `at: {distance: 0m}` stands beside the player, not on top. |
 | `hangar` | role name | none | App 0.22.126: it comes out of the hangar of that role's ship, instead of everything above ([Carriers](#carriers-and-docking)). |
-| `jump_point` | `random` or `nearest` | none | App 0.22.127: it comes out of one of the battle's [jump points](#jump-points): any, drawn by lot for each arrival, or the one nearest to `from`. It faces the `from` role. `distance` and `bearing` do not count then. |
+| `jump_point` | `random`, `other` or `nearest` | none | App 0.22.127: it comes out of one of the battle's [jump points](#jump-points): any, drawn by lot for each arrival; any but the player's own (`other`, app 0.22.130); or the one nearest to `from`. It faces the `from` role. `distance` and `bearing` do not count then. |
 
 Members face the player's start. A role placed `from` another role that has not arrived (or has
 no survivors) is placed relative to the player's start.
@@ -215,7 +215,7 @@ the view only from inside, as lightning.
 ```yaml
 flight:
   jump_points: {radius: 800m, time: 3s, arrival_speed: 260, ambush_distance: 6km,
-                color: [0.72, 0.35, 1.0], texture: textures/jump_lightning.png}
+                notice: 15s, open_time: 2s, color: [0.72, 0.35, 1.0], texture: textures/jump_lightning.png}
 ```
 
 | Key | Default | Meaning |
@@ -224,6 +224,8 @@ flight:
 | `time` | 3 s | The hyperdrive's countdown there. A craft carried out of the sphere breaks it off |
 | `arrival_speed` | 0 | How fast the player and the wingmen come out of theirs, m/s |
 | `ambush_distance` | 6 km | How far behind an `ambushed` player the way in lies |
+| `notice` | 0 | App 0.22.130: a jump point opens this long before a role or a wave comes out of it: a bubble of lightning seen from outside, and a flashing spiral on the radar. 0: it does not |
+| `open_time` | 2 s | How long the bubble takes to grow. It collapses in half of that, with a flash, once nobody else is on the way there |
 | `color` | purple | The spiral and the lightning |
 | `texture` | none | The lightning: a picture that repeats on all sides, bright on black. Without it nothing is drawn |
 
@@ -235,6 +237,10 @@ Which jump points a battle has:
 
 Two never overlap, and none lies outside the arena. **Over a planet** (an environment with atmosphere and a `ceiling`) there are
 none: the way out is up, above the ceiling, where the player is asked instead of being taken out of the battle.
+
+**Announced arrivals** (`notice`). They hold for whoever comes with `at: {jump_point: …}`, not for arrivals at a `distance` and not for hangars. The point is
+chosen when it opens. An arrival never comes sooner than `notice` after its condition holds, whatever its `delay` or `after` says; so for craft that
+should be there when something happens, ask for something that happens 15 seconds before.
 
 AI craft with `travel`, `retreat` (`jump: true`), `tow` and `dock` fly to one before they jump. Not bound to jump points are classes
 with [`free_jump`](reference.md#ship-classes), a craft with an [`off_lanes`](strategy.md#items-and-hulls) engine, the player's side once the mission is

@@ -404,8 +404,7 @@ much of what triggers will do, while a mission that never comes up in a campaign
 
 ## 12. Decisions and questions
 
-Q1, Q2 and Q4 were decided by the user on 2026-12-28. For the others the proposal stands until it is
-changed.
+All but Q3 were decided by the user on 2026-12-28. For Q3 the proposal stands until it is changed.
 
 | # | Question | Decision or proposal |
 |---|---|---|
@@ -413,8 +412,8 @@ changed.
 | Q2 | The two views: from above and from the side? | **Decided: both, and a third view in depth** that can be panned, zoomed and turned. |
 | Q3 | Shall the default campaign's missions move to `offer:`, `orders:` and `triggers:`? | Proposal: **not at once.** Both ways work; move one when it is changed anyway. |
 | Q4 | May a mod change how many attacks a month there are? | **Decided: no.** Missions of mods share the campaign's `tempo`; otherwise five mods bring five times the attacks. |
-| Q5 | What if a mission's needs can never be met, because a mod took the topic away? | Proposal: **say so** on the *Check* page and at loading, and leave the mission out. |
-| Q6 | Sharing mods: a file to send? | Proposal: **later**. *Show folder* is enough for now. |
+| Q5 | What if a mission's needs can never be met, because a mod took the topic away? | **Decided: say so** on the *Check* page and at loading, and leave the mission out. |
+| Q6 | Sharing mods: a file to send? | **Decided: later.** *Show folder* is enough for now. |
 
 ## 13. All options
 

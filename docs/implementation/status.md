@@ -1059,6 +1059,11 @@ works meanwhile. Things under way are drawn at their true place on the map.
 **Room at the start of a battle** (app 0.22.104). Craft enter clear of those already there (`at.clear`), and a craft inside a
 large hull is eased out. Unit-tested; not played yet (MT-6-131).
 
+**Envoys under attack, jump points that open** (app 0.22.130; branch `missions/envoy-waves`). The envoy mission has five groups of attackers in waves, one of them
+only one time in four (64 forms). A jump point opens 15 s before craft come out of it (`flight.jump_points.notice`); `jump_point: other`. Only missions whose
+craft come by a jump point show it: `voyage_pirates` and `diplomatic_envoy`; elsewhere reinforcements still appear at a distance. Unit-tested,
+simulated, with screenshots; not played yet (MT-6-227, MT-6-231).
+
 **Mods and Packs** (app 0.22.129; branch `modding/workshop`). Two pages in the options list mods and packs, switch and play them, make new ones, and copy
 definitions and files from their base (`content/workshop.rs`, `app/workshop.rs`). A mod's file now replaces its base's file of the same path. The mission
 editor is [designed](../specification/design/mission-editor.md), not built. Unit-tested, with screenshots; MT-6-229, 230.

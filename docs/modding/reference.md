@@ -561,7 +561,7 @@ Texture names match a model's textures by file name without folder or extension,
 | `radar_blip` | percentage | 4% | App 0.22.94: a craft's size on a radar scope, as a share of the scope. Stations are 1.7 times as large, modules mounted on one 0.7 times; craft are drawn on top. `default`: 2%. |
 | `hyperspace_time` | time | 10 s | Hyperdrive countdown (doubled while the hyperdrive is damaged). |
 | `docking` | bool | no | App 0.22.126: craft that dock hold on to each other at their dock points, and there are hangars ([Carriers and docking](missions.md#carriers-and-docking)). |
-| `jump_points` | map | none | App 0.22.120: `{radius, time, arrival_speed, ambush_distance, color, texture}`: craft leave only from [jump points](missions.md#jump-points). |
+| `jump_points` | map | none | App 0.22.120: `{radius, time, arrival_speed, ambush_distance, notice, open_time, color, texture}`: craft leave only from [jump points](missions.md#jump-points). |
 | `bolt_frame` | `world` / `ship` | `world` | How a beam shot moves once fired. `world` is physics: it leaves with the ship's velocity plus the muzzle's turn velocity plus its muzzle speed, then flies straight. `ship` (arcade): for `bolt_carry` it moves in the ship's frame, turning with the nose, then flies straight ([Simulation](../implementation/architecture/sim.md#combat-simcombat)). |
 | `bolt_carry` | time | 0.3 s | With `bolt_frame: ship`, how long a shot stays in the ship's frame. |
 | `bolt_inherit` | bool | `true` | `true`: a shot leaves with the firing ship's velocity (and the muzzle's turn velocity) plus its muzzle speed. `false`: with its muzzle speed alone, along the barrel (app 0.22.0). The AI's lead and the HUD's lead indicator follow it. `interceptor`: `false`, as the original (verified). |

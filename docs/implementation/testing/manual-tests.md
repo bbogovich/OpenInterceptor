@@ -4091,7 +4091,7 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | Scenario | Default campaign, mission `diplomatic_envoy` (Launcher, Missions, "Diplomatic envoy") |
 | Preconditions | App 0.22.128 or later. |
 | Steps | Escort the courier. Stay with the shuttle while it is docked, and until it is back in the hangar. See the courier out. Fly it three or four times. Once, let the first shuttle be shot down. |
-| Expected | The courier stops about 4.8 km from its host; only then does the shuttle leave the hangar. It stays 3 to 5 minutes. Raiders go for the shuttle, and for the courier and its rockets once the talks are over. A lost shuttle is replaced once. Place, host and enemy differ from battle to battle. |
+| Expected | The courier stops about 4.8 km from its host; only then does the shuttle leave the hangar. It stays 3 to 5 minutes. Since app 0.22.130: two enemies come for the courier at 40 s, and again at 2:40 and 4:40; one for the shuttle as it leaves, up to three times; two at a time while it is docked, up to three times; three, twice, for its way home if those before are beaten. In about one battle of four two more, three times, attack the host. Once the talks are over all of them want the courier. A lost shuttle is replaced once. Place, host and enemy differ from battle to battle. |
 
 ### MT-6-228 — The Senate asks for an escort
 
@@ -4119,3 +4119,12 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | Preconditions | App 0.22.129 or later. |
 | Steps | Make a pack that extends *Perils of the Void*. *Play this*. Start a new campaign. Return to the first campaign the same way. Type a name that is in use already. |
 | Expected | The new pack plays like the campaign it extends, and has its own saves. The name in use is refused with a message. |
+
+### MT-6-231 — A jump point opens
+
+| | |
+|---|---|
+| Scenario | Default campaign, missions `diplomatic_envoy` and `voyage_pirates` |
+| Preconditions | App 0.22.130 or later. |
+| Steps | Watch the radar and look towards the other jump points in the first minute, from far off and from near by. Fly through one as it opens. Stay for several waves. |
+| Expected | 15 s before craft arrive a bubble of lightning grows in 2 s with a small flash; the spiral on the radar flashes in a closing ring. The craft come out of it, it collapses and is gone with a lens flare. With more craft on the way it stays open. |

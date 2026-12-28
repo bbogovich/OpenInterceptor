@@ -886,6 +886,11 @@ Debugging: a tug that hovers beside its prey without towing has no free power st
 (`open_ways`). Without `flight.jump_points` all of it answers "anywhere". Debugging: a craft that circles a jump point is usually too fast for its
 turning circle; `make_for` slows it down.
 
+**Opening** (app 0.22.130). `mission/gates.rs` chooses the jump point of an arrival `notice` seconds before it is due (`announce`), remembers it in
+`RoleRun::gate` or `waves_gate`, and closes every open one nobody is on the way to (`close_gates`). A `JumpPoint` holds only the times `opened` and
+`closed`; `size()` and `flash()` work out the picture from them, so the simulation knows nothing of drawing. `render::draw_open_jump_points` draws the
+bubble with the shells of `render/jump.rs` and the lens flare (`jump::flare`).
+
 ## Gliding (`ai::glide`, `Controls::glide`, app 0.22.120)
 
 The AI writes the velocity it wants into `Controls::glide`, and `flight::step` brings a class with `glide` to it before any other flight model is
