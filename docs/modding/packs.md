@@ -1,7 +1,7 @@
 # Packs
 
 A **pack** is a folder of content with a `pack.yaml` manifest. The engine loads packs from three
-places, in this order (app 0.4.2):
+places, in this order:
 
 1. `resources/` — what ships with the game: the default campaign in `resources/default/`;
 2. `packs/` — the bundled mods, such as `interceptor` (`--packs <dir>` replaces this folder only);
@@ -13,7 +13,7 @@ no `pack.yaml` and is read only through `original:` references. Within a folder,
 **ordered so that every pack comes after the packs it depends on** (otherwise keeping that
 order). Later packs override earlier ones, key by key.
 
-Since Stage 2 not every pack found is loaded: the player plays **one campaign**, and only the
+Not every pack found is loaded: the player plays **one campaign**, and only the
 packs that belong with it load — see [Mod kinds and the active set](#mod-kinds-and-the-active-set).
 
 Default mods folder: macOS `~/Library/Application Support/OpenInterceptor/mods/`, Linux
@@ -30,9 +30,8 @@ includes them:
 - **mods** are added externally, in the user's local mods folder.
 
 A mod built on another pack, which adds to it or overrides its assets, is an **extension** of that
-pack (planned in the Mod Designer;
-[R-MOD-023](../specification/requirements/modding.md#r-mod-023-new-pack-from-a-base)). Today it
-is written as a campaign with `parent:` or an addon with `targets:`, below.
+pack: a campaign with `parent:` or an addon with `targets:`, below. The game's
+[Mods and Packs pages](#the-mods-and-packs-pages) make both.
 
 !!! note "Open"
     Where exactly the line between a pack and a mod falls is to be settled, for example whether a
@@ -80,6 +79,7 @@ flowchart LR
 
 | Where | How |
 |---|---|
+| Options, **Packs** | *Play this* on the [Packs page](#the-mods-and-packs-pages) (app 0.22.129); the options' *Campaign* row steps through them. |
 | Launcher | The header shows *Campaign: …*; **Tab** (pad **Y**) switches to the next campaign and reloads content. |
 | `settings.yaml` | `game: {campaign: default}` — the launcher writes the last choice here. |
 | Command line | `--campaign <id>`. |
@@ -118,19 +118,48 @@ packs:
 
 A disabled pack contributes nothing — no rules, no scenarios, no asset overrides — so removing
 an id from the list restores the mod, and adding it restores the originals. Packs that depend
-on a disabled pack are skipped too. (XWVM offers the same whole-pack switch in its launcher's
-*Game Content* screen; a launcher screen for this is planned for Stage 5.)
+on a disabled pack are skipped too. The Mods page switches them with a click.
+
+## The Mods and Packs pages
+
+App 0.22.129: *Mods* and *Packs*, at the foot of the main menu's **Options**, list what is
+installed. *Mods* shows addons and libraries, *Packs* the campaigns. A pack that cannot be read is
+listed with the reason.
+
+| Button | Does |
+|---|---|
+| **On / Off** (Mods) | Switches the mod for every campaign: `packs: {disabled: …}` in `settings.yaml`. |
+| **Play this** (Packs) | Loads that campaign. |
+| **New mod**, **New pack** | Asks for a name and a **base campaign**, and writes the folder: `pack.yaml` (`kind: addon` with `targets:`, or `kind: campaign` with `parent:`) and empty content folders. The folder's name and the `id` come from the name. |
+| **Take from base** | Lists everything the base offers, its own parents' things included: each definition of `missions/`, `rules/`, `strategy/` and `campaign/`, by section, and each file of models, textures, images, sounds, music, scripts, scenarios and cutscenes. *Take it* copies one into the mod. Only for mods and packs in your mods folder. |
+| **Show folder** | Opens the folder in the system's file browser. |
+
+What was taken **replaces** the original:
+
+- A **definition** goes into a file of its own, such as `missions/missions-convoy_ambush.yaml`,
+  with its comments. It is laid over the base's [key by key](rulesets.md), so delete the keys you
+  do not change: they then follow the base when it is updated. To **extend** instead, rename the
+  copy (a new id), or keep only `inherit: <the original's id>` and the keys that differ.
+- A **file** keeps its path, and stands in for the base's file of that path (below). A model
+  brings its `.mtl` and textures along.
+
+Files are edited in your own editor. Leaving the page loads the content again; so does
+starting the game. `--screen mods` and `--screen packs` open the pages at once.
 
 ## Layout
 
 ```text
 my-campaign/
   pack.yaml             the manifest (required)
-  rules/*.yaml          ships, beams, missiles, objects, factions, cockpits, systems,
-                        behaviours, modelsets, debris, effects, flight, power, damage,
-                        sounds, audio
-                        (all files loaded, in file-name order)
-  campaign/*.yaml       campaigns: the campaign ruleset (name, difficulty levels)
+  rules/*.yaml          ships, beams, missiles, objects, stations, factions, cockpits,
+                        systems, behaviours, formations, modelsets, debris, effects,
+                        environments, flight, power, damage, sounds, audio, music, skins,
+                        screens (all files loaded, in file-name order)
+  missions/*.yaml       missions: the battles
+  strategy/*.yaml       the campaign's map, economy, research, bases, raids, events, arcs …
+  campaign/*.yaml       campaigns: the campaign ruleset (name, menu, difficulty levels)
+  scripts/*.ois         scripts for behaviours, missions and events
+  cutscenes/*.yaml      scenes played by the engine
   text/<lang>/*.yaml    player-visible strings by key; imports of the original's text
   scenarios/*.yaml      playable arenas (all files loaded)
   models/*.obj, *.mtl   models (any folder works; paths are written in the rules)
@@ -139,8 +168,9 @@ my-campaign/
   sounds/*.wav          sounds; sounds/<name>.wav also replaces an original sound
 ```
 
-Only `pack.yaml` is required; every folder is optional. Every rule file may live in any of
-`rules/` or `campaign/`; the split is a convention.
+Only `pack.yaml` is required; every folder is optional. The files of `rules/`, `missions/`,
+`strategy/` and `campaign/` are read alike: any section may stand in any of them, and the split
+is a convention.
 
 ## `pack.yaml`
 
@@ -176,8 +206,8 @@ format: 2                  # mod-format version it was written for
 
 | Pack | Folder | Needs original data | Contents |
 |---|---|---|---|
-| `default` | `resources/default` | no | Campaign **Perils of the Void**: the original-free default campaign — 1950s film-serial rocket ships of the Interplanetary Guard against the flying saucers of the Umbral Dominion. Seven factions, six beams and two missiles, playable rockets `comet`, `meteor`, `thunderbolt` flown from the 3D cockpit `guard`, saucers, a robot sentinel, freighters, stations, systems and power rules, behaviours with four difficulty levels, and the scenarios `rocket-vs-saucer`, `dominion-raid`, `black-comet-ambush`, `systems-trial`. Models, textures and sounds are generated by `tools/default_assets/`. **Copy this to start a mod** — see [Make your first mod](first-mod.md). |
-| `interceptor` | `packs/interceptor` | yes | Campaign. Rules that inherit the original `GameSettings.ini` sections, the class → mesh mapping, cockpits, systems and power rules (`rules/systems.yaml`), the campaign ruleset with the original's five difficulty levels, event sounds, and the test scenarios `flight-test`, `combat-test`, `gunnery-range`, `station-tour`, `systems-trial`. **No assets**: every model, texture, image and sound is an `original:` reference into the player's original data (an installed copy or the CD). |
+| `default` | `resources/default` | no | Campaign **Perils of the Void**: rocket ships of the Interplanetary Guard against the flying saucers of the Umbral Dominion, with a full strategy layer, a story of fifteen chapters and more than sixty missions. Everything the engine offers is used in it, so it is the worked example for every page here. Models, textures and sounds are generated by `tools/default_assets/`. To change it, make a mod on the [Mods page](#the-mods-and-packs-pages); to start from a copy, see [Make your first mod](first-mod.md). |
+| `interceptor` | `packs/interceptor` | yes | Campaign **X-COM: Interceptor**, with the original's strategy layer, missions and five difficulty levels. **No assets**: every model, texture, image and sound is an `original:` reference into the player's original data (an installed copy or the CD). |
 
 ## Asset references
 
@@ -185,11 +215,25 @@ Rules refer to assets with a reference string:
 
 | Written as | Means |
 |---|---|
-| `models/scout.obj` | A file in the pack that wrote the reference. `\` is accepted; `.` and `..` are normalised **inside the pack** (`models/../textures/a.png` = `textures/a.png`); a path that would leave the pack, starts with `/` or contains `:` is refused. |
+| `models/scout.obj` | A file in the pack that wrote the reference, or the [file that replaces it](#replacing-files-of-a-pack). `\` is accepted; `.` and `..` are normalised **inside the pack** (`models/../textures/a.png` = `textures/a.png`); a path that would leave the pack, starts with `/` or contains `:` is refused. |
 | `original:INTTYPEA` | A named resource in the original DLLs; the kind comes from the key (`model` → an `XMSH` mesh). |
 | `original:CockpitA.dll#12000` | Resource 12000 of a specific original DLL (cockpit `image`). |
 | `original:sprite#372`, `original:sprite#372+1` | Row 372 (or 373) of the original interface's sprite table: an image in whichever original DLL holds it, drawn with its corner colour transparent (app 0.22.10; [Sprite buttons](screens.md#sprite-buttons-toggles-and-radio-groups)). |
 | `original:GameSettings.ini`, `original:target lock.wav` | An original file, found by name anywhere in the data folder (any case). |
+
+### Replacing files of a pack
+
+App 0.22.129: a mod replaces a file of the campaign it changes by having a file at the **same
+path**: `models/comet.obj` in an addon for `default` is the Comet that is flown. No rule has to be
+written. The last pack loaded wins. This holds for the campaigns (their addons and the campaigns
+that extend them), and for any pack another one names in `depends`; two addons that know nothing
+of each other keep their own files, even under the same name.
+
+The other way round, a rule may name a file its own pack does not have: then the file of a pack
+loaded before it is meant. A definition copied into a mod therefore still finds its models and
+sounds.
+
+### Textures and original assets
 
 Textures named inside a model are looked up as `textures/<name>.png` then `.tga` in every pack,
 latest pack first, before falling back to the original `XTXR` texture of that name. Dropping

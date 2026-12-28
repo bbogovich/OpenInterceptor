@@ -1,8 +1,8 @@
 # Scenarios and missions
 
 A scenario is a playable arena in a pack's `scenarios/*.yaml`. The testbed's live test
-environments are scenarios; Stage 3 missions extend the same format with objectives and
-scripts. A later pack's scenario with the same `id` replaces the earlier one. Every key, with
+environments are scenarios. A battle with objectives, waves and rewards is a
+[mission](missions.md), which has a format of its own. A later pack's scenario with the same `id` replaces the earlier one. Every key, with
 type and default: [Mod file reference › scenario files](reference.md#scenario-files-scenariosyaml)
 (from `src/content/files.rs`, read by `src/content/scenario.rs`).
 

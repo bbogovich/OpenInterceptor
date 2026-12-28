@@ -1059,6 +1059,10 @@ works meanwhile. Things under way are drawn at their true place on the map.
 **Room at the start of a battle** (app 0.22.104). Craft enter clear of those already there (`at.clear`), and a craft inside a
 large hull is eased out. Unit-tested; not played yet (MT-6-131).
 
+**Mods and Packs** (app 0.22.129; branch `modding/workshop`). Two pages in the options list mods and packs, switch and play them, make new ones, and copy
+definitions and files from their base (`content/workshop.rs`, `app/workshop.rs`). A mod's file now replaces its base's file of the same path. The mission
+editor is [designed](../specification/design/mission-editor.md), not built. Unit-tested, with screenshots; MT-6-229, 230.
+
 **Diplomatic envoys** (app 0.22.128; branch `story/consortium`). One new mission in 32 forms, drawn per battle by `random:` (place, host, enemy), with the
 Senate's courier and shuttle as new craft. New for modders: `random:`, `distance(role, role)`, `change: {goal:}`, `duration: [least, most]` for docking.
 Unit-tested and simulated; not played yet (MT-6-227 and MT-6-228).

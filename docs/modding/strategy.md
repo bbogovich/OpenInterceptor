@@ -94,6 +94,7 @@ names it. Difficulty level ids are constants as well (`difficulty >= veteran`).
 | `alien_tech` | number | App 0.22.50: the rival's tech level, 1 – 3 ([`strategist.economy`](story.md#strategist); 1 without it). |
 | `capital_ships`, `systems_held`, `colonies`, `prisoners_held`, `prisoners_lost`, `prisoners_rescued` | number | App 0.22.77: [Capital ships, colony ships and prisoners](capital-ships.md#campaign-queries). |
 | `alien_bases`, `alien_outposts` | number | App 0.22.50: the rival's bases and outposts on the map ([`alien_bases`](#alien_bases); 0 without it). |
+| `alien_bases_known`, `alien_outposts_known` | number | How many of them the player's sensors have in range. |
 | `centre_distance(s)` | number | App 0.22.50: map units from system `s` to the map's centre — a generated map's middle, else the middle of the systems' bounding box. `interceptor`'s bases must be within 30,000 (5 ly) of it (**verified**). |
 | `fitted(x)`, `lost(x)` | number | App 0.22.116: how many of item `x` the player's craft carry now, and how many have been lost with craft so far. |
 

@@ -267,6 +267,7 @@ Fractions are 0..1 (write `25%` or `0.25`), distances metres, times seconds.
 | `target_shields` | number | The target's shields, 0..1 (1 without a target; app 0.22.70). |
 | `attackers` | number | AI pilots that have this ship as their target (app 0.22.70). |
 | `goal_distance` | distance | Metres to the nearest ship of its goal; very far without one (app 0.22.70). |
+| `goal_armed` | number | Guns and launchers still standing on the ship its goal names; 0 without one ([capital ships](capital-ships.md)). |
 | `target_disabled` | true/false | The target is disabled. |
 | `target_is_player` | true/false | The target is flown by the player. |
 | `time_in_state` | number | Seconds since the behaviour entered its state. |

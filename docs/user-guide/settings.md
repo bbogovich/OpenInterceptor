@@ -77,6 +77,11 @@ Since app 0.16.14 it also has **Full screen** (On/Off with Left, Right or Enter:
 changes at once and `graphics.fullscreen` is saved) and **Controls...**, which opens the controls
 screen ([Controls › Rebinding](controls.md#rebinding)) and returns to the main menu.
 
+Three buttons lie across the foot of the list (app 0.22.129): **Back**, **Mods** and **Packs**.
+Down reaches them, Left and Right move between them, Enter or a click opens one. *Mods* switches
+mods on and off, *Packs* chooses the campaign, and both make new ones
+([Packs › The Mods and Packs pages](../modding/packs.md#the-mods-and-packs-pages)).
+
 ## Volumes in the launcher
 
 The launcher's line of packs ends with *Music 70% (M)   Effects 100% (V)*. **M** steps the music

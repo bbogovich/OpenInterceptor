@@ -536,6 +536,7 @@ misspelled role is an error with file and line. Difficulty level names are const
 | `cargo(role)` | number | The share (0..1) of the role's cargo containers still aboard (app 0.9.2): modules of a `cargo: true` class, alive and mounted on a live member — or gone into hyperspace with it — over every cargo slot the members' classes have. A container shot off, torn away by a tractor or captured is no longer aboard. 0 when the role has no cargo. |
 | `inspected(role)` | number | How many of the role the player has inspected (`inspect:`), lost ones included (app 0.22.70). |
 | `disabled(role)` | number | How many of the role are disabled, adrift in the battle (app 0.22.115). |
+| `modules_lost(role)` | number | Modules shot or torn off the ships and stations of the role ([capital ships](capital-ships.md)). |
 | `docking(role)` | number | How many of the role have come alongside their goal (`do: dock`), done or not (app 0.22.115). |
 | `returned(role)` | number | App 0.22.126: how many are back in their hangar. |
 | `delivered(role)` | number | App 0.22.126: how many docked and then left the battle safely, by hangar or jump. |

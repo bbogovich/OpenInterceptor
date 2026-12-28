@@ -19,6 +19,11 @@ updated: 2026-11-11
 [F-PLT-005](../../definition/platforms.md#f-plt-005-game-bundling).
 **Requirements:** [R-MOD-021 – R-MOD-055](../requirements/modding.md#r-mod-021-designer-application),
 [R-PLT-007 – R-PLT-010](../requirements/platforms.md#r-plt-007-product-file).
+!!! note "Missions: a newer decision"
+    App 0.22.129 has *Mods* and *Packs* pages in the game's options. The
+    [mission editor](mission-editor.md) is designed as part of the game too: decided by the user on
+    2026-12-28, in place of D5 for missions. The rest of this page is unchanged.
+
 **Plan:** MD1 in [Stage 4](../../implementation/plan/stage-4-strategy.md#mod-and-cutscene-designer-md1),
 MD2 – MD3 in [Stage 6](../../implementation/plan/stage-6-presentation.md#mod-and-cutscene-designer-md2-md3),
 MD4 – MD6 and MD8 – MD10 in [Stage 7](../../implementation/plan/stage-7-modding.md#mod-and-cutscene-designer-md4-md6),

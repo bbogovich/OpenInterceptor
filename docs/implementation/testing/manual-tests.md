@@ -4101,3 +4101,21 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | Preconditions | App 0.22.128 or later; days pass until the Senate's message comes (a chance of 25 % every 6 to 9 days). |
 | Steps | Take the mission. Compare the briefing with the battle. Win it. |
 | Expected | The briefing names the host that is there. The debriefing shows 150 000 for the win and 50 000 more if both Senate rockets survived. |
+
+### MT-6-229 — Mods and Packs in the options
+
+| | |
+|---|---|
+| Scenario | Main menu, Options; once in the default campaign, once in X-COM |
+| Preconditions | App 0.22.129 or later. |
+| Steps | Reach *Back*, *Mods* and *Packs* with the mouse, the keyboard and a gamepad. In *Mods*, make a mod for the campaign being played. *Take from base*: take the mission `asteroid_hunt` and the model `comet.obj`. *Show folder*; change the mission's name in the file. Go back to the menu and start the mission from *Battles & tools*. Switch the mod off and look again. |
+| Expected | The three buttons lie side by side and light up as they are reached. The mod's folder has the files named in the line at the bottom. The mission shows the new name while the mod is on, and the old one while it is off. |
+
+### MT-6-230 — A new pack
+
+| | |
+|---|---|
+| Scenario | Main menu, Options, Packs |
+| Preconditions | App 0.22.129 or later. |
+| Steps | Make a pack that extends *Perils of the Void*. *Play this*. Start a new campaign. Return to the first campaign the same way. Type a name that is in use already. |
+| Expected | The new pack plays like the campaign it extends, and has its own saves. The name in use is refused with a message. |

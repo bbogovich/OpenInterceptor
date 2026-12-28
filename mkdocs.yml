@@ -83,6 +83,7 @@ nav:
           - "Format: behaviours and scripting": specification/design/format-behaviour.md
           - "Format: interface, text and media": specification/design/format-interface.md
           - "Mod designer, cutscenes and bundling": specification/design/designer.md
+          - "Mission editor": specification/design/mission-editor.md
           - "Coverage matrix": specification/design/coverage.md
       - "Original data formats":
           - specification/original-formats/index.md

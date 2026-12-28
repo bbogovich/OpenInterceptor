@@ -35,7 +35,9 @@ Void* and *Frontier* (or start with `--campaign frontier`). Only one campaign lo
 so the copy's ship ids do not clash with the original's. To change a few values of the default
 campaign instead of copying all of it, make a small addon (`kind: addon`,
 `targets: [default]`) that only contains the changed keys — see
-[Packs](packs.md#mod-kinds-and-the-active-set).
+[Packs](packs.md#mod-kinds-and-the-active-set). The game makes one for you: **Options**, **Mods**,
+*New mod*, then *Take from base* for each thing you want to change
+([Packs](packs.md#the-mods-and-packs-pages), app 0.22.129).
 
 **Editor help.** The first line of every file names its JSON Schema. The copied files point at
 the repository's `schemas/` folder. In your mods folder, run
