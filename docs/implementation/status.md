@@ -1059,10 +1059,15 @@ works meanwhile. Things under way are drawn at their true place on the map.
 **Room at the start of a battle** (app 0.22.104). Craft enter clear of those already there (`at.clear`), and a craft inside a
 large hull is eased out. Unit-tested; not played yet (MT-6-131).
 
+**X-COM's squadrons** (app 0.22.124; branch `xcom/alien-behaviour`). In `interceptor` the alien bases queue ships of real classes and raids fly exactly
+those (`campaign::fleets`); blockades, patrolling scouts and minor flights; Doomsday pieces need a tech level, money and time, and travel with their own
+escorts; the Nova Bomb hijack; the score of lost outposts; bodies by who flew the ship; a dismantled base is sold off. The default campaign is unchanged:
+two simulated 90-day campaigns match 0.22.123. What still differs from the original is DEV-130. Not played yet: MT-6-220 to 226.
+
 **Breakdowns** (app 0.22.123; branch `battle/breakdowns`). In the default campaign parts break and can be destroyed, chosen by chance; broken engines burn, disabled craft spark, and
 destroyed guns, launchers and shields have to be replaced in the hangar. Enemies aim better, first shields are weaker and cost energy, missiles hit harder, the atomic torpedo is
-slow. In *The Man Who Knew* the shuttle starts beside the frigate and each grappler waits for the one before. In nine simulated battles the shuttle was stopped in five and
-towed in three. `interceptor` is unchanged: ten simulated battles match 0.22.122. MT-6-197 to 200.
+slow. In *The Man Who Knew* the shuttle starts beside the frigate and each grappler waits for the one before. In nine simulated battles the shuttle was stopped in five
+(none of the three on Cadet) and towed in four. `interceptor` is unchanged: ten simulated battles match 0.22.122. MT-6-197 to 200.
 Grapplers have 700 hull and 200 armour (2,400 and 600 before): about 40 blaster hits once the
 shields are down. The runaway shuttle has 1,200 hull.
 

@@ -778,6 +778,26 @@ Without the section its raids follow their own `every` / `chance` schedules.
   queue_per_hangar}`: a base builds every rand[`every`) hours; while it has fewer than
   `max_hangars` hangars it adds one with `chance` + `per_hangar` × hangars; its ship queue holds
   `queue_per_hangar` × hangars (instead of `queue.max`).
+* **Squadrons of real ships** (app 0.22.124; off without `queue.classes`). `queue.classes: [wraith, spectre, …]`
+  names the classes the bases build, the plainest first. Raids then fly the ships that are queued
+  and only those: the briefing, the battle and the off-screen fight all use the same ships, and those
+  who are left fly home and queue again. `queue.picks: [{class, tech, after_month, below, by_progress}]`:
+  the next ship's class is the first rule that applies, else the first of `classes`; `below` is a
+  share of the queue, `by_progress` makes the chance the rival's progress to its next tech level.
+  `raids.draw: {base, outpost, opp, blockade, freighter, scout: [classes]}`: which queued classes fly
+  to such a target, the first ones first (a kind not listed takes any). `raids.later_month` and
+  `raids.later_sizes`: other sizes from a month on.
+* **Blockades** (app 0.22.124). `raids.blockade: {raid, after_month, offset, bounds, stays, every, chance,
+  per_level, reach}`: when the planner finds no target, and no blockade is out, it sends a squadron
+  to lie in wait `offset` beyond an outpost's sensors for `stays`; every `every` it may go after a
+  freighter within `reach`. `raids.sizes.blockade` gives its ships.
+* **Patrols and minor flights** (app 0.22.124). `scouts.go_on` is the chance to fly on from each system and
+  `scouts.out_for` the time after which they go home. `minor: {raid, gap, look, chance, most, ships:
+  [[from, to), …] by level, class, freighter, freighter_chance, offset, bounds}`: flights that pass
+  near a base, attack nothing and go home.
+* **Bodies** (app 0.22.124). `bodies: {goodies, rules: [{classes, before_month, item, chance, per_month, else}]}`:
+  whose body a won battle yields, by the craft and the month. Wrecks roll the `goodies` table; a
+  captured craft's is certain.
 * **Income.** `outpost_income`: what each outpost older than `income_after` pays the treasury per
   [`strategist.economy`](story.md#strategist) income period (with two or more outposts).
 
@@ -2018,6 +2038,8 @@ brackets is what holds without the key. `<id>` stands for a name of yours, `[]` 
 | `outposts.fallen` | out of use for this long after it fell |
 | `outposts.fallen.outpost` | an outpost |
 | `outposts.fallen.platform` | one of its platforms |
+| `outposts.fallen_score` | app 0.22.124: score when a place falls, `{outpost, platform: [player, rival]}` (0) |
+| `outposts.fallen_penalty` | app 0.22.124: taken off the player's total as well, `{outpost, platform}` (0) |
 | `outposts.stations` | what defends them in an off-screen battle (`auto_resolve.undefended`) |
 | `outposts.stations.outpost` | its station |
 | `outposts.stations.outpost.class` | the ship class whose hull and shields it has |
@@ -2077,6 +2099,7 @@ brackets is what holds without the key. `<id>` stands for a name of yours, `[]` 
 | `words.attack_platform` | one of its platforms, likewise |
 | `words.ask_drop_fit` | asked before a saved configuration is deleted (empty: not asked) |
 | `clock.calendar_months` | months end with the calendar's, not every 30 days (no) |
+| `economy.dismantle_sells` | app 0.22.124: a dismantled base's stock and craft are sold, its hub brings nothing and goods on their way are paid back (off: they move to other bases) |
 | `economy.craft_equipment` | share of what it comes fitted with that is added to a new craft's price (0 %) |
 | `economy.parts_lost` | app 0.22.123: beams, launchers and shield generators destroyed in battle leave the craft's slots and have to be replaced in the hangar; until then not even the basic issue flies there (no). Their hit points: `beams.<id>.hit_points`, `missiles.<id>.launcher_hit_points` |
 | `economy.craft_sale` | what a craft sells for: [share of its hull's cost, share of its equipment's] (not sold) |
@@ -2086,9 +2109,13 @@ brackets is what holds without the key. `<id>` stands for a name of yours, `[]` 
 | `plans.<id>.stages[].ship_when` | finished pieces wait for this before they are shipped (`rebuild`) |
 | `plans.<id>.stages[].half_until` | until this holds only half of the stage's pieces count on arrival |
 | `plans.<id>.container` | the ship class that carries the pieces; capturing one opens its stage's `topic` |
+| `plans.<id>.stages[].tech` | app 0.22.124: with `order`, the rival's tech level a piece of this stage needs |
+| `plans.<id>.order` | app 0.22.124: with `work` and `rebuild`, `{every, price}`: each piece is ordered at most this often and paid for from the plan's share of the treasury |
+| `plans.<id>.convoy` | app 0.22.124: `{ships, escort, decoy_ships, decoy_escorts, extra: {class, tech, chance}}`: shipments leave a random outpost of the rival's with just these ships |
 | `plans.<id>.decoys` | with `rebuild`: convoys carrying a piece the player lacks, which add nothing to the plan |
 | `plans.<id>.decoys.after_piece` | chance of a decoy after each real shipment |
 | `plans.<id>.decoys.idle` | chance at each work update while no convoy is out |
+| `plans.<id>.decoys.known` | app 0.22.124: chances by stage: decoys go on when the player lacks no piece (none) |
 | `plans.<id>.decoys.give_up` | after more decoys than this for a stage its topic opens by itself (0: never) |
 | `plans.<id>.rebuild` | with `work`: one piece is under way at a time, and a lost one is made again (off) |
 | `plans.<id>.warnings[].left` | or: the pieces still to come |

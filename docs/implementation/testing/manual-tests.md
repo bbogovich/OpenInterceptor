@@ -3849,3 +3849,66 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | Preconditions | App 0.22.100 or later. |
 | Steps | Click each open socket on Weapons and Armour. Rename a craft there; also a base, a pilot and an X-COM ship. Lose or sell Comet-1 and buy a Comet. |
 | Expected | A bright ring marks the chosen socket. A bar blinks behind the name while it is typed (app 0.22.102), spaces included. The new name shows everywhere. The new craft is COMET-1. |
+
+### MT-6-220 — Blockade
+
+| | |
+|---|---|
+| Scenario | X-COM, month 2 or later |
+| Preconditions | App 0.22.124 or later. |
+| Steps | X-COM, month 2 or later. An "Alien squadron" waits near an outpost and stays about 14 days. Intercept it: the briefing's ships are the battle's. |
+| Expected | broken off, the survivors fly home. |
+
+### MT-6-221 — The same ships
+
+| | |
+|---|---|
+| Scenario | X-COM, a base raid |
+| Preconditions | App 0.22.124 or later. |
+| Steps | Intercept a base raid, destroy two and jump out. |
+| Expected | the battle report's ships are gone; the rest fly home. |
+
+### MT-6-222 — Minor flight
+
+| | |
+|---|---|
+| Scenario | X-COM |
+| Preconditions | App 0.22.124 or later. |
+| Steps | Leave one alone. |
+| Expected | it passes near a base, attacks nothing and goes home. |
+
+### MT-6-223 — Nova Bomb hijack
+
+| | |
+|---|---|
+| Scenario | `--campaign interceptor --mission nova_bomb_hijack` |
+| Preconditions | App 0.22.124 or later. |
+| Steps | `--campaign interceptor --mission nova_bomb_hijack`. Disable the freighter. |
+| Expected | win and $500,000. Destroy it instead: lost. Judge whether it is too quick (the simulated pilot won in 18 to 28 s on Veteran). |
+
+### MT-6-224 — Doomsday convoy
+
+| | |
+|---|---|
+| Scenario | X-COM, after the first alien message |
+| Preconditions | App 0.22.124 or later. |
+| Steps | After the first message, intercept a convoy. |
+| Expected | one container, Spectres round it. |
+
+### MT-6-225 — Dismantle a base
+
+| | |
+|---|---|
+| Scenario | X-COM, two bases |
+| Preconditions | App 0.22.124 or later. |
+| Steps | Dismantle a base that has stock and a ship. |
+| Expected | Both are sold; nothing moves to the other base. |
+
+### MT-6-226 — Lost outpost
+
+| | |
+|---|---|
+| Scenario | X-COM, an outpost under attack |
+| Preconditions | App 0.22.124 or later. |
+| Steps | Let one fall. |
+| Expected | score falls, money does not. |

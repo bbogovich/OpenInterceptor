@@ -229,8 +229,9 @@ events are `check: scheduled`.
 `interceptor` (README §6.2, **verified** order, months and chances): alien raiders (months 2 – 7,
 10 %), rogue freighter (5 – 17, 20 %), pirate rescue (9 – 23, 20 %), arms dealer (from 6, 70 %:
 *derived*, the original uses the aliens' aggression), every 6 – 9 days. Which mission stands for
-each, and the month offset (the original's month value − 1), are *derived*; the Nova Bomb hijack
-and the recon mission are not built. `default`: Dominion scouts and a Black Comet ambush call.
+each, and the month offset (the original's month value − 1), are *derived*; since app 0.22.124 the
+Nova Bomb hijack (25 % once it is researched or being researched) is one of them. The recon mission
+is not built. `default`: Dominion scouts and a Black Comet ambush call.
 
 ## `intelligence`
 
