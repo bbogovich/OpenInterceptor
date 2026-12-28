@@ -1,0 +1,294 @@
+//! # One mission being edited
+//!
+//! A [`Doc`] holds the mod's own entry of the mission and the texts that were typed, as one
+//! `State`. Every change keeps the state before it, which is all that undo and redo need: a
+//! mission is small, so whole copies are simpler and safer than recorded operations.
+//! Nothing reaches the disk before [`Doc::save`].
+
+use super::*;
+
+/// Undo goes back at most this many changes.
+const HISTORY: usize = 200;
+
+#[derive(Debug, Clone)]
+struct State {
+    /// The mod's entry of the mission (for one only the base has: a copy of all of it).
+    own: Node,
+    /// Texts typed in the editor, by key.
+    texts: BTreeMap<String, String>,
+}
+
+impl State {
+    /// Whether two states would be written the same.
+    fn same(&self, other: &State) -> bool {
+        yaml_write::same(&self.own, &other.own) && self.texts == other.texts
+    }
+}
+
+/// A text of the mission as a page shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Text {
+    /// The text key, if the mission names one (`@key`).
+    pub key: Option<String>,
+    /// The words; empty if there are none (or the key's text cannot be read here).
+    pub words: String,
+}
+
+/// A mission being edited.
+#[derive(Debug)]
+pub struct Doc {
+    pub id: String,
+    now: State,
+    saved: State,
+    undo: Vec<State>,
+    redo: Vec<State>,
+}
+
+/// The key a new text of the field at `path` of mission `id` is saved under.
+fn default_key(id: &str, path: &[&str]) -> String {
+    match path {
+        ["name"] => format!("mission.{id}.name"),
+        ["briefing"] => format!("mission.{id}.brief"),
+        ["orders"] => format!("orders.{id}"),
+        ["debrief", result] => format!("debrief.{id}.{result}"),
+        ["chatter", n, _] => format!("chat.{id}.{}", n.parse::<usize>().map_or(0, |n| n + 1)),
+        _ => format!("{}.{id}", path.join(".")),
+    }
+}
+
+/// Puts `value` at `path` below `node`, making the maps on the way. A list on the way that
+/// the node does not have yet is first taken from `effective` (lists are replaced whole).
+fn set_in(node: &mut Node, effective: Option<&Node>, path: &[&str], value: Option<Node>) {
+    let Some((first, rest)) = path.split_first() else { return };
+    let under = effective.and_then(|e| get(e, &[first]));
+    match &mut node.value {
+        Value::Seq(items) => {
+            let Some(item) = first.parse::<usize>().ok().and_then(|i| items.get_mut(i)) else { return };
+            if rest.is_empty() {
+                *item = value.unwrap_or_else(|| Node::null(0));
+            } else {
+                set_in(item, under, rest, value);
+            }
+        }
+        Value::Map(m) => {
+            if rest.is_empty() {
+                match value {
+                    Some(v) => put(node, first, v),
+                    None => m.retain(|(k, _)| k != first),
+                }
+                return;
+            }
+            if !m.iter().any(|(k, v)| k == first && matches!(v.value, Value::Map(_) | Value::Seq(_))) {
+                if value.is_none() {
+                    return; // nothing there to remove
+                }
+                let start = under.filter(|u| u.as_seq().is_some()).cloned().unwrap_or_else(empty);
+                put(node, first, start);
+            }
+            if let Value::Map(m) = &mut node.value {
+                if let Some((_, child)) = m.iter_mut().find(|(k, _)| k == first) {
+                    set_in(child, under, rest, value);
+                    // A map emptied by a removal goes too.
+                    if child.as_map().is_some_and(<[_]>::is_empty) {
+                        m.retain(|(k, _)| k != first);
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+impl Doc {
+    /// Opens a mission of the library.
+    pub fn open(library: &Library, id: &str) -> Result<Doc, String> {
+        let own = match library.own.get(id).map(Vec::as_slice) {
+            Some([one]) => one.node.clone(),
+            Some(several) => {
+                let files: Vec<String> = several.iter().map(|o| o.file.display().to_string()).collect();
+                return Err(format!("'{id}' stands in more than one file of the mod: {}", files.join(", ")));
+            }
+            None => library.below.get(id).map(|b| b.node.clone()).ok_or(format!("there is no mission '{id}'"))?,
+        };
+        let own = if own.as_map().is_some() { own } else { empty() };
+        let now = State { own, texts: BTreeMap::new() };
+        Ok(Doc { id: id.to_string(), saved: now.clone(), now, undo: Vec::new(), redo: Vec::new() })
+    }
+
+    /// The mission as the game would read it now.
+    pub fn effective(&self, library: &Library) -> Node {
+        library.effective(&self.id, &self.now.own)
+    }
+
+    /// The mission it `inherit:`s from, if it does. ([`Doc::effective`] has that applied.)
+    pub fn parent(&self, library: &Library) -> Option<String> {
+        library.layered(&self.id, &self.now.own).get("inherit").and_then(Node::as_str).map(str::to_string)
+    }
+
+    /// The value at `path` of the mission as it would be flown.
+    pub fn get(&self, library: &Library, path: &[&str]) -> Option<Node> {
+        get(&self.effective(library), path).cloned()
+    }
+
+    /// Whether the mod's entry itself says something at `path` (else it is inherited).
+    pub fn says(&self, path: &[&str]) -> bool {
+        get(&self.now.own, path).is_some_and(|n| !n.is_null())
+    }
+
+    /// The mod's entry, as it would be written.
+    pub fn own(&self) -> &Node {
+        &self.now.own
+    }
+
+    /// Whether there is something to save.
+    pub fn dirty(&self) -> bool {
+        !self.now.same(&self.saved)
+    }
+
+    pub fn can_undo(&self) -> bool {
+        !self.undo.is_empty()
+    }
+
+    pub fn can_redo(&self) -> bool {
+        !self.redo.is_empty()
+    }
+
+    /// Makes `new` the state, keeping the old one for undo.
+    fn change(&mut self, new: State) {
+        if new.same(&self.now) {
+            return;
+        }
+        self.undo.push(std::mem::replace(&mut self.now, new));
+        if self.undo.len() > HISTORY {
+            self.undo.remove(0);
+        }
+        self.redo.clear();
+    }
+
+    pub fn undo(&mut self) {
+        if let Some(before) = self.undo.pop() {
+            self.redo.push(std::mem::replace(&mut self.now, before));
+        }
+    }
+
+    pub fn redo(&mut self) {
+        if let Some(after) = self.redo.pop() {
+            self.undo.push(std::mem::replace(&mut self.now, after));
+        }
+    }
+
+    /// The state with `value` at `path`; `None` takes the key away.
+    fn with(&self, library: &Library, path: &[&str], value: Option<Node>) -> State {
+        let mut new = self.now.clone();
+        let removing = value.is_none();
+        set_in(&mut new.own, Some(&self.effective(library)), path, value);
+        // If a base or a parent still says something there, only an empty value (`key: ~`)
+        // takes it away.
+        if removing && get(&library.effective(&self.id, &new.own), path).is_some_and(|n| !n.is_null()) {
+            let effective = library.effective(&self.id, &new.own);
+            set_in(&mut new.own, Some(&effective), path, Some(Node::null(0)));
+        }
+        new
+    }
+
+    /// Sets the value at `path`, or with `None` removes it.
+    pub fn set(&mut self, library: &Library, path: &[&str], value: Option<Node>) {
+        let new = self.with(library, path, value);
+        self.change(new);
+    }
+
+    /// The text of the field at `path` (`["name"]`, `["debrief", "win"]`).
+    pub fn text(&self, library: &Library, path: &[&str]) -> Text {
+        let raw = self.get(library, path).and_then(|n| n.as_str().map(str::to_string)).unwrap_or_default();
+        match raw.strip_prefix('@') {
+            Some(key) => {
+                let typed = self.now.texts.get(key).map(String::as_str);
+                let words = typed.or_else(|| library.text(key)).unwrap_or("").to_string();
+                Text { key: Some(key.to_string()), words }
+            }
+            None => Text { key: None, words: raw },
+        }
+    }
+
+    /// Changes a text. A key that is the mission's alone gets the new words; a key that
+    /// other missions name too is left to them, and this one gets a key of its own. A text
+    /// written inline stays inline, and a new one is saved under a key.
+    pub fn set_text(&mut self, library: &Library, path: &[&str], words: &str) {
+        let old = self.text(library, path);
+        if old.words == words {
+            return;
+        }
+        match old.key {
+            Some(key) if !library.shared(&key, &self.id) => {
+                let mut new = self.now.clone();
+                new.texts.insert(key, words.to_string());
+                self.change(new);
+            }
+            None if !old.words.is_empty() => {
+                let value = Some(words.to_string()).filter(|w| !w.is_empty()).map(|w| quoted(&w));
+                self.set(library, path, value);
+            }
+            _ => {
+                let base = default_key(&self.id, path);
+                let key = (1..)
+                    .map(|n| if n == 1 { base.clone() } else { format!("{base}_{n}") })
+                    .find(|k| {
+                        !library.shared(k, &self.id)
+                            && library.text(k).is_none_or(|_| library.own_texts.contains_key(k))
+                    })
+                    .unwrap_or(base.clone());
+                let mut new = self.with(library, path, Some(quoted(&format!("@{key}"))));
+                new.texts.insert(key, words.to_string());
+                self.change(new);
+            }
+        }
+    }
+
+    /// What the mod files' schema finds wrong with the mission's own entry.
+    pub fn problems(&self) -> Vec<String> {
+        let doc = map(vec![("missions", map(vec![(self.id.as_str(), self.now.own.clone())]))]);
+        let mut found = Vec::new();
+        schema::validate(&doc, &crate::content::files::rules(), "", &mut found);
+        found.into_iter().map(|p| format!("{}: {}", p.path, p.message)).collect()
+    }
+
+    /// Writes the mission and its texts into the mod; returns the files written. Nothing is
+    /// written if something is wrong.
+    pub fn save(&mut self, library: &mut Library) -> Result<Vec<String>, String> {
+        if !self.dirty() {
+            return Ok(Vec::new());
+        }
+        if let Some(problem) = self.problems().first() {
+            return Err(format!("not saved: {problem}"));
+        }
+        // Texts first: a mission must not name a key that is not there yet.
+        let mut writes = library.text_writes(&self.id, &self.now.texts)?;
+        match library.own.get(&self.id).and_then(|o| o.first()) {
+            Some(o) => {
+                let old = read(&o.file)?;
+                let mut doc = parse(&o.file, &old)?;
+                let mut all = doc.get("missions").cloned().unwrap_or_else(empty);
+                // (The file may have been changed by hand since it was read.)
+                if !all.get(&o.key).is_some_and(|n| yaml_write::same(n, &o.node)) && !o.node.is_null() {
+                    return Err(format!("not saved: {} was changed by something else", o.file.display()));
+                }
+                put(&mut all, &o.key, self.now.own.clone());
+                put(&mut doc, "missions", all);
+                let text = yaml_write::rewrite(&old, &doc).map_err(|e| format!("{}: {e}", o.file.display()))?;
+                if text != old {
+                    writes.push(Write { file: o.file.clone(), text: Some(text) });
+                }
+            }
+            None => {
+                let below = library.below.get(&self.id).ok_or("the mission is gone")?;
+                let source = Library::snippet(&below.file, &below.key)
+                    .and_then(|s| yaml_write::rename_key(&s, &["missions", &below.key], &self.id));
+                let head = format!("Taken from '{}' and changed with the mission editor.", below.pack);
+                writes.push(library.new_entry(&self.id, self.now.own.clone(), source, &head)?);
+            }
+        }
+        let written = library.commit(writes)?;
+        self.saved = self.now.clone();
+        Ok(written)
+    }
+}

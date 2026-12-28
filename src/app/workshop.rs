@@ -5,10 +5,13 @@
 //! into it from its base: missions, rules, art, sounds. What that means on disk is
 //! [`crate::content::workshop`]'s business; this module only shows it and reads the input.
 //!
+//! A mod or pack of the player's also opens in the mission editor ([`super::editor`]).
+//!
 //! The page is the engine's own, drawn with the campaign's skin, so that every campaign has it.
 //! Leaving it reloads the content if anything was changed.
 
-use super::widgets::{button, contains, wrap, ListView, Rect4};
+use super::editor::Editor;
+use super::widgets::{button, contains, wrap, Input, ListView, Rect4};
 use super::{AppContext, Next};
 use crate::content::pack::{self, PackInfo, PackKind};
 use crate::content::workshop::{self, New, Piece};
@@ -56,6 +59,8 @@ enum View {
     },
     /// What the base of the mod in `dir` offers.
     Pieces(Box<Pieces>),
+    /// The missions of a mod or pack.
+    Editor(Box<Editor>),
 }
 
 struct Pieces {
@@ -144,6 +149,11 @@ impl Workshop {
         match part {
             "new" => self.view = self.blank(ctx),
             "take" => self.open_pieces(ctx),
+            "edit" => {
+                let own = |i: &usize| Self::own(ctx, &self.packs[*i]);
+                self.list.selected = self.listed().iter().position(own).unwrap_or(0);
+                self.open_editor(ctx);
+            }
             _ => {}
         }
         self
@@ -227,6 +237,40 @@ impl Workshop {
         }));
     }
 
+    fn open_editor(&mut self, ctx: &AppContext) {
+        let Some(p) = self.selected().filter(|p| Self::own(ctx, p)).cloned() else { return };
+        // A campaign of its own builds on nothing.
+        let base = match base_of(&p, ctx.content.campaign.as_deref()) {
+            Some(base) => match pack::chain(&self.packs, &base) {
+                Ok(chain) => chain,
+                Err(e) => {
+                    self.message = e;
+                    return;
+                }
+            },
+            None => Vec::new(),
+        };
+        let base: Vec<PackInfo> =
+            base.iter().filter_map(|id| self.packs.iter().find(|p| &p.id == id)).cloned().collect();
+        match Editor::new(ctx, &p, &base) {
+            Ok(editor) => {
+                self.message.clear();
+                self.view = View::Editor(Box::new(editor));
+            }
+            Err(e) => self.message = e,
+        }
+    }
+
+    /// Whether the mission editor is shown: it is worked by the keyboard's focus too.
+    pub fn editing(&self) -> bool {
+        matches!(self.view, View::Editor(_))
+    }
+
+    /// Whether the keys are being typed as text.
+    pub fn typing(&self) -> bool {
+        matches!(&self.view, View::Editor(e) if e.typing())
+    }
+
     /// Switches the selected mod on or off, and remembers it.
     fn toggle(&mut self) {
         let Some(id) = self.selected().map(|p| p.id.clone()) else { return };
@@ -274,13 +318,22 @@ impl Workshop {
     pub fn frame(&mut self, ctx: &mut AppContext) -> Next {
         use crate::input::gamepad::Button;
         super::console_idle(ctx, "menu");
+        clear_background(ctx.ui.colour("background"));
+        if let View::Editor(editor) = &mut self.view {
+            let mut d = Drawer::new(ctx);
+            let left = editor.frame(ctx, &mut d);
+            self.changed |= editor.changed;
+            if left {
+                self.view = View::List;
+            }
+            return Next::Stay;
+        }
         let raw = ctx.devices.read(&mut ctx.bindings);
         let key = |k: &str, b: Button| raw.pressed.contains(k) || raw.pad_pressed(b);
         let up_down = key("down", Button::DpadDown) as isize - key("up", Button::DpadUp) as isize;
         let left_right = key("right", Button::DpadRight) as isize - key("left", Button::DpadLeft) as isize;
         let enter = key("enter", Button::A) || raw.pressed.contains("kpenter");
         let back = key("escape", Button::B);
-        clear_background(ctx.ui.colour("background"));
         let title = match self.tab {
             Tab::Mods => "MODS",
             Tab::Packs => "PACKS",
@@ -294,6 +347,7 @@ impl Workshop {
             View::List => self.frame_list(ctx, &d, [up_down, left_right], enter, back),
             View::New { name, base } => (self.frame_new(ctx, &d, name, base, left_right, enter, back), Next::Stay),
             View::Pieces(p) => (self.frame_pieces(&d, p, [up_down, left_right], enter, back), Next::Stay),
+            View::Editor(e) => (View::Editor(e), Next::Stay), // (drawn above)
         };
         self.view = view;
         next
@@ -370,6 +424,7 @@ impl Workshop {
             (new, !self.campaigns().is_empty()),
             ("Take from base", own),
             ("Show folder", has_folder),
+            ("Edit missions", own),
         ]);
         if back || hit == Some(0) {
             // Loaded again at the level it was played at.
@@ -394,6 +449,9 @@ impl Workshop {
         } else if hit == Some(3) {
             self.message.clear();
             self.open_pieces(ctx);
+            return (std::mem::replace(&mut self.view, View::List), Next::Stay);
+        } else if hit == Some(5) {
+            self.open_editor(ctx);
             return (std::mem::replace(&mut self.view, View::List), Next::Stay);
         } else if hit == Some(4) {
             if let Some(Err(e)) = chosen.map(|p| show_folder(&p.dir)) {
@@ -527,53 +585,57 @@ impl Workshop {
 }
 
 /// Draws in the page's design units.
-struct Drawer<'a> {
+pub(super) struct Drawer<'a> {
     ctx: &'a AppContext,
+    /// The mouse and keys its controls answer to. (A page under a question has none.)
+    pub input: Input,
     origin: Vec2,
     scale: f32,
 }
 
 impl<'a> Drawer<'a> {
-    fn new(ctx: &'a AppContext) -> Drawer<'a> {
+    pub(super) fn new(ctx: &'a AppContext) -> Drawer<'a> {
         let (w, h) = (screen_width(), screen_height());
         let scale = (w / DESIGN[0]).min(h / DESIGN[1]);
         let origin = vec2((w - DESIGN[0] * scale) * 0.5, (h - DESIGN[1] * scale) * 0.5);
-        Drawer { ctx, origin, scale }
+        Drawer { ctx, input: ctx.input, origin, scale }
     }
 
-    fn rect(&self, r: Rect4) -> Rect4 {
+    pub(super) fn rect(&self, r: Rect4) -> Rect4 {
         let s = self.scale;
         [self.origin.x + r[0] * s, self.origin.y + r[1] * s, r[2] * s, r[3] * s]
     }
 
-    fn panel(&self, r: Rect4) {
+    pub(super) fn panel(&self, r: Rect4) {
         let [x, y, w, h] = self.rect(r);
         self.ctx.ui.panel(x, y, w, h);
     }
 
     /// An outlined field.
-    fn box_of(&self, r: Rect4) {
+    pub(super) fn box_of(&self, r: Rect4) {
         let [x, y, w, h] = self.rect(r);
         draw_rectangle_lines(x, y, w, h, 1.5, self.ctx.ui.colour("border"));
     }
 
-    fn text(&self, s: &str, x: f32, y: f32, size: f32, role: &str) {
+    pub(super) fn text(&self, s: &str, x: f32, y: f32, size: f32, role: &str) {
         let [x, y, ..] = self.rect([x, y, 0.0, 0.0]);
         self.ctx.ui.text(s, x, y, size * self.scale, role);
     }
 
     /// `s` cut to `width`.
-    fn cut(&self, s: &str, width: f32, size: f32) -> String {
+    pub(super) fn cut(&self, s: &str, width: f32, size: f32) -> String {
         cut(s, width, &|t| self.ctx.ui.measure(t, size * self.scale) / self.scale)
     }
 
-    fn button(&self, r: Rect4, label: &str, enabled: bool) -> bool {
-        button(&self.ctx.ui, &self.ctx.input, self.rect(r), label, enabled)
+    pub(super) fn button(&self, r: Rect4, label: &str, enabled: bool) -> bool {
+        button(&self.ctx.ui, &self.input, self.rect(r), label, enabled)
     }
 
     /// The row of buttons at the foot; which was clicked.
-    fn buttons(&self, labels: &[(&str, bool)]) -> Option<usize> {
-        let place = |i: usize| [FOOT[0] + i as f32 * 242.0, FOOT[1], 232.0, FOOT[3]];
+    pub(super) fn buttons(&self, labels: &[(&str, bool)]) -> Option<usize> {
+        // Up to five have the width of five.
+        let each = (FOOT[2] + 10.0) / labels.len().max(5) as f32;
+        let place = |i: usize| [FOOT[0] + i as f32 * each, FOOT[1], each - 10.0, FOOT[3]];
         let mut hit = None;
         for (i, (label, enabled)) in labels.iter().enumerate() {
             if self.button(place(i), label, *enabled) {
@@ -583,8 +645,24 @@ impl<'a> Drawer<'a> {
         hit
     }
 
+    /// The width of `s` in the page's units.
+    pub(super) fn measure(&self, s: &str, size: f32) -> f32 {
+        self.ctx.ui.measure(s, size * self.scale) / self.scale
+    }
+
+    /// Starts the next group of controls, which Tab goes to.
+    pub(super) fn group(&self) {
+        self.ctx.ui.focus.group(None);
+    }
+
+    /// A line under the chosen one of a row of tabs.
+    pub(super) fn mark(&self, r: Rect4) {
+        let [x, y, w, h] = self.rect([r[0], r[1] + r[3] - 4.0, r[2], 4.0]);
+        draw_rectangle(x, y, w, h, self.ctx.ui.colour("accent"));
+    }
+
     /// Wrapped text inside `r`.
-    fn paragraph(&self, s: &str, r: Rect4, size: f32) {
+    pub(super) fn paragraph(&self, s: &str, r: Rect4, size: f32) {
         let measure = |t: &str| self.ctx.ui.measure(t, size * self.scale) / self.scale;
         let lines: Vec<String> = s.lines().flat_map(|l| wrap(l, r[2] - 36.0, &measure)).collect();
         self.put(&lines, r, size);
@@ -605,10 +683,10 @@ impl<'a> Drawer<'a> {
 
     /// A scrolling list: `(name, value at the right, colour)`. The mouse, its wheel and `step`
     /// move the selection. Returns whether the selected row was clicked again.
-    fn list(&self, r: Rect4, rows: &[(String, String, &str)], view: &mut ListView, step: isize) -> bool {
+    pub(super) fn list(&self, r: Rect4, rows: &[(String, String, &str)], view: &mut ListView, step: isize) -> bool {
         self.panel(r);
         let fit = ((r[3] - 36.0) / ROW) as usize;
-        let input = &self.ctx.input;
+        let input = &self.input;
         view.fit(rows.len(), fit);
         if step != 0 {
             view.step(step, rows.len(), fit);
@@ -619,6 +697,11 @@ impl<'a> Drawer<'a> {
         let mut again = false;
         for (k, (name, value, role)) in rows.iter().enumerate().skip(view.first).take(fit) {
             let at = [r[0] + 10.0, r[1] + 20.0 + (k - view.first) as f32 * ROW, r[2] - 20.0, ROW];
+            // (The keyboard's focus selects the row it comes to; see `super::focus`.)
+            let more = [k == view.first && k > 0, k + 1 == view.first + fit && k + 1 < rows.len()];
+            if self.ctx.ui.focus.row(self.rect(at), view.selected == k, more) {
+                view.selected = k;
+            }
             if input.clicked_in(self.rect(at)) {
                 again = view.selected == k;
                 view.selected = k;

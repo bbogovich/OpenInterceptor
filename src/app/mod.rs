@@ -36,6 +36,7 @@ pub mod controls;
 pub mod credits;
 pub mod cutscene;
 pub mod devices;
+pub mod editor;
 pub mod flight;
 pub mod floater;
 pub mod focus;

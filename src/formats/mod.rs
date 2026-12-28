@@ -40,6 +40,7 @@ pub mod wav;
 pub mod xmsh;
 pub mod xtxr;
 pub mod yaml;
+pub mod yaml_write;
 
 use std::fmt;
 

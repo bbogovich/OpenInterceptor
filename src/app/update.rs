@@ -24,6 +24,14 @@ pub(super) async fn frame(ctx: &mut AppContext, screen: &mut Screen, controls_fr
     // The campaign's screens are worked by one pointer, which the keyboard and the pad
     // move from control to control. (The menus read those devices themselves.)
     let focus = matches!(screen, Screen::Strategy(s) if s.has_focus(ctx));
+    // So is the mission editor, on the mods' page.
+    if let Screen::Workshop(w) = screen {
+        if w.editing() && !w.typing() {
+            let raw = ctx.devices.read(&mut ctx.bindings);
+            let nav = ctx.keys.read(&raw, &ctx.bindings, get_time());
+            ctx.ui.focus.step(&nav, &mut ctx.input);
+        }
+    }
     if let Screen::Strategy(s) = screen {
         let raw = ctx.devices.read(&mut ctx.bindings);
         // While a name is typed the letters are text: only the built-in keys, which are no

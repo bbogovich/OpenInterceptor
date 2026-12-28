@@ -183,7 +183,7 @@ impl Quotes {
 }
 
 /// Removes a `#` comment (one that starts the line or follows a space, outside quotes).
-fn strip_comment(s: &str) -> &str {
+pub(super) fn strip_comment(s: &str) -> &str {
     let mut quotes = Quotes::default();
     let mut prev = ' ';
     for (i, c) in s.char_indices() {
@@ -196,7 +196,7 @@ fn strip_comment(s: &str) -> &str {
 }
 
 /// Net bracket depth of `[`/`{` minus `]`/`}` outside quotes (for multi-line flows).
-fn bracket_depth(s: &str) -> i32 {
+pub(super) fn bracket_depth(s: &str) -> i32 {
     let (mut depth, mut quotes) = (0, Quotes::default());
     for c in s.chars() {
         match c {
@@ -275,7 +275,7 @@ pub fn parse(text: &str) -> Result<Node> {
 }
 
 /// True if a line introduces a block scalar (`key: |`, `- >-`, `|`).
-fn block_scalar_head(text: &str) -> bool {
+pub(super) fn block_scalar_head(text: &str) -> bool {
     let t = text.trim();
     let t = t.strip_prefix("- ").unwrap_or(t).trim();
     if block_scalar_style(t).is_some() {
@@ -437,7 +437,7 @@ fn block_scalar_style(rest: &str) -> Option<&str> {
 
 /// Splits `key: value` (or `key:`) outside quotes and brackets. Returns `None` if the
 /// line is not a mapping entry.
-fn split_key(text: &str, line: u32) -> Result<Option<(String, String)>> {
+pub(super) fn split_key(text: &str, line: u32) -> Result<Option<(String, String)>> {
     let first = text.chars().next().unwrap_or(' ');
     if matches!(first, '&' | '*' | '!') {
         return err(line, "anchors (&), aliases (*) and tags (!) are not supported");
@@ -449,7 +449,7 @@ fn split_key(text: &str, line: u32) -> Result<Option<(String, String)>> {
         return Ok(None);
     }
     let (key_end, key) = if first == '"' || first == '\'' {
-        let close = text[1..].find(first).ok_or(YamlError { line, message: "unclosed quote".into() })? + 1;
+        let close = closing_quote(text, first).ok_or(YamlError { line, message: "unclosed quote".into() })?;
         (close + 1, unquote(&text[..=close], line)?)
     } else {
         match find_colon(text) {
@@ -463,6 +463,24 @@ fn split_key(text: &str, line: u32) -> Result<Option<(String, String)>> {
         return Ok(None);
     }
     Ok(Some((key, rest.trim().to_string())))
+}
+
+/// Where the quote that `text` starts with is closed. An escaped quote (`\"` in double
+/// quotes, `''` in single ones) is part of the text.
+fn closing_quote(text: &str, quote: char) -> Option<usize> {
+    let mut chars = text.char_indices().skip(1).peekable();
+    while let Some((i, c)) = chars.next() {
+        if c == '\\' && quote == '"' {
+            chars.next();
+        } else if c == quote {
+            if quote == '\'' && chars.peek().is_some_and(|(_, n)| *n == '\'') {
+                chars.next();
+                continue;
+            }
+            return Some(i);
+        }
+    }
+    None
 }
 
 /// Position of the `:` that ends a plain key (followed by space or end of line).

@@ -37,6 +37,7 @@ pub mod hazards;
 pub mod logistics;
 pub mod looks;
 pub mod mission;
+pub mod mission_edit;
 pub mod music;
 pub mod pack;
 pub mod rules;
