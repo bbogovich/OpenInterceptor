@@ -52,6 +52,14 @@ pub(super) fn outpost_rules(n: &Node) -> OutpostRules {
         sensors: g.num("sensors").unwrap_or(0.0).max(0.0),
         fallen: ["outpost", "platform"]
             .map(|k| g.node("fallen").and_then(|n| hours(Get(n), k)).unwrap_or(0.0).max(0.0)),
+        fallen_score: ["outpost", "platform"].map(|k| {
+            match g.node("fallen_score").and_then(|n| Get(n).nums(k)).as_deref() {
+                Some([a, b]) => [*a, *b],
+                _ => [0.0, 0.0],
+            }
+        }),
+        fallen_penalty: ["outpost", "platform"]
+            .map(|k| g.node("fallen_penalty").and_then(|n| Get(n).num(k)).unwrap_or(0.0)),
         stations: ["outpost", "platform"].map(|k| {
             let s = Get(Get(g.node("stations")?).node(k)?);
             let range = |k: &str| match s.nums(k).as_deref() {

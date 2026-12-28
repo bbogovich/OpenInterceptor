@@ -179,6 +179,31 @@ pub struct Stage {
     pub half_until: Option<Expr>,
     /// The research topic a captured container of this stage opens.
     pub topic: Option<String>,
+    /// The rival's tech level a piece of this stage needs (with the plan's `order`).
+    pub tech: u8,
+}
+
+/// `plans.<id>.order`: with `work` and `rebuild`, each piece is ordered and paid for before the
+/// work on it begins.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PieceOrder {
+    /// Hours between two orders, at least.
+    pub every: f32,
+    /// What a piece costs the rival, out of the plan's share of its treasury.
+    pub price: f32,
+}
+
+/// `plans.<id>.convoy`: what flies with a piece, instead of what the raid's mission brings.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Convoy {
+    /// Ships in all, the carrier too: with a real piece, and with a decoy.
+    pub ships: u32,
+    pub decoy_ships: u32,
+    /// The escorts' class, and by stage that of a decoy's.
+    pub escort: String,
+    pub decoy_escorts: Vec<String>,
+    /// One more ship may go along with a decoy: its class, from which tech level, its chance.
+    pub extra: Option<(String, u8, f32)>,
 }
 
 /// `plans.<id>.decoys`: with `rebuild` and `container`, convoys sent only to be caught, so that a
@@ -191,6 +216,9 @@ pub struct Decoys {
     pub idle: f32,
     /// After more than this many decoys for a stage its topic opens by itself (0: never).
     pub give_up: u32,
+    /// Decoys go on when the player lacks no piece: the chance that one poses as each stage,
+    /// tried from the last, the first stage taking the rest. Empty: they stop.
+    pub known: Vec<f32>,
 }
 
 /// `plans.<id>`: a rival's project, built from shipments the player can intercept.
@@ -213,6 +241,10 @@ pub struct PlanDef {
     pub container: Option<String>,
     /// Decoy convoys, carrying a piece the player still lacks.
     pub decoys: Option<Decoys>,
+    /// Each piece is ordered and paid for (`order`); `None`: work simply goes on.
+    pub order: Option<PieceOrder>,
+    /// The ships of a shipment (`convoy`), which then sets out from one of the rival's outposts.
+    pub convoy: Option<Convoy>,
     /// The raid (index into the strategy's raids) a shipment flies as.
     pub raid: Option<usize>,
     /// `(fraction, actions)`, in order. (`left: n` is written as the fraction that leaves `n`.)
@@ -568,6 +600,28 @@ fn plan(rd: &Reader, id: &str, g: Get, raids: &[String], errors: &mut Vec<String
                 after_piece: d.qty("after_piece", Unit::Fraction).unwrap_or(0.0).clamp(0.0, 1.0),
                 idle: d.qty("idle", Unit::Fraction).unwrap_or(0.0).clamp(0.0, 1.0),
                 give_up: d.num("give_up").unwrap_or(0.0).max(0.0) as u32,
+                known: d
+                    .list("known")
+                    .iter()
+                    .filter_map(|t| crate::content::schema::quantity(t, Unit::Fraction).ok())
+                    .collect(),
+            }
+        }),
+        order: g.node("order").map(Get).map(|o| PieceOrder {
+            every: o.qty("every", Unit::Time).map_or(0.0, |s| s / 3600.0).max(0.0),
+            price: o.num("price").unwrap_or(0.0).max(0.0),
+        }),
+        convoy: g.node("convoy").map(Get).map(|c| {
+            let ships = c.num("ships").unwrap_or(1.0).max(1.0) as u32;
+            Convoy {
+                ships,
+                decoy_ships: c.num("decoy_ships").map_or(ships, |n| n.max(1.0) as u32),
+                escort: c.str("escort").unwrap_or("").to_string(),
+                decoy_escorts: c.list("decoy_escorts"),
+                extra: c.node("extra").map(Get).and_then(|e| {
+                    let chance = e.qty("chance", Unit::Fraction).unwrap_or(1.0);
+                    Some((e.str("class")?.to_string(), e.num("tech").unwrap_or(1.0) as u8, chance))
+                }),
             }
         }),
         stages: g
@@ -580,6 +634,7 @@ fn plan(rd: &Reader, id: &str, g: Get, raids: &[String], errors: &mut Vec<String
                 count: Get(s).num("count").unwrap_or(1.0).max(1.0) as u32,
                 ship_when: rd.cond(Get(s).str("ship_when"), &format!("{at}.stages.ship_when"), errors),
                 topic: Get(s).str("topic").map(str::to_string),
+                tech: Get(s).num("tech").unwrap_or(0.0).max(0.0) as u8,
                 half_until: rd.cond(Get(s).str("half_until"), &format!("{at}.stages.half_until"), errors),
             })
             .collect(),
@@ -880,6 +935,7 @@ pub fn sections() -> Vec<super::schema::Field> {
                         f("topic", Ty::Name, "with `container`: the topic (hidden until then) a captured piece of the stage opens"),
                         f("ship_when", Ty::Condition, "finished pieces wait for this before they are shipped (`rebuild`)"),
                         f("half_until", Ty::Condition, "until this holds only half of the stage's pieces count on arrival"),
+                        f("tech", Ty::Num, "with `order`: no piece is ordered before the rival has this tech level"),
                     ]))),
                     "stages",
                 ),
@@ -897,8 +953,36 @@ pub fn sections() -> Vec<super::schema::Field> {
                         f("after_piece", Ty::Qty(Unit::Fraction), "chance of a decoy after each real shipment"),
                         f("idle", Ty::Qty(Unit::Fraction), "chance at each work update while no convoy is out"),
                         f("give_up", Ty::Num, "after more decoys than this for a stage its topic opens by itself (0: never)"),
+                        f("known", Ty::List(Box::new(Ty::Qty(Unit::Fraction))), "decoys go on when the player lacks no piece: chance by stage, tried from the last, else the first (none: they stop)"),
                     ]),
                     "with `rebuild`: convoys carrying a piece the player lacks, which add nothing to the plan",
+                ),
+                f(
+                    "order",
+                    Ty::Struct(vec![
+                        f("every", Ty::Qty(Unit::Time), "least time between two orders (0)"),
+                        f("price", Ty::Num, "a piece's price, out of the plan's share of the rival's treasury (strategist.economy.ratios) (0)"),
+                    ]),
+                    "with `work` and `rebuild`: each piece is ordered and paid for before the work on it begins",
+                ),
+                f(
+                    "convoy",
+                    Ty::Struct(vec![
+                        f("ships", Ty::Num, "ships in all, with the one of `container` (1)"),
+                        f("escort", Ty::Name, "the class of the others"),
+                        f("decoy_ships", Ty::Num, "the same for a decoy (as `ships`)"),
+                        f("decoy_escorts", Ty::List(Box::new(Ty::Name)), "the others' class with a decoy, by stage (as `escort`)"),
+                        f(
+                            "extra",
+                            Ty::Struct(vec![
+                                f("class", Ty::Name, "its class"),
+                                f("tech", Ty::Num, "from this tech level of the rival (1)"),
+                                f("chance", Ty::Qty(Unit::Fraction), "its chance (100 %)"),
+                            ]),
+                            "one more ship that may go with a decoy",
+                        ),
+                    ]),
+                    "with `work`: shipments leave one of the rival's outposts with just these ships",
                 ),
                 f("rebuild", Ty::Bool, "with `work`: one piece is under way at a time, and a lost one is made again (off)"),
                 f("chance", Ty::Qty(Unit::Fraction), "chance per roll"),

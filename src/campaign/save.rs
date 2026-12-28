@@ -1565,6 +1565,22 @@ fn write_aliens(a: &super::aliens::AlienState) -> Node {
                 a.piece_clock,
             ]),
         ),
+        // Each base's queued classes, in the bases' order; and the flights that are not raids.
+        ("queues", seq(a.bases.iter().map(|b| nums(&b.ships.iter().map(|x| *x as f64).collect::<Vec<_>>())).collect())),
+        (
+            "flights",
+            seq(a
+                .flights
+                .iter()
+                .map(|f| {
+                    let job = super::fleets::Job::ALL.iter().position(|j| *j == f.job).unwrap_or(0);
+                    let queued = f64::from(u8::from(f.queued));
+                    nums(&[f.contact as f64, job as f64, f.since, f.next_look, queued])
+                })
+                .collect()),
+        ),
+        ("minor", nums(&[a.minor.last, a.minor.next_look])),
+        ("orders", seq(a.orders.iter().map(|(p, at)| nums(&[f64::from(u8::from(*p)), at.max(-1.0e9)])).collect())),
         ("decoys", seq(a.decoys.iter().map(|((p, s), n)| nums(&[*p as f64, *s as f64, *n as f64])).collect())),
         ("pieces", seq(a.piece_work.iter().map(|(w, b)| nums(&[*w, *b as f64])).collect())),
         (
@@ -1577,6 +1593,7 @@ fn write_aliens(a: &super::aliens::AlienState) -> Node {
                         ("contact", n(r.contact as f64)),
                         ("ships", n(r.ships as f64)),
                         ("escort", r.escort.as_ref().map_or(Node::null(0), s)),
+                        ("classes", seq(r.classes.iter().map(s).collect())),
                     ])
                 })
                 .collect()),
@@ -1621,12 +1638,16 @@ fn read_aliens(node: &Node, systems: usize, bases: usize) -> super::aliens::Alie
         |k: &str| -> Vec<Vec<f64>> { g.node(k).and_then(|n| n.as_seq()).unwrap_or(&[]).iter().map(row).collect() };
     let at = |v: &[f64], k: usize| v.get(k).copied().unwrap_or(0.0);
     let clocks = g.node("clocks").map(row).unwrap_or_default();
+    let queues = rows("queues");
+    let minor = g.node("minor").map(row).unwrap_or_default();
     super::aliens::AlienState {
         started: g.bool("started").unwrap_or(false),
         bases: rows("bases")
             .iter()
-            .filter(|v| (at(v, 0) as usize) < systems)
-            .map(|v| super::aliens::AlienBase {
+            .enumerate()
+            .filter(|(_, v)| (at(v, 0) as usize) < systems)
+            .map(|(k, v)| super::aliens::AlienBase {
+                ships: queues.get(k).map(|q| q.iter().map(|x| *x as u8).collect()).unwrap_or_default(),
                 system: at(v, 0) as usize,
                 variant: at(v, 1) as u8,
                 queued: at(v, 2) as u32,
@@ -1664,6 +1685,7 @@ fn read_aliens(node: &Node, systems: usize, bases: usize) -> super::aliens::Alie
                     contact: r.num("contact").unwrap_or(0.0) as u32,
                     ships: r.num("ships").unwrap_or(1.0) as u32,
                     escort: r.str("escort").map(str::to_string),
+                    classes: r.list("classes"),
                 }
             })
             .collect(),
@@ -1697,6 +1719,20 @@ fn read_aliens(node: &Node, systems: usize, bases: usize) -> super::aliens::Alie
                 met: at(v, 4) > 0.5,
             })
             .collect(),
+        flights: rows("flights")
+            .iter()
+            .filter_map(|v| {
+                Some(super::fleets::Flight {
+                    contact: at(v, 0) as u32,
+                    job: *super::fleets::Job::ALL.get(at(v, 1) as usize)?,
+                    since: at(v, 2),
+                    next_look: at(v, 3),
+                    queued: at(v, 4) > 0.5,
+                })
+            })
+            .collect(),
+        minor: super::fleets::MinorClock { last: at(&minor, 0), next_look: at(&minor, 1) },
+        orders: rows("orders").iter().map(|v| (at(v, 0) > 0.5, at(v, 1))).collect(),
         decoys: rows("decoys").iter().map(|v| ((at(v, 0) as usize, at(v, 1) as usize), at(v, 2) as u32)).collect(),
         piece_work: rows("pieces").iter().map(|v| (at(v, 0), at(v, 1) as u32)).collect(),
     }

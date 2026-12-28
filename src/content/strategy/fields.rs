@@ -331,6 +331,22 @@ fn outpost_and_model_fields() -> Vec<Field> {
                     "out of use for this long after it fell",
                 ),
                 f(
+                    "fallen_score",
+                    Ty::Struct(vec![
+                        f("outpost", Ty::Numbers(2), "an outpost"),
+                        f("platform", Ty::Numbers(2), "one of its platforms"),
+                    ]),
+                    "what losing one scores in its system: [player, rival] (0)",
+                ),
+                f(
+                    "fallen_penalty",
+                    Ty::Struct(vec![
+                        f("outpost", Ty::Num, "an outpost"),
+                        f("platform", Ty::Num, "one of its platforms"),
+                    ]),
+                    "what losing one takes off the player's score besides (0)",
+                ),
+                f(
                     "stations",
                     Ty::Struct(
                         ["outpost", "platform"]
@@ -919,6 +935,7 @@ fn clock_and_economy_fields() -> Vec<Field> {
             "economy",
             Ty::Struct(vec![
                 f("delivery", Ty::Qty(Unit::Time), "time for a purchase to arrive"),
+                f("dismantle_sells", Ty::Bool, "a dismantled base's stock and craft are sold with it, its hub brings nothing back, and goods on their way there are refunded (off: they move to the other bases)"),
                 f(
                     "dismantle",
                     Ty::Qty(Unit::Fraction),

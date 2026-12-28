@@ -107,7 +107,8 @@ pub fn mission_of(
         None => m.clone(),
     };
     let m = match &carry.size {
-        Some((ships, escort)) => m.with_size(*ships, escort.as_deref()),
+        Some(s) if !s.classes.is_empty() => m.with_fleet(&s.classes),
+        Some(s) => m.with_size(s.ships, s.escort.as_deref()),
         None => m,
     };
     let m = match &carry.band {

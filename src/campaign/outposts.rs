@@ -324,11 +324,7 @@ impl Campaign {
         self.contacts.retain(|x| x.id != contact);
         // Those who are left rejoin the queue of the nearest base.
         let left = super::aliens::size_of(self, contact).map_or(0, |s| s.ships.saturating_sub(kills));
-        let systems = &self.systems;
-        let far = |b: &super::aliens::AlienBase| distance(systems[b.system].pos, c.dest);
-        if let Some(home) = self.aliens.bases.iter_mut().min_by(|x, y| far(x).total_cmp(&far(y))) {
-            home.queued += left;
-        }
+        super::fleets::disband(self, def, contact, c.dest, left);
         // For the player's record (`career`); a base takes its modules with it.
         match (&strike, c.target_base) {
             (Some(s), _) => {
@@ -339,6 +335,17 @@ impl Campaign {
                 self.count("modules_lost", self.bases[b].modules.len() as u32);
             }
             _ => {}
+        }
+        // The score of it, while the system still has its outpost.
+        if let (Some(s), Some(r)) = (&strike, def.outposts.as_ref()) {
+            let k = usize::from(s.platform.is_some());
+            let ([own, theirs], penalty) = (r.fallen_score[k], r.fallen_penalty[k]);
+            if own != 0.0 || theirs != 0.0 {
+                self.score_both([own as f64, theirs as f64], Some(s.system));
+            }
+            if penalty != 0.0 {
+                self.credit_score(-penalty as f64, None);
+            }
         }
         let text = match (strike, c.target_base) {
             (Some(s), _) => {

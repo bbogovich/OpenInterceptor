@@ -60,6 +60,10 @@ impl StrategyDef {
         let raids = economy::raids(&src, errors);
         let salvage_fits = economy::item_fits(&src, "salvage_fits");
         let capture_fits = economy::item_fits(&src, "capture_fits");
+        let alien_bases = crate::content::aliens::AlienBasesDef::parse(global("alien_bases").as_ref().map(Get));
+        if let Some(a) = &alien_bases {
+            a.check(&raids, &items, &goodies, errors);
+        }
         economy::check_item_names(
             &[("salvage_fits", &salvage_fits), ("capture_fits", &capture_fits)],
             &raids,
@@ -120,13 +124,14 @@ impl StrategyDef {
             pursuit: economy::pursuit(&src),
             tempo: economy::tempo(&src, errors),
             priorities: economy::priorities(&src, errors),
-            alien_bases: crate::content::aliens::AlienBasesDef::parse(global("alien_bases").as_ref().map(Get)),
+            alien_bases,
             auto_resolve: crate::content::autoresolve::AutoResolveDef::parse(global("auto_resolve").as_ref().map(Get)),
             craft_damage: crate::content::autoresolve::CraftDamage::parse(global("craft_damage").as_ref().map(Get)),
             debrief,
             scores,
             evaluations,
             delivery_loss: economy::share(economy.as_ref(), "delivery_loss", 0.0),
+            dismantle_sells: economy.as_ref().and_then(|n| Get(n).bool("dismantle_sells")).unwrap_or(false),
             dismantle_refund: economy::share(economy.as_ref(), "dismantle", 0.5),
             parts_lost: economy.as_ref().and_then(|n| Get(n).bool("parts_lost")).unwrap_or(false),
             craft_equipment: economy::share(economy.as_ref(), "craft_equipment", 0.0),

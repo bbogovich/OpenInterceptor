@@ -398,6 +398,10 @@ pub struct OutpostRules {
     /// Hours an outpost, and one of its platforms, is out of use after it fell
     /// (`fallen: {outpost, platform}`).
     pub fallen: [f32; 2],
+    /// What losing one scores in its system, `[player, rival]`, and what it costs the player's
+    /// score besides (`fallen_score`, `fallen_penalty`: `{outpost, platform}`).
+    pub fallen_score: [[f32; 2]; 2],
+    pub fallen_penalty: [f32; 2],
     /// Their stations in an off-screen battle (`stations: {outpost, platform}`).
     pub stations: [Option<PlaceStation>; 2],
     /// Outposts at the start, in the systems nearest the first base (`[min, max]`).
@@ -1387,6 +1391,9 @@ pub struct StrategyDef {
     pub evaluations: Vec<Evaluation>,
     /// The share of a module's cost refunded when it is dismantled (`economy.dismantle`).
     pub dismantle_refund: f32,
+    /// A dismantled base's stock and craft are sold with it, its hub brings nothing, and what
+    /// was on its way there is paid back (`economy.dismantle_sells`).
+    pub dismantle_sells: bool,
     /// The share of a module's cost and build time a repair takes (`economy.repair`).
     pub repair_share: f32,
     /// What the texts call the two sides (`words:`).

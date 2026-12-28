@@ -371,6 +371,28 @@ missions:
     debrief: {win: "@orig.DEBRIEF_PIRATESHIPS_WIN", lose: "@orig.DEBRIEF_MISC_LOSE"}
     debrief_names: {lose: [system]}
 
+  # The Nova Bomb hijack (0x57fbd3, VERIFIED: the fleet's size, a freighter and pirates of which
+  # one in five is of the second kind; won when the freighter is taken, lost when it is shot).
+  nova_bomb_hijack:
+    name: "@orig.SM_HJNOVA_TITLE"
+    briefing: "@orig.SM_HJNOVA_TEXT"
+    order: 21
+    starfield_seed: 27
+    player: {class: choose}
+    roles:
+      freighter: {class: rogue_freighter, ai: idle, priority: true, speed: 60, at: {distance: 5km, bearing: [0, 0]}}
+      pirates:
+        class: [pirate_lightning, pirate_lightning, pirate_lightning, pirate_lightning, pirate_firestar]
+        count: {per_level: [[1, 3], [2, 4], [1, 3], [2, 4], [3, 5]]}
+        at: {distance: 600m, from: freighter, bearing: random}
+        goal: {guard: freighter, near_me: 3500m, leash: 40km}
+    objectives:
+      lose: destroyed(freighter) or not player_alive
+      win: captured_any(freighter) or disabled(freighter) > 0
+    outcomes:
+      win: [money(500000)]
+    debrief: {win: "@orig.DEBRIEF_SM9_WIN", lose: "@orig.DEBRIEF_SM9_LOSE1", draw: "@orig.DEBRIEF_SM9_LOSE2"}
+
   ambush_alien_freighters:
     name: "@orig.BRIEFING_TYPE_19"
     briefing: "@orig.BRIEFING_TEXT_19"

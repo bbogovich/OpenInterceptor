@@ -30,6 +30,7 @@ mod career;
 pub mod colony;
 pub mod corporations;
 pub mod debrief;
+pub mod fleets;
 mod flights;
 pub mod intel;
 mod lanes;
@@ -974,6 +975,11 @@ impl Campaign {
         next_random(&mut self.rng)
     }
 
+    /// A random index into a list of `n` things; `None` (and no die thrown) when it is empty.
+    pub(crate) fn pick(&mut self, n: usize) -> Option<usize> {
+        (n > 0).then(|| ((self.roll() * n as f32) as usize).min(n - 1))
+    }
+
     /// Evaluates a number expression (optionally from one base's point of view).
     pub fn eval(&mut self, def: &StrategyDef, e: &Expr, base: Option<usize>) -> f32 {
         self.eval_at(def, e, base, None)
@@ -1684,6 +1690,7 @@ impl Campaign {
         // What the hub itself cost: its share of a price made up of parts, else the price.
         let hub = match () {
             _ if ship => price as f32,
+            _ if def.dismantle_sells => 0.0,
             _ if bt.price_share > 0.0 => bt.hub_cost * bt.price_share,
             _ => bt.cost,
         };
@@ -1703,7 +1710,7 @@ impl Campaign {
                 k += 1;
                 continue;
             }
-            let to = others.iter().copied().find(|&b| {
+            let to = others.iter().copied().filter(|_| ship || !def.dismantle_sells).find(|&b| {
                 (self.craft.iter().filter(|c| c.base == b).count() as u32) < self.hangar(def, b)
                     || def.base_types[self.bases[b].base_type].hangar + self.effect(def, b, "hangar") <= 0.0
             });
@@ -1725,7 +1732,7 @@ impl Campaign {
         let mut sales = 0.0;
         for (item, n) in std::mem::take(&mut self.bases[base].stock) {
             let mut left = n;
-            for &b in &others {
+            for &b in others.iter().filter(|_| ship || !def.dismantle_sells) {
                 let size = def.items[item].size;
                 let fits = if size > 0.0 {
                     ((self.store_free(def, b) + 1e-3) / size).floor().clamp(0.0, left as f32) as u32
@@ -1744,6 +1751,15 @@ impl Campaign {
             self.fill_market(def, item, left);
         }
         refund += sales;
+        if def.dismantle_sells && !ship {
+            // Goods on their way here are paid back; ships and pilots go to the nearest base.
+            for d in self.deliveries.iter().filter(|d| d.base == base && !d.from_parts) {
+                if let Product::Item(i) = d.product {
+                    refund += def.items[i].cost as f64 * d.count as f64;
+                }
+            }
+            self.deliveries.retain(|d| d.base != base || !matches!(d.product, Product::Item(_)));
+        }
         self.forget_base(base, Some(nearest));
         self.money += refund;
         let mut t = format!("{name} dismantled ({refund:.0} back)");
@@ -2737,7 +2753,7 @@ impl Campaign {
     /// A contact reached its target unopposed: the mission's `lose` outcomes apply.
     fn unopposed(&mut self, def: &StrategyDef, contact: u32, events: &mut Vec<Event>) {
         // A raid after a freighter catches it instead of striking (RQ-S-23).
-        if aliens::hunt_arrived(self, def, contact, events) || aliens::quiet_arrival(self, contact) {
+        if aliens::hunt_arrived(self, def, contact, events) || aliens::quiet_arrival(self, def, contact) {
             return;
         }
         // Raiders stay with what they are after (`threats`).
@@ -3067,6 +3083,7 @@ impl Campaign {
                 }
             }
             rolls.extend(raid.map(|r| def.raids[r].salvage_items.clone()).unwrap_or_default());
+            rolls.extend(fleets::bodies(self, def, actions, &mut recovered));
             for (item, table) in rolls {
                 let chance = def.goodies.iter().find(|g| g.id == table).map_or(0.0, |g| g.chance(self.difficulty));
                 if let Some(i) = def.items.iter().position(|x| x.id == item) {
@@ -3274,8 +3291,10 @@ impl Campaign {
         self.fly_on(def, contact, result, fastest);
         self.corps_hear_of_battle(def, result);
         // Two visitors at one place were one battle.
+        // The rival's own squadrons go home with those they have left.
+        let homeward = fleets::after_battle(self, contact, result, actions);
         let company = self.visitor_with(contact).filter(|_| result == "win" && !sieged);
-        if matches!(result, "win" | "draw") {
+        if matches!(result, "win" | "draw") && !homeward {
             self.contacts.retain(|c| c.id != contact && Some(c.id) != company);
         }
         let how = match result {
@@ -3402,6 +3421,10 @@ impl Campaign {
             let mut n = role.count.0
                 + ((self.roll() * (role.count.1.saturating_sub(role.count.0) + 1) as f32) as u32)
                     .min(role.count.1.saturating_sub(role.count.0));
+            // (Where its very ships are known they are added below, and nobody else.)
+            if side == 1 && sized.as_ref().is_some_and(|s| !s.classes.is_empty()) {
+                continue;
+            }
             if let (Some(sz), 1, false) = (&sized, side, sized_used) {
                 n = sz.ships;
                 sized_used = true;
@@ -3415,7 +3438,7 @@ impl Campaign {
                 plan.push((side, None, class, Loadout::default(), None, Some(people.len() - 1)));
             }
         }
-        if let Some(e) = sized.as_ref().and_then(|s| s.escort.clone()) {
+        for e in sized.iter().flat_map(|s| s.classes.iter().chain(&s.escort).cloned()) {
             let p = self.make_pilot(def);
             people.push(stats_of(&p));
             plan.push((1, None, e, Loadout::default(), None, Some(people.len() - 1)));

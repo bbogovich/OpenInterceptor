@@ -87,6 +87,13 @@ events:
   pirate_rescue:
     check: scheduled
     do: ["message(Pirates are attacking a corporate convoy.)", "mission(defend_freighter_convoy_pirates)"]
+  # Pirates have the freighter with the Nova Bomb prototype in tow of their own: it must be
+  # taken, not shot (0x57fbd3 entry 4, VERIFIED; its second condition, research past 1,000
+  # points, and a flag of the aliens' planner are left out).
+  nova_bomb_hijack:
+    check: scheduled
+    when: research(nova_bomb) or researching(nova_bomb)
+    do: ["message(@orig.SM_HJNOVA_TITLE)", "mission(nova_bomb_hijack)"]
   arms_dealer:
     check: scheduled
     do: ["message(An arms dealer is selling to the aliens. Stop the shipment.)", "mission(ambush_pirate_squadron)"]
@@ -95,7 +102,7 @@ events:
 # The side-mission scheduler (RQ-S-13, README §6.2, VERIFIED): every rand[6, 9) days the first
 # entry that qualifies fires. Months are whole 30-day months since the start (the original's
 # month value - 1: DERIVED). Arms dealer's chance is 100 x the aliens' aggression % in the
-# original (DERIVED here as 70 %); the Nova Bomb hijack and recon missions are not built.
+# original (DERIVED here as 70 %); the recon mission is not built.
 # (Months counted from 0, 0x57fd4b-0x57feb1, VERIFIED.)
 side_missions:
   check_every: [6d, 9d]
@@ -104,6 +111,7 @@ side_missions:
     - {event: alien_raiders, months: [3, 8], chance: 10%}
     - {event: rogue_freighter, months: [6, 18], chance: 20%}
     - {event: pirate_rescue, months: [10, 24], chance: 20%}
+    - {event: nova_bomb_hijack, months: [0, 1000], chance: 25%}
     - {event: arms_dealer, months: [7, 1000], chance: 70%}
 
 plans:
@@ -114,9 +122,9 @@ plans:
     stages:
       # Each type ships once its message is out (0x57b33a), and the drive pieces count only up
       # to half until the fifth message is known (0x57a9f3), all VERIFIED.
-      - {name: Structural, count: {per_level: [8, 9, 10, 7, 7]}, ship_when: research(alien_message_1), topic: alien_structural_component_piece_1}
-      - {name: Weapon, count: {per_level: [8, 8, 8, 7, 6]}, ship_when: flag(alien_message_3), topic: alien_weapon_component_piece_2}
-      - {name: Drive, count: {per_level: [9, 8, 7, 6, 5]}, ship_when: flag(alien_message_4), half_until: research(alien_message_5), topic: alien_drive_component_piece_3}
+      - {name: Structural, count: {per_level: [8, 9, 10, 7, 7]}, ship_when: research(alien_message_1), tech: 1, topic: alien_structural_component_piece_1}
+      - {name: Weapon, count: {per_level: [8, 8, 8, 7, 6]}, ship_when: flag(alien_message_3), tech: 2, topic: alien_weapon_component_piece_2}
+      - {name: Drive, count: {per_level: [9, 8, 7, 6, 5]}, ship_when: flag(alien_message_4), half_until: research(alien_message_5), tech: 3, topic: alien_drive_component_piece_3}
     start_when: flag(alien_message_1)
     # Each piece takes this many technician-hours of the rival's outposts (unknowns §12.2,
     # VERIFIED: every 20 game hours, the elapsed time x its technicians, 10 + 10 per platform
@@ -135,6 +143,21 @@ plans:
       after_piece: {per_level: [65%, 60%, 55%, 50%, 45%]}
       idle: {per_level: [0%, 0%, 0%, 19%, 17%]}
       give_up: {per_level: [1, 2, 3, 0, 0]}
+      # With nothing left to learn they pose as the drive with 33 %, else as the weapon with
+      # 50 %, else as the structure (0x57af7b, VERIFIED).
+      known: [100%, 50%, 33%]
+    # A piece is ordered every (10 - 2d) x 20 h at most, at its price out of the Doomsday share
+    # of the treasury, and only at the tech level of its kind (0x67c568, 0x57bc10, VERIFIED).
+    order: {every: {per_level: [200h, 160h, 120h, 80h, 40h]}, price: {per_level: [250000, 200000, 150000, 100000, 80000]}}
+    # Its convoy leaves a random alien outpost: d/2 + 4 ships in all with Spectres; a decoy
+    # d/2 + 3 with Wraiths for the structure, Spectres for the others, and at tech 3 a Shade
+    # with 10 + 10d % (0x57b33a, 0x57ae06, VERIFIED).
+    convoy:
+      ships: {per_level: [4, 4, 5, 5, 6]}
+      escort: spectre
+      decoy_ships: {per_level: [3, 3, 4, 4, 5]}
+      decoy_escorts: [wraith, spectre, spectre]
+      extra: {class: shade, tech: 3, chance: {per_level: [10%, 20%, 30%, 40%, 50%]}}
     raid: doomsday_convoy
     warnings:
       - {left: 4, do: ["message(@orig.DD_WARNING1)"]}

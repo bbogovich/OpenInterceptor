@@ -1682,9 +1682,7 @@ impl StrategyScreen {
         let month = self.campaign.month_index(def, self.campaign.hours) as u32;
         // A planned raid's size and escort (`alien_bases.raids.sizes`).
         let size = match pending {
-            PendingBattle::Contact(id) => {
-                crate::campaign::aliens::size_of(&self.campaign, id).map(|s| (s.ships, s.escort.clone()))
-            }
+            PendingBattle::Contact(id) => crate::campaign::aliens::size_of(&self.campaign, id).cloned(),
             _ => None,
         };
         // What the enemies carry grows with the rival's technology and the player's.

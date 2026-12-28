@@ -65,6 +65,25 @@ pub struct AlienBasesDef {
     /// An A base queues a ship this often, up to `queue_max`.
     pub queue_every: f32,
     pub queue_max: u32,
+    /// The classes a base builds, the plainest first (`queue.classes`). Empty: its queue is
+    /// only a number, and a raid's mission decides what flies.
+    pub queue_classes: Vec<String>,
+    /// Which of them the next ship is (`queue.picks`): the first rule that applies; none: the
+    /// first class.
+    pub queue_picks: Vec<QueuePick>,
+    /// Which classes a flight takes from the queue, by its kind (`raids.draw`), best first.
+    pub draw: Vec<(String, Vec<String>)>,
+    /// Blockades of the player's outposts (`raids.blockade`).
+    pub blockade: Option<Blockade>,
+    /// Whose bodies are found in a won battle (`bodies`), and the goodies table for those shot
+    /// down (a captured craft's is certain).
+    pub bodies: Vec<Body>,
+    pub body_goodies: String,
+    /// Flights that only pass by (`minor`).
+    pub minor: Option<Minor>,
+    /// Other raid sizes from this month on (`raids.later_month`, `raids.later_sizes`).
+    pub later_month: f32,
+    pub later_sizes: Vec<(String, Vec<[f32; 2]>)>,
     /// The raid planner: the interval in days by month, the chance a raid goes at a player
     /// base by month (plus `base_per_level × d`), the outpost choices, the ships a raid
     /// needs queued and takes.
@@ -182,23 +201,76 @@ impl AlienBasesDef {
             outpost_raid: one("outpost"),
             opp_raid: one("opp"),
             freighter_raid: one("freighter"),
-            sizes: raids
-                .map(|r| r.map("sizes"))
+            sizes: size_table(raids, "sizes"),
+            later_month: num(raids, "later_month", 0.0),
+            later_sizes: size_table(raids, "later_sizes"),
+            queue_classes: queue.map(|q| q.list("classes")).unwrap_or_default(),
+            queue_picks: queue
+                .and_then(|q| q.node("picks"))
+                .and_then(|n| n.as_seq())
+                .unwrap_or(&[])
+                .iter()
+                .map(|n| {
+                    let p = Get(n);
+                    QueuePick {
+                        class: p.str("class").unwrap_or("").to_string(),
+                        tech: p.num("tech").map(|t| t as u8),
+                        after_month: p.num("after_month").unwrap_or(-1.0),
+                        below: p.qty("below", Unit::Fraction).unwrap_or(f32::MAX),
+                        by_progress: p.bool("by_progress").unwrap_or(false),
+                    }
+                })
+                .collect(),
+            draw: raids
+                .map(|r| r.map("draw"))
                 .unwrap_or(&[])
                 .iter()
                 .map(|(k, v)| {
-                    let rows: Vec<[f32; 2]> = v
-                        .as_seq()
-                        .unwrap_or(&[])
-                        .iter()
-                        .filter_map(|r| {
-                            let x: Vec<f32> = r.as_seq()?.iter().filter_map(|n| n.as_str()?.parse().ok()).collect();
-                            (x.len() == 2).then(|| [x[0], x[1]])
-                        })
-                        .collect();
-                    (k.clone(), rows)
+                    let classes = v.as_seq().unwrap_or(&[]).iter().filter_map(|n| n.as_str().map(str::to_string));
+                    (k.clone(), classes.collect())
                 })
                 .collect(),
+            blockade: raids.and_then(|r| r.node("blockade")).map(Get).map(|b| Blockade {
+                raid: b.str("raid").unwrap_or("").to_string(),
+                after_month: num(Some(b), "after_month", 1.0),
+                offset: b.nums("offset").filter(|v| v.len() == 2).map_or([200.0, 800.0], |v| [v[0], v[1]]),
+                bounds: b.nums("bounds").filter(|v| v.len() == 2).map(|v| [v[0], v[1]]),
+                stays: hours(Some(b), "stays", 336.0),
+                every: hours(Some(b), "every", 24.0),
+                chance: [frac(Some(b), "chance", 0.5), frac(Some(b), "per_level", 0.0)],
+                reach: num(Some(b), "reach", 5000.0),
+            }),
+            body_goodies: sub("bodies").and_then(|b| b.str("goodies")).unwrap_or("").to_string(),
+            bodies: sub("bodies")
+                .and_then(|b| b.node("rules"))
+                .and_then(|n| n.as_seq())
+                .unwrap_or(&[])
+                .iter()
+                .map(|n| {
+                    let r = Get(n);
+                    Body {
+                        classes: r.list("classes"),
+                        before_month: r.num("before_month").unwrap_or(f32::MAX),
+                        item: r.str("item").unwrap_or("").to_string(),
+                        chance: r.qty("chance", Unit::Fraction).unwrap_or(1.0),
+                        per_month: r.qty("per_month", Unit::Fraction).unwrap_or(0.0),
+                        other: r.str("else").map(str::to_string),
+                    }
+                })
+                .collect(),
+            minor: sub("minor").map(|m| Minor {
+                raid: m.str("raid").unwrap_or("").to_string(),
+                gap: hours(Some(m), "gap", 280.0),
+                look: hours(Some(m), "look", 1.0),
+                chance: frac(Some(m), "chance", 0.2),
+                most: num(Some(m), "most", 4.0).max(0.0) as u32,
+                ships: pairs(m.node("ships")),
+                class: m.str("class").unwrap_or("").to_string(),
+                freighter: m.str("freighter").map(str::to_string),
+                freighter_chance: frac(Some(m), "freighter_chance", 0.0),
+                offset: m.nums("offset").filter(|v| v.len() == 2).map_or([5000.0, 7500.0], |v| [v[0], v[1]]),
+                bounds: m.nums("bounds").filter(|v| v.len() == 2).map(|v| [v[0], v[1]]),
+            }),
             assault_base: sub("assault").and_then(|g| g.str("base")).map(str::to_string),
             assault_outpost: sub("assault").and_then(|g| g.str("outpost")).map(str::to_string),
             scouts: sub("scouts").map(|g| Scouts {
@@ -207,6 +279,8 @@ impl AlienBasesDef {
                 ships: g.num("ships").unwrap_or(3.0).max(1.0) as u32,
                 raid: g.str("raid").map(str::to_string),
                 range: g.nums("range").filter(|v| v.len() == 2).map_or([15000.0, 25000.0], |v| [v[0], v[1]]),
+                go_on: g.qty("go_on", Unit::Fraction).unwrap_or(0.0),
+                out_for: g.qty("out_for", Unit::Time).map_or(168.0, |s| s / 3600.0),
             }),
             growth: sub("growth").map(|g| Growth {
                 every: {
@@ -311,6 +385,18 @@ impl AlienBasesDef {
                     f("every", Ty::Qty(Unit::Time), "an A base queues a ship (6h)"),
                     f("max", Ty::Num, "most queued (6)"),
                     f("all", Ty::Bool, "every base queues, not only the first ones (off)"),
+                    f("classes", Ty::List(Box::new(Ty::Name)), "ship classes the bases build, the plainest first: raids then fly what is queued (default: a number of ships only)"),
+                    f(
+                        "picks",
+                        Ty::List(Box::new(Ty::Struct(vec![
+                            f("class", Ty::Name, "one of `classes`"),
+                            f("tech", Ty::Num, "only at exactly this alien tech level (any)"),
+                            f("after_month", Ty::Num, "only after this month"),
+                            f("below", Ty::Qty(Unit::Fraction), "only while its share of the queue is below this"),
+                            f("by_progress", Ty::Bool, "its chance is how far the rival's research has come to its next tech level (off: certain)"),
+                        ]))),
+                        "the class of the next ship: the first that applies, else the first of `classes`",
+                    ),
                 ]),
                 "ship queues",
             ),
@@ -334,7 +420,25 @@ impl AlienBasesDef {
                     f("outpost", Ty::Name, "the raid at a corporate outpost"),
                     f("opp", Ty::Name, "the raid at an outpost's platform"),
                     f("freighter", Ty::Name, "the raid sent after a freighter (harass); without it the cargo is lost"),
-                    f("sizes", Ty::Dict(Box::new(rows(2))), "kind (base, outpost, opp, freighter): [[from, to), ...] ships by level"),
+                    f("sizes", Ty::Dict(Box::new(rows(2))), "kind (base, outpost, opp, freighter, blockade): [[from, to), ...] ships by level"),
+                    f("later_sizes", Ty::Dict(Box::new(rows(2))), "the same, from `later_month` on; a kind not named keeps its size"),
+                    f("later_month", Ty::Num, "the month `later_sizes` begin"),
+                    f("draw", Ty::Dict(Box::new(Ty::List(Box::new(Ty::Name)))), "with queue.classes, by kind (also `scout`): the classes such a flight takes from the queue, the first ones first"),
+                    f(
+                        "blockade",
+                        Ty::Struct(vec![
+                            f("raid", Ty::Name, "the raid that blockades one of the player's outposts"),
+                            f("after_month", Ty::Num, "only after this month (1)"),
+                            f("offset", Ty::Numbers(2), "it waits this far beyond the outpost's sensors ([200, 800))"),
+                            f("bounds", Ty::Numbers(2), "the least and greatest map coordinate it waits at"),
+                            f("stays", Ty::Qty(Unit::Time), "it goes home after this long (14d)"),
+                            f("every", Ty::Qty(Unit::Time), "how often it looks for a freighter (1d)"),
+                            f("chance", Ty::Qty(Unit::Fraction), "it goes after one it found (50 %)"),
+                            f("per_level", Ty::Qty(Unit::Fraction), "+ per level (0)"),
+                            f("reach", Ty::Num, "how far away it finds one (5000)"),
+                        ]),
+                        "no target found: one squadron at a time lies in wait near an outpost for its freighters",
+                    ),
                     f(
                         "escorts",
                         Ty::List(Box::new(Ty::Struct(vec![
@@ -382,6 +486,8 @@ impl AlienBasesDef {
                     f("ships", Ty::Num, "most sent (3)"),
                     f("raid", Ty::Name, "the scouts' raid"),
                     f("range", Ty::Numbers(2), "to a free system this far ([15000, 25000))"),
+                    f("go_on", Ty::Qty(Unit::Fraction), "chance to fly on to another system from each (0: they vanish at the first)"),
+                    f("out_for", Ty::Qty(Unit::Time), "with `go_on`: they turn home after this long (7d)"),
                 ]),
                 "scouts from the A bases",
             ),
@@ -396,6 +502,42 @@ impl AlienBasesDef {
                     f("queue_per_hangar", Ty::Num, "queued ships per hangar (3)"),
                 ]),
                 "alien base growth: hangars and the ship queue",
+            ),
+            f(
+                "bodies",
+                Ty::Struct(vec![
+                    f("goodies", Ty::Name, "the goodies table with the chance to find the body from a craft shot down (a captured one's is certain)"),
+                    f(
+                        "rules",
+                        Ty::List(Box::new(Ty::Struct(vec![
+                            f("classes", Ty::List(Box::new(Ty::Name)), "whose pilots"),
+                            f("before_month", Ty::Num, "only before this month (always)"),
+                            f("item", Ty::Name, "the item found"),
+                            f("chance", Ty::Qty(Unit::Fraction), "that it is this one (100 %)"),
+                            f("per_month", Ty::Qty(Unit::Fraction), "+ per month (0)"),
+                            f("else", Ty::Name, "the item found otherwise (none)"),
+                        ]))),
+                        "who flies what: the first rule that fits a craft",
+                    ),
+                ]),
+                "the bodies found in a won battle",
+            ),
+            f(
+                "minor",
+                Ty::Struct(vec![
+                    f("raid", Ty::Name, "the raid they fly as"),
+                    f("gap", Ty::Qty(Unit::Time), "least time between two (280h)"),
+                    f("look", Ty::Qty(Unit::Time), "how often one may come after that (1h)"),
+                    f("chance", Ty::Qty(Unit::Fraction), "its chance at each look (20 %)"),
+                    f("most", Ty::Num, "most of them out at once (4)"),
+                    f("ships", rows(2), "[from, to) ships by level ([1, 7))"),
+                    f("class", Ty::Name, "their class"),
+                    f("freighter", Ty::Name, "a class one of them may be instead"),
+                    f("freighter_chance", Ty::Qty(Unit::Fraction), "its chance (0)"),
+                    f("offset", Ty::Numbers(2), "they fly to a point this far beyond a base's sensors ([5000, 7500))"),
+                    f("bounds", Ty::Numbers(2), "the least and greatest map coordinate of that point"),
+                ]),
+                "flights that pass near a base of the player's and go home again",
             ),
             f("outpost_income", Ty::Num, "each alien outpost's pay into the rival's treasury per income period (0: the economy's formula)"),
             f("income_after", Ty::Qty(Unit::Time), "an outpost pays once this old (0.95 x 28 days)"),
@@ -417,10 +559,46 @@ pub struct Escort {
 }
 
 impl AlienBasesDef {
-    /// The `[from, to)` ships of a raid at a target of `kind` at level `d`.
-    pub fn size(&self, kind: &str, d: usize) -> Option<[f32; 2]> {
-        let rows = &self.sizes.iter().find(|(k, _)| k == kind)?.1;
+    /// The `[from, to)` ships of a raid at a target of `kind` at level `d` in `month`.
+    pub fn size(&self, kind: &str, d: usize, month: f32) -> Option<[f32; 2]> {
+        let later = self.later_sizes.iter().filter(|_| month >= self.later_month);
+        let rows = &later.chain(&self.sizes).find(|(k, _)| k == kind)?.1;
         rows.get(d).or(rows.last()).copied()
+    }
+
+    /// Reports what the newer keys name that the campaign does not have. (Ship classes are
+    /// the ruleset's, which is not at hand here.)
+    pub fn check(
+        &self,
+        raids: &[crate::content::strategy::Raid],
+        items: &[crate::content::strategy::Item],
+        goodies: &[crate::content::strategy::Goodies],
+        errors: &mut Vec<String>,
+    ) {
+        let mut raid = |key: &str, name: &str| {
+            if !raids.iter().any(|r| r.id == name) {
+                errors.push(format!("alien_bases.{key}: no raid '{name}'"));
+            }
+        };
+        if let Some(b) = &self.blockade {
+            raid("raids.blockade.raid", &b.raid);
+        }
+        if let Some(m) = &self.minor {
+            raid("minor.raid", &m.raid);
+        }
+        for class in self.queue_picks.iter().map(|p| &p.class).chain(self.draw.iter().flat_map(|(_, c)| c)) {
+            if !self.queue_classes.contains(class) {
+                errors.push(format!("alien_bases: '{class}' is not one of queue.classes"));
+            }
+        }
+        if !self.bodies.is_empty() && !goodies.iter().any(|g| g.id == self.body_goodies) {
+            errors.push(format!("alien_bases.bodies.goodies: no goodies table '{}'", self.body_goodies));
+        }
+        for item in self.bodies.iter().flat_map(|b| b.other.iter().chain([&b.item])) {
+            if !items.iter().any(|i| i.id == *item) {
+                errors.push(format!("alien_bases.bodies.rules: no item '{item}'"));
+            }
+        }
     }
 }
 
@@ -432,6 +610,88 @@ pub struct Scouts {
     pub ships: u32,
     pub raid: Option<String>,
     pub range: [f32; 2],
+    /// The chance to fly on to another system from each one they reach (0: they are gone at
+    /// the first), until `out_for` hours have passed.
+    pub go_on: f32,
+    pub out_for: f32,
+}
+
+/// One rule of `alien_bases.queue.picks` (the original's `0x57e51e`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct QueuePick {
+    pub class: String,
+    /// Exactly this alien tech level (`None`: any).
+    pub tech: Option<u8>,
+    pub after_month: f32,
+    /// Only while the class is less than this share of the queue.
+    pub below: f32,
+    /// Its chance is the rival's progress to its next tech level; else it is certain.
+    pub by_progress: bool,
+}
+
+/// `alien_bases.raids.blockade` (the original's mission 3, `0x577cd7`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Blockade {
+    pub raid: String,
+    pub after_month: f32,
+    /// How far beyond the outpost's sensors it waits, `[from, to)`.
+    pub offset: [f32; 2],
+    /// The least and greatest coordinate of its waiting point.
+    pub bounds: Option<[f32; 2]>,
+    /// Hours until it goes home, and between its looks for a freighter.
+    pub stays: f32,
+    pub every: f32,
+    /// The chance it goes after a freighter it finds, and what each level adds.
+    pub chance: [f32; 2],
+    /// How far away it finds one.
+    pub reach: f32,
+}
+
+/// One rule of `alien_bases.bodies` (the original's pilot grades, `0x5a44f9`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Body {
+    pub classes: Vec<String>,
+    pub before_month: f32,
+    pub item: String,
+    /// The chance that it is `item`, and what each month adds; else it is `other`.
+    pub chance: f32,
+    pub per_month: f32,
+    pub other: Option<String>,
+}
+
+/// `alien_bases.minor` (the original's `0x57fbd3`, `0x57f0b5`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Minor {
+    pub raid: String,
+    /// Hours that must pass after one before another may come; hours between looks then.
+    pub gap: f32,
+    pub look: f32,
+    pub chance: f32,
+    /// Most of them on the map at once.
+    pub most: u32,
+    /// Their number, `[from, to)`, by difficulty level (`[1, 7)` when empty).
+    pub ships: Vec<[f32; 2]>,
+    pub class: String,
+    pub freighter: Option<String>,
+    pub freighter_chance: f32,
+    /// How far beyond a base's sensors they fly, `[from, to)`.
+    pub offset: [f32; 2],
+    pub bounds: Option<[f32; 2]>,
+}
+
+/// A table of raid sizes, `{<kind>: [[from, to), ...]}`.
+fn size_table(raids: Option<Get>, key: &str) -> Vec<(String, Vec<[f32; 2]>)> {
+    let table = raids.map(|r| r.map(key)).unwrap_or(&[]);
+    table.iter().map(|(k, v)| (k.clone(), pairs(Some(v)))).collect()
+}
+
+/// A list of number pairs, `[[a, b], ...]`.
+fn pairs(n: Option<&crate::formats::yaml::Node>) -> Vec<[f32; 2]> {
+    let pair = |r: &crate::formats::yaml::Node| {
+        let x: Vec<f32> = r.as_seq()?.iter().filter_map(|n| n.as_str()?.parse().ok()).collect();
+        (x.len() == 2).then(|| [x[0], x[1]])
+    };
+    n.and_then(|n| n.as_seq()).unwrap_or(&[]).iter().filter_map(pair).collect()
 }
 
 /// `alien_bases.growth` (the original's `0x57d86c`, its first steps).

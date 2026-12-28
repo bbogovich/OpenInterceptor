@@ -743,6 +743,8 @@ fn planned_raid(def: &StrategyDef, id: &str) -> bool {
             || a.freighter_raid.as_deref() == Some(id)
             || a.assault_base.as_deref() == Some(id)
             || a.assault_outpost.as_deref() == Some(id)
+            || a.blockade.as_ref().is_some_and(|b| b.raid == id)
+            || a.minor.as_ref().is_some_and(|m| m.raid == id)
             || a.scouts.as_ref().and_then(|s| s.raid.as_deref()) == Some(id)
     })
 }

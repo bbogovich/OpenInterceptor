@@ -976,6 +976,30 @@ impl MissionDef {
         m
     }
 
+    /// The mission against exactly the ships of `fleet` (`alien_bases.queue.classes`): each in
+    /// the first enemy role that names its class, or else in the last of them; nobody else
+    /// comes. A role that gets none stays, empty, for what the objectives ask of it.
+    pub fn with_fleet(&self, fleet: &[String]) -> MissionDef {
+        let mut m = self.clone();
+        let theirs = |r: &RoleDef| r.ai != AiRole::Wingman && !r.protect && r.faction.is_none();
+        let enemies: Vec<usize> = (0..m.roles.len()).filter(|&k| theirs(&m.roles[k])).collect();
+        let Some(&last) = enemies.last() else { return m };
+        let mut members: Vec<Vec<String>> = vec![Vec::new(); m.roles.len()];
+        for class in fleet {
+            let own = enemies.iter().copied().find(|&k| self.roles[k].classes.contains(class));
+            members[own.unwrap_or(last)].push(class.clone());
+        }
+        for &k in &enemies {
+            let r = &mut m.roles[k];
+            r.count = (members[k].len() as u32, members[k].len() as u32);
+            if !members[k].is_empty() {
+                (r.classes, r.settled) = (std::mem::take(&mut members[k]), true);
+            }
+        }
+        m.waves.retain(|w| !enemies.contains(&w.role));
+        m
+    }
+
     /// The mission sized for a planned raid (`alien_bases.raids.sizes`): its first enemy
     /// role flies `ships`, and an `escort` of that class joins as a role of its own.
     pub fn with_size(&self, ships: u32, escort: Option<&str>) -> MissionDef {
@@ -1156,5 +1180,24 @@ mod tests {
             Some((vec!["fighter".to_string()], (1, 1)))
         );
         assert_eq!(m.with_size(4, None).roles.len(), m.roles.len());
+    }
+
+    #[test]
+    fn a_mission_against_a_fleet_flies_exactly_its_ships() {
+        let doc = crate::formats::yaml::parse("roles:\n  haulers: {class: barge, ai: idle, count: 2}\n  guards: {class: [raider, scout], count: [2, 3]}\n  pal: {class: fighter, ai: wingman}\nwaves:\n  - {role: guards, when: time > 9s}\nobjectives: {win: destroyed_all(haulers)}\n").unwrap();
+        let classes = ["barge", "raider", "scout", "fighter", "ace"].map(String::from);
+        let m = MissionDef::parse("t", Get(&doc), 0, &classes, &[]).unwrap();
+        let fleet = ["barge", "scout", "ace", "raider"].map(String::from);
+        let f = m.with_fleet(&fleet).settled(9);
+        assert_eq!((f.roles[0].count, f.roles[1].count), ((1, 1), (3, 3)));
+        assert_eq!(
+            f.roles[1].classes,
+            ["scout", "ace", "raider"],
+            "one the mission does not know joins the last group"
+        );
+        assert_eq!(f.roles[2], m.settled(9).roles[2], "the player's side is as it was");
+        assert!(f.waves.is_empty() && !m.waves.is_empty(), "and nobody else comes");
+        // Without a hauler that role is empty, but still there for the objective.
+        assert_eq!(m.with_fleet(&fleet[1..]).roles[0].count, (0, 0));
     }
 }

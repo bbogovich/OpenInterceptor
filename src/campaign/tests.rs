@@ -2098,3 +2098,35 @@ fn contacts_out_of_every_sensors_reach_are_lost_until_found_again() {
     c.detect_contacts(&d, &mut events);
     assert!(c.contacts[0].detected);
 }
+
+/// `economy.dismantle_sells`: what a dismantled base holds is sold with it, and what was on its
+/// way there is paid back; nothing moves to the other base.
+#[test]
+fn a_dismantled_base_can_sell_all_it_holds() {
+    let (d, errors) = build(SAMPLE);
+    assert!(errors.is_empty(), "{errors:?}");
+    let mut d = d.unwrap();
+    d.dismantle_sells = true;
+    let mut c = Campaign::new(&d, 0, 3);
+    let mut second = c.bases[0].clone();
+    (second.name, second.system, second.modules) = ("Second".into(), 1, Vec::new());
+    let laser = d.item("laser").unwrap();
+    second.stock = vec![(laser, 2)];
+    c.bases.push(second);
+    c.deliveries.push(Delivery {
+        product: Product::Item(laser),
+        base: 1,
+        count: 3,
+        arrive_at: 1.0e6,
+        held: false,
+        from_parts: false,
+        from: None,
+    });
+    let (before, stock, sale) = (c.money, c.bases[0].stock.clone(), c.sale_value(&d, laser, 2));
+    let parts = c.bases[1].parts.iter().map(|m| d.modules[m.module].cost as f64).sum::<f64>();
+    c.dismantle_base(&d, 1).unwrap();
+    let expected = sale + 3.0 * d.items[laser].cost as f64 + parts * d.dismantle_refund as f64;
+    assert!((c.money - before - expected).abs() < 0.5, "{} is not {expected}", c.money - before);
+    assert_eq!((c.bases.len(), c.deliveries.len()), (1, 0));
+    assert_eq!(c.bases[0].stock, stock, "nothing moved");
+}
