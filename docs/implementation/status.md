@@ -1059,9 +1059,14 @@ works meanwhile. Things under way are drawn at their true place on the map.
 **Room at the start of a battle** (app 0.22.104). Craft enter clear of those already there (`at.clear`), and a craft inside a
 large hull is eased out. Unit-tested; not played yet (MT-6-131).
 
+**Jumping out, and arrivals by jump point everywhere** (app 0.22.131; branch `missions/jump-out`). A jump takes ten seconds and shows
+(`flight.jump_effect`, `render/jump_out.rs`); the drive only has to be started inside the jump point (`stay: no`). In 24 more missions those who come later come out of a
+jump point; craft launched from a ship or station, and battles over a planet, stay as they were. `jump_point:` takes a number. The Senate's shuttle flies at half speed (`speed` now counts for `do: dock` and `do: hangar`) and is attacked all the way. Unit-tested, simulated,
+with screenshots; not played yet (MT-6-232, MT-6-233).
+
 **Envoys under attack, jump points that open** (app 0.22.130; branch `missions/envoy-waves`). The envoy mission has five groups of attackers in waves, one of them
 only one time in four (64 forms). A jump point opens 15 s before craft come out of it (`flight.jump_points.notice`); `jump_point: other`. Only missions whose
-craft come by a jump point show it: `voyage_pirates` and `diplomatic_envoy`; elsewhere reinforcements still appear at a distance. Unit-tested,
+craft come by a jump point show it: `voyage_pirates` and `diplomatic_envoy`; the others follow in 0.22.131. Unit-tested,
 simulated, with screenshots; not played yet (MT-6-227, MT-6-231).
 
 **Mods and Packs** (app 0.22.129; branch `modding/workshop`). Two pages in the options list mods and packs, switch and play them, make new ones, and copy

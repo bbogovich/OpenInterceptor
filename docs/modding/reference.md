@@ -561,7 +561,8 @@ Texture names match a model's textures by file name without folder or extension,
 | `radar_blip` | percentage | 4% | App 0.22.94: a craft's size on a radar scope, as a share of the scope. Stations are 1.7 times as large, modules mounted on one 0.7 times; craft are drawn on top. `default`: 2%. |
 | `hyperspace_time` | time | 10 s | Hyperdrive countdown (doubled while the hyperdrive is damaged). |
 | `docking` | bool | no | App 0.22.126: craft that dock hold on to each other at their dock points, and there are hangars ([Carriers and docking](missions.md#carriers-and-docking)). |
-| `jump_points` | map | none | App 0.22.120: `{radius, time, arrival_speed, ambush_distance, notice, open_time, color, texture}`: craft leave only from [jump points](missions.md#jump-points). |
+| `jump_points` | map | none | App 0.22.120: `{radius, time, stay, arrival_speed, ambush_distance, notice, open_time, color, texture}`: craft leave only from [jump points](missions.md#jump-points). |
+| `jump_effect` | map | none | App 0.22.131: `{texture, color, time, shells, grow, fade, size, repeat, blinks}`: how a craft looks while it [jumps out](missions.md#jumping-out). |
 | `bolt_frame` | `world` / `ship` | `world` | How a beam shot moves once fired. `world` is physics: it leaves with the ship's velocity plus the muzzle's turn velocity plus its muzzle speed, then flies straight. `ship` (arcade): for `bolt_carry` it moves in the ship's frame, turning with the nose, then flies straight ([Simulation](../implementation/architecture/sim.md#combat-simcombat)). |
 | `bolt_carry` | time | 0.3 s | With `bolt_frame: ship`, how long a shot stays in the ship's frame. |
 | `bolt_inherit` | bool | `true` | `true`: a shot leaves with the firing ship's velocity (and the muzzle's turn velocity) plus its muzzle speed. `false`: with its muzzle speed alone, along the barrel (app 0.22.0). The AI's lead and the HUD's lead indicator follow it. `interceptor`: `false`, as the original (verified). |
@@ -870,7 +871,7 @@ damage:
 
 `<event>: <asset>` for the events the engine plays: `explosion`, `big_explosion`, `shield_hit`,
 `hull_hit`, `lock`, `missile_launch`, `afterburner`, `target`, `denied`, `collision`,
-`system_damage`, `tractor`, `cloak`, `ecm`, `hyperspace`, `point_defence` (a point-defence shot), and
+`system_damage`, `tractor`, `cloak`, `ecm`, `hyperspace`, `jump_alarm` (app 0.22.131: a jump point opens for an arrival), `point_defence` (a point-defence shot), and
 since app 0.6.2 the computer voice at the end of a mission: `mission_accomplished` (a win) and
 `mission_failed` (any other result), played when the debrief appears. Beam and missile sounds are set on
 each weapon. Any sound reference may be `cue:<Name>`, a cue of the [audio](#audio) cue table.

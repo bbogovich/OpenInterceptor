@@ -135,7 +135,7 @@ missions:
 | `spread` | distance | 120 m | How far apart the members are, side by side across the line of sight. |
 | `clear` | distance | the bigger hull's radius, at least 25 m | App 0.22.104: free space, hull to hull, to every craft already in the battle. A member that would enter closer is moved sideways until it has it, so one ship to protect `at: {distance: 0m}` stands beside the player, not on top. |
 | `hangar` | role name | none | App 0.22.126: it comes out of the hangar of that role's ship, instead of everything above ([Carriers](#carriers-and-docking)). |
-| `jump_point` | `random`, `other` or `nearest` | none | App 0.22.127: it comes out of one of the battle's [jump points](#jump-points): any, drawn by lot for each arrival; any but the player's own (`other`, app 0.22.130); or the one nearest to `from`. It faces the `from` role. `distance` and `bearing` do not count then. |
+| `jump_point` | `random`, `other`, `nearest` or a number | none | App 0.22.127: it comes out of one of the battle's [jump points](#jump-points): any, drawn by lot for each arrival; any but the player's own (`other`, app 0.22.130); the one nearest to `from`; or, by its number from 1, one of the mission's own `jump_points:` (app 0.22.131). It faces the `from` role. `distance` and `bearing` do not count then. |
 
 Members face the player's start. A role placed `from` another role that has not arrived (or has
 no survivors) is placed relative to the player's start.
@@ -214,7 +214,7 @@ the view only from inside, as lightning.
 
 ```yaml
 flight:
-  jump_points: {radius: 800m, time: 3s, arrival_speed: 260, ambush_distance: 6km,
+  jump_points: {radius: 800m, time: 10s, stay: no, arrival_speed: 260, ambush_distance: 6km,
                 notice: 15s, open_time: 2s, color: [0.72, 0.35, 1.0], texture: textures/jump_lightning.png}
 ```
 
@@ -222,9 +222,10 @@ flight:
 |---|---|---|
 | `radius` | 800 m | From the middle to the edge |
 | `time` | 3 s | The hyperdrive's countdown there. A craft carried out of the sphere breaks it off |
+| `stay` | yes | App 0.22.131. `no`: a craft only has to *start* its hyperdrive inside; carried out of the sphere, the countdown goes on |
 | `arrival_speed` | 0 | How fast the player and the wingmen come out of theirs, m/s |
 | `ambush_distance` | 6 km | How far behind an `ambushed` player the way in lies |
-| `notice` | 0 | App 0.22.130: a jump point opens this long before a role or a wave comes out of it: a bubble of lightning seen from outside, and a flashing spiral on the radar. 0: it does not |
+| `notice` | 0 | App 0.22.130: a jump point opens this long before a role or a wave comes out of it: a bubble of lightning seen from outside, and a flashing spiral on the radar; since app 0.22.131 the sound `jump_alarm` too. 0: it does not |
 | `open_time` | 2 s | How long the bubble takes to grow. It collapses in half of that, with a flash, once nobody else is on the way there |
 | `color` | purple | The spiral and the lightning |
 | `texture` | none | The lightning: a picture that repeats on all sides, bright on black. Without it nothing is drawn |
@@ -247,6 +248,33 @@ with [`free_jump`](reference.md#ship-classes), a craft with an [`off_lanes`](str
 decided or `secured`, and the step into a [second part](#missions-in-two-parts), which has a new jump point where it begins.
 
 Leaving a campaign battle by the pause menu before it is decided, away from a jump point, is a `retreat` that costs the craft; the menu says so.
+
+**When to use one.** Whoever comes later into a battle in space should come out of a jump point, so that the player is warned; the default campaign does
+so throughout. Give the mission a `jump_points:` where the enemy should come from, and the role or wave `at: {jump_point: other}`. Three exceptions: craft that
+launch from a ship or a station (`hangar:`, or close by it), craft that were there all along but out of sight, and battles over a planet.
+
+### Jumping out
+
+*App 0.22.131.* `flight.jump_effect` says how a craft looks while its hyperdrive counts down. Copies of its own model, covered in lightning, grow out of its middle;
+the craft fades in and out, and is gone in a lens flare as the countdown ends. It is only a picture. Without the key a craft just vanishes.
+
+```yaml
+flight:
+  hyperspace_time: 10s                 # the countdown away from jump points
+  jump_effect: {texture: textures/jump_lightning.png, color: [0.72, 0.35, 1.0], time: 10s,
+                shells: [0, 3, 6], grow: 4s, fade: 1s, size: 1.5, repeat: 0.8, blinks: 3}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `texture` | required | The lightning: a picture that repeats on all sides, bright on black |
+| `color` | purple | Its colour and that of the flare |
+| `time` | 10 s | How long the whole takes. Its end falls on the end of the countdown: keep it equal to `jump_points.time` and `hyperspace_time`. A damaged drive takes longer and shows nothing at first |
+| `shells` | `[0, 3, 6]` | When each copy leaves the craft, seconds |
+| `grow`, `fade` | 4 s, 1 s | How long each grows, and then fades |
+| `size` | 1.5 | Its size at the end, 1 being the craft |
+| `repeat` | 1 | How often the picture repeats along the craft's radius |
+| `blinks` | 3 | How often the craft comes back before it is gone |
 
 ### Objectives and results
 

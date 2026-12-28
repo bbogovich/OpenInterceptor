@@ -891,6 +891,11 @@ turning circle; `make_for` slows it down.
 `closed`; `size()` and `flash()` work out the picture from them, so the simulation knows nothing of drawing. `render::draw_open_jump_points` draws the
 bubble with the shells of `render/jump.rs` and the lens flare (`jump::flare`).
 
+**Jumping out** (app 0.22.131). `render/jump_out.rs` works the picture out from the seconds left of `Ship::hyperspace`: `shell()` the size and light of each
+copy, `shown()` how much of the craft is left. `draw_jump_outs` draws the copies with the same `arcs::Shell` as disabled craft. The craft itself fades in the
+lit shader (`Tint.w`), which leaves out dots in a 4 by 4 pattern, so nothing has to be sorted. `SimEvent::Departed { jumped: true }` hands the craft to
+`Effects::vanished` for the flash and the last copy's fading.
+
 ## Gliding (`ai::glide`, `Controls::glide`, app 0.22.120)
 
 The AI writes the velocity it wants into `Controls::glide`, and `flight::step` brings a class with `glide` to it before any other flight model is

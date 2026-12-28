@@ -4091,7 +4091,7 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | Scenario | Default campaign, mission `diplomatic_envoy` (Launcher, Missions, "Diplomatic envoy") |
 | Preconditions | App 0.22.128 or later. |
 | Steps | Escort the courier. Stay with the shuttle while it is docked, and until it is back in the hangar. See the courier out. Fly it three or four times. Once, let the first shuttle be shot down. |
-| Expected | The courier stops about 4.8 km from its host; only then does the shuttle leave the hangar. It stays 3 to 5 minutes. Since app 0.22.130: two enemies come for the courier at 40 s, and again at 2:40 and 4:40; one for the shuttle as it leaves, up to three times; two at a time while it is docked, up to three times; three, twice, for its way home if those before are beaten. In about one battle of four two more, three times, attack the host. Once the talks are over all of them want the courier. A lost shuttle is replaced once. Place, host and enemy differ from battle to battle. |
+| Expected | The courier stops about 4.8 km from its host; only then does the shuttle leave the hangar. It stays 3 to 5 minutes. Since app 0.22.131: two enemies come for the courier at 40 s, and again at 2:40 and 4:40. For the shuttle, which flies at half speed: two (Cadet: one) as it leaves and again 30 s after they are beaten, up to five times; two at a time while it is docked, up to four times; three (Cadet: two), twice, for its way home. Between two lots its shields have half a minute to come back. Now and then a loner attacks the host; in about one battle of four, pairs do. Once the talks are over all of them want the courier. A lost shuttle is replaced once. Place, host and enemy differ from battle to battle. |
 
 ### MT-6-228 — The Senate asks for an escort
 
@@ -4128,3 +4128,21 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | Preconditions | App 0.22.130 or later. |
 | Steps | Watch the radar and look towards the other jump points in the first minute, from far off and from near by. Fly through one as it opens. Stay for several waves. |
 | Expected | 15 s before craft arrive a bubble of lightning grows in 2 s with a small flash; the spiral on the radar flashes in a closing ring. The craft come out of it, it collapses and is gone with a lens flare. With more craft on the way it stays open. |
+
+### MT-6-232 — A craft jumps out
+
+| | |
+|---|---|
+| Scenario | Default campaign, any battle with a convoy or fleeing saucers, e.g. `convoy_ambush` |
+| Preconditions | App 0.22.131 or later. |
+| Steps | Watch a freighter jump out from near by and from 5 km. Jump out yourself, once in the cockpit and once in an outside view. Break one jump off with `H`. |
+| Expected | Three shells of purple lightning grow out of the craft at 0, 3 and 6 s to half as large again and fade; the craft fades in and out and is gone after 10 s with a lens flare, small far off but always seen. Broken off, all of it stops at once. Your own craft in the cockpit does not get in the way of the view. |
+
+### MT-6-233 — Reinforcements by jump point
+
+| | |
+|---|---|
+| Scenario | Default campaign: `defend_station`, `convoy_ambush`, `colony_ship_defence`, `station_turned` |
+| Preconditions | App 0.22.131 or later. |
+| Steps | Fly each to the end. |
+| Expected | Everybody who comes later comes out of a jump point that opened 15 s before. As it opens a short alarm sounds, once, clearly unlike the damage alarm. The battles are about as hard as before. |
