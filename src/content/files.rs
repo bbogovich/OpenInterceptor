@@ -37,7 +37,7 @@ pub fn pack() -> Ty {
         f("description", Ty::Text, "one or two sentences for the launcher"),
         f("kind", Ty::Enum(&["campaign", "addon", "library"]), "campaign, addon (default) or library"),
         f("parent", name(), "campaigns: the campaign this one extends"),
-        f("targets", names(), "addons: campaigns it applies to (* = all)"),
+        f("targets", Ty::List(Box::new(Ty::Text)), "addons: campaigns it applies to ([\"*\"] = all)"),
         f("depends", names(), "packs that must load first"),
         f("requires_original", Ty::Bool, "true when the pack reads the player's Interceptor CD"),
         f("format", Ty::Num, "mod-format version the pack was written for"),

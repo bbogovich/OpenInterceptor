@@ -53,6 +53,7 @@ pub mod text;
 pub mod tuning;
 pub mod vfs;
 pub mod words;
+pub mod workshop;
 
 use crate::formats::{ini::Ini, obj, tga, wav, xmsh, xtxr};
 use crate::model::Model;
@@ -113,6 +114,9 @@ pub struct Content {
     /// Every campaign that could be played with the data available: `(id, name)`.
     pub campaigns: Vec<(String, String)>,
     pub original: Option<OriginalData>,
+    /// The folders packs were looked for in, and the player's own of these (the last).
+    pub pack_dirs: Vec<PathBuf>,
+    pub mods_dir: Option<PathBuf>,
     pub rules: Ruleset,
     pub scenarios: Vec<Scenario>,
     /// Cutscenes from the packs' `cutscenes/` folders (MD2).
@@ -389,6 +393,8 @@ impl Content {
             campaign: wanted,
             campaigns,
             original,
+            pack_dirs: cfg.pack_dirs.clone(),
+            mods_dir: cfg.mods_dir.clone(),
             rules,
             scenarios,
             cutscenes,
@@ -479,12 +485,25 @@ impl Content {
         self.original.as_ref().ok_or_else(|| "this needs the original Interceptor data (--data)".to_string())
     }
 
-    /// Reads a pack-relative file from the given pack.
+    /// The folder of the pack whose copy of the file `path` a reference written in `pack` means.
+    /// Normally `pack` itself; but a pack that changes it (an addon or a child campaign of a
+    /// campaign, or one that `depends` on it) replaces its files by files of the same path,
+    /// and a pack without the file means the one of a pack loaded before it.
+    fn holder(&self, pack: usize, path: &str) -> Option<&PackInfo> {
+        let own = self.packs.get(pack)?;
+        let changes = |q: &PackInfo| own.kind == pack::PackKind::Campaign || q.depends.contains(&own.id);
+        let has = |q: &&PackInfo| q.dir.join(path).is_file();
+        let later = self.packs[pack + 1..].iter().rev().filter(|q| changes(q)).find(has);
+        later.or_else(|| self.packs[..=pack].iter().rev().find(has))
+    }
+
+    /// Reads a pack-relative file that a rule of the given pack names (see [`Self::holder`]).
     pub fn read_pack_file(&self, pack: usize, path: &str) -> Result<Vec<u8>, String> {
         let p = self.packs.get(pack).ok_or("bad pack index")?;
         // Checked here again, because not every path comes from an `AssetRef`: a model file
         // names its material library itself. Devices such as `/dev/zero` are no files.
-        let full = p.dir.join(vfs::pack_path(path)?);
+        let path = vfs::pack_path(path)?;
+        let full = self.holder(pack, &path).unwrap_or(p).dir.join(&path);
         if !full.is_file() {
             return Err(format!("{}: no such file", full.display()));
         }

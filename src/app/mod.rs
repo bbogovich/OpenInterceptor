@@ -63,6 +63,7 @@ pub mod video;
 pub mod view3d;
 pub mod viewer;
 pub mod widgets;
+pub mod workshop;
 
 use crate::audio::SoundBank;
 use crate::cli::Options;
@@ -186,6 +187,8 @@ pub enum Next {
     LoadSlot {
         slot: usize,
     },
+    /// The mods or the packs (from the options).
+    Workshop(workshop::Tab),
     /// The credits (or the campaign's credits film).
     Credits,
     /// Fly a campaign battle: a mission id and the player's hull.
@@ -198,7 +201,8 @@ pub enum Next {
         stances: Vec<(String, bool)>,
         /// A campaign object standing in for the mission's first protected role (a
         /// struck construction site, an attacked survey ship).
-        stand_in: Option<crate::content::mission::StandIn>,
+        /// (Boxed: it is large, and most screens never ask for a battle.)
+        stand_in: Option<Box<crate::content::mission::StandIn>>,
         /// What the campaign carries into the battle: the pilot, the month, the damage.
         /// Boxed: it would make every `Next` as big as this variant.
         carry: Box<CampaignCarry>,
@@ -224,6 +228,7 @@ enum Screen {
     Cutscene(Box<cutscene::CutscenePlayer>),
     Menu(Box<menu::MainMenu>),
     Credits(Box<credits::Credits>),
+    Workshop(Box<workshop::Workshop>),
     Flight(Box<flight::FlightSession>),
 }
 

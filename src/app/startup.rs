@@ -134,6 +134,11 @@ pub(super) async fn first_screen(ctx: &mut AppContext, options: &Options) -> Scr
                         ctx.devices.read(&mut ctx.bindings); // (finds out what is plugged in)
                         Screen::Controls(super::controls::ControlsMenu::new(ctx))
                     }
+                    page if page.starts_with("mods") || page.starts_with("packs") => {
+                        let (list, part) = page.split_once('-').unwrap_or((page, ""));
+                        let tab = if list == "mods" { super::workshop::Tab::Mods } else { super::workshop::Tab::Packs };
+                        Screen::Workshop(Box::new(super::workshop::Workshop::new(ctx, tab).on(ctx, part)))
+                    }
                     page => Screen::Menu(Box::new(menu::MainMenu::new(ctx).on_page(page))),
                 }
             }

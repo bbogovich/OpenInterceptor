@@ -322,6 +322,39 @@ pub fn draw_rows(
     Some(hits)
 }
 
+/// Buttons side by side across the foot of the `info` widget: where they are, in design units.
+pub fn footer(rect: [f32; 4], n: usize) -> Vec<[f32; 4]> {
+    let ([x, y, w, h], gap) = (rect, 6.0);
+    let each = (w - gap * (n.max(1) - 1) as f32) / n.max(1) as f32;
+    (0..n).map(|i| [x + i as f32 * (each + gap), y + h - FOOTER, each, FOOTER]).collect()
+}
+
+/// The height of a [`footer`]'s buttons.
+pub const FOOTER: f32 = 22.0;
+
+/// Draws the buttons of a [`footer`] in the widget's sheet font; where they are in the window.
+pub fn draw_footer(
+    ctx: &AppContext,
+    wd: &WidgetDef,
+    layout: &Layout,
+    names: &[&str],
+    lit: Option<usize>,
+) -> Vec<[f32; 4]> {
+    let mut glyphs = Vec::new();
+    let mut hits = Vec::with_capacity(names.len());
+    for (i, r) in footer(wd.rect, names.len()).into_iter().enumerate() {
+        let d = layout.rect(r);
+        let on = lit == Some(i);
+        draw_rectangle(d[0], d[1], d[2], d[3], ctx.ui.colour(if on { "highlight" } else { "panel" }));
+        draw_rectangle_lines(d[0], d[1], d[2], d[3], 1.5, ctx.ui.colour("border"));
+        let at = Some([r[0] + r[2] * 0.5, r[1] + r[3] * 0.5]);
+        let label = WidgetDef { rect: r, at, align: "centre".into(), ..wd.clone() };
+        caption(ctx, &label, names[i], if on { WHITE } else { ctx.ui.colour("text") }, layout, &mut glyphs);
+        hits.push(d);
+    }
+    hits
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -216,6 +216,11 @@ pub struct ListView {
 }
 
 impl ListView {
+    /// A list with its row `selected` chosen (brought into view when it is first drawn).
+    pub fn at(selected: usize) -> ListView {
+        ListView { selected, ..Default::default() }
+    }
+
     /// Keeps the selection inside `n` rows and, when it has changed, brings it into the view of
     /// `visible` rows. Called every frame.
     pub fn fit(&mut self, n: usize, visible: usize) {

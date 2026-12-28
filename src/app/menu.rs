@@ -56,6 +56,9 @@ pub enum Setting {
     TabletAddress,
     Controls,
     Back,
+    /// The lists of mods and of packs ([`super::workshop`]).
+    Mods,
+    Packs,
 }
 
 /// The main page's items: Continue only when the automatic save exists, Load game
@@ -109,7 +112,7 @@ pub fn settings(campaigns: usize, simple_allowed: bool, layouts: bool, address: 
     if address {
         v.push(Setting::TabletAddress);
     }
-    v.extend([Setting::Controls, Setting::Back]);
+    v.extend([Setting::Controls, Setting::Back, Setting::Mods, Setting::Packs]);
     v
 }
 
@@ -278,7 +281,10 @@ fn campaign_name(ctx: &AppContext) -> &str {
 }
 
 /// The most rows the options page has (its `Setting` list).
-const SETTINGS_ROWS: usize = 11;
+const SETTINGS_ROWS: usize = 13;
+
+/// How many of them, the last, are buttons across the foot of the list: Back, Mods, Packs.
+const FOOT_ROWS: usize = 3;
 
 /// The options row to show after a reload: the one the change was made on, held to the
 /// page's rows; the first when there was none (#144).
@@ -492,6 +498,10 @@ impl MainMenu {
                 }
                 if back || (enter && rows[row] == Setting::Back) {
                     self.options = None;
+                } else if row + FOOT_ROWS >= rows.len() && !enter && (left || right) {
+                    // The buttons at the foot lie side by side.
+                    let first = rows.len() - FOOT_ROWS;
+                    self.options = Some(first + wrap_step(row - first, FOOT_ROWS, right));
                 } else if left || right || enter {
                     // Left steps back, right (and Enter) forward (#144).
                     if let Some(next) = self.change(ctx, rows[row], !left) {
@@ -539,6 +549,8 @@ impl MainMenu {
             }
             Setting::Tablet => super::switch_console(ctx, ctx.console.is_none()),
             Setting::Controls => return Some(Next::Controls),
+            Setting::Mods => return Some(Next::Workshop(super::workshop::Tab::Mods)),
+            Setting::Packs => return Some(Next::Workshop(super::workshop::Tab::Packs)),
             Setting::TabletAddress | Setting::Back => {}
         }
         None
@@ -573,8 +585,23 @@ impl MainMenu {
         if self.load.is_some() || self.options.is_some() {
             let labels = self.labels(ctx, rows);
             let selected = self.load.or(self.options).map_or(0, |r| r.min(labels.len() - 1));
-            let drawn =
-                page.list().and_then(|(wd, layout)| super::pages::draw_rows(ctx, wd, &layout, &labels, selected));
+            let drawn = page.list().and_then(|(wd, layout)| {
+                if self.load.is_some() {
+                    return super::pages::draw_rows(ctx, wd, &layout, &labels, selected);
+                }
+                // The options: the rows, and below them the buttons.
+                let (rows, foot) = labels.split_at(labels.len() - FOOT_ROWS);
+                let [x, y, w, h] = wd.rect;
+                let above = crate::content::screens::WidgetDef {
+                    rect: [x, y, w, h - super::pages::FOOTER - 4.0],
+                    ..wd.clone()
+                };
+                let mut hits = super::pages::draw_rows(ctx, &above, &layout, rows, selected)?;
+                let names: Vec<&str> = foot.iter().map(|(n, _)| n.as_str()).collect();
+                let lit = selected.checked_sub(rows.len());
+                hits.extend(super::pages::draw_footer(ctx, wd, &layout, &names, lit));
+                Some(hits)
+            });
             match drawn {
                 Some(hits) => self.hits = hits,
                 None => {
@@ -673,6 +700,8 @@ impl MainMenu {
             Setting::TabletAddress => return tablet_address(ctx),
             Setting::Controls => ("Controls...", None),
             Setting::Back => ("Back", None),
+            Setting::Mods => ("Mods", None),
+            Setting::Packs => ("Packs", None),
         };
         (name.to_string(), value)
     }
@@ -784,7 +813,9 @@ mod tests {
                 Setting::Fullscreen,
                 Setting::Tablet,
                 Setting::Controls,
-                Setting::Back
+                Setting::Back,
+                Setting::Mods,
+                Setting::Packs
             ]
         );
         let all = settings(2, true, true, true);

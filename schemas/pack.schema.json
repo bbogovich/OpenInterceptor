@@ -8,7 +8,7 @@
     "description": {"description": "one or two sentences for the launcher", "type": "string"},
     "kind": {"description": "campaign, addon (default) or library", "enum": ["campaign", "addon", "library"]},
     "parent": {"description": "campaigns: the campaign this one extends", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
-    "targets": {"description": "addons: campaigns it applies to (* = all)", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+    "targets": {"description": "addons: campaigns it applies to ([\"*\"] = all)", "type": "array", "items": {"type": "string"}},
     "depends": {"description": "packs that must load first", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
     "requires_original": {"description": "true when the pack reads the player's Interceptor CD", "type": "boolean"},
     "format": {"description": "mod-format version the pack was written for", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},

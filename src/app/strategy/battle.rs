@@ -236,7 +236,7 @@ impl StrategyScreen {
             return next;
         };
         // A mission that cannot be made is refused where battles start, with its message.
-        let Ok(m) = mission_of(rules, mission, stand_in.as_ref(), carry) else { return next };
+        let Ok(m) = mission_of(rules, mission, stand_in.as_deref(), carry) else { return next };
         let mut ships = ships(rules, &m, ship.as_deref(), stances);
         let squadron: Vec<usize> =
             self.flying_craft.into_iter().chain(carry.squadron.iter().map(|m| m.craft)).collect();

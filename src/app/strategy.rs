@@ -1714,7 +1714,14 @@ impl StrategyScreen {
             roll: None,
             names: Vec::new(),
         });
-        Next::CampaignBattle { mission, ship: Some(ship), loadout, stances: self.stances(def), stand_in, carry }
+        Next::CampaignBattle {
+            mission,
+            ship: Some(ship),
+            loadout,
+            stances: self.stances(def),
+            stand_in: stand_in.map(Box::new),
+            carry,
+        }
     }
 
     /// Who flies with craft `k`: the others sent to a contact or chosen for the mission, as

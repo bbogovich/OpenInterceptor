@@ -13,6 +13,7 @@ pub(super) async fn frame(ctx: &mut AppContext, screen: &mut Screen, controls_fr
     let design = match screen {
         Screen::Menu(m) => Some(m.design()),
         Screen::Simulator(s) => Some(s.design()),
+        Screen::Workshop(_) => Some(super::workshop::DESIGN),
         Screen::Strategy(s) => Some(s.design(ctx)),
         _ => None,
     };
@@ -62,6 +63,7 @@ pub(super) async fn frame(ctx: &mut AppContext, screen: &mut Screen, controls_fr
         }
         Screen::Flight(f) => f.frame(ctx),
         Screen::Simulator(s) => s.frame(ctx),
+        Screen::Workshop(w) => w.frame(ctx),
         Screen::Strategy(s) => {
             let next = s.frame(ctx);
             if focus {

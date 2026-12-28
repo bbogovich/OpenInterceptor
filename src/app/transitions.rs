@@ -6,7 +6,7 @@
 
 use super::{
     assets, controls, credits, cutscene, flight, launcher, loading, menu, remember_choice, simulator, strategy, ui,
-    video, viewer, AppContext, CampaignCarry, Next, Screen,
+    video, viewer, workshop, AppContext, CampaignCarry, Next, Screen,
 };
 use crate::audio::SoundBank;
 use crate::cli::Options;
@@ -54,6 +54,7 @@ pub(super) async fn switch(
             *screen = Screen::Controls(controls::ControlsMenu::new(ctx));
         }
         Next::Reload { campaign, difficulty } => reload(ctx, options, screen, campaign, difficulty).await,
+        Next::Workshop(tab) => *screen = Screen::Workshop(Box::new(workshop::Workshop::new(ctx, tab))),
         Next::Simulator => *screen = Screen::Simulator(simulator::Simulator::new(ctx)),
         Next::NewCampaign | Next::LoadCampaign | Next::LoadSlot { .. } => {
             open_campaign(ctx, options, screen, next).await
@@ -74,7 +75,7 @@ async fn reload(
     campaign: Option<String>,
     difficulty: Option<String>,
 ) {
-    let from_menu = matches!(screen, Screen::Menu(_));
+    let from_menu = matches!(screen, Screen::Menu(_) | Screen::Workshop(_));
     // The options row the change was made on: kept across the reload (#144).
     let row = match screen {
         Screen::Menu(m) => m.options_row(),
@@ -111,6 +112,7 @@ async fn reload(
             eprintln!("error: {msg}");
             match screen {
                 Screen::Menu(m) => m.error = Some(msg),
+                Screen::Workshop(w) => w.failed(msg),
                 _ => {
                     let mut l = launcher::Launcher::new(ctx);
                     l.error = Some(msg);
@@ -283,7 +285,7 @@ async fn campaign_battle(ctx: &mut AppContext, screen: &mut Screen, next: Next) 
         ctx.campaign = Some(s);
     }
     loading::show(ctx, &mission).await;
-    let started = strategy::mission_of(&ctx.content.rules, &mission, stand_in.as_ref(), &carry)
+    let started = strategy::mission_of(&ctx.content.rules, &mission, stand_in.as_deref(), &carry)
         .and_then(|m| flight::FlightSession::start_mission_def(ctx, m, ship.as_deref()));
     match started {
         Ok(mut f) => {
