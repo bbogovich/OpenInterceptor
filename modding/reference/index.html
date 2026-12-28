@@ -9580,6 +9580,24 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 <td>App 0.22.122: what becomes of disabled craft, and how they look (<a href="#flightdisabled">below</a>).</td>
 </tr>
 <tr>
+<td><code>breakdown</code></td>
+<td><code>{effect}</code></td>
+<td>none</td>
+<td>App 0.22.123: a craft stopped by ordinary damage to its engines is told apart from one stopped by disabling rays: it wears this <code>effect</code> (as <a href="#flightdisabled"><code>flight.disabled.effect</code></a>; default campaign: fire), and the target screen says ENGINE OUT instead of DISABLED. Everything else is the same for both.</td>
+</tr>
+<tr>
+<td><code>calls_first</code></td>
+<td>bool</td>
+<td>no</td>
+<td>App 0.22.123: radio calls and mission lines stay on the message line for their 4 seconds; other messages wait for the line to be free.</td>
+</tr>
+<tr>
+<td><code>target_facing</code></td>
+<td>bool</td>
+<td>no</td>
+<td>App 0.22.123: the target screen reads the fore and the aft shield bank, not their sum: with one bank gone the sum never falls below half.</td>
+</tr>
+<tr>
 <td><code>formation_gap</code></td>
 <td>number</td>
 <td>3</td>
@@ -9601,7 +9619,7 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 <td><code>sight</code></td>
 <td>map</td>
 <td>see <a href="../cockpits/#the-sight-the-radar-and-the-targets-crew">Cockpits</a></td>
-<td>App 0.22.81: the sight and missile-lock ring: <code>dashes</code>, <code>ticks</code>, <code>radius</code>, <code>max_radius</code> (0.22.94), <code>aim</code>, <code>color</code>, <code>locked</code>.</td>
+<td>App 0.22.81: the sight and missile-lock ring: <code>dashes</code>, <code>ticks</code>, <code>radius</code>, <code>max_radius</code> (0.22.94), <code>aim</code>, <code>color</code>, <code>locked</code>, <code>on_target</code> (0.22.123: its colour while a beam fired now would hit an enemy on its present course).</td>
 </tr>
 <tr>
 <td><code>drive</code></td>
@@ -10023,7 +10041,7 @@ optional and none may be below zero.</p>
 <p>App 0.22.122. Without it a disabled craft stays as the damage rules leave it (<code>interceptor</code>).</p>
 <div class="highlight"><pre><span></span><code><span class="nt">flight</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">disabled</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">recovers</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">75s</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">120s</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">recovers</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">120s</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">180s</span><span class="p p-Indicator">]</span>
 <span class="w">    </span><span class="nt">recovers_to</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">60%</span>
 <span class="w">    </span><span class="nt">beaten</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">yes</span>
 <span class="w">    </span><span class="nt">effect</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">texture</span><span class="p">:</span><span class="w"> </span><span class="nv">textures/disabled_arcs.png</span><span class="p p-Indicator">,</span><span class="nt"> color</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.55</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.85</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1.0</span><span class="p p-Indicator">],</span><span class="nt"> size</span><span class="p">:</span><span class="w"> </span><span class="nv">1.08</span><span class="p p-Indicator">,</span><span class="nt"> repeat</span><span class="p">:</span><span class="w"> </span><span class="nv">0.8</span><span class="p p-Indicator">}</span>
@@ -10237,6 +10255,12 @@ give shape or slots, not both</code>; <code>shape: 'y' is not vee, line_abreast,
 <td>Starting shield level.</td>
 </tr>
 <tr>
+<td><code>shield_energy</code></td>
+<td>number</td>
+<td>0</td>
+<td>App 0.22.123: energy a regained shield point costs. Shields and beams then draw on one pool. 0: shields recharge for nothing. Default campaign: 2.</td>
+</tr>
+<tr>
 <td><code>balance_shift</code></td>
 <td>fraction</td>
 <td>50 %</td>
@@ -10331,6 +10355,24 @@ give shape or slots, not both</code>; <code>shape: 'y' is not vee, line_abreast,
 <td><code>{tries, rolls}</code></td>
 <td>none</td>
 <td>App 0.22.50: the table <code>effect: systems</code> beams strike with, the same shape as <code>system_table</code>. A <code>hit: none</code> roll with <code>carry: true</code> only uses up its try (the damage stays). <code>interceptor</code>: beam mounts 10 %, empty 10 %, shield generator 10 %, sensor 5 %, engine 50 %, hyperdrive 10 %, special 3 % (<strong>verified</strong>; tries and carries <em>derived</em>).</td>
+</tr>
+<tr>
+<td><code>broken_below</code></td>
+<td>fraction</td>
+<td>0 %</td>
+<td>App 0.22.123: a part below this share of its hit points does not work until it is mended (default campaign: 25 %).</td>
+</tr>
+<tr>
+<td><code>hull_share</code></td>
+<td>fraction</td>
+<td>0 %</td>
+<td>App 0.22.123: systems, beam mounts and launchers have at least this share of the hull's hit points, so that a big craft's parts are tougher. They are mended as much faster, so repairs take as long as on a small one. A part without hit points still cannot be struck.</td>
+</tr>
+<tr>
+<td><code>rays_destroy</code></td>
+<td>bool</td>
+<td>yes</td>
+<td>App 0.22.123: <code>no</code>: <code>effect: systems</code> beams break parts but never destroy them.</td>
 </tr>
 <tr>
 <td><code>mounts</code></td>

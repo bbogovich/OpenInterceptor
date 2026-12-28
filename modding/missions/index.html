@@ -7324,6 +7324,12 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>App 0.22.122: while it holds, a disabled member blows itself up. The default Engine cargo: <code>count(guards) == 0</code>. <a href="#disabled-enemies">Disabled enemies</a> count as gone in it.</td>
 </tr>
 <tr>
+<td><code>stays_disabled</code></td>
+<td>bool</td>
+<td>no</td>
+<td>App 0.22.123: once disabled, its members never recover. For those a mission wants stopped or taken.</td>
+</tr>
+<tr>
 <td><code>change</code></td>
 <td><code>{when, behaviour}</code></td>
 <td>none</td>

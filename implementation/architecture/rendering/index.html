@@ -7423,6 +7423,8 @@ Objects entirely behind the camera are skipped.</p>
 <a href="../../../modding/reference/#flightdisabled"><code>flight.disabled.effect</code></a>. <code>arcs::Shell</code> is that copy, made once for each model and level. Its texture coordinates come from
 where each vertex is, since many parts have none that would do. <code>arcs::strike</code> moves the picture and changes its brightness 14 times a second,
 from the battle's clock and the ship's number, so that it is the same in a repeat. Nothing in <code>sim</code> knows of it.</p>
+<p>A craft that has broken down (app 0.22.123) wears <code>flight.breakdown.effect</code> instead: a shell of its own, since <code>repeat</code> and <code>size</code> may differ, moved by <code>arcs::burn</code>, which creeps
+and flickers where <code>strike</code> jumps.</p>
 <h2 id="inside-a-jump-point-renderjump-app-022120">Inside a jump point (<code>render::jump</code>, app 0.22.120)<a class="headerlink" href="#inside-a-jump-point-renderjump-app-022120" title="Permanent link">&para;</a></h2>
 <p><code>Renderer::draw_jump_point</code> draws three spheres round the jump point's middle while the eye is inside, after the glows and with the same
 additive material. Their texture coordinates are bent and moved with time, which makes the lightning swirl.</p>
