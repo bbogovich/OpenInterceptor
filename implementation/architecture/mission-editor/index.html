@@ -3445,6 +3445,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-orders-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Orders page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-waves-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Waves page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#data-flow" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6751,6 +6773,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-orders-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Orders page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-waves-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Waves page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#data-flow" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6845,7 +6889,7 @@
 
 
 <h1 id="mission-editor">Mission editor<a class="headerlink" href="#mission-editor" title="Permanent link">&para;</a></h1>
-<p>Stages ME1 and ME2 of the <a href="../../../specification/design/mission-editor/">design</a>. Three layers, each tested
+<p>Stages ME1, ME2 and the Groups and Waves pages of ME3 of the <a href="../../../specification/design/mission-editor/">design</a>. Three layers, each tested
 on its own as far as it can be.</p>
 <pre class="mermaid"><code>flowchart LR
   subgraph app["app (drawing and input)"]
@@ -6901,6 +6945,41 @@ opening it. Another page can use the builder by making a <code>ConditionBox</cod
 the group survive.</p>
 <p>A popup is drawn last (<code>GroupsPage::popup</code>), after the page and its <em>Back</em> button, and the page
 under it is given no input. Each popup takes a focus layer of its own.</p>
+<h2 id="the-orders-page">The Orders page<a class="headerlink" href="#the-orders-page" title="Permanent link">&para;</a></h2>
+<pre class="mermaid"><code>flowchart LR
+  O["app/editor/orders.rs&lt;br/&gt;list, lines, order grid, popups"] --&gt; Pk["pick.rs"]
+  O --&gt; Cb["condition.rs"]
+  O --&gt; Mo["content/mission_edit/orders.rs&lt;br/&gt;group, possible, changes"]
+  Mo --&gt; W["content/orders/words.rs&lt;br/&gt;read, write, can"]
+  Mo --&gt; Doc["Doc::set_all"]</code></pre>
+<p><code>orders::group</code> reads a role or wave into a <code>Group</code>: its lines (<code>words::read</code>) and what decides
+whether they may be changed (<code>ai</code>, values per difficulty level). Every edit on the page makes a new
+list of lines and hands it to <code>orders::changes</code>, which</p>
+<ol>
+<li>writes nothing if the lines are the ones the group has;</li>
+<li>checks them by the loader's rules, refusing only what <strong>this</strong> change would break;</li>
+<li>calls <code>words::write</code>, puts back the file's own wording of unchanged lines, and returns one
+   change for each of <code>orders</code>, <code>goal</code>, <code>escort</code>, <code>change</code>, so that undo takes them back together.</li>
+</ol>
+<p>With a <code>path:</code> the implied <em>Travel</em> line is written out as soon as there are <code>orders:</code>, or the path
+would no longer be flown. A wave without orders of its own shows its group's, as the loader does,
+and gets a list of its own at its first change.</p>
+<h2 id="the-waves-page">The Waves page<a class="headerlink" href="#the-waves-page" title="Permanent link">&para;</a></h2>
+<pre class="mermaid"><code>flowchart LR
+  W["app/editor/waves.rs&lt;br/&gt;time line, list, panel"] --&gt; Pk["pick.rs"]
+  W --&gt; Cb["condition.rs&lt;br/&gt;the condition builder"]
+  W --&gt; Mw["content/mission_edit/waves.rs&lt;br/&gt;words, rows, list changes, time line"]
+  Mw --&gt; Mc["condition::split"]
+  Mw --&gt; Doc["Doc::set_all"]</code></pre>
+<p>A change builds the whole <code>waves:</code> list anew and writes it with <code>waves::write</code> (which also drops
+<code>waves+:</code> and <code>waves-:</code> edits, since the list is then complete). An entry that was not touched is
+the same tree as before, so <code>yaml_write::rewrite</code> copies its lines and comments. Waves are known by
+their place in the list; nothing in the format names a wave by number.</p>
+<p><code>waves::timeline</code> is arithmetic on the file, not a battle: a time is shown only for a condition
+that is one <code>time &gt;</code> question, without <code>still:</code>. It is worked out again only when <code>Doc::revision</code>
+changes. It takes the campaign's <code>jump_points.notice</code> as the least wait for
+who comes by a jump point, and mirrors the order in <code>mission/mod.rs</code>: after a wave has come, <code>every</code> must pass and then
+<code>after</code> runs again.</p>
 <h2 id="data-flow">Data flow<a class="headerlink" href="#data-flow" title="Permanent link">&para;</a></h2>
 <ol>
 <li><code>Library::open</code> reads the missions and texts of the base chain (merged in load order, as the
@@ -7002,12 +7081,20 @@ several files is not one transaction.</p>
 <td>Typing.</td>
 </tr>
 <tr>
-<td><code>words::{read, write, can, Line}</code></td>
-<td><code>content/orders/words.rs</code></td>
-<td>A group's orders in words, whichever keys it is written with, and back to <code>orders:</code>; which orders a craft flies (app 0.22.136).</td>
+<td><code>orders::{group, possible, changes, new_line, move_line}</code></td>
+<td><code>content/mission_edit/orders.rs</code></td>
+<td>The Orders page's lines, checks and changes.</td>
+</tr>
+<tr>
+<td><code>OrdersPage</code></td>
+<td><code>app/editor/orders.rs</code></td>
+<td>The Orders tab.</td>
 </tr>
 </tbody>
 </table>
+<p>| <code>waves::{list, summary, fields, set, add, copy, shift, remove, timeline}</code> | <code>content/mission_edit/waves.rs</code> | The Waves page's words, rows, changes and time line. |
+| <code>WavesPage</code> | <code>app/editor/waves.rs</code> | The Waves tab. |
+| <code>words::{read, write, can, Line}</code> | <code>content/orders/words.rs</code> | A group's orders in words, whichever keys it is written with, and back to <code>orders:</code>; which orders a craft flies (app 0.22.136). |</p>
 <h2 id="orders-as-words">Orders as words<a class="headerlink" href="#orders-as-words" title="Permanent link">&para;</a></h2>
 <p>The pages need no knowledge of behaviours. <code>words::read</code> turns a role <strong>as written</strong> into
 <code>Line</code>s: from <code>orders:</code> directly, else from <code>goal:</code>, <code>escort:</code>, <code>behaviour:</code> and <code>change:</code> (the

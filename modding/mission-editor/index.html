@@ -4868,6 +4868,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#orders" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Orders
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#waves" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Waves
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Waves">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-time-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The time line
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#saving" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6805,6 +6844,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#orders" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Orders
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#waves" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Waves
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Waves">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-time-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The time line
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#saving" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6858,7 +6936,8 @@
 <p>Change missions inside the game: their map, briefing, texts and simple settings, and make,
 copy, rename and remove missions. Of the
 <a href="../../specification/design/mission-editor/">design</a> are built: ME1 (app 0.22.133), ME2 (app 0.22.134, the
-map) and the first half of ME3 (app 0.22.136, <a href="#groups">the Groups page</a>). Orders, waves, triggers,
+map) and all of ME3: <a href="#groups">the Groups page</a> (app 0.22.136), <a href="#orders">the Orders page</a> and
+<a href="#waves">the Waves page</a> (app 0.22.139). Triggers,
 goals and the test flight come later; the editor shows these parts as <em>not editable yet</em> and keeps
 them exactly as they are.</p>
 <p>It writes the <a href="../missions/">mission format</a> the game already reads, so a mission can be changed
@@ -6940,6 +7019,14 @@ parents. The column at the right says where each comes from:</p>
 <td>Everything about each group of ships that is not on the map (<a href="#groups">below</a>).</td>
 </tr>
 <tr>
+<td><strong>Orders</strong></td>
+<td>What each group and wave is told to do, and when that changes (<a href="#orders">below</a>).</td>
+</tr>
+<tr>
+<td><strong>Waves</strong></td>
+<td>The mission's reinforcements (<a href="#waves">below</a>).</td>
+</tr>
+<tr>
 <td><strong>Briefing and texts</strong></td>
 <td>Name, order, briefing, the debriefing for each result, and the words of the radio lines.</td>
 </tr>
@@ -6949,7 +7036,7 @@ parents. The column at the right says where each comes from:</p>
 </tr>
 <tr>
 <td><strong>Other parts</strong></td>
-<td>What cannot be edited yet (waves, objectives, outcomes …) and whether the mission uses it.</td>
+<td>What cannot be edited yet (objectives, outcomes …) and whether the mission uses it.</td>
 </tr>
 </tbody>
 </table>
@@ -7051,7 +7138,7 @@ field's seed.</p>
 </tr>
 </tbody>
 </table>
-<p>Not on the map yet: the places of waves, paths, and a handle to set a heading (type it instead).</p>
+<p>Not on the map yet: the places of waves (they are set on the <a href="#waves">Waves page</a>), paths, and a handle to set a heading (type it instead).</p>
 <h2 id="groups">Groups<a class="headerlink" href="#groups" title="Permanent link">&para;</a></h2>
 <p>A <em>group</em> is what the <a href="../missions/">mission format</a> calls a role. The groups are listed at the
 left with their number of ships; the chosen one's settings are in the middle and at the right.
@@ -7090,7 +7177,7 @@ empty box typed in takes your value away.</p>
 <li><strong>Kept.</strong> A value the page cannot show in one box, such as one written per difficulty level,
   says so and is left as it is. A note below names the <code>random:</code> choices and difficulty
   <code>variants:</code> that also change the group, and the groups that only those bring.</li>
-<li><strong>Orders</strong> (<code>goal</code>, <code>behaviour</code>, <code>change</code>, <code>escort</code>) come with the next part. They are kept.</li>
+<li><strong>Orders</strong> are on <a href="#orders">their own page</a>; <strong>Its orders</strong> goes there for the chosen group.</li>
 </ul>
 <p><strong>New</strong> asks for a class and puts one ship (or station) 4 km ahead of the player. <strong>Copy</strong> makes
 a second group with the same settings. <strong>Rename</strong> lists where the group is named and renames it
@@ -7105,6 +7192,148 @@ number a comparison. Each question can be turned round with <code>not</code>, an
 with brackets, both <code>and</code> and <code>or</code>, arithmetic or a question about one member is shown as text
 only, and stays as written unless you change it. <strong>OK</strong> is only offered when the game's own
 parser accepts the text.</p>
+<h2 id="orders">Orders<a class="headerlink" href="#orders" title="Permanent link">&para;</a></h2>
+<p>Choose a group or a wave at the left. Its orders stand at the top, one line each: <strong>when</strong> it counts,
+the <strong>order</strong>, whom it is <strong>about</strong> and <strong>how</strong>. The last line whose condition has come true counts.
+The page reads a group however the file writes it, with <a href="../missions/"><code>orders:</code></a> or with <code>goal:</code>,
+<code>escort:</code>, <code>behaviour:</code> and <code>change:</code>. A grey line that reads <em>the craft's own way</em> is not in the file.</p>
+<table>
+<thead>
+<tr>
+<th>To</th>
+<th>Do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Change the order of a line</td>
+<td>Choose the line, press an order. What that order cannot do without (whom, which behaviour, into whose hangar) is asked for first.</td>
+</tr>
+<tr>
+<td>Add a change</td>
+<td><strong>Add a change</strong>, then build its condition. The new line copies the last; change its order.</td>
+</tr>
+<tr>
+<td>Move or remove a line</td>
+<td><strong>Up</strong>, <strong>Down</strong>, <strong>Remove</strong>. Only the first line may do without a condition.</td>
+</tr>
+<tr>
+<td>Change the rest</td>
+<td>The right panel: <strong>When</strong> (the <a href="#the-condition-builder">condition builder</a>), <strong>About</strong>, <strong>Bring it to</strong>, <strong>Flown as</strong> (a behaviour), and the distances and shares of the order.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>What the craft cannot do</strong> is grey, and the reason stands below the grid: no tractor beam, no
+  behaviour in the rules' <code>orders:</code> table, <code>board</code> without the mission's <code>boarding:</code>, or an order the
+  engine does not have yet (<em>Scan</em>, <em>Mine</em>).</li>
+<li><strong>Old-style groups.</strong> Nothing is rewritten until you change something. The first change of a group
+  written with <code>goal:</code>, <code>escort:</code>, <code>change:</code> or <code>behaviour:</code> asks first: it writes <code>orders:</code> instead,
+  and the battle is close to the old one but not the same, because each craft gets its own place in
+  formation. <strong>Undo</strong> brings the old keys back. Lines you do not touch keep the file's wording.</li>
+<li><strong>Paths.</strong> A <code>path:</code> is shown and kept. A <em>Travel</em> line with nobody and no place flies it; a line
+  with a group or a place goes there instead.</li>
+<li><strong>Waves.</strong> A wave follows its group's orders until you change them on its line in the list; then it
+  has its own. Removing all of them makes it follow its group again.</li>
+<li><strong>Wingmen.</strong> The player's orders take precedence, and the mission format takes no <code>orders:</code> for
+  wingmen (<code>ai: wingman</code>, and likewise <code>target</code> and <code>idle</code>), so the page lists no lines for them and
+  says why.</li>
+<li>A group whose orders are written per difficulty level is shown and left to the file.</li>
+</ul>
+<h2 id="waves">Waves<a class="headerlink" href="#waves" title="Permanent link">&para;</a></h2>
+<p>A <em>wave</em> sends more ships of a group: the mission's <a href="../missions/"><code>waves:</code></a>. The list says for each
+which group, how many, when, after which wait, how many times and out of what. A condition with a
+plain meaning is put in words (<em>the wave before is beaten</em>, <em>90s of battle have passed</em>); any other
+is shown as written.</p>
+<table>
+<thead>
+<tr>
+<th>Button</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Add a wave</strong></td>
+<td>Asks for the group. The new wave comes once, when the group is beaten.</td>
+</tr>
+<tr>
+<td><strong>Copy</strong></td>
+<td>A second wave like the chosen one, below it.</td>
+</tr>
+<tr>
+<td><strong>Remove</strong></td>
+<td>Takes the wave away (<strong>Undo</strong> brings it back).</td>
+</tr>
+<tr>
+<td><strong>Up</strong>, <strong>Down</strong></td>
+<td>Change the order in the list, which matters only to the reader.</td>
+</tr>
+</tbody>
+</table>
+<p>At the right are the chosen wave's settings; press one to change it.</p>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th>Key</th>
+<th>What it takes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Group</td>
+<td><code>role</code></td>
+<td>One of the mission's groups.</td>
+</tr>
+<tr>
+<td>Comes when</td>
+<td><code>when</code></td>
+<td>The <a href="#the-condition-builder">condition builder</a>. A wave needs a condition.</td>
+</tr>
+<tr>
+<td>Then waits</td>
+<td><code>after</code></td>
+<td><code>45s</code>, or <code>60s to 90s</code> for any time between.</td>
+</tr>
+<tr>
+<td>Again every</td>
+<td><code>every</code></td>
+<td>It comes again this long after it last came, while the condition holds.</td>
+</tr>
+<tr>
+<td>At most (times)</td>
+<td><code>times</code></td>
+<td>How often at most; with <em>Again every</em> there is no limit unless set.</td>
+</tr>
+<tr>
+<td>How many</td>
+<td><code>count</code></td>
+<td>A number or a range; empty: as the group.</td>
+</tr>
+<tr>
+<td>Comes by</td>
+<td><code>at</code></td>
+<td><em>As the group</em>, <em>simply there</em>, a ship's <strong>hangar</strong> or a <strong>jump point</strong>.</td>
+</tr>
+<tr>
+<td>Measured from, distance, bearing, spread, kept clear</td>
+<td><code>at.…</code></td>
+<td>Only once the wave has its own <code>at:</code>, which replaces the group's whole. A change of <em>Comes by</em> starts from the group's place.</td>
+</tr>
+</tbody>
+</table>
+<p>A value written per difficulty level, and a wave's own <code>orders:</code>, <code>path:</code> and <code>still:</code>, are named
+and kept. A note names the <code>random:</code> choices and difficulty <code>variants:</code> that also change the waves.</p>
+<h3 id="the-time-line">The time line<a class="headerlink" href="#the-time-line" title="Permanent link">&para;</a></h3>
+<p>Above the list each group has a line. It shows <strong>only what the file fixes</strong>: groups there at the
+start, and arrivals and waves whose condition is just a time (<code>time &gt; 70s</code>), with their <code>delay:</code>,
+<code>after:</code>, <code>every:</code> and <code>times:</code>. A bar's width is the range between the earliest and the latest.
+Everything else depends on the battle and is written at the right (<em>when the wave before is
+beaten</em>). The time a jump point is open before somebody comes out is counted; a busy hangar may hold a wave
+back longer. No trial battle is flown.</p>
+<p>Removing a group that a wave sends is refused until the wave is gone; renaming a group renames it
+in the waves too.</p>
 <h2 id="saving">Saving<a class="headerlink" href="#saving" title="Permanent link">&para;</a></h2>
 <p><strong>Undo</strong>, <strong>Redo</strong> and <strong>Save</strong> are at the top. Leaving with unsaved changes asks whether to save
 them. Closing the game does <strong>not</strong> ask.</p>
