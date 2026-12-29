@@ -117,6 +117,9 @@ arcs:
 `retry` (a time; app 0.22.114) offers a step's mission once more that long after it was lost, declined or left
 undecided. The default campaign: `3d`.
 
+App 0.22.137: a mission that came when **no craft was ready** has not been offered yet, whatever `replayable` says. In an arc with `retry` it
+waits, and its card comes again as soon as a craft is home with a pilot who can fly.
+
 `gap` (a time, default 0; app 0.22.105) is the least time between one step and the next. Without it, a step
 whose condition already holds fires in the same hour as the step before it. The default serial has `4d`, so a
 chapter has its days even when research has run ahead of the story.

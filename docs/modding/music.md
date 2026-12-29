@@ -19,13 +19,21 @@ The player sets the music volume in the launcher ([User guide › Settings](../u
 | `threat` | A hostile craft is within `threat_range` (default 12 km), but none within `battle_range`. |
 | `battle` | A hostile craft is within `battle_range` (default 4 km). |
 | `strategy` | On the strategy screen; also on the main menu when the set has no `menu` state. |
+| `strategy_contacts` | App 0.22.137: on the strategy screen while the player sees a hostile contact on the map. Without it `strategy` goes on. |
 | `menu` | On the main menu (app 0.14.0), when the first set defines it. |
 
 "Hostile" means a live ship of a faction hostile to the player's; stations and other static
 objects do not count. Only these state names are used by the engine; a set may define
 others, but nothing will ask for them.
 
-Each state's segments play **in turn** (the first, the second, … then the first again). When a
+**What counts as a contact.** Raids that `stays`, places the player is attacking, visitors that are not attacking anything, and
+factions that are not hostile do not. The state changes when a segment ends, so keep segments under half a minute.
+
+**Mixed order** (app 0.22.137). `shuffle: [strategy, strategy_contacts]` plays all segments of those states once, in a mixed
+order, before any is repeated. It suits whole tunes. An addon that replaces only the `strategy` list of the default campaign
+keeps its `strategy_contacts`: replace both.
+
+Without it each state's segments play **in turn** (the first, the second, … then the first again). When a
 segment ends the player starts the next segment of whatever state is wanted *now*, so a fight
 that starts in the middle of a cruise segment brings in the battle music at the end of that
 segment.
@@ -56,8 +64,8 @@ A stinger plays once, over the segment that is playing.
 ## A worked example: the default campaign
 
 The default campaign's music is synthesised by `tools/default_assets/music.py` (Python standard
-library only, deterministic): four states of two seamless four-bar loops each, and two
-stingers, written as 16 kHz mono WAVs to `resources/default/music/`.
+library only, deterministic): cruise, threat and battle of two seamless four-bar loops each, eight versions of one theme for the
+star map and three tense ones for contacts (app 0.22.137), and two stingers, written as 16 kHz mono WAVs to `resources/default/music/`.
 
 ```yaml
 # resources/default/rules/music.yaml
@@ -125,5 +133,6 @@ weapons, explosions, voices, the computer voice — but not the music or its sti
 | Message | Cause |
 |---|---|
 | `music.x: a music set needs states (cruise, threat, battle, strategy)` | No `states`. |
+| `music.x: shuffle: there is no state 'y'` | `shuffle` names a state the set does not have. |
 | `music.x: states.y: no segments` | A state with an empty list. |
 | `sound: <file>: …` (at start-up; since app 0.16.2 also from `--check`) | A segment or stinger file that is missing or does not decode. |

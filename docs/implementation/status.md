@@ -1162,6 +1162,16 @@ depot, older saves too (`housing:` marks a save). Convoys, survey ships, freight
 (`Survey::ambush_in`, `LogisticsDef::attack_chance`). Unit-tested. Over 80 campaigns of six months played by the computer: research,
 battles and facilities as before, funds 12 % and score about 20 % lower. X-COM is unchanged. Not played yet (MT-6-253 to 255).
 
+**Ambushes, prisoners and slower science** (app 0.22.137; branch `campaign/ambush-brig`). `ambushes` springs battles on craft
+between stars without notice (`Campaign::spring_ambush`). A brig with cells, `research_model.slots`, talks without a mind scanner.
+Topics have a `report` apart from their `description`, and can be seen `early`. The first chapter waits for three encounters with
+pirates (query `encounters`). Weaker blasters and shields, tougher saucers, longer research, and `flight.ai.aim_bias`: enemies
+miss by less. Eight versions of the star map's theme and three for contacts (`strategy_contacts`, `shuffle`). Unit-tested, and
+measured with battles flown by the computer. A chapter offered while
+no craft was ready waits for one (`Campaign::wait_for_craft`), and a save that missed one gets it back. Squadrons start
+220 m apart (`flight.squadron_spacing`) and face ahead: before, they faced the player and flew into each other in 56 of 64 missions.
+Not played or heard yet (MT-6-256 to 264).
+
 ## Mission editor
 
 **ME1** (app 0.22.133; branch `modding/mission-editor`). *Edit missions* on the Mods and Packs pages: the

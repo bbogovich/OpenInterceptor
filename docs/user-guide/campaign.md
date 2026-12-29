@@ -150,6 +150,7 @@ the screen with buttons; nothing else can be clicked until you answer.
 |---|---|
 | **Report** — a building or base finished, research complete, a contact detected, a raid struck or driven off by your defences, the monthly report and its rating, a facility completed or lost, a survey's findings, a story message, a stance changed (also by a mission you flew, as soon as the map is back — app 0.16.2), new research possible, a delivery lost, a game loaded from another version of a pack | **OK** (or Enter / Esc) |
 | **Interception** — your craft reached a contact | **Fly the battle**, **Auto-resolve** (app 0.16.12), **Break off** (Enter / Esc) |
+| **Ambush** — enemies fall on your craft between the stars (app 0.22.137) | **Fly the battle** (Enter), **Auto-resolve** |
 | **Convoy ambushed** | **Fly the escort**, **Let it fight** (Enter / Esc) |
 | **Construction under attack** — a facility being built is struck (app 0.16.4) | **Fly the defence**, **Let it be** (Enter / Esc) |
 | **Survey ship attacked** — a survey ship is under attack at its survey site (app 0.20.0) | **Fly the escort**, **Let it be** (Enter / Esc) |
@@ -323,15 +324,32 @@ status, size, what is done and the time left.
 - Below are the base's laboratories (X-COM: downlinks), with what each does. The arrows scroll them.
   The turning picture at the side turns red while one is wrecked.
 
+*App 0.22.137.* A topic's text says what the **question** is. The **answer** is written when the work is done, and is then in the
+Archive. Some things lie on the bench before anybody can make sense of them: they are listed as **Not understood yet**, and the
+text says which kind of research has to come first.
+
+In the default campaign, better guns and shields take a long time, and what comes out of a saucer longer still:
+
+- *Saucer screens* need *Force fields* first. *Dominion ray guns* and *Disintegrators* need *Ion rays*.
+- The saucer from the old training films can be studied once the first chapter is won, with or without prisoners.
+
 ### Prisoners
 
 *App 0.22.125, default campaign.* Enemy craft that end a won battle disabled, with broken engines or having given up are captured. Every gun,
 missile, shield generator, engine and power cell aboard that has more than half its strength left goes to your store, and the pilot to
 the cells. The debriefing lists them all.
 
-1. The first prisoner opens the topic *Mind scanner*. It unlocks a station module of that name.
-2. With one built, *Question a Dominion pilot* (or officer, or Black Comet pilot) appears among the topics while you hold one.
-3. Each questioning takes one prisoner and gives one answer: a hint, notes for a topic, the course of a Dominion flight, or a piece of
+*App 0.22.137:*
+
+1. Prisoners need cells: build a **Brig** (six cells). The prisoner of a base without a free cell does not live to be questioned, and
+   the debriefing says so in one line.
+2. The first prisoner opens the topic *Mind scanner*. It unlocks a station module of that name.
+3. **Without the scanner** you can only talk to them. It takes the laboratories' time, and what they tell you is of no use
+   to anybody, though it may be worth reading.
+4. **With the topic known**, prisoners are questioned in a room of their own, beside whatever the laboratories do. The line
+   *Interrogation* on the research screen shows who sits there.
+5. **With a scanner built**, *Question a Dominion pilot* (or officer, or Black Comet pilot) appears among the topics while you hold one.
+6. Each questioning takes one prisoner and gives one answer: a hint, notes for a topic, the course of a Dominion flight, or a piece of
    their story. Longer answers are kept in the Archive under *What prisoners say*.
 
 Captured paralyzer rays, death rays and saucer screens can be fitted once *Dominion ray guns* and *Saucer screens* are
@@ -621,6 +639,18 @@ ship no longer happens on the spot:
 Far places cannot be reached in time, so build bases near what you want to keep. Raids stay within reach of
 your bases.
 
+### Ambushes
+
+*App 0.22.137, default campaign.* Pirates, and saucers too once the second chapter has begun, lie in wait **between the stars** for your fighters. There
+is no warning: no contact on the map and no message before it. The clock stops, and the battle is there. You can fly
+it or have it resolved, but not avoid it.
+
+- Any fighters under way can be caught, on the way out, on patrol or on the way home. Near a star they are safe.
+- If you win, the squadron flies on with the orders it had. If you leave the battle or lose, those left turn for home.
+- After one there are some quiet days.
+
+Sending fighters out alone, or with empty racks, is a risk.
+
 ### The chase
 
 *App 0.22.113, default campaign.* Raiders after a base, a colony or a facility want their target, not your fighters.
@@ -824,6 +854,9 @@ pilot, and each comes home, or does not, by itself.
 
 ## The story
 
+*App 0.22.137, default campaign.* The first chapter begins after a week at the earliest, and not before you have met the pirates
+three times in battle.
+
 *App 0.10.0 – 0.10.3.* The story runs by itself as the days pass; you meet it as messages that
 stop the clock, choices, offered missions and, finally, an ending.
 
@@ -835,8 +868,8 @@ stop the clock, choices, offered missions and, finally, an ending.
   sometimes offers a mission.
 - **Offered missions.** *Mission offered* names it: **Fly it** flies it at once with the first
   ready craft that has a pilot; its result counts like a raid's battle
-  (score, money, salvage, and the story flags it sets). With no ready craft it says so, and the
-  offer is gone.
+  (score, money, salvage, and the story flags it sets). With no ready craft it says so. Since
+  app 0.22.137 a chapter of the story then waits, and comes again as soon as one is home; any other offer is gone.
 - **The rival's plan.** A rival builds something from shipments that cross the map as contacts:
   intercept them and win, and the shipment is lost; let one reach its destination and the plan
   grows. Messages warn you as it nears completion, and the Archive list shows how far it is.
@@ -857,6 +890,13 @@ stop the clock, choices, offered missions and, finally, an ending.
   lose if it is lit, if you lose your last base, or if the Senate turns against you; in
   `interceptor` you win by destroying the Doomsday weapon and lose if it is completed or your
   last base falls.
+
+## Music on the star map
+
+*App 0.22.137, default campaign.* The Guard's theme comes in eight versions, from a slow theremin and organ to a brisk
+xylophone waltz, in a different order each time. When your radar shows an enemy on the move, the music turns tense as soon as
+the current piece ends, and calms down again once no enemy is in sight. Hidden bases, prisons and visitors who are only passing
+through do not raise the alarm.
 
 ## Films, cutscenes and music
 

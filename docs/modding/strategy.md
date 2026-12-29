@@ -81,6 +81,7 @@ names it. Difficulty level ids are constants as well (`difficulty >= veteran`).
 | `flag(x)` | true/false | Campaign flag `x` is set (by a mission outcome's `set_flag(x)`). |
 | `salvaged(x)` | true/false | Something named `x` has been salvaged (see [Battles](#raids-and-battles)). Since app 0.22.119 `x` can also be an **item**: true from the day the first one is recovered from a battle, even when it has been sold since. |
 | `craft` | number | The player's craft, all bases. |
+| `encounters(faction)` | number | App 0.22.137: battles the player has met that faction in, flown or auto-resolved. `default` begins its first chapter `when: day >= 7 and encounters(raiders) >= 3`. |
 | `arc(x)`, `plan(x)`, `relation(x)`, `fired(x)`, `battles_won` | number | The story's queries (app 0.10.0): see [Story layer › Conditions](story.md#conditions). |
 | `deposit(s, r)` | number | The daily rate of resource `r` in system `s` — **0 until the system is surveyed** ([logistics](#logistics), app 0.16.3). |
 | `feature(s, tag)` | true/false | System `s` has the feature `tag` (known without a survey). |
@@ -233,7 +234,10 @@ raises the alarm when one is wrecked. `default`: `links: research`. A topic's `d
 | `requires_any` | list of topic ids | none | Available once **any one** of these topics is known — shorthand for `research(a) or research(b)`, joined to `requires` with `and` (app 0.16.6). |
 | `hidden` | bool | `false` | Not offered at all until a story event's [`discover(<topic>)`](story.md#actions) action has run (then its `requires` must still hold; a notice says *New research possible: <name>*). The discovery is kept as the campaign flag `discovered.<topic>` (app 0.16.6). |
 | `unlocks` | list | none | What finishing it makes available: `items.<id>`, `hulls.<id>`, `modules.<id>` (or `base_modules.<id>`), `base_types.<id>`. Something a topic unlocks cannot be bought, made or built until the topic is known. |
-| `description` | text | empty | Encyclopaedia text (Stage 5 shows it). |
+| `description` | text | empty | What the question is: shown while the topic can be, or is being, studied. |
+| `report` | text | `description` | App 0.22.137: what the answer is. Shown in the Archive once the topic is known, never before. |
+| `early` | `{when, text}` | none | App 0.22.137: the topic is listed while `when` holds although its `requires` does not yet. It cannot be begun, and `text`, shown instead of `description`, says what has to be learnt first. |
+| `slot` | slot id | none | App 0.22.137: where it is studied once that slot is open: see [`slots`](#a-second-topic-slots). |
 | `shows` | ship or object class, or (app 0.22.106) a [model set](looks.md) | the first hull it unlocks | What a screen's [3D view](screens.md#3d-views) shows for the topic (app 0.22.51). |
 | `prereq1`, `prereq2`, `prereq3` | numbers | none | The original's numeric prerequisites, read through inheritance; with a [`tech_ids`](#tech_ids) table and no `requires`, they become `research(a) and research(b)` (app 0.8.0). |
 | `requires_all` | list of topic ids | none | App 0.22.50: topics that must **all** be known as well — `research(a) and research(b)` joined to `requires` (and to the translated `prereq*`). `interceptor`: Nova Bomb's five extra prerequisites, which the original's code adds to its INI ones (**verified**). |
@@ -255,6 +259,22 @@ raises the alarm when one is wrecked. `default`: `links: research`. A topic's `d
 | `switching` | `keep_progress` / `lose_progress` | `keep_progress` | Whether switching a base to another topic keeps the work done on the old one (with `lose_progress` it is lost unless another base is still working on it). |
 | `score_by_level` | list of numbers | none | App 0.22.50: the score a finished topic earns, by its `level` (a level past the list takes the last). `interceptor`: `[250, 250, 500, 750]` (**verified** +250 / +500 / +750 for Levels 1 – 3; Level 0 taking 250 is *derived*). `default`: `[100, 200, 300]`. |
 | `notes_limit` | fraction | 90 % | App 0.22.74: the most of a topic that a story's `advance(topic, share)` can give; the rest has to be researched. |
+
+#### A second topic: `slots`
+
+*App 0.22.137.* Beside the laboratories a base can have rooms for one kind of topic:
+
+```yaml
+research_model:
+  slots:
+    interrogation: {name: Interrogation, requires: research(mind_scanner), rate: 6 + module_count(mind_scanner) * 12}
+research:
+  question_pilot: {slot: interrogation, …}
+```
+
+While `requires` holds, topics with that `slot` are studied there, at the slot's own `rate`, and the laboratories go on with
+theirs. Until then they take the laboratories like any other topic. The research screen's value `slot_1` (`slot_2`, …) shows a
+slot's name and what is in hand there.
 
 A topic finishes when its work reaches `size`; every base working on it stops, a message
 says so, and its `score_by_level` score is added to the month's.
@@ -625,6 +645,28 @@ What an operation is, is drawn when its day comes: a raid whose `requires` holds
 same twice running. `every` is not used. A raid with `chance: 0%` is never drawn. The idea follows the first X-COM game,
 which plans its alien missions by the month and adds a terror mission
 ([OpenXcom's description](https://temp.ufopaedia.org/Alien_Missions_in_Enemy_Unknown_(OpenXcom))).
+
+### `ambushes`
+
+*App 0.22.137.* Attacks on the player's craft between two stars, without any notice. Off without the key.
+
+```yaml
+ambushes:
+  chance: 4%        # for each hour a squadron is under way
+  gap: 4d           # none for so long after one
+  clear: 350        # none so near to a star, in map units
+  raids: [comet_ambush, saucer_ambush]
+  title: Ambush!
+  text: "{craft} has been fallen upon by {enemy} {place}."
+```
+
+| Key | Meaning |
+|---|---|
+| `chance`, `gap`, `clear` | How often, and where not. |
+| `raids` | Who does it: one whose `requires` holds, with the raid's `mission`. Give such a raid `chance: 0%`, so that it never comes by itself. |
+| `title`, `text` | The prompt. `{craft}`, `{enemy}` and `{place}` are filled in. |
+
+Winners go on with their orders; the others turn for home. The attackers are gone afterwards either way.
 
 ### `pursuit`
 
@@ -1145,6 +1187,7 @@ App 0.22.81 adds the words of the map's [boxes](skins.md#boxes-beside-the-map-ap
 | `object_title`, `object_headings` | Object information; `Object\|Name\|Class\|Owner\|Description` |
 | `new_base_title`, `new_base_text`, `new_base_cost` (`%s`), `new_base_funds` (`%s`), `cancel` | Build new base; Choose location for base; Cost: $%s; Current funds: $%s; Cancel |
 | `lab_none`, `lab_available`, `lab_downloading`, `lab_idle` | Nothing to research; Available; In progress; Nothing in hand |
+| `lab_early` | Not understood yet (app 0.22.137) |
 | `lab_amount`, `lab_days`, `lab_hours`, `lab_minutes` (`%d`), `lab_never` | %d units; %d days; %d hours; %d minutes; Never |
 | `lab_no_links` (`%s`), `lab_link`, `lab_link_number` (`%d`), `lab_link_rate` (`%d`) | %s has no laboratory; Laboratory; ` %d: `; %d units a minute |
 | `lab_link_idle`, `lab_link_down`, `lab_link_empty` | Idle; Out of order; Empty |
@@ -1551,6 +1594,8 @@ captures:
 | `always` | `no` | Every won battle brings them home. Otherwise only a mission whose outcome says `capture`. |
 | `above` | 50% | A part comes home if **more** than this share of its hit points is left. |
 | `parts` | none | Named lists that classes share. In a list: a beam, missile or [system](reference.md) id, and the item it becomes. Two like guns make two items. |
+| `cells` | none | App 0.22.137: the name of a module [effect](#base_modules-and-base_types) that counts cells. Each prisoner needs one at the base; those without one are lost. Without the key there is room for all. |
+| `expired`, `expired_many` | none | App 0.22.137: what the debriefing says when one prisoner, or several, had no cell. |
 | `craft` | none | By ship class: its list in `parts`, and `crew`, the item its pilot becomes. A class that is not here yields nothing. |
 
 A **prisoner** is an ordinary item without a price. Questioning one is a topic with `requires_item`, `uses_item`, `repeat` and `do`:

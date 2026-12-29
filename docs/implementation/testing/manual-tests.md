@@ -4344,3 +4344,84 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | Preconditions | App 0.22.135 or later; day 6 or later. An addon with `logistics: {survey_attack_chance: 90%}` saves waiting. |
 | Steps | Send a survey ship. When raiders are reported, send rockets to meet them or to the ship; win. Another time, let it be. |
 | Expected | Raiders are seen about four hours ahead, making for a point on the lane. The ship stops where they meet it and wears down. Relieved, it flies on, surveys and comes home; left alone, it is lost. |
+
+### MT-6-256 — An ambush is a surprise
+
+| | |
+|---|---|
+| Scenario | Star map (default) |
+| Preconditions | App 0.22.137 or later; day 6 or later. |
+| Steps | Keep rockets on patrol between stars for some days. When the clock stops with *Ambush!*, try Esc, then fly the battle and win. Another time leave it. |
+| Expected | No message, contact or change of music before it. Esc does nothing. After the win the squadron goes on with its orders; after leaving it turns for home. No second ambush for four days. |
+
+### MT-6-257 — Early battles hurt, and can be won
+
+| | |
+|---|---|
+| Scenario | Star map (default) |
+| Preconditions | App 0.22.137 or later; a new campaign with the first rockets as they come. |
+| Steps | Fly three battles with pirates, then the first with saucers. |
+| Expected | Pirates' craft take about eleven double shots of the blasters. Most battles leave some damage on your craft. Saucers take clearly more, and are frightening but not hopeless. |
+
+### MT-6-258 — Chapter one waits for the pirates
+
+| | |
+|---|---|
+| Scenario | Star map (default) |
+| Preconditions | App 0.22.137 or later; a new campaign. |
+| Steps | Play on, meeting pirates, until the first chapter's title card. |
+| Expected | It does not come before three battles with pirates, nor before day 7. |
+
+### MT-6-259 — A prisoner without a brig
+
+| | |
+|---|---|
+| Scenario | Star map (default) |
+| Preconditions | App 0.22.137 or later; no brig; a disabled enemy craft at the end of a won battle. |
+| Steps | Read the debriefing. Build a brig, take another prisoner, read again. |
+| Expected | First: *Unfortunately the prisoner expired before interrogation completed.* and no prisoner in store. With the brig: one prisoner in store, no such line. |
+
+### MT-6-260 — Interrogation beside the laboratories
+
+| | |
+|---|---|
+| Scenario | Research screen (default) |
+| Preconditions | App 0.22.137 or later; a prisoner and a brig. |
+| Steps | Talk to the prisoner without the scanner. Research *Mind scanner*, build it, question a prisoner while another topic is in hand. |
+| Expected | The talk occupies the laboratories and gives a story without use. Afterwards the questioning runs beside the other topic, and the slot's line shows it. |
+
+### MT-6-261 — The question first, the answer afterwards
+
+| | |
+|---|---|
+| Scenario | Research screen and Archive (default) |
+| Preconditions | App 0.22.137 or later; none. |
+| Steps | Read a topic before and while it is studied, then in the Archive when it is done. Look at *Force fields* before *Heat rays* is known. |
+| Expected | Before: a short question. Afterwards: the full report. *Force fields* says *Not understood yet* and what has to come first, and cannot be begun. |
+
+### MT-6-262 — Music of the star map
+
+| | |
+|---|---|
+| Scenario | Star map (default) |
+| Preconditions | App 0.22.137 or later; music on. |
+| Steps | Listen for five minutes. Let a raid come into sight, then defeat it. |
+| Expected | The theme can be recognised in each piece, on other instruments and at other speeds, some with a theremin; none twice running. With the raid in sight the next piece is tense; without it calm again. |
+
+### MT-6-263 — A chapter waits for the squadron
+
+| | |
+|---|---|
+| Scenario | Star map (default) |
+| Preconditions | App 0.22.137 or later; chapter 1 won; the carrier is on its way. |
+| Steps | Send every craft on patrol before the carrier arrives. Answer the chapter's card with *Fly it*, another time with *Decline*. Call a craft home. |
+| Expected | It says that the call comes again. When the first craft is home, the card and the mission are there again. |
+
+### MT-6-264 — Nobody collides at the start
+
+| | |
+|---|---|
+| Scenario | Any campaign battle with three or more craft (default) |
+| Preconditions | App 0.22.137 or later; a joystick with a throttle lever, half open. |
+| Steps | Start the battle and fly straight on for ten seconds; again with the lever shut and fully open. |
+| Expected | The wingmen start well to the left and right, facing ahead. Nobody touches anybody. |

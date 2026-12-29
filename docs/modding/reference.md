@@ -558,6 +558,7 @@ Texture names match a model's textures by file name without folder or extension,
 |---|---|---|---|
 | `model` | `newtonian` / `assisted` | `newtonian` | Flight model ([Simulation](../implementation/architecture/sim.md#flight-model-simflight)). |
 | `arena_radius` | distance | 60 km | Ships are halted at this distance from the centre (0 = none). |
+| `squadron_spacing` | distance | 90 m | App 0.22.137: how far apart a campaign's squadron starts a battle, side by side with the player's craft and facing ahead. `default`: 220 m. |
 | `boost` | number | 150 | Afterburner speed bonus, m/s. Not used under `drive`, where the afterburner adds `drive.afterburner` of the full thrust. |
 | `cost` | number | 50 | Afterburner energy per second. `interceptor`: 100 (verified; the original file's `Afterburners` keys are only sent to multiplayer peers). |
 | `lock_angle` | angle | 10° | Missile lock cone half-angle, for a ship whose sensor sets no [`lock_angle`](#systems). `interceptor`: 2.5°. |
@@ -683,6 +684,7 @@ flight:
 | `gun_every` | time | 3s | App 0.22.82: how often such a pilot thinks about its guns. |
 | `avoid_ahead` | time | 2.5s | How far ahead a pilot looks for collisions. |
 | `max_aim_error` | angle | 8° | The largest aim error, at skill aim 0. |
+| `aim_bias` | number | 0.5 | App 0.22.137: how much the errors gather round the true aim. 0.5: every point within the largest error is as likely, so most shots miss a distant fighter. 1 and more: most errors are small, a few are large. `default`: 1. |
 | `sluggish` | fraction | 6% | With skill.accuracy: turning on a frame that fails the roll, as a share of the usual. |
 | `lead_speed` | fraction | 80% | A flight's leader flies at this share of its speed while others follow. |
 | `tail_gain` | number | 0.5 | Close: tail - how strongly the distance is corrected, m/s per metre. |
