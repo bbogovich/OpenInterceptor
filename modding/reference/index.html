@@ -5309,6 +5309,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#flightmessages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flight.messages
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#flightdisabled" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7382,6 +7393,17 @@
         
       </ul>
     </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#flightmessages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flight.messages
+      
+    </span>
+  </a>
   
 </li>
         
@@ -9594,6 +9616,12 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 <td>Ships are halted at this distance from the centre (0 = none).</td>
 </tr>
 <tr>
+<td><code>squadron_spacing</code></td>
+<td>distance</td>
+<td>90 m</td>
+<td>App 0.22.137: how far apart a campaign's squadron starts a battle, side by side with the player's craft and facing ahead. <code>default</code>: 220 m.</td>
+</tr>
+<tr>
 <td><code>boost</code></td>
 <td>number</td>
 <td>150</td>
@@ -9744,10 +9772,10 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 <td>App 0.22.123: a craft stopped by ordinary damage to its engines is told apart from one stopped by disabling rays: it wears this <code>effect</code> (as <a href="#flightdisabled"><code>flight.disabled.effect</code></a>; default campaign: fire), and the target screen says ENGINE OUT instead of DISABLED. Everything else is the same for both.</td>
 </tr>
 <tr>
-<td><code>calls_first</code></td>
-<td>bool</td>
-<td>no</td>
-<td>App 0.22.123: radio calls and mission lines stay on the message line for their 4 seconds; other messages wait for the line to be free.</td>
+<td><code>messages</code></td>
+<td>map</td>
+<td>below</td>
+<td>App 0.22.138: <a href="#flightmessages">received messages</a>. Replaces <code>calls_first</code>, which is gone.</td>
 </tr>
 <tr>
 <td><code>target_facing</code></td>
@@ -10006,6 +10034,12 @@ optional and none may be below zero.</p>
 <td>The largest aim error, at skill aim 0.</td>
 </tr>
 <tr>
+<td><code>aim_bias</code></td>
+<td>number</td>
+<td>0.5</td>
+<td>App 0.22.137: how much the errors gather round the true aim. 0.5: every point within the largest error is as likely, so most shots miss a distant fighter. 1 and more: most errors are small, a few are large. <code>default</code>: 1.</td>
+</tr>
+<tr>
 <td><code>sluggish</code></td>
 <td>fraction</td>
 <td>6%</td>
@@ -10195,6 +10229,72 @@ optional and none may be below zero.</p>
 </tr>
 </tbody>
 </table>
+<h3 id="flightmessages"><code>flight.messages</code><a class="headerlink" href="#flightmessages" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.138.</em> What somebody says on the radio: mission lines, wingmen, taunts. Notices of the player's own craft (a lock, a weapon mode)
+are not messages: they use a free row for a short time.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>picture</code></td>
+<td><code>5s</code></td>
+<td>How long the speaker's picture shows for each message.</td>
+</tr>
+<tr>
+<td><code>text</code></td>
+<td><code>10s</code></td>
+<td>How long the words stay; nothing removes them sooner.</td>
+</tr>
+<tr>
+<td><code>rows</code></td>
+<td><code>2</code></td>
+<td>Messages shown at once (1-5).</td>
+</tr>
+<tr>
+<td><code>backlog</code></td>
+<td><code>4</code></td>
+<td>Messages that may wait (0-20); beyond that the oldest is only in the list.</td>
+</tr>
+<tr>
+<td><code>burst_gap</code></td>
+<td><code>1.5s</code></td>
+<td>Messages closer together share one burst of static.</td>
+</tr>
+<tr>
+<td><code>speaker</code></td>
+<td>none (<code>default</code>: <code>guard_control</code>)</td>
+<td>The voice set used when a line names nobody.</td>
+</tr>
+<tr>
+<td><code>log.rows</code>, <code>log.time</code></td>
+<td><code>10</code>, <code>10s</code></td>
+<td>Rows of the list (1-30; its height is fixed), and when it closes.</td>
+</tr>
+<tr>
+<td><code>log.place</code></td>
+<td><code>[0.01, 0.12, 0.3]</code></td>
+<td>Left, top and width, as shares of the window.</td>
+</tr>
+<tr>
+<td><code>log.letters</code>, <code>log.opacity</code></td>
+<td><code>2.1%</code>, <code>50%</code></td>
+<td>Letter height, of the window's height; darkness of the background.</td>
+</tr>
+<tr>
+<td><code>log.scroll</code>, <code>log.pause</code></td>
+<td><code>5</code>, <code>1s</code></td>
+<td>Speed of a long line, letter heights a second; its rest at either end.</td>
+</tr>
+</tbody>
+</table>
+<p><code>sounds.radio_static</code> is the burst; <code>none</code> silences it, as it does any named sound. <code>voices.&lt;id&gt;.face</code> and <code>voices.&lt;id&gt;.name</code> give the
+picture and the name. <code>speaker:</code> on a chatter line works without <code>voice:</code>. X-COM has no burst: its pack names none.</p>
 <h3 id="flightdisabled"><code>flight.disabled</code><a class="headerlink" href="#flightdisabled" title="Permanent link">&para;</a></h3>
 <p>App 0.22.122. Without it a disabled craft stays as the damage rules leave it (<code>interceptor</code>).</p>
 <div class="highlight"><pre><span></span><code><span class="nt">flight</span><span class="p">:</span>

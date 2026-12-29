@@ -6878,6 +6878,10 @@ The player sets the music volume in the launcher (<a href="../../user-guide/sett
 <td>On the strategy screen; also on the main menu when the set has no <code>menu</code> state.</td>
 </tr>
 <tr>
+<td><code>strategy_contacts</code></td>
+<td>App 0.22.137: on the strategy screen while the player sees a hostile contact on the map. Without it <code>strategy</code> goes on.</td>
+</tr>
+<tr>
 <td><code>menu</code></td>
 <td>On the main menu (app 0.14.0), when the first set defines it.</td>
 </tr>
@@ -6886,7 +6890,12 @@ The player sets the music volume in the launcher (<a href="../../user-guide/sett
 <p>"Hostile" means a live ship of a faction hostile to the player's; stations and other static
 objects do not count. Only these state names are used by the engine; a set may define
 others, but nothing will ask for them.</p>
-<p>Each state's segments play <strong>in turn</strong> (the first, the second, … then the first again). When a
+<p><strong>What counts as a contact.</strong> Raids that <code>stays</code>, places the player is attacking, visitors that are not attacking anything, and
+factions that are not hostile do not. The state changes when a segment ends, so keep segments under half a minute.</p>
+<p><strong>Mixed order</strong> (app 0.22.137). <code>shuffle: [strategy, strategy_contacts]</code> plays all segments of those states once, in a mixed
+order, before any is repeated. It suits whole tunes. An addon that replaces only the <code>strategy</code> list of the default campaign
+keeps its <code>strategy_contacts</code>: replace both.</p>
+<p>Without it each state's segments play <strong>in turn</strong> (the first, the second, … then the first again). When a
 segment ends the player starts the next segment of whatever state is wanted <em>now</em>, so a fight
 that starts in the middle of a cruise segment brings in the battle music at the end of that
 segment.</p>
@@ -6929,8 +6938,8 @@ segment.</p>
 </ul>
 <h2 id="a-worked-example-the-default-campaign">A worked example: the default campaign<a class="headerlink" href="#a-worked-example-the-default-campaign" title="Permanent link">&para;</a></h2>
 <p>The default campaign's music is synthesised by <code>tools/default_assets/music.py</code> (Python standard
-library only, deterministic): four states of two seamless four-bar loops each, and two
-stingers, written as 16 kHz mono WAVs to <code>resources/default/music/</code>.</p>
+library only, deterministic): cruise, threat and battle of two seamless four-bar loops each, eight versions of one theme for the
+star map and three tense ones for contacts (app 0.22.137), and two stingers, written as 16 kHz mono WAVs to <code>resources/default/music/</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># resources/default/rules/music.yaml</span>
 <span class="nt">music</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">serial</span><span class="p">:</span>
@@ -6995,6 +7004,10 @@ weapons, explosions, voices, the computer voice — but not the music or its sti
 <tr>
 <td><code>music.x: a music set needs states (cruise, threat, battle, strategy)</code></td>
 <td>No <code>states</code>.</td>
+</tr>
+<tr>
+<td><code>music.x: shuffle: there is no state 'y'</code></td>
+<td><code>shuffle</code> names a state the set does not have.</td>
 </tr>
 <tr>
 <td><code>music.x: states.y: no segments</code></td>

@@ -3910,6 +3910,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#received-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Received messages
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -7269,6 +7280,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#received-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Received messages
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8290,6 +8312,10 @@ activity map's colour class. <code>StrategyScreen::draw_graph</code> and <code>d
 <code>Campaign::history</code> (<code>MonthRecord</code>s closed each month), <code>this_month</code> and <code>activity</code> (per system,
 <code>count_activity</code>), which the campaign layer fills and saves. Tests: <code>app::graph::tests</code>,
 <code>campaign::tests</code> (records, <code>roll_count</code>), <code>campaign::save::tests</code> (the history round-trips).</p>
+<h2 id="received-messages">Received messages<a class="headerlink" href="#received-messages" title="Permanent link">&para;</a></h2>
+<p><em>App 0.22.138.</em> <code>hud/received.rs</code> holds what was received in this mission: the rows on screen, those that wait, the turns of the speakers'
+pictures, and the list with its scrolling. <code>app/comms.rs</code> finds the face for a speaker, <code>app/flight/ticks.rs</code> feeds in mission lines and
+<code>SimEvent::Radio</code>, and <code>hud/draw.rs</code> draws. <code>content/rules/messages.rs</code> reads <code>flight.messages</code>. Nothing in the simulation depends on it.</p>
 
 
 

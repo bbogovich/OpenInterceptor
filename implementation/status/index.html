@@ -8832,6 +8832,18 @@ depot, older saves too (<code>housing:</code> marks a save). Convoys, survey shi
 <code>logistics.attacks_per_day</code> makes the chance of an attack grow with the days under way, and survey ships are caught between the stars
 (<code>Survey::ambush_in</code>, <code>LogisticsDef::attack_chance</code>). Unit-tested. Over 80 campaigns of six months played by the computer: research,
 battles and facilities as before, funds 12 % and score about 20 % lower. X-COM is unchanged. Not played yet (MT-6-253 to 255).</p>
+<p><strong>Ambushes, prisoners and slower science</strong> (app 0.22.137; branch <code>campaign/ambush-brig</code>). <code>ambushes</code> springs battles on craft
+between stars without notice (<code>Campaign::spring_ambush</code>). A brig with cells, <code>research_model.slots</code>, talks without a mind scanner.
+Topics have a <code>report</code> apart from their <code>description</code>, and can be seen <code>early</code>. The first chapter waits for three encounters with
+pirates (query <code>encounters</code>). Weaker blasters and shields, tougher saucers, longer research, and <code>flight.ai.aim_bias</code>: enemies
+miss by less. Eight versions of the star map's theme and three for contacts (<code>strategy_contacts</code>, <code>shuffle</code>). Unit-tested, and
+measured with battles flown by the computer. A chapter offered while
+no craft was ready waits for one (<code>Campaign::wait_for_craft</code>), and a save that missed one gets it back. Squadrons start
+220 m apart (<code>flight.squadron_spacing</code>) and face ahead: before, they faced the player and flew into each other in 56 of 64 missions.
+Not played or heard yet (MT-6-256 to 264).</p>
+<p><strong>Received messages</strong> (app 0.22.138; branch <code>hud/message-log</code>). The talking picture had only ever been shown with a voice clip, and nearly
+all lines are text: now every message has its speaker's picture, a burst of static and ten seconds of text, with a queue, and the mission's
+list opens on Shift+M (<code>hud/received.rs</code>, <code>content/rules/messages.rs</code>). Unit-tested and seen in screenshots; not heard or flown yet (MT-6-265 to 269).</p>
 <h2 id="mission-editor">Mission editor<a class="headerlink" href="#mission-editor" title="Permanent link">&para;</a></h2>
 <p><strong>ME1</strong> (app 0.22.133; branch <code>modding/mission-editor</code>). <em>Edit missions</em> on the Mods and Packs pages: the
 list of a mod's missions and its base's, New, Copy, Rename, Remove; briefing and texts; the simple fields, made

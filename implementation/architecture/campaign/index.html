@@ -8122,6 +8122,21 @@ menu's <em>Load game</em> page (<a href="../presentation/#the-main-menu-and-cred
 <td>App 0.22.124: what the rival's squadrons are made of, and its flights that are not raids (blockade, scout, minor, home). <code>RaidSize.classes</code> lists a contact's ships; <code>MissionDef::with_fleet</code> puts exactly those into its battle. Saves gain <code>aliens.queues</code>, <code>flights</code>, <code>minor</code>, <code>orders</code> and <code>sizes[].classes</code>, all optional</td>
 </tr>
 <tr>
+<td><code>AmbushDef</code>; <code>Campaign::spring_ambush</code>, <code>after_ambush</code>; <code>Craft::resumes</code>, <code>Campaign::sprung</code></td>
+<td><code>content/strategy.rs</code>, <code>campaign/ambush.rs</code></td>
+<td>App 0.22.137: attacks between the stars; the orders a squadron goes on with after a win</td>
+</tr>
+<tr>
+<td><code>ResearchSlot</code>; <code>Base::slot</code>, <code>studies</code>, <code>Campaign::open_slot</code>, <code>topic_rate</code>; <code>Topic::findings</code>, <code>Campaign::glimpsed</code></td>
+<td><code>content/strategy.rs</code>, <code>campaign/slots.rs</code>, <code>campaign/mod.rs</code></td>
+<td>App 0.22.137: a second topic beside the laboratories'; the report apart from the question; topics seen before they can be begun</td>
+</tr>
+<tr>
+<td><code>Campaign::enemy_in_sight</code></td>
+<td><code>campaign/alert.rs</code></td>
+<td>App 0.22.137: whether the star map's music is tense</td>
+</tr>
+<tr>
 <td><code>CapturesDef</code>; <code>Capture</code>, <code>Campaign::strip_captures</code>, <code>use_up</code>, <code>answered</code>; <code>MissionRun::surrender</code>; <code>squadron::captured</code></td>
 <td><code>content/strategy.rs</code>, <code>campaign/captives.rs</code>, <code>mission/helpless.rs</code>, <code>app/flight/squadron.rs</code></td>
 <td>App 0.22.125: who gives up, what is in a captured craft (the app hands the parts' state over in <code>BattleReport::captures</code>), and topics that use an item up and can be repeated.</td>
