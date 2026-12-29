@@ -1172,6 +1172,10 @@ no craft was ready waits for one (`Campaign::wait_for_craft`), and a save that m
 220 m apart (`flight.squadron_spacing`) and face ahead: before, they faced the player and flew into each other in 56 of 64 missions.
 Not played or heard yet (MT-6-256 to 264).
 
+**Received messages** (app 0.22.138; branch `hud/message-log`). The talking picture had only ever been shown with a voice clip, and nearly
+all lines are text: now every message has its speaker's picture, a burst of static and ten seconds of text, with a queue, and the mission's
+list opens on Shift+M (`hud/received.rs`, `content/rules/messages.rs`). Unit-tested and seen in screenshots; not heard or flown yet (MT-6-265 to 269).
+
 ## Mission editor
 
 **ME1** (app 0.22.133; branch `modding/mission-editor`). *Edit missions* on the Mods and Packs pages: the

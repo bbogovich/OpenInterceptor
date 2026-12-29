@@ -4425,3 +4425,48 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | Preconditions | App 0.22.137 or later; a joystick with a throttle lever, half open. |
 | Steps | Start the battle and fly straight on for ten seconds; again with the lever shut and fully open. |
 | Expected | The wingmen start well to the left and right, facing ahead. Nobody touches anybody. |
+
+### MT-6-265 — Messages: picture and text
+
+| | |
+|---|---|
+| Scenario | A default mission with chatter |
+| Preconditions | App 0.22.138 or later; a page open on the MFD. |
+| Steps | Wait for messages. |
+| Expected | The speaker's face with static shows for 5 s, then the page returns. The words stay 10 s. |
+
+### MT-6-266 — Messages: the burst of static
+
+| | |
+|---|---|
+| Scenario | As MT-6-265 |
+| Preconditions | App 0.22.138 or later; sound on. |
+| Steps | Listen. Lock a target. |
+| Expected | One short burst for each message, one for messages that arrive together; a voice stays clear over it. The lock makes none. |
+
+### MT-6-267 — Messages: the list
+
+| | |
+|---|---|
+| Scenario | As MT-6-265 |
+| Preconditions | App 0.22.138 or later; several messages received. |
+| Steps | Press Shift+M; wait; press it twice; press M. Start another mission. |
+| Expected | A translucent box at the left, clear of the sight, the scopes and the MFD: newest first, with times; long lines move. It closes after 10 s, or at the second press. M alone changes the missile only. A new mission starts with an empty list. |
+
+### MT-6-268 — Messages: several at once
+
+| | |
+|---|---|
+| Scenario | A mod mission with four lines within a second |
+| Preconditions | App 0.22.138 or later; none. |
+| Steps | Lock a target while they come. |
+| Expected | Two show together and the others follow, each for its full 10 s. The lock displaces none. |
+
+### MT-6-269 — Messages: the X-COM cockpit
+
+| | |
+|---|---|
+| Scenario | An interceptor mission with a wingman |
+| Preconditions | App 0.22.138 or later; the player's CD data. |
+| Steps | Give an order; let an alien answer. |
+| Expected | Moving pictures on the MFD; the second row lies below the weapon names. No static. |

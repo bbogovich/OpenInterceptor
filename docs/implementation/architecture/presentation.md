@@ -790,3 +790,8 @@ activity map's colour class. `StrategyScreen::draw_graph` and `draw_activity_map
 `count_activity`), which the campaign layer fills and saves. Tests: `app::graph::tests`,
 `campaign::tests` (records, `roll_count`), `campaign::save::tests` (the history round-trips).
 
+## Received messages
+
+*App 0.22.138.* `hud/received.rs` holds what was received in this mission: the rows on screen, those that wait, the turns of the speakers'
+pictures, and the list with its scrolling. `app/comms.rs` finds the face for a speaker, `app/flight/ticks.rs` feeds in mission lines and
+`SimEvent::Radio`, and `hud/draw.rs` draws. `content/rules/messages.rs` reads `flight.messages`. Nothing in the simulation depends on it.

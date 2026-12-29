@@ -54,7 +54,7 @@ traditional space fighter games can choose **Simple** physics instead:
 | Wingmen and comms | The comms menu and wingman orders, repeat message |
 | Views | Cockpit, forward, side and rear views, chase and manual chase camera |
 | Chase camera | Orbiting and zooming the manual chase camera |
-| Interface | MFD pages, nav points, pause, the menu, mouse flight, the keys overlay (`help`) |
+| Interface | MFD pages, nav points, pause, the menu, mouse flight, the message list (`message_log`, Shift+M), the keys overlay (`help`) |
 
 ## Wingmen and formations
 

@@ -584,7 +584,7 @@ Texture names match a model's textures by file name without folder or extension,
 | `stay_for_enemies` | yes/no | no | App 0.22.111: once a mission's result is in, the battle goes on while enemy craft that can fight are left, and `debrief_delay` begins when the last is destroyed, shot helpless or gone. The player may leave at any time (jump out, Enter or the pause menu): the result stands. Kills and losses go on counting; no more waves arrive. Stations, turrets, mines and probes do not count. The default campaign: yes. |
 | `disabled` | map | none | App 0.22.122: what becomes of disabled craft, and how they look ([below](#flightdisabled)). |
 | `breakdown` | `{effect}` | none | App 0.22.123: a craft stopped by ordinary damage to its engines is told apart from one stopped by disabling rays: it wears this `effect` (as [`flight.disabled.effect`](#flightdisabled); default campaign: fire), and the target screen says ENGINE OUT instead of DISABLED. Everything else is the same for both. |
-| `calls_first` | bool | no | App 0.22.123: radio calls and mission lines stay on the message line for their 4 seconds; other messages wait for the line to be free. |
+| `messages` | map | below | App 0.22.138: [received messages](#flightmessages). Replaces `calls_first`, which is gone. |
 | `target_facing` | bool | no | App 0.22.123: the target screen reads the fore and the aft shield bank, not their sum: with one bank gone the sum never falls below half. |
 | `formation_gap` | number | 3 | A wingman's formation slot is at least this many × the two ships' combined radii from its leader; tighter slots in scenarios and missions are pushed out ([R-CMB-022](../specification/requirements/combat.md#r-cmb-022-wingmen-keep-their-distance)). |
 | `radar_colors` | map | see below | Radar blip and target-marker colours by relation to the player: `friendly` (own faction, default green), `hostile` (either side hostile, red), `neutral` (yellow), `objective` (objects with `protect: true`, cyan), `missile` (app 0.22.81, yellow), `marked` (app 0.22.99, violet: the cross-hairs round the craft the player marked). Each is `[r, g, b]`, 0..1. |
@@ -722,6 +722,27 @@ flight:
 | `hit_margin` | distance | 0 | App 0.22.94: shots hit a craft without a hull mesh (fighters, drones) this far outside its sphere too, whoever fires (`per_level` allowed). `default`: 2 m, 1 m, 0, 0 by difficulty. |
 | `black_hole_cap` | number | 20 | A black hole's largest pull, as a multiple of its pull at 1 km. |
 | `hazard_clearance` | distance | 300m | Rocks and mines are placed no nearer than this to a craft. |
+
+### `flight.messages` { #flightmessages }
+
+*App 0.22.138.* What somebody says on the radio: mission lines, wingmen, taunts. Notices of the player's own craft (a lock, a weapon mode)
+are not messages: they use a free row for a short time.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `picture` | `5s` | How long the speaker's picture shows for each message. |
+| `text` | `10s` | How long the words stay; nothing removes them sooner. |
+| `rows` | `2` | Messages shown at once (1-5). |
+| `backlog` | `4` | Messages that may wait (0-20); beyond that the oldest is only in the list. |
+| `burst_gap` | `1.5s` | Messages closer together share one burst of static. |
+| `speaker` | none (`default`: `guard_control`) | The voice set used when a line names nobody. |
+| `log.rows`, `log.time` | `10`, `10s` | Rows of the list (1-30; its height is fixed), and when it closes. |
+| `log.place` | `[0.01, 0.12, 0.3]` | Left, top and width, as shares of the window. |
+| `log.letters`, `log.opacity` | `2.1%`, `50%` | Letter height, of the window's height; darkness of the background. |
+| `log.scroll`, `log.pause` | `5`, `1s` | Speed of a long line, letter heights a second; its rest at either end. |
+
+`sounds.radio_static` is the burst; `none` silences it, as it does any named sound. `voices.<id>.face` and `voices.<id>.name` give the
+picture and the name. `speaker:` on a chatter line works without `voice:`. X-COM has no burst: its pack names none.
 
 ### `flight.disabled`
 

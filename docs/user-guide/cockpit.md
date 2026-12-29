@@ -48,6 +48,17 @@ place of the shield needle.
 speed needle. In the default campaign's cockpit the two dials show beam power and engine power (the
 speed is on the first instrument), and the round ship display shows shields outside, armour in the middle and hull inside.
 
+## Messages
+
+*App 0.22.138.* When somebody calls you, you hear a short burst of static and the speaker appears on the MFD for five seconds; then
+the page you had returns. The words stay on the message display for **ten seconds**, and nothing removes them sooner. Two messages can
+show at once; more wait their turn.
+
+- **Shift+M** opens the list of this mission's messages: the ten newest, newest first, each with the mission time at which it came. Long
+  lines move sideways. It closes after ten seconds, or when you press the key again.
+- **L** shows the last message again.
+- Both keys can be changed in the controls (*Message list*).
+
 ## The MFD
 
 The multi-function display has five pages — **Target** (name, side, range, speed, its shields,
