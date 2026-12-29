@@ -70,7 +70,6 @@ fn rows_say_what_is_written_and_what_is_taken_otherwise() {
     assert_eq!((row(&rows, "Flown as").value.as_str(), row(&rows, "Flown as").unset), ("enemy", true));
     assert_eq!(row(&rows, "Can be scanned").control, Control::Flag(false));
     assert!(!rows.iter().any(|r| r.label == "Within"), "its numbers come with the scan");
-    assert_eq!(orders(&m, "raiders"), "Orders come with the next part of the editor; kept: goal.");
     let lamp = super::rows(&m, "lamp", &l);
     assert_eq!(row(&lamp, "Must survive").control, Control::Flag(true));
     assert_eq!(row(&super::rows(&m, "late", &l), "Gives up at").value, "40%");

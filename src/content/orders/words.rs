@@ -172,8 +172,11 @@ fn old_line(
     let tug = class.is_some_and(|c| has_tractor(&rules.systems, c));
     let mut order = order_for(aim, main_way(def), tug);
     let mut named = named;
-    // An order its behaviour cannot fly would be refused: say the behaviour instead.
-    if behaviour.is_some() && def.is_some_and(|d| !order.fits(d, false) && !order.fits(d, true)) {
+    // An order its behaviour cannot fly would be refused, and so would one that needs
+    // somebody when the old keys name nobody (`behaviour: hunt` alone): say the behaviour
+    // instead.
+    let nobody = order.needs_target() && aim.is_none_or(|a| a.of.is_empty());
+    if behaviour.is_some() && (nobody || def.is_some_and(|d| !order.fits(d, false) && !order.fits(d, true))) {
         order = Order::Behaviour;
     }
     if order == Order::Behaviour {
@@ -183,7 +186,8 @@ fn old_line(
     line.behaviour = named;
     if let Some(a) = aim {
         line.of = a.of.clone();
-        line.to = a.to.clone();
+        // (`goal.to` means something only to a tug; a line of orders: refuses it elsewhere.)
+        line.to = a.to.clone().filter(|_| matches!(order, Order::Capture | Order::StealCargo | Order::Return));
         line.more = a.more.clone();
     }
     line

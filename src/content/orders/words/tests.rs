@@ -37,6 +37,9 @@ fn old_keys_read_as_orders() {
     assert_eq!(one("{class: raider, behaviour: visit, goal: {guard: base}}"), ["Dock base"]);
     // A dock with nobody named is nothing but its behaviour.
     assert_eq!(one("{class: raider, behaviour: visit}"), ["Behaviour visit"]);
+    // `attack` needs somebody: with nobody named it is the behaviour that is said.
+    assert_eq!(one("{class: raider, behaviour: hunt}"), ["Behaviour hunt"]);
+    assert_eq!(one("{class: raider, goal: {take: base, to: ship}}"), ["Disable base"]);
     assert_eq!(one("{class: tug}"), ["Steal cargo"]);
     assert_eq!(one("{class: raider, path: [[0, 0, 0]]}"), ["Travel"]);
 }

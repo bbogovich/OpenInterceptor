@@ -433,7 +433,15 @@ fn patch_list(lines: &[&str], indent: usize, old: &Node, new: &Node, depth: usiz
             dash(&mut patched, indent);
             out.extend(patched);
         } else {
+            let at = out.len();
             item(&mut out, indent, value, depth, one_line);
+            // A comment at the end of a one-line item stays with it.
+            let comment = &body[0][yaml::strip_comment(body[0]).len()..];
+            if one_line && body.len() == 1 && !comment.is_empty() && out.len() == at + 1 {
+                let before = &body[0][..body[0].len() - comment.len()];
+                let gap = &before[before.trim_end().len()..];
+                out[at] = format!("{}{gap}{comment}", out[at]);
+            }
         }
     }
     out.extend(own(tail));

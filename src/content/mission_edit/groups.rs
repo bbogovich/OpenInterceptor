@@ -340,19 +340,6 @@ pub fn elsewhere(mission: &Node) -> Vec<String> {
     out
 }
 
-/// The orders a group has, which the next part of the editor edits.
-pub fn orders(mission: &Node, role: &str) -> String {
-    let used: Vec<&str> = ["behaviour", "orders", "path", "goal", "change", "escort"]
-        .into_iter()
-        .filter(|k| at(mission, &key(mission, role, &[k])).is_some())
-        .collect();
-    if used.is_empty() {
-        "Orders: none written. They come with the next part of the editor.".into()
-    } else {
-        format!("Orders come with the next part of the editor; kept: {}.", used.join(", "))
-    }
-}
-
 /// One row: `none` is shown for a key that is not written.
 fn push_row(
     out: &mut Vec<Row>,

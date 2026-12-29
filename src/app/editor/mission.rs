@@ -1,12 +1,12 @@
 //! # One mission
 //!
-//! Five tabs. The first is the [map](super::map) and the second the
-//! [groups](super::groups); the others are laid out alike: a list of what there is at the
-//! left, the chosen entry at the right with its value and help. Undo, redo and save are at
-//! the top.
+//! Seven tabs. The [map](super::map), the [groups](super::groups), their
+//! [orders](super::orders) and the [waves](super::waves) have pages of their own; the others
+//! are laid out alike: a list of what there is at the left, the chosen entry at the right
+//! with its value and help. Undo, redo and save are at the top.
 
 use super::textbox::{self, TextBox};
-use super::{fields, groups, map, texts, Editor, Prompt};
+use super::{fields, groups, map, orders, texts, waves, Editor, Prompt};
 use crate::app::workshop::Drawer;
 use crate::app::AppContext;
 use crate::content::mission_edit::{fields as spec, Doc, Library};
@@ -17,7 +17,15 @@ use std::collections::BTreeMap;
 
 const LIST: [f32; 4] = [40.0, 142.0, 600.0, 466.0];
 const CHOSEN: [f32; 4] = [660.0, 142.0, 580.0, 466.0];
-const TABS: [&str; 5] = ["Map", "Groups", "Briefing and texts", "Fields", "Other parts"];
+const TABS: [&str; 7] = ["Map", "Groups", "Orders", "Waves", "Briefing and texts", "Fields", "Other parts"];
+/// The tabs with pages of their own, and the lists of texts and fields, by their place in
+/// [`TABS`].
+const MAP: usize = 0;
+const GROUPS: usize = 1;
+const ORDERS: usize = 2;
+const WAVES: usize = 3;
+const TEXTS: usize = 4;
+const FIELDS: usize = 5;
 
 /// What can be done with an entry of the list.
 pub(super) enum Kind {
@@ -44,9 +52,11 @@ pub(super) struct Item {
 pub(super) struct Open {
     pub doc: Doc,
     tab: usize,
-    lists: [crate::app::widgets::ListView; 5],
+    lists: [crate::app::widgets::ListView; TABS.len()],
     map: map::MapPage,
     groups: groups::GroupsPage,
+    orders: orders::OrdersPage,
+    waves: waves::WavesPage,
     /// What is being typed for the chosen entry.
     typed: Option<TextBox>,
     /// The names a field of this kind may take, by field.
@@ -83,14 +93,16 @@ impl Open {
         .map(|(k, v)| (k.to_string(), v))
         .collect();
         let (fields, mut later) = (spec::simple(), spec::later());
-        // These are edited on the map and the Groups page now.
-        later.retain(|(name, _)| !["hazards", "objects", "jump_points", "roles"].contains(name));
+        // These are edited on the map and the Groups and Waves pages now.
+        later.retain(|(name, _)| !["hazards", "objects", "jump_points", "roles", "waves"].contains(name));
         Ok(Open {
             doc,
             tab: 0,
             lists: Default::default(),
             map: Default::default(),
             groups: Default::default(),
+            orders: Default::default(),
+            waves: Default::default(),
             typed: None,
             choices,
             fields,
@@ -99,18 +111,28 @@ impl Open {
     }
 
     pub(super) fn typing(&self) -> bool {
-        self.typed.is_some() || self.map.typing() || self.groups.typing()
+        self.typed.is_some() || self.map.typing() || self.groups.typing() || self.orders.typing() || self.waves.typing()
     }
 
     pub(super) fn wants_arrows(&self) -> bool {
-        self.tab == 0 && self.map.wants_arrows()
+        self.tab == MAP && self.map.wants_arrows()
+    }
+
+    /// Something lies over the page of the chosen tab.
+    fn modal(&self) -> bool {
+        match self.tab {
+            GROUPS => self.groups.modal(),
+            ORDERS => self.orders.modal(),
+            WAVES => self.waves.modal(),
+            _ => false,
+        }
     }
 
     fn items(&self, library: &Library) -> Vec<Item> {
         match self.tab {
-            0 | 1 => Vec::new(), // the map and the groups draw their own pages
-            2 => texts::items(&self.doc, library),
-            3 => fields::items(&self.doc, library, &self.fields),
+            MAP | GROUPS | ORDERS | WAVES => Vec::new(), // these draw their own pages
+            TEXTS => texts::items(&self.doc, library),
+            FIELDS => fields::items(&self.doc, library, &self.fields),
             _ => fields::later(&self.doc, library, &self.later),
         }
     }
@@ -141,8 +163,8 @@ impl Editor {
     pub(super) fn mission_page(&mut self, ctx: &AppContext, d: &mut Drawer) {
         let Some(mut open) = self.open.take() else { return };
         let typing = open.typing();
-        // While something lies over the groups page only that is worked.
-        let over = open.tab == 1 && open.groups.modal();
+        // While something lies over a page only that is worked.
+        let over = open.modal();
         // While something is typed only the text box and its two buttons are worked.
         let input = d.input;
         if typing || over {
@@ -179,8 +201,10 @@ impl Editor {
         }
         let save = d.button([1124.0, 24.0, 116.0, 36.0], "Save", open.doc.dirty()) || shortcut(KeyCode::S);
         d.group();
+        // The tabs share the page's width, however many there are.
+        let step = 1208.0 / TABS.len() as f32;
         for (k, name) in TABS.iter().enumerate() {
-            let r = [40.0 + k as f32 * 241.0, 96.0, 233.0, 34.0];
+            let r = [40.0 + k as f32 * step, 96.0, step - 8.0, 34.0];
             if d.button(r, name, true) {
                 open.tab = k;
             }
@@ -190,7 +214,7 @@ impl Editor {
         }
 
         let tool_out = open.map.has_tool();
-        if open.tab == 0 {
+        if open.tab == MAP {
             d.input = input;
             match self.ground.as_mut() {
                 Some(Ok(ground)) => {
@@ -202,7 +226,7 @@ impl Editor {
                 }
                 None => {}
             }
-        } else if open.tab == 1 {
+        } else if open.tab == GROUPS {
             // (The page itself keeps still under its popups.)
             if !over {
                 d.input = input;
@@ -217,18 +241,59 @@ impl Editor {
                 }
                 None => {}
             }
+            // (The page's button to the orders of its group.)
+            if let Some(role) = open.groups.take_orders_of() {
+                open.orders.show(&role);
+                open.tab = ORDERS;
+            }
+        } else if open.tab == ORDERS {
+            if !over {
+                d.input = input;
+            }
+            match self.ground.as_ref() {
+                Some(Ok(ground)) => {
+                    open.orders.page(ctx, d, &mut open.doc, &self.library, ground, &mut self.message);
+                }
+                Some(Err(e)) => {
+                    let why = format!("The orders cannot be shown: {e}");
+                    d.paragraph(&why, [LIST[0], LIST[1], 1200.0, 200.0], 17.0);
+                }
+                None => {}
+            }
+        } else if open.tab == WAVES {
+            if !over {
+                d.input = input;
+            }
+            match self.ground.as_ref() {
+                Some(Ok(ground)) => {
+                    open.waves.page(ctx, d, &mut open.doc, &self.library, ground, &mut self.message);
+                }
+                Some(Err(e)) => {
+                    let why = format!("The waves cannot be shown: {e}");
+                    d.paragraph(&why, [LIST[0], LIST[1], 1200.0, 200.0], 17.0);
+                }
+                None => {}
+            }
         } else {
             self.entries(&mut open, d, input);
         }
 
         d.group();
-        let escape = d.input.escape && !(open.tab == 0 && tool_out);
-        let modal = open.tab == 1 && open.groups.modal();
+        let escape = d.input.escape && !(open.tab == MAP && tool_out);
+        let modal = open.modal();
         let back = d.button([40.0, 628.0, 200.0, 42.0], "Back", !typing) || !typing && !modal && !over && escape;
         // Over everything, the Back button too.
-        if let (1, Some(Ok(ground))) = (open.tab, self.ground.as_ref()) {
-            d.input = input;
-            open.groups.popup(ctx, d, &mut open.doc, &self.library, ground, &mut self.message);
+        if let Some(Ok(ground)) = self.ground.as_ref() {
+            let (doc, message) = (&mut open.doc, &mut self.message);
+            if [GROUPS, ORDERS, WAVES].contains(&open.tab) {
+                d.input = input;
+            }
+            match open.tab {
+                GROUPS => open.groups.popup(ctx, d, doc, &self.library, ground, message),
+                ORDERS => open.orders.popup(ctx, d, doc, &self.library, ground, message),
+                WAVES => open.waves.popup(ctx, d, doc, &self.library, ground, message),
+                _ => {}
+            }
         }
         self.open = Some(open);
         if save && !typing {

@@ -73,6 +73,8 @@ pub(super) struct GroupsPage {
     fresh: bool,
     /// What the lists offer, read from the content once.
     lists: Option<Lists>,
+    /// The button to a group's orders was pressed: for the mission's tabs to follow.
+    orders_of: Option<String>,
 }
 
 /// What the pack and its bases define.
@@ -125,7 +127,7 @@ fn class_modules(mission: &Node, role: &str, ground: &Ground) -> (String, Vec<(S
 }
 
 /// A value box that can be pressed, by mouse or keys.
-fn value_box(ctx: &AppContext, d: &Drawer, r: [f32; 4], value: &str, dim: bool, locked: bool) -> bool {
+pub(super) fn value_box(ctx: &AppContext, d: &Drawer, r: [f32; 4], value: &str, dim: bool, locked: bool) -> bool {
     if !locked {
         d.box_of(r);
         ctx.ui.focus.spot(d.rect(r));
@@ -149,6 +151,11 @@ impl GroupsPage {
                 Some(Popup::Count(c)) => c.typing.is_some(),
                 _ => false,
             }
+    }
+
+    /// The group whose orders are to be shown, once.
+    pub(super) fn take_orders_of(&mut self) -> Option<String> {
+        self.orders_of.take()
     }
 
     fn open(&mut self, popup: Popup) {
@@ -328,18 +335,22 @@ impl GroupsPage {
             y[at] += LINE;
         }
 
-        // What else there is to know of this group.
-        let mut note = groups::orders(&mission, &role);
+        // What else there is to know of this group, and the way to its orders.
+        let mut note = Vec::new();
         let overlays = groups::overlays(&mission, &role);
         if !overlays.is_empty() {
-            note += &format!("\nAlso changed by {} (not shown here).", overlays.join(", "));
+            note.push(format!("Also changed by {} (not shown here).", overlays.join(", ")));
         }
         let elsewhere = groups::elsewhere(&mission);
         if !elsewhere.is_empty() {
-            note += &format!("\nOnly in random: or variants: {}.", elsewhere.join(", "));
+            note.push(format!("Only in random: or variants: {}.", elsewhere.join(", ")));
         }
-        let room = [ARRIVAL[0], y[1] - 6.0, ARRIVAL[2], ARRIVAL[1] + ARRIVAL[3] - y[1]];
-        d.paragraph(&note, room, SIZE);
+        let room = [ARRIVAL[0], y[1] - 6.0, ARRIVAL[2], ARRIVAL[1] + ARRIVAL[3] - y[1] - 42.0];
+        d.paragraph(&note.join("\n"), room, SIZE);
+        d.group();
+        if d.button([ARRIVAL[0] + 26.0, ARRIVAL[1] + ARRIVAL[3] - 44.0, 200.0, 26.0], "Its orders", true) {
+            self.orders_of = Some(role.clone());
+        }
 
         self.inline(d, doc, library, &role, &rows, &lists, message);
         if let Some((row, _)) = editing {

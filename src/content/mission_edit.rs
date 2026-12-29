@@ -9,7 +9,8 @@
 //! - [`Doc`] is one mission being edited: a tree with undo and redo, saved into the mod;
 //! - [`fields`] tells from the schema which keys have a simple field;
 //! - [`map`] and [`groups`] say what the map and the Groups page change, [`condition`] how a
-//!   condition is taken apart for its builder.
+//!   condition is taken apart for its builder;
+//! - [`orders`] and [`waves`] say what the Orders and the Waves page show and change.
 //!
 //! ## Layers
 //!
@@ -39,6 +40,8 @@ mod doc;
 pub mod fields;
 pub mod groups;
 pub mod map;
+pub mod orders;
+pub mod waves;
 pub use doc::{Change, Doc, Text};
 
 /// The folders whose YAML files may hold a `missions:` section (as the loader reads them).

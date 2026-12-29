@@ -8,8 +8,10 @@
 //! - [`mission`]: one mission, a list of what can be changed at the left and the chosen one
 //!   at the right. What the list holds comes from [`texts`] (briefing and texts) or
 //!   [`fields`] (the simple fields and the parts a later version edits);
+//! - [`orders`]: the Orders page, what each group and wave is told to do;
 //! - [`groups`]: the Groups page, with [`condition`] (the condition builder, for any page
 //!   that asks *when*) and [`pick`] (choosing from a list);
+//! - [`waves`]: the Waves page;
 //! - [`map`]: a mission's first page, the battlefield ([`view`] has its arithmetic, [`draw`]
 //!   its pictures);
 //! - [`textbox`] does the typing.
@@ -26,10 +28,12 @@ mod groups;
 mod list;
 mod map;
 mod mission;
+mod orders;
 mod pick;
 mod textbox;
 mod texts;
 mod view;
+mod waves;
 
 use super::widgets::{modal_kind, ListView};
 use super::workshop::Drawer;
