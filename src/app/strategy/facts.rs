@@ -175,7 +175,7 @@ impl StrategyScreen {
         if self.category_name == GENERAL {
             for t in (0..def.research.len()).filter(|&t| self.campaign.known[t] && !has_entry(def, t)) {
                 let r = &def.research[t];
-                let mut row = Row::new(r.name.clone(), Act::None).detail(r.description.clone());
+                let mut row = Row::new(r.name.clone(), Act::None).detail(r.findings().to_string());
                 row.about = Some(Act::Research(t));
                 rows.push(row);
             }
@@ -203,12 +203,15 @@ impl StrategyScreen {
         // What needs the campaign mutably (conditions may roll dice) is asked first.
         let here = self.base < self.campaign.bases.len();
         let mut topics = Vec::new();
-        let mut rate = 0.0;
+        let mut rates = Vec::new();
+        let mut early = Vec::new();
         let mut plans = Vec::new();
         match self.tab {
             Tab::Topics if here => {
                 topics = self.campaign.researchable(def);
-                rate = self.campaign.research_rate(def, self.base);
+                early = self.campaign.glimpsed(def);
+                let here = self.base;
+                rates = topics.iter().map(|&t| (t, self.campaign.topic_rate(def, here, t))).collect();
             }
             Tab::Construct => {
                 plans = (0..def.modules.len())
@@ -224,11 +227,12 @@ impl StrategyScreen {
         match (self.tab, base) {
             (Tab::Topics, Some(b)) => {
                 // What this base is working on comes first, so the screen opens on it.
-                topics.sort_by_key(|t| b.research != Some(*t));
+                topics.sort_by_key(|t| (b.research != Some(*t), !b.studies(*t)));
                 for t in topics {
                     let r = &def.research[t];
-                    let (done, here) = (c.progress[t], b.research == Some(t));
-                    let elsewhere = c.bases.iter().find(|x| x.research == Some(t)).map(|x| x.name.as_str());
+                    let (done, here) = (c.progress[t], b.studies(t));
+                    let rate = rates.iter().find(|(x, _)| *x == t).map_or(0.0, |(_, r)| *r);
+                    let elsewhere = c.bases.iter().find(|x| x.studies(t)).map(|x| x.name.as_str());
                     let state = match elsewhere {
                         _ if here => "in progress".to_string(),
                         Some(name) => format!("in progress at {name}"),
@@ -251,6 +255,16 @@ impl StrategyScreen {
                     // Its databank picture, so the screen shows what is being looked into.
                     let entry = def.story.encyclopaedia.iter().find(|e| e.topic.as_deref() == Some(r.id.as_str()));
                     row.picture = entry.and_then(|e| e.picture.clone());
+                    rows.push(row);
+                }
+                // What lies on the bench and waits for the scientists to know more.
+                for t in early {
+                    let r = &def.research[t];
+                    let text = r.early.as_ref().map_or("", |(_, text)| text.as_str());
+                    let state = &def.words.lab_early;
+                    let detail = format!("{}\nStatus: {}\n{text}", r.name, state.to_lowercase());
+                    let mut row = Row::new(format!("{} - {}", r.name, state.to_lowercase()), Act::None).detail(detail);
+                    row.about = Some(Act::Research(t));
                     rows.push(row);
                 }
                 if rows.is_empty() {

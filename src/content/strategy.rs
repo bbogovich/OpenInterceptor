@@ -317,8 +317,28 @@ pub struct Topic {
     pub repeat: bool,
     /// Finishing it uses up one of its `requires_item` (`uses_item:`).
     pub uses_item: bool,
+    /// What it turned out to be (`report:`), to be read once it is known. Empty: `description`
+    /// serves for both.
+    pub report: String,
+    /// Shown before it can be begun (`early:`): while the condition holds, with this text, which
+    /// says what has to be learnt first.
+    pub early: Option<(Expr, String)>,
+    /// Where it is studied once that is open (`slot:`; index into `research_model.slots`);
+    /// `None`, or not open yet: in the laboratories.
+    pub slot: Option<usize>,
     /// What happens when it is finished (`do:`).
     pub actions: Vec<crate::script::action::Action>,
+}
+
+impl Topic {
+    /// The text about it once it is known.
+    pub fn findings(&self) -> &str {
+        if self.report.is_empty() {
+            &self.description
+        } else {
+            &self.report
+        }
+    }
 }
 
 /// `captures:`: what an enemy craft that was taken is worth. Without the key a captured craft
@@ -335,6 +355,12 @@ pub struct CapturesDef {
     pub parts: Vec<(String, Vec<(String, String)>)>,
     /// The classes that yield something: `(ship class, its parts list, who is aboard)`.
     pub craft: Vec<(String, Option<String>, Option<String>)>,
+    /// The module effect that gives prisoners a place (`cells: cells`), one each. Without the
+    /// key they need none.
+    pub cells: Option<String>,
+    /// What the account of the battle says of one prisoner, and of several, for whom there was
+    /// no place (`expired`, `expired_many`).
+    pub expired: [String; 2],
 }
 
 /// How research progresses.
@@ -363,6 +389,19 @@ pub struct ResearchModel {
     /// Score for finishing a topic, by its Level (`score_by_level`; the original's 250,
     /// 250, 500, 750). Empty: none.
     pub score_by_level: Vec<f32>,
+    /// Places of study beside the laboratories, for one kind of topic each (`slots:`).
+    pub slots: Vec<ResearchSlot>,
+}
+
+/// One of `research_model.slots` ([`crate::campaign::slots`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ResearchSlot {
+    pub id: String,
+    pub name: String,
+    /// It can be used once this holds.
+    pub requires: Option<Expr>,
+    /// Work units per hour at one base (evaluated per base).
+    pub rate: Expr,
 }
 
 /// An outpost's or a platform's station for the off-screen battle: its hull and shields are
@@ -1077,6 +1116,23 @@ pub struct Tempo {
     pub climax: Option<Climax>,
 }
 
+/// `ambushes:` — attacks on squadrons under way between the stars, of which nobody is warned
+/// ([`crate::campaign::ambush`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct AmbushDef {
+    /// The chance for each hour that a squadron is under way.
+    pub chance: f32,
+    /// Hours without another one.
+    pub gap: f32,
+    /// How far from every star and base a squadron must be, in map units.
+    pub clear: f32,
+    /// Ids of the raids that lie in wait.
+    pub raids: Vec<String>,
+    /// The prompt; `{craft}`, `{enemy}` and `{place}` are filled in.
+    pub title: String,
+    pub text: String,
+}
+
 /// `veiled:` — a faction nobody has seen yet. Until the flag is set it flies nothing against the
 /// player, and nothing it does is reported; whoever it would have sent, somebody else flies.
 #[derive(Debug, Clone, PartialEq)]
@@ -1420,6 +1476,7 @@ pub struct StrategyDef {
     pub flights: FlightRules,
     pub pursuit: Option<Pursuit>,
     pub tempo: Option<Tempo>,
+    pub ambushes: Option<AmbushDef>,
     pub veil: Option<Veil>,
     pub priorities: Option<Priorities>,
     /// The rival's bases and outposts (`alien_bases:`); `None`: raids by their schedules.

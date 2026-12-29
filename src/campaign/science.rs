@@ -609,6 +609,8 @@ mod tests {
         let (one, two) = (d.story.event("ch01").unwrap(), d.story.event("ch02").unwrap());
         let title = d.story.events[one].card_title().unwrap();
         let mut offers = 0;
+        // (The Guard has had its three fights with the pirates.)
+        (0..3).for_each(|_| c.encountered("raiders"));
         // Lost again and again, it comes round again, and nothing else of the story happens.
         for _ in 0..40 {
             for e in c.advance(d, 24.0) {

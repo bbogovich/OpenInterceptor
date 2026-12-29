@@ -76,6 +76,8 @@ tuning! {
         gun_every: 3.0, TIME, "skill.choose_guns: how often a pilot thinks about which beam to use (3s)";
         avoid_ahead: 2.5, TIME, "how far ahead a pilot looks for collisions (2.5s)";
         max_aim_error: 8.0, ANGLE, "the largest aim error, at skill aim 0 (8)";
+        // (0.5: every point of the disc is as likely, and most of a disc is near its rim.)
+        aim_bias: 0.5, NUM, "how much the errors gather round the true aim: 0.5 not at all, 1 and more most of them are small (0.5)";
         // The original's 0.06.
         sluggish: 0.06, SHARE, "with skill.accuracy: turning on a frame that fails the roll, as a share of the usual (6%)";
         lead_speed: 0.8, SHARE, "a flight's leader flies at this share of its speed while others follow (80%)";

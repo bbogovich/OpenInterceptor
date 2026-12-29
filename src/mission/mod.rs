@@ -889,7 +889,10 @@ impl MissionRun {
                 None => role.classes[any].clone(),
             };
             // Outward from the middle of the row, so that members do not cross each other.
-            let way = if offset < 0.0 { -side } else { side };
+            // (One of the squadron has a place of its own, at the player's left or right: outward
+            // is away from the player, not across the player's bow.)
+            let own_side = if wingman { (centre - self.def.player_position).dot(side) } else { 0.0 };
+            let way = if offset < 0.0 || own_side < 0.0 { -side } else { side };
             let position = match port {
                 // One behind the other, the first farthest out.
                 Some((_, mouth, out)) => {

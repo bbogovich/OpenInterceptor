@@ -17,8 +17,10 @@ ships:
     cockpit: guard
     silhouette: textures/silhouette_comet.png   # tools/default_assets/silhouettes.py
     hit_points: 440
-    shields: 180
-    shield_recharge: 6
+    # Thin, and slow to come back: a pilot who sits in front of a saucer's guns takes damage home.
+    shields: 110
+    shield_recharge: 3
+    shield_delay: 5s
     armor: 160
     max_speed: 340
     acceleration: 170
@@ -130,13 +132,13 @@ ships:
     model_set: scout_saucer
     voice: dominion_pilot
     faction: dominion
-    hit_points: 320
+    hit_points: 360
     # Points a second for each side at full charge, and none until `shield_delay` after a hit.
     # A player makes passes: what one takes off must still be off at the next.
-    shields: 200
+    shields: 270
     shield_recharge: 1
     shield_delay: 15s
-    armor: 80
+    armor: 100
     max_speed: 370
     acceleration: 190
     roll_rate: 240
@@ -160,11 +162,11 @@ ships:
     model_set: raider_saucer
     voice: dominion_pilot
     faction: dominion
-    hit_points: 520
-    shields: 320
+    hit_points: 600
+    shields: 400
     shield_recharge: 1
     shield_delay: 15s
-    armor: 200
+    armor: 240
     max_speed: 335
     acceleration: 160
     roll_rate: 200
@@ -180,7 +182,7 @@ ships:
     # The Dominion's raiders are better armed as its science advances (strategist.economy).
     fits:
       - {tech: [2, 3], chance: 40%, per_level: 5%, beams: [paralyzer_ray, death_ray, death_ray]}
-      - {tech: [3, 3], shields: 420, missiles: {seeker: 4}}
+      - {tech: [3, 3], shields: 500, missiles: {seeker: 4}}
       - {tech: [3, 3], chance: 25%, per_level: 5%, beams: [hypno_ray, same, same]}
     systems+: [cloak]
     behaviour: saucer_raider

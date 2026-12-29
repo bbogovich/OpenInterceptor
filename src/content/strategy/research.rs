@@ -31,9 +31,28 @@ pub(super) fn topics(src: &Source, errors: &mut Vec<String>) -> Vec<Topic> {
             shows: g.str("shows").map(str::to_string),
             repeat: g.bool("repeat").unwrap_or(false),
             uses_item: g.bool("uses_item").unwrap_or(false),
+            report: g.str("report").unwrap_or("").to_string(),
+            early: g.node("early").map(Get).and_then(|e| {
+                let when = src.cond(e.str("when"), &format!("research.{id}.early.when"), errors);
+                Some((when?, e.str("text").unwrap_or("").to_string()))
+            }),
+            slot: g.str("slot").and_then(|s| {
+                let k = slot_ids(src).iter().position(|x| x == s);
+                if k.is_none() {
+                    errors.push(format!("research.{id}.slot: no slot '{s}' in research_model.slots"));
+                }
+                k
+            }),
             actions: super::colony::actions(g, &format!("research.{id}"), "do", errors),
         })
         .collect()
+}
+
+/// The ids of `research_model.slots`, in their order.
+fn slot_ids(src: &Source) -> Vec<String> {
+    let model = src.global("research_model");
+    let slots = model.as_ref().map(|n| Get(n).map("slots")).unwrap_or_default();
+    slots.iter().map(|(id, _)| id.clone()).collect()
 }
 
 /// `captures:`; every item it names must exist.
@@ -69,6 +88,11 @@ pub(super) fn captures(src: &Source, items: &[Item], errors: &mut Vec<String>) -
         parts,
         craft,
         always: g.bool("always").unwrap_or(false),
+        cells: g.str("cells").map(str::to_string),
+        expired: {
+            let one = g.str("expired").unwrap_or("There was no room for the prisoner.").to_string();
+            [one.clone(), g.str("expired_many").map_or(one, str::to_string)]
+        },
         above: g.qty("above", Unit::Fraction).unwrap_or(0.5).clamp(0.0, 1.0),
     })
 }
@@ -78,6 +102,15 @@ pub(super) fn model(src: &Source, errors: &mut Vec<String>) -> ResearchModel {
     let rm = src.global("research_model");
 
     let g = rm.as_ref().map(Get);
+    let slot = |(id, n): &(String, Node), errors: &mut Vec<String>| {
+        let at = |key: &str| format!("research_model.slots.{id}.{key}");
+        ResearchSlot {
+            id: id.clone(),
+            name: Get(n).str("name").unwrap_or(id).to_string(),
+            requires: src.cond(Get(n).str("requires"), &at("requires"), errors),
+            rate: src.num_expr(Get(n).str("rate").or(Some("10")), &at("rate"), errors),
+        }
+    };
     ResearchModel {
         mode: match g.and_then(|g| g.str("mode")) {
             Some("labs") => ResearchMode::Labs,
@@ -87,6 +120,7 @@ pub(super) fn model(src: &Source, errors: &mut Vec<String>) -> ResearchModel {
         notes_limit: g.and_then(|g| g.qty("notes_limit", Unit::Fraction)).unwrap_or(0.9).clamp(0.0, 1.0),
         links: g.and_then(|g| g.str("links")).map(str::to_string),
         switching_loses: g.and_then(|g| g.str("switching")) == Some("lose_progress"),
+        slots: g.map(|g| g.map("slots")).unwrap_or_default().iter().map(|x| slot(x, errors)).collect(),
         score_by_level: g.and_then(|g| g.nums("score_by_level")).unwrap_or_default(),
     }
 }

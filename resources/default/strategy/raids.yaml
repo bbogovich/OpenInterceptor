@@ -8,7 +8,9 @@
 # running; most months end with a great attack. After anything that calls the fighters out,
 # whoever sent it, there is peace for a while.
 tempo:
-  months: [3, 4, 5, 6, 6, 7, 8]
+  # (The first month is busy with pirates: chapter 1 waits until the Guard has met them three
+  # times.)
+  months: [6, 5, 5, 6, 6, 7, 8]
   first: 5d
   gap: 3d
   climax: {chance: 70%, days: [23, 28], raids: [saucer_raid, colony_raid, robot_raid]}
@@ -17,15 +19,29 @@ tempo:
 # anybody notices, and whoever it would have sent at a mine or a convoy, the Black Comet sends.
 veiled: {faction: dominion, until: dominion_returned, meanwhile: comet_raiders}
 
+# Squadrons on their way between two stars may be fallen upon. Nothing shows on the radar and
+# nobody is told: the battle is there. Whoever wins it flies on with the orders they had.
+ambushes:
+  chance: 4%          # for each hour under way
+  gap: 4d             # and then not again for some days
+  clear: 350          # this near a star or a base there is nowhere to hide
+  raids: [comet_ambush, saucer_ambush]
+  title: "AMBUSH!"
+  text: "{craft} calls the base, and the call breaks off. {enemy} were lying in wait between {place}. Nobody saw them, there is no way round them, and they are already firing."
+
 raids:
   scout_probe: {name: Dominion scouts, mission: intercept_scouts, faction: dominion, every: 3d, chance: 60%, target: system, from: umbra, speed: 260}
   saucer_raid: {name: Saucer raid, mission: defend_station, en_route: intercept_raiders, faction: dominion, every: 5d, chance: 45%, target: base, from: umbra, speed: 220, requires: day >= 10,
                 salvage_items: [{item: dominion_power_cell, goodies: dominion_wreck}]}
   colony_raid: {name: Colony raid, mission: colony_defence, en_route: intercept_raiders, faction: dominion, every: 7d, chance: 35%, target: system, from: umbra, speed: 220, requires: day >= 20}
   robot_raid: {name: Robot assault, mission: defend_station, en_route: intercept_robots, faction: dominion, every: 9d, chance: 30%, target: base, from: umbra, speed: 200, requires: day >= 45}
-  comet_ambush: {name: Black Comet ambush, mission: pocket_ambush, faction: raiders, every: 6d, chance: 30%, target: system, speed: 300, requires: day >= 2}
+  # Pirates looking for somebody to rob: the radar finds them, and the Guard goes out to meet them.
+  comet_prowl: {name: Black Comet raiders, mission: comet_band, faction: raiders, every: 6d, chance: 30%, target: system, speed: 300, requires: day >= 2}
+  # Those of `ambushes` above: never sent across the map (chance 0).
+  comet_ambush: {name: Black Comet hot-rods, mission: pocket_ambush, faction: raiders, every: 30d, chance: 0%, target: system, speed: 300, strikes: false, requires: day >= 2}
+  saucer_ambush: {name: Dominion saucers, mission: saucer_ambush, faction: dominion, every: 30d, chance: 0%, target: system, speed: 260, strikes: false, requires: fired(ch02) >= 1}
   # The Black Comet at a mine, a convoy or a survey ship, in the days before the Dominion.
-  comet_raiders: {name: Black Comet raiders, mission: pocket_ambush, siege: pirate_siege, ambush: pirate_ambush, faction: raiders, every: 30d, chance: 0%, target: system, speed: 300, strikes: false}
+  comet_raiders: {name: Black Comet raiders, mission: comet_band, siege: pirate_siege, ambush: pirate_ambush, faction: raiders, every: 30d, chance: 0%, target: system, speed: 300, strikes: false}
   # The Eclipse Engine's cosmium shipments: launched by the plan (plans.eclipse_engine),
   # never by the raid roll itself.
   eclipse_shipment: {name: Eclipse Engine shipment, mission: engine_shipment, faction: dominion, every: 30d, chance: 0%, target: system, from: umbra, speed: 100}
@@ -37,8 +53,8 @@ raids:
   # sent by that rule, never by the raid roll.
   strike_force: {name: Dominion strike force, mission: intercept_raiders, faction: dominion, every: 30d, chance: 0%, target: system, speed: 260, strikes: false}
   # Raiders paid by a corporation (trade.pirates in logistics.yaml), never sent by the raid roll.
-  hired_raiders: {name: Black Comet raiders, mission: pocket_ambush, siege: pirate_siege, faction: raiders, every: 30d, chance: 0%, target: system, speed: 300, strikes: false}
-  hired_strike: {name: Black Comet raiders, mission: pirate_strike, en_route: pocket_ambush, faction: raiders, every: 30d, chance: 0%, target: base, speed: 260}
+  hired_raiders: {name: Black Comet raiders, mission: comet_band, siege: pirate_siege, faction: raiders, every: 30d, chance: 0%, target: system, speed: 300, strikes: false}
+  hired_strike: {name: Black Comet raiders, mission: pirate_strike, en_route: comet_band, faction: raiders, every: 30d, chance: 0%, target: base, speed: 260}
   # A corporation that has joined the Dominion (trade.hangar): its hangar, and the saucers flown in.
   company_hangar: {name: Dominion hangar, mission: outpost_raid, faction: dominion, every: 30d, chance: 0%, target: system, stays: 40d, strikes: false}
   saucer_transfer: {name: Dominion saucer transfer, mission: intercept_scouts, faction: dominion, every: 30d, chance: 0%, target: system, speed: 150, strikes: false}
@@ -48,9 +64,9 @@ raids:
   science_strike: {name: Dominion strike squadron, mission: intercept_raiders, siege: science_siege, faction: dominion, every: 30d, chance: 0%, target: system, speed: 240, strikes: false, requires: fired(ch02) >= 1}
   science_theft: {name: Dominion raiding party, mission: intercept_raiders, siege: science_robbery, faction: dominion, every: 30d, chance: 0%, target: system, speed: 240, strikes: false, requires: fired(ch02) >= 1}
   science_carriers: {name: Dominion carrier, mission: carrier_chase, siege: science_carrier, faction: dominion, every: 30d, chance: 0%, target: system, speed: 110, strikes: false, capital: yes, requires: flag(carriers_built)}
-  science_comet: {name: Black Comet raiders, mission: pocket_ambush, siege: science_pirates, faction: raiders, every: 30d, chance: 0%, target: system, speed: 300, strikes: false}
+  science_comet: {name: Black Comet raiders, mission: comet_band, siege: science_pirates, faction: raiders, every: 30d, chance: 0%, target: system, speed: 300, strikes: false}
   voyage_raid: {name: Dominion raiders, mission: intercept_raiders, ambush: voyage_ambush, faction: dominion, every: 30d, chance: 0%, target: system, speed: 260, strikes: false, requires: fired(ch02) >= 1}
-  voyage_comet: {name: Black Comet raiders, mission: pocket_ambush, ambush: voyage_pirates, faction: raiders, every: 30d, chance: 0%, target: system, speed: 300, strikes: false}
+  voyage_comet: {name: Black Comet raiders, mission: comet_band, ambush: voyage_pirates, faction: raiders, every: 30d, chance: 0%, target: system, speed: 300, strikes: false}
   # A science station that has gone over, until somebody wins it back.
   turned_station: {name: Turned science station, mission: station_turned, faction: dominion, every: 30d, chance: 0%, target: system, stays: 900d, strikes: false, known: yes}
   # Chapter 2 sails across the map before it happens: nobody can stop it on the way.

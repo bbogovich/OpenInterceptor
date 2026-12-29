@@ -21,6 +21,8 @@ pub struct FlightRules {
     /// Radius of the playable arena around the origin, metres (0 = unlimited). Ships
     /// reaching it are halted against the edge.
     pub arena_radius: f32,
+    /// How far apart the craft of a campaign's squadron start a battle, side by side, metres.
+    pub squadron_spacing: f32,
     /// Afterburner speed bonus, m/s.
     pub afterburner_boost: f32,
     /// Afterburner energy use, per second.
@@ -797,6 +799,7 @@ pub(super) fn flight_rules(node: Option<&Node>, errors: &mut Vec<String>) -> Fli
         wing_order,
         wing: fl.and_then(|g| g.node("wing")).map(|n| wing(Get(n), errors)).unwrap_or_default(),
         arena_radius: fl.and_then(|g| g.qty("arena_radius", Unit::Distance)).unwrap_or(60_000.0).max(0.0),
+        squadron_spacing: fl.and_then(|g| g.qty("squadron_spacing", Unit::Distance)).unwrap_or(90.0).max(0.0),
         afterburner_boost: fl.and_then(|g| g.num("boost")).unwrap_or(150.0),
         afterburner_cost: fl.and_then(|g| g.num("cost")).unwrap_or(50.0),
         lock_angle: fl.and_then(|g| g.qty("lock_angle", Unit::Angle)).unwrap_or(10.0),

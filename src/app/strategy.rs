@@ -1210,6 +1210,13 @@ impl StrategyScreen {
         self.campaign.tally = None;
         self.campaign.record_battle(&report.result, &report.actions, report.gunnery);
         self.campaign.meet_classes(def, &report.met);
+        // Whose craft were there: each faction counts once (`encounters(<faction>)`).
+        let rules = &ctx.content.rules;
+        let whose = report.met.iter().filter_map(|c| rules.ship_id(c)).map(|id| rules.ship(id).faction);
+        let mut factions: Vec<_> = whose.map(|f| rules.faction(f).id.as_str()).collect();
+        factions.sort_unstable();
+        factions.dedup();
+        factions.into_iter().for_each(|f| self.campaign.encountered(f));
         let lead = self.flying_craft.take();
         if let Some(k) = lead {
             if let Some(v) = report.condition {
@@ -1748,10 +1755,7 @@ impl StrategyScreen {
 
     /// The first ready craft with a ready pilot, anywhere.
     fn ready_craft(&self) -> Option<usize> {
-        (0..self.campaign.craft.len()).find(|&k| {
-            self.campaign.craft[k].away.is_none()
-                && self.campaign.pilots.iter().any(|p| p.craft == Some(k) && p.state == PilotState::Ready)
-        })
+        self.campaign.ready_craft()
     }
 
     /// The map transform: map units → screen, for the map rectangle `r`, with zoom and pan.
@@ -2243,7 +2247,15 @@ impl StrategyScreen {
         }
         {
             let set = (!ctx.content.rules.music.is_empty()).then_some(0);
-            ctx.music.frame(&ctx.sounds, &ctx.content.rules, set, "strategy", get_time());
+            // Tenser music while an enemy is on the map, if the campaign has any.
+            let enemies = ctx.content.rules.strategy.as_ref().is_some_and(|d| self.campaign.enemy_in_sight(d));
+            let state = ctx
+                .content
+                .rules
+                .music
+                .first()
+                .map_or("strategy", |m| crate::content::music::strategy_state(m, enemies));
+            ctx.music.frame(&ctx.sounds, &ctx.content.rules, set, state, get_time());
         }
         super::console_idle(ctx, "campaign");
         // (Borrowed from `ctx`, which this screen does not otherwise change: the campaign

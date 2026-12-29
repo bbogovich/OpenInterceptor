@@ -87,6 +87,7 @@ words! {
     cancel: "Cancel", "closes it";
     lab_none: "Nothing to research", "a research screen's title when no topic is open";
     lab_available: "Available", "a topic no base works on";
+    lab_early: "Not understood yet", "a topic that needs others first (research.<id>.early)";
     lab_downloading: "In progress", "a topic some base works on";
     lab_idle: "Nothing in hand", "a base without a topic";
     lab_amount: "%d units", "an amount of research; %d";

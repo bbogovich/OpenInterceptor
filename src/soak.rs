@@ -290,7 +290,12 @@ pub fn run_def(
         // The class is known once the player is there; then it starts again, with the wing.
         let class = rules.ship(w.ships[run.player.index as usize].class).id.clone();
         let mates: Vec<(String, String)> = (0..wing).map(|k| (class.clone(), format!("Wing {}", k + 1))).collect();
-        (w, run) = crate::mission::MissionRun::start(&def.with_squadron(&mates), rules, shapes, choice)?;
+        (w, run) = crate::mission::MissionRun::start(
+            &def.with_squadron(&mates, content.rules.flight.squadron_spacing),
+            rules,
+            shapes,
+            choice,
+        )?;
     }
     w.reseed(seed);
     let player = run.player;
@@ -911,6 +916,49 @@ mod tests {
         s.systems[k].hp = 0.0;
     }
 
+    /// Who runs into whom in the first seconds of a mission, flown straight on at `throttle` with
+    /// `wing` craft: the time, and the two ships.
+    fn early_collisions(c: &Content, id: &str, wing: usize, throttle: f32, seconds: f32) -> Vec<(f32, String, String)> {
+        let def = c.rules.missions.iter().find(|m| m.id == id).unwrap();
+        let mates: Vec<_> = (0..wing).map(|k| ("comet".to_string(), format!("Wing {}", k + 1))).collect();
+        let shapes = Arc::new(collision_shapes(c));
+        let rules = Arc::new(c.rules.clone());
+        let own = rules.ship_id("comet");
+        let def = def.pick(1).with_squadron(&mates, c.rules.flight.squadron_spacing);
+        let (mut w, mut run) = crate::mission::MissionRun::start(&def, rules, shapes, own).unwrap();
+        let mut found = Vec::new();
+        for _ in 0..(seconds / TICK) as usize {
+            let straight = crate::sim::Controls { throttle_set: Some(throttle), ..Default::default() };
+            w.ships[run.player.index as usize].controls = straight;
+            w.step();
+            for e in &w.events {
+                if let SimEvent::Collision { ship, position } = e {
+                    // (The event names one of the two; the other is the nearest besides.)
+                    let near = |s: &&crate::sim::Ship| s.alive && !std::ptr::eq(*s, &w.ships[ship.index as usize]);
+                    let far = |s: &crate::sim::Ship| s.position.distance(*position);
+                    let other = w.ships.iter().filter(near).min_by(|a, b| far(a).total_cmp(&far(b)));
+                    let one = w.ships[ship.index as usize].name.clone();
+                    found.push((w.time as f32, one, other.map_or(String::new(), |s| s.name.clone())));
+                }
+            }
+            run.update(&mut w);
+        }
+        found
+    }
+
+    /// The squadron starts side by side, facing ahead, with room between: nobody touches anybody
+    /// in the first seconds of any mission, whether the player's throttle is open or shut.
+    #[test]
+    fn a_squadron_does_not_collide_at_the_start() {
+        let c = content("cadet");
+        for m in &c.rules.missions {
+            for (throttle, wing) in [(0.0, 2), (1.0, 3)] {
+                let hits = early_collisions(&c, &m.id, wing, throttle, 4.0);
+                assert!(hits.is_empty(), "{} at throttle {throttle}: {hits:?}", m.id);
+            }
+        }
+    }
+
     /// Stopped craft count as beaten, also when they are all that is left.
     #[test]
     fn harvesters_and_scholars_stopped_for_good_win_the_battle() {
@@ -1219,8 +1267,10 @@ mod tests {
         let (won, lines) = act(&mut w, &mut run, 150.0, |w, _| hold_fire(w), |_, r| r.secured);
         assert!(won, "{lines:?}");
         assert_eq!(w.rules.faction(w.get(station).unwrap().faction).id, "guard");
-        let gone =
-            |w: &World, r: &crate::mission::MissionRun| members(r, "keepers").iter().all(|m| w.get(*m).is_none());
+        // (One that the station's guns or the wing stopped before cannot leave, and is no danger.)
+        let gone = |w: &World, r: &crate::mission::MissionRun| {
+            members(r, "keepers").iter().all(|m| w.get(*m).is_none_or(|s| s.disabled))
+        };
         assert!(act(&mut w, &mut run, 120.0, |w, _| hold_fire(w), gone).0, "the saucers go home");
         assert!(w.time < 300.0 && run.debrief.is_none(), "{} s: the convoy is still to come", w.time);
         let (over, lines) = act(

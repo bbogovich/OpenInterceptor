@@ -147,7 +147,7 @@ ships:
     inherit: raider_shuttle
     name: "@ship.hijack_shuttle.name"
     description: "@ship.hijack_shuttle.desc"
-    hit_points: 500           # some thirty hits of a blaster in all
+    hit_points: 280           # some thirty hits of a blaster in all
     shields: 100
     armor: 100
     max_speed: 190

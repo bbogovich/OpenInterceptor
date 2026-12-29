@@ -125,6 +125,7 @@ impl StrategyDef {
             flights: economy::flight_rules(&src),
             pursuit: economy::pursuit(&src),
             tempo: economy::tempo(&src, errors),
+            ambushes: economy::ambushes(&src, errors),
             veil: economy::veil(&src, errors),
             priorities: economy::priorities(&src, errors),
             alien_bases,

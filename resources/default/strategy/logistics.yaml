@@ -211,5 +211,5 @@ hulls:
 # Station-only branches: researched at a research station on the right site, once their
 # start materials have been delivered.
 research:
-  theremin_shielding: {name: Theremin shielding, shows: item_force_field, description: "The field that a theremin player bends by hand, strung round a hull. It hums in tune when a ray strikes it.", size: 24000, requires: research(heat_rays), lab: research_station, site: nebula_lab, start_cost: {cosmium: 20, dilithium: 2}}
-  pulsar_navigation: {name: Pulsar navigation, shows: research_station, description: "Dead stars tick like clocks. A navigator who can hear four of them always knows where the ship is.", size: 16000, requires: research(deep_radar), lab: research_station, site: pulsar_array, start_cost: {gold: 5}}
+  theremin_shielding: {name: Theremin shielding, shows: item_force_field, description: "A theremin bends its field to the player's hand. Would it bend round a ship?", report: "The field that a theremin player bends by hand, strung round a hull. It hums in tune when a ray strikes it.", size: 24000, requires: research(heat_rays), lab: research_station, site: nebula_lab, start_cost: {cosmium: 20, dilithium: 2}}
+  pulsar_navigation: {name: Pulsar navigation, shows: research_station, description: "There are stars that tick. Can a navigator use them?", report: "Dead stars tick like clocks. A navigator who can hear four of them always knows where the ship is.", size: 16000, requires: research(deep_radar), lab: research_station, site: pulsar_array, start_cost: {gold: 5}}

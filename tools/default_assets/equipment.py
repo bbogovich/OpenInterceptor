@@ -723,6 +723,32 @@ def module_mind_scanner():
     return m
 
 
+def module_brig():
+    """A squat block with six barred windows, a red door, a lamp on a mast and a fence round it."""
+    m = module("module_brig", 6.5)
+    m.add(box("block", -3.4, 3.4, 0.0, 3.4, -1.6, 3.0, "hull"))
+    m.add(box("cornice", -3.7, 3.7, 3.4, 3.9, -1.9, 3.3, "chrome"))
+    m.add(box("roof", -2.6, 2.6, 3.9, 4.5, -0.9, 2.4, "steel"))
+    for k in range(6):
+        x = -2.9 + 1.16 * k
+        if k in (2, 3):
+            continue  # (the door is there)
+        m.add(box("window", x - 0.4, x + 0.4, 1.5, 2.6, -1.75, -1.6, "crystal"))
+        for b in range(3):
+            m.add(cylinder_between("bar", (x - 0.25 + 0.25 * b, 1.4, -1.85), (x - 0.25 + 0.25 * b, 2.7, -1.85), 0.05, "steel", 6))
+    m.add(box("door", -0.8, 0.8, 0.0, 2.2, -1.85, -1.55, "red"))
+    m.add(box("step", -1.1, 1.1, 0.0, 0.25, -2.7, -1.6, "steel"))
+    posts = [(5.0 * math.cos(math.tau * k / 14 + 0.22), 5.0 * math.sin(math.tau * k / 14 + 0.22)) for k in range(14)]
+    for k, (x, z) in enumerate(posts):
+        m.add(cylinder_between("post", (x, 0.0, z), (x, 1.9, z), 0.1, "steel", 6))
+        x2, z2 = posts[(k + 1) % 14]
+        for y in (0.7, 1.7):
+            m.add(cylinder_between("wire", (x, y, z), (x2, y, z2), 0.05, "chrome", 5))
+    m.add(cylinder_between("mast", (2.4, 4.4, 1.6), (2.4, 7.2, 1.6), 0.15, "chrome", 8))
+    m.add(sphere("lamp", 0.6, "yellow", 10, 6).transformed(IDENTITY, (2.4, 7.4, 1.6)))
+    return m
+
+
 def module_supply_depot():
     """The store drum with crates and a clerk's hut on the deck beside it."""
     m = module("module_supply_depot", 7.0)
@@ -789,11 +815,11 @@ ON_THE_HULL = [base_hangar, base_battery] + [
     for n, b in (("base_quarters", module_quarters), ("base_radar", module_radar), ("base_deep_radar", module_deep_radar),
                  ("base_laboratory", module_laboratory), ("base_workshop", module_workshop), ("base_shipyard", module_shipyard),
                  ("base_refinery", module_cosmium_refinery), ("base_depot", module_supply_depot),
-                 ("base_mind_scanner", module_mind_scanner))
+                 ("base_mind_scanner", module_mind_scanner), ("base_brig", module_brig))
 ]
 
 
-ALL = [item_paralyzer_ray, item_death_ray, item_saucer_screen, module_mind_scanner, item_blaster, item_heat_ray, item_ion_ray, item_magnet_ray, item_disintegrator, item_seeker, item_atomic_torpedo,
+ALL = [item_paralyzer_ray, item_death_ray, item_saucer_screen, module_mind_scanner, module_brig, item_blaster, item_heat_ray, item_ion_ray, item_magnet_ray, item_disintegrator, item_seeker, item_atomic_torpedo,
        item_cluster_rocket, item_watch_hound, item_deflector_screen, item_force_field, item_steel_plating, item_saucer_alloy,
        item_power_cell, item_saucer_wreck, item_hum_engine, item_robot_brain, item_rocket_motor, chart_hyperspace_lanes, item_plasma_lance, item_still_field, item_visitor_skin,
        item_energy_focuser, chart_ruins, chart_gateway, module_hangar, module_quarters, module_radar, module_deep_radar, module_laboratory, module_workshop,

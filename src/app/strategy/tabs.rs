@@ -44,6 +44,11 @@ pub(super) fn research(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<
     if let Some(b) = c.bases.get(base) {
         let now = b.research.map(|t| def.research[t].name.clone()).unwrap_or("nothing".into());
         rows.push(Row::new(format!("{} is researching: {now}", b.name), Act::None));
+        for (s, slot) in def.research_model.slots.iter().enumerate() {
+            if let Some(t) = b.slot(s) {
+                rows.push(Row::new(format!("{}: {}", slot.name, def.research[t].name), Act::None));
+            }
+        }
     }
     for t in c.researchable(def) {
         let pct = 100.0 * c.progress[t] / def.research[t].size;
@@ -524,7 +529,7 @@ pub(super) fn archive(c: &mut Campaign, def: &StrategyDef) -> Vec<Row> {
     // The databank: the topics researched, then the encyclopaedia (D-26).
     for t in (0..def.research.len()).filter(|&t| c.known[t]) {
         let r = &def.research[t];
-        rows.push(Row::new(format!("{}: {}", r.name, r.description), Act::None));
+        rows.push(Row::new(format!("{}: {}", r.name, r.findings()), Act::None));
     }
     for (title, text) in c.encyclopaedia(def) {
         rows.push(Row::new(format!("{title}: {text}"), Act::None));

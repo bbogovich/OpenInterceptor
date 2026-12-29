@@ -10,7 +10,9 @@ beams:
   # --- Guard ray guns ---------------------------------------------------------------------
   blaster:
     name: "@beam.blaster.name"
-    damage: 22
+    # The first gun of all: enough for a pirate's patched-up rod (some eleven double shots), and a
+    # long afternoon against a saucer. The heat ray is twice the gun.
+    damage: 16
     hit_points: 70
     energy_cost: 8
     rate_of_fire: 4

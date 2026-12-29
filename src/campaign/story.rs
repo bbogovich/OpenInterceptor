@@ -420,7 +420,9 @@ impl Campaign {
     }
 
     /// Writes in the log how a chapter's mission ended. Where its arc says so (`retry`), one that
-    /// was lost, left or declined is offered a second time, but not a third.
+    /// was lost, left or declined is offered a second time, but not a third. One that nobody was
+    /// there to fly has not been offered at all yet: it waits for a craft, whatever `replayable`
+    /// says, or a chapter would be missed because the squadron was out on patrol.
     pub fn chapter_flown(&mut self, def: &StrategyDef, chapter: &str, mission: &str, result: &str) {
         let how = match result {
             "win" => "won",
@@ -438,6 +440,10 @@ impl Campaign {
         let Some(m) = ev.missions().position(|m| m == mission) else { return };
         self.story.open.retain(|o| o.0 != e);
         let retry = ev.arc.and_then(|a| def.story.arcs[a].retry);
+        if result == "no craft" && retry.is_some() {
+            self.wait_for_craft(e, m, chapter);
+            return;
+        }
         match (ev.replayable, result) {
             (Some(true), "win") => {
                 self.story.retries.retain(|r| r.event != e);
@@ -459,6 +465,36 @@ impl Campaign {
             self.story.retries.push(Retry { event: e, at: Some(self.hours + hours as f64), mission: m });
             self.log(format!("{chapter}: it will be offered once more"));
         }
+    }
+
+    /// Puts mission number `m` of event `e` aside until somebody can fly it.
+    fn wait_for_craft(&mut self, e: usize, m: usize, chapter: &str) {
+        self.story.retries.retain(|r| r.event != e);
+        self.story.retries.push(Retry { event: e, at: Some(self.hours), mission: m });
+        self.log(format!("{chapter}: it waits until a craft is ready"));
+    }
+
+    /// A save from before chapters waited for a craft (app 0.22.137): those that were missed for
+    /// want of one, and of which nothing was heard since, come round after all.
+    pub(super) fn restore_missed(&mut self, def: &StrategyDef) {
+        for (e, ev) in def.story.events.iter().enumerate() {
+            let Some(title) = ev.card_title().filter(|_| ev.arc.is_some_and(|a| def.story.arcs[a].retry.is_some()))
+            else {
+                continue;
+            };
+            let start = format!("{title}: ");
+            let last = self.messages.iter().rev().find_map(|m| m.text.strip_prefix(start.as_str()));
+            let missed = last == Some("no craft was ready to fly it") && ev.missions().next().is_some();
+            if missed && self.story.retries.iter().all(|r| r.event != e || r.at.is_none()) {
+                self.wait_for_craft(e, 0, title);
+            }
+        }
+    }
+
+    /// The first craft at home with a pilot who is fit to fly.
+    pub fn ready_craft(&self) -> Option<usize> {
+        let piloted = |k| self.pilots.iter().any(|p| p.craft == Some(k) && p.state == super::PilotState::Ready);
+        (0..self.craft.len()).find(|&k| self.craft[k].away.is_none() && piloted(k))
     }
 
     /// The waiting mission `mission` has been flown; won, it waits no more.
@@ -717,7 +753,8 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
     // else the event did.
     for k in 0..c.story.retries.len() {
         let r = c.story.retries[k];
-        if r.at.is_none_or(|at| at > now) {
+        // (With everybody away there is nobody to offer it to: it waits.)
+        if r.at.is_none_or(|at| at > now) || c.ready_craft().is_none() {
             continue;
         }
         let ev = &s.events[r.event];
@@ -1088,6 +1125,46 @@ encyclopaedia: {e1: {title: Act one, text: It began, unlock: arc(main) >= 1}}
         assert_eq!(c.story.arc_step[0], 2, "the story does not step back");
         c.chapter_flown(&d, "Chapter 1", "m1", "lose");
         assert_eq!(offers(&run(&mut c, &d, 240.0)), 0, "there is no third time");
+    }
+
+    /// With the whole squadron out, a chapter is not missed: it comes when somebody is home. Even
+    /// one that is never offered twice, and in a save from before this was so.
+    #[test]
+    fn a_chapter_nobody_was_there_to_fly_waits_for_a_craft() {
+        use crate::campaign::save::{read, write, PackRef};
+        let text = story_sample()
+            .replace("steps: [act_one, act_two]}", "steps: [act_one, act_two], retry: 3d}")
+            .replace("act_two: {", "act_two: {replayable: no, ")
+            .replace("do: [\"mission(m1)\"]", "do: [\"card(Chapter 1 | It begins)\", \"mission(m1)\"]");
+        let d = build(&text).0.unwrap();
+        let chapter = d.story.events.iter().position(|e| e.id == "act_two").unwrap();
+        let title = d.story.events[chapter].card_title().unwrap();
+        let offers = |ev: &[Event]| ev.iter().filter(|e| matches!(e, Event::Mission { .. })).count();
+        let mut c = Campaign::new(&d, 0, 4);
+        while c.story.fired[chapter] == 0 {
+            run(&mut c, &d, 1.0);
+        }
+        let homes: Vec<_> = c.craft.iter().map(|k| k.away).collect();
+        c.craft.iter_mut().for_each(|k| k.away = Some((u32::MAX - 7, [9.0e6, 0.0])));
+        assert!(c.ready_craft().is_none());
+        // As the old version left it: a line in the log, and nothing to come.
+        let mut old = c.clone();
+        old.log(format!("{title}: no craft was ready to fly it"));
+        let packs = [PackRef { id: "default".into(), version: "1".into() }];
+        let back = read(&write(&old, &d, "default", &packs), &d, &packs).unwrap();
+        c.chapter_flown(&d, title, "m1", "no craft");
+        assert_eq!(back.story.retries, c.story.retries);
+        let mut due = Vec::new();
+        step(&mut c, &d, 1.0, &mut due);
+        assert_eq!((offers(&due), c.story.retries.len()), (0, 1), "nobody is there yet");
+        c.craft.iter_mut().zip(homes).for_each(|(k, away)| k.away = away);
+        step(&mut c, &d, 1.0, &mut due);
+        assert_eq!(offers(&due), 1);
+        // Now it has been offered, and that was the only time.
+        c.chapter_flown(&d, title, "m1", "lose");
+        due.clear();
+        step(&mut c, &d, 1.0, &mut due);
+        assert_eq!(offers(&due), 0);
     }
 
     /// Two steps whose conditions both hold keep the arc's `gap` between them.

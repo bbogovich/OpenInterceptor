@@ -118,6 +118,7 @@ objects:
   base_shipyard: {name: "@object.base_shipyard.name", model_set: base_shipyard, faction: guard, hit_points: 2200, armor: 500}
   base_refinery: {name: "@object.base_refinery.name", model_set: base_refinery, faction: guard, hit_points: 1800, armor: 500}
   base_mind_scanner: {name: "@object.base_mind_scanner.name", model_set: base_mind_scanner, faction: guard, hit_points: 1400, armor: 500}
+  base_brig: {name: "@object.base_brig.name", model_set: base_brig, faction: guard, hit_points: 2000, armor: 700}
   base_depot: {name: "@object.base_depot.name", model_set: base_depot, faction: guard, hit_points: 1800, armor: 500}
   base_battery: {name: "@object.base_battery.name", model_set: base_battery, faction: guard, hit_points: 1400, armor: 500, beams: [heat_ray, heat_ray], turret_arc: 180, behaviour: station_turret}
 

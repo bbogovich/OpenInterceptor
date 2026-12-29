@@ -872,6 +872,7 @@ modelsets:
   base_shipyard: {intact: models/base_shipyard.obj, debris: guard_depot, destroyed_effect: explosion_small}
   base_refinery: {intact: models/base_refinery.obj, debris: guard_depot, destroyed_effect: explosion_small}
   base_mind_scanner: {intact: models/base_mind_scanner.obj, debris: guard_depot, destroyed_effect: explosion_small}
+  base_brig: {intact: models/base_brig.obj, debris: guard_depot, destroyed_effect: explosion_small}
   base_depot: {intact: models/base_depot.obj, debris: guard_depot, destroyed_effect: explosion_small}
   base_battery: {intact: models/base_battery.obj, debris: guard_turret, destroyed_effect: explosion_small}
   guard_shuttle:

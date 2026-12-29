@@ -1340,6 +1340,7 @@ fn flight() -> Ty {
     Ty::Def(vec![
         f("model", Ty::Enum(&["newtonian", "assisted"]), "flight model"),
         f("arena_radius", dist(), "ships are halted at this distance from the centre (0 = none)"),
+        f("squadron_spacing", dist(), "how far apart a campaign's squadron starts a battle, side by side (90m)"),
         f("boost", Ty::Num, "afterburner speed bonus, m/s"),
         f("cost", Ty::Num, "afterburner energy per second"),
         f("lock_angle", Ty::Qty(Unit::Angle), "missile lock cone half-angle"),

@@ -75,6 +75,16 @@ pub(super) fn waypoints(node: &Node) -> Vec<[f32; 2]> {
     numbers(node).chunks_exact(2).map(|p| [p[0] as f32, p[1] as f32]).collect()
 }
 
+/// What an ambushed craft was doing.
+fn orders(node: &Node) -> crate::campaign::ambush::Orders {
+    let g = Get(node);
+    crate::campaign::ambush::Orders {
+        target: g.num("target").map_or(u32::MAX, |v| v as u32),
+        patrol: g.node("patrol").map(waypoints).and_then(|p| p.first().copied()),
+        route: g.node("route").map(waypoints).unwrap_or_default(),
+    }
+}
+
 /// The probes (saves from before 0.22.79 have none); one of a kind that is gone is left out.
 pub(super) fn probes(node: &Node, def: &StrategyDef) -> super::super::probes::Probes {
     use super::super::probes::{Probe, Probes};
@@ -327,6 +337,9 @@ pub(super) fn base(b: &Node, def: &StrategyDef, systems: usize) -> Result<Base, 
     if research.is_some_and(|t| t >= def.research.len()) {
         return Err(bad("a research topic"));
     }
+    // (Older saves have none; a topic the pack no longer has is put down.)
+    let slot = |n: &Node| n.as_str().and_then(|x| x.parse::<usize>().ok()).filter(|&t| t < def.research.len());
+    let slots = list(b, "slots").iter().map(slot).collect();
     Ok(Base {
         name: b.str("name").unwrap_or("").into(),
         base_type: index(b, "type", def.base_types.len(), "a base type")?,
@@ -335,6 +348,7 @@ pub(super) fn base(b: &Node, def: &StrategyDef, systems: usize) -> Result<Base, 
         parts,
         ship,
         research,
+        slots,
         jobs,
         stock,
         ready_at: field(b, "ready_at"),
@@ -387,6 +401,7 @@ pub(super) fn craft(k: &Node, def: &StrategyDef, bases: usize) -> Result<Craft, 
         bare: k.list("bare"),
         fuel: k.num("fuel"),
         leads: k.bool("leads").unwrap_or(false),
+        resumes: k.node("resumes").filter(|n| !n.is_null()).map(orders),
         patrol: k
             .node("patrol")
             .filter(|n| !n.is_null())

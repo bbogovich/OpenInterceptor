@@ -70,6 +70,7 @@ pub mod id {
     pub const BASES_RESEARCHING: u16 = 45;
     pub const FITTED: u16 = 46;
     pub const LOST: u16 = 47;
+    pub const ENCOUNTERS: u16 = 49;
 }
 
 /// Names with a meaning of their own as a system query's argument: in a `placement:`
@@ -252,6 +253,12 @@ pub const QUERIES: &[QueryDef] = &[
         result: Type::Bool,
         doc: "whether a base or probe sees the map's first system of a star class: sees(black_hole)",
     },
+    QueryDef {
+        name: "encounters",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "battles the player's craft have fought against this faction, whatever came of them",
+    },
 ];
 
 /// The campaign schema: every id in `names` is a constant (its index), then the
@@ -323,6 +330,7 @@ mod tests {
             (id::FITTED, "fitted"),
             (id::LOST, "lost"),
             (id::SEES, "sees"),
+            (id::ENCOUNTERS, "encounters"),
         ];
         assert_eq!(names.len(), QUERIES.len());
         for (i, n) in names {

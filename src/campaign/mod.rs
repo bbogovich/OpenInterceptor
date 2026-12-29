@@ -22,7 +22,9 @@
 //! That keeps the state a plain tree the compiler is happy to mutate, and makes saving
 //! it ([`save`]) a matter of writing numbers.
 
+pub mod alert;
 pub mod aliens;
+pub mod ambush;
 pub mod autoresolve;
 mod berths;
 pub mod capital;
@@ -44,6 +46,7 @@ pub mod pursuit;
 pub mod reports;
 pub mod save;
 pub mod science;
+mod slots;
 mod step;
 pub mod story;
 pub mod supplies;
@@ -143,6 +146,9 @@ pub struct Base {
     pub modules: Vec<ModuleInst>,
     /// The topic this base is researching (index into `def.research`).
     pub research: Option<usize>,
+    /// Its other places of study, one for each of `research_model.slots` ([`slots`]); a list
+    /// that is too short stands for empty ones.
+    pub slots: Vec<Option<usize>>,
     pub jobs: Vec<Job>,
     /// Items in store: `(item index, count)`.
     pub stock: Vec<(usize, u32)>,
@@ -270,6 +276,8 @@ pub struct Craft {
     pub bare: Vec<String>,
     /// Its squadron's leader, which the player flies: the first chosen at the launch.
     pub leads: bool,
+    /// What it was doing when it was ambushed, until that battle is over ([`ambush`]).
+    pub resumes: Option<ambush::Orders>,
 }
 
 impl Craft {
@@ -444,6 +452,9 @@ pub struct Loadout {
 /// One campaign in progress.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Campaign {
+    /// The contact of the ambush being fought ([`ambush`]), and the hour of the last one.
+    pub sprung: Option<u32>,
+    pub ambushed_at: Option<f64>,
     /// Notices raised outside the clock (a debrief moving a faction's stance): the
     /// screen shows them at once. Not saved: they are shown before the next save.
     pub notices: Vec<String>,
@@ -669,9 +680,7 @@ impl Context for Cx<'_> {
         let c = self.c;
         match id {
             q::RESEARCH => Value::Bool(self.def.topic(name()).is_some_and(|t| c.known[t])),
-            q::RESEARCHING => {
-                Value::Bool(self.def.topic(name()).is_some_and(|t| c.bases.iter().any(|b| b.research == Some(t))))
-            }
+            q::RESEARCHING => Value::Bool(self.def.topic(name()).is_some_and(|t| c.bases.iter().any(|b| b.studies(t)))),
             q::HAS => Value::Num(self.def.item(name()).map_or(0.0, |i| c.stock_of(i) as f32)),
             q::FITTED => Value::Num(
                 self.def
@@ -723,6 +732,7 @@ impl Context for Cx<'_> {
             q::PLAN => Value::Num(self.def.story.plan(name()).map_or(0.0, |p| c.story.plan_progress(self.def, p))),
             q::RELATION => Value::Num(c.story.standing(name())),
             q::FIRED => Value::Num(self.def.story.event(name()).map_or(0.0, |e| c.story.fired[e] as f32)),
+            q::ENCOUNTERS => Value::Num(c.figure(&format!("encounter({})", name())) as f32),
             q::BATTLES_WON => Value::Num(c.story.battles_won as f32),
             q::ALIEN_TECH => Value::Num(c.story.alien.tech.max(1) as f32),
             q::TOLD => Value::Num(c.told(name()) as f32),
@@ -810,6 +820,8 @@ impl Campaign {
         };
         let mut c = Campaign {
             notices: Vec::new(),
+            sprung: None,
+            ambushed_at: None,
             removed_craft: Vec::new(),
             removed_facilities: Vec::new(),
             hours: 0.0,
@@ -890,6 +902,7 @@ impl Campaign {
                 system: sys,
                 modules,
                 research: None,
+                slots: Vec::new(),
                 jobs: Vec::new(),
                 stock: Vec::new(),
                 ready_at: 0.0,
@@ -1059,6 +1072,7 @@ impl Campaign {
             fuel: None,
             patrol: None,
             leads: false,
+            resumes: None,
             condition: None,
             short: Vec::new(),
             bare: Vec::new(),
@@ -1910,6 +1924,17 @@ impl Campaign {
             .collect()
     }
 
+    /// Topics that are on the bench but not understood (`early:`): listed, with what has to be
+    /// learnt first, though nobody can begin them.
+    pub fn glimpsed(&mut self, def: &StrategyDef) -> Vec<usize> {
+        let open = self.researchable(def);
+        let seen = |t: &usize| {
+            let when = def.research[*t].early.as_ref().map(|(when, _)| when);
+            when.is_some() && !self.known[*t] && !open.contains(t) && self.holds(def, when)
+        };
+        (0..def.research.len()).filter(seen).collect()
+    }
+
     // --- Orders ---------------------------------------------------------------------
 
     /// The research units a base does an hour (`research_model.rate`).
@@ -1980,6 +2005,11 @@ impl Campaign {
         }
         if !self.researchable(def).contains(&topic) {
             return Err(format!("{} cannot be researched now", def.research[topic].name));
+        }
+        // Some topics have a place of their own (`slot:`), and leave the laboratories to theirs.
+        if let Some(s) = self.open_slot(def, topic) {
+            self.bases[base].study(s, topic);
+            return Ok(());
         }
         if let Some(old) = self.lost_by_switching(def, base, topic) {
             self.progress[old] = 0.0;
@@ -2171,6 +2201,7 @@ impl Campaign {
             system,
             modules,
             research: None,
+            slots: Vec::new(),
             jobs: Vec::new(),
             stock: Vec::new(),
             ready_at,
@@ -2883,9 +2914,7 @@ impl Campaign {
         }
         self.known[topic] = true;
         self.story.research_pending = true;
-        for base in self.bases.iter_mut().filter(|b| b.research == Some(topic)) {
-            base.research = None;
-        }
+        self.put_down(topic);
     }
 
     /// A battle's events (§15.3) — `destroyed(<class>)`, `captured(<class>)`, `won(<raid>)`,
@@ -2939,9 +2968,14 @@ impl Campaign {
     }
 
     /// [`Campaign::recover_artefact`] with `n` of them.
-    fn recover_many(&mut self, def: &StrategyDef, base: usize, item: usize, n: u32) {
-        if base >= self.bases.len() || n == 0 {
-            return;
+    /// Returns how many of them there was a place for (see [`Campaign::take_in`]).
+    fn recover_many(&mut self, def: &StrategyDef, base: usize, item: usize, n: u32) -> u32 {
+        if base >= self.bases.len() {
+            return 0;
+        }
+        let n = self.take_in(def, base, item, n);
+        if n == 0 {
+            return 0;
         }
         self.add_stock(base, item, n as _);
         // `salvaged(<item>)` holds from now on, even when the last one is sold.
@@ -2959,6 +2993,7 @@ impl Campaign {
         }
         let times = if n > 1 { format!(" x{n}") } else { String::new() };
         self.log(format!("Recovered: {}{times}", def.items[item].name));
+        n
     }
 
     /// `recover(<item>, <n>)`: so many of an item come home to base `base`.
@@ -3289,7 +3324,8 @@ impl Campaign {
             }
         }
         // Everyone else flies home.
-        for k in self.sent_to(contact) {
+        let sent = self.sent_to(contact);
+        for &k in &sent {
             let pos = self.craft[k].away.map(|(_, p)| p).unwrap_or([0.0, 0.0]);
             self.craft[k].away = Some((u32::MAX, pos));
         }
@@ -3306,6 +3342,7 @@ impl Campaign {
         self.fly_on(def, contact, result, fastest);
         self.corps_hear_of_battle(def, result);
         // Two visitors at one place were one battle.
+        self.after_ambush(def, contact, &sent, result == "win");
         // The rival's own squadrons go home with those they have left.
         let homeward = fleets::after_battle(self, contact, result, actions);
         let company = self.visitor_with(contact).filter(|_| result == "win" && !sieged);
@@ -3592,6 +3629,7 @@ impl Campaign {
         self.apply_craft_states(def, &out.craft);
         // Craft that came through fly home (battle_result sends the party home).
         let result = if out.station_lost { "lose" } else { out.result.as_str() };
+        self.met_contact(def, out.contact);
         self.battle_result(def, out.contact, result, &out.actions, out.kills);
         let t = format!("Auto-resolved battle: {}", result.to_uppercase());
         self.log(t.clone());
@@ -3955,7 +3993,7 @@ impl Campaign {
     /// `knowitall`: every topic researched.
     pub fn cheat_knowitall(&mut self) {
         self.known.iter_mut().for_each(|k| *k = true);
-        self.bases.iter_mut().for_each(|b| b.research = None);
+        self.bases.iter_mut().for_each(|b| (b.research, b.slots) = (None, Vec::new()));
         self.log("Cheat: knowitall".into());
     }
 
@@ -4109,6 +4147,15 @@ pub fn autoplay_run(def: &StrategyDef, o: &Autoplay, mut c: Campaign, days: f64)
                     c.start_research(def, b, t).unwrap();
                 }
             }
+            // The places for one kind of topic only (prisoners to question).
+            for s in 0..def.research_model.slots.len() {
+                if c.bases[b].slot(s).is_none() {
+                    let open = c.researchable(def);
+                    if let Some(&t) = open.iter().find(|&&t| c.open_slot(def, t) == Some(s)) {
+                        let _ = c.start_research(def, b, t);
+                    }
+                }
+            }
         }
         for m in ["laboratory", "workshop"] {
             if let Some(m) = def.module(m) {
@@ -4193,6 +4240,9 @@ pub fn autoplay_run(def: &StrategyDef, o: &Autoplay, mut c: Campaign, days: f64)
                 Event::Colony { ship } => c.colony_result(def, ship, None),
                 Event::Battle { contact } => {
                     battles += 1;
+                    if def.auto_resolve.is_none() || rules.is_none() {
+                        c.met_contact(def, contact);
+                    }
                     let fought = match (rules, def.auto_resolve.is_some()) {
                         (Some(r), true) => c.start_offscreen(def, r, contact).is_ok(),
                         _ => false,

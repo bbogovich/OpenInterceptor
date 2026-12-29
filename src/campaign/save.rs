@@ -75,6 +75,15 @@ fn route(r: &[[f32; 2]]) -> Node {
     nums(&r.iter().flat_map(|p| [p[0] as f64, p[1] as f64]).collect::<Vec<_>>())
 }
 
+/// What an ambushed craft was doing. (Home is no contact, so it is left out.)
+fn orders_node(o: &super::ambush::Orders) -> Node {
+    let mut all = vec![("route", route(&o.route)), ("patrol", route(o.patrol.as_slice()))];
+    if o.target != u32::MAX {
+        all.push(("target", n(o.target as f64)));
+    }
+    map(all)
+}
+
 /// A store of goods as `{goods: amount}`.
 fn store(st: &[(String, f32)]) -> Node {
     Node { value: Y::Map(st.iter().map(|(g, a)| (g.clone(), n(*a as f64))).collect()), line: 0 }
@@ -814,6 +823,7 @@ pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRe
                         ("parts", module_list(&b.parts)),
                         ("ship", b.ship.as_ref().map_or(Node::null(0), ship_node)),
                         ("research", b.research.map_or(Node::null(0), |t| n(t as f64))),
+                        ("slots", seq(b.slots.iter().map(|t| t.map_or(Node::null(0), |t| n(t as f64))).collect())),
                         (
                             "jobs",
                             seq(b
@@ -862,6 +872,7 @@ pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRe
                         ("fuel", k.fuel.map_or(Node::null(0), |h| n(h as f64))),
                         ("patrol", k.patrol.map_or(Node::null(0), |p| nums(&[p[0] as f64, p[1] as f64]))),
                         ("leads", s(k.leads)),
+                        ("resumes", k.resumes.as_ref().map_or(Node::null(0), orders_node)),
                         (
                             "condition",
                             k.condition
@@ -906,6 +917,8 @@ pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRe
         ),
         ("guns", s(true)),
         ("housing", s(true)),
+        ("sprung", c.sprung.map_or(Node::null(0), |id| n(id as f64))),
+        ("ambushed_at", c.ambushed_at.map_or(Node::null(0), n)),
         ("chases", seq(c.chases.iter().map(chase_node).collect())),
         ("colonies", colonies_node(&c.colonies)),
         ("probes", probes_node(&c.probes)),
@@ -1193,6 +1206,8 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         month_score: field(g, "month_score"),
         flags: strings("flags"),
         salvaged: strings("salvaged"),
+        sprung: g.node("sprung").and_then(|x| x.as_str()?.parse().ok()),
+        ambushed_at: g.node("ambushed_at").and_then(|x| x.as_str()?.parse().ok()),
         messages: list(g, "messages").iter().map(records::message).collect(),
         next_contact: field(g, "next_contact") as u32,
         // (Older saves have neither.)
@@ -1303,6 +1318,7 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         let story = &def.story.events;
         campaign.story.retries.retain(|r| story.get(r.event).and_then(|e| e.replayable) != Some(true));
     }
+    campaign.restore_missed(def);
     // (A save from before the corporations: they set up now.)
     campaign.found_corporations(def);
     Ok(campaign)

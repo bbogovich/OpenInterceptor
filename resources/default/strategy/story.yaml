@@ -12,8 +12,9 @@ arcs:
 events:
   # The Dominion is a secret until this one is won (`veiled` in raids.yaml), so it comes round
   # until it is.
+  # Not before the Guard has fought the pirates three times: they have to be what everybody expects.
   ch01:
-    when: day >= 7
+    when: day >= 7 and encounters(raiders) >= 3
     replayable: yes
     do: ["card(Chapter 1 - The Shadow Falls | Two survey ships are in trouble with the Black Comet. It ought to be a morning's work.)", "mission(shadow_falls)"]
   # Some days later a ship that nobody can name crosses the map. When it reaches the Vesta Reach,
@@ -84,7 +85,7 @@ events:
 
   # The settlers' first ship, whatever the surveys have found: the Dominion wants its people.
   pilgrims:
-    when: day >= 45
+    when: day >= 45 and flag(dominion_returned)
     do: ["card(The Ship of Pilgrims | A colony ship from Earth crosses the Reach with a thousand sleepers aboard - and the Dominion takes slaves.)", "mission(colony_ship_defence)"]
 
   # Side events.
@@ -102,7 +103,7 @@ events:
     cooldown: 30d
     do: ["news(The Belt Prospectors share their cosmium with their protectors)", "money(120000)"]
   raider_bribe:
-    when: month >= 2 and relation(raiders) < -40
+    when: month >= 2 and relation(raiders) < -40 and flag(dominion_returned)   # chapter 1 needs them as enemies
     check: monthly
     chance: 30%
     choices:
@@ -117,7 +118,7 @@ events:
     do: ["message(Dominion scouts are probing a colony. Chase them off.)", "mission(intercept_scouts)"]
   comet_ambush_call:
     check: scheduled
-    do: ["message(A freighter calls for help: the Black Comet is on it.)", "mission(pocket_ambush)"]
+    do: ["message(A freighter calls for help: the Black Comet is on it.)", "mission(comet_band)"]
   agent_in_danger:
     check: scheduled
     when: flag(dominion_returned)
@@ -225,7 +226,7 @@ encyclopaedia:
   paralyzer_ray: {shows: item_paralyzer_ray, category: Guard equipment, title: Paralyzer ray, about: [items.paralyzer_ray], text: "Every saucer carries two. The hit is not hard, but it comes four times a second, and it makes the hands go to sleep.", unlock: salvaged(paralyzer_ray)}
   death_ray: {shows: item_death_ray, category: Guard equipment, title: Death ray, about: [items.death_ray], text: "The raiders' heavy gun, taken from one that no longer needed it. It asks a great deal of a rocket's batteries. Our pilots call it the Undertaker, and draw lots for it.", unlock: salvaged(death_ray)}
   saucer_screen: {shows: item_saucer_screen, category: Guard equipment, title: Saucer screen, about: [items.saucer_screen], text: "Stronger than our deflector, and rounder: it was made for something without a nose. Two mechanics and a plumber have persuaded one to stretch.", unlock: salvaged(saucer_screen)}
-  prisoners: {shows: module_mind_scanner, category: Guard equipment, title: Prisoners, about: [items.dominion_pilot, items.dominion_officer, items.comet_pilot], text: "A craft that drifts when the fighting is over is ours, and so is whoever sits in it. They are fed what we are fed, and they complain about it as we do. With a mind scanner on the station the laboratory can put a question to one of them. After that he goes to the prison ship and sits out the war.", unlock: salvaged(dominion_pilot) or salvaged(dominion_officer) or salvaged(comet_pilot)}
+  prisoners: {shows: module_mind_scanner, category: Guard equipment, title: Prisoners, about: [items.dominion_pilot, items.dominion_officer, items.comet_pilot], text: "A craft that drifts when the fighting is over is ours, and so is whoever sits in it. In the brig they are fed what we are fed, and they complain about it as we do. Any of them will talk to the laboratory; only under a mind scanner does one say anything. After that he goes to the prison ship and sits out the war.", unlock: salvaged(dominion_pilot) or salvaged(dominion_officer) or salvaged(comet_pilot)}
   hangar: {shows: module_hangar, category: Station modules, title: Hangar, about: [modules.hangar], text: "Berths for three craft, with the mechanics to keep them flying. Whatever is inside when it is hit goes with it.", unlock: day >= 0}
   quarters: {shows: module_quarters, category: Station modules, title: Crew quarters, about: [modules.quarters], text: "Bunks for six pilots and a kettle that never cools. No bunk, no pilot: the regulations are clear.", unlock: day >= 0}
   radar: {shows: module_radar, category: Station modules, title: Radar dish, about: [modules.radar], text: "The station's eyes. Without it a raid is first heard of when the plates begin to rattle.", unlock: day >= 0}
@@ -235,6 +236,7 @@ encyclopaedia:
   ray_battery: {shows: module_ray_battery, category: Station modules, title: Ray battery, about: [modules.ray_battery], text: "Heavy ray guns on the station's own hull, for the hour when every fighter is somewhere else.", unlock: day >= 0}
   supply_depot: {shows: module_supply_depot, category: Station modules, title: Supply depot, about: [modules.supply_depot], text: "Shelves, crates and a clerk. If it is lost, so is what it held.", unlock: day >= 0}
   mind_scanner: {shows: module_mind_scanner, category: Station modules, title: Mind scanner, about: [modules.mind_scanner], text: "It reads what a man would rather not say, off a needle on a drum of paper. The Guard uses it on prisoners of war and, once a year, on the treasurer.", unlock: research(mind_scanner)}
+  brig: {shows: module_brig, category: Station modules, title: Brig, about: [modules.brig], text: "Six cells, a red door and a sergeant with a library. A base without one has nowhere to keep a prisoner. The reports say what became of those in half a line, always the same half line, and our pilots have learned not to read it twice.", unlock: day >= 0}
   told_orders: {shows: module_mind_scanner, category: What prisoners say, title: "Orders by wireless", text: "\"The set in the mess hall clicks, and we stand up. He gives the orders for the day and he knows each squadron by name. No, I never saw him. Nobody I flew with ever saw him. Once a mechanic asked what he looked like. The next day we had another mechanic.\"", unlock: flag(told_orders)}
   told_runaway: {shows: module_mind_scanner, category: What prisoners say, title: "How a saucer runs", text: "\"You run for the lane, always for the lane. If the drive is dead you still run, because you were told to, and then there is nowhere to go. So you put your hands up. Ours do not pay for pilots they get back.\" The Guard's instructors have underlined it: break the hyperdrive of a beaten saucer, and you may keep the saucer.", unlock: flag(told_runaway)}
   told_digging: {shows: module_mind_scanner, category: What prisoners say, title: "Where the colonists go", text: "\"The robots were meant to dig. Cosmium dust gets into the valves, and a robot that has dug for a month walks into walls. People last longer. That is what the sergeant said: people last longer. I did not ask him anything else.\"", unlock: flag(told_digging)}
@@ -250,6 +252,19 @@ encyclopaedia:
   told_winter: {shows: module_mind_scanner, category: What prisoners say, title: "The far post", text: "\"Cape Farewell, that was the post. Eleven weeks, and we ate the seat covers. There was a signal every Sunday to say that the relief had sailed. Somebody sent that signal, and knew. We have his name. He has a desk in the Senate now, with a view.\"", unlock: flag(told_winter)}
   told_payers: {shows: module_mind_scanner, category: What prisoners say, title: "Who pays the Black Comet", text: "\"Everybody pays us. The Dominion pays late. The companies pay in advance, when they are cross with somebody. Lose enough of their freighters, and it is you that they are cross with.\"", unlock: flag(told_payers)}
   told_truce: {shows: module_mind_scanner, category: What prisoners say, title: "A cup of tea", text: "The prisoner was given tea and asked about his mother. He was still talking at midnight. When he was put aboard the prison ship he shook hands with everybody, and the Black Comet has been a little politer on the radio since.", unlock: flag(told_truce)}
+  talk_soup: {shows: module_brig, category: What prisoners say, title: "Soup", text: "\"There are nine soups. On the first day it is the grey one, and so on until the ninth, and then the grey one again. The seventh has a bean in it. A man in my squadron had two beans once. We did not tell anybody.\" The interview lasted four hours and was mostly about the seventh soup.", unlock: flag(talk_soup)}
+  talk_song: {shows: module_brig, category: What prisoners say, title: "The marching song", text: "It has thirty-one verses. In each of them somebody marches to a door, and in the last one the door is opened, and it is the same door. The laboratory has written the tune down. It goes round in the head and cannot be got out.", unlock: flag(talk_song)}
+  talk_boots: {shows: module_brig, category: What prisoners say, title: "Boots", text: "\"They are all one size. If they are too large you put paper in, and if they are too small you grow into them, the quartermaster says. I am thirty-four.\" The Guard has given him a pair of ours. He wept, and told us nothing.", unlock: flag(talk_boots)}
+  talk_moons: {shows: module_brig, category: What prisoners say, title: "A bet about moons", text: "Forty-one. He has a bet on with a comrade, who claims fifty but counts the small ones. He asked whether ours has a name. We said that it is called the Moon. He thought that we were keeping something from him.", unlock: flag(talk_moons)}
+  talk_cat: {shows: module_brig, category: What prisoners say, title: "The cat at the depot", text: "There is a cat at a depot whose name he may not tell us. It is orange, it has one ear, and it outranks a corporal. Asked where the depot was, he said that it was where the cat lives.", unlock: flag(talk_cat)}
+  talk_dome: {shows: module_brig, category: What prisoners say, title: "The weather under the dome", text: "\"It rains on Thursdays, from nine until ten. It is very good rain.\" He was asked what else happens on Thursdays. He said that people carry umbrellas.", unlock: flag(talk_dome)}
+  talk_medals: {shows: module_brig, category: What prisoners say, title: "Medals", text: "One is for punctuality and one for ink. The large one is for having the other two. He would not say what the empty place beside them was for, and turned it to the wall.", unlock: flag(talk_medals)}
+  talk_chess: {shows: module_brig, category: What prisoners say, title: "A game by post", text: "He has played the same game for six years, against somebody that he has never met, and he is losing. He asked us to post his next move. The cipher office kept it for a week. It was a bishop.", unlock: flag(talk_chess)}
+  talk_name: {shows: module_brig, category: What prisoners say, title: "Name, rank and number", text: "He then gave the names, ranks and numbers of his whole class at the academy, in order of height. It took until supper. None of them is anybody that we have heard of.", unlock: flag(talk_name)}
+  talk_paint: {shows: module_brig, category: What prisoners say, title: "How to paint flames", text: "Yellow first, then orange, then red, and never the other way about. You let it dry a day between coats. He was ashamed of the mechanic who did ours, and offered to do them again for the price of the paint.", unlock: flag(talk_paint)}
+  talk_uncle: {shows: module_brig, category: What prisoners say, title: "An uncle in the business", text: "The uncle sold carburettors at Port Meridian, then he sold the same carburettors again, and then he left. The nephew thinks that he may be on Mars. The rest of the afternoon was about a cousin.", unlock: flag(talk_uncle)}
+  talk_dice: {shows: module_brig, category: What prisoners say, title: "The dice game", text: "It is called Dead Comet. Two of the scientists now owe him a month of pudding. He has told us everything about how it is played, and nothing about who he plays it with.", unlock: flag(talk_dice)}
+  talk_ghost: {shows: module_brig, category: What prisoners say, title: "The lane that hums", text: "There is a lane where the radio hums at midnight, and those who hum back are never seen again. Which lane? It is always the next one along. He has it from a man who was told it by somebody that was never seen again.", unlock: flag(talk_ghost)}
   # The powers of the frontier, as anybody there could tell of them on the first day.
   guard: {shows: thunderbolt, category: Powers of the void, title: The Interplanetary Guard, text: "The Guard was three rockets and a radio shack when the first colonists asked the Solar Senate for protection. It is still paid by the Senate, by the month and never on time, and its bases still stand where the Senate's cruisers will not go. It keeps the lanes open, escorts what flies in them and answers every distress call it can reach. Its pilots are volunteers. The oath is one sentence long: nobody is left out here alone.", unlock: day >= 0}
   dominion: {shows: raider_saucer, category: Powers of the void, title: The Umbral Dominion, text: "Nobody saw the Dominion arrive. Eleven years ago a survey ship failed to come home from the dark end of the frontier; the next one came home on fire, with a saucer behind it. For five years there was war. Then, between one week and the next, they stopped coming, and nobody knows why. The Guard keeps the training films. In those days the Dominion's legions flew saucers and sent robots where a saucer would be wasted. They carried off cosmium by the shipload and colonists by the dozen, and what they wanted with either was never found out. They took orders from one voice: Regent Vexor's.", unlock: day >= 0}

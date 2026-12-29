@@ -1530,12 +1530,13 @@
           "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
         }}},
     "music": {"description": "interactive music sets", "type": "object", "additionalProperties": {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
-          "states": {"description": "state: segments", "type": "object", "additionalProperties": {"anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "string"}]}},
+          "states": {"description": "state: segments. States: cruise, threat, battle; strategy (the star map), strategy_contacts (the star map while an enemy is in sight; without it: strategy), menu (without it: strategy)", "type": "object", "additionalProperties": {"anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "string"}]}},
           "stingers": {"description": "death, victory, good, bad: a sound played once", "type": "object", "additionalProperties": {"type": "string"}},
           "threat_range": {"description": "an enemy this close: threat", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
           "battle_range": {"description": "an enemy this close: battle", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
           "volume": {"description": "music volume", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
           "factions": {"description": "play it only in battles against these factions (any battle)", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+          "shuffle": {"description": "states whose segments play in a mixed order, all once before any again (none: as written)", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
           "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
           "delete": {"type": "boolean"},
           "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
@@ -2600,6 +2601,7 @@
     "flight": {"description": "flight model and sensors", "type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
         "model": {"description": "flight model", "enum": ["newtonian", "assisted"]},
         "arena_radius": {"description": "ships are halted at this distance from the centre (0 = none)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "squadron_spacing": {"description": "how far apart a campaign's squadron starts a battle, side by side (90m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
         "boost": {"description": "afterburner speed bonus, m/s", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "cost": {"description": "afterburner energy per second", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "lock_angle": {"description": "missile lock cone half-angle", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(deg)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(deg)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -2721,6 +2723,7 @@
             "gun_every": {"description": "skill.choose_guns: how often a pilot thinks about which beam to use (3s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
             "avoid_ahead": {"description": "how far ahead a pilot looks for collisions (2.5s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
             "max_aim_error": {"description": "the largest aim error, at skill aim 0 (8)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(deg)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(deg)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "aim_bias": {"description": "how much the errors gather round the true aim: 0.5 not at all, 1 and more most of them are small (0.5)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
             "sluggish": {"description": "with skill.accuracy: turning on a frame that fails the roll, as a share of the usual (6%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
             "lead_speed": {"description": "a flight's leader flies at this share of its speed while others follow (80%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
             "tail_gain": {"description": "close: tail - how strongly the distance is corrected, m/s per metre (0.5)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -3045,10 +3048,16 @@
           "complete_on": {"description": "battle events that finish it outright", "type": "array", "items": {"type": "string"}},
           "shows": {"description": "what a 3D view shows for it: a ship or object class or a model set (default: the first hull it unlocks)", "type": "string"},
           "repeat": {"description": "it can be studied again and again, and never counts as known (no)", "type": "boolean"},
+          "slot": {"description": "studied in this one of research_model.slots once it is open, beside the laboratories", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "uses_item": {"description": "finishing it uses up one of its requires_item (no)", "type": "boolean"},
           "do": {"description": "actions when it is finished, as in a story event: intel(table), set_flag, ...", "type": "array", "items": {"type": "string"}},
           "requires_all": {"description": "topics that must all be known as well", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
-          "description": {"description": "encyclopaedia text", "type": "string"},
+          "description": {"description": "what the question is: shown while it can be, or is being, studied", "type": "string"},
+          "report": {"description": "what the answer is: for the archive, once it is known (default: description)", "type": "string"},
+          "early": {"description": "a topic that can be seen before it can be begun", "type": "object", "additionalProperties": false, "properties": {
+              "when": {"description": "it is listed while this holds, although requires: does not yet", "type": "string"},
+              "text": {"description": "shown instead of description: what has to be learnt first", "type": "string"}
+            }},
           "lab": {"description": "logistics: only this facility type may research it", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "site": {"description": "logistics: only at a station on this research site", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "start_cost": {"description": "logistics: materials delivered once to begin", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
@@ -3084,6 +3093,9 @@
     "captures": {"description": "what is stripped from a captured craft, and who is found aboard", "type": "object", "additionalProperties": false, "properties": {
         "always": {"description": "every battle's prizes are kept, whether its outcome says `capture` or not (no)", "type": "boolean"},
         "above": {"description": "a part comes home when more than this share of it is left (50%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "cells": {"description": "the module effect that houses prisoners, one each (without: they need no room)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+        "expired": {"description": "the battle's account says this of a prisoner there was no room for", "type": "string"},
+        "expired_many": {"description": "the same of several", "type": "string"},
         "parts": {"description": "lists that classes share; beam, missile or system id: the item it becomes", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
         "craft": {"description": "by ship class: what is found in one", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
               "parts": {"description": "its list in parts", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
@@ -3151,6 +3163,11 @@
         "notes_limit": {"description": "the most of a topic that advance(topic, share) can give (90%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
         "links": {"description": "the module group research comes through, listed on a research screen", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
         "switching": {"description": "switching topics", "enum": ["keep_progress", "lose_progress"]},
+        "slots": {"description": "places of study beside the laboratories, for the topics that name them (research.<id>.slot)", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
+              "name": {"description": "display name", "type": "string"},
+              "requires": {"description": "it can be used once this holds", "type": "string"},
+              "rate": {"description": "work units per hour at one base", "type": "string"}
+            }}},
         "score_by_level": {"description": "score for a finished topic by its Level (0, 1, 2, 3)", "type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}}
       }},
     "items": {"description": "equipment and goods", "type": "object", "additionalProperties": {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
@@ -3427,6 +3444,14 @@
             "days": {"description": "between which days of the month (22, 28)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
             "raids": {"description": "one of these raids", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}
           }}
+      }},
+    "ambushes": {"description": "attacks on the player's squadrons between systems, without a contact or a warning", "type": "object", "additionalProperties": false, "properties": {
+        "chance": {"description": "the chance for each hour that a squadron is under way (3%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "gap": {"description": "how long after one there is no other (3d)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "clear": {"description": "how far from every system and base they strike, in map units (300)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "raids": {"description": "who lies in wait: one of these raids whose requires: holds", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+        "title": {"description": "the prompt's title", "type": "string"},
+        "text": {"description": "the prompt; {craft}, {enemy} and {place} are filled in", "type": "string"}
       }},
     "veiled": {"description": "a faction that is a secret when the campaign begins", "type": "object", "additionalProperties": false, "properties": {
         "faction": {"description": "who has not been seen yet: none of its raids fly", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
@@ -3890,6 +3915,7 @@
         "cancel": {"description": "closes it", "type": "string"},
         "lab_none": {"description": "a research screen's title when no topic is open", "type": "string"},
         "lab_available": {"description": "a topic no base works on", "type": "string"},
+        "lab_early": {"description": "a topic that needs others first (research.<id>.early)", "type": "string"},
         "lab_downloading": {"description": "a topic some base works on", "type": "string"},
         "lab_idle": {"description": "a base without a topic", "type": "string"},
         "lab_amount": {"description": "an amount of research; %d", "type": "string"},

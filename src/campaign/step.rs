@@ -44,6 +44,7 @@ impl Campaign {
         self.reveal(def);
         self.leave_stays(def, events);
         self.fly_interceptions(def, dt, &fought, events);
+        self.spring_ambush(def, dt, events);
         self.press_chase(def, events);
         self.burn_fuel(def, dt, events);
         for id in arrived {
@@ -129,29 +130,42 @@ impl Campaign {
     fn advance_research(&mut self, def: &StrategyDef, now: f64, dt: f64, events: &mut Vec<Event>) {
         // Research: each base works on its topic at its rate.
         for b in 0..self.bases.len() {
-            let Some(t) = self.bases[b].research else { continue };
             if self.bases[b].ready_at > now {
                 continue;
             }
-            let rate = self.research_rate(def, b);
-            self.progress[t] += rate * dt as f32;
-            if self.progress[t] >= def.research[t].size && def.research[t].repeat {
-                self.answered(def, t, events);
-                continue;
+            if let Some(t) = self.bases[b].research {
+                let rate = self.research_rate(def, b);
+                self.study_topic(def, t, rate * dt as f32, events);
             }
-            if self.progress[t] >= def.research[t].size && !self.known[t] {
-                self.learn(t);
-                self.use_up(def, t);
-                self.apply_actions(def, &def.research[t].actions, events);
-                self.research_score(def, t);
-                let text = format!("Research complete: {}", def.research[t].name);
-                match self.research_report(def, t) {
-                    Some(r) => {
-                        self.log(text);
-                        events.push(Event::Report(r));
-                    }
-                    None => self.notice(text, NoticeKind::ResearchComplete, events),
+            for s in 0..def.research_model.slots.len() {
+                if let Some(t) = self.bases[b].slot(s) {
+                    let rate = self.slot_rate(def, b, s);
+                    self.study_topic(def, t, rate * dt as f32, events);
                 }
+            }
+        }
+    }
+
+    /// `work` units more on topic `t`; one that reaches its size is learnt.
+    fn study_topic(&mut self, def: &StrategyDef, t: usize, work: f32, events: &mut Vec<Event>) {
+        self.progress[t] += work;
+        if self.progress[t] < def.research[t].size {
+            return;
+        }
+        if def.research[t].repeat {
+            self.answered(def, t, events);
+        } else if !self.known[t] {
+            self.learn(t);
+            self.use_up(def, t);
+            self.apply_actions(def, &def.research[t].actions, events);
+            self.research_score(def, t);
+            let text = format!("Research complete: {}", def.research[t].name);
+            match self.research_report(def, t) {
+                Some(r) => {
+                    self.log(text);
+                    events.push(Event::Report(r));
+                }
+                None => self.notice(text, NoticeKind::ResearchComplete, events),
             }
         }
     }

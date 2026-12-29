@@ -25,10 +25,16 @@ pub(super) struct Link {
 pub(super) struct Lab {
     /// What can be researched now, and which of it is on show.
     topics: Vec<usize>,
+    /// Those of them that cannot be begun yet (`early:`).
+    early: Vec<usize>,
     pub topic: Option<usize>,
     /// The current base's work an hour, and its downlinks.
     rate: f32,
+    /// The same for the topic on show, which may have a slot of its own.
+    topic_rate: f32,
     links: Vec<Link>,
+    /// Which of the slots (`research_model.slots`) are open.
+    slots: Vec<bool>,
     /// The first downlink on show.
     first_link: usize,
     /// Some base's downlink is down or jammed: animations with an `alarm` show it.
@@ -56,7 +62,9 @@ impl StrategyScreen {
     /// Works out the state of the screen for the current base. The topic on show stays while
     /// it can be researched; a base's own topic is shown when the screen opens.
     pub(super) fn update_lab(&mut self, def: &StrategyDef) {
-        let topics = self.campaign.researchable(def);
+        let mut topics = self.campaign.researchable(def);
+        self.lab.early = self.campaign.glimpsed(def);
+        topics.extend(&self.lab.early);
         let own = self.campaign.bases.get(self.base).and_then(|b| b.research);
         let keep = self.lab.topic.or(own).filter(|t| topics.contains(t));
         self.lab.topic = keep.or(topics.first().copied());
@@ -64,6 +72,11 @@ impl StrategyScreen {
         let c = &mut self.campaign;
         let here = c.bases.get(self.base).is_some_and(|b| b.ship.is_none());
         self.lab.rate = if here { c.research_rate(def, self.base) } else { 0.0 };
+        self.lab.topic_rate = match self.lab.topic.filter(|_| here) {
+            Some(t) => c.topic_rate(def, self.base, t),
+            None => 0.0,
+        };
+        self.lab.slots = (0..def.research_model.slots.len()).map(|s| c.slot_open(def, s)).collect();
         self.lab.links = if here { links(c, def, self.base, self.lab.rate) } else { Vec::new() };
         self.lab.first_link = self.lab.first_link.min(self.lab.links.len().saturating_sub(1));
         let group = def.research_model.links.as_deref();
@@ -87,7 +100,12 @@ impl StrategyScreen {
             (TopicOp::Next, Some(k)) => self.lab.topic = Some(self.lab.topics[(k + 1) % n]),
             (TopicOp::Assign, Some(k)) => {
                 let topic = self.lab.topics[k];
-                if self.lab.rate <= 0.0 {
+                if let Some((_, text)) = def.research[topic].early.as_ref().filter(|_| self.lab.early.contains(&topic))
+                {
+                    self.say(text.clone());
+                    return;
+                }
+                if self.lab.topic_rate <= 0.0 {
                     let name = self.campaign.bases.get(self.base).map_or("", |b| b.name.as_str());
                     self.say(fill_number(&def.words.lab_no_links, name).trim().to_string());
                 } else {
@@ -107,6 +125,15 @@ impl StrategyScreen {
         if let Some(k) = name.strip_prefix("link_").and_then(|k| k.parse::<usize>().ok()) {
             return Some(self.link_text(def, lab.first_link + k.saturating_sub(1)));
         }
+        // `slot_1`: the first slot beside the laboratories, and what is studied there.
+        if let Some(k) = name.strip_prefix("slot_").and_then(|k| k.parse::<usize>().ok()) {
+            let s = k.saturating_sub(1);
+            let open = lab.slots.get(s).copied().unwrap_or(false);
+            let Some(slot) = def.research_model.slots.get(s).filter(|_| open) else { return Some(String::new()) };
+            let topic = self.campaign.bases.get(self.base).and_then(|b| b.slot(s));
+            let what = topic.map_or(w.lab_idle.as_str(), |t| def.research[t].name.as_str());
+            return Some(format!("{}: {what}", slot.name));
+        }
         let Some(t) = lab.topic else {
             // Nothing to research: the title says so and the rest is empty.
             return match name {
@@ -116,17 +143,21 @@ impl StrategyScreen {
             };
         };
         let (r, done) = (&def.research[t], self.campaign.progress[t]);
-        let time = |k: usize| match lab.rate > 0.0 {
+        let time = |k: usize| match lab.topic_rate > 0.0 {
             true => fill_number(
                 [&w.lab_days, &w.lab_hours, &w.lab_minutes][k],
-                &split_time((r.size - done).max(0.0) / lab.rate)[k].to_string(),
+                &split_time((r.size - done).max(0.0) / lab.topic_rate)[k].to_string(),
             ),
             false if k == 0 => w.lab_never.clone(),
             false => String::new(),
         };
-        let at_work = || self.campaign.bases.iter().any(|b| b.research == Some(t));
+        let early = lab.early.contains(&t);
+        let at_work = || self.campaign.bases.iter().any(|b| b.studies(t));
         Some(match name {
             "topic" => r.name.clone(),
+            "topic_status" if early => w.lab_early.clone(),
+            "topic_days" | "topic_hours" | "topic_minutes" if early => String::new(),
+            "topic_text" if early => r.early.as_ref().map_or(String::new(), |(_, text)| text.clone()),
             "topic_status" if at_work() => w.lab_downloading.clone(),
             "topic_status" => w.lab_available.clone(),
             "topic_size" => fill_number(&w.lab_amount, &format!("{:.0}", r.size)),

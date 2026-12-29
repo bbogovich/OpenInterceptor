@@ -212,10 +212,20 @@ fn supply_fields() -> Vec<Field> {
                     "what a 3D view shows for it: a ship or object class or a model set (default: the first hull it unlocks)",
                 ),
                 f("repeat", Ty::Bool, "it can be studied again and again, and never counts as known (no)"),
+                f("slot", Ty::Name, "studied in this one of research_model.slots once it is open, beside the laboratories"),
                 f("uses_item", Ty::Bool, "finishing it uses up one of its requires_item (no)"),
                 f("do", Ty::List(Box::new(Ty::Text)), "actions when it is finished, as in a story event: intel(table), set_flag, ..."),
                 f("requires_all", Ty::List(Box::new(Ty::Name)), "topics that must all be known as well"),
-                f("description", Ty::Text, "encyclopaedia text"),
+                f("description", Ty::Text, "what the question is: shown while it can be, or is being, studied"),
+                f("report", Ty::Text, "what the answer is: for the archive, once it is known (default: description)"),
+                f(
+                    "early",
+                    Ty::Struct(vec![
+                        f("when", expr(), "it is listed while this holds, although requires: does not yet"),
+                        f("text", Ty::Text, "shown instead of description: what has to be learnt first"),
+                    ]),
+                    "a topic that can be seen before it can be begun",
+                ),
                 f("lab", Ty::Name, "logistics: only this facility type may research it"),
                 f("site", Ty::Name, "logistics: only at a station on this research site"),
                 f("start_cost", nums(), "logistics: materials delivered once to begin"),
@@ -272,6 +282,9 @@ fn supply_fields() -> Vec<Field> {
             Ty::Struct(vec![
                 f("always", Ty::Bool, "every battle's prizes are kept, whether its outcome says `capture` or not (no)"),
                 f("above", Ty::Qty(Unit::Fraction), "a part comes home when more than this share of it is left (50%)"),
+                f("cells", Ty::Name, "the module effect that houses prisoners, one each (without: they need no room)"),
+                f("expired", Ty::Text, "the battle's account says this of a prisoner there was no room for"),
+                f("expired_many", Ty::Text, "the same of several"),
                 f("parts", dict(dict(Ty::Name)), "lists that classes share; beam, missile or system id: the item it becomes"),
                 f(
                     "craft",
@@ -403,6 +416,15 @@ fn outpost_and_model_fields() -> Vec<Field> {
                 ),
                 f("links", Ty::Name, "the module group research comes through, listed on a research screen"),
                 f("switching", Ty::Enum(&["keep_progress", "lose_progress"]), "switching topics"),
+                f(
+                    "slots",
+                    dict(Ty::Struct(vec![
+                        f("name", Ty::Text, "display name"),
+                        f("requires", expr(), "it can be used once this holds"),
+                        f("rate", expr(), "work units per hour at one base"),
+                    ])),
+                    "places of study beside the laboratories, for the topics that name them (research.<id>.slot)",
+                ),
                 f(
                     "score_by_level",
                     Ty::List(Box::new(Ty::Num)),
@@ -843,6 +865,18 @@ fn rule_fields() -> Vec<Field> {
                 ),
             ]),
             "the enemy plans so many operations a month; a raid's chance is then its weight, and every: is not used",
+        ),
+        f(
+            "ambushes",
+            Ty::Struct(vec![
+                f("chance", Ty::Qty(Unit::Fraction), "the chance for each hour that a squadron is under way (3%)"),
+                f("gap", Ty::Qty(Unit::Time), "how long after one there is no other (3d)"),
+                f("clear", Ty::Num, "how far from every system and base they strike, in map units (300)"),
+                f("raids", Ty::List(Box::new(Ty::Name)), "who lies in wait: one of these raids whose requires: holds"),
+                f("title", Ty::Text, "the prompt's title"),
+                f("text", Ty::Text, "the prompt; {craft}, {enemy} and {place} are filled in"),
+            ]),
+            "attacks on the player's squadrons between systems, without a contact or a warning",
         ),
         f(
             "veiled",

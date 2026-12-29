@@ -109,6 +109,9 @@ impl StrategyScreen {
     /// A contact in range: fly the battle, auto-resolve it or break off.
     fn interception_prompt(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) -> Option<Next> {
         let id = self.battle?;
+        if self.campaign.is_ambush(id) {
+            return self.ambush_prompt(ctx, def, input, id);
+        }
         if let Some(next) = self.arrival_box(ctx, def, input, id) {
             return Some(next);
         }
@@ -145,6 +148,27 @@ impl StrategyScreen {
             Some(_) => {
                 self.break_off(def, id);
             }
+            None => {}
+        }
+        Some(Next::Stay)
+    }
+
+    /// An ambush: nobody was warned, and nobody is asked whether they would rather not.
+    fn ambush_prompt(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input, id: u32) -> Option<Next> {
+        let title = def.ambushes.as_ref().map_or("", |a| a.title.as_str());
+        let body = self.campaign.ambush_text(def, id);
+        // (Esc is no answer: a stray key must not settle a battle.)
+        let quiet = Input { escape: false, ..*input };
+        let party = self.campaign.battle_party(def, id);
+        match ask(ctx, &quiet, "ambush", title, &body, &["Fly the battle", "Auto-resolve"]) {
+            Some(0) => {
+                self.battle = None;
+                if let (Some(&k), Some(m)) = (party.first(), self.campaign.battle_mission(def, id)) {
+                    return Some(self.fly(def, k, m, PendingBattle::Contact(id)));
+                }
+                self.break_off(def, id);
+            }
+            Some(_) => self.auto_resolve(ctx, def, id, &party),
             None => {}
         }
         Some(Next::Stay)
@@ -197,6 +221,7 @@ impl StrategyScreen {
                     .unwrap_or_default();
                 let kills =
                     if result == "win" { crate::balance::hostile_count(&ctx.content.rules, m, &ours) } else { 0 };
+                self.campaign.met_contact(def, id);
                 self.campaign.battle_result(def, id, result, &actions, kills);
                 self.banner = Some(format!("Auto-resolved ({:.0}% odds): {}", p * 100.0, result.to_uppercase()));
             }
@@ -338,15 +363,22 @@ impl StrategyScreen {
                         if let Some(c) = self.chapter.take() {
                             self.campaign.chapter_flown(def, &c, &m, "no craft");
                         }
-                        self.say("No ready craft to fly it.");
+                        let waits = !self.campaign.story.retries.is_empty();
+                        self.say(if waits {
+                            "No craft is ready to fly it. The call comes again as soon as one is."
+                        } else {
+                            "No ready craft to fly it."
+                        });
                     }
                 }
             }
             Some(_) if waits.is_some() => (self.offer, self.chapter) = (None, None),
             Some(_) => {
                 self.offer = None;
+                // (Who has nobody to send has not refused.)
+                let why = if self.ready_craft().is_some() { "declined" } else { "no craft" };
                 if let Some(c) = self.chapter.take() {
-                    self.campaign.chapter_flown(def, &c, &m, "declined");
+                    self.campaign.chapter_flown(def, &c, &m, why);
                 }
                 self.say("Declined.");
             }

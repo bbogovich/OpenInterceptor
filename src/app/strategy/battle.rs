@@ -120,7 +120,7 @@ pub fn mission_of(
     let attacked = carry.attacked.as_ref().filter(|s| m.takes_ship(rules, &s.class));
     let m = m.with_ships(attacked, &carry.escorts, None)?;
     let mates: Vec<(String, String)> = carry.squadron.iter().map(|m| (m.class.clone(), m.name.clone())).collect();
-    let mut m = m.with_squadron(&mates);
+    let mut m = m.with_squadron(&mates, rules.flight.squadron_spacing);
     m.names.clone_from(&carry.names);
     Ok(match carry.roll {
         Some(seed) => m.settled(seed),
@@ -281,7 +281,7 @@ impl StrategyScreen {
         let craft = |k: &usize| &self.campaign.craft[*k];
         let mates: Vec<(String, String)> =
             squadron.iter().skip(1).map(|k| (def.hulls[craft(k).hull].id.clone(), craft(k).name.clone())).collect();
-        let m = m.with_squadron(&mates).settled(5);
+        let m = m.with_squadron(&mates, rules.flight.squadron_spacing).settled(5);
         let mut ships = ships(rules, &m, ship, &[]);
         self.name_ships(&mut ships, &squadron);
         let text = self.brief_text(def, &m, &ships);
@@ -564,7 +564,8 @@ mod tests {
         .rules;
         let m = rules.missions.iter().find(|m| m.id == "convoy_ambush").unwrap();
         let mates = [("comet".to_string(), "Comet-2".to_string())];
-        let list = ships(&rules, &m.with_squadron(&mates).settled(5), Some("comet"), &[]);
+        let list =
+            ships(&rules, &m.with_squadron(&mates, rules.flight.squadron_spacing).settled(5), Some("comet"), &[]);
         let of = |side| list.iter().filter(|s| s.side == side).count();
         assert_eq!((of(Side::Ours), of(Side::Ward)), (2, 2));
         assert!(of(Side::Theirs) >= 2);

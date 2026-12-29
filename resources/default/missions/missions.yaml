@@ -360,6 +360,52 @@ missions:
       win: [score(raiders_destroyed), "relation(raiders, -5)"]
     debrief: {win: "@debrief.pocket.win", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
+  # The same trick, by those who taught it to the pirates.
+  saucer_ambush:
+    name: "@mission.saucer_ambush.name"
+    briefing: "@mission.saucer_ambush.brief"
+    order: 33
+    environment: pocket
+    starfield_seed: 53
+    player: {class: choose, ambushed: yes}
+    hazards:
+      ion_storm: {sensors: 65%}
+    roles:
+      # Mostly scouts, which cripple a rocket's systems. A raider can kill a lone pilot, who has no
+      # choice about this battle: on the easier levels it is seldom there.
+      saucers:
+        class: scout_saucer
+        flight: true
+        count: {per_level: [[2, 2], [2, 3], [2, 3], [3, 4]]}
+        at: {distance: 3km, bearing: random, spread: 600m}
+      raiders:
+        class: raider_saucer
+        count: {per_level: [0, [0, 1], [0, 1], [1, 2]]}
+        at: {distance: 4km, bearing: random, spread: 600m}
+    objectives:
+      win: arrived(saucers) and count(saucers) == 0 and count(raiders) == 0
+    outcomes:
+      win: [score(raiders_destroyed)]
+    debrief: {win: "@debrief.saucer_ambush.win", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
+  # Pirates that the radar has found and the Guard has gone out to meet, in open space.
+  comet_band:
+    name: "@mission.comet_band.name"
+    briefing: "@mission.comet_band.brief"
+    order: 34
+    starfield_seed: 57
+    player: {class: choose}
+    roles:
+      band:
+        class: [patched_rod, hotrod]
+        count: {per_level: [[3, 3], [3, 4], [4, 5], [5, 6]]}
+        at: {distance: 5km, bearing: [20, 5], spread: 500m}
+    objectives:
+      win: arrived(band) and count(band) == 0
+    outcomes:
+      win: [score(raiders_destroyed), "relation(raiders, -5)"]
+    debrief: {win: "@debrief.comet_band.win", killed: "@debrief.killed", retreat: "@debrief.retreat"}
+
   # --- The secret war (app 0.22.70) -------------------------------------------------------
   # Won, each ends in intel(dominion_files): a draw from the table in
   # strategy/intelligence.yaml (research notes, hidden places, supply timetables).

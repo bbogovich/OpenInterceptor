@@ -229,7 +229,7 @@ mod tests {
         let mates = [mate(4, "Red Two", &[&beam], Some([0.5, 1.0, 1.0, 1.0, 1.0])), mate(7, "Red Three", &[], None)];
         let names: Vec<_> = mates.iter().map(|m| (m.class.clone(), m.name.clone())).collect();
         let s = shapes(&r);
-        let (mut w, run) = MissionRun::start(&def.with_squadron(&names), r.clone(), s, None).unwrap();
+        let (mut w, run) = MissionRun::start(&def.with_squadron(&names, 90.0), r.clone(), s, None).unwrap();
         enter(&mut w, &run, &mates);
 
         let (two, three) = (ship_of(&run, 0).unwrap(), ship_of(&run, 1).unwrap());

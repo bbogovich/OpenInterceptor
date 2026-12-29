@@ -1304,10 +1304,16 @@ fn aim_point(w: &World, me: &Ship, target: ShipId, st: &mut AiState, skill: &Ski
             };
             st.aim_error = Vec2::new(scale, off);
         } else {
-            // A new aim error, uniform over a disc of radius (1 − aim) × `flight.ai.max_aim_error`.
+            // A new aim error on a disc of radius (1 − aim) × `flight.ai.max_aim_error`. A random
+            // number to the power 0.5 is spread evenly over the disc; a higher power (`aim_bias`)
+            // makes small errors the rule and large ones the exception.
             let max =
                 (1.0 - st.aim.unwrap_or(skill.aim)).clamp(0.0, 1.0) * w.rules.flight.ai.max_aim_error.to_radians();
-            let (r, a) = (next_random(&mut st.rng).sqrt() * max, next_random(&mut st.rng) * std::f32::consts::TAU);
+            // (`sqrt` for the usual 0.5: to the last bit what it always was, so battles replay.)
+            let bias = w.rules.flight.ai.aim_bias;
+            let u = next_random(&mut st.rng);
+            let share = if bias == 0.5 { u.sqrt() } else { u.powf(bias.max(0.0)) };
+            let (r, a) = (share * max, next_random(&mut st.rng) * std::f32::consts::TAU);
             st.aim_error = Vec2::new(a.cos(), a.sin()) * r;
         }
     }

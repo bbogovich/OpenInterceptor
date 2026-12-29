@@ -172,6 +172,7 @@ impl Campaign {
                 .map(|module| ModuleInst { module, ready_at, wrecked: false, slot: None, upgrade: None })
                 .collect(),
             parts: Vec::new(),
+            slots: Vec::new(),
             research: None,
             jobs: Vec::new(),
             stock: Vec::new(),

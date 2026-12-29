@@ -343,6 +343,12 @@ pub struct MusicPlayer {
     playing: Option<(SoundKey, f64)>,
     /// Segments played so far (each state walks its segment list in turn).
     count: usize,
+    /// For the states a set shuffles: `(set, segments' state)` and how many of it have played. It
+    /// outlasts a change of the set, so that the star map does not begin with the same tune
+    /// after every battle.
+    turns: Vec<((usize, String), usize)>,
+    /// Makes the mixed order another one every time the game runs.
+    seed: u64,
     /// Music volume from the settings, 0..1 (the set's own volume multiplies it).
     pub volume: f32,
 }
@@ -365,7 +371,31 @@ pub fn next_segment(
 impl MusicPlayer {
     /// A silent player at `volume` (0..1).
     pub fn new(volume: f32) -> MusicPlayer {
-        MusicPlayer { volume, ..Default::default() }
+        // (The clock is good enough as a source of chance here; one set before 1970 gives 0.)
+        let seed =
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos() as u64);
+        MusicPlayer { volume, seed, ..Default::default() }
+    }
+
+    /// The segment that follows in `state` of set `index`: the next of its list or, where the
+    /// set shuffles that state, the next of a mixed order.
+    fn advance(&mut self, set: &crate::content::music::MusicSet, index: usize, state: &str) -> Option<SoundKey> {
+        if !set.shuffle.iter().any(|s| s == state) {
+            let key = next_segment(set, index, state, self.count)?;
+            self.count += 1;
+            return Some(key);
+        }
+        let at = match self.turns.iter().position(|((s, name), _)| *s == index && name == state) {
+            Some(at) => at,
+            None => {
+                self.turns.push(((index, state.to_string()), 0));
+                self.turns.len() - 1
+            }
+        };
+        let turn = self.turns[at].1;
+        self.turns[at].1 += 1;
+        let pick = crate::content::music::shuffled(turn, set.segments(state).len(), self.seed);
+        next_segment(set, index, state, pick)
     }
 
     /// Called every frame with the set and state wanted (`None`: silence). Starts the
@@ -389,8 +419,7 @@ impl MusicPlayer {
         if self.playing.as_ref().is_some_and(|(_, end)| now < *end - 0.02) {
             return;
         }
-        let Some(key) = next_segment(s.1, s.0, state, self.count) else { return };
-        self.count += 1;
+        let Some(key) = self.advance(s.1, s.0, state) else { return };
         let len = bank.length(&key).unwrap_or(4.0).max(0.25) as f64;
         bank.play(&key, (s.1.volume * self.volume).clamp(0.0, 1.0));
         self.playing = Some((key, now + len));
@@ -425,5 +454,28 @@ mod music_tests {
         assert_eq!(next_segment(&set, 2, "cruise", 3), Some(SoundKey::Music(2, 0, 1)));
         assert_eq!(next_segment(&set, 2, "battle", 4), Some(SoundKey::Music(2, 1, 1)));
         assert_eq!(next_segment(&set, 2, "threat", 0), Some(SoundKey::Music(2, 0, 0)), "missing: cruise");
+    }
+
+    #[test]
+    fn a_shuffled_state_goes_on_where_it_was_and_the_others_keep_their_order() {
+        let n = crate::formats::yaml::parse(
+            "states: {cruise: [a, b, c], strategy: [d, e, f, g], strategy_contacts: [h, i, j]}\nshuffle: [strategy, strategy_contacts]",
+        )
+        .unwrap();
+        let set = crate::content::music::MusicSet::parse("m", crate::content::schema::Get(&n), 0).unwrap();
+        let mut p = MusicPlayer { seed: 5, ..Default::default() };
+        let mut next = |state: &str| match p.advance(&set, 0, state) {
+            Some(SoundKey::Music(0, state, segment)) => (state, segment),
+            other => panic!("{other:?}"),
+        };
+        assert_eq!([next("cruise"), next("cruise"), next("cruise"), next("cruise")], [(0, 0), (0, 1), (0, 2), (0, 0)]);
+        // Two of the four, an alarm, and then the other two: nothing is heard twice.
+        let mut calm = vec![next("strategy"), next("strategy")];
+        let mut tense = vec![next("strategy_contacts"), next("strategy_contacts"), next("strategy_contacts")];
+        calm.extend([next("strategy"), next("strategy")]);
+        calm.sort_unstable();
+        tense.sort_unstable();
+        assert_eq!(calm, [(1, 0), (1, 1), (1, 2), (1, 3)]);
+        assert_eq!(tense, [(2, 0), (2, 1), (2, 2)]);
     }
 }

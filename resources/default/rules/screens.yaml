@@ -379,6 +379,8 @@ screens:
       link_1: {kind: value, value: link_1, rect: [336, 194, 200, 14], at: [338, 201], font: body}
       link_2: {kind: value, value: link_2, rect: [336, 208, 200, 14], at: [338, 215], font: body}
       link_3: {kind: value, value: link_3, rect: [336, 222, 200, 14], at: [338, 229], font: body}
+      # The room where prisoners are questioned, once there is one (research_model.slots).
+      slot_1: {kind: value, value: slot_1, rect: [336, 238, 284, 14], at: [338, 245], font: body, colour: [0.86, 0.70, 0.34]}
       link_up: {kind: button, rect: [548, 192, 14, 14], images: {up: textures/ui_arrow_up.png, down: textures/ui_arrow_up_on.png}, action: links(up)}
       link_down: {kind: button, rect: [548, 224, 14, 14], images: {up: textures/ui_arrow_down.png, down: textures/ui_arrow_down_on.png}, action: links(down)}
       # The atom lights up as the screen opens, then turns; red while a laboratory is wrecked.

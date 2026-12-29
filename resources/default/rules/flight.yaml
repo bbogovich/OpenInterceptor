@@ -7,6 +7,9 @@ flight:
   radar_blip: 2%
   # The missile-lock ring round the sight.
   sight: {dashes: 0, ticks: 8, radius: 45, max_radius: 48, color: [0.35, 0.75, 0.45], on_target: [1.0, 0.25, 0.2]}
+  # How pilots miss: mostly by a little, now and then by a lot (`skill: aim` sets the most by which
+  # one can). At a kilometre a miss spread evenly over that would hardly ever find a fighter.
+  ai: {aim_bias: 1.0}
   # A battle that is won or lost goes on while enemy craft are left; the player may leave.
   stay_for_enemies: yes
   # Taunts on the radio; what the enemy answers is in its voice set (voices.yaml).
@@ -52,6 +55,7 @@ flight:
   physics: {hit_margin: {per_level: [2m, 1m, 0m, 0m]}}
   model: newtonian
   arena_radius: 30000
+  squadron_spacing: 220m     # side by side at the start of a battle, with room to turn
   boost: 120
   # At most this many enemies go for the player (and for any other ship) at a time; the
   # rest find someone else, or their mission's goal.

@@ -100,6 +100,25 @@ pub(super) fn tempo(src: &Source, errors: &mut Vec<String>) -> Option<Tempo> {
     })
 }
 
+/// `ambushes:`, if the campaign has it.
+pub(super) fn ambushes(src: &Source, errors: &mut Vec<String>) -> Option<AmbushDef> {
+    let n = src.global("ambushes")?;
+    let g = Get(&n);
+    let raids = g.list("raids");
+    for r in raids.iter().filter(|r| !of(src.defs, "raids").any(|(id, _)| id == r.as_str())) {
+        errors.push(format!("ambushes.raids: no raid '{r}'"));
+    }
+    let or = |key: &str, text: &str| g.str(key).unwrap_or(text).to_string();
+    Some(AmbushDef {
+        chance: g.qty("chance", Unit::Fraction).unwrap_or(0.03).clamp(0.0, 1.0),
+        gap: hours(g, "gap").unwrap_or(72.0).max(0.0),
+        clear: g.num("clear").unwrap_or(300.0).max(0.0),
+        raids,
+        title: or("title", "Ambush!"),
+        text: or("text", "{craft} is under attack: {enemy}, between {place}."),
+    })
+}
+
 /// `veiled:`, if the campaign has it.
 pub(super) fn veil(src: &Source, errors: &mut Vec<String>) -> Option<Veil> {
     let n = src.global("veiled")?;

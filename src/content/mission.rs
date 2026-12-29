@@ -1251,7 +1251,7 @@ impl MissionDef {
     /// name, a wingman role of its own beside the player, because each has its own fit,
     /// damage and pilot (which the battle's start gives it). They take the places of the
     /// wingmen the mission would have brought itself.
-    pub fn with_squadron(&self, mates: &[(String, String)]) -> MissionDef {
+    pub fn with_squadron(&self, mates: &[(String, String)], spacing: f32) -> MissionDef {
         let mut m = self.clone();
         let mut places = mates.len() as u32;
         for r in m.roles.iter_mut().filter(|r| r.ai == AiRole::Wingman && r.arrive.is_none()) {
@@ -1267,8 +1267,11 @@ impl MissionDef {
                 classes: vec![class.clone()],
                 named: Some(name.clone()),
                 ai: AiRole::Wingman,
+                // Straight ahead, as the player starts. Without it they would face the player, as
+                // everybody who comes from elsewhere does, and fly into each other at once.
+                heading: Some([0.0, 0.0]),
                 at: Arrival {
-                    distance: 90.0 * (k / 2 + 1) as f32,
+                    distance: spacing * (k / 2 + 1) as f32,
                     bearing: Some([side, 0.0]),
                     from: None,
                     spread: 0.0,

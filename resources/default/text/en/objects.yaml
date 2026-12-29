@@ -45,6 +45,7 @@ text:
   object.base_shipyard.name: "Orbital shipyard"
   object.base_refinery.name: "Cosmium refinery"
   object.base_mind_scanner.name: "Mind scanner"
+  object.base_brig.name: "Brig"
   object.base_depot.name: "Supply depot"
   object.habitat_module.name: "Habitat module"
   object.habitat_module.desc: "Sixty families, a school and a hydroponic garden in a drum with a docking latch."
