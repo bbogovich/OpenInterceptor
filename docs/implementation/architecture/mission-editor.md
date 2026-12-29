@@ -1,6 +1,6 @@
 # Mission editor
 
-Stages ME1 and ME2 of the [design](../../specification/design/mission-editor.md). Three layers, each tested
+Stages ME1, ME2 and the Groups and Waves pages of ME3 of the [design](../../specification/design/mission-editor.md). Three layers, each tested
 on its own as far as it can be.
 
 ```mermaid
@@ -74,6 +74,52 @@ the group survive.
 A popup is drawn last (`GroupsPage::popup`), after the page and its *Back* button, and the page
 under it is given no input. Each popup takes a focus layer of its own.
 
+## The Orders page
+
+```mermaid
+flowchart LR
+  O["app/editor/orders.rs<br/>list, lines, order grid, popups"] --> Pk["pick.rs"]
+  O --> Cb["condition.rs"]
+  O --> Mo["content/mission_edit/orders.rs<br/>group, possible, changes"]
+  Mo --> W["content/orders/words.rs<br/>read, write, can"]
+  Mo --> Doc["Doc::set_all"]
+```
+
+`orders::group` reads a role or wave into a `Group`: its lines (`words::read`) and what decides
+whether they may be changed (`ai`, values per difficulty level). Every edit on the page makes a new
+list of lines and hands it to `orders::changes`, which
+
+1. writes nothing if the lines are the ones the group has;
+2. checks them by the loader's rules, refusing only what **this** change would break;
+3. calls `words::write`, puts back the file's own wording of unchanged lines, and returns one
+   change for each of `orders`, `goal`, `escort`, `change`, so that undo takes them back together.
+
+With a `path:` the implied *Travel* line is written out as soon as there are `orders:`, or the path
+would no longer be flown. A wave without orders of its own shows its group's, as the loader does,
+and gets a list of its own at its first change.
+
+## The Waves page
+
+```mermaid
+flowchart LR
+  W["app/editor/waves.rs<br/>time line, list, panel"] --> Pk["pick.rs"]
+  W --> Cb["condition.rs<br/>the condition builder"]
+  W --> Mw["content/mission_edit/waves.rs<br/>words, rows, list changes, time line"]
+  Mw --> Mc["condition::split"]
+  Mw --> Doc["Doc::set_all"]
+```
+
+A change builds the whole `waves:` list anew and writes it with `waves::write` (which also drops
+`waves+:` and `waves-:` edits, since the list is then complete). An entry that was not touched is
+the same tree as before, so `yaml_write::rewrite` copies its lines and comments. Waves are known by
+their place in the list; nothing in the format names a wave by number.
+
+`waves::timeline` is arithmetic on the file, not a battle: a time is shown only for a condition
+that is one `time >` question, without `still:`. It is worked out again only when `Doc::revision`
+changes. It takes the campaign's `jump_points.notice` as the least wait for
+who comes by a jump point, and mirrors the order in `mission/mod.rs`: after a wave has come, `every` must pass and then
+`after` runs again.
+
 ## Data flow
 
 1. `Library::open` reads the missions and texts of the base chain (merged in load order, as the
@@ -121,6 +167,11 @@ several files is not one transaction.
 | `GroupsPage`, `ConditionBox`, `Picker` | `app/editor/{groups,condition,pick}.rs` | The Groups tab and what lies over it. |
 | `Editor` | `app/editor/mod.rs` | The pages, the questions, the check after saving. |
 | `textbox::{TextBox, layout}` | `app/editor/textbox.rs` | Typing. |
+| `orders::{group, possible, changes, new_line, move_line}` | `content/mission_edit/orders.rs` | The Orders page's lines, checks and changes. |
+| `OrdersPage` | `app/editor/orders.rs` | The Orders tab. |
+
+| `waves::{list, summary, fields, set, add, copy, shift, remove, timeline}` | `content/mission_edit/waves.rs` | The Waves page's words, rows, changes and time line. |
+| `WavesPage` | `app/editor/waves.rs` | The Waves tab. |
 | `words::{read, write, can, Line}` | `content/orders/words.rs` | A group's orders in words, whichever keys it is written with, and back to `orders:`; which orders a craft flies (app 0.22.136). |
 
 ## Orders as words

@@ -3,7 +3,8 @@
 Change missions inside the game: their map, briefing, texts and simple settings, and make,
 copy, rename and remove missions. Of the
 [design](../specification/design/mission-editor.md) are built: ME1 (app 0.22.133), ME2 (app 0.22.134, the
-map) and the first half of ME3 (app 0.22.136, [the Groups page](#groups)). Orders, waves, triggers,
+map) and all of ME3: [the Groups page](#groups) (app 0.22.136), [the Orders page](#orders) and
+[the Waves page](#waves) (app 0.22.139). Triggers,
 goals and the test flight come later; the editor shows these parts as *not editable yet* and keeps
 them exactly as they are.
 
@@ -42,9 +43,11 @@ parents. The column at the right says where each comes from:
 |---|---|
 | **Map** | Where everything is ([below](#the-map)). |
 | **Groups** | Everything about each group of ships that is not on the map ([below](#groups)). |
+| **Orders** | What each group and wave is told to do, and when that changes ([below](#orders)). |
+| **Waves** | The mission's reinforcements ([below](#waves)). |
 | **Briefing and texts** | Name, order, briefing, the debriefing for each result, and the words of the radio lines. |
 | **Fields** | Every setting that fits on one line, with the help text of the file format: sort order, star field, sun, surroundings, the player's ship and start, time limit and so on. |
-| **Other parts** | What cannot be edited yet (waves, objectives, outcomes …) and whether the mission uses it. |
+| **Other parts** | What cannot be edited yet (objectives, outcomes …) and whether the mission uses it. |
 
 Choose an entry at the left; at the right are its value, **Edit**, `<` `>` where there is a list
 to pick from, and **Use default**, which takes your value away. A value marked *inherited* comes
@@ -98,7 +101,7 @@ field's seed.
 | Delete, Backspace | Remove the picked thing. |
 | Esc | Put the tool away. |
 
-Not on the map yet: the places of waves, paths, and a handle to set a heading (type it instead).
+Not on the map yet: the places of waves (they are set on the [Waves page](#waves)), paths, and a handle to set a heading (type it instead).
 
 ## Groups
 
@@ -123,7 +126,7 @@ empty box typed in takes your value away.
 - **Kept.** A value the page cannot show in one box, such as one written per difficulty level,
   says so and is left as it is. A note below names the `random:` choices and difficulty
   `variants:` that also change the group, and the groups that only those bring.
-- **Orders** (`goal`, `behaviour`, `change`, `escort`) come with the next part. They are kept.
+- **Orders** are on [their own page](#orders); **Its orders** goes there for the chosen group.
 
 **New** asks for a class and puts one ship (or station) 4 km ahead of the player. **Copy** makes
 a second group with the same settings. **Rename** lists where the group is named and renames it
@@ -140,6 +143,78 @@ number a comparison. Each question can be turned round with `not`, and they are 
 with brackets, both `and` and `or`, arithmetic or a question about one member is shown as text
 only, and stays as written unless you change it. **OK** is only offered when the game's own
 parser accepts the text.
+
+## Orders
+
+Choose a group or a wave at the left. Its orders stand at the top, one line each: **when** it counts,
+the **order**, whom it is **about** and **how**. The last line whose condition has come true counts.
+The page reads a group however the file writes it, with [`orders:`](missions.md) or with `goal:`,
+`escort:`, `behaviour:` and `change:`. A grey line that reads *the craft's own way* is not in the file.
+
+| To | Do |
+|---|---|
+| Change the order of a line | Choose the line, press an order. What that order cannot do without (whom, which behaviour, into whose hangar) is asked for first. |
+| Add a change | **Add a change**, then build its condition. The new line copies the last; change its order. |
+| Move or remove a line | **Up**, **Down**, **Remove**. Only the first line may do without a condition. |
+| Change the rest | The right panel: **When** (the [condition builder](#the-condition-builder)), **About**, **Bring it to**, **Flown as** (a behaviour), and the distances and shares of the order. |
+
+- **What the craft cannot do** is grey, and the reason stands below the grid: no tractor beam, no
+  behaviour in the rules' `orders:` table, `board` without the mission's `boarding:`, or an order the
+  engine does not have yet (*Scan*, *Mine*).
+- **Old-style groups.** Nothing is rewritten until you change something. The first change of a group
+  written with `goal:`, `escort:`, `change:` or `behaviour:` asks first: it writes `orders:` instead,
+  and the battle is close to the old one but not the same, because each craft gets its own place in
+  formation. **Undo** brings the old keys back. Lines you do not touch keep the file's wording.
+- **Paths.** A `path:` is shown and kept. A *Travel* line with nobody and no place flies it; a line
+  with a group or a place goes there instead.
+- **Waves.** A wave follows its group's orders until you change them on its line in the list; then it
+  has its own. Removing all of them makes it follow its group again.
+- **Wingmen.** The player's orders take precedence, and the mission format takes no `orders:` for
+  wingmen (`ai: wingman`, and likewise `target` and `idle`), so the page lists no lines for them and
+  says why.
+- A group whose orders are written per difficulty level is shown and left to the file.
+
+## Waves
+
+A *wave* sends more ships of a group: the mission's [`waves:`](missions.md). The list says for each
+which group, how many, when, after which wait, how many times and out of what. A condition with a
+plain meaning is put in words (*the wave before is beaten*, *90s of battle have passed*); any other
+is shown as written.
+
+| Button | Does |
+|---|---|
+| **Add a wave** | Asks for the group. The new wave comes once, when the group is beaten. |
+| **Copy** | A second wave like the chosen one, below it. |
+| **Remove** | Takes the wave away (**Undo** brings it back). |
+| **Up**, **Down** | Change the order in the list, which matters only to the reader. |
+
+At the right are the chosen wave's settings; press one to change it.
+
+| Row | Key | What it takes |
+|---|---|---|
+| Group | `role` | One of the mission's groups. |
+| Comes when | `when` | The [condition builder](#the-condition-builder). A wave needs a condition. |
+| Then waits | `after` | `45s`, or `60s to 90s` for any time between. |
+| Again every | `every` | It comes again this long after it last came, while the condition holds. |
+| At most (times) | `times` | How often at most; with *Again every* there is no limit unless set. |
+| How many | `count` | A number or a range; empty: as the group. |
+| Comes by | `at` | *As the group*, *simply there*, a ship's **hangar** or a **jump point**. |
+| Measured from, distance, bearing, spread, kept clear | `at.…` | Only once the wave has its own `at:`, which replaces the group's whole. A change of *Comes by* starts from the group's place. |
+
+A value written per difficulty level, and a wave's own `orders:`, `path:` and `still:`, are named
+and kept. A note names the `random:` choices and difficulty `variants:` that also change the waves.
+
+### The time line
+
+Above the list each group has a line. It shows **only what the file fixes**: groups there at the
+start, and arrivals and waves whose condition is just a time (`time > 70s`), with their `delay:`,
+`after:`, `every:` and `times:`. A bar's width is the range between the earliest and the latest.
+Everything else depends on the battle and is written at the right (*when the wave before is
+beaten*). The time a jump point is open before somebody comes out is counted; a busy hangar may hold a wave
+back longer. No trial battle is flown.
+
+Removing a group that a wave sends is refused until the wave is gone; renaming a group renames it
+in the waves too.
 
 ## Saving
 

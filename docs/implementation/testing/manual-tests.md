@@ -4470,3 +4470,93 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | Preconditions | App 0.22.138 or later; the player's CD data. |
 | Steps | Give an order; let an alien answer. |
 | Expected | Moving pictures on the MFD; the second row lies below the weapon names. No static. |
+
+### MT-6-270 — Mission editor: change a group's orders
+
+| | |
+|---|---|
+| Scenario | *Options* > *Mods* > *Edit missions* |
+| Preconditions | A mod of the default campaign; a mission with a group written with `goal:`; app 0.22.139 or later. |
+| Steps | Open the *Orders* tab. Choose the group, press another order, answer the question, save. Test by flying the mission. |
+| Expected | Nothing is written before **Rewrite**; the file then has `orders:` in place of the old keys, comments elsewhere kept; the craft do what the page says. |
+
+### MT-6-271 — Mission editor orders: add, move, remove
+
+| | |
+|---|---|
+| Scenario | *Options* > *Mods* > *Edit missions* |
+| Preconditions | As MT-6-270; app 0.22.139 or later. |
+| Steps | **Add a change** with a condition; change its order and target; **Up**, **Down**, **Remove**; undo each. |
+| Expected | Every step is one undo; a move that would leave a later line without a condition is refused with the reason. |
+
+### MT-6-272 — Mission editor orders: waves, paths and wingmen
+
+| | |
+|---|---|
+| Scenario | *Options* > *Mods* > *Edit missions* |
+| Preconditions | As MT-6-270, with a wave, a group with `path:` and a wingmen group; app 0.22.139 or later. |
+| Steps | Change a wave's order, then remove its lines. Add a change to the group with a path. Choose the wingmen. |
+| Expected | The wave gets orders of its own and loses them again; the path is flown until the change counts; the wingmen cannot be changed and the page says why. |
+
+### MT-6-273 — Mission editor orders: what a class cannot do
+
+| | |
+|---|---|
+| Scenario | *Options* > *Mods* > *Edit missions* |
+| Preconditions | As MT-6-270; app 0.22.139 or later. |
+| Steps | Choose a fighter and press *Steal cargo*, *Scan*, *Board*. |
+| Expected | Nothing changes; the reason stands below the grid and at the foot. |
+
+### MT-6-274 — Mission editor orders: keyboard only
+
+| | |
+|---|---|
+| Scenario | *Options* > *Mods* > *Edit missions* |
+| Preconditions | As MT-6-270, no mouse; app 0.22.139 or later. |
+| Steps | Reach the list, the lines, the order grid, the settings and every popup with arrows, Tab and Enter; type a distance; leave with Esc. |
+| Expected | Everything is reachable; Esc closes the popup or ends the typing and does not leave the mission. |
+
+### MT-6-275 — Mission editor waves: list and settings
+
+| | |
+|---|---|
+| Scenario | A mod of your own on `default`; a mission with several waves (*Diplomatic envoy*) |
+| Preconditions | App 0.22.139 or later. |
+| Steps | Open **Waves**. Choose each wave. Change *Then waits* (`45s`, then `60s to 90s`), *At most*, *How many*, and type a wrong value. Undo all, redo all, save, reopen. |
+| Expected | The list and the panel agree with the file; a wrong value says why and changes nothing; one change is one undo step; comments are kept and `--check` reports nothing. |
+
+### MT-6-276 — Mission editor waves: add, copy, move, remove
+
+| | |
+|---|---|
+| Scenario | As MT-6-275 |
+| Preconditions | App 0.22.139 or later. |
+| Steps | **Add a wave** for a group, **Copy** it, move it **Up** and **Down**, **Remove** it. Undo and redo. |
+| Expected | The list follows; the other waves and their comments are unchanged in the saved file. |
+
+### MT-6-277 — Mission editor waves: when, and where from
+
+| | |
+|---|---|
+| Scenario | As MT-6-275 |
+| Preconditions | App 0.22.139 or later. |
+| Steps | Open *Comes when*, build and type conditions. Set *Comes by* to a hangar, a jump point, *simply there* and back to *as the group*; change distance and bearing. |
+| Expected | A wrong condition cannot be taken; *as the group* removes the wave's `at:`; the saved mission flies with the waves where set. |
+
+### MT-6-278 — Mission editor waves: time line and groups
+
+| | |
+|---|---|
+| Scenario | As MT-6-275, with a wave `when: time > 60s`, `every: 30s`, `times: 3` |
+| Preconditions | App 0.22.139 or later. |
+| Steps | Look at the time line; fly the mission. Then rename that group on **Groups**, and try to remove it. |
+| Expected | Waves come no earlier than the marks show; rename reaches the wave; removing is refused and names `waves`. |
+
+### MT-6-279 — Mission editor waves: keyboard only
+
+| | |
+|---|---|
+| Scenario | As MT-6-275, no mouse |
+| Preconditions | App 0.22.139 or later. |
+| Steps | Reach the tab, a wave, each row, each button and popup with arrows, Tab, Enter and Esc. |
+| Expected | Everything can be reached and left; typing is not taken as shortcuts. |

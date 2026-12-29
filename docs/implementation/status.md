@@ -1191,7 +1191,7 @@ placing by click was tried; dragging, panning, turning, zooming and typing on th
 (MT-6-239 to 242). Not built: heading handle, paths, the places of waves. ME3b, the Groups page and the condition builder (app 0.22.136, branch `modding/editor-groups-page`):
 every setting of a group that is not on the map and not an order; new, copy, rename in every place and
 remove; classes, counts per difficulty level and modules; a condition builder checked by the script
-parser (MT-6-248 to 252). Orders, waves and ME4 to ME7 are not built. See
+parser (MT-6-248 to 252). Orders, waves and ME4 to ME7 were not built then. See
 [Mission editor](../modding/mission-editor.md).
 
 **ME3a**, the engine part of groups, orders and waves (app 0.22.136; branch `modding/editor-orders-engine`):
@@ -1199,6 +1199,19 @@ parser (MT-6-248 to 252). Orders, waves and ME4 to ME7 are not built. See
 writing of orders as words for the pages that follow. Unit-tested, each order in a small battle; old missions fly as
 before (states of every `default` mission for two seeds, and the output of soaks of both campaigns). Not yet tried
 by hand (MT-6-243 to 247). Not built: `lay_mines`, `scan`, the pages; `interceptor` has no orders table yet.
+
+**ME3c**, the Orders page (app 0.22.139): each group's and wave's orders as lines
+with their conditions; add, change, move and remove; only what the class can fly, with reasons for the rest; old-style
+groups are rewritten only after a question. `words::read` no longer makes a line `orders:` would refuse (an attack
+about nobody, `to:` on a disable). Unit-tested and seen in screenshots; not yet tried by hand (MT-6-270 to 274). See
+[Mission editor](../modding/mission-editor.md#orders).
+
+**ME3c**, the Waves page (app 0.22.139): the waves in words; add, copy,
+move, change and remove; the condition builder for *when*; a time line of what the file alone fixes in
+time (no trial battle is flown, unlike the design's picture). Per-level values and a wave's own orders and
+path are kept. Unit-tested; pages seen in screenshots, where adding, moving, choosing *Comes by* and saving
+were tried by scripted clicks; typing and the keyboard are not tried (MT-6-275 to 279). See
+[Waves](../modding/mission-editor.md#waves).
 
 **Text no longer ends the program** (app 0.22.136; branch `fix/glyph-sizes`). The rare crash on the Mods page and in the mission editor, and
 their memory use, are cured: see [the glyph atlas](architecture/presentation.md#the-glyph-atlas-at-start-up-hudglyphs). Renaming a group in
