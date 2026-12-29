@@ -1026,7 +1026,7 @@ fn mission_fields() -> Vec<Field> {
                 f("when", Ty::Condition, "said once when this first holds"),
                 f("line", Ty::Text, "the line (a @key)"),
                 f("voice", Ty::Asset, "a radio clip spoken with the line"),
-                f("speaker", name(), "who says it (voices.<id>): its name and face on the comms panel"),
+                f("speaker", name(), "who says it (voices.<id>): its name and face in the cockpit's display"),
             ]))),
             "radio lines",
         ),
@@ -1501,7 +1501,16 @@ fn flight() -> Ty {
             Ty::Struct(super::rules::DisabledEffect::breakdown_schema()),
             "a craft whose engines ordinary damage has broken is told from one a ray has disabled",
         ),
-        f("calls_first", Ty::Bool, "while a radio or mission message shows, other messages wait (no)"),
+        f(
+            "calls_first",
+            Ty::Bool,
+            "while a radio or mission message shows, notices of your own instruments wait instead of taking a free row (no)",
+        ),
+        f(
+            "messages",
+            Ty::Struct(super::rules::MessageRules::schema()),
+            "received radio messages: the speaker's picture, how long the words stay, the list of messages",
+        ),
         f("target_facing", Ty::Bool, "the target screen reads both shield banks and the side towards you (no)"),
         f("formation", Ty::Name, "the formation wingmen fly in when a role names none (formations.<id>; vee)"),
         f(
@@ -1820,7 +1829,7 @@ pub fn rules_sections() -> Vec<Field> {
         f(
             "voices",
             dict(Ty::Dict(Box::new(Ty::Either(Box::new(Ty::List(Box::new(Ty::Asset))), Box::new(Ty::Asset))))),
-            "radio voice sets: line (acknowledge, status, down, engaging, kill, taunt1..., answer): clip or clips; name: the speaker; answers: texts shown with an answer to a taunt; face: a picture or Smacker clip for the comms panel",
+            "radio voice sets: line (acknowledge, status, down, engaging, kill, taunt1..., answer): clip or clips; name: the speaker; answers: texts shown with an answer to a taunt; face: a picture or Smacker clip for the cockpit's display",
         ),
         f("environments", dict(super::environment::environment_schema()), "battle environments by id"),
         f("formations", dict(super::formation::formation_schema()), "formations wingmen (and cutscenes) fly in"),
@@ -1836,7 +1845,7 @@ pub fn rules_sections() -> Vec<Field> {
         f("console", console_theme(), "the tablet console's look: colours, font, corners; per cockpit"),
         f("power", power(), "beam/shield charge settings"),
         f("damage", damage(), "damage to systems and repair"),
-        f("sounds", dict(Ty::Asset), "event name: sound (an asset, or cue:<Name> from the cue table)"),
+        f("sounds", dict(Ty::Asset), "event name: sound (an asset, cue:<Name> from the cue table, or none: silent)"),
         f(
             "audio",
             Ty::Def(vec![f(

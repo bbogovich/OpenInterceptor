@@ -19,8 +19,8 @@ missions:
     outcomes:
       win: [score(visitors_met), capture]
     chatter:
-      - {when: "time > 3s", line: "@chat.visitor_seen"}
-      - {when: "time > 45s", line: "@chat.visitor_silent"}
+      - {when: "time > 3s", line: "@chat.visitor_seen", speaker: guard_pilot}
+      - {when: "time > 45s", line: "@chat.visitor_silent", speaker: guard_pilot}
     debrief: {win: "@debrief.visitor.win", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   # A capsule and the cubes that mind it.
@@ -39,7 +39,7 @@ missions:
     outcomes:
       win: [score(visitors_met), capture]
     chatter:
-      - {when: "time > 3s", line: "@chat.capsule_seen"}
+      - {when: "time > 3s", line: "@chat.capsule_seen", speaker: guard_pilot}
     debrief: {win: "@debrief.capsule.win", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   # The same with one of their craft beside it.
@@ -55,7 +55,7 @@ missions:
       win: destroyed(capsule) and count(cubes) == 0 and count(craft) == 0 and count(spheres) == 0
       secured: captured_any(craft)
     chatter:
-      - {when: "time > 3s", line: "@chat.gathering_seen"}
+      - {when: "time > 3s", line: "@chat.gathering_seen", speaker: guard_pilot}
 
   # They have opened fire on a facility (raids.visitor_craft.siege).
   visitor_siege:
@@ -76,7 +76,7 @@ missions:
       win: [score(visitors_met), capture]
       lose: [score(construction_lost)]
     chatter:
-      - {when: "time > 2s", line: "@chat.visitor_firing"}
+      - {when: "time > 2s", line: "@chat.visitor_firing", speaker: civilian_ship}
     debrief: {win: "@debrief.visitor_siege.win", lose: "@debrief.construction.lose", retreat: "@debrief.retreat"}
 
   # Or on ships that passed too near.
@@ -98,7 +98,7 @@ missions:
       win: [score(visitors_met), score(convoy_delivered), capture]
       lose: [score(convoy_lost)]
     chatter:
-      - {when: "time > 2s", line: "@chat.visitor_firing"}
+      - {when: "time > 2s", line: "@chat.visitor_firing", speaker: civilian_ship}
     debrief: {win: "@debrief.visitor_convoy.win", lose: "@debrief.convoy.lose", retreat: "@debrief.retreat"}
   visitor_survey:
     inherit: visitor_convoy

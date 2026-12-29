@@ -1176,7 +1176,7 @@
                 "when": {"description": "said once when this first holds", "type": "string"},
                 "line": {"description": "the line (a @key)", "type": "string"},
                 "voice": {"description": "a radio clip spoken with the line", "type": "string"},
-                "speaker": {"description": "who says it (voices.<id>): its name and face on the comms panel", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+                "speaker": {"description": "who says it (voices.<id>): its name and face in the cockpit's display", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
               }}},
           "debrief": {"description": "result: debrief text (a @key); {system}, {base}, {corporation} … are filled in", "type": "object", "additionalProperties": {"type": "string"}},
           "debrief_names": {"description": "result: what the %s of an original debrief text name, in order", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
@@ -1476,7 +1476,7 @@
                         "when": {"description": "said once when this first holds", "type": "string"},
                         "line": {"description": "the line (a @key)", "type": "string"},
                         "voice": {"description": "a radio clip spoken with the line", "type": "string"},
-                        "speaker": {"description": "who says it (voices.<id>): its name and face on the comms panel", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+                        "speaker": {"description": "who says it (voices.<id>): its name and face in the cockpit's display", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
                       }}},
                   "debrief": {"description": "result: debrief text (a @key); {system}, {base}, {corporation} … are filled in", "type": "object", "additionalProperties": {"type": "string"}},
                   "debrief_names": {"description": "result: what the %s of an original debrief text name, in order", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
@@ -1489,7 +1489,7 @@
           "delete": {"type": "boolean"},
           "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
         }}},
-    "voices": {"description": "radio voice sets: line (acknowledge, status, down, engaging, kill, taunt1..., answer): clip or clips; name: the speaker; answers: texts shown with an answer to a taunt; face: a picture or Smacker clip for the comms panel", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": {"anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "string"}]}}},
+    "voices": {"description": "radio voice sets: line (acknowledge, status, down, engaging, kill, taunt1..., answer): clip or clips; name: the speaker; answers: texts shown with an answer to a taunt; face: a picture or Smacker clip for the cockpit's display", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": {"anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "string"}]}}},
     "environments": {"description": "battle environments by id", "type": "object", "additionalProperties": {"type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
           "physics": {"description": "space (the flight model unchanged) or atmosphere", "enum": ["space", "atmosphere"]},
           "arena": {"description": "arena radius for battles here (a pocket is small)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -2708,7 +2708,24 @@
                 "repeat": {"description": "how often the picture repeats along the craft's radius (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
               }}
           }},
-        "calls_first": {"description": "while a radio or mission message shows, other messages wait (no)", "type": "boolean"},
+        "calls_first": {"description": "while a radio or mission message shows, notices of your own instruments wait instead of taking a free row (no)", "type": "boolean"},
+        "messages": {"description": "received radio messages: the speaker's picture, how long the words stay, the list of messages", "type": "object", "additionalProperties": false, "properties": {
+            "picture": {"description": "how long the speaker's picture shows on the MFD for each message (5s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "text": {"description": "how long the words of a message stay; nothing removes them sooner (10s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "rows": {"description": "how many messages show at a time, 1 to 5 (2)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "backlog": {"description": "how many may wait for a row; one more, and the oldest of them is only in the list (4)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "burst_gap": {"description": "messages closer together than this share one burst of static, sounds.radio_static (1.5s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "speaker": {"description": "the voice set that speaks for the mission when a line names nobody (none)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+            "log": {"description": "the list of received messages (key: message_log)", "type": "object", "additionalProperties": false, "properties": {
+                "rows": {"description": "how many messages it holds, newest first; its height is fixed (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                "time": {"description": "it closes by itself after this long (10s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                "place": {"description": "[left, top, width], 0..1 of the window's width, height and width ([0.01, 0.12, 0.3])", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                "letters": {"description": "height of its letters, of the window's height (2.1%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                "opacity": {"description": "how dark its background is (50%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                "scroll": {"description": "how fast a line that is too long moves, letter heights a second (5)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                "pause": {"description": "how long such a line rests at either end (1s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+              }}
+          }},
         "target_facing": {"description": "the target screen reads both shield banks and the side towards you (no)", "type": "boolean"},
         "formation": {"description": "the formation wingmen fly in when a role names none (formations.<id>; vee)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
         "attackers": {"description": "how many AI pilots go for one target at a time (default: no limit)", "type": "object", "additionalProperties": false, "properties": {
@@ -2907,7 +2924,7 @@
         "delete": {"type": "boolean"},
         "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
       }},
-    "sounds": {"description": "event name: sound (an asset, or cue:<Name> from the cue table)", "type": "object", "additionalProperties": {"type": "string"}},
+    "sounds": {"description": "event name: sound (an asset, cue:<Name> from the cue table, or none: silent)", "type": "object", "additionalProperties": {"type": "string"}},
     "audio": {"description": "sound cue table", "type": "object", "patternProperties": {"^[a-z_]+[+-]$": {"type": "array"}}, "additionalProperties": false, "properties": {
         "cue_table": {"description": "a table of named sound cues: original:<file>/<section> (the original's soundfx.ini)", "type": "string"},
         "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},

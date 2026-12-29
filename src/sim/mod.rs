@@ -815,6 +815,8 @@ pub enum SimEvent {
     Radio {
         ship: ShipId,
         text: String,
+        /// One of `ship`'s wingmen says it, not `ship` itself.
+        wingmen: bool,
     },
     /// `ship`'s behaviour script `call` used its whole operation budget and was stopped
     /// (reported once per ship, for modders).
@@ -1566,7 +1568,7 @@ impl World {
                     self.events.push(SimEvent::RadioLine { ship, line, wingmen });
                 }
                 if !text.is_empty() {
-                    self.events.push(SimEvent::Radio { ship, text });
+                    self.events.push(SimEvent::Radio { ship, text, wingmen });
                 }
             }
         }

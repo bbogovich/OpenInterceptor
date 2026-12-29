@@ -94,7 +94,9 @@ pub(super) fn sound_table(node: Option<(Node, usize)>, cues: &mut SoundCues) -> 
             .unwrap_or(&[])
             .iter()
             .filter_map(|(k, v)| {
-                Some((k.to_ascii_lowercase(), (cues.sound_ref(v.as_str()?, &format!("sounds.{k}")), pack)))
+                // `none` switches a sound off that another pack names.
+                let sound = v.as_str().filter(|s| *s != "none")?;
+                Some((k.to_ascii_lowercase(), (cues.sound_ref(sound, &format!("sounds.{k}")), pack)))
             })
             .collect()
     })

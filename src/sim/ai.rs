@@ -464,7 +464,7 @@ impl Host for ObjectHost<'_> {
                     self.cx.vars[slot] = arg(1).parse().unwrap_or(0.0);
                 }
             }
-            "message" => self.said.push(SimEvent::Radio { ship: self.cx.me, text: arg(0).to_string() }),
+            "message" => self.said.push(SimEvent::Radio { ship: self.cx.me, text: arg(0).to_string(), wingmen: false }),
             _ => {}
         }
     }
@@ -608,7 +608,7 @@ fn run_behaviour(
             said.push(SimEvent::RadioLine { ship: me, line: line.as_str().to_string(), wingmen: false });
         }
         if let Some(text) = call.text {
-            said.push(SimEvent::Radio { ship: me, text: text.as_str().to_string() });
+            said.push(SimEvent::Radio { ship: me, text: text.as_str().to_string(), wingmen: false });
         }
     }
     // Requests act once: hand them over on this tick only.

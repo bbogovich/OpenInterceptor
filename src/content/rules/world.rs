@@ -165,6 +165,15 @@ pub(super) fn link_chatter(
     }
 }
 
+/// Finds the voice set that speaks for the mission (`flight.messages.speaker`).
+pub(super) fn link_speaker(messages: &mut MessageRules, voices: &[VoiceSet], errors: &mut Vec<String>) {
+    let Some(id) = &messages.speaker else { return };
+    messages.speaker_set = voices.iter().position(|v| &v.id == id);
+    if messages.speaker_set.is_none() {
+        errors.push(format!("flight.messages.speaker: no voice set '{id}'"));
+    }
+}
+
 /// Every voice a ship class names must be a voice set.
 pub(super) fn check_ship_voices(ships: &[ShipClass], voices: &[VoiceSet], errors: &mut Vec<String>) {
     for s in ships {

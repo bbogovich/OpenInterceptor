@@ -613,11 +613,16 @@ def deco_panel():
 def portrait(kind):
     """A comms-panel face (128 x 96) for the default campaign's voices (Stage 6.6): a
     head-and-shoulders silhouette on a green CRT screen with scanlines. `guard` wears
-    the Guard's finned silver helmet and dark visor; `colony` a controller's headset."""
+    the Guard's finned silver helmet and dark visor; `colony` a controller's headset;
+    `control` the same under the Guard's peaked cap; `captain` a freighter captain's soft cap
+    and beard; `raider` a leather helmet with goggles; `dominion` a tall bald head with large
+    dark eyes and a high collar."""
     w, h = 128, 96
     c = Canvas(w, h, (0.02, 0.07, 0.05))
     c.shade(lambda x, y, p: [p[0], p[1] + 0.05 * (1 - y / h), p[2] + 0.02])
-    suit = (0.16, 0.20, 0.30) if kind == "guard" else (0.30, 0.22, 0.16)
+    suits = {"guard": (0.16, 0.20, 0.30), "control": (0.16, 0.20, 0.30), "raider": (0.12, 0.10, 0.10),
+             "dominion": (0.22, 0.10, 0.26)}
+    suit = suits.get(kind, (0.30, 0.22, 0.16))
     skin = (0.80, 0.62, 0.48)
     # Shoulders and collar.
     c.disc(64, 118, 52, suit)
@@ -633,6 +638,36 @@ def portrait(kind):
         c.rect(48, 40, 66, 42, (0.55, 0.75, 0.85), a=0.6)  # its glint
         c.disc(40, 46, 5, (0.62, 0.64, 0.70))              # ear studs
         c.disc(88, 46, 5, (0.62, 0.64, 0.70))
+    elif kind == "raider":
+        c.disc(64, 38, 23, (0.22, 0.15, 0.10))             # leather helmet
+        c.disc(64, 48, 16, skin)
+        c.rect(42, 36, 86, 41, (0.10, 0.08, 0.07))         # goggle strap
+        for x in (55, 73):
+            c.disc(x, 40, 8, (0.62, 0.55, 0.40))           # goggles
+            c.disc(x, 40, 6, (0.06, 0.09, 0.12))
+            c.disc(x - 2, 38, 2, (0.70, 0.85, 0.90))       # their glint
+        c.rect(58, 56, 71, 58, (0.40, 0.18, 0.15))         # mouth
+        c.rect(46, 64, 82, 76, (0.55, 0.12, 0.10))         # scarf
+    elif kind == "dominion":
+        pale = (0.62, 0.72, 0.60)
+        c.disc(64, 30, 24, pale)                           # the tall skull
+        c.disc(64, 50, 15, pale)
+        for x in (54, 74):
+            c.disc(x, 42, 7, (0.02, 0.03, 0.04))           # large dark eyes
+            c.disc(x + 2, 39, 2, (0.75, 0.95, 0.80))
+        c.rect(60, 58, 68, 59, (0.20, 0.25, 0.20))         # a thin mouth
+        c.rect(36, 62, 46, 90, (0.40, 0.18, 0.46))         # the high collar
+        c.rect(82, 62, 92, 90, (0.40, 0.18, 0.46))
+    elif kind == "captain":
+        c.disc(64, 52, 19, (0.45, 0.40, 0.36))             # beard
+        c.disc(64, 44, 17, skin)
+        c.disc(56, 42, 2, (0.1, 0.1, 0.1))                 # eyes
+        c.disc(72, 42, 2, (0.1, 0.1, 0.1))
+        c.rect(54, 50, 74, 53, (0.45, 0.40, 0.36))         # moustache
+        c.rect(59, 55, 69, 57, (0.5, 0.25, 0.2))           # mouth
+        c.rect(42, 18, 86, 31, (0.18, 0.22, 0.34))         # the soft cap
+        c.rect(46, 30, 82, 34, (0.06, 0.06, 0.08))         # its peak
+        c.disc(64, 25, 4, (0.85, 0.70, 0.34))              # and badge
     else:
         c.disc(64, 34, 20, (0.25, 0.15, 0.08))             # hair
         c.disc(64, 46, 18, skin)
@@ -644,6 +679,10 @@ def portrait(kind):
         c.disc(84, 44, 6, (0.2, 0.2, 0.2))
         c.rect(44, 50, 47, 58, (0.2, 0.2, 0.2))            # microphone boom
         c.rect(44, 57, 58, 60, (0.2, 0.2, 0.2))
+    if kind == "control":
+        c.rect(42, 14, 86, 27, (0.72, 0.75, 0.80))         # the Guard's peaked cap
+        c.rect(44, 27, 84, 31, (0.08, 0.10, 0.16))
+        c.disc(64, 21, 4, (0.85, 0.70, 0.34))
     # Green phosphor tint and scanlines.
     c.shade(lambda x, y, p: [v * (0.55 if y % 3 == 0 else 1.0) for v in
                              (p[0] * 0.45, 0.15 + p[1] * 0.85 + p[0] * 0.25, p[2] * 0.5)])
@@ -669,7 +708,7 @@ def build_all():
     panel.save(os.path.join(OUT, "deco_panel.png"))
     written.append(("deco_panel.png", panel.w, panel.h))
     # Comms-panel faces.
-    for kind in ("guard", "colony"):
+    for kind in ("guard", "colony", "control", "captain", "raider", "dominion"):
         face = portrait(kind)
         face.save(os.path.join(OUT, f"portrait_{kind}.png"))
         written.append((f"portrait_{kind}.png", face.w, face.h))

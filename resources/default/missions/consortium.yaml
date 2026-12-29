@@ -39,7 +39,7 @@ missions:
     outcomes:
       win: [score(raiders_destroyed), salvage]
     chatter:
-      - {when: "time > 2s", line: "@chat.pirate_ambush"}
+      - {when: "time > 2s", line: "@chat.pirate_ambush", speaker: raider_pilot}
     debrief: {win: "@debrief.pirate_ambush.win", lose: "@debrief.pirate_ambush.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   # Three pairs of boarding shuttles, and saucers to keep the guns busy. They came without a
@@ -82,10 +82,10 @@ missions:
       draw: [salvage, set_flag(station_boarded)]
       lose: [score(station_lost), "relation(consortium, -8)"]
     chatter:
-      - {when: arrived(shuttles), line: "@chat.science_shuttles"}
-      - {when: delivered(shuttles) > 0, line: "@chat.science_taken"}
-      - {when: members(shuttles) >= 6, line: "@chat.science_last"}
-      - {when: "hull(station) < 40%", line: "@chat.science_failing"}
+      - {when: arrived(shuttles), line: "@chat.science_shuttles", speaker: civilian_ship}
+      - {when: delivered(shuttles) > 0, line: "@chat.science_taken", speaker: civilian_ship}
+      - {when: members(shuttles) >= 6, line: "@chat.science_last", speaker: civilian_ship}
+      - {when: "hull(station) < 40%", line: "@chat.science_failing", speaker: civilian_ship}
     debrief: {win: "@debrief.science.win", draw: "@debrief.science.draw", lose: "@debrief.science.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   # They want it gone.
@@ -126,8 +126,8 @@ missions:
       win: [score(station_defended), salvage, "relation(consortium, +8)", intel(station_thanks)]
       lose: [score(station_lost), "relation(consortium, -8)"]
     chatter:
-      - {when: "time > 2s", line: "@chat.science_siege"}
-      - {when: "hull(station) < 40%", line: "@chat.science_failing"}
+      - {when: "time > 2s", line: "@chat.science_siege", speaker: civilian_ship}
+      - {when: "hull(station) < 40%", line: "@chat.science_failing", speaker: civilian_ship}
     debrief: {win: "@debrief.science.win", lose: "@debrief.science.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   # The shuttles again, and grapplers for a clipper that has just cast off.
@@ -166,8 +166,8 @@ missions:
       raiders: {class: patched_rod, count: {per_level: [2, 3, 4, 4]}}
       second_squadron: {class: patched_rod, count: {per_level: [2, 3, 4, 4]}}
     chatter:
-      - {when: "time > 2s", line: "@chat.science_pirates"}
-      - {when: "hull(station) < 40%", line: "@chat.science_failing"}
+      - {when: "time > 2s", line: "@chat.science_pirates", speaker: raider_pilot}
+      - {when: "hull(station) < 40%", line: "@chat.science_failing", speaker: civilian_ship}
 
   # Once the Dominion has carriers of its own to spare (story.yaml, carriers_built).
   science_carrier:
@@ -186,12 +186,12 @@ missions:
       draw: [salvage, set_flag(station_boarded)]
       lose: [score(station_lost), "relation(consortium, -8)"]
     chatter:
-      - {when: arrived(shuttles), line: "@chat.science_shuttles"}
-      - {when: arrived(grapplers), line: "@chat.chairs_grapplers"}
-      - {when: returned(shuttles) > 0, line: "@chat.science_taken"}
-      - {when: members(shuttles) >= 6, line: "@chat.science_last"}
-      - {when: "hull(station) < 40%", line: "@chat.science_failing"}
-      - {when: members(shuttles) >= 6 and gone(shuttles), line: "@chat.chairs_leaving"}
+      - {when: arrived(shuttles), line: "@chat.science_shuttles", speaker: civilian_ship}
+      - {when: arrived(grapplers), line: "@chat.chairs_grapplers", speaker: civilian_ship}
+      - {when: returned(shuttles) > 0, line: "@chat.science_taken", speaker: civilian_ship}
+      - {when: members(shuttles) >= 6, line: "@chat.science_last", speaker: civilian_ship}
+      - {when: "hull(station) < 40%", line: "@chat.science_failing", speaker: civilian_ship}
+      - {when: members(shuttles) >= 6 and gone(shuttles), line: "@chat.chairs_leaving", speaker: civilian_ship}
     debrief: {win: "@debrief.science.win", draw: "@debrief.science.draw", lose: "@debrief.science.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   # A strike force met in open space, on its way to somebody.
@@ -275,8 +275,8 @@ missions:
       win: [score(raiders_destroyed), salvage, "relation(consortium, +6)", intel(station_thanks)]
       lose: ["relation(consortium, -6)"]
     chatter:
-      - {when: "time > 2s", line: "@chat.voyage_hello"}
-      - {when: arrived(grapplers), line: "@chat.voyage_grapplers"}
+      - {when: "time > 2s", line: "@chat.voyage_hello", speaker: civilian_ship}
+      - {when: arrived(grapplers), line: "@chat.voyage_grapplers", speaker: civilian_ship}
     debrief: {win: "@debrief.voyage.win", lose: "@debrief.voyage.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   # Pirates who want the ships whole. Three shuttles, each with a mind of its own and two more
@@ -353,12 +353,12 @@ missions:
       draw: [salvage]
       lose: ["relation(consortium, -6)"]
     chatter:
-      - {when: "time > 2s", line: "@chat.voyage_pirates"}
-      - {when: arrived(shuttle_a), line: "@chat.voyage_shuttles"}
-      - {when: stolen(scholar) > 0, line: "@chat.voyage_stolen"}
-      - {when: stolen(clippers) > 0, line: "@chat.voyage_clipper_stolen"}
-      - {when: arrived(rescue), line: "@chat.voyage_rescue"}
-      - {when: retaken(scholar) + retaken(clippers) > 0, line: "@chat.voyage_retaken"}
+      - {when: "time > 2s", line: "@chat.voyage_pirates", speaker: raider_pilot}
+      - {when: arrived(shuttle_a), line: "@chat.voyage_shuttles", speaker: civilian_ship}
+      - {when: stolen(scholar) > 0, line: "@chat.voyage_stolen", speaker: raider_pilot}
+      - {when: stolen(clippers) > 0, line: "@chat.voyage_clipper_stolen", speaker: civilian_ship}
+      - {when: arrived(rescue), line: "@chat.voyage_rescue", speaker: guard_pilot}
+      - {when: retaken(scholar) + retaken(clippers) > 0, line: "@chat.voyage_retaken", speaker: civilian_ship}
       - {when: destroyed(scholar) or count(scholar) == 0 and stolen(scholar) > 0, line: "@chat.voyage_scholar_lost"}
     debrief: {win: "@debrief.voyage.win", draw: "@debrief.voyage.draw", lose: "@debrief.voyage.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
@@ -461,12 +461,12 @@ missions:
       win: [score(station_defended), salvage, "relation(consortium, +15)", intel(station_thanks)]
       draw: [score(station_lost), "relation(consortium, -10)"]
     chatter:
-      - {when: "time > 2s", line: "@chat.station_turned"}
-      - {when: arrived(rescuers), line: "@chat.turned_shuttle"}
+      - {when: "time > 2s", line: "@chat.station_turned", speaker: civilian_ship}
+      - {when: arrived(rescuers), line: "@chat.turned_shuttle", speaker: guard_pilot}
       - {when: destroyed_any(rescuers) and docked(rescuers) == 0, line: "@chat.turned_shuttle_lost"}
-      - {when: docked(rescuers) > 0, line: "@chat.turned_ours"}
-      - {when: arrived(scholar), line: "@chat.turned_convoy"}
-      - {when: arrived(raiders), line: "@chat.turned_distress"}
-      - {when: stolen(scholar) > 0, line: "@chat.voyage_stolen"}
-      - {when: docking_failed(shuttle_a) and docking_failed(shuttle_b) and docking_failed(shuttle_c) and active(scholar) > 0 and active(raiders) > 0, line: "@chat.turned_spite"}
+      - {when: docked(rescuers) > 0, line: "@chat.turned_ours", speaker: guard_pilot}
+      - {when: arrived(scholar), line: "@chat.turned_convoy", speaker: civilian_ship}
+      - {when: arrived(raiders), line: "@chat.turned_distress", speaker: civilian_ship}
+      - {when: stolen(scholar) > 0, line: "@chat.voyage_stolen", speaker: raider_pilot}
+      - {when: docking_failed(shuttle_a) and docking_failed(shuttle_b) and docking_failed(shuttle_c) and active(scholar) > 0 and active(raiders) > 0, line: "@chat.turned_spite", speaker: raider_pilot}
     debrief: {win: "@debrief.turned.win", lose: "@debrief.turned.lose", draw: "@debrief.turned.draw", killed: "@debrief.killed", retreat: "@debrief.retreat"}

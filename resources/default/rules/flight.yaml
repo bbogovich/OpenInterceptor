@@ -44,8 +44,16 @@ flight:
   # Ordinary damage can break the engines too: that craft burns instead of sparking.
   breakdown:
     effect: {texture: textures/breakdown_fire.png, color: [1.0, 0.8, 0.6], size: 1.06, repeat: 0.7}
-  # What is said on the radio stays on the message line for its time; instruments wait.
-  calls_first: yes
+  # What is received on the radio: the speaker's picture on the MFD for five seconds, a burst
+  # of static (sounds: radio_static), and the words for ten; two messages at a time, and up to
+  # four more wait their turn. The list of the battle's messages (Shift+M) closes by itself.
+  messages:
+    picture: 5s
+    text: 10s
+    rows: 2
+    backlog: 4
+    speaker: guard_control
+    log: {rows: 10, time: 10s, place: [0.01, 0.12, 0.3], letters: 2.1%, opacity: 50%, scroll: 5, pause: 1s}
   # The target screen reads the shields fore and aft, and what is left behind a bank that is down.
   target_facing: yes
   # Running into something costs a fifth of the shield on that side, however slowly it is done
@@ -95,6 +103,7 @@ sounds:
   cloak: sounds/cloak.wav
   ecm: sounds/target.wav
   hyperspace: sounds/hyperspace.wav
+  radio_static: sounds/radio_static.wav      # a message comes in
   jump_alarm: sounds/jump_alarm.wav          # a jump point opens: somebody is coming
   point_defence: sounds/ray_zap.wav
   mission_accomplished: sounds/mission_win.wav

@@ -35,9 +35,9 @@ missions:
       lose: [lose(guard_station), score(station_lost)]
       retreat: [score(station_abandoned)]
     chatter:
-      - {when: "time > 3s", line: "@chat.saucers_inbound"}
+      - {when: "time > 3s", line: "@chat.saucers_inbound", speaker: guard_pilot}
       - {when: arrived(robots), line: "@chat.robots"}
-      - {when: "hull(station) < 50%", line: "@chat.station_hurt"}
+      - {when: "hull(station) < 50%", line: "@chat.station_hurt", speaker: civilian_ship}
     debrief: {win: "@debrief.defend_station.win", lose: "@debrief.defend_station.lose", retreat: "@debrief.retreat"}
 
   convoy_ambush:
@@ -99,11 +99,11 @@ missions:
       lose: [cargo_lost, score(convoy_lost)]
       retreat: [cargo_lost]
     chatter:
-      - {when: "time > 2s", line: "@chat.ambush"}
-      - {when: arrived(tugs), line: "@chat.grapplers"}
-      - {when: "cargo(clippers) < 0.75", line: "@chat.cargo_taken"}
-      - {when: destroyed_any(clippers), line: "@chat.clipper_lost"}
-      - {when: "time > 540s", line: "@chat.jump_soon"}
+      - {when: "time > 2s", line: "@chat.ambush", speaker: civilian_ship}
+      - {when: arrived(tugs), line: "@chat.grapplers", speaker: civilian_ship}
+      - {when: "cargo(clippers) < 0.75", line: "@chat.cargo_taken", speaker: civilian_ship}
+      - {when: destroyed_any(clippers), line: "@chat.clipper_lost", speaker: civilian_ship}
+      - {when: "time > 540s", line: "@chat.jump_soon", speaker: civilian_ship}
     debrief: {win: "@debrief.convoy.win", draw: "@debrief.convoy.draw", lose: "@debrief.convoy.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   survey_escort:
@@ -124,9 +124,9 @@ missions:
       lose: captured_any(clippers) or destroyed_all(clippers)
       win: count(clippers) == 0
     chatter:
-      - {when: "time > 2s", line: "@chat.survey_hello"}
-      - {when: arrived(tugs), line: "@chat.survey_grapplers"}
-      - {when: "time > 540s", line: "@chat.survey_jump_soon"}
+      - {when: "time > 2s", line: "@chat.survey_hello", speaker: civilian_ship}
+      - {when: arrived(tugs), line: "@chat.survey_grapplers", speaker: civilian_ship}
+      - {when: "time > 540s", line: "@chat.survey_jump_soon", speaker: civilian_ship}
     debrief: {win: "@debrief.survey.win", draw: "@debrief.survey.draw", lose: "@debrief.survey.lose"}
 
   construction_defence:
@@ -154,7 +154,7 @@ missions:
       win: [score(construction_saved)]
       lose: [lose(construction_site), score(construction_lost)]
     chatter:
-      - {when: "time > 2s", line: "@chat.builders"}
+      - {when: "time > 2s", line: "@chat.builders", speaker: civilian_ship}
     debrief: {win: "@debrief.construction.win", lose: "@debrief.construction.lose", retreat: "@debrief.retreat"}
 
   # Raiders somebody has paid: at a facility, and at a base.
@@ -179,7 +179,7 @@ missions:
       win: [score(raiders_destroyed), salvage]
       lose: [score(construction_lost)]
     chatter:
-      - {when: "time > 2s", line: "@chat.hired_raiders"}
+      - {when: "time > 2s", line: "@chat.hired_raiders", speaker: raider_pilot}
     debrief: {win: "@debrief.pirate_siege.win", lose: "@debrief.construction.lose", retreat: "@debrief.retreat"}
 
   pirate_strike:
@@ -204,7 +204,7 @@ missions:
       lose: [lose(guard_station), score(station_lost)]
       retreat: [score(station_abandoned)]
     chatter:
-      - {when: "time > 2s", line: "@chat.hired_raiders"}
+      - {when: "time > 2s", line: "@chat.hired_raiders", speaker: raider_pilot}
     debrief: {win: "@debrief.pirate_siege.win", lose: "@debrief.defend_station.lose", retreat: "@debrief.retreat"}
 
   intercept_scouts:
@@ -270,7 +270,7 @@ missions:
       lose: [lose(guard_colony), score(colony_lost)]
     chatter:
       - {when: "time > 3s", line: "@chat.colony_inbound", voice: sounds/radio_status.wav, speaker: colony_control}
-      - {when: "hull(colony) < 50%", line: "@chat.colony_hurt"}
+      - {when: "hull(colony) < 50%", line: "@chat.colony_hurt", speaker: colony_control}
     debrief: {win: "@debrief.colony.win", lose: "@debrief.colony.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   ground_strike:
@@ -294,8 +294,8 @@ missions:
     outcomes:
       win: [score(flak_destroyed)]
     chatter:
-      - {when: "time > 3s", line: "@chat.flak_ahead"}
-      - {when: arrived(escort), line: "@chat.saucers_inbound"}
+      - {when: "time > 3s", line: "@chat.flak_ahead", speaker: guard_pilot}
+      - {when: arrived(escort), line: "@chat.saucers_inbound", speaker: guard_pilot}
     debrief: {win: "@debrief.flak.win", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   outpost_raid:
@@ -440,8 +440,8 @@ missions:
       win: [score(agent_saved), intel(dominion_files), "relation(guard, +5)"]
       lose: [score(agent_lost)]
     chatter:
-      - {when: "time > 2s", line: "@chat.agent_hello"}
-      - {when: "hull(agent) < 60%", line: "@chat.agent_hurt"}
+      - {when: "time > 2s", line: "@chat.agent_hello", speaker: civilian_ship}
+      - {when: "hull(agent) < 60%", line: "@chat.agent_hurt", speaker: civilian_ship}
       - {when: arrived(blockade), line: "@chat.agent_blockade"}
     debrief: {win: "@debrief.agent.win", lose: "@debrief.agent.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
@@ -542,12 +542,12 @@ missions:
       win: [score(agent_saved), intel(dominion_files), "relation(prospectors, +5)"]
       lose: [score(agent_lost), "relation(prospectors, -5)"]
     chatter:
-      - {when: "time > 2s", line: "@chat.inspection"}
-      - {when: arrived(spotter), line: "@chat.inspection_hotrods"}
-      - {when: arrived(shuttle), line: "@chat.shuttle_here"}
+      - {when: "time > 2s", line: "@chat.inspection", speaker: guard_pilot}
+      - {when: arrived(spotter), line: "@chat.inspection_hotrods", speaker: guard_pilot}
+      - {when: arrived(shuttle), line: "@chat.shuttle_here", speaker: guard_pilot}
       - {when: arrived(raider_shuttle), line: "@chat.raider_shuttle_here"}
       - {when: arrived(saucers), line: "@chat.defector_saucers"}
-      - {when: passenger_aboard(shuttle), line: "@chat.shuttle_loaded"}
+      - {when: passenger_aboard(shuttle), line: "@chat.shuttle_loaded", speaker: guard_pilot}
       - {when: passenger_aboard(raider_shuttle), line: "@chat.raider_shuttle_loaded"}
     debrief: {win: "@debrief.inspection.win", lose: "@debrief.inspection.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
@@ -586,7 +586,7 @@ missions:
       draw: [score(harvesters_stopped)]
       lose: [score(harvest_lost)]
     chatter:
-      - {when: "time > 2s", line: "@chat.mining_seen"}
+      - {when: "time > 2s", line: "@chat.mining_seen", speaker: guard_pilot}
       - {when: "time > 75s and count(harvesters) > 0", line: "@chat.mining_hurry"}
     debrief: {win: "@debrief.mining.win", draw: "@debrief.mining.draw", lose: "@debrief.mining.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
@@ -622,10 +622,10 @@ missions:
       win: [score(experiment_stopped), intel(dominion_files)]
       lose: [score(experiment_done)]
     chatter:
-      - {when: "time > 2s", line: "@chat.ring_seen"}
-      - {when: "time > 120s", line: "@chat.ring_three"}
-      - {when: "time > 240s", line: "@chat.ring_one"}
-      - {when: "time > 280s", line: "@chat.ring_soon"}
+      - {when: "time > 2s", line: "@chat.ring_seen", speaker: guard_pilot}
+      - {when: "time > 120s", line: "@chat.ring_three", speaker: guard_pilot}
+      - {when: "time > 240s", line: "@chat.ring_one", speaker: guard_pilot}
+      - {when: "time > 280s", line: "@chat.ring_soon", speaker: guard_pilot}
     debrief: {win: "@debrief.ring.win", lose: "@debrief.ring.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   # A survey ship on its way home with charts of our stars: stop it, and read them.
@@ -736,7 +736,7 @@ missions:
     outcomes:
       win: [score(buoy_silenced)]
     chatter:
-      - {when: "time > 2s", line: "@chat.buoy_seen"}
+      - {when: "time > 2s", line: "@chat.buoy_seen", speaker: guard_pilot}
       - {when: arrived(relief), line: "@chat.buoy_relief"}
     debrief: {win: "@debrief.buoy.win", lose: "@debrief.buoy.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
@@ -807,9 +807,9 @@ missions:
       win: [score(colonists_defended), "relation(senate, +5)", salvage]
       lose: [score(colonists_robbed), "relation(senate, -5)"]
     chatter:
-      - {when: "time > 2s", line: "@chat.colonists_hello"}
-      - {when: arrived(boarders), line: "@chat.colonists_boarders"}
-      - {when: "docked(boarders) > 0", line: "@chat.colonists_robbed"}
+      - {when: "time > 2s", line: "@chat.colonists_hello", speaker: civilian_ship}
+      - {when: arrived(boarders), line: "@chat.colonists_boarders", speaker: civilian_ship}
+      - {when: "docked(boarders) > 0", line: "@chat.colonists_robbed", speaker: civilian_ship}
     debrief: {win: "@debrief.boarders.win", lose: "@debrief.boarders.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   colony_ship_defence:
@@ -854,10 +854,10 @@ missions:
       draw: [score(colonists_defended)]
       lose: [score(colonists_lost), "relation(senate, -10)"]
     chatter:
-      - {when: "time > 2s", line: "@chat.colonists_hello"}
-      - {when: arrived(tugs), line: "@chat.colonists_tugs"}
-      - {when: "taken(colony) > 0", line: "@chat.colonists_taken"}
-      - {when: arrived(raiders), line: "@chat.colonists_raiders"}
+      - {when: "time > 2s", line: "@chat.colonists_hello", speaker: civilian_ship}
+      - {when: arrived(tugs), line: "@chat.colonists_tugs", speaker: civilian_ship}
+      - {when: "taken(colony) > 0", line: "@chat.colonists_taken", speaker: civilian_ship}
+      - {when: arrived(raiders), line: "@chat.colonists_raiders", speaker: civilian_ship}
     debrief: {win: "@debrief.colonists.win", draw: "@debrief.colonists.draw", lose: "@debrief.colonists.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   rescue_station:
@@ -889,10 +889,10 @@ missions:
     outcomes:
       win: [score(captives_freed)]
     chatter:
-      - {when: "time > 2s", line: "@chat.rescue_guns"}
-      - {when: arrived(transport), line: "@chat.rescue_here"}
-      - {when: "armed(prison) == 0 and arrived(transport)", line: "@chat.rescue_going_in"}
-      - {when: "docked(transport) > 0", line: "@chat.rescue_aboard"}
+      - {when: "time > 2s", line: "@chat.rescue_guns", speaker: guard_pilot}
+      - {when: arrived(transport), line: "@chat.rescue_here", speaker: guard_pilot}
+      - {when: "armed(prison) == 0 and arrived(transport)", line: "@chat.rescue_going_in", speaker: guard_pilot}
+      - {when: "docked(transport) > 0", line: "@chat.rescue_aboard", speaker: guard_pilot}
     debrief: {win: "@debrief.rescue.win", lose: "@debrief.rescue.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
   rescue_prison_ship:
     inherit: rescue_station

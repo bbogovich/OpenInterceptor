@@ -113,6 +113,7 @@ pub enum Action {
     WingStatus,
     WingNextFormation,
     RepeatMessage,
+    MessageLog,
     RadioSilence,
     NextNav,
     Pause,
@@ -289,6 +290,7 @@ pub const ACTIONS: &[ActionInfo] = &[
     a("wing_status", A::WingStatus, "Shift+S", "", G::Wingmen, "Wingmen: status report", "Asks your wingmen to report their condition."),
     a("wing_next_formation", A::WingNextFormation, "Shift+O", "", G::Wingmen, "Wingmen: next formation", "Calls your wingmen into formation, and changes its shape each time."),
     a("repeat_message", A::RepeatMessage, "L", "", G::Wingmen, "Repeat last message", "Shows the last radio message again."),
+    a("message_log", A::MessageLog, "Shift+M", "", G::Wingmen, "Message list", "Shows or hides the radio messages received in this battle."),
     a("radio_silence", A::RadioSilence, "Shift+U", "", G::Wingmen, "Radio silence on/off", "Stops or allows your wingmen's radio chatter."),
     a("next_nav", A::NextNav, "N", "", G::Interface, "Next nav point", "Moves the navigation marker to the next nav point."),
     a("pause", A::Pause, "P", "Start", G::Interface, "Pause", "Pauses or resumes the battle."),
@@ -840,6 +842,8 @@ pub enum Command {
     WingStatus,
     WingNextFormation,
     RepeatMessage,
+    /// Opens or closes the list of received messages.
+    MessageLog,
     NextNav,
     Pause,
     Menu,
@@ -932,6 +936,7 @@ const COMMANDS: &[(Action, Command)] = &[
     (A::WingStatus, Command::WingStatus),
     (A::WingNextFormation, Command::WingNextFormation),
     (A::RepeatMessage, Command::RepeatMessage),
+    (A::MessageLog, Command::MessageLog),
     (A::NextNav, Command::NextNav),
     (A::Pause, Command::Pause),
     (A::Menu, Command::Menu),
@@ -1349,6 +1354,22 @@ mod tests {
         );
         let (_, cmds, _) = b.translate(&raw(&[], &["RightBracket", "L"]), false);
         assert_eq!(cmds, vec![Command::WingMenu, Command::RepeatMessage]);
+        // The message list shares its key with the next missile type: each only its own.
+        let (c, cmds, _) = b.translate(&raw(&["M"], &["M"]), false);
+        assert_eq!((c.cycle_missile, cmds), (true, vec![]));
+        let mut r = raw(&["M"], &["M"]);
+        r.shift = true;
+        let (c, cmds, _) = b.translate(&r, false);
+        assert_eq!((c.cycle_missile, cmds), (false, vec![Command::MessageLog]));
+    }
+
+    #[test]
+    fn the_message_lists_key_is_nobody_elses() {
+        let b = Bindings::default();
+        let chord = KeyChord::parse("Shift+M").unwrap();
+        assert_eq!(b.keys[&Action::MessageLog], std::slice::from_ref(&chord));
+        let owners = b.keys.iter().filter(|(_, k)| k.contains(&chord)).count();
+        assert_eq!(owners, 1);
     }
 
     #[test]

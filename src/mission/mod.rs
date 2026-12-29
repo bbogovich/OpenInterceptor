@@ -166,10 +166,20 @@ pub struct MissionRun {
     boarding: boarding::Boarding,
     /// Set when the battle ends.
     pub debrief: Option<Debrief>,
-    /// Voice clips of chatter lines said since the screen last took them (indices into
-    /// `Ruleset::voice_clips`), each with its speaker's voice set if it names one; the
-    /// app plays and clears them.
-    pub voices: Vec<(u32, Option<usize>)>,
+    /// Who says the lines the last [`MissionRun::update`] returned, for those of the mission's
+    /// chatter that name a speaker or a voice clip.
+    pub voices: Vec<Spoken>,
+}
+
+/// What is known of a line of chatter besides its words.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Spoken {
+    /// Which of the lines [`MissionRun::update`] returned.
+    pub line: usize,
+    /// Its voice clip (index into `Ruleset::voice_clips`).
+    pub clip: Option<u32>,
+    /// The speaker's voice set (index into `Ruleset::voices`).
+    pub speaker: Option<usize>,
 }
 
 /// How fast craft leave a hangar, m/s.
@@ -1115,6 +1125,7 @@ impl MissionRun {
     /// message display (chatter and battle actions).
     pub fn update(&mut self, w: &mut World) -> Vec<String> {
         let mut lines = Vec::new();
+        self.voices.clear();
         self.open_ways(w);
         self.change_errands(w);
         self.follow_orders(w, &mut lines);
@@ -1208,7 +1219,9 @@ impl MissionRun {
             if !self.chatter_done[k] && check(self, w, &c.when) {
                 self.chatter_done[k] = true;
                 lines.push(c.line.clone());
-                self.voices.extend(c.voice_clip.map(|clip| (clip, c.speaker_set)));
+                if c.voice_clip.is_some() || c.speaker_set.is_some() {
+                    self.voices.push(Spoken { line: lines.len() - 1, clip: c.voice_clip, speaker: c.speaker_set });
+                }
             }
         }
         for k in 0..self.def.optional.len() {
@@ -1566,6 +1579,30 @@ mod tests {
         assert_eq!(slot(m.roles[0].members[0]), vee.slot(0));
         assert_eq!(slot(m.roles[0].members[1]), vee.slot(1));
         assert_eq!(slot(m.roles[1].members[0]), vee.slot(2), "the second role continues the formation");
+    }
+
+    #[test]
+    fn a_line_of_chatter_tells_who_says_it() {
+        let (mut w, mut m) = mission(
+            "player: {class: fighter}\nroles:\n  foe: {class: raider, ai: idle, at: {distance: 3km}}\n\
+             chatter:\n  - {when: time > 0.1s, line: Nobody}\n  - {when: time > 0.1s, line: Somebody}\n\
+             objectives: {win: destroyed_all(foe), lose: not player_alive}\n",
+        );
+        // The rules link a speaker's name to its voice set; the test does it by hand.
+        std::sync::Arc::make_mut(&mut m.def).chatter[1].speaker_set = Some(5);
+        for _ in 0..30 {
+            w.step();
+            let lines = m.update(&mut w);
+            if !lines.is_empty() {
+                assert_eq!(lines, ["Nobody", "Somebody"]);
+                assert_eq!(m.voices, [Spoken { line: 1, clip: None, speaker: Some(5) }]);
+                w.step();
+                m.update(&mut w);
+                assert!(m.voices.is_empty(), "only of the last lines");
+                return;
+            }
+        }
+        panic!("nothing was said");
     }
 
     #[test]

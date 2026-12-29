@@ -787,7 +787,10 @@ fn a_scripted_state_runs_its_script_every_interval() {
     let (mut w, me) = make();
     w.step();
     assert_eq!(ai(&w, me), (0, 1.0), "the script runs on the state's first tick");
-    assert!(w.events.iter().any(|e| matches!(e, SimEvent::Radio { ship, text } if *ship == me && text == "Engaging")));
+    assert!(w
+        .events
+        .iter()
+        .any(|e| matches!(e, SimEvent::Radio { ship, text, .. } if *ship == me && text == "Engaging")));
     w.step();
     assert_eq!(ai(&w, me), (0, 1.0), "and then only every 0.5 s");
     for _ in 0..(1.1 / TICK) as usize {

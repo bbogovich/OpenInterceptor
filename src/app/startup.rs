@@ -82,7 +82,12 @@ pub(super) async fn first_screen(ctx: &mut AppContext, options: &Options) -> Scr
         } {
             Ok(mut s) => {
                 for cmd in &options.press {
-                    super::flight::apply_command(&mut s.world, s.player, *cmd);
+                    match cmd {
+                        crate::input::Command::MessageLog => s.toggle_message_box(),
+                        cmd => {
+                            super::flight::apply_command(&mut s.world, s.player, *cmd);
+                        }
+                    }
                 }
                 if let Some(v) = options.view {
                     s.view = v;

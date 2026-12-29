@@ -340,10 +340,9 @@ impl FlightSession {
                     crate::sim::radio::taunt(&mut self.world, self.player, usize::from(*k));
                 }
                 Command::RepeatMessage => {
-                    if let Some(m) = self.messages.last().map(str::to_string) {
-                        self.messages.push(self.world.time, m);
-                    }
+                    self.received.repeat(&self.world.rules.flight.messages, self.world.time);
                 }
+                Command::MessageLog => self.toggle_message_box(),
                 Command::Pause => self.paused = !self.paused,
                 Command::Help => self.help_open = true,
                 Command::View(v) => self.view = *v,
@@ -392,8 +391,13 @@ impl FlightSession {
     fn speak_answer(&mut self, ctx: &mut AppContext, cmd: Command, who: Option<crate::sim::ShipId>) {
         let pick = (self.world.time * 7.0) as usize;
         if let Some(clip) = order_answer(&self.world, self.player, cmd, who, pick).filter(|_| !self.radio_silence) {
-            radio(ctx, &mut self.comms, &self.world, clip, None);
+            radio(ctx, &mut self.received, &self.world, clip, None);
         }
+    }
+
+    /// The message list's key: opens it, or closes it.
+    pub fn toggle_message_box(&mut self) {
+        self.message_box.toggle(get_time(), self.world.rules.flight.messages.log.time);
     }
 
     /// `--radio` (testbed): opens the radio menu, or calls out a taunt, as the keys do.

@@ -67,6 +67,7 @@ mod cockpits;
 mod flight;
 mod globals;
 mod merge;
+mod messages;
 mod world;
 
 pub use art::{ArtPiece, CockpitArt, GaugeValue, ScreenArt, ShieldArt};
@@ -82,6 +83,7 @@ use globals::cue_file; // the unit tests check it
 use globals::{Globals, SoundCues};
 pub use merge::{merge_into, snake_case};
 use merge::{Entry, Resolved};
+pub use messages::{LogLook, MessageRules};
 pub use world::{gather_choices, mission_as_flown};
 
 /// Index of a [`ShipClass`] in [`Ruleset::ships`].
@@ -840,7 +842,7 @@ pub struct Faction {
 /// report), `down` (a wingman lost), `taunt1`…, `answer` (to a taunt), and the finer
 /// `fire_at_will`, `status_ok`… of [`crate::app::flight`] (any others a mod adds are kept).
 /// Three keys are not lines: `answers`, the words for the message display when a taunt is
-/// answered; `name`, the speaker shown on the comms panel; and `face`, a
+/// answered; `name`, the speaker shown on the cockpit's display; and `face`, a
 /// picture or a looping Smacker clip shown there while the voice speaks (Stage 6.6).
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct VoiceSet {
@@ -1333,7 +1335,7 @@ pub fn build_with(
         None => Default::default(),
     };
     let cockpits = cockpits::cockpits(&resolved, &mut errors);
-    let flight = flight::flight_rules(flight_node.as_ref().map(|(n, _)| n), &mut errors);
+    let mut flight = flight::flight_rules(flight_node.as_ref().map(|(n, _)| n), &mut errors);
     let console = flight::console_theme(console_node.as_ref().map(|(n, _)| n), &mut errors);
     let sounds = globals::sound_table(sounds_node, &mut cues);
     // Missions: roles name classes, conditions use the battle context.
@@ -1343,6 +1345,7 @@ pub fn build_with(
     let voices = world::voice_sets(&resolved, &mut cues, &mut voice_clips);
     world::link_chatter(&mut missions, &voices, &mut cues, &mut voice_clips, &mut errors);
     world::check_ship_voices(&ships, &voices, &mut errors);
+    world::link_speaker(&mut flight.messages, &voices, &mut errors);
     let terrains = world::terrains(&resolved, &mut errors);
     let environments = world::environments(&resolved, &terrains, &mut errors);
     world::check_missions(&missions, &environments, &missiles, &behaviours, &factions, &mut errors);

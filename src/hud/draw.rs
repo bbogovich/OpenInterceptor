@@ -6,6 +6,7 @@
 
 use super::art::{ArtTextures, Pictures};
 use super::instruments::{self, gauge_values};
+use super::received::{self, Inbox};
 use super::{
     gauge_angle, mfd_lines, power_readout, radar_point, status_flags, system_lamps, Lamp, Layout, MessageLog, MfdPage,
 };
@@ -30,6 +31,10 @@ pub struct HudFrame<'a> {
     pub mfd: MfdPage,
     pub nav: Option<(&'a str, Vec3)>,
     pub messages: &'a MessageLog,
+    /// What was received on the radio.
+    pub received: &'a Inbox,
+    /// Who is talking: shown on the MFD in place of its page.
+    pub talk: Option<Talk<'a>>,
     pub now: f64,
     /// Glass instruments (no cockpit art): draw scope rings and gauge dials.
     pub glass: bool,
@@ -58,6 +63,19 @@ pub struct HudFrame<'a> {
     pub screen_picture: bool,
     /// The 3D picture of the current target, drawn off screen for this frame.
     pub target_picture: Option<&'a Texture2D>,
+}
+
+/// Somebody talking on the radio, for the MFD (or the panel that stands in for it).
+#[derive(Clone, Copy)]
+pub struct Talk<'a> {
+    /// The speaker's picture at this moment; `None` draws a signal graphic.
+    pub face: Option<&'a Texture2D>,
+    /// Grey noise to lay over it: the static of a bad connection.
+    pub noise: &'a Texture2D,
+    pub name: &'a str,
+    /// Seconds since the picture came up, and until it goes.
+    pub since: f32,
+    pub left: f32,
 }
 
 fn col(c: [f32; 4]) -> Color {
@@ -136,6 +154,7 @@ pub fn draw_instruments(f: &HudFrame) {
             draw_instrument(f, me, name, r);
         }
     }
+    draw_message_rows(f);
     // Throttle and status line: in the cockpit's `status` rectangle (drawn with the
     // instruments above), else plain screen text at the top left.
     // Hidden (`hide: [status]`), it still shows the flags no instrument carries.
@@ -423,18 +442,189 @@ pub fn draw_instrument(f: &HudFrame, me: &crate::sim::Ship, name: &str, r: [f32;
         "beam_charge" => draw_beam_charge(f, me, r, px),
         "mfd" => draw_mfd(f, me, r, px),
         "message" => {
-            if let Some(m) = f.messages.line(f.now, rules.flight.calls_first) {
-                let size = legible(fit_size(&[m], 1, r[2], r[3], 20.0 * f.text_scale), f).min(r[3] * 1.1);
-                let m = &clip(m, size, r[2]);
-                let w = glyphs::width(m, size);
-                text(m, r[0] + (r[2] - w) * 0.5, r[1] + (r[3] - size) * 0.5, size, HUD_BRIGHT);
-            }
+            draw_message_row(f, 0, r);
         }
         "power" => draw_power(f, me, r),
         "systems" => draw_systems(f, me, r),
         "status" => strip_text(f, r, &status_line(f.world, me), HUD_GREEN),
         "ship_status" => draw_ship_status(f, me, r),
         _ => {}
+    }
+}
+
+/// What shows in row `k` of the message display: a received message, or in the first free row
+/// the newest notice of the instruments. With it, since when, and whether it was received.
+fn message_row<'a>(f: &HudFrame<'a>, k: usize) -> Option<(&'a str, f64, bool)> {
+    let flight = &f.world.rules.flight;
+    if let Some((words, since)) = f.received.row(k) {
+        return Some((words, since, true));
+    }
+    let waits = flight.calls_first && f.received.showing();
+    if waits || f.received.free_row(&flight.messages) != Some(k) {
+        return None;
+    }
+    f.messages.notice(f.now).map(|(words, since)| (words, since, false))
+}
+
+/// Row `k` of the message display in rectangle `r`. Words too long for it move past, so that
+/// all of them can be read while they show.
+fn draw_message_row(f: &HudFrame, k: usize, r: [f32; 4]) {
+    let Some((words, since, received)) = message_row(f, k) else { return };
+    let size = legible(fit_size(&[words], 1, r[2], r[3], 20.0 * f.text_scale), f).min(r[3] * 1.1);
+    let size = glyphs::snap(size);
+    let color = if received { HUD_BRIGHT } else { HUD_GREEN };
+    let excess = glyphs::width(words, size) - r[2];
+    let y = r[1] + (r[3] - size) * 0.5;
+    if excess <= 0.0 {
+        text(words, r[0] - excess * 0.5, y, size, color);
+        return;
+    }
+    let rules = &f.world.rules.flight.messages;
+    let time = if received { rules.text } else { super::NOTICE_TIME as f32 };
+    let moved = received::scrolled(excess, (f.now - since) as f32, size * rules.log.scroll, rules.log.pause, time);
+    let draw = || text(words, r[0] - moved, y, size, color);
+    if f.text_scale > 1.0 {
+        draw(); // the row is a texture of its own, which ends where the row does
+    } else {
+        crate::render::clipped([r[0], r[1] - size * 0.2, r[2], r[3] + size * 0.4], draw);
+    }
+}
+
+/// The rows of the message display after the first, which is the `message` instrument itself:
+/// beside it on the side where the window's middle is, over the view.
+fn draw_message_rows(f: &HudFrame) {
+    let shown = |name: &str| !f.hide.iter().any(|h| h == name);
+    let Some(first) = f.instruments.get("message").filter(|_| shown("message")) else { return };
+    let down = first[1] + first[3] * 0.5 < f.layout.design.y * 0.5;
+    let first = f.layout.rect(*first);
+    // Letters are never smaller than `MIN_TEXT`, so on a small window neither is a row.
+    let height = first[3].max(MIN_TEXT * 1.15);
+    let mut last = first;
+    for k in 1..f.world.rules.flight.messages.rows {
+        let others = f.instruments.iter().filter(|(n, _)| *n != "message" && shown(n)).map(|(_, r)| f.layout.rect(*r));
+        last = next_row(last, height, down, others);
+        if message_row(f, k).is_some() {
+            draw_rectangle(last[0], last[1], last[2], last[3], Color::new(0.0, 0.05, 0.0, 0.55));
+            draw_message_row(f, k, last);
+        }
+    }
+}
+
+/// The row of `height` after `row`, below it (`down`) or above, past every one of the `others`
+/// that is in its way: a message must not cover the weapons' names.
+fn next_row(row: [f32; 4], height: f32, down: bool, others: impl Iterator<Item = [f32; 4]> + Clone) -> [f32; 4] {
+    const GAP: f32 = 2.0;
+    let after = |r: [f32; 4]| if down { r[1] + r[3] + GAP } else { r[1] - height - GAP };
+    let mut next = [row[0], after(row), row[2], height];
+    let meets =
+        |a: [f32; 4], b: [f32; 4]| a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+    // Each step passes one of them for good, so this ends.
+    while let Some(o) = others.clone().find(|o| meets(next, *o)) {
+        next[1] = after(o);
+    }
+    next
+}
+
+/// Somebody talking, in rectangle `r`: the picture under static, and the name below it (over
+/// its lower edge where there is no room). `scale` is the density of the texture drawn to.
+pub fn draw_talk(r: [f32; 4], t: &Talk, scale: f32) {
+    let name = glyphs::snap((r[3] * 0.12).clamp(MIN_TEXT * scale, 22.0 * scale));
+    let strip = name * 1.25;
+    // As large as it fits, keeping its shape.
+    let shape = t.face.map_or(r[2] / r[3].max(1.0), |p| p.width() / p.height().max(1.0));
+    let w = r[2].min(r[3] * shape);
+    let h = w / shape;
+    let top = r[1] + ((r[3] - strip - h) * 0.5).max(0.0);
+    let x = r[0] + (r[2] - w) * 0.5;
+    let area = DrawTextureParams { dest_size: Some(vec2(w, h)), ..Default::default() };
+    draw_rectangle(x, r[1], w, r[3], Color::new(0.0, 0.03, 0.01, 0.9));
+    match t.face {
+        Some(p) => draw_texture_ex(p, x, top, WHITE, area.clone()),
+        None => {
+            let bars = received::signal_bars::<12>(t.since);
+            let bw = w / bars.len() as f32;
+            for (i, b) in bars.iter().enumerate() {
+                let bh = (h - strip) * 0.8 * b;
+                draw_rectangle(x + i as f32 * bw + bw * 0.15, top + (h - strip - bh) * 0.5, bw * 0.7, bh, HUD_GREEN);
+            }
+        }
+    }
+    // Another piece of the noise twenty times a second, mirrored at random: static.
+    let beat = (t.since * 20.0) as u32;
+    let dice = beat.wrapping_mul(2_654_435_761) >> 8;
+    let (nw, nh) = (t.noise.width() * 0.5, t.noise.height() * 0.5);
+    let piece = Rect::new((dice % 97) as f32 / 97.0 * nw, (dice / 97 % 89) as f32 / 89.0 * nh, nw, nh);
+    let level = received::static_level(t.since, t.left);
+    let noise = DrawTextureParams { source: Some(piece), flip_x: beat % 3 == 0, flip_y: beat % 5 < 2, ..area };
+    draw_texture_ex(t.noise, x, top, Color::new(0.8, 1.0, 0.85, level), noise);
+    // A bright band of bad reception wanders down the picture.
+    let band = (t.since * 0.45).fract();
+    draw_rectangle(x, top + h * band, w, (h * 0.03).max(1.0), Color::new(0.8, 1.0, 0.85, 0.25));
+    // The name, and beside it the voice as a few moving bars.
+    let y = (top + h).min(r[1] + r[3] - strip);
+    // Over the picture it keeps clear of the corners, which a cockpit's art may round off.
+    let r = if y < top + h - 1.0 { [r[0] + r[2] * 0.08, r[1], r[2] * 0.84, r[3]] } else { r };
+    draw_rectangle(r[0], y, r[2], strip, Color::new(0.0, 0.03, 0.01, 0.7));
+    let meter = name * 1.2;
+    // On a narrow screen the whole name matters more than the bars.
+    let room = r[2] - name * 0.6;
+    let bars = glyphs::width(t.name, name) + name * 0.4 <= room - meter;
+    text(&clip(t.name, name, room), r[0] + name * 0.3, y + name * 0.1, name, SCREEN_NAME);
+    if !bars {
+        return;
+    }
+    for (i, b) in received::signal_bars::<5>(t.since).iter().enumerate() {
+        let bh = name * 0.9 * b;
+        let bx = r[0] + r[2] - name * 0.3 - meter + i as f32 * meter / 5.0;
+        draw_rectangle(bx, y + strip * 0.9 - bh, meter / 5.0 * 0.6, bh, HUD_GREEN);
+    }
+}
+
+/// Where the list of received messages lies on a window of this size: its height depends on
+/// its rows only, not on how many are filled.
+pub fn log_rect(look: &crate::content::rules::LogLook, screen: Vec2) -> [f32; 4] {
+    let [x, y, w] = look.place;
+    let line = log_letters(look, screen) * LOG_LINE;
+    [x * screen.x, y * screen.y, w * screen.x, line * (look.rows as f32 + 0.5)]
+}
+
+/// The height of a row of the list, in letter heights.
+const LOG_LINE: f32 = 1.3;
+
+/// The size of the list's letters on this window: still legible on a small one.
+fn log_letters(look: &crate::content::rules::LogLook, screen: Vec2) -> f32 {
+    glyphs::snap((screen.y * look.letters).max(12.0))
+}
+
+/// The list of received messages, newest first, each with the battle time it came. `now` is
+/// the battle time, `since` how long the list has been open.
+pub fn draw_log(look: &crate::content::rules::LogLook, inbox: &Inbox, now: f64, since: f32, screen: Vec2) {
+    let r = log_rect(look, screen);
+    let size = log_letters(look, screen);
+    draw_rectangle(r[0], r[1], r[2], r[3], Color::new(0.0, 0.05, 0.02, look.opacity));
+    draw_rectangle_lines(r[0], r[1], r[2], r[3], 1.5, HUD_DIM);
+    let pad = size * 0.4;
+    let mut y = r[1] + size * LOG_LINE * 0.25;
+    if inbox.log().next().is_none() {
+        text("No messages received", r[0] + pad, y + size * 0.15, size, HUD_LABEL);
+    }
+    for m in inbox.log() {
+        let time = received::elapsed(m.at);
+        // Room for the usual five characters, so that the words stand in a column.
+        let column = glyphs::width(&time, size).max(glyphs::width("00:00", size)) + size * 0.6;
+        text(&time, r[0] + pad, y + size * 0.15, size, HUD_LABEL);
+        let (x, w) = (r[0] + pad + column, r[2] - pad * 2.0 - column);
+        // A message that came while the list was open starts from its beginning.
+        let seen = since.min((now - m.at) as f32);
+        let excess = glyphs::width(&m.text, size) - w;
+        let moved = received::scrolled(excess, seen, size * look.scroll, look.pause, look.time);
+        let draw = || text(&m.text, x - moved, y + size * 0.15, size, HUD_BRIGHT);
+        if excess > 0.0 {
+            crate::render::clipped([x, y, w, size * LOG_LINE], draw);
+        } else {
+            draw();
+        }
+        y += size * LOG_LINE;
     }
 }
 
@@ -585,6 +775,10 @@ fn draw_mfd(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4], px: f32) {
     let c = Vec2::new(r[0] + r[2] * 0.5, r[1] + r[3] * 0.5);
     if let Some(grid) = f.art.and_then(|a| a.screen.as_ref()) {
         grid.draw(0, c, px);
+    }
+    if let Some(t) = &f.talk {
+        draw_talk(r, t, f.text_scale);
+        return;
     }
     if f.screen_picture && f.mfd == MfdPage::Target {
         draw_target_screen(f, me, r);
@@ -1220,6 +1414,26 @@ pub fn draw_caption(s: &str, corner_right: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_second_message_covers_no_other_instrument() {
+        let bar = [100.0, 10.0, 400.0, 12.0];
+        let weapons = [[100.0, 24.0, 180.0, 10.0], [300.0, 30.0, 200.0, 10.0], [700.0, 24.0, 50.0, 200.0]];
+        assert_eq!(next_row(bar, 14.0, true, weapons.into_iter()), [100.0, 42.0, 400.0, 14.0], "below both");
+        assert_eq!(next_row(bar, 14.0, true, [].into_iter()), [100.0, 24.0, 400.0, 14.0]);
+        assert_eq!(next_row([0.0, 474.0, 9.0, 26.0], 26.0, false, [].into_iter())[1], 446.0, "above");
+    }
+
+    #[test]
+    fn the_message_list_keeps_its_height_and_its_side() {
+        let look = crate::content::rules::LogLook::default();
+        for screen in [Vec2::new(800.0, 600.0), Vec2::new(1280.0, 960.0), Vec2::new(2560.0, 1440.0)] {
+            let r = log_rect(&look, screen);
+            assert!(r[0] + r[2] < screen.x * 0.35, "clear of the sight: {r:?}");
+            assert!(r[1] + r[3] < screen.y * 0.55, "clear of the scopes: {r:?}");
+            assert!(r[3] >= 10.0 * log_letters(&look, screen), "ten rows fit");
+        }
+    }
 
     #[test]
     fn the_lock_ring_stays_between_its_smallest_and_largest_size() {

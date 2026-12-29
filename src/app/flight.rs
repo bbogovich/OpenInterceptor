@@ -36,6 +36,7 @@ use crate::content::rules::{Anchor, GaugeValue};
 use crate::content::scenario::NavPoint;
 use crate::hud::art::ArtTextures;
 use crate::hud::glyphs::{self, draw_text};
+use crate::hud::received::{Inbox, LogBox};
 use crate::hud::{self, draw::HudFrame, layout, Layout, MessageLog, MfdPage};
 use crate::input::{ChaseInput, Command, View};
 use crate::render::camera::SpaceCamera;
@@ -318,18 +319,39 @@ pub fn apply_command(world: &mut World, player: ShipId, cmd: Command) -> Vec<Str
     }]
 }
 
+/// Where a line for the pilot comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Source {
+    /// The player's own craft: a notice, or what the player says.
+    Own,
+    /// Somebody on the radio: their voice set, if they have one.
+    Radio(Option<usize>),
+}
+
+/// The voice set `ship` speaks with, if it has one.
+fn voice_set(world: &World, ship: ShipId) -> Option<usize> {
+    world.ships.get(ship.index as usize)?.voice.map(|v| v as usize)
+}
+
 /// Message-line texts for this tick's events, from the player's point of view.
-pub fn event_messages(world: &World, player: ShipId) -> Vec<(String, bool)> {
+pub fn event_messages(world: &World, player: ShipId) -> Vec<(String, Source)> {
     let me = world.ships.get(player.index as usize);
     let (target, marked) = (me.and_then(|s| s.target), me.and_then(|s| s.marked));
     let mut out: Vec<String> = Vec::new();
-    // Which of them somebody said.
-    let mut calls = Vec::new();
+    // Which of them somebody else said, and in whose voice.
+    let mut calls: Vec<(usize, Option<usize>)> = Vec::new();
     for e in &world.events {
         match e {
             SimEvent::Message { ship, text } if *ship == player => out.push(text.clone()),
-            SimEvent::Radio { text, .. } => {
-                calls.push(out.len());
+            SimEvent::Radio { ship, text, wingmen } => {
+                let voice = match wingmen {
+                    true => ai::wingmen(world, *ship).into_iter().find_map(|id| voice_set(world, id)),
+                    false => voice_set(world, *ship),
+                };
+                // The player's own taunts are not received.
+                if *wingmen || *ship != player {
+                    calls.push((out.len(), voice));
+                }
                 out.push(text.clone())
             }
             // A station's weak point falling is news to everyone (the original's
@@ -396,7 +418,8 @@ pub fn event_messages(world: &World, player: ShipId) -> Vec<(String, bool)> {
             _ => {}
         }
     }
-    out.into_iter().enumerate().map(|(k, text)| (text, calls.contains(&k))).collect()
+    let source = |k: usize| calls.iter().find(|(i, _)| *i == k).map_or(Source::Own, |(_, v)| Source::Radio(*v));
+    out.into_iter().enumerate().map(|(k, text)| (text, source(k))).collect()
 }
 
 /// Plays voice clip `clip` on the radio and shows who is speaking: `speaker`'s face, or
@@ -404,11 +427,28 @@ pub fn event_messages(world: &World, player: ShipId) -> Vec<(String, bool)> {
 ///
 /// A free function rather than a method: it borrows only the fields it needs, so it can
 /// be called while another field of the session (the mission) is borrowed.
-fn radio(ctx: &mut AppContext, comms: &mut super::comms::Comms, world: &World, clip: u32, speaker: Option<usize>) {
+fn radio(ctx: &AppContext, received: &mut Inbox, world: &World, clip: u32, speaker: Option<usize>) {
     ctx.sounds.play(&crate::audio::SoundKey::Voice(clip), 0.9);
     let length = ctx.sounds.length(&crate::audio::SoundKey::Voice(clip));
     let speaker = speaker.or(world.rules.voice_of_clip(clip));
-    comms.speak(&ctx.content, &world.rules, speaker, length, world.time);
+    received.speak(&world.rules.flight.messages, world.time, speaker, length);
+}
+
+/// A message from somebody has come over the radio: its words, the speaker's picture, a burst
+/// of static (`sounds.radio_static`, quiet enough to lie under a voice clip) and its place in
+/// the list of messages.
+fn receive(
+    ctx: &AppContext,
+    received: &mut Inbox,
+    log: &mut MessageLog,
+    world: &World,
+    text: String,
+    speaker: Option<usize>,
+) {
+    log.push_call(world.time, text.clone());
+    if received.receive(&world.rules.flight.messages, world.time, text, speaker) {
+        ctx.sounds.play(&crate::audio::SoundKey::Named("radio_static"), 0.5);
+    }
 }
 
 /// A running scenario.
@@ -421,8 +461,11 @@ pub struct FlightSession {
     effects: Effects,
     /// The wingmen keep off the radio (`Command::RadioSilence`).
     radio_silence: bool,
-    /// The comms panel: who is speaking on the radio (Stage 6.6).
+    /// The pictures of those who speak on the radio.
     comms: super::comms::Comms,
+    /// What was received on the radio, and the list of it.
+    received: Inbox,
+    message_box: LogBox,
     messages: MessageLog,
     /// The current camera view (public so `--view` can set the starting view).
     pub view: View,
@@ -804,6 +847,8 @@ impl FlightSession {
             seed: scenario.starfield_seed,
             effects: Effects::default(),
             comms: Default::default(),
+            received: Default::default(),
+            message_box: Default::default(),
             messages,
             view: if has_cockpit { View::Cockpit } else { View::Forward },
             mfd: MfdPage::Target,
@@ -924,6 +969,7 @@ impl FlightSession {
         let (cam, view) = self.draw_scene(ctx, alive);
         let screen = Vec2::new(screen_width(), screen_height());
         self.draw_hud(ctx, &cam, view, alive, screen);
+        self.draw_message_box(screen);
         self.draw_banners(view, alive, departed, screen);
         self.draw_layout_editor(&cam, screen);
         self.draw_menus(ctx, screen);
@@ -1612,7 +1658,7 @@ mod tests {
         assert_eq!(apply_command(&mut w, me, Command::MarkTarget), ["MARK REMOVED"]);
         w.get_mut(me).unwrap().marked = Some(ward);
         w.events = vec![SimEvent::Departed { ship: ward, position: Vec3::ZERO, jumped: true }];
-        assert_eq!(event_messages(&w, me), [("MARKED FIGHTER JUMPED OUT".to_string(), false)]);
+        assert_eq!(event_messages(&w, me), [("MARKED FIGHTER JUMPED OUT".to_string(), Source::Own)]);
     }
 
     #[test]
@@ -1690,5 +1736,32 @@ mod tests {
                 "YOUR SHIP HAS BEEN DESTROYED"
             ]
         );
+    }
+
+    #[test]
+    fn only_what_somebody_else_says_is_received() {
+        let mut w = world();
+        let f = w.rules.ship_id("fighter").unwrap();
+        let me = w.spawn(f, FactionId(0), "me", Vec3::ZERO, Quat::IDENTITY, Pilot::External);
+        let foe = w.spawn(f, FactionId(1), "foe", Vec3::Z * -500.0, Quat::IDENTITY, Pilot::External);
+        let at = Vec3::X * 50.0;
+        let pilot = Pilot::Ai(ai::AiState::new(ai::Behaviour::Wingman, Some(me), at));
+        let wing = w.spawn(f, FactionId(0), "wing", at, Quat::IDENTITY, pilot);
+        w.get_mut(foe).unwrap().voice = Some(4);
+        w.get_mut(wing).unwrap().voice = Some(2);
+        let say = |ship: ShipId, text: &str, wingmen: bool| SimEvent::Radio { ship, text: text.into(), wingmen };
+        w.events = vec![
+            say(me, "my taunt", false),
+            SimEvent::LockAcquired { ship: me },
+            say(foe, "its answer", false),
+            say(me, "a wingman's warning", true),
+        ];
+        let expected = [
+            ("my taunt", Source::Own),
+            ("MISSILE LOCK", Source::Own),
+            ("its answer", Source::Radio(Some(4))),
+            ("a wingman's warning", Source::Radio(Some(2))),
+        ];
+        assert_eq!(event_messages(&w, me), expected.map(|(t, s)| (t.to_string(), s)));
     }
 }

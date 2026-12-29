@@ -123,9 +123,13 @@ sounds:
 # read from the message table at 0x4035c2). waves 33-36 are the Nova bomb's messages. Which
 # set a pilot speaks with comes from its record in the original; here the craft of a battle
 # take the ten sets in turn (DERIVED, ships.yaml).
+# Their moving pictures are the wingman clips of mfdanim.mps, w_<1-6>-<1-8>. Which picture and
+# which of its eight clips belongs to which pilot or message is not traced: the ten sets take the
+# six pictures in turn (DERIVED).
 voices:
   mpilot1:
     name: Male pilot 1
+    face: original:mfdanim.mps#w_1-7.smk
     acknowledge: [original:MPilot101.wav, original:MPilot104.wav]
     fire_at_will: [original:MPilot101.wav, original:MPilot104.wav]
     attack_my_target: [original:MPilot101.wav, original:MPilot102.wav, original:MPilot103.wav, original:MPilot104.wav]
@@ -152,6 +156,7 @@ voices:
     taunt10: [original:MPilot148.wav]
   mpilot2:
     name: Male pilot 2
+    face: original:mfdanim.mps#w_2-7.smk
     acknowledge: [original:MPilot201.wav, original:MPilot204.wav]
     fire_at_will: [original:MPilot201.wav, original:MPilot204.wav]
     attack_my_target: [original:MPilot201.wav, original:MPilot202.wav, original:MPilot203.wav, original:MPilot204.wav]
@@ -178,6 +183,7 @@ voices:
     taunt10: [original:MPilot248.wav]
   mpilot3:
     name: Male pilot 3
+    face: original:mfdanim.mps#w_3-7.smk
     acknowledge: [original:MPilot301.wav, original:MPilot304.wav]
     fire_at_will: [original:MPilot301.wav, original:MPilot304.wav]
     attack_my_target: [original:MPilot301.wav, original:MPilot302.wav, original:MPilot303.wav, original:MPilot304.wav]
@@ -204,6 +210,7 @@ voices:
     taunt10: [original:MPilot348.wav]
   mpilot4:
     name: Male pilot 4
+    face: original:mfdanim.mps#w_4-7.smk
     acknowledge: [original:MPilot401.wav, original:MPilot404.wav]
     fire_at_will: [original:MPilot401.wav, original:MPilot404.wav]
     attack_my_target: [original:MPilot401.wav, original:MPilot402.wav, original:MPilot403.wav, original:MPilot404.wav]
@@ -230,6 +237,7 @@ voices:
     taunt10: [original:MPilot448.wav]
   mpilot5:
     name: Male pilot 5
+    face: original:mfdanim.mps#w_5-7.smk
     acknowledge: [original:MPilot501.wav, original:MPilot504.wav]
     fire_at_will: [original:MPilot501.wav, original:MPilot504.wav]
     attack_my_target: [original:MPilot501.wav, original:MPilot502.wav, original:MPilot503.wav, original:MPilot504.wav]
@@ -256,6 +264,7 @@ voices:
     taunt10: [original:MPilot548.wav]
   fpilot1:
     name: Female pilot 1
+    face: original:mfdanim.mps#w_6-7.smk
     acknowledge: [original:FPilot101.wav, original:FPilot104.wav]
     fire_at_will: [original:FPilot101.wav, original:FPilot104.wav]
     attack_my_target: [original:FPilot101.wav, original:FPilot102.wav, original:FPilot103.wav, original:FPilot104.wav]
@@ -282,6 +291,7 @@ voices:
     taunt10: [original:FPilot148.wav]
   fpilot2:
     name: Female pilot 2
+    face: original:mfdanim.mps#w_1-7.smk
     acknowledge: [original:FPilot201.wav, original:FPilot204.wav]
     fire_at_will: [original:FPilot201.wav, original:FPilot204.wav]
     attack_my_target: [original:FPilot201.wav, original:FPilot202.wav, original:FPilot203.wav, original:FPilot204.wav]
@@ -308,6 +318,7 @@ voices:
     taunt10: [original:FPilot248.wav]
   fpilot3:
     name: Female pilot 3
+    face: original:mfdanim.mps#w_2-7.smk
     acknowledge: [original:FPilot301.wav, original:FPilot304.wav]
     fire_at_will: [original:FPilot301.wav, original:FPilot304.wav]
     attack_my_target: [original:FPilot301.wav, original:FPilot302.wav, original:FPilot303.wav, original:FPilot304.wav]
@@ -334,6 +345,7 @@ voices:
     taunt10: [original:FPilot348.wav]
   fpilot4:
     name: Female pilot 4
+    face: original:mfdanim.mps#w_3-7.smk
     acknowledge: [original:FPilot401.wav, original:FPilot404.wav]
     fire_at_will: [original:FPilot401.wav, original:FPilot404.wav]
     attack_my_target: [original:FPilot401.wav, original:FPilot402.wav, original:FPilot403.wav, original:FPilot404.wav]
@@ -360,6 +372,7 @@ voices:
     taunt10: [original:FPilot448.wav]
   fpilot5:
     name: Female pilot 5
+    face: original:mfdanim.mps#w_4-7.smk
     acknowledge: [original:FPilot501.wav, original:FPilot504.wav]
     fire_at_will: [original:FPilot501.wav, original:FPilot504.wav]
     attack_my_target: [original:FPilot501.wav, original:FPilot502.wav, original:FPilot503.wav, original:FPilot504.wav]

@@ -7,7 +7,7 @@
 //!
 //! A child module of `flight` (see [`FlightSession`]'s fields there).
 
-use super::{event_messages, radio, wingman_voice, FlightSession};
+use super::{event_messages, radio, receive, wingman_voice, FlightSession, Source};
 use crate::app::AppContext;
 use crate::sim::{ai::Behaviour, Controls, Pilot, SimEvent, TICK};
 
@@ -37,28 +37,33 @@ impl FlightSession {
         self.effects.on_events(&self.world);
         let ear = self.world.ships[self.player.index as usize].position;
         ctx.sounds.play_events(&self.world, self.player, ear);
-        for (m, call) in event_messages(&self.world, self.player) {
-            if call {
-                self.messages.push_call(self.world.time, m);
-            } else {
-                self.messages.push(self.world.time, m);
+        for (text, source) in event_messages(&self.world, self.player) {
+            match source {
+                Source::Own => self.messages.push(self.world.time, text),
+                Source::Radio(who) => {
+                    receive(ctx, &mut self.received, &mut self.messages, &self.world, text, who);
+                }
             }
         }
         self.referee_tick(ctx);
         self.react_to_events(ctx);
+        self.received.update(&self.world.rules.flight.messages, self.world.time);
     }
 
     /// The mission's referee after a tick: its messages and chatter, and the result.
     fn referee_tick(&mut self, ctx: &mut AppContext) {
         if let Some(m) = &mut self.mission {
             let ended = m.debrief.is_some();
-            for line in m.update(&mut self.world) {
-                self.messages.push_call(self.world.time, line);
+            for (k, line) in m.update(&mut self.world).into_iter().enumerate() {
+                let spoken = m.voices.iter().find(|s| s.line == k);
+                // A line that names nobody is said by whoever speaks for the mission.
+                let who = spoken.and_then(|s| s.speaker).or(self.world.rules.flight.messages.speaker_set);
+                receive(ctx, &mut self.received, &mut self.messages, &self.world, line, who);
+                if let Some(clip) = spoken.and_then(|s| s.clip) {
+                    radio(ctx, &mut self.received, &self.world, clip, who);
+                }
             }
-            // Chatter spoken on the radio, and the computer's verdict at the end.
-            for (clip, speaker) in m.voices.drain(..) {
-                radio(ctx, &mut self.comms, &self.world, clip, speaker);
-            }
+            // The computer's verdict at the end.
             if let (false, Some(d)) = (ended, &m.debrief) {
                 self.ended_at = Some(self.world.time);
                 self.decided_at = self.world.time;
@@ -96,7 +101,7 @@ impl FlightSession {
                 if was_wingman && !self.radio_silence {
                     let pick = (self.world.time * 11.0) as usize;
                     if let Some(clip) = wingman_voice(&self.world, self.player, Some(*ship), "down", pick) {
-                        radio(ctx, &mut self.comms, &self.world, clip, None);
+                        radio(ctx, &mut self.received, &self.world, clip, None);
                     }
                 }
             }
@@ -115,8 +120,13 @@ impl FlightSession {
                         (!c.is_empty()).then(|| c[pick % c.len()])
                     })
                 };
-                if let Some(clip) = clip {
-                    radio(ctx, &mut self.comms, &self.world, clip, None);
+                match clip {
+                    // The player's own voice: heard, but nobody is calling.
+                    Some(clip) if *ship == self.player && !*wingmen => {
+                        ctx.sounds.play(&crate::audio::SoundKey::Voice(clip), 0.9);
+                    }
+                    Some(clip) => radio(ctx, &mut self.received, &self.world, clip, None),
+                    None => {}
                 }
             }
             if let SimEvent::Captured { captor, prize } = e {

@@ -65,12 +65,12 @@ missions:
     outcomes:
       win: [score(raiders_destroyed), salvage, set_flag(dominion_returned)]
     chatter:
-      - {when: "time > 2s", line: "@chat.shadow_hello"}
-      - {when: arrived(second_band), line: "@chat.shadow_second"}
-      - {when: arrived(strangers), line: "@chat.shadow_strangers"}
-      - {when: "arrived(strangers) and count(strangers) < members(strangers)", line: "@chat.shadow_known"}
-      - {when: arrived(more_strangers), line: "@chat.shadow_more"}
-      - {when: destroyed_any(surveyors), line: "@chat.shadow_lost_one"}
+      - {when: "time > 2s", line: "@chat.shadow_hello", speaker: civilian_ship}
+      - {when: arrived(second_band), line: "@chat.shadow_second", speaker: civilian_ship}
+      - {when: arrived(strangers), line: "@chat.shadow_strangers", speaker: civilian_ship}
+      - {when: "arrived(strangers) and count(strangers) < members(strangers)", line: "@chat.shadow_known", speaker: civilian_ship}
+      - {when: arrived(more_strangers), line: "@chat.shadow_more", speaker: civilian_ship}
+      - {when: destroyed_any(surveyors), line: "@chat.shadow_lost_one", speaker: civilian_ship}
     debrief: {win: "@debrief.shadow.win", lose: "@debrief.shadow.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   # Chapter 2: a carrier lies off a science station. Its shuttles fetch the people, its grapplers the
@@ -145,14 +145,14 @@ missions:
       win: [score(station_defended), salvage, "relation(consortium, +15)"]
       lose: [score(station_lost), "relation(consortium, -10)", wreck(vesta_reach)]
     chatter:
-      - {when: "time > 2s", line: "@chat.chairs_hello"}
-      - {when: arrived(shuttles), line: "@chat.chairs_shuttles"}
-      - {when: arrived(grapplers), line: "@chat.chairs_grapplers"}
-      - {when: returned(shuttles) > 0, line: "@chat.chairs_taken"}
-      - {when: members(shuttles) >= 4, line: "@chat.chairs_again"}
-      - {when: members(shuttles) >= 6, line: "@chat.chairs_last"}
-      - {when: "hull(station) < 40%", line: "@chat.chairs_failing"}
-      - {when: members(shuttles) >= 6 and gone(shuttles), line: "@chat.chairs_leaving"}
+      - {when: "time > 2s", line: "@chat.chairs_hello", speaker: civilian_ship}
+      - {when: arrived(shuttles), line: "@chat.chairs_shuttles", speaker: civilian_ship}
+      - {when: arrived(grapplers), line: "@chat.chairs_grapplers", speaker: civilian_ship}
+      - {when: returned(shuttles) > 0, line: "@chat.chairs_taken", speaker: civilian_ship}
+      - {when: members(shuttles) >= 4, line: "@chat.chairs_again", speaker: civilian_ship}
+      - {when: members(shuttles) >= 6, line: "@chat.chairs_last", speaker: civilian_ship}
+      - {when: "hull(station) < 40%", line: "@chat.chairs_failing", speaker: civilian_ship}
+      - {when: members(shuttles) >= 6 and gone(shuttles), line: "@chat.chairs_leaving", speaker: civilian_ship}
     debrief: {win: "@debrief.chairs.win", lose: "@debrief.chairs.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   # Chapter 3: a Dominion engineer on the run in a stolen shuttle, with a frigate behind him. The
@@ -225,7 +225,7 @@ missions:
       win: [score(agent_saved), intel(dominion_files), set_flag(eclipse_known), salvage]
       lose: [score(agent_lost)]
     chatter:
-      - {when: "time > 2s", line: "@chat.runaway_hello"}
+      - {when: "time > 2s", line: "@chat.runaway_hello", speaker: civilian_ship}
       - {when: arrived(grapplers), line: "@chat.runaway_grappler"}
       - {when: members(grapplers) >= 2, line: "@chat.runaway_grappler2"}
       - {when: members(grapplers) >= 3, line: "@chat.runaway_grappler3"}
@@ -301,9 +301,9 @@ missions:
     outcomes:
       win: [score(raiders_destroyed), "relation(guard, +5)"]
     chatter:
-      - {when: "time > 2s", line: "@chat.storm_hello"}
-      - {when: arrived(second), line: "@chat.storm_second"}
-      - {when: destroyed_any(patrol), line: "@chat.storm_lost"}
+      - {when: "time > 2s", line: "@chat.storm_hello", speaker: guard_pilot}
+      - {when: arrived(second), line: "@chat.storm_second", speaker: guard_pilot}
+      - {when: destroyed_any(patrol), line: "@chat.storm_lost", speaker: guard_pilot}
     debrief: {win: "@debrief.storm.win", lose: "@debrief.storm.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   # Chapter 6: clear the guns round the crashed saucer, so that the recovery crew can land.
@@ -318,8 +318,8 @@ missions:
     objectives:
       win: arrived(flak) and count(flak) == 0 and arrived(escort) and count(escort) == 0
     chatter:
-      - {when: "time > 3s", line: "@chat.derelict_seen"}
-      - {when: arrived(escort), line: "@chat.saucers_inbound"}
+      - {when: "time > 3s", line: "@chat.derelict_seen", speaker: guard_pilot}
+      - {when: arrived(escort), line: "@chat.saucers_inbound", speaker: guard_pilot}
     debrief: {win: "@debrief.derelict.win"}
 
   # Chapter 7: robots, not saucers, make for the Senate's station.
@@ -336,9 +336,9 @@ missions:
       win: [score(station_defended), salvage, "relation(senate, +10)"]
       lose: [score(station_lost), "relation(senate, -15)"]
     chatter:
-      - {when: "time > 3s", line: "@chat.senate_hello"}
-      - {when: arrived(robots), line: "@chat.senate_second"}
-      - {when: "hull(station) < 50%", line: "@chat.station_hurt"}
+      - {when: "time > 3s", line: "@chat.senate_hello", speaker: civilian_ship}
+      - {when: arrived(robots), line: "@chat.senate_second", speaker: civilian_ship}
+      - {when: "hull(station) < 50%", line: "@chat.station_hurt", speaker: civilian_ship}
     debrief: {win: "@debrief.senate.win", lose: "@debrief.senate.lose", killed: "@debrief.killed"}
 
   # Chapter 8, the raid: the Cartel's freighters, bound for the Dominion.
@@ -403,7 +403,7 @@ missions:
       win: [score(courier_caught), "relation(guard, +5)"]
       lose: [score(courier_escaped)]
     chatter:
-      - {when: "time > 2s", line: "@chat.traitor_seen"}
+      - {when: "time > 2s", line: "@chat.traitor_seen", speaker: guard_pilot}
       - {when: arrived(welcome), line: "@chat.traitor_welcome"}
     debrief: {win: "@debrief.traitor.win", lose: "@debrief.traitor.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
@@ -431,8 +431,8 @@ missions:
     outcomes:
       win: [score(vessel_taken), "recover(cosmium_115, 8)", set_flag(cosmium_115_found)]
     chatter:
-      - {when: "time > 3s", line: "@chat.harvest_seen"}
-      - {when: "disabled(vessel) > 0", line: "@chat.harvest_stopped"}
+      - {when: "time > 3s", line: "@chat.harvest_seen", speaker: guard_pilot}
+      - {when: "disabled(vessel) > 0", line: "@chat.harvest_stopped", speaker: guard_pilot}
     debrief: {win: "@debrief.harvest.win", lose: "@debrief.harvest.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   # Once a cosmium-115 drive has been lost: a pod of the stuff, left among the rocks.
@@ -496,9 +496,9 @@ missions:
     outcomes:
       win: [score(flagship_taken), set_flag(flagship_taken)]
     chatter:
-      - {when: "time > 3s", line: "@chat.flagship_seen"}
-      - {when: arrived(transport), line: "@chat.flagship_boarding"}
-      - {when: "docked(transport) > 0", line: "@chat.flagship_charts"}
+      - {when: "time > 3s", line: "@chat.flagship_seen", speaker: guard_pilot}
+      - {when: arrived(transport), line: "@chat.flagship_boarding", speaker: guard_pilot}
+      - {when: "docked(transport) > 0", line: "@chat.flagship_charts", speaker: guard_pilot}
     debrief: {win: "@debrief.flagship.win", lose: "@debrief.flagship.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   # Chapter 13: photograph the works among the craters, under the guns.
@@ -520,7 +520,7 @@ missions:
       win: [score(agent_saved), set_flag(engine_site_found)]
     chatter:
       - {when: "time > 3s", line: "@chat.site_seen"}
-      - {when: arrived(patrol), line: "@chat.saucers_inbound"}
+      - {when: arrived(patrol), line: "@chat.saucers_inbound", speaker: guard_pilot}
     debrief: {win: "@debrief.site.win", lose: "@debrief.site.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   # Chapter 14: the colony the Engine is aimed at, and the fleet sent to hold the Guard off.
@@ -546,9 +546,9 @@ missions:
     outcomes:
       win: [score(colony_defended), "relation(senate, +5)"]
     chatter:
-      - {when: "time > 3s", line: "@chat.beam_hello"}
+      - {when: "time > 3s", line: "@chat.beam_hello", speaker: colony_control}
       - {when: arrived(robots), line: "@chat.robots"}
-      - {when: "hull(colony) < 50%", line: "@chat.colony_hurt"}
+      - {when: "hull(colony) < 50%", line: "@chat.colony_hurt", speaker: colony_control}
     debrief: {win: "@debrief.beam.win", lose: "@debrief.beam.lose"}
 
   # Chapter 15, the last.

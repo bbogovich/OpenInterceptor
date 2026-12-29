@@ -560,6 +560,25 @@ def radio_down():
     return squelch(0.05, 7) + tone + squelch(0.35, 8, level=0.5)
 
 
+def radio_static():
+    """A message comes in: a click, then crackling static that opens loud and dies away."""
+    T = 0.45
+    rng = random.Random(21)
+    band = BandPass()
+    out = []
+    crackle = 0.0
+    for i in range(n_samples(T)):
+        t = i / RATE
+        # Now and then a spark, dying within a millisecond or two, over a steady hiss.
+        if rng.random() < 0.006:
+            crackle = rng.uniform(-1.0, 1.0)
+        crackle *= 0.96
+        hiss = band(rng.uniform(-1.0, 1.0), 2300 - 900 * t / T, 1.2)
+        flutter = 0.75 + 0.25 * sine(t * 31)
+        out.append((hiss * 0.45 * flutter + crackle * 0.6) * env_ad(t, 0.004, T))
+    return out
+
+
 def mission_win():
     """Mission accomplished: a bright rising arpeggio."""
     return beeps([523, 659, 784, 1047], 0.12, 0.02, wave_fn=tri, level=0.5) + [0.0] * n_samples(0.2)
@@ -579,6 +598,7 @@ SOUNDS = [
     ("theremin_sting", theremin_sting), ("saucer_hum", saucer_hum),
     ("radio_ack", radio_ack), ("radio_status", radio_status), ("radio_down", radio_down),
     ("radio_taunt", radio_taunt), ("radio_answer", radio_answer),
+    ("radio_static", radio_static),
     ("mission_win", mission_win), ("mission_fail", mission_fail),
     ("plasma_bolt", plasma_bolt), ("jump_alarm", jump_alarm),
 ]

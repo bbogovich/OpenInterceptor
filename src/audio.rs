@@ -111,7 +111,7 @@ pub fn event_sound(world: &World, e: &SimEvent, listener: ShipId, ear: Vec3) -> 
 }
 
 /// Named event sounds the engine knows about.
-pub const NAMED: [&str; 19] = [
+pub const NAMED: [&str; 20] = [
     "mission_accomplished",
     "mission_failed",
     "explosion",
@@ -131,6 +131,7 @@ pub const NAMED: [&str; 19] = [
     "hyperspace",
     "jump_alarm",
     "point_defence",
+    "radio_static",
 ];
 
 /// Decoded, playable sounds.

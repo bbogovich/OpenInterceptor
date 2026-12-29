@@ -90,7 +90,10 @@ pub struct FlightRules {
     pub stay_for_enemies: bool,
     /// Craft whose engines ordinary damage has broken burn (`breakdown:`).
     pub breakdown: Option<Breakdown>,
-    /// While a call shows on the message line, other messages wait (`calls_first: yes`).
+    /// How the player is shown what others say on the radio (`flight: {messages: {…}}`).
+    pub messages: MessageRules,
+    /// While a received message shows, the notices of the craft's own instruments wait
+    /// (`calls_first: yes`); otherwise they take a free row beside it.
     pub calls_first: bool,
     /// The target screen reads both shield banks (`target_facing: yes`).
     pub target_facing: bool,
@@ -881,6 +884,7 @@ pub(super) fn flight_rules(node: Option<&Node>, errors: &mut Vec<String>) -> Fli
         breakdown: fl.and_then(|g| g.node("breakdown")).map(|n| Breakdown {
             effect: Get(n).node("effect").and_then(|e| DisabledEffect::parse(Get(e), [1.0, 0.75, 0.5])),
         }),
+        messages: fl.and_then(|g| g.node("messages")).map(|n| MessageRules::parse(Get(n))).unwrap_or_default(),
         calls_first: fl.and_then(|g| g.bool("calls_first")).unwrap_or(false),
         target_facing: fl.and_then(|g| g.bool("target_facing")).unwrap_or(false),
         stay_for_enemies: fl.and_then(|g| g.bool("stay_for_enemies")).unwrap_or(false),

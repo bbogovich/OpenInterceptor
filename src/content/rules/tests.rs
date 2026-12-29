@@ -506,3 +506,24 @@ fn cockpit_art_and_dial_meanings_parse() {
     use GaugeValue::*;
     assert_eq!(a.gauges, [BeamPower, EnginePower, Shields, Hull], "unnamed dials keep the default meaning");
 }
+
+#[test]
+fn the_rules_for_received_messages_parse() {
+    let (rules, errors) = build(&[source(0, "flight: {model: newtonian}")], &original_lookup());
+    assert!(errors.is_empty(), "{errors:?}");
+    let d = &rules.flight.messages;
+    assert_eq!(*d, MessageRules::default());
+    assert_eq!((d.picture, d.text, d.rows, d.backlog), (5.0, 10.0, 2, 4));
+    assert_eq!((d.log.rows, d.log.time), (10, 10.0));
+    let src = "voices: {ada: {name: Ada}, control: {name: Control}}\nsounds: {lock: none, radio_static: s/burst.wav}\n\
+               flight: {messages: {picture: 3s, rows: 0, backlog: 1, speaker: control, log: {rows: 6, place: [0.7, 0.1, 0.2], opacity: 80%}}}\n";
+    let (rules, errors) = build(&[source(0, src)], &original_lookup());
+    assert!(errors.is_empty(), "{errors:?}");
+    let m = &rules.flight.messages;
+    assert_eq!((m.picture, m.rows, m.backlog, m.speaker_set), (3.0, 1, 1, Some(1)), "at least one row");
+    assert_eq!((m.log.rows, m.log.place, m.log.opacity, m.log.time), (6, [0.7, 0.1, 0.2], 0.8, 10.0));
+    assert!(!rules.sounds.contains_key("lock"), "none: silent");
+    assert_eq!(rules.sounds["radio_static"].0, "s/burst.wav");
+    let (_, errors) = build(&[source(0, "flight: {messages: {speaker: nobody}}")], &original_lookup());
+    assert!(errors.iter().any(|e| e.contains("flight.messages.speaker: no voice set 'nobody'")), "{errors:?}");
+}

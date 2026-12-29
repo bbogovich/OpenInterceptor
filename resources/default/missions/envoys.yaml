@@ -125,16 +125,16 @@ missions:
       draw: [salvage]
       lose: ["relation(senate, -6)"]
     chatter:
-      - {when: "time > 2s", line: "@chat.envoy_hello"}
-      - {when: arrived(envoys), line: "@chat.envoy_shuttle"}
-      - {when: arrived(raiders), line: "@chat.envoy_hunted"}
-      - {when: docking(envoys) > 0, line: "@chat.envoy_docked"}
-      - {when: arrived(chasers), line: "@chat.envoy_chased"}
-      - {when: arrived(besiegers), line: "@chat.envoy_siege"}
-      - {when: docked(envoys) > 0, line: "@chat.envoy_done"}
-      - {when: members(envoys) >= 2, line: "@chat.envoy_second"}
-      - {when: returned(envoys) > 0, line: "@chat.envoy_home"}
-      - {when: members(envoys) >= 2 and gone(envoys) and returned(envoys) == 0, line: "@chat.envoy_failed"}
+      - {when: "time > 2s", line: "@chat.envoy_hello", speaker: civilian_ship}
+      - {when: arrived(envoys), line: "@chat.envoy_shuttle", speaker: civilian_ship}
+      - {when: arrived(raiders), line: "@chat.envoy_hunted", speaker: civilian_ship}
+      - {when: docking(envoys) > 0, line: "@chat.envoy_docked", speaker: civilian_ship}
+      - {when: arrived(chasers), line: "@chat.envoy_chased", speaker: civilian_ship}
+      - {when: arrived(besiegers), line: "@chat.envoy_siege", speaker: civilian_ship}
+      - {when: docked(envoys) > 0, line: "@chat.envoy_done", speaker: civilian_ship}
+      - {when: members(envoys) >= 2, line: "@chat.envoy_second", speaker: civilian_ship}
+      - {when: returned(envoys) > 0, line: "@chat.envoy_home", speaker: civilian_ship}
+      - {when: members(envoys) >= 2 and gone(envoys) and returned(envoys) == 0, line: "@chat.envoy_failed", speaker: civilian_ship}
     debrief: {win: "@debrief.envoy.win", draw: "@debrief.envoy.draw", lose: "@debrief.envoy.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
     random:
@@ -149,8 +149,8 @@ missions:
         - {briefing: "@mission.envoy_works.brief", roles: {host: {class: manufacturing_center, faction: prospectors}}}
         - {briefing: "@mission.envoy_mine.brief", roles: {host: {class: mining_facility, faction: prospectors}}}
       enemy:
-        - {roles: {hunters: {class: [scout_saucer, raider_saucer]}, raiders: {class: [scout_saucer, raider_saucer]}, dock_raiders: {class: [scout_saucer, raider_saucer]}, chasers: {class: [scout_saucer, raider_saucer]}, prowler: {class: [scout_saucer, raider_saucer]}, besiegers: {class: [scout_saucer, raider_saucer]}}, chatter+: [{when: arrived(hunters), line: "@chat.envoy_dominion"}]}
-        - {roles: {hunters: {class: [patched_rod, hotrod]}, raiders: {class: [patched_rod, hotrod]}, dock_raiders: {class: [patched_rod, hotrod]}, chasers: {class: [patched_rod, hotrod]}, prowler: {class: [patched_rod, hotrod]}, besiegers: {class: [patched_rod, hotrod]}}, chatter+: [{when: arrived(hunters), line: "@chat.envoy_pirates"}]}
+        - {roles: {hunters: {class: [scout_saucer, raider_saucer]}, raiders: {class: [scout_saucer, raider_saucer]}, dock_raiders: {class: [scout_saucer, raider_saucer]}, chasers: {class: [scout_saucer, raider_saucer]}, prowler: {class: [scout_saucer, raider_saucer]}, besiegers: {class: [scout_saucer, raider_saucer]}}, chatter+: [{when: arrived(hunters), line: "@chat.envoy_dominion", speaker: civilian_ship}]}
+        - {roles: {hunters: {class: [patched_rod, hotrod]}, raiders: {class: [patched_rod, hotrod]}, dock_raiders: {class: [patched_rod, hotrod]}, chasers: {class: [patched_rod, hotrod]}, prowler: {class: [patched_rod, hotrod]}, besiegers: {class: [patched_rod, hotrod]}}, chatter+: [{when: arrived(hunters), line: "@chat.envoy_pirates", speaker: civilian_ship}]}
       # Is the host attacked too?
       siege:
         - {weight: 3, roles: {besiegers: {arrive: "time < 0s"}}}      # they never come

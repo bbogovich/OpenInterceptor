@@ -14,12 +14,12 @@
 //! | Name | Shows |
 //! |---|---|
 //! | `radar_front`, `radar_rear` | contacts in the front / rear hemisphere, by angle off the nose |
-//! | `mfd` | the multi-function display: target, weapons, ship status or navigation page |
+//! | `mfd` | the multi-function display: target, weapons, ship status or navigation page, or whoever is talking on the radio |
 //! | `gauge1`–`gauge4` | what the cockpit's `gauges:` says (speed, energy, shields, hull by default) |
 //! | `speed` | the speedometer: throttle needle and speed |
 //! | `ship_status` | shields (and, with `show: layers`, armour and hull) fore and aft |
 //! | `enemy_lock`, `missile`, `beam`, `link` | the top bar: enemy lock light, active missile, active beam and charge, gun link |
-//! | `message` | the latest pilot messages |
+//! | `message` | what is received on the radio, and the notices of the craft's instruments (see [`received`]) |
 //! | `power` | beam and shield charge settings (A–E), power budget, shield balance and the fore/aft shield levels |
 //! | `systems` | one lamp per fitted system: working, damaged, knocked out, destroyed, switched on, being repaired |
 //!
@@ -401,7 +401,9 @@ pub fn format_distance(m: f32) -> String {
     }
 }
 
-/// Recent pilot messages with timestamps.
+/// The lines the pilot is told, with timestamps: the notices of the craft's instruments, which
+/// show for a moment, and a copy of what is received on the radio, for the tablet console
+/// ([`received::Inbox`] shows those).
 #[derive(Debug, Default)]
 pub struct MessageLog {
     /// When each came, its text, and whether somebody said it (a call) or an instrument did.
@@ -411,17 +413,16 @@ pub struct MessageLog {
     total: u64,
 }
 
-/// Seconds a message stays on the message line.
-pub const MESSAGE_TIME: f64 = 4.0;
+/// Seconds a notice shows.
+pub const NOTICE_TIME: f64 = 4.0;
 
 impl MessageLog {
-    /// Adds a line that arrived at time `now`.
+    /// Adds a notice that came at time `now`.
     pub fn push(&mut self, now: f64, text: impl Into<String>) {
         self.add(now, text.into(), false);
     }
 
-    /// Adds a call: a line somebody says to the player (the radio, the mission). With
-    /// `flight.calls_first` nothing else shows until it has had its time.
+    /// Adds a call: a line somebody says to the player (the radio, the mission).
     pub fn push_call(&mut self, now: f64, text: impl Into<String>) {
         self.add(now, text.into(), true);
     }
@@ -432,11 +433,6 @@ impl MessageLog {
         if self.entries.len() > 32 {
             self.entries.remove(0);
         }
-    }
-
-    /// The newest message, however old (for "repeat last message").
-    pub fn last(&self) -> Option<&str> {
-        self.entries.last().map(|(_, s, _)| s.as_str())
     }
 
     /// How many messages have been pushed in all.
@@ -450,19 +446,10 @@ impl MessageLog {
         self.entries[self.entries.len() - new..].iter().map(|(_, s, _)| s.as_str())
     }
 
-    /// What the message line shows: the newest call for as long as it lasts, and only then
-    /// the newest message.
-    pub fn line(&self, now: f64, calls_first: bool) -> Option<&str> {
-        let fresh = |e: &&(f64, String, bool)| now - e.0 < MESSAGE_TIME;
-        let call = self.entries.iter().rev().filter(fresh).find(|e| calls_first && e.2);
-        call.or_else(|| self.entries.last().filter(fresh)).map(|e| e.1.as_str())
-    }
-
-    /// Up to `n` messages younger than [`MESSAGE_TIME`], newest last.
-    pub fn visible(&self, now: f64, n: usize) -> Vec<&str> {
-        let recent: Vec<&str> =
-            self.entries.iter().filter(|(t, ..)| now - t < MESSAGE_TIME).map(|(_, s, _)| s.as_str()).collect();
-        recent[recent.len().saturating_sub(n)..].to_vec()
+    /// The newest notice while it is fresh, and when it came.
+    pub fn notice(&self, now: f64) -> Option<(&str, f64)> {
+        let newest = self.entries.iter().rev().find(|e| !e.2);
+        newest.filter(|e| now - e.0 < NOTICE_TIME).map(|e| (e.1.as_str(), e.0))
     }
 }
 
@@ -488,6 +475,7 @@ pub mod draw;
 pub mod glyphs;
 pub mod instruments;
 pub mod layout;
+pub mod received;
 
 #[cfg(test)]
 mod tests {
@@ -497,14 +485,12 @@ mod tests {
     use glam::Quat;
 
     #[test]
-    fn a_call_keeps_the_message_line_until_its_time_is_over() {
+    fn a_notice_shows_for_a_moment_and_a_call_is_none() {
         let mut log = MessageLog::default();
-        log.push_call(10.0, "Help us, Comet!");
         log.push(11.0, "MISSILE LOCK");
-        assert_eq!(log.line(11.0, true), Some("Help us, Comet!"));
-        assert_eq!(log.line(11.0, false), Some("MISSILE LOCK"), "without the rule the newest shows");
-        log.push(10.5 + MESSAGE_TIME, "WEAPONS FULL");
-        assert_eq!(log.line(10.5 + MESSAGE_TIME, true), Some("WEAPONS FULL"));
+        log.push_call(12.0, "Help us, Comet!");
+        assert_eq!(log.notice(12.0), Some(("MISSILE LOCK", 11.0)), "calls have rows of their own");
+        assert_eq!(log.notice(11.0 + NOTICE_TIME), None);
     }
 
     #[test]
@@ -629,17 +615,8 @@ mod tests {
     }
 
     #[test]
-    fn messages_expire_and_keep_the_newest() {
-        let mut log = MessageLog::default();
-        log.push(0.0, "old");
-        log.push(3.0, "a");
-        log.push(3.5, "b");
-        assert_eq!(log.visible(4.5, 5), vec!["a", "b"]);
-        assert_eq!(log.visible(4.5, 1), vec!["b"]);
-        for i in 0..40 {
-            log.push(10.0, format!("{i}"));
-        }
-        assert_eq!(log.visible(10.0, 100).len(), 32, "bounded history");
+    fn distances_read_in_metres_or_kilometres() {
+        assert_eq!(format_distance(850.0), "850 m");
         assert_eq!(format_distance(12_400.0), "12.4 km");
         assert_eq!(default_instruments().len(), 14);
     }

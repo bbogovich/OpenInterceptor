@@ -93,6 +93,14 @@ impl FlightSession {
         } else {
             Default::default()
         };
+        // Whoever is talking on the radio takes the MFD's place for a while.
+        let picture = self.received.picture();
+        if let Some(p) = picture {
+            self.comms.load(&ctx.content, &self.world.rules, p.speaker);
+        }
+        let talk = picture.map(|p| self.comms.talk(p, self.world.time));
+        // Without an MFD (its panel is hidden, or the craft is gone) it is a small panel.
+        let on_mfd = alive && instruments.contains_key("mfd") && !(custom && self.hide.iter().any(|h| h == "mfd"));
         let frame = HudFrame {
             world: &self.world,
             player: self.player,
@@ -102,6 +110,8 @@ impl FlightSession {
             mfd: self.mfd,
             nav,
             messages: &self.messages,
+            received: &self.received,
+            talk,
             now: self.world.time,
             glass: !with_art,
             backdrops: !custom,
@@ -146,13 +156,28 @@ impl FlightSession {
         if alive {
             hud::draw::draw_instruments(&frame);
         }
-        self.comms.draw(&self.world.rules, self.world.time);
+        if let Some(talk) = talk.filter(|_| !on_mfd) {
+            // Top left, under the status line, and below the message list while that is open.
+            let look = &self.world.rules.flight.messages.log;
+            let list = self.message_box.since(get_time(), look.time).map(|_| hud::draw::log_rect(look, screen));
+            let h = (screen.y * 0.2).clamp(90.0, 220.0);
+            let y = list.map_or(screen.y * 0.09, |r| r[1] + r[3] + 8.0);
+            hud::draw::draw_talk([12.0, y, h * 4.0 / 3.0, h], &talk, 1.0);
+        }
         // Nav point marker.
         if let Some((name, p)) = nav {
             if let Some(s) = cam.project(p, screen) {
                 draw_poly_lines(s.x, s.y, 4, 8.0, 45.0, 1.5, SKYBLUE);
                 draw_text(&name.to_uppercase(), s.x + 10.0, s.y, 16.0, SKYBLUE);
             }
+        }
+    }
+
+    /// The list of received messages, while it is open.
+    pub(super) fn draw_message_box(&self, screen: Vec2) {
+        let look = &self.world.rules.flight.messages.log;
+        if let Some(since) = self.message_box.since(get_time(), look.time).filter(|_| !self.debrief_shown()) {
+            hud::draw::draw_log(look, &self.received, self.world.time, since, screen);
         }
     }
 
