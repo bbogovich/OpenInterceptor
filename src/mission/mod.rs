@@ -121,6 +121,10 @@ pub struct Debrief {
 pub struct MissionRun {
     /// The mission's single objects, in the order of `objects:`.
     pub objects: Vec<ShipId>,
+    /// Who runs on whose power (`powers:`): (generator, the one it feeds).
+    power: Vec<(ShipId, ShipId)>,
+    /// The group with the player's craft alone in it, if a goal names it (`goal: {attack: player}`).
+    player_group: Option<usize>,
     /// (Shared, so that a tick can read it while it changes the rest.)
     pub def: std::sync::Arc<MissionDef>,
     pub player: ShipId,
@@ -532,6 +536,8 @@ impl MissionRun {
         let mut run = MissionRun {
             def: std::sync::Arc::new(def.clone()),
             objects: Vec::new(),
+            power: Vec::new(),
+            player_group: None,
             player: ShipId { index: 0, generation: 0 },
             roles: vec![RoleRun::default(); def.roles.len()],
             waves_done: vec![0; def.waves.len()],
@@ -604,7 +610,31 @@ impl MissionRun {
             w.groups.resize(run.passenger_groups().1 + 2, Vec::new());
         }
         run.prepare_boarding(&mut w);
+        let goals = def.roles.iter().flat_map(|r| r.goal.iter().chain(r.change.iter().filter_map(|c| c.goal.as_ref())));
+        if goals.flat_map(|g| &g.names).any(|n| n == crate::content::mission::PLAYER) {
+            // After the groups with fixed places: the roles', the passenger's and the boarders'.
+            w.groups.resize(w.groups.len().max(def.roles.len()), Vec::new());
+            run.player_group = Some(w.groups.len());
+            w.groups.push(vec![player]);
+        }
         Ok((w, run))
+    }
+
+    /// Whoever's generator is destroyed has no power any more (`powers:`).
+    fn cut_power(&mut self, w: &mut World) {
+        self.power.retain(|&(generator, fed)| {
+            let runs = w.get(generator).is_some();
+            if let Some(s) = w.get_mut(fed).filter(|_| !runs) {
+                s.unpowered = true;
+            }
+            runs
+        });
+    }
+
+    /// The mission's single objects (`objects:`), as they were placed.
+    #[cfg(test)]
+    pub fn objects_placed(&self) -> &[ShipId] {
+        &self.objects
     }
 
     /// Puts the mission's single objects (`objects:`) where they belong.
@@ -690,7 +720,8 @@ impl MissionRun {
         let name = &g.names[k % g.names.len()];
         let aboard = (name == crate::content::mission::PASSENGER).then(|| self.passenger_groups().1 + 1);
         let named = |n: &String| self.def.roles.iter().position(|r| &r.name == n);
-        let group = named(name).or(aboard)?;
+        let player = self.player_group.filter(|_| name == crate::content::mission::PLAYER);
+        let group = named(name).or(aboard).or(player)?;
         let kind = match (g.guard, g.take) {
             (true, _) => GoalKind::Guard,
             (_, true) => GoalKind::Take,
@@ -730,8 +761,9 @@ impl MissionRun {
     fn open_ways(&self, w: &mut World) {
         let home = self.def.jump.as_ref().is_some_and(|j| j.home.is_some());
         let decided = self.debrief.is_some() || self.secured;
-        let free =
-            (decided && self.enemies_holding(w) == 0) || (self.jump_ready && !self.jumped) || (self.jumped && home);
+        let free = (decided && !self.def.jump_only && self.enemies_holding(w) == 0)
+            || (self.jump_ready && !self.jumped)
+            || (self.jumped && home);
         w.jump_free = free.then(|| w.ships[self.player.index as usize].faction);
     }
 
@@ -859,6 +891,9 @@ impl MissionRun {
         let (lo, hi) = count.unwrap_or(role.count);
         let n = lo + ((next(&mut self.rng) * (hi - lo + 1) as f32) as u32).min(hi - lo);
         let at = at.cloned().unwrap_or_else(|| role.at.clone());
+        // Generators: one for each member there is of the role they feed.
+        let fed = role.powers.map(|r| self.roles[r].members.clone());
+        let n = fed.as_ref().map_or(n, |f| f.len() as u32);
         // Out of a hangar: with no such ship there any more, nobody comes.
         let port = match at.hangar {
             Some(r) => match self.port_of(w, r) {
@@ -917,6 +952,11 @@ impl MissionRun {
                     let r = w.rules.ship_id(&class).map_or(20.0, |c| w.shapes[c.0 as usize].radius);
                     mouth + out * (r + (n - 1 - k) as f32 * (r * 2.0 + 15.0))
                 }
+                // Beside its own, on the side the die says.
+                None if fed.is_some() => {
+                    let own = fed.as_ref().and_then(|f| w.get(f[k as usize])).map_or(centre, |s| s.position);
+                    own + bearing_dir([next(&mut self.rng) * 360.0, 0.0]) * at.distance
+                }
                 None => Self::clear_place(w, &class, centre + side * offset, way, at.clear),
             };
             let p = Placement {
@@ -952,6 +992,12 @@ impl MissionRun {
                 goal: None,
             };
             let id = w.spawn_placement(&p, self.player)?;
+            if let Some(own) = fed.as_ref().map(|f| f[k as usize]) {
+                self.power.push((id, own));
+                if let Some(s) = w.get_mut(id) {
+                    s.powers = Some(own);
+                }
+            }
             let launch =
                 port.map(|(by, _, out)| (by, w.get(by).map_or(Vec3::ZERO, |h| h.velocity) + out * LAUNCH_SPEED));
             if let Some(s) = w.get_mut(id) {
@@ -1135,6 +1181,7 @@ impl MissionRun {
         let mut lines = Vec::new();
         self.voices.clear();
         self.open_ways(w);
+        self.cut_power(w);
         self.change_errands(w);
         self.follow_orders(w, &mut lines);
         if self.debrief.is_some() {
@@ -1488,6 +1535,36 @@ mod tests {
             m.leave(&mut w, gives_up);
             let d = m.debrief.as_ref().unwrap();
             assert_eq!((d.result.as_str(), d.player_lost), ("win", gives_up));
+        }
+    }
+
+    /// `goal: {attack: player}`: past a nearer wingman, and however many are after the player already.
+    #[test]
+    fn a_goal_can_be_the_player() {
+        let target = |goal: &str| {
+            let (mut w, mut m) = mission(&format!(
+                "player: {{class: fighter}}\nroles:\n  mate: {{class: fighter, ai: idle, at: {{distance: 1km}}}}\n  foe: {{class: raider, at: {{distance: 2km}}{goal}}}\nobjectives: {{win: time > 1h}}\n"
+            ));
+            run(&mut w, &mut m, 1.0);
+            (w.get(m.roles[1].members[0]).unwrap().target, m.player, m.roles[0].members[0])
+        };
+        let (t, _, mate) = target("");
+        assert_eq!(t, Some(mate), "the nearest, without a goal");
+        let (t, me, _) = target(", goal: {attack: player}");
+        assert_eq!(t, Some(me));
+    }
+
+    /// `jump_only:`: a won battle with nobody left in it is still left by a jump point.
+    #[test]
+    fn with_jump_only_the_drive_never_works_elsewhere() {
+        for (key, free) in [("", true), ("jump_only: yes\n", false)] {
+            let (mut w, mut m) = mission(&format!(
+                "player: {{class: fighter}}\n{key}roles:\n  foe: {{class: raider, ai: idle, at: {{distance: 9km}}}}\nobjectives: {{win: time > 1h, secured: time > 0.5s}}\n"
+            ));
+            run(&mut w, &mut m, 1.0);
+            m.update(&mut w);
+            assert!(m.secured);
+            assert_eq!(w.jump_free.is_some(), free);
         }
     }
 

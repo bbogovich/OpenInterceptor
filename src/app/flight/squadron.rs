@@ -112,7 +112,9 @@ pub fn met(w: &World) -> Vec<String> {
 /// The ship that mate `k` flies.
 fn ship_of(run: &MissionRun, k: usize) -> Option<ShipId> {
     let name = squadron_role(k);
-    let role = run.def.roles.iter().position(|r| r.name == name)?;
+    // From the back: the squadron's roles are put after the mission's own, and a mission may have
+    // given one of its groups the same name.
+    let role = run.def.roles.iter().rposition(|r| r.name == name)?;
     run.roles[role].members.first().copied()
 }
 
@@ -222,8 +224,9 @@ mod tests {
     fn each_mate_flies_its_own_fit_and_reports_its_own_damage() {
         let r = rules();
         let classes: Vec<String> = r.ships.iter().map(|c| c.id.clone()).collect();
-        let text = "player: {class: fighter}\nroles:\n  foe: {class: raider, ai: idle, at: {distance: 9km}}\nobjectives: {win: destroyed_all(foe)}\n";
+        let text = "player: {class: fighter}\nroles:\n  foe: {class: raider, ai: idle, at: {distance: 9km}}\n  squadron_1: {class: raider, arrive: \"time > 99s\"}\nobjectives: {win: destroyed_all(foe)}\n";
         let doc = crate::formats::yaml::parse(text).unwrap();
+        // (`squadron_1`: a group of the mission's own that is called as the first mate's role is.)
         let def = MissionDef::parse("t", Get(&doc), 0, &classes, &r.difficulty_levels).unwrap();
         let beam = r.beams[0].id.clone();
         let mates = [mate(4, "Red Two", &[&beam], Some([0.5, 1.0, 1.0, 1.0, 1.0])), mate(7, "Red Three", &[], None)];

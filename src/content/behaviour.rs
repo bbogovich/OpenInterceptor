@@ -143,6 +143,8 @@ pub struct Params {
     /// Dock: it keeps still when it has nowhere to dock, or has been everywhere, instead of
     /// leaving by hyperspace (another state takes it on from there).
     pub waits: bool,
+    /// Turret: with engines and no goal it makes for its target, instead of keeping its course.
+    pub closes: bool,
     /// Fraction of top speed to fly at.
     pub speed: f32,
     /// Seconds between missile launches (0 = never fire missiles).
@@ -366,6 +368,7 @@ impl Default for Params {
             duration_most: 0.0,
             stops: 1,
             waits: false,
+            closes: false,
             speed: 1.0,
             missile_interval: 10.0,
             missile_range: 0.0,
@@ -914,6 +917,7 @@ impl BehaviourDef {
                 duration_most: stay.map_or(0.0, |s| s[1]),
                 stops: sg.num("stops").map_or(d.stops, |n| n.max(1.0) as u32),
                 waits: sg.bool("waits").unwrap_or(d.waits),
+                closes: sg.bool("closes").unwrap_or(d.closes),
                 speed: sg.qty("speed", Unit::Fraction).unwrap_or(d.speed).clamp(0.0, 1.0),
                 missile_interval: sg.qty("missiles", Unit::Time).unwrap_or(d.missile_interval).max(0.0),
                 missile_range: sg.qty("missile_range", Unit::Distance).unwrap_or(d.missile_range).max(0.0),

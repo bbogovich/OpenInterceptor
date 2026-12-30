@@ -959,10 +959,10 @@ mod tests {
         }
     }
 
-    /// The humming ring: every research ship lost brings a squadron of three waves, the last but
-    /// one a carrier with two frigates, and the last one the victory - but not yet the end.
+    /// The humming ring: the first research ship lost brings saucers in three waves, the second two
+    /// frigates, the third a carrier - and the victory, but not yet the end.
     #[test]
-    fn each_research_ship_lost_calls_a_squadron_and_the_last_but_one_a_carrier() {
+    fn each_research_ship_lost_calls_stronger_help() {
         let c = content("cadet");
         let (mut w, mut run) = battle(&c, "strange_ring");
         // The player and the wing look on, and nobody can hurt them.
@@ -983,34 +983,319 @@ mod tests {
         let scholars = members(&run, "scholars");
         assert_eq!(scholars.len(), 3);
         let count = |run: &crate::mission::MissionRun, r: &str| members(run, r).len();
+        let came = |run: &crate::mission::MissionRun| ["saucers", "frigates", "carrier"].map(|r| count(run, r));
         fly(&mut w, &mut run, 20.0);
-        assert_eq!((count(&run, "squadron_1"), count(&run, "carrier")), (0, 0), "nobody has called yet");
+        assert_eq!(came(&run), [0, 0, 0], "nobody has called yet");
         kill(&mut w, scholars[0]);
         fly(&mut w, &mut run, 20.0);
-        assert_eq!((count(&run, "squadron_1"), count(&run, "squadron_2"), count(&run, "carrier")), (2, 0, 0));
+        assert_eq!(came(&run), [2, 0, 0]);
         // Three waves, and no fourth.
         for wave in [4, 6, 6] {
-            for m in members(&run, "squadron_1") {
+            for m in members(&run, "saucers") {
                 kill(&mut w, m);
             }
             fly(&mut w, &mut run, 40.0);
-            assert_eq!(count(&run, "squadron_1"), wave);
+            assert_eq!(count(&run, "saucers"), wave);
         }
         kill(&mut w, scholars[1]);
         fly(&mut w, &mut run, 20.0);
-        let came = ["squadron_2", "carrier", "frigates"].map(|r| count(&run, r));
-        assert_eq!((came, run.secured), ([2, 1, 2], false));
+        assert_eq!((came(&run), run.secured), ([6, 2, 0], false));
         kill(&mut w, scholars[2]);
+        fly(&mut w, &mut run, 0.5);
+        assert!(run.secured && w.jump_free.is_none(), "won, and out by a jump point only");
         fly(&mut w, &mut run, 20.0);
-        assert!(run.secured && run.debrief.is_none(), "won, and the carrier is still there");
-        assert_eq!(count(&run, "squadron_3"), 2);
-        for r in ["carrier", "frigates", "squadron_2", "squadron_3"] {
+        assert_eq!(came(&run), [6, 2, 1]);
+        assert!(run.debrief.is_none(), "the carrier is still there");
+        for r in ["carrier", "frigates"] {
             for m in members(&run, r) {
                 kill(&mut w, m);
             }
         }
         fly(&mut w, &mut run, 2.0);
         assert_eq!(run.debrief.as_ref().map(|d| d.result.as_str()), Some("win"));
+    }
+
+    /// Over a planet nobody who flies on wings stops in the air: attacking a battery on the ground
+    /// they keep flying, do not crash, and hit it.
+    #[test]
+    fn wingmen_attack_ground_batteries_in_passes() {
+        let c = content("cadet");
+        let rules = Arc::new(c.rules.clone());
+        let def = rules.missions.iter().find(|m| m.id == "derelict").unwrap();
+        let mates: Vec<_> = (1..=2).map(|k| ("comet".to_string(), format!("Wing {k}"))).collect();
+        let shapes = Arc::new(collision_shapes(&c));
+        let (mut w, mut run) =
+            crate::mission::MissionRun::start(&def.with_squadron(&mates, 220.0), rules.clone(), shapes, None).unwrap();
+        let wing: Vec<_> = (0..2).map(|k| members(&run, &crate::content::mission::squadron_role(k))[0]).collect();
+        let lead = SoakPilot::Lead.flies_as().unwrap();
+        w.get_mut(run.player).unwrap().pilot = Pilot::Ai(ai::AiState::new(lead, None, glam::Vec3::ZERO));
+        let (mut slow, mut crashes, mut hits, mut at_generators, mut at_wreck) = (0, 0, 0, 0, 0);
+        for k in 0..(90.0 / TICK) as usize {
+            // (Only the flying is under test: nothing brings them down but the ground.)
+            for id in wing.iter().chain([&run.player]) {
+                w.get_mut(*id).unwrap().hull = 1e6;
+            }
+            w.step();
+            run.update(&mut w);
+            for e in &w.events {
+                match e {
+                    SimEvent::Collision { ship, .. } if wing.contains(ship) => crashes += 1,
+                    SimEvent::Hit { ship, .. } if members(&run, "flak").contains(ship) => hits += 1,
+                    SimEvent::Hit { ship, .. } if members(&run, "generators").contains(ship) => at_generators += 1,
+                    _ => {}
+                }
+            }
+            let wreck = |m: &&crate::sim::ShipId| {
+                w.get(**m).unwrap().target.is_some_and(|t| w.get(t).is_some_and(|t| t.scenery))
+            };
+            at_wreck += wing.iter().filter(wreck).count();
+            let hangs = |m: &&crate::sim::ShipId| w.get(**m).unwrap().velocity.length() < 80.0;
+            slow += if k > 600 { wing.iter().filter(hangs).count() } else { 0 };
+        }
+        assert_eq!(at_wreck, 0, "it is what they came for");
+        assert_eq!(crashes, 0, "into the ground");
+        assert!(slow < 2 * 80 * 60 / 20, "hanging in the air for {} s", slow / 60);
+        assert!(at_generators > 5, "{at_generators} hits on the generators, {hits} on the batteries");
+    }
+
+    /// Batteries on the ground shoot at what flies over them: the rule that makes pilots pull up
+    /// near the ground does not hold for them.
+    #[test]
+    fn batteries_on_the_ground_shoot() {
+        let c = content("cadet");
+        let (mut w, mut run) = battle(&c, "derelict");
+        let batteries = members(&run, "flak");
+        let place = w.get(batteries[0]).unwrap().position + glam::Vec3::Y * 1500.0;
+        let mut bolts = 0;
+        for _ in 0..(20.0 / TICK) as usize {
+            let s = w.get_mut(run.player).unwrap();
+            (s.hull, s.position, s.velocity) = (1e6, place, glam::Vec3::NEG_Z * 150.0);
+            w.step();
+            run.update(&mut w);
+            bolts += w.bolts.iter().filter(|b| batteries.contains(&b.owner) && b.age < 1.5 * TICK).count();
+        }
+        assert!(bolts > 5, "{bolts} shots in 20 s");
+        assert!(run.objects_placed().iter().any(|o| w.get(*o).is_some_and(|s| s.scenery)), "the derelict lies there");
+    }
+
+    /// Every battery has its own generator near it; with that destroyed it shoots no more, and with
+    /// all of them gone the battle is won.
+    #[test]
+    fn a_battery_without_its_generator_is_dead() {
+        let c = content("cadet");
+        let (mut w, mut run) = battle(&c, "ground_strike");
+        let (guns, houses) = (members(&run, "flak"), members(&run, "generators"));
+        assert_eq!((guns.len(), houses.len()), (3, 3));
+        let tick = |w: &mut World, run: &mut crate::mission::MissionRun, n: usize| {
+            for _ in 0..n {
+                w.get_mut(run.player).unwrap().hull = 1e6;
+                w.step();
+                run.update(w);
+            }
+        };
+        for (g, h) in guns.iter().zip(&houses) {
+            let gap = w.get(*g).unwrap().position - w.get(*h).unwrap().position;
+            assert!((glam::Vec2::new(gap.x, gap.z).length() - 150.0).abs() < 5.0, "beside it: {gap}");
+        }
+        w.get_mut(houses[0]).unwrap().alive = false;
+        tick(&mut w, &mut run, 3);
+        let dead = |w: &World| guns.iter().map(|g| w.get(*g).unwrap().disabled).collect::<Vec<_>>();
+        assert_eq!(dead(&w), [true, false, false], "its own and no other");
+        assert!(run.debrief.is_none());
+        for h in &houses[1..] {
+            w.get_mut(*h).unwrap().alive = false;
+        }
+        tick(&mut w, &mut run, 60);
+        assert_eq!(dead(&w), [true; 3]);
+        assert_eq!(run.debrief.as_ref().map(|d| d.result.as_str()), Some("win"));
+    }
+
+    /// Three batteries have the player in their sights, and the saucers attack all the same: guns
+    /// that cannot move take nobody's place (`flight.attackers: {guns: no}`).
+    #[test]
+    fn saucers_attack_a_lone_player_over_the_batteries() {
+        let c = content("cadet");
+        let (mut w, mut run) = battle(&c, "derelict");
+        let me = run.player;
+        let batteries = members(&run, "flak");
+        let place = w.get(batteries[0]).unwrap().position + glam::Vec3::Y * 1500.0;
+        let mut after = 0;
+        for _ in 0..(100.0 / TICK) as usize {
+            let s = w.get_mut(me).unwrap();
+            (s.hull, s.position, s.velocity) = (1e6, place, glam::Vec3::NEG_Z * 150.0);
+            for b in &batteries {
+                w.get_mut(*b).unwrap().hull = 1e6;
+            }
+            w.step();
+            run.update(&mut w);
+            after +=
+                members(&run, "escort").iter().filter(|m| w.get(**m).is_some_and(|s| s.target == Some(me))).count();
+        }
+        assert!(batteries.iter().any(|b| w.get(*b).unwrap().target == Some(me)), "the batteries are on it");
+        assert!(after > 10 * 60, "after the player for {} s only", after / 60);
+    }
+
+    /// The dreadnought turns to whoever it fights, and shoots at nobody its guns do not reach: a
+    /// craft that lies still behind it is hit after a while, and no shot goes the other way.
+    #[test]
+    fn a_dreadnought_comes_round_to_its_target() {
+        let c = content("cadet");
+        let rules = Arc::new(c.rules.clone());
+        let mut w = World::new(rules.clone(), Arc::new(collision_shapes(&c)), 5);
+        let (big, small) = (rules.ship_id("dreadnought").unwrap(), rules.ship_id("comet").unwrap());
+        let (them, us) = (rules.ship(big).faction, rules.ship(small).faction);
+        // Its stern towards the comet: that is where its guns cannot turn.
+        let foe = ai::AiState::new(ai::Behaviour::Enemy, None, glam::Vec3::ZERO);
+        let d = w.spawn(big, them, "d", glam::Vec3::ZERO, glam::Quat::IDENTITY, Pilot::Ai(foe));
+        let at = glam::Vec3::Z * 2000.0;
+        let me = w.spawn(small, us, "me", at, glam::Quat::IDENTITY, Pilot::External);
+        let (mut hits, mut wild) = (0, 0);
+        for _ in 0..(90.0 / TICK) as usize {
+            (w.get_mut(me).unwrap().hull, w.get_mut(me).unwrap().position) = (1e6, at);
+            w.step();
+            for b in w.bolts.iter().filter(|b| b.owner == d && b.age < 1.5 * TICK) {
+                wild += usize::from(b.velocity.normalize().dot((at - b.position).normalize()) < 0.9);
+            }
+            hits += w.events.iter().filter(|e| matches!(e, SimEvent::Hit { ship, .. } if *ship == me)).count();
+        }
+        assert_eq!(wild, 0, "shots into empty space");
+        assert!(hits > 0, "it never hits");
+    }
+
+    /// The saucers that come to the ring go for the player, wingmen or no wingmen; and the research
+    /// ships are so far apart that nobody shoots at two of them from one place.
+    #[test]
+    fn the_rings_saucers_go_for_the_player() {
+        for level in ["cadet", "ranger"] {
+            let c = content(level);
+            let rules = Arc::new(c.rules.clone());
+            let def = rules.missions.iter().find(|m| m.id == "strange_ring").unwrap();
+            let mates: Vec<_> = (1..=2).map(|k| ("comet".to_string(), format!("Wing {k}"))).collect();
+            let (def, shapes) = (def.with_squadron(&mates, 220.0), Arc::new(collision_shapes(&c)));
+            let (mut w, mut run) = crate::mission::MissionRun::start(&def, rules.clone(), shapes, None).unwrap();
+            let me = run.player;
+            let at = |w: &World, m: crate::sim::ShipId| w.get(m).unwrap().position;
+            let ring = at(&w, members(&run, "ring")[0]);
+            let ships = members(&run, "scholars");
+            for (a, b) in [(0, 1), (1, 2), (0, 2)] {
+                assert!(at(&w, ships[a]).distance(at(&w, ships[b])) > 2200.0, "{level}: {a} and {b}");
+            }
+            w.get_mut(ships[0]).unwrap().alive = false;
+            let (mut after, mut others, mut hits) = (0, 0, 0);
+            for k in 0..(80.0 / TICK) as usize {
+                // A slow round of the ring.
+                let turn = k as f32 * TICK * 0.08;
+                let s = w.get_mut(me).unwrap();
+                s.hull = 1e6;
+                s.position = ring + glam::Vec3::new(turn.cos(), 0.1, turn.sin()) * 1300.0;
+                s.velocity = glam::Vec3::new(-turn.sin(), 0.0, turn.cos()) * 104.0;
+                w.step();
+                run.update(&mut w);
+                let saucers = members(&run, "saucers");
+                let targets = saucers.iter().filter_map(|m| w.get(*m).and_then(|s| s.target));
+                targets.for_each(|t| if t == me { after += 1 } else { others += 1 });
+                hits += w.bolts.iter().filter(|b| saucers.contains(&b.owner) && b.age < 1.5 * TICK).count();
+            }
+            assert!(
+                after > 60 * 60 && others < after / 10,
+                "{level}: {after} ticks after the player, {others} after others"
+            );
+            assert!(hits > 5, "{level}: {hits} shots");
+        }
+    }
+
+    /// From the third research ship lost until the battle is over the hyperdrive works in a jump
+    /// point and nowhere else, whether anybody is left to fight at the moment or not.
+    #[test]
+    fn the_humming_ring_is_left_by_a_jump_point_only() {
+        let c = content("cadet");
+        let (mut w, mut run) = battle(&c, "strange_ring");
+        let me = run.player;
+        let free = w.get(members(&run, "ring")[0]).unwrap().position + glam::Vec3::Y * 1500.0;
+        assert!(w.jump_point_at(free).is_none());
+        for m in members(&run, "scholars") {
+            w.get_mut(m).unwrap().alive = false;
+        }
+        for k in 0..(90.0 / TICK) as usize {
+            // (Every enemy craft gone at once, each time some come: the emptiest it can be.)
+            for name in ["sentinels", "saucers", "frigates", "carrier"] {
+                for m in members(&run, name) {
+                    if let Some(s) = w.get_mut(m) {
+                        s.alive = false;
+                    }
+                }
+            }
+            let s = w.get_mut(me).unwrap();
+            (s.hull, s.position, s.velocity) = (1e6, free, glam::Vec3::ZERO);
+            s.controls.requests.hyperspace = k % 60 == 0;
+            w.step();
+            run.update(&mut w);
+            assert!(!w.may_jump(me), "after {:.1} s", k as f32 * TICK);
+            assert!(w.get(me).is_some_and(|s| s.hyperspace.is_none()), "after {:.1} s", k as f32 * TICK);
+        }
+        let gate = w.jump_points[0].at;
+        w.get_mut(me).unwrap().position = gate;
+        assert!(w.may_jump(me), "in a jump point it works");
+    }
+
+    /// The humming ring lies in the middle of a ball of laser mines, and its scholars work among
+    /// them. The mines shoot at the Guard, never at their own, and one of them alone is no danger.
+    #[test]
+    fn laser_mines_guard_the_humming_ring_on_every_side() {
+        for (level, count) in [("cadet", 36), ("ranger", 42)] {
+            let c = content(level);
+            let (mut w, run) = battle(&c, "strange_ring");
+            let ring = w.get(members(&run, "ring")[0]).unwrap().position;
+            let mines: Vec<_> = w
+                .live_ids()
+                .into_iter()
+                .filter(|m| w.rules.ship(w.get(*m).unwrap().class).id == "laser_mine")
+                .collect();
+            assert_eq!(mines.len(), count, "{level}");
+            let from_ring: Vec<glam::Vec3> = mines.iter().map(|m| w.get(*m).unwrap().position - ring).collect();
+            assert!(from_ring.iter().all(|d| d.length() < 3050.0), "the ball is centred on the ring");
+            // On every side: some in each of the eight corners of space.
+            for corner in 0..8 {
+                let on = |d: &&glam::Vec3| {
+                    usize::from(d.x > 0.0) + 2 * usize::from(d.y > 0.0) + 4 * usize::from(d.z > 0.0) == corner
+                };
+                assert!(from_ring.iter().any(|d| on(&d)), "{level}: none in corner {corner}");
+            }
+            // The scholars start inside the field, far from each other.
+            let scholars: Vec<glam::Vec3> =
+                members(&run, "scholars").iter().map(|s| w.get(*s).unwrap().position).collect();
+            for (k, s) in scholars.iter().enumerate() {
+                assert!(s.distance(ring) < 3000.0, "{level}: {s} is outside");
+                assert!(scholars[..k].iter().all(|o| o.distance(*s) > 2200.0), "{level}: side by side");
+            }
+            if level != "cadet" {
+                continue;
+            }
+            // Each has mines about it that reach whoever comes for it (their rays go 1.2 km).
+            for s in &scholars {
+                let near = mines.iter().filter(|m| w.get(**m).unwrap().position.distance(*s) < 1100.0).count();
+                assert!(near >= 2, "{level}: {near} mines about the scholar at {s}");
+            }
+            if level != "cadet" {
+                continue;
+            }
+            // A craft that waits beside one is shot at; the scholars are not.
+            let hull: Vec<f32> = members(&run, "scholars").iter().map(|s| w.get(*s).unwrap().hull).collect();
+            for m in members(&run, "sentinels").into_iter().chain(members(&run, "wing")) {
+                w.get_mut(m).unwrap().alive = false;
+            }
+            let me = run.player;
+            let mut hits = 0;
+            for _ in 0..(30.0 / TICK) as usize {
+                let s = w.get_mut(me).unwrap();
+                (s.position, s.velocity, s.hull) = (scholars[1] + glam::Vec3::Y * 300.0, glam::Vec3::ZERO, 1e6);
+                w.step();
+                hits += w.events.iter().filter(|e| matches!(e, SimEvent::Hit { ship, .. } if *ship == me)).count();
+            }
+            assert!(hits > 0, "the mines fire at whoever comes in");
+            let after: Vec<f32> = members(&run, "scholars").iter().map(|s| w.get(*s).unwrap().hull).collect();
+            assert_eq!(hull, after, "never at their own");
+        }
     }
 
     /// Stopped craft count as beaten, also when they are all that is left.

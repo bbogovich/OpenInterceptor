@@ -256,6 +256,11 @@ behaviours:
     states:
       watch: {do: stand_off, keep: 260m, range: 420m, speed: 50%}
 
+  # The same from afar: each stays on its own side of the ring, among the mines.
+  mine_tender:
+    states:
+      watch: {do: stand_off, keep: 700m, range: 2.8km, speed: 50%}
+
   # A surveyor on the last leg of its round.
   survey_leg:
     states:
@@ -291,11 +296,12 @@ behaviours:
     states:
       guns:
         do: turret
+        closes: yes
         range: 2.6km
         burst: {per_level: [1s, 1.2s, 1.5s, 2s]}
-        pause: {per_level: [2.5s, 2s, 1.5s, 1s]}
+        pause: {per_level: [2.2s, 1.8s, 1.4s, 1s]}
     skill:
-      aim: {per_level: [0.3, 0.45, 0.58, 0.7]}
+      aim: {per_level: [0.5, 0.6, 0.7, 0.78]}
       reaction: {per_level: [1.2s, 1s, 0.8s, 0.6s]}
 
   # Grappler tugs: drag off disabled rockets; fight back when shot at.
@@ -360,6 +366,19 @@ behaviours:
   space_mine:
     states:
       wait: {do: mine, range: {per_level: [100m, 120m, 140m, 160m]}}
+
+  # Laser mines: short bursts at whoever comes near, and long pauses to charge.
+  laser_mine:
+    prefer: {fighter: 1.5}
+    states:
+      guns:
+        do: turret
+        range: 1.2km
+        burst: 0.6s
+        pause: {per_level: [2.8s, 2.3s, 1.9s, 1.5s]}
+    skill:
+      aim: {per_level: [0.33, 0.46, 0.57, 0.66]}
+      reaction: {per_level: [1.3s, 1s, 0.8s, 0.6s]}
 
   # Station guns: turrets that track targets in range.
   station_turret:

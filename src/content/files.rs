@@ -843,6 +843,11 @@ fn mission_fields() -> Vec<Field> {
             ]),
             "a member shot down to this gives up: it is disabled for good",
         ),
+        f(
+            "powers",
+            name(),
+            "a role further up: one of these stands at.distance from each of its members, which is disabled once it is destroyed",
+        ),
         f("stays_disabled", Ty::Bool, "a disabled member never recovers: for craft the mission wants stopped (no)"),
         f(
             "scuttle",
@@ -1002,6 +1007,7 @@ fn mission_fields() -> Vec<Field> {
             Ty::Name,
             "in a campaign, the capital ship (base_types.<id>) that takes the first protected role",
         ),
+        f("jump_only", Ty::Bool, "the hyperdrive works at a jump point only, also when the battle is decided and no enemy is left (no)"),
         f("jump", Ty::Struct(super::mission::JumpDef::schema()), "a second part of the battle, in another place"),
         f("optional", Ty::Dict(Box::new(Ty::Condition)), "optional objectives, reported on the debrief"),
         f("orders", Ty::Text, "the primary objective in a few words, for the briefing (a @key)"),
@@ -1048,7 +1054,7 @@ fn mission_fields() -> Vec<Field> {
 fn goal() -> Ty {
     let who = || Ty::Either(Box::new(name()), Box::new(names()));
     Ty::Struct(vec![
-        f("attack", who(), "destroy these; turn on a defender only near them"),
+        f("attack", who(), "destroy these; turn on a defender only near them (player: the player's craft)"),
         f("guard", who(), "stay with these and meet what comes near them"),
         f(
             "take",
@@ -1132,6 +1138,7 @@ fn behaviour() -> Ty {
             Ty::Bool,
             "dock: with nowhere to dock, or when it is done, it keeps still instead of jumping out; stand_off: it stops once it is near enough (no)",
         ),
+        f("closes", Ty::Bool, "turret: with engines and no goal it makes for its target until its guns reach (no)"),
         f("speed", Ty::Qty(Unit::Fraction), "fraction of top speed"),
         f("missiles", time(), "seconds between missile launches (0 = none)"),
         f("missile_range", dist(), "launch missiles only this close (default 2.5 × range, at least 2 km)"),
@@ -1519,6 +1526,7 @@ fn flight() -> Ty {
             Ty::Struct(vec![
                 f("player", Ty::Num, "the most AI pilots on the player"),
                 f("other", Ty::Num, "the most on any other ship"),
+                f("guns", Ty::Bool, "turrets, batteries and mines count too (yes)"),
             ]),
             "how many AI pilots go for one target at a time (default: no limit)",
         ),

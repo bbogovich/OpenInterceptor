@@ -110,9 +110,14 @@ fn tier(w: &World, t: ShipId, leaders: Option<ShipId>, st: &AiState) -> Option<u
     if his && rule == LeadersTarget::Never {
         return None;
     }
+    // A gun's generator before the gun itself: it is bigger, softer, and stops the gun as well.
+    let feeds = s.powers.is_some_and(|g| w.get(g).is_some_and(|g| !g.disabled));
+    if w.ships.iter().any(|o| o.alive && o.powers == Some(t)) {
+        return Some(2 + his as u8);
+    }
     // Mines carry a warhead but do not come after anybody.
     let rounds = s.missiles.iter().any(|(_, n)| *n > 0);
-    let fights = !class.beams.is_empty() || (rounds && class.max_speed > 1.0);
+    let fights = feeds || !class.beams.is_empty() || (rounds && class.max_speed > 1.0);
     Some(match (fights, his) {
         (true, false) => 0,
         (true, true) => 1,

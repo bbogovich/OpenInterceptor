@@ -14,7 +14,7 @@ objects:
   dominion_flak:
     name: "@object.dominion_flak.name"
     description: "@object.dominion_flak.desc"
-    model_set: dominion_turret_pod
+    model_set: flak_battery
     kind: ground
     faction: dominion
     hit_points: 1200
@@ -22,3 +22,20 @@ objects:
     beams: [heavy_death_ray]
     turret_arc: 180
     behaviour: station_turret
+  # What the batteries of chapter 6 guard. A mission places it as scenery: nobody shoots at it.
+  crashed_saucer:
+    name: "@object.crashed_saucer.name"
+    description: "@object.crashed_saucer.desc"
+    model_set: crashed_saucer
+    kind: ground
+    faction: dominion
+    hit_points: 200000
+    armor: 20000
+  # Feeds a battery (a mission's `powers:`): a big thing that does not shoot back.
+  flak_generator:
+    name: "@object.flak_generator.name"
+    description: "@object.flak_generator.desc"
+    model_set: power_house
+    kind: ground
+    faction: dominion
+    hit_points: 800

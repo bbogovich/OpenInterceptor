@@ -628,6 +628,7 @@
                 "duration": {"description": "evade: how long; dock: how long it stays alongside, or [3min, 5min] for a time drawn by lot", "anyOf": [{"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}, {"type": "array", "items": {"anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}}]},
                 "stops": {"description": "dock: how many of the goal's ships it visits, one after the other (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "waits": {"description": "dock: with nowhere to dock, or when it is done, it keeps still instead of jumping out; stand_off: it stops once it is near enough (no)", "type": "boolean"},
+                "closes": {"description": "turret: with engines and no goal it makes for its target until its guns reach (no)", "type": "boolean"},
                 "speed": {"description": "fraction of top speed", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "missiles": {"description": "seconds between missile launches (0 = none)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "missile_range": {"description": "launch missiles only this close (default 2.5 × range, at least 2 km)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -946,7 +947,7 @@
                 "behaviour": {"description": "behaviour id instead of the class's", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                 "personalities": {"description": "behaviours its pilots are drawn from, with weights: {bold: 3, cautious: 1}", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
                 "goal": {"description": "whom the group attacks or guards (roles)", "type": "object", "additionalProperties": false, "properties": {
-                    "attack": {"description": "destroy these; turn on a defender only near them", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
+                    "attack": {"description": "destroy these; turn on a defender only near them (player: the player's craft)", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
                     "guard": {"description": "stay with these and meet what comes near them", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
                     "take": {"description": "disable these and leave them to the tugs; tugs fetch them (passenger: whoever has the passenger aboard)", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
                     "to": {"description": "with take, tugs: the role they bring them to, instead of jumping out with them", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
@@ -968,6 +969,7 @@
                     "hull": {"description": "the hull below which it gives up (50 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                     "line": {"description": "the message then; {name}: the craft", "type": "string"}
                   }},
+                "powers": {"description": "a role further up: one of these stands at.distance from each of its members, which is disabled once it is destroyed", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                 "stays_disabled": {"description": "a disabled member never recovers: for craft the mission wants stopped (no)", "type": "boolean"},
                 "scuttle": {"description": "a disabled member blows itself up while this holds (disabled enemies count as destroyed in it)", "type": "string"},
                 "spare": {"description": "while it holds the player's wingmen leave its members and their modules alone", "type": "string"},
@@ -979,7 +981,7 @@
                     "when": {"description": "when it first holds, also after the mission is decided", "type": "string"},
                     "behaviour": {"description": "the behaviour they fly from then on", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                     "goal": {"description": "whom they attack or guard from then on", "type": "object", "additionalProperties": false, "properties": {
-                        "attack": {"description": "destroy these; turn on a defender only near them", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
+                        "attack": {"description": "destroy these; turn on a defender only near them (player: the player's craft)", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
                         "guard": {"description": "stay with these and meet what comes near them", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
                         "take": {"description": "disable these and leave them to the tugs; tugs fetch them (passenger: whoever has the passenger aboard)", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
                         "to": {"description": "with take, tugs: the role they bring them to, instead of jumping out with them", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
@@ -1134,6 +1136,7 @@
               "text": {"description": "said when nobody carries it (a @key)", "type": "string"}
             }},
           "flagship": {"description": "in a campaign, the capital ship (base_types.<id>) that takes the first protected role", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+          "jump_only": {"description": "the hyperdrive works at a jump point only, also when the battle is decided and no enemy is left (no)", "type": "boolean"},
           "jump": {"description": "a second part of the battle, in another place", "type": "object", "additionalProperties": false, "properties": {
               "when": {"description": "when the player's hyperdrive leads there instead of home; it stays so", "type": "string"},
               "ready": {"description": "the line that says so (a @key)", "type": "string"},
@@ -1247,7 +1250,7 @@
                         "behaviour": {"description": "behaviour id instead of the class's", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                         "personalities": {"description": "behaviours its pilots are drawn from, with weights: {bold: 3, cautious: 1}", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
                         "goal": {"description": "whom the group attacks or guards (roles)", "type": "object", "additionalProperties": false, "properties": {
-                            "attack": {"description": "destroy these; turn on a defender only near them", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
+                            "attack": {"description": "destroy these; turn on a defender only near them (player: the player's craft)", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
                             "guard": {"description": "stay with these and meet what comes near them", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
                             "take": {"description": "disable these and leave them to the tugs; tugs fetch them (passenger: whoever has the passenger aboard)", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
                             "to": {"description": "with take, tugs: the role they bring them to, instead of jumping out with them", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
@@ -1269,6 +1272,7 @@
                             "hull": {"description": "the hull below which it gives up (50 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                             "line": {"description": "the message then; {name}: the craft", "type": "string"}
                           }},
+                        "powers": {"description": "a role further up: one of these stands at.distance from each of its members, which is disabled once it is destroyed", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                         "stays_disabled": {"description": "a disabled member never recovers: for craft the mission wants stopped (no)", "type": "boolean"},
                         "scuttle": {"description": "a disabled member blows itself up while this holds (disabled enemies count as destroyed in it)", "type": "string"},
                         "spare": {"description": "while it holds the player's wingmen leave its members and their modules alone", "type": "string"},
@@ -1280,7 +1284,7 @@
                             "when": {"description": "when it first holds, also after the mission is decided", "type": "string"},
                             "behaviour": {"description": "the behaviour they fly from then on", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                             "goal": {"description": "whom they attack or guard from then on", "type": "object", "additionalProperties": false, "properties": {
-                                "attack": {"description": "destroy these; turn on a defender only near them", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
+                                "attack": {"description": "destroy these; turn on a defender only near them (player: the player's craft)", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
                                 "guard": {"description": "stay with these and meet what comes near them", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
                                 "take": {"description": "disable these and leave them to the tugs; tugs fetch them (passenger: whoever has the passenger aboard)", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
                                 "to": {"description": "with take, tugs: the role they bring them to, instead of jumping out with them", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
@@ -1435,6 +1439,7 @@
                       "text": {"description": "said when nobody carries it (a @key)", "type": "string"}
                     }},
                   "flagship": {"description": "in a campaign, the capital ship (base_types.<id>) that takes the first protected role", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                  "jump_only": {"description": "the hyperdrive works at a jump point only, also when the battle is decided and no enemy is left (no)", "type": "boolean"},
                   "jump": {"description": "a second part of the battle, in another place", "type": "object", "additionalProperties": false, "properties": {
                       "when": {"description": "when the player's hyperdrive leads there instead of home; it stays so", "type": "string"},
                       "ready": {"description": "the line that says so (a @key)", "type": "string"},
@@ -2732,7 +2737,8 @@
         "formation": {"description": "the formation wingmen fly in when a role names none (formations.<id>; vee)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
         "attackers": {"description": "how many AI pilots go for one target at a time (default: no limit)", "type": "object", "additionalProperties": false, "properties": {
             "player": {"description": "the most AI pilots on the player", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
-            "other": {"description": "the most on any other ship", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+            "other": {"description": "the most on any other ship", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "guns": {"description": "turrets, batteries and mines count too (yes)", "type": "boolean"}
           }},
         "ai": {"description": "AI pilots: distances, times and habits", "type": "object", "additionalProperties": false, "properties": {
             "engage_radius": {"description": "a wingman firing at will takes enemies this near its leader (3km)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},

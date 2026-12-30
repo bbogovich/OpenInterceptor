@@ -188,6 +188,9 @@ pub struct RoleDef {
     pub inspect: Option<InspectDef>,
     /// Once disabled its members stay so (`stays_disabled:`): stopping them is the mission.
     pub stays_disabled: bool,
+    /// The role whose members these keep running, one each (`powers: flak`): each stands
+    /// `at.distance` from its own, and with it goes the power. The role comes earlier in the list.
+    pub powers: Option<usize>,
     /// While this holds the player's wingmen leave its members alone (`spare:`).
     pub spare: Option<Expr>,
     /// They count for another faction once a condition holds (`turns: {when, faction}`).
@@ -243,6 +246,7 @@ impl RoleDef {
             aim: None,
             inspect: None,
             stays_disabled: false,
+            powers: None,
             spare: None,
             turns: None,
             yields: None,
@@ -292,6 +296,9 @@ pub struct YieldDef {
 
 /// The name a goal uses for whichever craft the passenger is aboard (`goal: {take: passenger}`).
 pub const PASSENGER: &str = "passenger";
+
+/// The name a goal uses for the player's own craft (`goal: {attack: player}`). No role can have it.
+pub const PLAYER: &str = "player";
 
 /// `passenger:`: somebody aboard one craft of a role, whom both sides want
 /// ([`crate::mission`], `passenger.rs`). Roles are indices.
@@ -566,6 +573,9 @@ pub struct MissionDef {
     pub tasks: Vec<TaskDef>,
     /// `(seconds, result)`: the battle ends with `result` when the time runs out.
     pub timer: Option<(f32, String)>,
+    /// The hyperdrive works at a jump point only, to the very end: also once the battle is
+    /// decided and nobody is left (`jump_only:`), because more of them are on the way.
+    pub jump_only: bool,
     /// `(result, actions)`; results are win, lose, draw, retreat and killed.
     pub outcomes: Vec<(String, Vec<action::Action>)>,
     pub chatter: Vec<ChatterDef>,
@@ -882,6 +892,18 @@ impl MissionDef {
                     }
                 }),
                 stays_disabled: r.bool("stays_disabled").unwrap_or(false),
+                powers: match r.str("powers") {
+                    Some(p) => {
+                        let there = role_names.iter().position(|x| x.eq_ignore_ascii_case(p));
+                        let there = there.ok_or(at(format!("powers: unknown role '{p}'")))?;
+                        // (`roles` holds the ones read so far.)
+                        if there >= roles.len() {
+                            return Err(at(format!("powers: '{p}' must stand before it in roles:")));
+                        }
+                        Some(there)
+                    }
+                    None => None,
+                },
                 yields: r.node("yields").map(|n| {
                     let g = Get(n);
                     YieldDef {
@@ -898,6 +920,12 @@ impl MissionDef {
                 },
                 delay: seconds(r, "delay"),
             });
+        }
+        // One generator for each of those it powers: the briefing then says the right number.
+        for k in 0..roles.len() {
+            if let Some(p) = roles[k].powers {
+                roles[k].count = roles[p].count;
+            }
         }
         // `orders:` takes the place of `goal:`, `change:` and `escort:`; a `path:` alone is an
         // order to travel it.
@@ -1042,7 +1070,7 @@ impl MissionDef {
             }
             for n in r.goal.iter().flat_map(|g| g.names.iter().chain(&g.to)) {
                 let aboard = n == PASSENGER && g.node("passenger").is_some();
-                if !aboard && !roles.iter().any(|x| &x.name == n) {
+                if !aboard && n != PLAYER && !roles.iter().any(|x| &x.name == n) {
                     return Err(format!("roles.{}.goal: no role '{n}'", r.name));
                 }
             }
@@ -1092,6 +1120,7 @@ impl MissionDef {
             orders: g.str("orders").unwrap_or_default().to_string(),
             tasks,
             timer,
+            jump_only: g.bool("jump_only").unwrap_or(false),
             outcomes,
             chatter,
             debrief_names: {

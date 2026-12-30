@@ -430,6 +430,7 @@ pub fn rows(mission: &Node, role: &str, lists: &Lists) -> Vec<Row> {
     ] {
         row(&mut out, Ships, label, &[k], "no", flag(k));
     }
+    row(&mut out, Ships, "Powers", &["powers"], "nothing", choice("nothing", &map::roles(mission)));
     row(&mut out, Ships, "Wingmen spare it", &["spare"], "never", Control::Condition);
     // (`yields:` with only a line gives up at half the hull.)
     let gives_up = if at(mission, &key(mission, role, &["yields"])).is_some() { "50%" } else { "never" };
@@ -588,9 +589,9 @@ pub fn check_name(mission: &Node, old: Option<&str>, name: &str, levels: &[Strin
 }
 
 /// Keys whose values are names of groups.
-const NAME_KEYS: [&str; 19] = [
-    "of", "from", "hangar", "home", "escort", "attack", "guard", "take", "to", "role", "cargo", "guards", "aboard",
-    "shuttles", "ships", "boarders", "rescue", "avengers", "about",
+const NAME_KEYS: [&str; 20] = [
+    "of", "from", "hangar", "home", "powers", "escort", "attack", "guard", "take", "to", "role", "cargo", "guards",
+    "aboard", "shuttles", "ships", "boarders", "rescue", "avengers", "about",
 ];
 /// Keys whose values are conditions.
 const CONDITION_KEYS: [&str; 13] = [

@@ -27,7 +27,7 @@ import random
 import zlib
 
 from common import (Model, Part, Face, lathe, torus, sphere, cylinder_between, prism, box, frame, icosphere, frame_from_z,
-                    Z_TO_Y, IDENTITY, rot_x, scale_m, mat_apply, add, sub, mul, dot, cross, norm, length,
+                    Z_TO_Y, IDENTITY, rot_x, rot_y, rot_z, scale_m, mat_apply, add, sub, mul, dot, cross, norm, length,
                     validate_model, write_model, make_debris, signed_volume, PACK)
 
 # ---------------------------------------------------------------------------------------
@@ -809,6 +809,81 @@ def dominion_resonator():
             m.add(cylinder_between("needle", mul(d, 63.0), mul(d, 11.5), 1.1, "chrome", 8, radius_b=0.1))
     m.add(sphere("star", 9.0, "glow", 20, 10))
     m.add(torus("halo", 12.5, 0.5, "dome", 32, 6).transformed(Z_TO_Y, (0, 0, 0)))
+    return m
+
+
+def laser_mine():
+    """A Dominion laser mine, ~7 m (drawn larger, rules/stations.yaml): a black ball with a glowing belt, and eight stubby lenses
+    that look every way, so that whoever sees it can tell it from a mine that goes off."""
+    m = Model("laser_mine", DOMINION, FIGHTER)
+    m.add(sphere("ball", 3.2, "black", 14, 8))
+    m.add(torus("belt", 3.3, 0.35, "glow", 24, 5))
+    for x in (-1, 1):
+        for y in (-1, 1):
+            for z in (-1, 1):
+                d = mul((x, y, z), 1 / math.sqrt(3))
+                m.add(cylinder_between("barrel", mul(d, 2.8), mul(d, 5.0), 0.75, "chrome", 8))
+                m.add(sphere("lens", 0.7, "glow", 8, 4).transformed(IDENTITY, mul(d, 5.0)))
+    return m
+
+
+def flak_battery():
+    """A Dominion flak battery, ~18 m high, standing on the ground (+Y up): a black plinth that goes
+    down into the slope, a violet drum, and an orb with a ring of ray guns that look up and out."""
+    m = Model("flak_battery", DOMINION, FIGHTER)
+    plinth = [(-9.0, 0.0, "black"), (-9.0, 7.5, "black"), (0.0, 6.5, "black"), (0.4, 6.0, "chrome"), (0.8, 4.6, "hull"),
+              (4.2, 3.6, "hull"), (4.6, 4.0, "chrome"), (5.0, 3.6, "chrome"), (5.0, 0.0, "chrome")]
+    m.add(upright(lathe("plinth", plinth, "hull", 20, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=2)))
+    m.add(sphere("orb", 3.4, "dome", 20, 10).transformed(IDENTITY, (0, 7.2, 0)))
+    m.add(upright(torus("band", 3.45, 0.3, "glow", 28, 5), y=7.2))
+    for k in range(4):
+        a = math.radians(90 * k + 45)
+        d = (math.sin(a) * 0.62, 0.78, math.cos(a) * 0.62)
+        b, e = add((0, 7.2, 0), mul(d, 3.0)), add((0, 7.2, 0), mul(d, 9.0))
+        m.add(cylinder_between("barrel", b, e, 0.55, "chrome", 10, radius_b=0.35))
+        m.add(sphere("muzzle", 0.6, "glow", 8, 5).transformed(IDENTITY, e))
+    return m
+
+
+def power_house():
+    """The generator that feeds a flak battery, ~40 m across: a broad black hall with a glowing band,
+    two violet coils on its roof and a fuel ball at each end. (+Y up; it goes down into the slope.)"""
+    m = Model("power_house", DOMINION, FIGHTER)
+    hall = [(-14.0, 0.0, "black"), (-14.0, 17.0, "black"), (4.0, 17.0, "chrome"), (5.0, 17.0, "hull"), (9.0, 15.0, "hull"),
+            (10.0, 13.0, "chrome"), (10.0, 0.0, "chrome")]
+    m.add(upright(lathe("hall", hall, "hull", 8, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=2)))
+    m.add(upright(torus("band", 17.0, 0.7, "glow", 24, 5), y=2.0))
+    for x in (-6.0, 6.0):
+        m.add(cylinder_between("coil", (x, 9.5, 0), (x, 20.0, 0), 2.6, "violet", 14))
+        for y in (12.0, 15.0, 18.0):
+            m.add(upright(torus("ring", 2.9, 0.45, "glow", 14, 4), y=y, x=x))
+        m.add(sphere("cap", 2.7, "chrome", 14, 7).transformed(IDENTITY, (x, 20.0, 0)))
+    for z in (-19.0, 19.0):
+        m.add(sphere("tank", 5.0, "chrome", 16, 9).transformed(IDENTITY, (0, 3.0, z)))
+        m.add(cylinder_between("foot", (0, -14.0, z), (0, 1.0, z), 3.0, "black", 8))
+    return m
+
+
+def crashed_saucer():
+    """The derelict, ~90 m across: a great saucer that came down hard. It lies tilted with one rim
+    in the ground, its dome stove in, its lamps out, and torn plate all round it."""
+    m = Model("crashed_saucer", DOMINION, CAPITAL)
+    R = 45.0
+    body = [upright(lathe("disc", saucer_profile(R, 9.0, 8.0, 17.0), "hull", 48, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=5)),
+            upright(dome("dome", 7.5, 17.0, 11.0, "black", 28)),
+            upright(torus("dome_ring", 17.2, 1.0, "chrome", 36, 5), y=7.8)]
+    for k in range(14):  # dead lamps in the rim
+        a = 2 * math.pi * (k + 0.5) / 14
+        body.append(sphere("lamp", 1.3, "black", 8, 4).transformed(IDENTITY, (R * math.sin(a), 0, -R * math.cos(a))))
+    for k, (x, z, n) in enumerate(((9, -20, 9), (-14, -9, 7), (4, 13, 8))):  # broken ribs through the skin
+        a = math.radians(70 * k)
+        body.append(cylinder_between("rib", (x, 3, z), (x + 4 * math.sin(a), 12 + n, z + 4 * math.cos(a)), 0.9, "chrome", 8, radius_b=0.3))
+    for p in body:
+        m.add(p.transformed(rot_x(17)).transformed(rot_z(6), (0, 0, 0)))
+    outline = [(-6, -3), (-1, -5), (6, -2), (4, 1), (7, 4), (0, 3), (-5, 5)]
+    for k, (x, y, z, tilt) in enumerate(((52, -6, 18, 70), (60, -8, -12, 25), (-54, -6, 22, 50), (-30, -8, 58, 80), (22, -8, 62, 35))):
+        plate = prism("shard", outline, 0.6, "hull", side_mat="black")
+        m.add(plate.transformed(rot_x(tilt)).transformed(rot_y(50 * k), (x, y, z)))
     return m
 
 
@@ -2328,6 +2403,10 @@ SHIPS = [
     (dominion_carrier, 7), (science_station, 5), (science_ship, 4),
     # The Senate's envoys.
     (senate_courier, 5), (senate_shuttle, 4),
+    # The mines round the humming ring.
+    (laser_mine, 3),
+    # In the hills: the batteries, and what they guard.
+    (flak_battery, 3), (crashed_saucer, 4), (power_house, 3),
 ]
 
 

@@ -87,6 +87,11 @@ pub fn in_turn(w: &World, goal: &Goal, n: usize) -> Option<ShipId> {
 
 /// How many AI pilots hostile to `target` have it as their target, `me` not counted.
 pub fn attackers_on(w: &World, target: ShipId, me: Option<ShipId>) -> usize {
+    count_attackers(w, target, me, true)
+}
+
+/// [`attackers_on`]; without `guns` only those that fly count, not turrets, batteries and mines.
+fn count_attackers(w: &World, target: ShipId, me: Option<ShipId>, guns: bool) -> usize {
     let Some(t) = w.get(target) else { return 0 };
     // A pilot shooting off a ship's modules is on that ship.
     let after = |s: &super::Ship| {
@@ -98,6 +103,7 @@ pub fn attackers_on(w: &World, target: ShipId, me: Option<ShipId>) -> usize {
         .filter(|(i, s)| {
             s.alive
                 && after(s)
+                && (guns || (s.mount.is_none() && w.rules.ship(s.class).max_speed > 1.0))
                 && me.is_none_or(|m| m.index as usize != *i)
                 && matches!(s.pilot, super::Pilot::Ai(_))
                 && w.rules.hostile(s.faction, t.faction)
@@ -145,7 +151,7 @@ fn present(w: &World, me: ShipId, st: &AiState) -> Option<ShipId> {
 fn crowded(w: &World, me: ShipId, target: ShipId) -> bool {
     let Some(limit) = &w.rules.flight.attackers else { return false };
     let player = w.get(target).is_some_and(|t| t.is_player());
-    attackers_on(w, target, Some(me)) >= if player { limit.player } else { limit.other }
+    count_attackers(w, target, Some(me), limit.guns) >= if player { limit.player } else { limit.other }
 }
 
 /// A craft that can fight back or run: not a station, a mine or a drifting wreck.
@@ -754,7 +760,7 @@ mod tests {
     fn a_crowded_target_sends_the_next_pilot_to_another() {
         let mut w = world();
         let mut r = (*w.rules).clone();
-        r.flight.attackers = Some(Attackers { player: 1, other: 1 });
+        r.flight.attackers = Some(Attackers { player: 1, other: 1, guns: true });
         w.rules = Arc::new(r);
         let near = add(&mut w, false, Vec3::ZERO);
         let far = add(&mut w, false, Vec3::new(0.0, 0.0, -2000.0));

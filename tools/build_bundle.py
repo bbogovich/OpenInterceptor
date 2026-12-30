@@ -109,11 +109,15 @@ def main():
     if not args.skip_build:
         print("Building the engine...")
         run(cargo, "build", "--release", cwd=ROOT, env=env)
-    engine = ROOT / "target" / "release" / "openinterceptor"
+    # Where cargo has put it: CARGO_TARGET_DIR moves the build folder.
+    engine = Path(ROOT, os.environ.get("CARGO_TARGET_DIR") or "target") / "release" / "openinterceptor"
     if not engine.exists():
         fail(f"{engine} not found")
 
     number = version()
+    # New data with an old program looks right and plays wrong: the program must carry its number.
+    if number.encode() not in engine.read_bytes():
+        fail(f"{engine} is not version {number}; build it first")
     final = DIST / f"OpenInterceptor-{number}.app"
     DIST.mkdir(exist_ok=True)
     # Built beside the bundle and swapped in at the end (#144): a copy of the game running

@@ -313,6 +313,28 @@ pub fn top_speed(w: &World, ship: &Ship) -> f32 {
     }
 }
 
+/// The least speed at which `ship` stays up on its wings with some to spare, m/s; `None` where
+/// nothing pulls it down (in space), or when it hovers.
+pub fn flying_speed(w: &World, ship: &Ship) -> Option<f32> {
+    let class = w.rules.ship(ship.class);
+    let air = w.env.physics == crate::content::environment::Physics::Atmosphere;
+    (air && class.lift > 0.0 && !class.hover).then(|| (class.lift * 1.3).min(top_speed(w, ship) * 0.9))
+}
+
+/// Where to steer over a planet to get to `point`: there, or, while it lies behind, a point to the
+/// side on the same height - a level turn, where [`steer_towards`] alone would pull a loop and
+/// lose the speed that the wings need.
+pub fn wide_turn(ship: &Ship, point: Vec3) -> Vec3 {
+    let to = point - ship.position;
+    if to.normalize_or_zero().dot(ship.forward()) > 0.2 {
+        return point;
+    }
+    let ahead = Vec3::new(ship.forward().x, 0.0, ship.forward().z).normalize_or(Vec3::NEG_Z);
+    let right = ahead.cross(Vec3::Y);
+    let side = if to.dot(right) < 0.0 { -right } else { right };
+    ship.position + (ahead * 0.3 + side) * 800.0
+}
+
 /// Stick inputs that turn `ship` towards world point `point`.
 /// Returns `(pitch, yaw, roll, cos_angle_off_nose)`.
 pub fn steer_towards(ship: &Ship, point: Vec3) -> (f32, f32, f32, f32) {
@@ -546,6 +568,12 @@ pub fn think(w: &mut World) {
                 })
                 .unwrap_or(controls),
         };
+        // On wings nobody slows down below the speed that carries them, whatever they are at -
+        // except to land.
+        let mut controls = controls;
+        if let (Some(least), Some(v), None) = (flying_speed(w, ship), controls.hold_speed, state.docking) {
+            controls.hold_speed = Some(v.max(least));
+        }
         decisions.push((i, controls, target, state));
     }
     for (i, controls, target, state) in decisions {
@@ -846,7 +874,11 @@ fn fly(
             };
             // A gun platform with engines and a goal closes on it until its guns reach, and
             // stops there (without one it keeps the course and speed it came with).
-            let object = st.goal.and_then(|g| super::tactics::objective(w, me, &g)).and_then(|o| w.get(o));
+            // With `closes` and no goal it makes for whoever it is after: out of the guns' reach
+            // too, or it would sail on for ever with the enemy astern.
+            let after = || target.or_else(|| targeting::preferred_hostile(w, me, prefer).map(|(t, _)| t));
+            let object = st.goal.and_then(|g| super::tactics::objective(w, me, &g));
+            let object = object.or_else(|| after().filter(|_| p.closes)).and_then(|o| w.get(o));
             if let Some(o) = object.filter(|_| top_speed(w, ship) > 1.0) {
                 (c.pitch, c.yaw, c.roll, _) = steer_towards(ship, o.position);
                 let gap = ship.position.distance(o.position) - p.range * 0.6;
@@ -1034,6 +1066,17 @@ pub fn fly_to_slot(w: &World, ship: &Ship, leader: &Ship, slot: Vec3) -> Control
     let to_slot = slot - ship.position;
     let dist = to_slot.length();
     let mut c = Controls::default();
+    if let Some(least) = flying_speed(w, ship).filter(|least| leader.forward_speed() < *least) {
+        // Over a planet behind a leader who flies slower than these wings can: past the slot it
+        // goes on beside the leader's course for a while, then comes round in a wide turn.
+        // (Turning back at once it would bob up and down on the spot.)
+        let level = Vec3::new(leader.forward().x, 0.0, leader.forward().z).normalize_or(Vec3::NEG_Z);
+        let past = to_slot.dot(level) < 0.0 && dist < 1200.0;
+        let aim = if past { ship.position + level * 600.0 + Vec3::Y * to_slot.y.clamp(-100.0, 100.0) } else { slot };
+        (c.pitch, c.yaw, c.roll, _) = steer_towards(ship, wide_turn(ship, aim));
+        c.hold_speed = Some(least);
+        return c;
+    }
     if dist > 400.0 {
         // Far away: fly straight to the slot, burning if very far.
         let (p, y, r, _) = steer_towards(ship, slot);
@@ -1080,6 +1123,11 @@ pub fn formation_slot(w: &World, me: &Ship, leader: &Ship, offset: Vec3) -> Vec3
 /// within the next four seconds, a pilot pulls up to a climb ahead and holds a speed its wings can
 /// fly at. Returns the controls to use, or `None` when clear.
 pub fn avoid_ground(w: &World, ship: &Ship) -> Option<Controls> {
+    // What stands on the ground has nothing to pull up from. (It would do nothing else: these
+    // controls take the place of its own, and a battery would never fire.)
+    if w.rules.ship(ship.class).max_speed <= 0.0 {
+        return None;
+    }
     // Coming in to land at something on the ground.
     if matches!(&ship.pilot, Pilot::Ai(AiState { docking: Some(_), .. })) {
         return None;
@@ -1436,6 +1484,24 @@ pub(super) fn attack(w: &World, me: ShipId, target: ShipId, st: &mut AiState, p:
     if p.come_about > 0.0 && dist > p.come_about {
         st.break_timer = 0.0;
     }
+    // Wings need air speed: who flies on them cannot stop in front of a slow target, or on its
+    // tail. It attacks in passes, each from far enough away to come round and take aim.
+    let flying = flying_speed(w, ship).filter(|least| t.velocity.length() < *least);
+    if let Some(least) = flying {
+        let run = (least * 9.0).max(p.range);
+        if st.break_timer > 0.0 && dist < run {
+            let away = Vec3::new(ship.position.x - t.position.x, 0.0, ship.position.z - t.position.z);
+            // Straight over it and on: turning round right above it would lose the speed.
+            let along = Vec3::new(ship.forward().x, 0.0, ship.forward().z);
+            let on = if dist < run * 0.4 { along } else { away }.normalize_or(Vec3::NEG_Z);
+            let climb = (t.position.y + 500.0 - ship.position.y).clamp(-100.0, 300.0);
+            (c.pitch, c.yaw, c.roll, _) = steer_towards(ship, ship.position + on * 800.0 + Vec3::Y * climb);
+            c.hold_speed = Some(top);
+            st.lock_start = None;
+            return c;
+        }
+        st.break_timer = 0.0;
+    }
     if st.break_timer > 0.0 && !class.hidden_guns {
         // Breaking off: turn away and accelerate, then come round again.
         let away = ship.position + (ship.position - t.position).normalize_or(Vec3::Y) * 500.0 + ship.up() * 200.0;
@@ -1448,6 +1514,9 @@ pub(super) fn attack(w: &World, me: ShipId, target: ShipId, st: &mut AiState, p:
     let aim = aim_point(w, ship, target, st, skill, bolt_speed);
     let (pi, y, r, ahead) = steer_towards(ship, aim);
     (c.pitch, c.yaw, c.roll) = (pi, y, r * 0.5);
+    if flying.is_some() {
+        (c.pitch, c.yaw, c.roll, _) = steer_towards(ship, wide_turn(ship, aim));
+    }
     // The original's aim model: each frame the pilot fails its accuracy roll, it turns at
     // 6 % of its usual rate (a sluggish frame), so a 50 % pilot tracks half as well.
     let sluggish = skill.accuracy.is_some_and(|acc| next_random(&mut st.rng) >= acc);
@@ -1474,7 +1543,7 @@ pub(super) fn attack(w: &World, me: ShipId, target: ShipId, st: &mut AiState, p:
     if ahead < 0.5 {
         // The target is well off the nose: a slower ship comes round in less space.
         c.hold_speed = c.hold_speed.map(|v| v.min(top * p.turn_speed));
-    } else if p.close == Close::Tail && dist < p.keep + 2500.0 {
+    } else if p.close == Close::Tail && dist < p.keep + 2500.0 && flying.is_none() {
         // On its tail: the target's own speed, corrected towards the distance to keep.
         // Never faster than it can still brake from in the way left (v² = 2·a·d, with
         // half the engine's push in hand because the drag and the turn take some).
@@ -1557,7 +1626,11 @@ pub(super) fn attack(w: &World, me: ShipId, target: ShipId, st: &mut AiState, p:
         // stopped or turned back until it is much too near.
         Close::Tail => (dist < near && closing > top * 0.5) || dist < p.keep * 0.4,
     };
-    if breaks {
+    // A pass ends about two seconds before the target.
+    let breaks = flying.map_or(breaks, |least| dist < (least * 2.0).max(300.0));
+    if breaks && flying.is_some() {
+        st.break_timer = 20.0; // (until it is far enough away, see above)
+    } else if breaks {
         st.break_timer = if p.reengage_beyond > 0.0 { p.break_manoeuvre } else { p.break_time };
         st.break_started = w.time;
         // A radio call on breaking off: by chance, from a level on, never at the player.
@@ -1599,9 +1672,16 @@ fn turret(w: &World, me: ShipId, target: ShipId, st: &mut AiState, p: &Params, s
     let dir = (aim - ship.position).normalize_or(ship.forward());
     let dist = w.get(target).map(|t| t.position.distance(ship.position)).unwrap_or(f32::MAX);
     let ready = in_burst(st, p) && dist < p.range.min(reach * 0.95);
-    // It holds its fire while its own ship, or a friend, is in the way.
-    let firing = ready && sight_clear(w, me, ship, target, dir);
+    // It holds its fire while its own ship, or a friend, is in the way, and while the target is
+    // where the guns cannot turn (they would fire along the nose, into empty space).
+    let firing = ready && in_arc(ship, class, dir) && sight_clear(w, me, ship, target, dir);
     Controls { aim: Some(dir), fire_beams: firing, ..Default::default() }
+}
+
+/// Whether swivelling guns can point along `dir`. (Always for fixed guns: those are aimed with the
+/// whole ship.)
+fn in_arc(ship: &Ship, class: &crate::content::rules::ShipClass, dir: Vec3) -> bool {
+    class.turret_arc <= 0.0 || dir.dot(ship.forward()) >= class.turret_arc.to_radians().cos()
 }
 
 /// What a turret aims at: its target while it can reach and see it, looked at again every
@@ -1623,7 +1703,10 @@ fn turret_target(
     st.retarget_clock = w.rules.flight.ai.retarget_every;
     let open = |t: ShipId| {
         let to = w.ships[t.index as usize].position - ship.position;
-        to.length() <= p.range && sight_clear(w, me, ship, t, to.normalize_or(ship.forward()))
+        let dir = to.normalize_or(ship.forward());
+        to.length() <= p.range
+            && in_arc(ship, w.rules.ship(ship.class), dir)
+            && sight_clear(w, me, ship, t, to.normalize_or(ship.forward()))
     };
     current.filter(|t| open(*t)).or_else(|| targeting::preferred_among(w, me, prefer, open).map(|(t, _)| t)).or(current)
 }

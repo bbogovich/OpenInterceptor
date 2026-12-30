@@ -467,6 +467,22 @@ debris:
     speed: [10, 45]
     spin: [10, 60]
     life: 25s
+  power_house:
+    pieces: [models/power_house_debris1.obj, models/power_house_debris2.obj, models/power_house_debris3.obj]
+    pick: [3, 3]
+    speed: [15, 60]
+    spin: [20, 120]
+  flak_battery:
+    pieces: [models/flak_battery_debris1.obj, models/flak_battery_debris2.obj, models/flak_battery_debris3.obj]
+    pick: [2, 3]
+    speed: [15, 60]
+    spin: [20, 120]
+  laser_mine:
+    pieces: [models/laser_mine_debris1.obj, models/laser_mine_debris2.obj, models/laser_mine_debris3.obj]
+    pick: [2, 3]
+    speed: [20, 70]
+    spin: [40, 160]
+    life: 18s
   dominion_science:
     pieces: [models/dominion_science_debris1.obj, models/dominion_science_debris2.obj, models/dominion_science_debris3.obj, models/dominion_science_debris4.obj]
     pick: [3, 4]
@@ -910,6 +926,26 @@ modelsets:
       - {below: 33%, textures: {dominion_hull: textures/dominion_hull_burnt.png}}
     debris: dominion_harvester
     destroyed_effect: explosion_large
+  flak_battery:
+    intact: models/flak_battery.obj
+    damage:
+      - {below: 66%, textures: {dominion_hull: textures/dominion_hull_scorched.png}}
+      - {below: 33%, textures: {dominion_hull: textures/dominion_hull_burnt.png}}
+    debris: flak_battery
+    destroyed_effect: explosion_large
+  power_house:
+    intact: models/power_house.obj
+    damage:
+      - {below: 66%, textures: {dominion_hull: textures/dominion_hull_scorched.png}}
+      - {below: 33%, textures: {dominion_hull: textures/dominion_hull_burnt.png}}
+    debris: power_house
+    destroyed_effect: explosion_large
+  crashed_saucer:
+    intact: models/crashed_saucer.obj
+  laser_mine:
+    intact: models/laser_mine.obj
+    debris: laser_mine
+    destroyed_effect: explosion_small
   dominion_science:
     intact: models/dominion_science.obj
     damage:

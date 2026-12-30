@@ -288,9 +288,11 @@ missions:
         ai: enemy
         count: {per_level: [[3, 3], [4, 4], [5, 5], [6, 6]]}
         at: {distance: 4km, bearing: [0, 0], spread: 1200m}
+      # One beside each battery: a bigger target than the gun, and without it the gun is dead.
+      generators: {class: flak_generator, ai: idle, powers: flak, priority: true, at: {distance: 150m, from: flak}}
       escort: {class: scout_saucer, flight: true, goal: {guard: flak, respond: 4km, leash: 5km}, count: 2, arrive: "time > 60s", at: {distance: 6km, bearing: random}}
     objectives:
-      win: arrived(flak) and count(flak) == 0
+      win: arrived(flak) and active(flak) == 0
     outcomes:
       win: [score(flak_destroyed)]
     chatter:
@@ -600,6 +602,9 @@ missions:
     player: {class: choose}
     # Where help comes from: the first two for the squadrons, the third for the carrier.
     jump_points: [{distance: 4.5km, from: ring, bearing: [70, 5]}, {distance: 4.5km, from: ring, bearing: [-70, -5]}, {distance: 4km, from: ring, bearing: [0, 8]}]
+    # Laser mines all round the ring (the centre is the ring's place): its scholars work among them.
+    hazards:
+      minefield: {class: laser_mine, count: {per_level: [36, 42, 48, 54]}, radius: 3km, center: [-520, 175, -4970]}
     roles:
       # Not meant to be shot down (rules/probes.yaml): the wingmen do not even try.
       ring: {class: dominion_resonator, ai: idle, spare: "time >= 0", at: {distance: 5km, bearing: [6, 2]}}
@@ -609,71 +614,53 @@ missions:
         ai: enemy
         priority: true
         goal: {guard: ring}
-        count: {per_level: [3, 3, 4, 4]}
-        at: {distance: 350m, from: ring, bearing: random, spread: 100m}
+        count: 3
+        # Far apart, on different sides of the ring: each has to be fetched out of the mines by itself.
+        behaviour: mine_tender
+        at: {distance: 900m, from: ring, bearing: [0, 0], spread: 2.5km}
       wing: {class: comet, ai: wingman, at: {distance: 0m, spread: 80m}}
       sentinels:
         class: robot_sentinel
         goal: {guard: ring, respond: 2.5km, leash: 3km}
         count: {per_level: [2, 3, 3, 4]}
         at: {distance: 500m, from: ring, bearing: random, spread: 200m}
-      # Every research ship lost, or stopped, calls a squadron; each squadron has three waves.
-      squadron_1:
-        class: [scout_saucer, raider_saucer]
+      # The first research ship lost, or stopped, calls the saucers, three waves of them; the
+      # second the frigates; and the third the carrier, which is after the Guard's craft.
+      saucers:
+        class: [scout_saucer, raider_saucer, raider_saucer]
         flight: true
         surprise: true
-        count: {per_level: [2, 2, 3, 4]}
+        count: {per_level: [2, 3, 4, 5]}
+        # The sentinels already fill the places of those who may be after the player at a time, so
+        # the saucers are sent for the player by name, and no wingman draws them off (respond).
+        goal: {attack: player, respond: 0m}
         arrive: "members(scholars) - active(scholars) >= 1"
         at: {jump_point: other, from: ring, spread: 200m}
-      squadron_2:
-        class: raider_saucer
-        flight: true
-        surprise: true
-        count: {per_level: [2, 2, 3, 4]}
-        arrive: "members(scholars) - active(scholars) >= 2"
-        at: {jump_point: other, from: ring, spread: 200m}
-      squadron_3:
-        class: raider_saucer
-        flight: true
-        surprise: true
-        count: {per_level: [2, 2, 3, 4]}
-        arrive: "members(scholars) - active(scholars) >= 3"
-        at: {jump_point: other, from: ring, spread: 200m}
-      squadron_4:
-        class: raider_saucer
-        flight: true
-        surprise: true
-        count: {per_level: [2, 2, 3, 4]}
-        arrive: "members(scholars) - active(scholars) >= 4"
-        at: {jump_point: other, from: ring, spread: 200m}
-      # For the last research ship comes everything there is, and it is after the Guard's craft.
-      carrier:
-        class: dominion_carrier
-        behaviour: carrier_hunt
-        ai: enemy
-        surprise: true
-        arrive: "arrived(scholars) and active(scholars) <= 1"
-        at: {jump_point: 3, from: ring}
       frigates:
         class: dominion_frigate
         ai: enemy
         surprise: true
         count: 2
-        arrive: "arrived(scholars) and active(scholars) <= 1"
+        arrive: "members(scholars) - active(scholars) >= 2"
         at: {jump_point: 3, from: ring, spread: 700m}
+      carrier:
+        class: dominion_carrier
+        behaviour: carrier_hunt
+        ai: enemy
+        surprise: true
+        arrive: "members(scholars) - active(scholars) >= 3"
+        at: {jump_point: 3, from: ring}
     waves:
-      - {role: squadron_1, when: gone(squadron_1), after: 20s, times: 2}
-      - {role: squadron_2, when: gone(squadron_2), after: 20s, times: 2}
-      - {role: squadron_3, when: gone(squadron_3), after: 20s, times: 2}
-      - {role: squadron_4, when: gone(squadron_4), after: 20s, times: 2}
+      - {role: saucers, when: gone(saucers), after: 20s, times: 2}
+    # The hyperdrive works at a jump point only: a moment without enemies is no way out.
+    jump_only: yes
     objectives:
       # The Guard can delay the work, no more: without its scholars the ring is silent for a while,
       # and the carrier drives everybody off before they can turn to the ring itself. Won, then; and
       # whoever stays fights until the last of those who came is beaten.
       secured: active(scholars) == 0 or destroyed(ring)
       over: >-
-        gone(carrier) and gone(frigates) and active(squadron_1) + active(squadron_2)
-        + active(squadron_3) + active(squadron_4) == 0
+        arrived(carrier) and active(carrier) + active(frigates) + active(saucers) == 0
     timer: {after: 10min, then: lose}
     secondary:
       carrier_down: {when: destroyed(carrier), text: "@task.carrier_down", hidden: true, reward: ["money(300000)", score(flagship_lost)]}
@@ -684,7 +671,9 @@ missions:
       lose: [score(experiment_done)]
     chatter:
       - {when: "time > 2s", line: "@chat.ring_seen", speaker: guard_pilot}
-      - {when: arrived(squadron_1), line: "@chat.ring_help", speaker: guard_pilot}
+      - {when: "near(ring, 4.3km)", line: "@chat.ring_mines", speaker: guard_pilot}
+      - {when: arrived(saucers), line: "@chat.ring_help", speaker: guard_pilot}
+      - {when: arrived(frigates), line: "@chat.ring_frigates", speaker: guard_pilot}
       - {when: arrived(carrier), line: "@chat.ring_carrier", speaker: guard_pilot}
       # The job is done, and it is high time to leave.
       - {when: "arrived(scholars) and active(scholars) == 0", line: "@chat.ring_silent", speaker: guard_pilot}

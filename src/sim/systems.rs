@@ -720,7 +720,7 @@ pub fn is_disabled(s: &Ship, rules: &Ruleset) -> bool {
     });
     // A pilot out cold or dead (`damage.pilot_injury`) flies nothing either.
     let pilot_out = s.pilot_health.is_some_and(|h| h <= 0.0);
-    both_out || engine_failed || pilot_out || s.yielded
+    both_out || engine_failed || pilot_out || s.yielded || s.unpowered
 }
 
 /// Runs one tick of the systems (see the module docs).
@@ -780,7 +780,7 @@ pub fn step(w: &mut World, dt: f32) {
             s.broken_down = false;
         } else if !s.disabled {
             // A pilot who is out, or has given up, is no engine trouble.
-            let engines = !s.yielded && s.pilot_health.is_none_or(|h| h > 0.0);
+            let engines = !s.yielded && !s.unpowered && s.pilot_health.is_none_or(|h| h > 0.0);
             s.broken_down = rules.flight.breakdown.is_some() && engines && !s.ray_struck;
         }
         s.disabled = disabled;
@@ -812,7 +812,7 @@ fn recover(w: &mut World, id: ShipId, rules: &Ruleset, dt: f32) {
         o.alive && (o.towing == Some(id) || alongside)
     });
     let Some(s) = w.get_mut(id) else { return };
-    let helpless = s.yielded || s.pilot_health.is_some_and(|h| h <= 0.0);
+    let helpless = s.yielded || s.unpowered || s.pilot_health.is_some_and(|h| h <= 0.0);
     if held || helpless {
         return;
     }

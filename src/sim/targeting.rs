@@ -108,6 +108,10 @@ pub(super) fn weighted_hostiles(w: &World, me: ShipId, prefer: &[(Selector, f32)
 /// A hostile that faction `me` may pick automatically: not an objective `me` protects.
 /// (Cycling with T still reaches it, so the player can select it deliberately.)
 fn fair_game(w: &World, me: FactionId, s: &super::Ship) -> bool {
+    // Part of the landscape (an asteroid, a wreck on the ground): nobody's target.
+    if s.scenery {
+        return false;
+    }
     w.rules.hostile(me, s.faction) && s.protected_by != Some(me)
 }
 

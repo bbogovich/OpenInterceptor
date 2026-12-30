@@ -509,6 +509,10 @@ pub struct Ship {
     pub ray_struck: bool,
     /// Once disabled it stays so (a mission role's `stays_disabled:`).
     pub stays_disabled: bool,
+    /// What gave it power is gone (a mission role's `powers:`): it is disabled for good.
+    pub unpowered: bool,
+    /// The one that runs on this one's power (a mission role's `powers:`).
+    pub powers: Option<ShipId>,
     /// It has given up (a mission role's `yields:`): disabled for good, whatever is repaired.
     pub yielded: bool,
     /// The pilot's health with `damage.pilot_injury` (`None`: pilots are never hurt). At
@@ -1254,6 +1258,8 @@ impl World {
             broken_down: false,
             ray_struck: false,
             stays_disabled: false,
+            unpowered: false,
+            powers: None,
             yielded: false,
             recovers_in: None,
             wanted_whole: false,

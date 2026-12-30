@@ -27,6 +27,13 @@ beams:
     range: 3.8km
     look:
       width: [1.4, 3.2]
+  # A mine's battery is small: one mine stings, and a field of them wears a rocket down.
+  mine_laser:
+    inherit: paralyzer_ray
+    name: "@beam.mine_laser.name"
+    damage: {per_level: [15, 19, 24, 30]}
+    rate_of_fire: 2
+    range: 1.3km
 
 objects:
   guard_station:
@@ -96,6 +103,18 @@ objects:
     hit_points: 30
     missiles: {mine_warhead: 1}
     behaviour: space_mine
+  # A mine that shoots instead of going off. A few hits clear it away.
+  laser_mine:
+    name: "@object.laser_mine.name"
+    description: "@object.laser_mine.desc"
+    model_set: laser_mine
+    model_scale: 1.6
+    kind: mine
+    faction: dominion
+    hit_points: 90
+    beams: [mine_laser]
+    turret_arc: 180
+    behaviour: laser_mine
 
   # Station modules (mounted on the stations above).
   guard_turret:

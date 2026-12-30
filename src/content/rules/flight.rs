@@ -219,6 +219,9 @@ pub enum LinkModes {
 pub struct Attackers {
     pub player: usize,
     pub other: usize,
+    /// Whether guns that cannot move (turrets, batteries, mines) count too. They cannot choose
+    /// somebody else, so with them the limit may be reached before the first craft comes.
+    pub guns: bool,
 }
 
 /// AI pilot grades (`flight.pilot_grades`; the original's pilot record +0x28, a grade
@@ -876,7 +879,7 @@ pub(super) fn flight_rules(node: Option<&Node>, errors: &mut Vec<String>) -> Fli
         attackers: fl.and_then(|g| g.node("attackers")).map(|n| {
             // At least one: a limit of 0 would leave a target nobody may attack.
             let limit = |k: &str| Get(n).num(k).map_or(usize::MAX, |v| v.max(1.0) as usize);
-            Attackers { player: limit("player"), other: limit("other") }
+            Attackers { player: limit("player"), other: limit("other"), guns: Get(n).bool("guns").unwrap_or(true) }
         }),
         finish_own: fl.and_then(|g| g.qty("finish_own", Unit::Fraction)).unwrap_or(0.0).clamp(0.0, 1.0),
         formation: fl.and_then(|g| g.str("formation")).unwrap_or("vee").to_string(),

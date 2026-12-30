@@ -67,8 +67,9 @@ flight:
   squadron_spacing: 220m     # side by side at the start of a battle, with room to turn
   boost: 120
   # At most this many enemies go for the player (and for any other ship) at a time; the
-  # rest find someone else, or their mission's goal.
-  attackers: {player: {per_level: [2, 2, 3, 4]}, other: {per_level: [2, 2, 3, 3]}}
+  # rest find someone else, or their mission's goal. (Guns that cannot move do not count: three
+  # batteries on the ground would keep every saucer off.)
+  attackers: {player: {per_level: [2, 2, 3, 4]}, other: {per_level: [2, 2, 3, 3]}, guns: no}
   cost: 40
   lock_angle: 12
   radar_range: 6000

@@ -310,12 +310,15 @@ missions:
     inherit: ground_strike
     name: "@mission.derelict.name"
     briefing: "@mission.derelict.brief"
+    # The wreck, in the middle of the batteries (ground_strike puts them round this place).
+    objects:
+      - {class: crashed_saucer, position: [0, 0, 3000], heading: [30, 0], scenery: yes}
     order: 23
     starfield_seed: 123
     roles:
       escort: {class: [scout_saucer, raider_saucer], count: {per_level: [2, 2, 3, 4]}, arrive: "time > 40s"}
     objectives:
-      win: arrived(flak) and count(flak) == 0 and arrived(escort) and count(escort) == 0
+      win: arrived(flak) and active(flak) == 0 and arrived(escort) and count(escort) == 0
     chatter:
       - {when: "time > 3s", line: "@chat.derelict_seen", speaker: guard_pilot}
       - {when: arrived(escort), line: "@chat.saucers_inbound", speaker: guard_pilot}
@@ -511,6 +514,7 @@ missions:
     roles:
       works: {priority: true, class: prison_fort, ai: idle, at: {distance: 6km, bearing: [0, 0]}, inspect: {range: 900m, time: 3s, line: "@chat.site_photographed"}}
       flak: {class: dominion_flak, ai: enemy, count: {per_level: [2, 3, 4, 5]}, at: {distance: 1.8km, from: works, bearing: [180, 0], spread: 1100m}}
+      generators: {class: flak_generator, ai: idle, powers: flak, at: {distance: 150m, from: flak}}
       patrol: {class: scout_saucer, flight: true, goal: {guard: works, respond: 4km, leash: 5km}, count: {per_level: [1, 2, 2, 3]}, arrive: "time > 45s", at: {distance: 5km, from: works, bearing: random}}
     objectives:
       win: inspected(works) >= 1
