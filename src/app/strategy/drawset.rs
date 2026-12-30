@@ -149,6 +149,7 @@ impl StrategyScreen {
                 self.placing_module =
                     screen.items.iter().any(|w| offers(w) && w.panel.as_deref().is_none_or(|p| self.panel_shown(p)));
             }
+            self.covered = !top || self.dropdown.is_some();
             self.draw_backdrop(ctx, screen, &layout);
             ctx.ui.focus.layer(id);
             let opened_now = self.dropdown.is_none();

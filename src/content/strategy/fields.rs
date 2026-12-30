@@ -467,6 +467,11 @@ fn hardware_fields() -> Vec<Field> {
                 f("off_lanes", Ty::Bool, "an engine: a craft with it flies straight, without lanes (no)"),
                 f("speed", Ty::Qty(Unit::Fraction), "an engine: in battle its craft is this much faster (0)"),
                 f("study", Ty::Bool, "cannot be fitted before the topic that unlocks it is known (no)"),
+                f(
+                    "shows",
+                    Ty::Name,
+                    "the 3D model the hangar shows in a socket that carries it: a model set or a ship or object class",
+                ),
             ])),
             "equipment and goods",
         ),

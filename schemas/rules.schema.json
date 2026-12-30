@@ -1160,7 +1160,7 @@
                   "text": {"description": "what the briefing calls it (a @key)", "type": "string"},
                   "hidden": {"description": "not told in the briefing (no)", "type": "boolean"},
                   "about": {"description": "the role it is about; dropped when a campaign sends none of that role", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
-                  "reward": {"description": "actions, as in outcomes: (money(50000), score(x), intel(y) …)", "type": "array", "items": {"type": "string"}}
+                  "reward": {"description": "actions, as in outcomes: (money(50000), page(x), one_of(…) …)", "type": "array", "items": {"type": "string"}}
                 }}]}},
           "tertiary": {"description": "what the intelligence service would like, with a reward", "type": "object", "additionalProperties": {"anyOf": [{"type": "string"}, {"type": "object", "additionalProperties": false, "properties": {
                   "when": {"description": "met once this has held", "type": "string"},
@@ -1168,13 +1168,13 @@
                   "text": {"description": "what the briefing calls it (a @key)", "type": "string"},
                   "hidden": {"description": "not told in the briefing (no)", "type": "boolean"},
                   "about": {"description": "the role it is about; dropped when a campaign sends none of that role", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
-                  "reward": {"description": "actions, as in outcomes: (money(50000), score(x), intel(y) …)", "type": "array", "items": {"type": "string"}}
+                  "reward": {"description": "actions, as in outcomes: (money(50000), page(x), one_of(…) …)", "type": "array", "items": {"type": "string"}}
                 }}]}},
           "timer": {"description": "a time limit", "type": "object", "additionalProperties": false, "properties": {
               "after": {"description": "battle time", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
               "then": {"description": "the result when it runs out", "enum": ["win", "lose", "draw", "retreat"]}
             }},
-          "outcomes": {"description": "result: actions (score(x), salvage, relation(f, +n) …)", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
+          "outcomes": {"description": "result: actions (score(x), salvage, relation(f, +n), research(t), page(id), craft(hull), one_of(…) …)", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
           "chatter": {"description": "radio lines", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
                 "when": {"description": "said once when this first holds", "type": "string"},
                 "after": {"description": "said only once `when` has held for this long; 0", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1463,7 +1463,7 @@
                           "text": {"description": "what the briefing calls it (a @key)", "type": "string"},
                           "hidden": {"description": "not told in the briefing (no)", "type": "boolean"},
                           "about": {"description": "the role it is about; dropped when a campaign sends none of that role", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
-                          "reward": {"description": "actions, as in outcomes: (money(50000), score(x), intel(y) …)", "type": "array", "items": {"type": "string"}}
+                          "reward": {"description": "actions, as in outcomes: (money(50000), page(x), one_of(…) …)", "type": "array", "items": {"type": "string"}}
                         }}]}},
                   "tertiary": {"description": "what the intelligence service would like, with a reward", "type": "object", "additionalProperties": {"anyOf": [{"type": "string"}, {"type": "object", "additionalProperties": false, "properties": {
                           "when": {"description": "met once this has held", "type": "string"},
@@ -1471,13 +1471,13 @@
                           "text": {"description": "what the briefing calls it (a @key)", "type": "string"},
                           "hidden": {"description": "not told in the briefing (no)", "type": "boolean"},
                           "about": {"description": "the role it is about; dropped when a campaign sends none of that role", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
-                          "reward": {"description": "actions, as in outcomes: (money(50000), score(x), intel(y) …)", "type": "array", "items": {"type": "string"}}
+                          "reward": {"description": "actions, as in outcomes: (money(50000), page(x), one_of(…) …)", "type": "array", "items": {"type": "string"}}
                         }}]}},
                   "timer": {"description": "a time limit", "type": "object", "additionalProperties": false, "properties": {
                       "after": {"description": "battle time", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                       "then": {"description": "the result when it runs out", "enum": ["win", "lose", "draw", "retreat"]}
                     }},
-                  "outcomes": {"description": "result: actions (score(x), salvage, relation(f, +n) …)", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
+                  "outcomes": {"description": "result: actions (score(x), salvage, relation(f, +n), research(t), page(id), craft(hull), one_of(…) …)", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
                   "chatter": {"description": "radio lines", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
                         "when": {"description": "said once when this first holds", "type": "string"},
                         "after": {"description": "said only once `when` has held for this long; 0", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -3217,6 +3217,7 @@
           "off_lanes": {"description": "an engine: a craft with it flies straight, without lanes (no)", "type": "boolean"},
           "speed": {"description": "an engine: in battle its craft is this much faster (0)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
           "study": {"description": "cannot be fitted before the topic that unlocks it is known (no)", "type": "boolean"},
+          "shows": {"description": "the 3D model the hangar shows in a socket that carries it: a model set or a ship or object class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
           "delete": {"type": "boolean"},
           "variants": {"type": "object", "description": "per difficulty level: keys that differ"}
@@ -4320,6 +4321,7 @@
           "picture": {"description": "a picture shown with it", "type": "string"},
           "shows": {"description": "the ship or object class, or the model set, a screen's 3D view shows for it", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
           "topic": {"description": "the research topic it is about (also gives the research screen its picture)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+          "given": {"description": "listed only once a page(id) action has handed it out (no)", "type": "boolean"},
           "met": {"description": "ship, station or module classes: listed once the player has met one in a battle", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
           "score": {"description": "what the first such meeting scores (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "about": {"description": "items.x, hulls.x, modules.x: a right click on one opens this entry", "type": "array", "items": {"type": "string"}},

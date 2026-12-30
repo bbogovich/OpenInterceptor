@@ -56,6 +56,7 @@ pub mod side_box;
 pub mod simulator;
 mod startup;
 pub mod strategy;
+pub mod test_flight;
 pub mod text;
 mod transitions;
 pub mod ui;
@@ -114,6 +115,9 @@ pub struct AppContext {
     pub keys: focus::Keys,
     /// `--battle-result`: campaign battles end by themselves with this result (testbed).
     pub battle_result: Option<String>,
+    /// While a test flight of the mission editor is flown: the game's content and the
+    /// editor, which wait underneath ([`test_flight`]).
+    testing: Option<Box<test_flight::Under>>,
 }
 
 /// What a campaign battle starts with besides its mission and craft.
@@ -214,6 +218,8 @@ pub enum Next {
         mission: Box<crate::content::mission::MissionDef>,
         ship: Option<String>,
     },
+    /// Fly the mission that is open in the mission editor.
+    TestFlight(Box<test_flight::Request>),
     Quit,
 }
 

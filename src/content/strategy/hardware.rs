@@ -33,6 +33,7 @@ pub(super) fn items(src: &Source, scale: f32, sell_scale: f32, errors: &mut Vec<
             study: g.bool("study").unwrap_or(false),
             off_lanes: g.bool("off_lanes").unwrap_or(false),
             speed: g.qty("speed", Unit::Fraction).unwrap_or(0.0).max(-0.9),
+            shows: g.str("shows").map(str::to_string),
         })
         .collect()
 }

@@ -43,9 +43,9 @@ items:
   hotrod_parts: {name: Hot-rod parts, kind: artefact, sell_price: 5000, size: 0.4}
   # Out of craft taken whole (`captures` below). The guns and the screen can be fitted once the
   # laboratory knows how (`study`); nobody can make them.
-  paralyzer_ray: {name: Paralyzer ray, kind: beam, sell_price: 8000, study: yes}
-  death_ray: {name: Death ray, kind: beam, sell_price: 20000, study: yes}
-  saucer_screen: {name: Saucer screen, kind: shield, protection: 260, sell_price: 15000, study: yes}
+  paralyzer_ray: {name: Paralyzer ray, shows: item_paralyzer_ray, kind: beam, sell_price: 8000, study: yes}
+  death_ray: {name: Death ray, shows: item_death_ray, kind: beam, sell_price: 20000, study: yes}
+  saucer_screen: {name: Saucer screen, shows: item_saucer_screen, kind: shield, protection: 260, sell_price: 15000, study: yes}
   # And who flew them: they wait in the brig until somebody has a question for them.
   dominion_pilot: {name: Dominion pilot (prisoner), kind: artefact, size: 0.1}
   dominion_officer: {name: Dominion officer (prisoner), kind: artefact, size: 0.1}
@@ -55,20 +55,20 @@ items:
   # with trade.selling in logistics.yaml). So a workshop can live by selling, though a glut or
   # dear parts can make a batch a loss. What can be made from the first day has a `sell_floor`:
   # it always fetches a little more than the most that making one can cost.
-  blaster: {name: Blaster, kind: beam, cost: 40000, sell_price: 32000, sell_floor: 105%, prod_time: 300, labour: 7000, components: {ray_emitter: 1}}
-  heat_ray: {name: Heat ray, kind: beam, cost: 90000, sell_price: 68000, prod_time: 600, labour: 15000, components: {ray_emitter: 2}}
-  ion_ray: {name: Ion ray, kind: beam, cost: 150000, sell_price: 112000, prod_time: 900, labour: 40000, components: {ray_emitter: 2, cosmium: 3}}
-  magnet_ray: {name: Magnet ray, kind: beam, cost: 170000, sell_price: 128000, prod_time: 1000, labour: 48000, components: {ray_emitter: 2, iron: 8, cosmium: 3}}
-  disintegrator: {name: Disintegrator, kind: beam, cost: 260000, sell_price: 195000, prod_time: 1400, labour: 80000, components: {ray_emitter: 3, dilithium: 4}}
+  blaster: {name: Blaster, shows: item_blaster, kind: beam, cost: 40000, sell_price: 32000, sell_floor: 105%, prod_time: 300, labour: 7000, components: {ray_emitter: 1}}
+  heat_ray: {name: Heat ray, shows: item_heat_ray, kind: beam, cost: 90000, sell_price: 68000, prod_time: 600, labour: 15000, components: {ray_emitter: 2}}
+  ion_ray: {name: Ion ray, shows: item_ion_ray, kind: beam, cost: 150000, sell_price: 112000, prod_time: 900, labour: 40000, components: {ray_emitter: 2, cosmium: 3}}
+  magnet_ray: {name: Magnet ray, shows: item_magnet_ray, kind: beam, cost: 170000, sell_price: 128000, prod_time: 1000, labour: 48000, components: {ray_emitter: 2, iron: 8, cosmium: 3}}
+  disintegrator: {name: Disintegrator, shows: item_disintegrator, kind: beam, cost: 260000, sell_price: 195000, prod_time: 1400, labour: 80000, components: {ray_emitter: 3, dilithium: 4}}
   # Probes make themselves on an automatic line: a little metal and cosmium, and no wages.
   # Only the materials cost anything, so they sell for little more than those.
-  sky_eye: {name: Sky-Eye probe, kind: probe, cost: 45000, sell_price: 5000, prod_time: 250, components: {iron: 4, cosmium: 1}}
-  watch_hound: {name: Watchhound probe, kind: probe, cost: 80000, sell_price: 9000, prod_time: 450, components: {iron: 6, cosmium: 2}}
+  sky_eye: {name: Sky-Eye probe, shows: sky_eye_probe, kind: probe, cost: 45000, sell_price: 5000, prod_time: 250, components: {iron: 4, cosmium: 1}}
+  watch_hound: {name: Watchhound probe, shows: item_watch_hound, kind: probe, cost: 80000, sell_price: 9000, prod_time: 450, components: {iron: 6, cosmium: 2}}
   # Flies out to a star, reports and comes home to the store (logistics.survey_item).
   survey_ship: {name: Survey ship, kind: goods, cost: 180000, sell_price: 120000, prod_time: 2500, size: 20, labour: 50000, components: {hull_plating: 3, rocket_motor: 1}}
-  seeker: {name: Seeker rocket, kind: missile, cost: 6000, sell_price: 4500, sell_floor: 105%, prod_time: 40, size: 0.2, rounds: 4, labour: 2800, components: {iron: 1}}
-  atomic_torpedo: {name: Atomic torpedo, kind: missile, cost: 30000, sell_price: 22000, prod_time: 150, size: 0.5, rounds: 2, labour: 12500, components: {iron: 3, cosmium: 1}}
-  cluster_rocket: {name: Cluster rocket, kind: missile, cost: 22000, sell_price: 16500, prod_time: 120, size: 0.4, rounds: 3, labour: 10000, components: {iron: 4}}
+  seeker: {name: Seeker rocket, shows: item_seeker, kind: missile, cost: 6000, sell_price: 4500, sell_floor: 105%, prod_time: 40, size: 0.2, rounds: 4, labour: 2800, components: {iron: 1}}
+  atomic_torpedo: {name: Atomic torpedo, shows: item_atomic_torpedo, kind: missile, cost: 30000, sell_price: 22000, prod_time: 150, size: 0.5, rounds: 2, labour: 12500, components: {iron: 3, cosmium: 1}}
+  cluster_rocket: {name: Cluster rocket, shows: item_cluster_rocket, kind: missile, cost: 22000, sell_price: 16500, prod_time: 120, size: 0.4, rounds: 3, labour: 10000, components: {iron: 4}}
   cosmium: {name: Cosmium, kind: goods, cost: 0, sell_price: 1200, size: 0.1}
   # A component one can also buy ready made: jobs use the ones in store.
   rocket_motor: {name: Rocket motor, kind: goods, cost: 32000, sell_price: 20000}
@@ -76,18 +76,18 @@ items:
   hull_plating: {name: Hull plating, kind: goods, cost: 2500, sell_price: 1600, size: 0.5}
   # Protection: a fitted shield sets shield points per facing, armour sets armour points
   # (protection:); a craft without them flies its class's own values.
-  deflector_screen: {name: Deflector screen, kind: shield, protection: 150, cost: 60000, sell_price: 45000, sell_floor: 105%, prod_time: 400, labour: 14000, components: {ray_emitter: 1, iron: 4}}
-  force_field: {name: Force field, kind: shield, protection: 280, cost: 140000, sell_price: 105000, prod_time: 900, labour: 35000, components: {ray_emitter: 2, dilithium: 4}}
-  steel_plating: {name: Steel plating, kind: armor, protection: 180, cost: 30000, sell_price: 22000, sell_floor: 105%, prod_time: 250, labour: 10000, components: {hull_plating: 2}}
-  saucer_alloy: {name: Saucer-alloy plating, kind: armor, protection: 380, cost: 110000, sell_price: 82000, prod_time: 800, labour: 40000, components: {hull_plating: 4, cosmium: 3}}
+  deflector_screen: {name: Deflector screen, shows: item_deflector_screen, kind: shield, protection: 150, cost: 60000, sell_price: 45000, sell_floor: 105%, prod_time: 400, labour: 14000, components: {ray_emitter: 1, iron: 4}}
+  force_field: {name: Force field, shows: item_force_field, kind: shield, protection: 280, cost: 140000, sell_price: 105000, prod_time: 900, labour: 35000, components: {ray_emitter: 2, dilithium: 4}}
+  steel_plating: {name: Steel plating, shows: item_steel_plating, kind: armor, protection: 180, cost: 30000, sell_price: 22000, sell_floor: 105%, prod_time: 250, labour: 10000, components: {hull_plating: 2}}
+  saucer_alloy: {name: Saucer-alloy plating, shows: item_saucer_alloy, kind: armor, protection: 380, cost: 110000, sell_price: 82000, prod_time: 800, labour: 40000, components: {hull_plating: 4, cosmium: 3}}
   # A craft's own motor has fuel for launch.endurance (raids.yaml); these, fitted in the engine
   # socket, burn longer, so it can go farther from its base.
-  cosmium_motor: {name: Cosmium motor, kind: engine, endurance: 26h, speed: 20%, cost: 120000, sell_price: 90000, prod_time: 800, labour: 22000, components: {rocket_motor: 1, cosmium: 4}}
+  cosmium_motor: {name: Cosmium motor, shows: item_cosmium_motor, kind: engine, endurance: 26h, speed: 20%, cost: 120000, sell_price: 90000, prod_time: 800, labour: 22000, components: {rocket_motor: 1, cosmium: 4}}
   # It needs no lane (off_lanes), and is the only thing that gets a rocket to the Dark Moon. No
   # price: nobody sells one. Eight units of cosmium-115 are captured, enough for four.
-  void_drive: {name: Cosmium-115 drive, kind: engine, endurance: 72h, speed: 75%, off_lanes: yes, prod_time: 2000, labour: 220000, components: {rocket_motor: 2, cosmium_115: 2}}
+  void_drive: {name: Cosmium-115 drive, shows: item_void_drive, kind: engine, endurance: 72h, speed: 75%, off_lanes: yes, prod_time: 2000, labour: 220000, components: {rocket_motor: 2, cosmium_115: 2}}
   cosmium_115: {name: Cosmium-115, kind: artefact}
-  hum_drive: {name: Hum drive, kind: engine, endurance: 38h, speed: 50%, cost: 280000, sell_price: 210000, prod_time: 1600, labour: 62000, components: {rocket_motor: 2, dilithium: 4, cosmium: 6}}
+  hum_drive: {name: Hum drive, shows: item_hum_drive, kind: engine, endurance: 38h, speed: 50%, cost: 280000, sell_price: 210000, prod_time: 1600, labour: 62000, components: {rocket_motor: 2, dilithium: 4, cosmium: 6}}
 
 # What the wreck of each class yields after a won battle, each piece with its chance (goodies,
 # raids.yaml). Named twice: two pieces.

@@ -26,6 +26,8 @@ modelsets:
   item_ray_emitter: {intact: models/item_ray_emitter.obj}
   item_hull_plating: {intact: models/item_hull_plating.obj}
   item_void_drive: {intact: models/item_void_drive.obj}
+  item_cosmium_motor: {intact: models/item_cosmium_motor.obj}
+  item_hum_drive: {intact: models/item_hum_drive.obj}
   item_power_cell: {intact: models/item_power_cell.obj}
   item_saucer_wreck: {intact: models/item_saucer_wreck.obj}
   item_hum_engine: {intact: models/item_hum_engine.obj}

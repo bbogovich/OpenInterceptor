@@ -515,7 +515,7 @@ pub fn tasks_schema() -> crate::content::schema::Ty {
         f("text", Ty::Text, "what the briefing calls it (a @key)"),
         f("hidden", Ty::Bool, "not told in the briefing (no)"),
         f("about", Ty::Name, "the role it is about; dropped when a campaign sends none of that role"),
-        f("reward", Ty::List(Box::new(Ty::Text)), "actions, as in outcomes: (money(50000), score(x), intel(y) …)"),
+        f("reward", Ty::List(Box::new(Ty::Text)), "actions, as in outcomes: (money(50000), page(x), one_of(…) …)"),
     ]);
     Ty::Dict(Box::new(Ty::Either(Box::new(Ty::Condition), Box::new(full))))
 }

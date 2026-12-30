@@ -248,7 +248,7 @@ impl FlightSession {
         }
         if let Some(d) = self.mission.as_ref().and_then(|m| m.debrief.as_ref()) {
             if self.debrief_shown() {
-                draw_debrief(d, screen);
+                draw_debrief(d, screen, self.test.is_some());
             } else {
                 // The result is in; the battle plays on until the debrief.
                 let left = self.debrief_wait_left().ceil();
@@ -322,8 +322,9 @@ impl FlightSession {
         if self.menu_open {
             draw_rectangle(0.0, 0.0, screen.x, screen.y, Color::new(0.0, 0.0, 0.0, 0.6));
             draw_centered("MENU", screen.y * 0.35, 40.0, WHITE);
+            let back = if self.test.is_some() { "editor" } else { "launcher" };
             draw_centered(
-                "Esc  resume      R  restart      K  controls      L  back to launcher",
+                &format!("Esc  resume      R  restart      K  controls      L  back to {back}"),
                 screen.y * 0.35 + 44.0,
                 22.0,
                 LIGHTGRAY,
@@ -335,6 +336,10 @@ impl FlightSession {
             let pad = "Pad:  B  resume      X  restart      Y  controls      Back  leave";
             draw_centered(pad, screen.y * 0.35 + 68.0, 18.0, GRAY);
             draw_centered("?  or  Shift+F1   every key, grouped", screen.y * 0.35 + 94.0, 18.0, GRAY);
+            if self.test.is_some() {
+                let line = "Test flight:  O  shows or hides the orders and waves";
+                draw_centered(line, screen.y * 0.35 + 146.0, 18.0, SKYBLUE);
+            }
         }
         if self.help_open {
             draw_help(&ctx.bindings, screen);
@@ -362,6 +367,50 @@ impl FlightSession {
                 Ok(v) => draw_text(&format!("= {v}"), x + 10.0, y + 82.0, 22.0, GREEN),
                 Err(e) => draw_text(&e, x + 10.0, y + 82.0, 18.0, ORANGE),
             };
+        }
+    }
+
+    /// The test flight's look behind the scenes: what each group is doing and which waves
+    /// have come. Not under the menu, the keys' help or the debrief.
+    pub(super) fn draw_test_view(&self, screen: Vec2) {
+        let Some(run) = self.mission.as_ref().filter(|_| self.test == Some(true)) else { return };
+        if self.menu_open || self.help_open || self.debrief_shown() {
+            return;
+        }
+        let mut lines =
+            vec![(format!("TEST FLIGHT  {}:{:02}", self.world.time as u32 / 60, self.world.time as u32 % 60), SKYBLUE)];
+        for g in run.groups_now(&self.world).into_iter().filter(|g| !g.name.starts_with("squadron")) {
+            let line = match (g.arrived, g.left) {
+                (false, _) => (format!("{}: not here yet", g.name), GRAY),
+                (true, 0) => (format!("{}: none left of {}", g.name, g.entered), GRAY),
+                (true, n) => {
+                    let near = g.nearest.map_or(String::new(), |d| format!(", {:.1} km", d / 1000.0));
+                    let doing = if g.doing.is_empty() { String::new() } else { format!(": {}", g.doing) };
+                    (format!("{} {n}/{}{doing}{near}", g.name, g.entered), WHITE)
+                }
+            };
+            lines.push(line);
+        }
+        for w in run.waves_now() {
+            let come = match w.come {
+                0 => ("not yet".to_string(), GRAY),
+                1 => ("has come".to_string(), WHITE),
+                n => (format!("has come {n} times"), WHITE),
+            };
+            lines.push((format!("wave {} ({}): {}", w.number, w.group, come.0), come.1));
+        }
+        // What does not fit on the screen is counted, not cut.
+        let fit = ((screen.y * 0.5) / 18.0) as usize;
+        if lines.len() > fit {
+            let more = lines.len() + 1 - fit;
+            lines.truncate(fit - 1);
+            lines.push((format!("and {more} more"), GRAY));
+        }
+        let wide = lines.iter().map(|(l, _)| glyphs::width(l, 16.0)).fold(0.0, f32::max) + 20.0;
+        let (x, y) = (screen.x - wide - 8.0, 40.0);
+        draw_rectangle(x, y, wide, lines.len() as f32 * 18.0 + 10.0, Color::new(0.0, 0.02, 0.05, 0.7));
+        for (k, (line, colour)) in lines.iter().enumerate() {
+            draw_text(line, x + 10.0, y + 19.0 + k as f32 * 18.0, 16.0, *colour);
         }
     }
 }

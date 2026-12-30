@@ -128,6 +128,13 @@ impl WavesPage {
         self.typing.is_some() || matches!(&self.popup, Some(Popup::Condition(_, c)) if c.typing())
     }
 
+    /// Chooses the wave with this number from 0 (*Go there* of the Check page).
+    pub(super) fn choose(&mut self, wave: usize) {
+        self.selected = wave;
+        self.typing = None;
+        self.list = ListView::at(wave);
+    }
+
     fn open(&mut self, popup: Popup) {
         textbox::drain();
         self.popup = Some(popup);

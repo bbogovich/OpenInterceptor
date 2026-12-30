@@ -1024,7 +1024,7 @@ fn mission_fields() -> Vec<Field> {
         f(
             "outcomes",
             Ty::Dict(Box::new(Ty::List(Box::new(Ty::Text)))),
-            "result: actions (score(x), salvage, relation(f, +n) …)",
+            "result: actions (score(x), salvage, relation(f, +n), research(t), page(id), craft(hull), one_of(…) …)",
         ),
         f(
             "chatter",

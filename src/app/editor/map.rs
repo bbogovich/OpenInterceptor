@@ -65,6 +65,11 @@ impl Ground {
         Ground { content, rules, shapes, models: ModelCache::default(), names }
     }
 
+    /// The collision shape of every ship class, by class index.
+    pub(super) fn shapes(&self) -> &[Shape] {
+        &self.shapes
+    }
+
     /// The rules of the content with this mod, which the other pages' lists are made from.
     pub(super) fn rules(&self) -> &Ruleset {
         &self.rules

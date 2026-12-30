@@ -63,6 +63,7 @@ pub(super) async fn create_context(options: &Options) -> Result<AppContext, Stri
         clicks: widgets::Clicks::new(options.clicks.clone()),
         keys: focus::Keys::new(options.keys.clone()),
         battle_result: options.battle_result.clone(),
+        testing: None,
     })
 }
 

@@ -59,8 +59,13 @@ pub(super) fn strategy_layer(
     // Flags missions set (set_flag(x) outcomes, also inside their scripts) may be
     // tested by campaign conditions.
     for m in missions {
-        for (_, actions) in &m.outcomes {
+        for actions in m.outcomes.iter().map(|(_, a)| a).chain(m.tasks.iter().map(|t| &t.reward)) {
             extra.extend(actions.iter().filter(|a| a.name == "set_flag").filter_map(|a| a.args.first().cloned()));
+            // The flags a lot may set.
+            for c in actions.iter().filter(|a| a.name == "one_of").filter_map(|a| a.args.first()) {
+                let inner = crate::script::action::choices(c).unwrap_or_default().into_iter().flat_map(|c| c.actions);
+                extra.extend(inner.filter_map(|a| Some(a.strip_prefix("set_flag(")?.strip_suffix(')')?.to_string())));
+            }
             for p in actions.iter().filter_map(|a| a.program.as_ref()) {
                 extra.extend(p.action_words("set_flag"));
             }
@@ -94,6 +99,11 @@ fn check_campaign(s: &StrategyDef, battle: &Battle, errors: &mut Vec<String>) {
         for a in m.outcomes.iter().flat_map(|(_, a)| a) {
             if let Some(e) = s.unknown_name(a) {
                 errors.push(format!("missions.{}.outcomes: {e}", m.id));
+            }
+        }
+        for task in &m.tasks {
+            for e in task.reward.iter().filter_map(|a| s.unknown_name(a)) {
+                errors.push(format!("missions.{}.{}.reward: {e}", m.id, task.id));
             }
         }
     }
@@ -148,6 +158,11 @@ fn check_campaign(s: &StrategyDef, battle: &Battle, errors: &mut Vec<String>) {
     for t in &s.research {
         if let Some(c) = t.shows.as_ref().filter(|c| !battle.has_model(c)) {
             errors.push(format!("research.{}.shows: no ship or object class or model set '{c}'", t.id));
+        }
+    }
+    for i in &s.items {
+        if let Some(c) = i.shows.as_ref().filter(|c| !battle.has_model(c)) {
+            errors.push(format!("items.{}.shows: no ship or object class or model set '{c}'", i.id));
         }
     }
     for e in &s.story.encyclopaedia {

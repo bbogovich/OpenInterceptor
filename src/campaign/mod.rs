@@ -3056,6 +3056,21 @@ impl Campaign {
     /// `retreat`, `killed`); `actions` the outcome's campaign actions as written
     /// (`score(x)`, `money(n)`, `salvage`, `set_flag(x)`, `lose(class)`, …).
     pub fn battle_result(&mut self, def: &StrategyDef, contact: u32, result: &str, actions: &[String], kills: u32) {
+        // A `one_of(…)` becomes what its lot falls on, so that everything below sees plain
+        // actions. Without one, nothing is drawn and the campaign's lots are not disturbed.
+        let drawn: Vec<String>;
+        let actions = if actions.iter().any(|a| crate::script::action::one_of_arg(a).is_some()) {
+            drawn = actions
+                .iter()
+                .flat_map(|a| match crate::script::action::one_of_arg(a) {
+                    Some(arg) => self.drawn(arg),
+                    None => vec![a.clone()],
+                })
+                .collect();
+            drawn.as_slice()
+        } else {
+            actions
+        };
         // An attack on one of the rival's places: won, the place is gone.
         aliens::assault_result(self, def, contact, result);
         // A transport that went along and did not come back.
@@ -3282,12 +3297,28 @@ impl Campaign {
                         }
                     }
                 }
+                // What a mission hands over. The log's new lines are told on the screen too.
+                "research" | "page" | "craft" | "deliver" => {
+                    let before = self.messages.len();
+                    let home = party.first().map_or(0, |&k| self.craft[k].base);
+                    let learnt = def.topic(arg).filter(|&t| name == "research" && !self.known[t]);
+                    if name == "craft" {
+                        self.give_craft(def, home, arg);
+                    } else if let Ok(action) = crate::script::action::parse(a, crate::script::action::EVENT_ACTIONS) {
+                        self.apply_actions(def, &[action], &mut Vec::new());
+                    }
+                    if let Some(t) = learnt {
+                        self.log(format!("Research complete: {}", def.research[t].name));
+                    }
+                    let told: Vec<String> = self.messages[before..].iter().map(|m| m.text.clone()).collect();
+                    self.notices.extend(told);
+                }
                 // What a mission learnt: the same actions as an event's (`campaign::intel`).
                 "recover" => {
                     let home = party.first().map_or(0, |&k| self.craft[k].base);
                     self.recover_named(def, home, arg);
                 }
-                "intel" | "advance" | "discover" | "reveal" | "track" => {
+                "intel" | "advance" | "discover" | "reveal" | "track" | "finish_research" => {
                     let table = crate::script::action::EVENT_ACTIONS;
                     if let Ok(action) = crate::script::action::parse(a, table) {
                         let mut events = Vec::new();
@@ -3323,10 +3354,13 @@ impl Campaign {
                 self.lose_craft(k);
             }
         }
-        // Everyone else flies home.
+        // Everyone else flies home, on a lane map by the lanes. (Whether they need any is asked of
+        // the whole squadron, before the first of them has turned.)
         let sent = self.sent_to(contact);
+        let straight = self.flies_straight(def, &sent);
         for &k in &sent {
             let pos = self.craft[k].away.map(|(_, p)| p).unwrap_or([0.0, 0.0]);
+            self.craft[k].route = self.way_to_meet(def, straight, pos, self.base_pos(self.craft[k].base));
             self.craft[k].away = Some((u32::MAX, pos));
         }
         self.story.battle_pending = true;

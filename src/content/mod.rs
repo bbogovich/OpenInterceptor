@@ -40,6 +40,7 @@ pub mod mission;
 pub mod mission_edit;
 pub mod music;
 pub mod orders;
+pub mod overlay;
 pub mod pack;
 pub mod rules;
 pub mod scenario;
@@ -86,6 +87,9 @@ pub struct ContentConfig {
     pub difficulty: Option<String>,
     /// The language of player-visible text (`text/<language>/`; `None` = `en`).
     pub language: Option<String>,
+    /// Files of the packs' rules, missions and texts that are read from here, not from the disk
+    /// (see [`overlay`]). The mission editor flies what is not saved yet with it.
+    pub overlay: Vec<(PathBuf, String)>,
 }
 
 /// The campaign loaded when none is chosen: `interceptor` when the player's data made it
@@ -271,9 +275,9 @@ impl Content {
             // from Stage 4); it merges with the rules like any rules file.
             // `strategy/` holds the strategy layer (Stage 4: map, research, bases, …).
             for folder in ["campaign", "rules", "missions", "strategy"] {
-                for path in yaml_files(&p.dir.join(folder)) {
+                for path in overlay::yaml_files(&cfg.overlay, &p.dir.join(folder)) {
                     let file = format!("{}/{folder}/{}", p.id, path.file_name().unwrap_or_default().to_string_lossy());
-                    match read_yaml(&path) {
+                    match overlay::read_yaml(&cfg.overlay, &path) {
                         Ok(doc) => sources.push(RulesSource { pack: i, file, doc }),
                         Err(e) => errors.push(format!("{file}:{e}")),
                     }
@@ -348,11 +352,12 @@ impl Content {
         let language = cfg.language.clone().unwrap_or_else(|| "en".into());
         let mut text = text::TextTable::default();
         for p in &packs {
-            let dir =
-                [p.dir.join("text").join(&language), p.dir.join("text").join("en")].into_iter().find(|d| d.is_dir());
-            for path in dir.map(|d| yaml_files(&d)).unwrap_or_default() {
+            let dir = [p.dir.join("text").join(&language), p.dir.join("text").join("en")]
+                .into_iter()
+                .find(|d| d.is_dir() || !overlay::yaml_files(&cfg.overlay, d).is_empty());
+            for path in dir.map(|d| overlay::yaml_files(&cfg.overlay, &d)).unwrap_or_default() {
                 let file = format!("{}/text/{}", p.id, path.file_name().unwrap_or_default().to_string_lossy());
-                match read_yaml(&path) {
+                match overlay::read_yaml(&cfg.overlay, &path) {
                     Ok(doc) => {
                         let mut problems = Vec::new();
                         schema::validate(&doc, &files::text(), "", &mut problems);

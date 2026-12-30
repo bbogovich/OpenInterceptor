@@ -233,6 +233,42 @@ impl Campaign {
         def.veil.as_ref().is_some_and(|v| v.faction == faction && !self.flags.contains(&v.until))
     }
 
+    /// The actions of the choice a `one_of(…)` falls on, by this campaign's next lot.
+    pub(super) fn drawn(&mut self, arg: &str) -> Vec<String> {
+        let all = crate::script::action::choices(arg).unwrap_or_default();
+        let roll = self.roll();
+        crate::script::action::draw(&all, roll).map(|c| c.actions.clone()).unwrap_or_default()
+    }
+
+    /// `page(<id>)`: opens a page of the archive, whatever its `unlock:` says.
+    fn give_page(&mut self, def: &StrategyDef, id: &str, events: &mut Vec<Event>) {
+        let Some(entry) = def.story.encyclopaedia.iter().find(|e| e.id == id) else { return };
+        let flag = format!("page.{id}");
+        if self.flags.contains(&flag) {
+            return;
+        }
+        self.flags.push(flag);
+        let text = format!("New in the Archive: {}", entry.title);
+        self.log(text.clone());
+        events.push(Event::Notice(text, NoticeKind::Other));
+    }
+
+    /// `craft(<hull>)`: a craft joins base `base`, or the first base with room in its hangar.
+    pub(super) fn give_craft(&mut self, def: &StrategyDef, base: usize, id: &str) {
+        let Some(hull) = def.hull(id) else { return };
+        let room = |b: &usize| (self.craft.iter().filter(|c| c.base == *b).count() as u32) < self.hangar(def, *b);
+        let free = std::iter::once(base).filter(|b| *b < self.bases.len()).chain(0..self.bases.len()).find(room);
+        let name = &def.hulls[hull].name;
+        let text = match free {
+            Some(b) => {
+                self.add_craft(def, hull, b);
+                format!("{}: a {name} has joined", self.bases[b].name)
+            }
+            None => format!("No hangar has room: the {name} is not delivered"),
+        };
+        self.log(text);
+    }
+
     /// Applies a list of story actions.
     pub fn apply_actions(&mut self, def: &StrategyDef, actions: &[Action], events: &mut Vec<Event>) {
         for a in actions {
@@ -273,6 +309,17 @@ impl Campaign {
                 "money" => self.money += num(0) as f64,
                 "score" => self.credit_score(def.score(arg(0)) as f64, None),
                 "relation" => self.change_standing(def, arg(0), num(1), events),
+                "one_of" => {
+                    // The lot is the campaign's own, so a saved game draws the same.
+                    let drawn = self.drawn(arg(0));
+                    let parsed: Vec<Action> = drawn
+                        .iter()
+                        .filter_map(|a| crate::script::action::parse(a, crate::script::action::EVENT_ACTIONS).ok())
+                        .collect();
+                    self.apply_actions(def, &parsed, events);
+                }
+                "page" => self.give_page(def, arg(0), events),
+                "craft" => self.give_craft(def, 0, arg(0)),
                 "research" => {
                     if let Some(t) = def.topic(arg(0)) {
                         self.learn(t);
@@ -586,7 +633,10 @@ impl Campaign {
     pub fn open_entries(&mut self, def: &StrategyDef) -> Vec<usize> {
         (0..def.story.encyclopaedia.len())
             .filter(|&k| {
-                self.met(&def.story.encyclopaedia[k]) && self.holds(def, def.story.encyclopaedia[k].unlock.as_ref())
+                let entry = &def.story.encyclopaedia[k];
+                // A page that was handed out is open; one kept for that waits for it.
+                self.flags.iter().any(|f| f.strip_prefix("page.") == Some(entry.id.as_str()))
+                    || !entry.given && self.met(entry) && self.holds(def, entry.unlock.as_ref())
             })
             .collect()
     }
@@ -916,6 +966,43 @@ encyclopaedia: {e1: {title: Act one, text: It began, unlock: arc(main) >= 1}}
         assert!(c.open_entries(&d).is_empty());
         c.known[d.topic("plasma").unwrap()] = true;
         assert_eq!(c.open_entries(&d), [0]);
+    }
+
+    /// What a mission hands over, and a lot: drawn by the campaign's own random source, and
+    /// not drawn at all where a mission asks for none.
+    #[test]
+    fn a_mission_hands_out_topics_pages_and_lots() {
+        let page = "encyclopaedia: {paper: {title: A paper, text: Read me, given: yes}}\n";
+        let (d, errors) = build(&format!("{SAMPLE}{page}"));
+        assert!(errors.is_empty(), "{errors:?}");
+        let d = d.unwrap();
+        let fought = |seed: u64, actions: &[&str]| {
+            let mut c = Campaign::new(&d, 0, seed);
+            let actions: Vec<String> = actions.iter().map(|a| a.to_string()).collect();
+            c.mission_result(&d, "win", &actions, 0);
+            c
+        };
+        // A page kept for a reward is not there by itself.
+        assert!(Campaign::new(&d, 0, 1).open_entries(&d).is_empty());
+        let mut c = fought(1, &["research(plasma)", "page(paper)"]);
+        assert!(c.known[d.topic("plasma").unwrap()]);
+        assert_eq!(c.open_entries(&d), [0]);
+        assert!(c.notices.iter().any(|n| n.contains("A paper")), "{:?}", c.notices);
+        // No lot, no draw.
+        assert_eq!(fought(1, &["set_flag(a)"]).rng, fought(1, &[]).rng);
+        let lot = "one_of(1: set_flag(a) & money(100) | 1: set_flag(b))";
+        let mut seen = [false; 2];
+        for seed in 0..40 {
+            let c = fought(seed, &[lot]);
+            let (a, b) = (c.flags.iter().any(|f| f == "a"), c.flags.iter().any(|f| f == "b"));
+            assert!(a != b);
+            seen[usize::from(b)] = true;
+            assert_eq!(c.flags, fought(seed, &[lot]).flags, "the same save draws the same");
+        }
+        assert_eq!(seen, [true; 2]);
+        // A name the campaign does not have is found, also inside a lot.
+        let a = crate::script::action::parse("one_of(1: page(nothing_here))", crate::script::action::MISSION_ACTIONS);
+        assert!(d.unknown_name(&a.unwrap()).unwrap().contains("nothing_here"));
     }
 
     fn run(c: &mut Campaign, d: &StrategyDef, hours: f64) -> Vec<Event> {

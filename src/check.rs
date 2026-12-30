@@ -1,16 +1,34 @@
 //! # Headless content validation (`--check`)
 //!
 //! Loads everything a game session could need — without opening a window — and reports
-//! every problem found. It serves two audiences:
+//! every problem found. It serves three audiences:
 //!
 //! - **Modders** run `openinterceptor --check --mods <dir>` to find mistakes in a pack
 //!   (unknown ids, missing models, bad textures) before playing.
+//! - **The mission editor** calls [`check_mission`] for its *Check* page.
 //! - **The quality gate** (`scripts/check.sh`) runs it against the original-free
 //!   `default` campaign always, and against the `interceptor` campaign when the original
 //!   data is present. Each campaign is checked with its own active set of packs.
 //!
-//! The result is a [`Report`]: counts of what was checked plus a list of errors. The
+//! The result is a [`Report`]: counts of what was checked plus a list of [`Finding`]s. The
 //! binary prints it and exits non-zero if there are errors.
+//!
+//! The parts: this file loads every asset and runs the other checks; `finding` is the shape of
+//! a result, `sources` says in which file and line a definition stands, `mission` checks one
+//! battle, `campaign` what research and story can ever reach, and `refs` every name and file
+//! the pack files mention.
+
+mod campaign;
+mod finding;
+mod mission;
+mod refs;
+mod sources;
+#[cfg(test)]
+mod tests;
+
+pub use finding::{kind_of, quote, Finding, Severity};
+pub use mission::check_mission;
+pub use sources::{SourceFile, Sources};
 
 use crate::content::mission::MissionDef;
 use crate::content::orders::{resolve, Ask};
@@ -36,11 +54,73 @@ pub struct Report {
     pub missions: usize,
     /// Original meshes/textures parsed in the exhaustive pass.
     pub original_resources: usize,
-    pub warnings: Vec<String>,
-    pub errors: Vec<String>,
+    /// Everything found, errors first.
+    pub findings: Vec<Finding>,
 }
 
 impl Report {
+    /// Adds an error about `place` (`ships.x`).
+    fn error(&mut self, place: &str, message: impl Into<String>) {
+        self.findings.push(Finding::error(place, message));
+    }
+
+    /// Adds an error about the thing `id` of a kind, whose id may hold dots (a sound's file
+    /// name, a model set made for a ship).
+    fn error_about(&mut self, kind: &str, id: &str, message: String) {
+        let mut f = Finding::error("", message);
+        (f.kind, f.id) = (kind.into(), id.into());
+        self.findings.push(f);
+    }
+
+    /// Adds a warning about `place`.
+    fn warning(&mut self, place: &str, message: impl Into<String>) {
+        self.findings.push(Finding::warning(place, message));
+    }
+
+    /// The findings of one severity.
+    pub fn of(&self, severity: Severity) -> impl Iterator<Item = &Finding> {
+        self.findings.iter().filter(move |f| f.severity == severity)
+    }
+
+    /// Whether there is any error: `--check` then fails.
+    pub fn failed(&self) -> bool {
+        self.of(Severity::Error).next().is_some()
+    }
+
+    /// The findings as text, one a line, under a line for each thing they are about.
+    pub fn text(&self) -> String {
+        let mut groups: Vec<((&str, &str), Vec<&Finding>)> = Vec::new();
+        for f in &self.findings {
+            let key = (f.kind.as_str(), f.id.as_str());
+            match groups.iter_mut().find(|(k, _)| *k == key) {
+                Some((_, list)) => list.push(f),
+                None => groups.push((key, vec![f])),
+            }
+        }
+        let mut out = String::new();
+        for ((kind, id), list) in groups {
+            let title = format!("{kind} {id}");
+            let title = if title.trim().is_empty() { "other" } else { title.trim() };
+            out += &format!("{title}:\n");
+            for f in list {
+                out += &format!("  {}: {f}\n", f.severity.word());
+            }
+        }
+        out
+    }
+
+    /// The report of the campaign `label` as a JSON object.
+    pub fn json(&self, label: &str) -> String {
+        let list: Vec<String> = self.findings.iter().map(Finding::json).collect();
+        format!(
+            "{{\"campaign\":{},\"errors\":{},\"warnings\":{},\"findings\":[{}]}}",
+            quote(label),
+            self.of(Severity::Error).count(),
+            self.of(Severity::Warning).count(),
+            list.join(",")
+        )
+    }
+
     /// One-line summary.
     pub fn summary(&self) -> String {
         format!(
@@ -55,8 +135,8 @@ impl Report {
             self.missions,
             self.texts,
             self.original_resources,
-            self.warnings.len(),
-            self.errors.len()
+            self.of(Severity::Warning).count(),
+            self.of(Severity::Error).count()
         )
     }
 }
@@ -64,16 +144,23 @@ impl Report {
 /// Validates loaded content. Rules warnings from loading count as errors here: a
 /// definition that failed to load is a bug in the pack.
 pub fn run(content: &Content) -> Report {
+    run_with(content, false)
+}
+
+/// [`run`], and with `hints` also what is merely unused.
+pub fn run_with(content: &Content, hints: bool) -> Report {
     let mut r = Report {
         packs: content.packs.len(),
         texts: content.text.len(),
         missions: content.rules.missions.len(),
-        warnings: content.warnings.iter().chain(&content.rules.old_ways).cloned().collect(),
         ..Default::default()
     };
     // Problems in the mod files (bad YAML, schema violations, unknown ids) are errors;
     // the remaining warnings (skipped packs) stay warnings.
-    r.errors.extend(content.errors.iter().cloned());
+    r.findings.extend(content.errors.iter().map(|e| Finding::read(Severity::Error, e)));
+    // (`warnings` repeats every error.)
+    let warnings = content.warnings.iter().filter(|w| !content.errors.contains(w)).chain(&content.rules.old_ways);
+    r.findings.extend(warnings.map(|w| Finding::read(Severity::Warning, w)));
     let rules = &content.rules;
     r.ships = rules.ships.len();
     let mut textures_seen = HashSet::new();
@@ -89,22 +176,22 @@ pub fn run(content: &Content) -> Report {
                             if textures_seen.insert((t.clone(), class.model_pack)) {
                                 match content.load_texture(t, class.model_pack) {
                                     Ok(_) => r.textures += 1,
-                                    Err(e) => r.errors.push(format!("ship {}: texture {t}: {e}", class.id)),
+                                    Err(e) => r.error(&format!("ships.{}", class.id), format!("texture {t}: {e}")),
                                 }
                             }
                         }
                     }
                 }
-                shapes.push(crate::sim::collision::Shape::from_model(&model, false));
+                shapes.push(crate::sim::collision::Shape::from_model(&model, class.solid()));
             }
             Err(e) => {
-                r.errors.push(format!("ship {}: model {}: {e}", class.id, class.model));
+                r.error(&format!("ships.{}", class.id), format!("model {}: {e}", class.model));
                 shapes.push(crate::sim::collision::Shape::sphere(10.0));
             }
         }
         if let Some(c) = &class.cockpit {
             if rules.cockpit(c).is_none() {
-                r.errors.push(format!("ship {}: unknown cockpit '{c}'", class.id));
+                r.error(&format!("ships.{}", class.id), format!("unknown cockpit '{c}'"));
             }
         }
     }
@@ -121,11 +208,13 @@ pub fn run(content: &Content) -> Report {
                     if !crate::hud::draw::INSTRUMENTS.contains(&s.name.as_str()) {
                         let known = crate::hud::draw::INSTRUMENTS.join(", ");
                         let wrong = format!("material instrument_{}: no such instrument", s.name);
-                        r.errors.push(format!("cockpit {}: {wrong} ({known})", c.id));
+                        r.error(&format!("cockpits.{}", c.id), format!("{wrong} ({known})"));
                     } else if s.triangles.iter().flatten().all(|(_, uv)| uv.distance(first) < 1e-4) {
                         let name = &s.name;
-                        r.errors
-                            .push(format!("cockpit {}: material instrument_{name}: its faces have no UV map", c.id));
+                        r.error(
+                            &format!("cockpits.{}", c.id),
+                            format!("material instrument_{name}: its faces have no UV map"),
+                        );
                     }
                 }
                 for g in m.lods.iter().flat_map(|l| l.groups.iter()) {
@@ -133,12 +222,12 @@ pub fn run(content: &Content) -> Report {
                     if textures_seen.insert((t.clone(), c.image_pack)) {
                         match content.load_texture(t, c.image_pack) {
                             Ok(_) => r.textures += 1,
-                            Err(e) => r.errors.push(format!("cockpit {}: texture {t}: {e}", c.id)),
+                            Err(e) => r.error(&format!("cockpits.{}", c.id), format!("texture {t}: {e}")),
                         }
                     }
                 }
             }
-            Err(e) => r.errors.push(format!("cockpit {}: model {model}: {e}", c.id)),
+            Err(e) => r.error(&format!("cockpits.{}", c.id), format!("model {model}: {e}")),
         }
     }
     // Model sets: every swapped texture and state mesh loads; debris sets: every piece
@@ -147,7 +236,7 @@ pub fn run(content: &Content) -> Report {
         for (state, m) in &set.state_models {
             match content.load_model(m, set.pack, set.scale) {
                 Ok(_) => r.models += 1,
-                Err(e) => r.errors.push(format!("model set {}: state {state}: {m}: {e}", set.id)),
+                Err(e) => r.error_about("model set", &set.id, format!("state {state}: {m}: {e}")),
             }
         }
         let swapped = set.textures.iter().chain(set.damage.iter().flat_map(|d| d.swaps.iter()));
@@ -155,7 +244,7 @@ pub fn run(content: &Content) -> Report {
             if textures_seen.insert((t.clone(), set.pack)) {
                 match content.load_texture(t, set.pack) {
                     Ok(_) => r.textures += 1,
-                    Err(e) => r.errors.push(format!("model set {}: texture {t}: {e}", set.id)),
+                    Err(e) => r.error_about("model set", &set.id, format!("texture {t}: {e}")),
                 }
             }
         }
@@ -168,13 +257,16 @@ pub fn run(content: &Content) -> Report {
                 Ok(img) => {
                     r.textures += 1;
                     if !(img.width.is_power_of_two() && img.height.is_power_of_two()) {
-                        r.warnings.push(format!(
-                            "terrains.{}: detail {tex} is {}x{}; power-of-two sides let it fade smoothly into the distance",
-                            t.id, img.width, img.height
-                        ));
+                        r.warning(
+                            &format!("terrains.{}", t.id),
+                            format!(
+                                "detail {tex} is {}x{}; power-of-two sides let it fade smoothly into the distance",
+                                img.width, img.height
+                            ),
+                        );
                     }
                 }
-                Err(e) => r.errors.push(format!("terrains.{}: detail {tex}: {e}", t.id)),
+                Err(e) => r.error(&format!("terrains.{}", t.id), format!("detail {tex}: {e}")),
             }
         }
         for s in &t.scatter {
@@ -186,14 +278,15 @@ pub fn run(content: &Content) -> Report {
                         if textures_seen.insert((tex.clone(), t.pack)) {
                             match content.load_texture(tex, t.pack) {
                                 Ok(_) => r.textures += 1,
-                                Err(e) => {
-                                    r.errors.push(format!("terrains.{}: scatter {}: texture {tex}: {e}", t.id, s.model))
-                                }
+                                Err(e) => r.error(
+                                    &format!("terrains.{}", t.id),
+                                    format!("scatter {}: texture {tex}: {e}", s.model),
+                                ),
                             }
                         }
                     }
                 }
-                Err(e) => r.errors.push(format!("terrains.{}: scatter {}: {e}", t.id, s.model)),
+                Err(e) => r.error(&format!("terrains.{}", t.id), format!("scatter {}: {e}", s.model)),
             }
         }
     }
@@ -203,7 +296,7 @@ pub fn run(content: &Content) -> Report {
             if pieces_seen.insert((piece.clone(), d.pack)) {
                 match content.load_model(piece, d.pack, 1.0) {
                     Ok(_) => r.models += 1,
-                    Err(e) => r.errors.push(format!("debris {}: {piece}: {e}", d.id)),
+                    Err(e) => r.error_about("debris set", &d.id, format!("{piece}: {e}")),
                 }
             }
         }
@@ -230,7 +323,7 @@ pub fn run(content: &Content) -> Report {
         let screen = a.screen.as_ref().and_then(|s| s.image.as_ref());
         for reference in pieces.into_iter().filter_map(Option::as_ref).chain(screen).flat_map(|p| &p.frames) {
             if let Err(e) = content.load_image(reference, c.image_pack, false) {
-                r.errors.push(format!("cockpit {}: art: {e}", c.id));
+                r.error(&format!("cockpits.{}", c.id), format!("art: {e}"));
             }
         }
     }
@@ -238,13 +331,13 @@ pub fn run(content: &Content) -> Report {
         if let Some(image) = &c.image {
             match content.load_image(image, c.image_pack, true) {
                 Ok(_) => r.images += 1,
-                Err(e) => r.errors.push(format!("cockpit {}: {e}", c.id)),
+                Err(e) => r.error(&format!("cockpits.{}", c.id), e.to_string()),
             }
         }
         if let Some(model) = &c.model {
             match content.load_model(model, c.image_pack, c.model_scale) {
                 Ok(_) => r.models += 1,
-                Err(e) => r.errors.push(format!("cockpit {} model: {e}", c.id)),
+                Err(e) => r.error(&format!("cockpits.{}", c.id), format!("model: {e}")),
             }
         }
     }
@@ -255,13 +348,13 @@ pub fn run(content: &Content) -> Report {
         for img in skin.dialog.as_ref().map(|d| d.images()).unwrap_or_default() {
             match content.load_image(&img, skin.pack, false) {
                 Ok(_) => r.images += 1,
-                Err(e) => r.errors.push(format!("skins.{}.dialog: {img}: {e}", skin.id)),
+                Err(e) => r.error(&format!("skins.{}.dialog", skin.id), format!("{img}: {e}")),
             }
         }
         for img in skin.text_button.iter().flat_map(|t| t.images.iter().flatten()) {
             match content.load_image(img, skin.pack, false) {
                 Ok(_) => r.images += 1,
-                Err(e) => r.errors.push(format!("skins.{}.text_button: {img}: {e}", skin.id)),
+                Err(e) => r.error(&format!("skins.{}.text_button", skin.id), format!("{img}: {e}")),
             }
         }
         let ui = &skin.sounds;
@@ -273,13 +366,13 @@ pub fn run(content: &Content) -> Report {
             ("arrow", &ui.arrow),
         ] {
             if let Some(snd) = snd.as_deref().filter(|s| !rules.sounds.contains_key(*s)) {
-                r.errors.push(format!("skins.{}.sounds.{k}: '{snd}' is not in sounds:", skin.id));
+                r.error(&format!("skins.{}.sounds.{k}", skin.id), format!("'{snd}' is not in sounds:"));
             }
         }
         for f in &skin.fonts {
             match crate::content::skin::load_sheet(content, f, skin.pack) {
                 Ok(_) => r.images += 1,
-                Err(e) => r.errors.push(format!("skins.{}.fonts.{}: {e}", skin.id, f.name)),
+                Err(e) => r.error(&format!("skins.{}.fonts.{}", skin.id, f.name), e.to_string()),
             }
         }
     }
@@ -292,33 +385,36 @@ pub fn run(content: &Content) -> Report {
                 let last = format!("{sp}+{}", w.states.max(1) - 1);
                 for img in [sp.as_str(), last.as_str()] {
                     if let Err(e) = content.load_image(img, screen.pack, false) {
-                        r.errors.push(format!("screens.{}.widgets.{}: sprite {img}: {e}", screen.id, w.name));
+                        r.error(&format!("screens.{}.widgets.{}", screen.id, w.name), format!("sprite {img}: {e}"));
                     }
                 }
             }
             // A widget's sound must be a name of the rules' sounds: (or none).
             if let Some(snd) = w.sound.as_deref().filter(|s| *s != "none" && !rules.sounds.contains_key(*s)) {
-                r.errors.push(format!("screens.{}.widgets.{}: sound '{snd}' is not in sounds:", screen.id, w.name));
+                r.error(
+                    &format!("screens.{}.widgets.{}", screen.id, w.name),
+                    format!("sound '{snd}' is not in sounds:"),
+                );
             }
             // An animation's frames, and the briefing's badges, must load.
             let badges = w.muster.iter().flat_map(|m| m.badges.iter().map(|(_, img)| img));
             for img in w.frames.iter().chain(badges) {
                 if let Err(e) = content.load_image(img, screen.pack, false) {
-                    r.errors.push(format!("screens.{}.widgets.{}: frame {img}: {e}", screen.id, w.name));
+                    r.error(&format!("screens.{}.widgets.{}", screen.id, w.name), format!("frame {img}: {e}"));
                 }
             }
             // A list's scroll-arrow images must load.
             for img in [&w.list.up, &w.list.down].into_iter().flatten().flat_map(|a| a.images.iter()) {
                 if let Err(e) = content.load_image(img, screen.pack, false) {
-                    r.errors.push(format!("screens.{}.widgets.{}: arrow image {img}: {e}", screen.id, w.name));
+                    r.error(&format!("screens.{}.widgets.{}", screen.id, w.name), format!("arrow image {img}: {e}"));
                 }
             }
             let named = [w.font.as_deref(), w.list.title_font.as_deref(), w.list.detail_font.as_deref()];
             for f in named.into_iter().flatten().filter(|f| !skin_fonts.contains(f)) {
-                r.errors.push(format!(
-                    "screens.{}.widgets.{}: font '{f}' is not a font of the campaign's skin",
-                    screen.id, w.name
-                ));
+                r.error(
+                    &format!("screens.{}.widgets.{}", screen.id, w.name),
+                    format!("font '{f}' is not a font of the campaign's skin"),
+                );
             }
         }
     }
@@ -327,7 +423,7 @@ pub fn run(content: &Content) -> Report {
         if let Some(t) = &b.look.texture {
             match content.load_beam_texture(&t.reference, b.pack, t.frames) {
                 Ok(_) => r.images += 1,
-                Err(e) => r.errors.push(format!("beams.{}.look: {e}", b.id)),
+                Err(e) => r.error(&format!("beams.{}.look", b.id), e.to_string()),
             }
         }
     }
@@ -351,7 +447,7 @@ pub fn run(content: &Content) -> Report {
                 content.load_image(face, v.pack, false).map(|_| ())
             };
             if let Err(e) = found {
-                r.errors.push(format!("voices.{}.face {face}: {e}", v.id));
+                r.error(&format!("voices.{}.face", v.id), format!("{face}: {e}"));
             }
         }
     }
@@ -360,7 +456,7 @@ pub fn run(content: &Content) -> Report {
     for (s, pack) in sounds {
         match content.load_sound(&s, pack) {
             Ok(_) => r.sounds += 1,
-            Err(e) => r.errors.push(format!("sound {s}: {e}")),
+            Err(e) => r.error_about("sound", &s, e),
         }
     }
     // Every scenario must spawn, with every playable ship when it lets the player choose.
@@ -372,32 +468,13 @@ pub fn run(content: &Content) -> Report {
         let mut ok = true;
         for choice in choices {
             if let Err(e) = World::from_scenario(s, rules_arc.clone(), shapes.clone(), choice) {
-                r.errors.push(format!("scenario {}: {e}", s.id));
+                r.error(&format!("scenarios.{}", s.id), e.to_string());
                 ok = false;
                 break;
             }
         }
         if ok {
             r.scenarios += 1;
-        }
-    }
-    // Missions: the classes their hazards place must exist (scenarios are checked by
-    // building them above, which places the hazards).
-    for m in rules.missions.iter().flat_map(|m| m.choices()) {
-        if let Some(e) = m.environment.as_ref().filter(|e| !rules.environments.iter().any(|x| &x.id == *e)) {
-            r.errors.push(format!("mission {}: unknown environment '{e}'", m.id));
-        }
-        for c in m.hazards.classes() {
-            if rules.ship_id(c).is_none() {
-                r.errors.push(format!("mission {}: hazards: unknown class '{c}'", m.id));
-            }
-        }
-        for e in unflyable_orders(rules, m) {
-            let e = format!("mission {}: {e}", m.id);
-            // (Each `random:` choice of a mission would say it again.)
-            if !r.errors.contains(&e) {
-                r.errors.push(e);
-            }
         }
     }
     // Exhaustive pass over the original data: every mesh and texture must decode.
@@ -408,18 +485,54 @@ pub fn run(content: &Content) -> Report {
             let data = o.resource("XMSH", None, &name).unwrap_or_default();
             match crate::formats::xmsh::parse(data) {
                 Ok(_) => r.original_resources += 1,
-                Err(e) => r.errors.push(format!("original mesh {name}: {e}")),
+                Err(e) => r.error(&format!("original mesh {name}"), e.to_string()),
             }
         }
         for name in o.resource_names("XTXR") {
             let data = o.resource("XTXR", None, &name).unwrap_or_default();
             match crate::formats::xtxr::parse(data) {
                 Ok(_) => r.original_resources += 1,
-                Err(e) => r.errors.push(format!("original texture {name}: {e}")),
+                Err(e) => r.error(&format!("original texture {name}"), e.to_string()),
             }
         }
     }
+    // Missions, what research and story can reach, and every name the files mention.
+    let sources = Sources::read(content);
+    let reach = campaign::Reach::of(&rules_arc);
+    for m in &rules.missions {
+        r.findings.extend(mission::findings(&rules_arc, &shapes, &reach, m));
+    }
+    r.findings.extend(reach.findings(rules));
+    r.findings.extend(refs::sweep(content, &sources, &r.findings));
+    if hints {
+        r.findings.extend(refs::unused(content, &sources));
+    }
+    locate(&mut r.findings, &sources);
+    // Errors first; a sort by a key keeps the order of those alike.
+    let mut said: Vec<Finding> = Vec::with_capacity(r.findings.len());
+    for f in r.findings.drain(..) {
+        if !said.contains(&f) {
+            said.push(f);
+        }
+    }
+    said.sort_by_key(|f| f.severity);
+    r.findings = said;
     r
+}
+
+/// Fills in the file and line of the findings that only name a definition.
+fn locate(findings: &mut [Finding], sources: &Sources) {
+    for f in findings.iter_mut().filter(|f| f.file.is_empty() && !f.kind.is_empty()) {
+        let place = f.place();
+        let section = place.split(['.', '[']).next().unwrap_or_default();
+        // (A ship may be defined under `ships:` or `objects:`.)
+        let other = if section == "ships" { "objects" } else { section };
+        let found = [section, other].iter().find_map(|s| sources.find(s, &f.id, &f.path));
+        if let Some((file, line)) = found {
+            f.pack = file.split('/').next().unwrap_or_default().to_string();
+            (f.file, f.line) = (file.to_string(), line);
+        }
+    }
 }
 
 /// The lines of the mission's `orders:` that no behaviour can fly for a class they are given
@@ -441,110 +554,4 @@ fn unflyable_orders(rules: &Ruleset, m: &MissionDef) -> Vec<String> {
         }
     }
     out
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::content::ContentConfig;
-
-    #[test]
-    fn an_order_nobody_can_fly_is_reported_before_the_battle() {
-        let rules = crate::sim::test_support::rules();
-        let text = "player: {class: fighter}\nobjectives: {win: time > 1h}\nroles:\n  \
-                    a: {class: raider, at: {distance: 1km}, orders: [{do: hold}, {when: time > 1s, do: steal_cargo}]}\n";
-        let doc = crate::formats::yaml::parse(text).expect("valid");
-        let classes: Vec<String> = rules.ships.iter().map(|c| c.id.clone()).collect();
-        let get = crate::content::schema::Get(&doc);
-        let m = MissionDef::parse("t", get, 0, &classes, &rules.difficulty_levels).expect("reads");
-        let found = unflyable_orders(&rules, &m);
-        // These rules have no `orders:` table, and a raider has no tractor beam.
-        assert!(found.iter().any(|e| e.contains("hold: the rules do not say")), "{found:?}");
-        assert!(found.iter().any(|e| e.contains("no tractor beam")), "{found:?}");
-    }
-
-    /// The repository's own default campaign must always pass the check: it is the
-    /// template modders copy, and the one campaign every build can test without
-    /// original data.
-    /// Enemies may jump out of a battle, and `destroyed_all` never comes true then: a mission
-    /// won that way alone needs another end.
-    #[test]
-    fn no_default_mission_goes_on_for_ever_when_an_enemy_escapes() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/default/missions");
-        let read = |name: &str| std::fs::read_to_string(dir.join(name)).unwrap();
-        let text = read("missions.yaml") + &read("chapters.yaml");
-        for mission in text.split("\n    objectives:\n").skip(1) {
-            let ends = mission.split("\n    outcomes:").next().unwrap();
-            let win = ends.lines().find(|l| l.trim_start().starts_with("win:")).unwrap_or("");
-            let other = ["draw:", "timer:", "retreated_all"].iter().any(|k| ends.contains(k));
-            assert!(!win.contains("destroyed_all") || other, "{ends}");
-        }
-    }
-
-    #[test]
-    fn the_default_campaign_passes() {
-        let packs = crate::content::checkout_dirs();
-        let content =
-            Content::load(&ContentConfig { pack_dirs: packs, no_original: true, ..Default::default() }).unwrap();
-        let report = run(&content);
-        assert!(report.errors.is_empty(), "{:#?}", report.errors);
-        assert!(
-            report.ships >= 12 && report.models >= 12 && report.textures >= 5 && report.scenarios >= 4,
-            "{}",
-            report.summary()
-        );
-        assert!(report.summary().contains("0 errors"));
-        assert_eq!(content.campaign.as_deref(), Some("default"));
-    }
-
-    #[test]
-    fn broken_definitions_are_errors() {
-        let root = std::env::temp_dir().join(format!("oi-check-{}", std::process::id()));
-        let dir = root.join("bad");
-        std::fs::create_dir_all(dir.join("rules")).unwrap();
-        std::fs::create_dir_all(dir.join("scenarios")).unwrap();
-        std::fs::write(dir.join("pack.yaml"), "id: bad\n").unwrap();
-        std::fs::write(
-            dir.join("rules/r.yaml"),
-            "factions: {a: {}}\nships:\n  x: {model: models/missing.obj, faction: a, playable: true, cockpit: nope, debris: [models/gone.obj]}\n  \
-             y: {faction: a}\n  z: {model: m, faction: a, speeed: 3}\ncockpits: {c: {image: img/none.png}}\nbeams: {b: {sound: s/none.wav}}\n\
-             sounds: {boom: s/boom.wav}\n\
-             terrains:\n  t: {generate: {kind: hills}, detail: textures/none.png, scatter: [{model: models/nope.obj, count: 3}]}\n  \
-             u: {generate: {kind: hills}, scatter: [{model: models/rock.obj, max_slope: 95}]}\n\
-             skins: {k: {fonts: {f: fonts/none.png}, dialog: {fill: img/fill.png}}}\n\
-             screens: {s: {widgets: {w: {kind: value, value: time, rect: [0, 0, 1, 1], font: nope}, \
-             l: {kind: list, rect: [0, 0, 1, 1], up: {rect: [0, 0, 1, 1], images: [img/gone.png]}}, \
-             b: {kind: button, centre: [1, 1], images: {sprite: img/none.png, states: 1}, sound: beep}}}}\n",
-        )
-        .unwrap();
-        std::fs::write(dir.join("scenarios/s.yaml"), "id: s\nobjects:\n  o: {class: ghost}\n").unwrap();
-        std::fs::write(dir.join("scenarios/t.yaml"), "id: t\nobjects: [\n").unwrap();
-        let content = Content::load(&ContentConfig { pack_dirs: vec![root.clone()], ..Default::default() }).unwrap();
-        let report = run(&content);
-        let all = report.errors.join("\n");
-        for needle in [
-            "ships.y: no model",
-            "bad/rules/r.yaml:5: ships.z.speeed: unknown key",
-            "bad/scenarios/t.yaml:2: unbalanced",
-            "model models/missing.obj",
-            "debris",
-            "unknown cockpit",
-            "cockpit c",
-            "s/none.wav",
-            "s/boom.wav",
-            "scenario s",
-            "terrains.t: detail textures/none.png",
-            "terrains.t: scatter models/nope.obj",
-            "terrains.u: scatter[0]: max_slope 95",
-            "skins.k.fonts.f",
-            "skins.k.dialog: img/fill.png",
-            "screens.s.widgets.w: font 'nope'",
-            "screens.s.widgets.l: arrow image img/gone.png",
-            "screens.s.widgets.b: sprite img/none.png",
-            "screens.s.widgets.b: sound 'beep'",
-        ] {
-            assert!(all.contains(needle), "missing '{needle}' in:\n{all}");
-        }
-        std::fs::remove_dir_all(&root).unwrap();
-    }
 }

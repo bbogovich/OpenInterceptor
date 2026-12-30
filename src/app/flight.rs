@@ -577,6 +577,9 @@ pub struct FlightSession {
     editor: Option<LayoutEditor>,
     /// The mission refereeing this battle, if it is one.
     mission: Option<crate::mission::MissionRun>,
+    /// A test flight of the mission editor ([`super::test_flight`]): every way out leads back
+    /// to the editor. `true` shows the groups' orders and the waves (O in the menu).
+    pub(super) test: Option<bool>,
 }
 
 /// The cockpit layout editor's state (see `hud::layout` for the maths).
@@ -912,6 +915,7 @@ impl FlightSession {
             instrument_targets: HashMap::new(),
             editor: None,
             mission,
+            test: None,
         })
     }
 
@@ -983,6 +987,7 @@ impl FlightSession {
         self.draw_banners(view, alive, departed, screen);
         self.draw_layout_editor(&cam, screen);
         self.draw_menus(ctx, screen);
+        self.draw_test_view(screen);
         // Other screens draw plain space: the sky belongs to this battle only.
         ctx.renderer.env_sky = None;
         ctx.renderer.planet = None;
@@ -1407,7 +1412,7 @@ fn draw_help(bindings: &crate::input::Bindings, screen: Vec2) {
 }
 
 /// The debrief panel over the frozen battle.
-fn draw_debrief(d: &crate::mission::Debrief, screen: Vec2) {
+fn draw_debrief(d: &crate::mission::Debrief, screen: Vec2, test: bool) {
     let (w, h) = ((screen.x * 0.6).min(760.0), (screen.y * 0.6).min(520.0));
     let (x, y) = ((screen.x - w) * 0.5, (screen.y - h) * 0.5);
     draw_rectangle(x, y, w, h, Color::new(0.0, 0.04, 0.0, 0.88));
@@ -1438,14 +1443,16 @@ fn draw_debrief(d: &crate::mission::Debrief, screen: Vec2) {
     }
     if !d.campaign.is_empty() {
         ly += 6.0;
-        draw_text("Campaign effects (applied by the strategy layer):", x + 24.0, ly, 18.0, GRAY);
+        let by = if test { "not applied in a test flight" } else { "applied by the strategy layer" };
+        draw_text(&format!("Campaign effects ({by}):"), x + 24.0, ly, 18.0, GRAY);
         ly += 22.0;
         for c in &d.campaign {
             draw_text(&format!("  {c}"), x + 24.0, ly, 18.0, LIGHTGRAY);
             ly += 20.0;
         }
     }
-    draw_centered("Enter: fly again     L / Esc: launcher", y + h - 20.0, 20.0, YELLOW);
+    let back = if test { "editor" } else { "launcher" };
+    draw_centered(&format!("Enter: fly again     L / Esc: {back}"), y + h - 20.0, 20.0, YELLOW);
 }
 
 /// Splits text into lines of at most `width` characters at spaces.

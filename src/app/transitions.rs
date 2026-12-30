@@ -22,8 +22,16 @@ pub(super) async fn switch(
     controls_from_menu: &mut bool,
     next: Next,
 ) {
+    // Whatever a test flight ends with leads back to the editor (or flies it again).
+    if ctx.testing.is_some() && !matches!(next, Next::Stay | Next::Quit) {
+        if let Some(under) = ctx.testing.take() {
+            super::test_flight::after(ctx, screen, under, next);
+        }
+        return;
+    }
     match next {
         Next::Stay | Next::Quit => {}
+        Next::TestFlight(request) => super::test_flight::start(ctx, screen, request).await,
         Next::Launcher => {
             set_cursor_grab(false);
             *screen = Screen::Launcher(launcher::Launcher::new(ctx));

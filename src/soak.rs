@@ -279,6 +279,24 @@ pub fn run_def(
     log: Option<f32>,
     wing: usize,
 ) -> Result<(SoakReport, Option<String>), String> {
+    run_def_watched(content, def, ship, seconds, pilot, seed, log, wing, &mut |_, _| true)
+}
+
+/// [`run_def`] with somebody looking on: `watch` sees the battle after every tick, and the run
+/// stops early when it answers `false`. The mission editor's trial runs note with it when the
+/// waves came, and stop with it.
+#[allow(clippy::too_many_arguments)]
+pub fn run_def_watched(
+    content: &Content,
+    def: &crate::content::mission::MissionDef,
+    ship: Option<&str>,
+    seconds: f32,
+    pilot: SoakPilot,
+    seed: Option<u64>,
+    log: Option<f32>,
+    wing: usize,
+    watch: &mut dyn FnMut(&World, &crate::mission::MissionRun) -> bool,
+) -> Result<(SoakReport, Option<String>), String> {
     let rules = Arc::new(content.rules.clone());
     let choice = match ship {
         Some(s) => Some(rules.ship_id(s).ok_or(format!("no ship class '{s}'"))?),
@@ -320,7 +338,7 @@ pub fn run_def(
         if log.is_some_and(|every| k % ((every / TICK) as usize).max(1) == 0) {
             println!("{}", role_log(&w, &run));
         }
-        if run.debrief.is_some() {
+        if !watch(&w, &run) || run.debrief.is_some() {
             break;
         }
     }
@@ -1201,6 +1219,35 @@ mod tests {
                 "{level}: {after} ticks after the player, {others} after others"
             );
             assert!(hits > 5, "{level}: {hits} shots");
+        }
+    }
+
+    /// The Engine's shipment has three robots with it, and a minute after its first saucers are
+    /// beaten the second ones come, near enough to the orb to matter.
+    #[test]
+    fn the_engine_shipment_gets_more_saucers_a_minute_after_the_first_are_beaten() {
+        for level in ["cadet", "ranger"] {
+            let c = content(level);
+            let (mut w, mut run) = battle(&c, "engine_shipment");
+            assert_eq!(members(&run, "robots").len(), 3, "{level}");
+            let (mut beaten, mut came) = (None, None);
+            for k in 0..(100.0 / TICK) as usize {
+                w.get_mut(run.player).unwrap().hull = 1e6;
+                if k as f32 * TICK > 10.0 && beaten.is_none() {
+                    members(&run, "guards").into_iter().for_each(|m| w.get_mut(m).unwrap().alive = false);
+                    beaten = Some(w.time);
+                }
+                w.step();
+                run.update(&mut w);
+                if let (None, Some(first)) = (came, members(&run, "relief").first()) {
+                    came = Some(w.time);
+                    let at = |m| w.get(m).unwrap().position;
+                    let far = at(*first).distance(at(members(&run, "haulers")[0]));
+                    assert!(far < 4000.0, "{level}: {far} m from the orb");
+                }
+            }
+            let wait = came.expect("they come") - beaten.unwrap();
+            assert!((59.0..63.0).contains(&wait), "{level}: after {wait} s");
         }
     }
 

@@ -76,6 +76,13 @@ impl MissionRun {
         self.def.roles[i].orders.get(k)
     }
 
+    /// The line that counts now for one craft under orders (a wave's craft may follow a list
+    /// of their own).
+    pub(super) fn order_now(&self, ship: ShipId) -> Option<&OrderDef> {
+        let list = self.orders.tasked.iter().find(|t| t.ship == ship)?.list;
+        lines(&self.def, list).get((*self.orders.active.get(list)?)?)
+    }
+
     /// Whether the craft is under orders, which then speak for it instead of its role's
     /// `goal:` and `change:`.
     pub(super) fn is_tasked(&self, ship: ShipId) -> bool {

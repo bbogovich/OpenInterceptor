@@ -35,13 +35,16 @@ use crate::formats::yaml_write;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+pub mod check;
 pub mod condition;
 mod doc;
 pub mod fields;
+pub mod goals;
 pub mod groups;
 pub mod map;
 pub mod orders;
 pub mod waves;
+pub mod yaml_view;
 pub use doc::{Change, Doc, Text};
 
 /// The folders whose YAML files may hold a `missions:` section (as the loader reads them).

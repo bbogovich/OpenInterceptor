@@ -759,6 +759,15 @@ impl Campaign {
                         self.turn(def, k, u32::MAX, home);
                         continue;
                     }
+                    // A save from before 0.22.146 may have craft on their way straight home, across
+                    // open space. They go on by the lanes; on their last leg there is no star left
+                    // to pass, and `way` is empty.
+                    let straight = self.flies_straight(def, &[k]) || self.straight_on(def, pos, home);
+                    let way = self.way_to_meet(def, straight, pos, home);
+                    if !way.is_empty() {
+                        self.craft[k].route = way;
+                        continue;
+                    }
                     let done = travel(&mut pos, home, speed);
                     self.craft[k].away = Some((u32::MAX, pos));
                     if done {

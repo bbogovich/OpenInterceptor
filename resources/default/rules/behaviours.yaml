@@ -183,6 +183,11 @@ behaviours:
     states:
       run: {do: travel, range: 24km, speed: 100%}
 
+  # The same with a load that must not be shaken: it takes some five minutes to its jump.
+  heavy_run:
+    states:
+      run: {do: travel, range: 24km, speed: 40%}
+
   # A spy, a courier or a supply run making for its jump point, 14 km on (in a mission it
   # starts towards the player, so it passes close by).
   courier_run:

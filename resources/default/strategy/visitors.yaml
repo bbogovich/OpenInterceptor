@@ -30,9 +30,9 @@ capture_fits:
 # No price and no work: they cannot be bought or made. `study`: nobody can fit one before its
 # topic is done.
 items:
-  plasma_lance: {name: Plasma lance, kind: beam, study: yes}
-  still_field: {name: Still field, kind: shield, protection: 640, study: yes}
-  visitor_skin: {name: Seamless skin, kind: armor, protection: 520, study: yes}
+  plasma_lance: {name: Plasma lance, shows: item_plasma_lance, kind: beam, study: yes}
+  still_field: {name: Still field, shows: item_still_field, kind: shield, protection: 640, study: yes}
+  visitor_skin: {name: Seamless skin, shows: item_visitor_skin, kind: armor, protection: 520, study: yes}
   visitor_log: {name: Unknown recording, kind: artefact}
 
 research:

@@ -42,6 +42,8 @@ mod jump;
 mod orders;
 mod passenger;
 pub mod plan;
+mod report;
+pub use report::{GroupNow, WaveNow};
 
 /// One role during the battle.
 #[derive(Debug, Clone, Default)]
@@ -1861,7 +1863,7 @@ mod tests {
             "test/scripts/end.ois",
             "def tally() {\n  let left = 0\n  for each m of foes {\n    if member_alive(foes, m) { left = left + 1 }\n  }\n  \
              message(\"Survivors counted\")\n  if left == 0 { score(clean) } else { money(left * 100) }\n}\n\
-             def research_here() { research(lasers) }\ndef wrong_role() { money(count(friends)) }\n",
+             def news_here() { news(\"Extra\") }\ndef wrong_role() { money(count(friends)) }\n",
         )
         .unwrap();
         let r = rules();
@@ -1882,8 +1884,8 @@ mod tests {
         assert_eq!(d.campaign, ["money(200)", "salvage"], "two survivors; then the list goes on");
         assert!(lines.contains(&"Survivors counted".to_string()), "{lines:?}");
         // The script is checked against this mission's battle context.
-        let e = parse("script(scripts/end.ois:research_here)").unwrap_err();
-        assert!(e.contains("outcomes.win") && e.contains("'research'") && e.contains("battle context"), "{e}");
+        let e = parse("script(scripts/end.ois:news_here)").unwrap_err();
+        assert!(e.contains("outcomes.win") && e.contains("'news'") && e.contains("battle context"), "{e}");
         assert!(parse("script(scripts/end.ois:wrong_role)").unwrap_err().contains("unknown name 'friends'"));
         // Without the script files, a script outcome cannot be compiled.
         let doc = yaml::parse("roles: {a: {class: raider}}\nobjectives: {win: alive(a)}\noutcomes: {win: ['script(scripts/end.ois:tally)']}\n").unwrap();

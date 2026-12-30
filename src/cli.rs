@@ -95,6 +95,9 @@ OPTIONS:
                         rules, scenarios) for editor completion and checking, then exit
     --balance           Print each class's toughness and kill times for the playable ships
     --check             Validate all content without opening a window, then exit
+    --json              With --check: print the findings as JSON
+    --hints             With --check: list unused definitions too
+    --addon <ID>        With --check: only what is wrong in this pack's own files
     --extract <DIR>     Convert the original data to OBJ/PNG/WAV at override paths
                         (personal modding use only), then exit
     --list              List packs, playable ships and scenarios, then exit
@@ -177,6 +180,12 @@ pub struct Options {
     /// `--press <action,…>`: targeting and wingman actions carried out as a battle starts.
     pub press: Vec<crate::input::Command>,
     pub check: bool,
+    /// `--json`: `--check` writes its findings as JSON.
+    pub json: bool,
+    /// `--hints`: `--check` lists unused definitions too.
+    pub hints: bool,
+    /// `--addon <id>`: `--check` shows only the findings in this pack's files.
+    pub addon: Option<String>,
     /// `--balance`: print the balance report and exit.
     pub balance: bool,
     pub extract: Option<PathBuf>,
@@ -322,6 +331,9 @@ pub fn parse(args: &[String], env_data: Option<String>) -> Result<Options, Strin
             }
             "--no-original" => o.no_original = true,
             "--check" => o.check = true,
+            "--json" => o.json = true,
+            "--hints" => o.hints = true,
+            "--addon" => o.addon = Some(value("--addon")?),
             "--balance" => o.balance = true,
             "--extract" => o.extract = Some(PathBuf::from(value("--extract")?)),
             "--list" => o.list = true,
@@ -420,6 +432,7 @@ impl Options {
             }),
             language: self.language.clone().or(settings.language.clone()),
             campaign: self.campaign.clone().or(settings.campaign),
+            overlay: Vec::new(),
         }
     }
 }
@@ -435,7 +448,7 @@ mod tests {
     #[test]
     fn parses_every_option() {
         let o = parse(
-            &args("--data /cd --mods m --packs p --no-original --scenario s --ship x --check --list --fullscreen --campaign c"),
+            &args("--data /cd --mods m --packs p --no-original --scenario s --ship x --check --json --hints --addon a --list --fullscreen --campaign c"),
             None,
         )
         .unwrap();
@@ -443,6 +456,8 @@ mod tests {
         assert_eq!(o.mods, Some(PathBuf::from("m")));
         assert_eq!(o.packs, Some(PathBuf::from("p")));
         assert!(o.no_original && o.check && o.list && o.fullscreen);
+        assert!(o.json && o.hints);
+        assert_eq!(o.addon.as_deref(), Some("a"));
         assert_eq!((o.scenario.as_deref(), o.ship.as_deref()), (Some("s"), Some("x")));
         assert_eq!(o.campaign.as_deref(), Some("c"));
         let shot = parse(&args("--screenshot a.png --frames 30"), None).unwrap();

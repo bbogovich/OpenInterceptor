@@ -12,6 +12,8 @@
 //! - [`groups`]: the Groups page, with [`condition`] (the condition builder, for any page
 //!   that asks *when*) and [`pick`] (choosing from a list);
 //! - [`waves`]: the Waves page;
+//! - [`goals`]: the Goals page, how a mission ends and what it brings;
+//! - [`check`]: the Check page, with [`trial`] (the computer flies the mission);
 //! - [`map`]: a mission's first page, the battlefield ([`view`] has its arithmetic, [`draw`]
 //!   its pictures);
 //! - [`textbox`] does the typing.
@@ -21,9 +23,11 @@
 //! While something is typed the focus is left alone ([`Editor::typing`]) and the keys are
 //! text.
 
+mod check;
 mod condition;
 mod draw;
 mod fields;
+mod goals;
 mod groups;
 mod list;
 mod map;
@@ -32,6 +36,7 @@ mod orders;
 mod pick;
 mod textbox;
 mod texts;
+mod trial;
 mod view;
 mod waves;
 
@@ -72,6 +77,8 @@ pub struct Editor {
     message: String,
     /// Something was written, so the content must be loaded again.
     pub changed: bool,
+    /// A test flight asked for on the Check page, for the app to start.
+    flight: Option<Box<super::test_flight::Request>>,
 }
 
 impl Editor {
@@ -95,9 +102,20 @@ impl Editor {
             prompt: None,
             message: String::new(),
             changed: false,
+            flight: None,
         };
         editor.message = editor.library.problems.first().cloned().unwrap_or_default();
         Ok(editor)
+    }
+
+    /// The test flight asked for, once.
+    pub(super) fn take_flight(&mut self) -> Option<Box<super::test_flight::Request>> {
+        self.flight.take()
+    }
+
+    /// Says something in the line at the foot of the page.
+    pub(super) fn say(&mut self, what: String) {
+        self.message = what;
     }
 
     /// Whether the keys are being typed as text.
@@ -256,6 +274,11 @@ impl Editor {
 
     /// Loads the content as the game would with this mod.
     fn load(&self, ctx: &AppContext) -> Result<crate::content::Content, String> {
+        crate::content::Content::load(&self.config(ctx)?)
+    }
+
+    /// How the game would load the content with this mod.
+    fn config(&self, ctx: &AppContext) -> Result<crate::content::ContentConfig, String> {
         let mut disabled =
             crate::cli::user_data_dir().map(|d| crate::settings::Settings::load(&d).disabled_packs).unwrap_or_default();
         disabled.retain(|x| !x.eq_ignore_ascii_case(&self.library.pack().id));
@@ -271,7 +294,7 @@ impl Editor {
         if self.base_needs_original && config.original.is_none() {
             return Err("this needs the original game's data, which was not found".into());
         }
-        crate::content::Content::load(&config)
+        Ok(config)
     }
 
     /// Loads the content with this mod and returns the first thing it says against the

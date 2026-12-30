@@ -161,7 +161,10 @@ impl Workshop {
 
     /// Something went wrong while the content was loaded again.
     pub fn failed(&mut self, why: String) {
-        self.message = why;
+        match &mut self.view {
+            View::Editor(e) => e.say(why),
+            _ => self.message = why,
+        }
     }
 
     /// Looks for the packs on disk.
@@ -328,10 +331,11 @@ impl Workshop {
             let mut d = Drawer::new(ctx);
             let left = editor.frame(ctx, &mut d);
             self.changed |= editor.changed;
+            let flight = editor.take_flight();
             if left {
                 self.view = View::List;
             }
-            return Next::Stay;
+            return flight.map_or(Next::Stay, Next::TestFlight);
         }
         let raw = ctx.devices.read(&mut ctx.bindings);
         let key = |k: &str, b: Button| raw.pressed.contains(k) || raw.pad_pressed(b);

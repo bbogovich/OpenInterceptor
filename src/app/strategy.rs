@@ -675,6 +675,9 @@ pub struct StrategyScreen {
     art: bool,
     /// The 3D views the open screen shows this frame (`kind: model`), drawn after its art.
     views: Vec<view3d::View>,
+    /// The screen being drawn lies under a dialog or an open drop-down: 3D views, which are drawn
+    /// last, would cover those.
+    covered: bool,
     /// Where the base's attachment points were drawn last frame, to be clicked.
     spots: Vec<view3d::Spot>,
     /// The open screen offers modules to build: a click on the base's view places one.
@@ -1071,6 +1074,7 @@ impl StrategyScreen {
             prompt_up: false,
             art: false,
             views: Vec::new(),
+            covered: false,
             spots: Vec::new(),
             placing_module: false,
             view_press: None,

@@ -418,3 +418,53 @@ fn same_but_order(a: &Node, b: &Node) -> bool {
         _ => yaml_write::same(a, b),
     }
 }
+
+/// The Check page asks about the mission as it stands, loads it with what *Save* would write
+/// without writing anything, and *Show YAML* marks what will change. (With the campaign the
+/// game ships, because the game's own loader is asked.)
+#[test]
+fn an_unsaved_mission_is_checked_and_compared_without_being_written() {
+    let root = root("check");
+    let shipped = crate::content::checkout_dirs();
+    let base = shipped.iter().flat_map(|d| crate::content::pack::discover(d)).flatten().find(|p| p.id == "default");
+    let base = base.expect("the default campaign is in the checkout");
+    let pack = a_mod(&root.join("mods"), &base);
+    let library = open(&root, &base, &pack);
+    let mut doc = Doc::open(&library, "defend_station").unwrap();
+    let config = || {
+        Ok(ContentConfig {
+            pack_dirs: shipped.clone(),
+            mods_dir: Some(root.join("mods")),
+            no_original: true,
+            campaign: Some("default".into()),
+            ..Default::default()
+        })
+    };
+    // The page's validator: the real one, with the models' shapes, as the page gives it.
+    let validator = |content: &crate::content::Content, id: &str| -> Vec<check::Finding> {
+        let found = crate::check::check_mission(content, id, &crate::soak::collision_shapes(content));
+        let fault = |f: crate::check::Finding| check::Finding {
+            severity: check::Severity::Fault,
+            path: check::keys(&f.path),
+            message: f.message,
+        };
+        found.into_iter().map(fault).collect()
+    };
+    assert_eq!(check::check(&library, &doc, config(), &validator), []);
+    let as_it_is = yaml_view::files(&library, &doc).unwrap();
+    assert!(as_it_is[0].rows.iter().all(|r| !r.changed) && !as_it_is[0].rows.is_empty());
+    assert!(doc.files(&library).unwrap().is_empty());
+
+    doc.set(&library, &["roles", "raiders", "class"], text("nothing_such"));
+    let found = check::check(&library, &doc, config(), &validator);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(check::target(&found[0].path), check::Target::Group("raiders".into()));
+    assert!(found[0].message.contains("nothing_such"));
+    let written = doc.files(&library).unwrap();
+    assert_eq!(written.len(), 1);
+    assert!(!written[0].0.exists(), "nothing reaches the disk");
+    let compared = yaml_view::files(&library, &doc).unwrap();
+    assert!(compared[0].was.contains(&format!("{} defines it", base.name)), "{}", compared[0].was);
+    assert!(compared[0].rows.iter().any(|r| r.changed && r.new.as_ref().is_some_and(|n| n.1.contains("nothing_such"))));
+    std::fs::remove_dir_all(&root).unwrap();
+}

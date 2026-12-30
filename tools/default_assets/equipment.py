@@ -336,6 +336,41 @@ def item_rocket_motor():
     return m
 
 
+def item_cosmium_motor():
+    """Two slim motors side by side, fed from one glowing ball of cosmium between them."""
+    m = Model("item_cosmium_motor", GEAR, SHOWPIECE)
+    m.add(sphere("cosmium", 0.95, "ion", 18, 10).transformed(IDENTITY, (0, 0.35, -1.5)))
+    m.add(upright(torus("cage", 1.02, 0.1, "chrome", 24, 5), y=0.35).transformed(IDENTITY, (0, 0, -1.5)))
+    m.add(torus("cage", 1.02, 0.1, "chrome", 24, 5).transformed(IDENTITY, (0, 0.35, -1.5)))
+    bell = [(2.6, 0.0, "heat"), (2.6, 0.72, "heat"), (2.65, 0.82, "chrome"), (2.35, 0.78, "chrome"),
+            (1.6, 0.46, "chrome"), (1.1, 0.3, "chrome"), (1.05, 0.0, "chrome")]
+    chamber = [(1.2, 0.0, "yellow"), (1.15, 0.36, "yellow"), (0.7, 0.52, "yellow"), (-0.9, 0.52, "yellow"),
+               (-1.4, 0.3, "yellow"), (-1.5, 0.0, "yellow")]
+    for s in (-1, 1):
+        at = (s * 1.05, -0.35, 0)
+        m.add(lathe("chamber", chamber, "yellow", 16).transformed(IDENTITY, at))
+        m.add(lathe("bell", bell, "chrome", 20).transformed(IDENTITY, at))
+        m.add(torus("belt", 0.55, 0.09, "red", 18, 5).transformed(IDENTITY, at))
+        m.add(cylinder_between("feed", (s * 0.6, 0.3, -1.1), (s * 1.05, 0.0, -0.3), 0.13, "chrome", 8))
+    return m
+
+
+def item_hum_drive():
+    """Our own copy of the saucers' motor: a humming ring round a rocket's chamber, on a sledge."""
+    m = Model("item_hum_drive", GEAR, SHOWPIECE)
+    m.add(torus("ring", 1.55, 0.34, "steel", 32, 8))
+    m.add(torus("glow", 1.55, 0.4, "ion", 32, 4))
+    core = [(2.5, 0.0, "heat"), (2.5, 0.85, "heat"), (2.55, 0.95, "chrome"), (1.5, 0.45, "chrome"),
+            (1.2, 0.62, "cream"), (-1.4, 0.62, "cream"), (-2.2, 0.0, "cream")]
+    m.add(lathe("core", core, "cream", 20))
+    for k in range(4):
+        d = horizontal(90 * k + 45)
+        out = (d[0], d[2], 0)
+        m.add(cylinder_between("spoke", mul(out, 0.5), mul(out, 1.45), 0.13, "red", 8))
+        m.add(sphere("cell", 0.3, "death", 10, 6).transformed(IDENTITY, mul(out, 1.95)))
+    return m
+
+
 def item_ray_emitter():
     """A ray emitter: a glowing crystal in a wire coil, between two sockets with pins."""
     m = Model("item_ray_emitter", GEAR, SHOWPIECE)
@@ -823,7 +858,8 @@ ALL = [item_paralyzer_ray, item_death_ray, item_saucer_screen, module_mind_scann
        item_cluster_rocket, item_watch_hound, item_deflector_screen, item_force_field, item_steel_plating, item_saucer_alloy,
        item_power_cell, item_saucer_wreck, item_hum_engine, item_robot_brain, item_rocket_motor, chart_hyperspace_lanes, item_plasma_lance, item_still_field, item_visitor_skin,
        item_energy_focuser, chart_ruins, chart_gateway, module_hangar, module_quarters, module_radar, module_deep_radar, module_laboratory, module_workshop,
-       module_shipyard, module_cosmium_refinery, module_ray_battery, module_supply_depot, item_void_drive, item_ray_emitter, item_hull_plating]
+       module_shipyard, module_cosmium_refinery, module_ray_battery, module_supply_depot, item_void_drive, item_ray_emitter, item_hull_plating,
+       item_cosmium_motor, item_hum_drive]
 
 
 def build_all():

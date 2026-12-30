@@ -549,6 +549,9 @@ pub struct Item {
     pub off_lanes: bool,
     /// An engine: in battle its craft is faster and quicker by this share (`speed: 20%`).
     pub speed: f32,
+    /// What the hangar shows in a socket that carries it: a model set or a ship or object class
+    /// (`shows:`). Without one the socket has a picture for its id or kind (`slot_icons`).
+    pub shows: Option<String>,
 }
 
 /// The protection an item of `kind` gives when fitted: shield points per facing for a
@@ -1546,7 +1549,18 @@ impl StrategyDef {
     /// Whether an intelligence action names something this campaign does not have: what
     /// is wrong, for a load error.
     pub fn unknown_name(&self, a: &script::action::Action) -> Option<String> {
+        use crate::script::action;
         let name = a.args.first()?;
+        if a.name == "one_of" {
+            // What any of the choices names must be there too.
+            let all = action::choices(name).ok()?;
+            return all.iter().flat_map(|c| &c.actions).find_map(|text| {
+                let inner = action::parse(text, action::MISSION_ACTIONS)
+                    .or_else(|_| action::parse(text, action::EVENT_ACTIONS))
+                    .ok()?;
+                self.unknown_name(&inner)
+            });
+        }
         let (known, what) = match a.name {
             "deliver" => {
                 let ship = |t: usize| self.base_types[t].capital.is_some();
@@ -1556,7 +1570,9 @@ impl StrategyDef {
             "recover" => (self.item(name).is_some(), "item"),
             "reveal" => (self.map.systems.is_empty() || self.map.systems.iter().any(|s| &s.id == name), "system"),
             "intel" => (self.story.intelligence.iter().any(|(t, _)| t == name), "intelligence table"),
-            "advance" => (self.topic(name).is_some(), "research topic"),
+            "advance" | "research" => (self.topic(name).is_some(), "research topic"),
+            "craft" => (self.hull(name).is_some(), "craft class (hulls)"),
+            "page" => (self.story.encyclopaedia.iter().any(|e| &e.id == name), "archive page"),
             _ => return None,
         };
         (!known).then(|| format!("{}: no {what} '{name}'", a.name))

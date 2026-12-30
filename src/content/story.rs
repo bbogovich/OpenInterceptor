@@ -341,6 +341,8 @@ pub struct Entry {
     /// The research topic it is about: it is listed once that topic is known, and the
     /// research screen shows its picture.
     pub topic: Option<String>,
+    /// Listed only once a `page(<id>)` action has handed it out (`given:`).
+    pub given: bool,
     /// The items, craft and modules it describes (`items.x`, `hulls.x`, `modules.x`): a right
     /// click on one of them opens it.
     pub about: Vec<String>,
@@ -771,6 +773,7 @@ fn encyclopaedia(rd: &Reader, errors: &mut Vec<String>) -> Vec<Entry> {
             picture: g.str("picture").map(str::to_string),
             shows: g.str("shows").map(str::to_string),
             topic: g.str("topic").map(str::to_string),
+            given: g.bool("given").unwrap_or(false),
             about: g.list("about"),
             met: g.list("met"),
             score: g.num("score").unwrap_or(0.0),
@@ -1025,6 +1028,7 @@ pub fn sections() -> Vec<super::schema::Field> {
                 f("picture", Ty::Asset, "a picture shown with it"),
                 f("shows", Ty::Name, "the ship or object class, or the model set, a screen's 3D view shows for it"),
                 f("topic", Ty::Name, "the research topic it is about (also gives the research screen its picture)"),
+                f("given", Ty::Bool, "listed only once a page(id) action has handed it out (no)"),
                 f("met", Ty::List(Box::new(Ty::Name)), "ship, station or module classes: listed once the player has met one in a battle"),
                 f("score", Ty::Num, "what the first such meeting scores (0)"),
                 f(

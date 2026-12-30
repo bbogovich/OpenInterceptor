@@ -57,6 +57,7 @@ fn default_key(id: &str, path: &[&str]) -> String {
         ["name"] => format!("mission.{id}.name"),
         ["briefing"] => format!("mission.{id}.brief"),
         ["orders"] => format!("orders.{id}"),
+        ["secondary" | "tertiary", task, "text"] => format!("task.{id}.{task}"),
         ["debrief", result] => format!("debrief.{id}.{result}"),
         ["chatter", n, _] => format!("chat.{id}.{}", n.parse::<usize>().map_or(0, |n| n + 1)),
         _ => format!("{}.{id}", path.join(".")),
@@ -234,6 +235,18 @@ impl Doc {
         library.effective(&self.id, &self.with_all(library, changes).own)
     }
 
+    /// Makes what `changes` does one step to undo, however many calls it takes.
+    pub fn together(&mut self, changes: impl FnOnce(&mut Doc)) {
+        let (start, before) = (self.undo.len(), self.now.clone());
+        changes(self);
+        if self.undo.len() > start {
+            self.undo.truncate(start);
+            if !before.same(&self.now) {
+                self.undo.push(before);
+            }
+        }
+    }
+
     /// Calls the group `old` `new` in every place of the mission that names it, as one step
     /// to undo ([`groups::renamed`]).
     pub fn rename_role(&mut self, library: &Library, old: &str, new: &str) {
@@ -371,6 +384,20 @@ impl Doc {
         if let Some(problem) = self.problems().first() {
             return Err(format!("not saved: {problem}"));
         }
+        let written = library.commit(self.writes(library)?)?;
+        self.saved = self.now.clone();
+        Ok(written)
+    }
+
+    /// The files [`Doc::save`] would write and what would be in them; nothing is written.
+    pub fn files(&self, library: &Library) -> Result<Vec<(PathBuf, String)>, String> {
+        if !self.dirty() {
+            return Ok(Vec::new());
+        }
+        Ok(self.writes(library)?.into_iter().filter_map(|w| Some((w.file, w.text?))).collect())
+    }
+
+    fn writes(&self, library: &Library) -> Result<Vec<Write>, String> {
         // Texts first: a mission must not name a key that is not there yet.
         let mut writes = library.text_writes(&self.id, &self.now.texts)?;
         match library.own.get(&self.id).and_then(|o| o.first()) {
@@ -399,8 +426,6 @@ impl Doc {
                 writes.push(library.new_entry(&self.id, self.now.own.clone(), source, &head)?);
             }
         }
-        let written = library.commit(writes)?;
-        self.saved = self.now.clone();
-        Ok(written)
+        Ok(writes)
     }
 }

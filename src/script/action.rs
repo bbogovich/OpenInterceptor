@@ -107,6 +107,34 @@ const WRECK: ActionDef = ActionDef {
     doc: "the science station in this system is destroyed; its owner begins to rebuild it (science)",
 };
 
+// What a mission or an event can hand the player (engine addition 10 of the mission editor).
+const RESEARCH: ActionDef =
+    ActionDef { name: "research", args: &[ArgKind::Name], scope: Scope::Campaign, doc: "a topic becomes known" };
+const PAGE: ActionDef = ActionDef {
+    name: "page",
+    args: &[ArgKind::Name],
+    scope: Scope::Campaign,
+    doc: "a page of the archive (encyclopaedia.<id>) is opened",
+};
+const CRAFT: ActionDef = ActionDef {
+    name: "craft",
+    args: &[ArgKind::Name],
+    scope: Scope::Campaign,
+    doc: "a craft of this class (hulls.<id>) joins the player, where a hangar has room",
+};
+const DELIVER: ActionDef = ActionDef {
+    name: "deliver",
+    args: &[ArgKind::Name],
+    scope: Scope::Campaign,
+    doc: "a capital ship of this base type joins the player for nothing, unless there is one already",
+};
+const ONE_OF: ActionDef = ActionDef {
+    name: "one_of",
+    args: &[ArgKind::Text],
+    scope: Scope::Campaign,
+    doc: "one of several, drawn by lot: one_of(3: money(5000) | 1: finish_research & set_flag(x) | 1: nothing)",
+};
+
 /// The actions a mission outcome may use.
 pub static MISSION_ACTIONS: &[ActionDef] = &[
     ActionDef {
@@ -140,6 +168,11 @@ pub static MISSION_ACTIONS: &[ActionDef] = &[
     RECOVER,
     FINISH_RESEARCH,
     WRECK,
+    RESEARCH,
+    PAGE,
+    CRAFT,
+    DELIVER,
+    ONE_OF,
     ActionDef { name: "cargo_lost", args: &[], scope: Scope::Campaign, doc: "the convoy's cargo never arrives" },
     ActionDef {
         name: "cargo_captured",
@@ -194,7 +227,10 @@ pub static EVENT_ACTIONS: &[ActionDef] = &[
         scope: Scope::Campaign,
         doc: "change a faction's standing with the player",
     },
-    ActionDef { name: "research", args: &[ArgKind::Name], scope: Scope::Campaign, doc: "a topic becomes known" },
+    RESEARCH,
+    PAGE,
+    CRAFT,
+    ONE_OF,
     DISCOVER,
     INTEL,
     ADVANCE,
@@ -210,12 +246,7 @@ pub static EVENT_ACTIONS: &[ActionDef] = &[
         scope: Scope::Campaign,
         doc: "offer a mission that waits, at the player's base, until it is flown and won",
     },
-    ActionDef {
-        name: "deliver",
-        args: &[ArgKind::Name],
-        scope: Scope::Campaign,
-        doc: "a capital ship of this base type joins the player for nothing, unless there is one already",
-    },
+    DELIVER,
     ActionDef { name: "raid", args: &[ArgKind::Name], scope: Scope::Campaign, doc: "launch a raid's contact now" },
     ActionDef {
         name: "plan",
@@ -270,6 +301,59 @@ pub static OBJECT_ACTIONS: &[ActionDef] = &[
         doc: "a radio line from this ship on the player's message display",
     },
 ];
+
+/// One choice of a `one_of(…)`: its weight and the actions it does, as written.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Choice {
+    pub weight: f32,
+    pub actions: Vec<String>,
+}
+
+/// Takes the argument of a `one_of(…)` apart: choices separated by `|`, each
+/// `weight: action & action`, or `weight: nothing`.
+///
+/// The separators are characters that no name or number has, which is why a choice may not
+/// hold a text (`message`) or a script.
+pub fn choices(arg: &str) -> Result<Vec<Choice>, String> {
+    let mut all = Vec::new();
+    for part in arg.split('|') {
+        let (weight, rest) = part.split_once(':').ok_or(format!("one_of: '{}' needs 'weight:'", part.trim()))?;
+        let weight: f32 = weight.trim().parse().map_err(|_| format!("one_of: '{}' is not a weight", weight.trim()))?;
+        if !(weight.is_finite() && weight > 0.0) {
+            return Err("one_of: a weight must be more than 0".into());
+        }
+        let actions = rest.split('&').map(str::trim).filter(|a| !a.is_empty() && *a != "nothing");
+        all.push(Choice { weight, actions: actions.map(str::to_string).collect() });
+    }
+    Ok(all)
+}
+
+/// The argument that [`choices`] reads back.
+pub fn write_choices(all: &[Choice]) -> String {
+    let one = |c: &Choice| {
+        let does = if c.actions.is_empty() { "nothing".to_string() } else { c.actions.join(" & ") };
+        format!("{}: {does}", c.weight)
+    };
+    all.iter().map(one).collect::<Vec<_>>().join(" | ")
+}
+
+/// The choice that `roll` (0 to 1) falls on, each as likely as its weight.
+pub fn draw(all: &[Choice], roll: f32) -> Option<&Choice> {
+    let mut left = roll * all.iter().map(|c| c.weight).sum::<f32>();
+    for c in all {
+        left -= c.weight;
+        if left < 0.0 {
+            return Some(c);
+        }
+    }
+    // (Rounding may leave a hair over after the last one.)
+    all.last()
+}
+
+/// The argument of `text` if it is a `one_of(…)` call.
+pub fn one_of_arg(text: &str) -> Option<&str> {
+    text.trim().strip_prefix("one_of(")?.strip_suffix(')')
+}
 
 /// What a `script(...)` entry in an action list is compiled against: the loaded script
 /// files, the list's condition schema (its queries and names) and the name of its
@@ -362,6 +446,15 @@ pub fn parse_with(text: &str, table: &'static [ActionDef], hooks: Option<&Hooks>
     if def.name == "script" {
         return Err(format!("'{t}': write script(<file>:<function>), e.g. script(scripts/ending.ois:run)"));
     }
+    if def.name == "one_of" {
+        // What a choice does is checked like the list it stands in.
+        for a in choices(&args[0])?.iter().flat_map(|c| &c.actions) {
+            let inner = parse(a, table).map_err(|e| format!("one_of: {e}"))?;
+            if matches!(inner.name, "message" | "one_of") {
+                return Err(format!("one_of: a choice cannot hold {}", inner.name));
+            }
+        }
+    }
     Ok(Action { name: def.name, scope: def.scope, args, program: None })
 }
 
@@ -374,6 +467,24 @@ mod tests {
         let a = parse("message(Hold on, Guardsman, they are coming!)", EVENT_ACTIONS).unwrap();
         assert_eq!(a.args, vec!["Hold on, Guardsman, they are coming!"]);
         assert_eq!(parse("relation(cartel, -50)", EVENT_ACTIONS).unwrap().args.len(), 2);
+    }
+
+    #[test]
+    fn one_of_reads_its_choices_and_draws_by_weight() {
+        let a = parse("one_of(3: relation(a, +8) & salvage | 1: nothing)", MISSION_ACTIONS).unwrap();
+        assert_eq!(a.scope, Scope::Campaign);
+        let all = choices(&a.args[0]).unwrap();
+        assert_eq!((all.len(), all[0].actions.len(), all[1].actions.len()), (2, 2, 0));
+        assert_eq!(write_choices(&all), a.args[0]);
+        assert_eq!(one_of_arg(&a.display()), Some(a.args[0].as_str()));
+        // Three of four parts are the first choice's.
+        assert_eq!(draw(&all, 0.74).unwrap().weight, 3.0);
+        assert_eq!(draw(&all, 0.76).unwrap().weight, 1.0);
+        assert_eq!(draw(&all, 1.0).unwrap().weight, 1.0);
+        for bad in ["one_of(money(1))", "one_of(0: salvage)", "one_of(1: message(hi))", "one_of(1: fly)"] {
+            assert!(parse(bad, MISSION_ACTIONS).is_err(), "{bad}");
+        }
+        assert!(parse("one_of(1: one_of(1: salvage))", MISSION_ACTIONS).is_err());
     }
 
     #[test]

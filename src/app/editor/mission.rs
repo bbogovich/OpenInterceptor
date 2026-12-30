@@ -1,14 +1,16 @@
 //! # One mission
 //!
-//! Seven tabs. The [map](super::map), the [groups](super::groups), their
-//! [orders](super::orders) and the [waves](super::waves) have pages of their own; the others
+//! Nine tabs. The [map](super::map), the [groups](super::groups), their
+//! [orders](super::orders), the [waves](super::waves), the [goals](super::goals) and the
+//! [check](super::check) have pages of their own; the others
 //! are laid out alike: a list of what there is at the left, the chosen entry at the right
 //! with its value and help. Undo, redo and save are at the top.
 
 use super::textbox::{self, TextBox};
-use super::{fields, groups, map, orders, texts, waves, Editor, Prompt};
+use super::{check, fields, goals, groups, map, orders, texts, waves, Editor, Prompt};
 use crate::app::workshop::Drawer;
 use crate::app::AppContext;
+use crate::content::mission_edit::check::Target;
 use crate::content::mission_edit::{fields as spec, Doc, Library};
 use crate::content::workshop;
 use crate::formats::yaml::Node;
@@ -17,15 +19,18 @@ use std::collections::BTreeMap;
 
 const LIST: [f32; 4] = [40.0, 142.0, 600.0, 466.0];
 const CHOSEN: [f32; 4] = [660.0, 142.0, 580.0, 466.0];
-const TABS: [&str; 7] = ["Map", "Groups", "Orders", "Waves", "Briefing and texts", "Fields", "Other parts"];
+const TABS: [&str; 9] = ["Map", "Groups", "Orders", "Waves", "Goals", "Texts", "Fields", "Other parts", "Check"];
 /// The tabs with pages of their own, and the lists of texts and fields, by their place in
 /// [`TABS`].
 const MAP: usize = 0;
 const GROUPS: usize = 1;
 const ORDERS: usize = 2;
 const WAVES: usize = 3;
-const TEXTS: usize = 4;
-const FIELDS: usize = 5;
+const GOALS: usize = 4;
+const TEXTS: usize = 5;
+const FIELDS: usize = 6;
+const OTHER: usize = 7;
+const CHECK: usize = 8;
 
 /// What can be done with an entry of the list.
 pub(super) enum Kind {
@@ -57,6 +62,8 @@ pub(super) struct Open {
     groups: groups::GroupsPage,
     orders: orders::OrdersPage,
     waves: waves::WavesPage,
+    check: check::CheckPage,
+    goals: goals::GoalsPage,
     /// What is being typed for the chosen entry.
     typed: Option<TextBox>,
     /// The names a field of this kind may take, by field.
@@ -93,8 +100,10 @@ impl Open {
         .map(|(k, v)| (k.to_string(), v))
         .collect();
         let (fields, mut later) = (spec::simple(), spec::later());
-        // These are edited on the map and the Groups and Waves pages now.
-        later.retain(|(name, _)| !["hazards", "objects", "jump_points", "roles", "waves"].contains(name));
+        // These are edited on the map and the Groups, Waves and Goals pages now.
+        let paged = ["hazards", "objects", "jump_points", "roles", "waves"];
+        let goals = ["objectives", "secondary", "tertiary", "outcomes"];
+        later.retain(|(name, _)| !paged.contains(name) && !goals.contains(name));
         Ok(Open {
             doc,
             tab: 0,
@@ -103,6 +112,8 @@ impl Open {
             groups: Default::default(),
             orders: Default::default(),
             waves: Default::default(),
+            check: Default::default(),
+            goals: Default::default(),
             typed: None,
             choices,
             fields,
@@ -111,7 +122,12 @@ impl Open {
     }
 
     pub(super) fn typing(&self) -> bool {
-        self.typed.is_some() || self.map.typing() || self.groups.typing() || self.orders.typing() || self.waves.typing()
+        self.typed.is_some()
+            || self.map.typing()
+            || self.groups.typing()
+            || self.orders.typing()
+            || self.waves.typing()
+            || self.goals.typing()
     }
 
     pub(super) fn wants_arrows(&self) -> bool {
@@ -124,16 +140,53 @@ impl Open {
             GROUPS => self.groups.modal(),
             ORDERS => self.orders.modal(),
             WAVES => self.waves.modal(),
+            CHECK => self.check.modal(),
+            GOALS => self.goals.modal(),
             _ => false,
         }
     }
 
     fn items(&self, library: &Library) -> Vec<Item> {
         match self.tab {
-            MAP | GROUPS | ORDERS | WAVES => Vec::new(), // these draw their own pages
+            MAP | GROUPS | ORDERS | WAVES | GOALS | CHECK => Vec::new(), // these draw their own pages
             TEXTS => texts::items(&self.doc, library),
             FIELDS => fields::items(&self.doc, library, &self.fields),
             _ => fields::later(&self.doc, library, &self.later),
+        }
+    }
+
+    /// *Go there*: opens the page and chooses the thing a finding is about.
+    fn go(&mut self, library: &Library, path: &[String], target: Target) {
+        self.tab = match target {
+            Target::Map => MAP,
+            Target::Group(role) => {
+                self.groups.show(&role);
+                GROUPS
+            }
+            Target::Orders(role) => {
+                self.orders.show(&role);
+                ORDERS
+            }
+            Target::Wave(k) => {
+                self.waves.choose(k);
+                WAVES
+            }
+            Target::Goals => GOALS,
+            Target::Text(_) => TEXTS,
+            Target::Key(_) if self.fields.iter().any(|s| path.join(".").starts_with(&s.label())) => FIELDS,
+            Target::Key(_) => OTHER,
+            Target::Mission => return,
+        };
+        if [TEXTS, FIELDS, OTHER].contains(&self.tab) {
+            let wanted = path.join(".");
+            let items = self.items(library);
+            let at = items.iter().position(|i| match &i.kind {
+                Kind::Text { path: p, .. } => path.starts_with(p),
+                _ => wanted == i.label || wanted.starts_with(&format!("{}.", i.label)),
+            });
+            if let Some(at) = at {
+                self.lists[self.tab] = crate::app::widgets::ListView::at(at);
+            }
         }
     }
 
@@ -274,6 +327,44 @@ impl Editor {
                 }
                 None => {}
             }
+        } else if open.tab == CHECK {
+            if !over {
+                d.input = input;
+            }
+            let mut ask = None;
+            // (A line of its own: `config` reads the whole editor while the page runs.)
+            let mut said = std::mem::take(&mut self.message);
+            match self.ground.as_ref() {
+                Some(Ok(ground)) => {
+                    let config = || self.config(ctx);
+                    ask = open.check.page(d, &open.doc, &self.library, ground, &config, &mut said);
+                }
+                Some(Err(e)) => {
+                    let why = format!("The mission cannot be checked: {e}");
+                    d.paragraph(&why, [LIST[0], LIST[1], 1200.0, 200.0], 17.0);
+                }
+                None => {}
+            }
+            self.message = said;
+            match ask {
+                Some(check::Ask::Go(path, target)) => open.go(&self.library, &path, target),
+                Some(check::Ask::Fly(request)) => self.flight = Some(request),
+                None => {}
+            }
+        } else if open.tab == GOALS {
+            if !over {
+                d.input = input;
+            }
+            match self.ground.as_ref() {
+                Some(Ok(ground)) => {
+                    open.goals.page(ctx, d, &mut open.doc, &self.library, ground, &mut self.message);
+                }
+                Some(Err(e)) => {
+                    let why = format!("The goals cannot be shown: {e}");
+                    d.paragraph(&why, [LIST[0], LIST[1], 1200.0, 200.0], 17.0);
+                }
+                None => {}
+            }
         } else {
             self.entries(&mut open, d, input);
         }
@@ -283,15 +374,20 @@ impl Editor {
         let modal = open.modal();
         let back = d.button([40.0, 628.0, 200.0, 42.0], "Back", !typing) || !typing && !modal && !over && escape;
         // Over everything, the Back button too.
+        if open.tab == CHECK && over {
+            d.input = input;
+            open.check.popup(ctx, d);
+        }
         if let Some(Ok(ground)) = self.ground.as_ref() {
             let (doc, message) = (&mut open.doc, &mut self.message);
-            if [GROUPS, ORDERS, WAVES].contains(&open.tab) {
+            if [GROUPS, ORDERS, WAVES, GOALS].contains(&open.tab) {
                 d.input = input;
             }
             match open.tab {
                 GROUPS => open.groups.popup(ctx, d, doc, &self.library, ground, message),
                 ORDERS => open.orders.popup(ctx, d, doc, &self.library, ground, message),
                 WAVES => open.waves.popup(ctx, d, doc, &self.library, ground, message),
+                GOALS => open.goals.popup(ctx, d, doc, &self.library, ground, message),
                 _ => {}
             }
         }

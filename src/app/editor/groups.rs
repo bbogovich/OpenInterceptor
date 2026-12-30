@@ -138,6 +138,12 @@ pub(super) fn value_box(ctx: &AppContext, d: &Drawer, r: [f32; 4], value: &str, 
 }
 
 impl GroupsPage {
+    /// Chooses the group `role` (*Go there* of the Check page).
+    pub(super) fn show(&mut self, role: &str) {
+        self.selected = Some(role.to_string());
+        self.typing = None;
+    }
+
     /// Something lies over the page.
     pub(super) fn modal(&self) -> bool {
         self.popup.is_some()

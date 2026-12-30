@@ -739,6 +739,54 @@ mod tests {
         }
     }
 
+    /// After a battle, won or lost, a squadron goes home by the lanes; and so do craft that an old
+    /// save has flying straight home.
+    #[test]
+    fn a_squadron_goes_home_by_the_lanes_after_a_battle() {
+        let rules = default_rules();
+        let d = rules.strategy.as_ref().unwrap();
+        for result in ["win", "retreat", "old save"] {
+            let mut c = Campaign::new(d, 0, 1);
+            c.charted = (0..d.map.lanes.len()).collect();
+            let (home, far) = (c.bases[0].system, at(&c, "nebula_haven"));
+            let (start, end) = (c.systems[far].pos, c.systems[home].pos);
+            assert!(!c.one_lane(d, start, end, &|_| true), "more than one lane away");
+            let id = c.next_contact;
+            c.next_contact += 1;
+            let raid = d.raids.iter().position(|r| r.speed > 0.0 && r.stays.is_none()).unwrap();
+            c.contacts.push(Contact {
+                id,
+                raid,
+                pos: start,
+                dest: start,
+                target_base: None,
+                detected: true,
+                route: Vec::new(),
+                plan: None,
+                piece: None,
+                leaves_at: Some(1.0e6),
+            });
+            c.craft[0].away = Some((id, start));
+            if result == "old save" {
+                c.contacts.clear();
+                c.craft[0].away = Some((u32::MAX, start));
+            } else {
+                c.battle_result(d, id, result, &[], 0);
+                assert!(!c.craft[0].route.is_empty(), "{result}: the map shows the way at once");
+            }
+            let mut back = false;
+            for _ in 0..600 {
+                c.advance(d, 0.25);
+                let Some((_, pos)) = c.craft[0].away else {
+                    back = true;
+                    break;
+                };
+                assert!(!c.ends(d, pos, &|_| true).is_empty(), "{result}: {pos:?} is in open space");
+            }
+            assert!(back, "{result}: it never got home");
+        }
+    }
+
     /// On a secret lane the rival's craft are not on the map, are found by no sensor and cannot
     /// be flown at; the line ahead of them ends where that lane begins. They show again at its end.
     #[test]

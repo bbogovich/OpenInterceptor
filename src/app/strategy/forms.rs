@@ -161,6 +161,19 @@ pub(super) fn icon_of(
     by(&item.id).or_else(|| by(&item.kind))
 }
 
+/// The 3D model that stands for an item in a socket (`items.<id>.shows`), unless the list has a
+/// picture made for this very item.
+pub(super) fn model_of(
+    rules: &crate::content::rules::Ruleset,
+    style: &crate::content::screens::ListStyle,
+    item: &crate::content::strategy::Item,
+) -> Option<view3d::Subject> {
+    if style.slot_icons.iter().any(|(k, _)| *k == item.id) {
+        return None;
+    }
+    view3d::Subject::named(rules, item.shows.as_deref()?)
+}
+
 /// The picture a list's `pictures` table has for an id.
 fn named_picture(style: &crate::content::screens::ListStyle, id: &str) -> Option<String> {
     style.pictures.iter().find(|(k, _)| k == id).map(|(_, v)| v.clone())
@@ -274,7 +287,21 @@ impl StrategyScreen {
                 if let (true, Some(Some(Some(item)))) = (input.looked_up_in(sr), points.get(j)) {
                     self.look_up = Some(format!("items.{}", def.items[*item].id));
                 }
+                // A model of what is fitted, on the empty socket, seen from the side and a little
+                // from the front and above, so that long things lie across it.
+                let fitted = points.get(j).copied().flatten().flatten().filter(|_| !self.covered);
+                let model = fitted.and_then(|i| model_of(&ctx.content.rules, style, &def.items[i]));
+                let modelled = model.is_some();
+                self.views.extend(model.map(|subject| view3d::View {
+                    subject,
+                    rect: sr,
+                    yaw: 0.9,
+                    pitch: 0.35,
+                    // (Just fits: the socket's rim is round, and so is what the camera leaves room for.)
+                    zoom: 1.0,
+                }));
                 let image = match points.get(j) {
+                    Some(Some(Some(_))) if modelled => style.slot_empty.clone(),
                     None | Some(None) => style.slot_unusable.clone(),
                     Some(Some(Some(item))) => icon_of(style, &def.items[*item]),
                     Some(Some(None)) => style.slot_empty.clone(),
@@ -1076,5 +1103,36 @@ mod tests {
         let weapons = hard_points(&slots, &["beam".to_string(), "missile".to_string()]);
         assert_eq!(weapons, [("beam".to_string(), 0), ("beam".to_string(), 1), ("missile".to_string(), 0)]);
         assert_eq!(hard_points(&slots, &[]).len(), 4, "no kinds: every hard point");
+    }
+
+    /// Whatever can be fitted in the default campaign has a model of its own for its socket, and a
+    /// picture made for one item goes before its model.
+    #[test]
+    fn everything_that_can_be_fitted_has_a_model_of_its_own() {
+        let content = crate::content::Content::load(&crate::content::ContentConfig {
+            pack_dirs: crate::content::checkout_dirs(),
+            no_original: true,
+            ..Default::default()
+        })
+        .unwrap();
+        let def = content.rules.strategy.as_ref().unwrap();
+        let fits = |i: &&crate::content::strategy::Item| {
+            def.hulls.iter().any(|h| h.slots.iter().any(|(kind, _)| *kind == i.kind))
+        };
+        let mut style = crate::content::screens::ListStyle::default();
+        let mut seen = std::collections::HashMap::new();
+        for item in def.items.iter().filter(fits) {
+            let model = item.shows.clone().unwrap_or_else(|| panic!("{} has no model", item.id));
+            assert!(model_of(&content.rules, &style, item).is_some(), "{}: no model set '{model}'", item.id);
+            if let Some(other) = seen.insert(model, item.id.clone()) {
+                panic!("{} and {other} look the same", item.id);
+            }
+        }
+        assert!(seen.len() >= 18, "{}", seen.len());
+        let item = def.items.iter().find(|i| i.id == "blaster").unwrap();
+        style.slot_icons.push(("beam".into(), "a.png".into()));
+        assert!(model_of(&content.rules, &style, item).is_some(), "a picture of the kind is for those without");
+        style.slot_icons.push(("blaster".into(), "b.png".into()));
+        assert!(model_of(&content.rules, &style, item).is_none());
     }
 }

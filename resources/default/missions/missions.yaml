@@ -754,15 +754,30 @@ missions:
     order: 19
     starfield_seed: 76
     roles:
-      # With its escort beaten it blows itself up rather than be taken.
-      haulers: {class: cargo_orb, behaviour: supply_run, count: 1, speed: 90, scuttle: count(guards) == 0}
+      # With all of its escort beaten, the second saucers too, it blows itself up rather than be taken.
+      haulers: {class: cargo_orb, behaviour: heavy_run, count: 1, speed: 80, scuttle: gone(relief) and count(robots) == 0}
       guards:
         class: raider_saucer
         count: {per_level: [[1, 2], [2, 3], [3, 3], [3, 4]]}
+      robots:
+        class: robot_sentinel
+        goal: {guard: haulers, respond: 3km, leash: 3km}
+        count: 3
+        at: {distance: 400m, from: haulers, bearing: random, spread: 200m}
+      # A minute after the first saucers are beaten more come out of hyperspace, near the orb.
+      relief:
+        class: raider_saucer
+        flight: true
+        goal: {guard: haulers, respond: 4km, leash: 5km}
+        count: {per_level: [[1, 2], [2, 3], [3, 3], [3, 4]]}
+        arrive: gone(guards)
+        delay: 60s
+        at: {distance: 3km, from: haulers, bearing: random, spread: 200m}
     outcomes:
       win: [score(supplies_destroyed), salvage]
     chatter:
       - {when: "time > 2s", line: "@chat.engine_shipment"}
+      - {when: arrived(relief), line: "@chat.shipment_relief"}
     debrief: {win: "@debrief.shipment.win", lose: "@debrief.shipment.lose"}
 
   # The buoy that jams the laboratories' radio: it cannot run or shoot, but it is watched.

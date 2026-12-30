@@ -323,6 +323,9 @@ impl FlightSession {
             return Some(Next::Strategy);
         } else if raw.pressed.contains("l") || raw.pressed.contains("q") {
             return Some(Next::Launcher);
+        } else if raw.pressed.contains("o") && self.test.is_some() {
+            self.test = self.test.map(|shown| !shown);
+            self.menu_open = false;
         } else if raw.pressed.contains("k") {
             self.controls = Some(crate::app::controls::ControlsMenu::new(ctx));
             return Some(Next::Stay);

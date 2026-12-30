@@ -254,6 +254,9 @@ fn headless(options: &cli::Options) -> Option<i32> {
             None => content.campaigns.iter().map(|(id, _)| id.clone()).collect(),
         };
         let mut failed = false;
+        let mut json = Vec::new();
+        // Whether `--addon` was found in any campaign at all.
+        let mut addon_seen = false;
         for id in ids {
             let mut cfg = options.content_config();
             cfg.campaign = (!id.is_empty()).then_some(id.clone());
@@ -268,16 +271,31 @@ fn headless(options: &cli::Options) -> Option<i32> {
                     continue;
                 }
             };
-            let report = check::run(&content);
-            for w in report.warnings.iter().filter(|w| !report.errors.contains(w)) {
-                println!("warning: {w}");
+            if let Some(addon) = &options.addon {
+                if !content.packs.iter().any(|p| &p.id == addon) {
+                    continue;
+                }
+                addon_seen = true;
             }
-            for e in &report.errors {
-                println!("error: {e}");
+            let mut report = check::run_with(&content, options.hints);
+            if let Some(addon) = &options.addon {
+                report.findings.retain(|f| &f.pack == addon);
             }
             let label = content.campaign.as_deref().unwrap_or("(all packs)");
+            failed |= report.failed();
+            if options.json {
+                json.push(report.json(label));
+                continue;
+            }
+            print!("{}", report.text());
             println!("check {label}: {}", report.summary());
-            failed |= !report.errors.is_empty();
+        }
+        if let Some(addon) = options.addon.as_ref().filter(|_| !addon_seen) {
+            eprintln!("error: no campaign loads the pack '{addon}' (see --list)");
+            failed = true;
+        }
+        if options.json {
+            println!("{{\"campaigns\":[{}]}}", json.join(","));
         }
         return Some(i32::from(failed));
     }

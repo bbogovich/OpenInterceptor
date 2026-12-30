@@ -20,9 +20,12 @@ scores:
   station_defended: 150
   station_lost: -400
   station_abandoned: -150
+  construction_saved: 120
+  construction_lost: -150
   convoy_delivered: 80
   convoy_lost: -120
   scouts_destroyed: 60
+  scouts_intercepted: 60
   colony_defended: 140
   colony_lost: -300
   flak_destroyed: 120
@@ -48,6 +51,7 @@ scores:
   harvesters_stopped: 90
   vessel_taken: 150
   flagship_taken: 250
+  flagship_lost: 250       # the Dominion loses a carrier
   pod_taken: 60
   harvest_lost: -40
   experiment_stopped: 110
