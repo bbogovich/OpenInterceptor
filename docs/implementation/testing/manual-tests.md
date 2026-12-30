@@ -3466,7 +3466,7 @@ Replaced by [MT-6-90](#mt-6-90-ten-save-slots-and-the-game-menu) since app 0.22.
 | Scenario | Default campaign, model viewer: `comet`, `meteor`, `thunderbolt`, `hotrod`, `destroyer`, `frigate`, `carrier` |
 | Preconditions | App 0.22.95 or later. |
 | Steps | Look at each from the side, the front and behind; fly a Comet in the chase view. |
-| Expected | Fighters: a long rounded nose, widest towards the back, tapering between the fins, with the ring. Destroyer and frigate: a red bridge with blue forward windows on a cream tower, like the carrier's. |
+| Expected | Fighters: a long rounded nose, widest towards the back, tapering between the fins, with the ring. From 0.22.145 the Comet, Meteor and Thunderbolt are about a quarter slimmer, with thinner fins, and as easy to hit as before. Destroyer and frigate: a red bridge with blue forward windows on a cream tower, like the carrier's. |
 
 ### MT-6-118 — A right click opens the page about a thing
 

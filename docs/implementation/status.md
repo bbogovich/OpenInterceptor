@@ -1221,6 +1221,11 @@ The star map's tracks are all as slow as the theme or slower, and the xylophone 
 practically cannot be destroyed, and calls to get out once it is won (`chatter: after`): the Guard delays the research and is driven off. A decided
 battle with enemies about is left by a jump point only. Unit-tested; not yet tried by hand (MT-6-281, MT-6-152).
 
+**Slimmer Guard fighters** (app 0.22.145): the hulls of the Comet, Meteor and Thunderbolt are about a quarter
+thinner, and their fins too. Shots test a fighter against a sphere that reaches to the model's outermost point, so the
+fin tips and the length stayed where they were, and the model generator stops if they move (`FIGHTER_REACH` in
+`tools/default_assets/models.py`). Battles play exactly as in 0.22.144.
+
 **Laser mines round the humming ring** (app 0.22.144; branch `missions/humming-ring`): a ball of mines that shoot
 ([Stations](../modding/stations.md#mines)), with the research ships more than 2 km apart among them. The saucers are sent for the player (`goal: {attack: player}`). Also cured: a mission's own group called
 `squadron_1` was taken for the player's first wingman, who then flew without their own fit, pilot and damage. The
