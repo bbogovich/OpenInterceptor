@@ -3467,6 +3467,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-goals-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Goals page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-check-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Check page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#data-flow" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6795,6 +6817,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-goals-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Goals page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-check-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Check page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#data-flow" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6889,7 +6933,7 @@
 
 
 <h1 id="mission-editor">Mission editor<a class="headerlink" href="#mission-editor" title="Permanent link">&para;</a></h1>
-<p>Stages ME1, ME2 and the Groups and Waves pages of ME3 of the <a href="../../../specification/design/mission-editor/">design</a>. Three layers, each tested
+<p>Stages ME1 to ME4 of the <a href="../../../specification/design/mission-editor/">design</a>. Three layers, each tested
 on its own as far as it can be.</p>
 <pre class="mermaid"><code>flowchart LR
   subgraph app["app (drawing and input)"]
@@ -6980,6 +7024,49 @@ that is one <code>time &gt;</code> question, without <code>still:</code>. It is 
 changes. It takes the campaign's <code>jump_points.notice</code> as the least wait for
 who comes by a jump point, and mirrors the order in <code>mission/mod.rs</code>: after a wave has come, <code>every</code> must pass and then
 <code>after</code> runs again.</p>
+<h2 id="the-goals-page">The Goals page<a class="headerlink" href="#the-goals-page" title="Permanent link">&para;</a></h2>
+<pre class="mermaid"><code>flowchart LR
+  G["app/editor/goals.rs&lt;br/&gt;ends, objectives, rewards, popups"] --&gt; Pk["pick.rs"]
+  G --&gt; Cb["condition.rs"]
+  G --&gt; Mg["content/mission_edit/goals.rs&lt;br/&gt;rows, words, lines, changes"]
+  Mg --&gt; A["script/action.rs&lt;br/&gt;parse, one_of choices"]
+  Mg --&gt; Doc["Doc::set_all, together"]</code></pre>
+<p>A reward list is a list of action calls. <code>goals::lines</code> shows it as lines, with the choices and actions of a
+<code>one_of(…)</code> below their lot; each line is found by an <code>At</code>, and <code>replace</code>, <code>add</code>, <code>remove</code> and <code>shift</code> make the
+new list. A call is taken apart with the game's own parser (<code>split</code>) and put together again with <code>compose</code>, which
+refuses what the loader would refuse. A list equal to the one the mission has is not written, so that a mission
+keeps inheriting it. <code>Doc::together</code> makes the two changes of naming a one-line objective one step to undo.</p>
+<p><strong>Rewards in the engine.</strong> <code>one_of</code> stays one action through the battle. <code>Campaign::battle_result</code> replaces it
+with the drawn choice's actions before anything reads them, so tally, salvage and capture see plain actions;
+the lot is the campaign's saved <code>rng</code>, and none is drawn without a <code>one_of</code>.</p>
+<h2 id="the-check-page">The Check page<a class="headerlink" href="#the-check-page" title="Permanent link">&para;</a></h2>
+<pre class="mermaid"><code>flowchart LR
+  P["app/editor/check.rs&lt;br/&gt;the page, Show YAML"] --&gt; K["content/mission_edit/check.rs&lt;br/&gt;check, target"]
+  P --&gt; Y["content/mission_edit/yaml_view.rs&lt;br/&gt;compare"]
+  P --&gt; T["app/editor/trial.rs&lt;br/&gt;a thread of runs"]
+  P --&gt;|"Next::TestFlight"| F["app/test_flight.rs&lt;br/&gt;swap content, fly, swap back"]
+  K --&gt; O["Doc::files → ContentConfig::overlay"]
+  T --&gt; O
+  F --&gt; O
+  O --&gt; L["Content::load&lt;br/&gt;the game's own loader"]
+  T --&gt; S["soak::run_def_watched"]</code></pre>
+<p><strong>Flying what is not saved.</strong> <code>Doc::files</code> gives the files <code>save</code> would write, without writing
+them; <code>ContentConfig::overlay</code> hands them to the loader (<code>content/overlay.rs</code>), which reads them
+in place of the files on disk. Checks, trial runs and test flights therefore see exactly what a
+saved mission would be, with the loader's own handling of texts, difficulty levels, <code>random:</code>
+and scripts, and there is no second copy of that code.</p>
+<p><code>check::check</code> is the one place that says what does not fit: <code>Doc::problems</code> (the file schema) and
+the validator's findings about this mission, each with the path of keys it names. The validator
+(<code>crate::check::check_mission</code>) sets up battles and so lies above the content layer; the page
+hands it in as a function.</p>
+<p>A <strong>trial</strong> is a <code>std::thread</code> that owns a <code>ContentConfig</code>, loads the content itself and sends
+each finished run through a channel; an <code>AtomicBool</code> stops it, and dropping the <code>Trial</code> sets it.
+<code>MissionRun::groups_now</code> and <code>waves_now</code> (<code>mission/report.rs</code>) read what is told; they change
+nothing, and the test flight's overlay uses them too.</p>
+<p>A <strong>test flight</strong> may need other content than the game is playing, so <code>test_flight::start</code> swaps
+<code>AppContext</code>'s content, sounds and skin and clears the model cache (it is keyed by pack number).
+The mods page, with the editor and its undo steps, waits in <code>test_flight::Under</code>. While it does,
+<code>transitions::switch</code> turns every way out of the flight into <em>fly again</em> or <em>back to the editor</em>.</p>
 <h2 id="data-flow">Data flow<a class="headerlink" href="#data-flow" title="Permanent link">&para;</a></h2>
 <ol>
 <li><code>Library::open</code> reads the missions and texts of the base chain (merged in load order, as the
@@ -7094,6 +7181,9 @@ several files is not one transaction.</p>
 </table>
 <p>| <code>waves::{list, summary, fields, set, add, copy, shift, remove, timeline}</code> | <code>content/mission_edit/waves.rs</code> | The Waves page's words, rows, changes and time line. |
 | <code>WavesPage</code> | <code>app/editor/waves.rs</code> | The Waves tab. |
+| <code>goals::{value, set_end, warning, tasks, set_task, lines, compose, write}</code> | <code>content/mission_edit/goals.rs</code> | The Goals page's rows, words and changes. |
+| <code>GoalsPage</code> | <code>app/editor/goals.rs</code> | The Goals tab. |
+| <code>action::{choices, write_choices, draw}</code> | <code>script/action.rs</code> | A <code>one_of(…)</code> taken apart, put together and drawn. |
 | <code>words::{read, write, can, Line}</code> | <code>content/orders/words.rs</code> | A group's orders in words, whichever keys it is written with, and back to <code>orders:</code>; which orders a craft flies (app 0.22.136). |</p>
 <h2 id="orders-as-words">Orders as words<a class="headerlink" href="#orders-as-words" title="Permanent link">&para;</a></h2>
 <p>The pages need no knowledge of behaviours. <code>words::read</code> turns a role <strong>as written</strong> into
@@ -7102,6 +7192,10 @@ behaviour's first manoeuvre picks the word). A line with <code>own</code> set is
 is never written. <code>words::write</code> puts the lines back as <code>orders:</code> and removes <code>goal:</code>, <code>escort:</code> and
 <code>change:</code>. It is meant to be called only when the orders have been changed: a converted group gives
 each craft its own formation place, so its battle is close to the old one but not the same.</p>
+<p>| <code>check::{check, target, place}</code>, <code>yaml_view::{files, compare}</code> | <code>content/mission_edit/</code> | What does not fit; what will be saved. |
+| <code>Trial</code>, <code>CheckPage</code> | <code>app/editor/{trial,check}.rs</code> | Trial runs; the Check tab. |
+| <code>Request</code>, <code>Under</code> | <code>app/test_flight.rs</code> | The test flight and back. |
+| <code>ContentConfig::overlay</code>, <code>overlay::{yaml_files, read_yaml}</code> | <code>content/overlay.rs</code> | Files read from memory. |</p>
 <h2 id="where-later-stages-go">Where later stages go<a class="headerlink" href="#where-later-stages-go" title="Permanent link">&para;</a></h2>
 <p>A new page is a module in <code>app/editor/</code> and a tab in <code>mission.rs</code>. A key leaves <em>Other parts</em> by
 itself once the schema gives it a simple type; keys with pages of their own are filtered in

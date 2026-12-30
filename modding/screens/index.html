@@ -8068,7 +8068,7 @@ and kept; one that cannot be loaded is reported on standard error once
 <td><code>slot_icons</code>, <code>slot_unusable</code>, <code>slot_empty</code>, <code>slot_selected</code></td>
 <td>map of item id or kind → asset, then assets</td>
 <td>none</td>
-<td>The sockets' images: a fitted item's icon by item id, else by item kind, the image on sockets past the hull's hard points, the image on a hard point with nothing fitted (<code>slot_empty</code>, app 0.22.55), and the selected socket's overlay drawn at (+1, +1) (app 0.22.21; replaces 0.22.17's <code>slot_font</code>). An image larger than <code>slot_size</code> is scaled down to it, so art can be painted at twice the design size (app 0.22.55).</td>
+<td>The sockets' images: a fitted item's icon by item id, else the 3D model the item <a href="../strategy/#items-and-hulls"><code>shows</code></a> (app 0.22.146), else the icon of its kind; the image on sockets past the hull's hard points, the image on a hard point with nothing fitted (<code>slot_empty</code>, app 0.22.55), and the selected socket's overlay drawn at (+1, +1) (app 0.22.21; replaces 0.22.17's <code>slot_font</code>). An image larger than <code>slot_size</code> is scaled down to it, so art can be painted at twice the design size (app 0.22.55).</td>
 </tr>
 <tr>
 <td><code>slot_feather</code></td>

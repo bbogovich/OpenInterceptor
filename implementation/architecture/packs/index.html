@@ -3327,6 +3327,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-validator-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The validator (check)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#debugging" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6785,6 +6796,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-validator-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The validator (check)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#debugging" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7158,11 +7180,52 @@ original. Whole packs can be switched off with <code>packs.disabled</code> in <c
   <code>.resource_names(kind)</code>, <code>.resources_of(kind) -&gt; Vec&lt;(dll, id, &amp;[u8])&gt;</code>,
   <code>.files_with_extension(ext)</code>.</li>
 </ul>
+<h2 id="the-validator-check">The validator (<code>check</code>)<a class="headerlink" href="#the-validator-check" title="Permanent link">&para;</a></h2>
+<p><code>check</code> sits above the layers: it loads content, every asset, and runs the battle's own set-up.</p>
+<pre class="mermaid"><code>flowchart LR
+    C["Content::load&lt;br/&gt;errors and warnings as text"] --&gt; R["check::run&lt;br/&gt;loads every asset, spawns every scenario"]
+    R --&gt; M["check::mission&lt;br/&gt;one battle"]
+    R --&gt; K["check::campaign&lt;br/&gt;what research and story can reach"]
+    R --&gt; F["check::refs&lt;br/&gt;every @key, file name and cutscene"]
+    M --&gt; OUT["Report: Findings&lt;br/&gt;text or JSON"]
+    K --&gt; OUT
+    F --&gt; OUT
+    S["check::sources&lt;br/&gt;file and line of each definition"] --&gt; OUT
+    E["mission editor, Check page"] --&gt; CM["check::check_mission(content, id, shapes)"]
+    CM --&gt; M
+    CM --&gt; S</code></pre>
+<table>
+<thead>
+<tr>
+<th>Symbol</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>check::run</code>, <code>run_with</code></td>
+<td>A whole campaign; <code>run_with(content, true)</code> adds the hints.</td>
+</tr>
+<tr>
+<td><code>check::check_mission(content, id, shapes)</code></td>
+<td>One mission: what the loader said about it and the mission checks, with file and line. No models and no window; <code>shapes</code> (by class index) may be empty, and overlaps are then judged by positions alone. About 30 ms for the default campaign.</td>
+</tr>
+<tr>
+<td><code>check::Finding</code></td>
+<td><code>severity</code>, <code>kind</code>, <code>id</code>, <code>path</code>, <code>pack</code>, <code>file</code>, <code>line</code>, <code>message</code>. <code>Finding::read</code> takes a loader message apart, so the loader reports plain text as before.</td>
+</tr>
+<tr>
+<td><code>check::Sources</code></td>
+<td>The active packs' files parsed once more, to find the line of <code>section.id.path</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>A new check goes where its subject is, returns <code>Finding</code>s with the place as a dotted path, and gets a test in
+<code>src/check/tests.rs</code> with content that has just that fault. It must report only what certainly goes wrong.</p>
 <h2 id="debugging">Debugging<a class="headerlink" href="#debugging" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>--check</code> prints every file problem as <code>file:line: key.path: message</code> and every rules error
-  as <code>file:line: section.id: message</code>, plus model, texture, image, sound
-  and scenario failures, per campaign. <code>--list</code> shows the campaigns (<code>*</code> = loaded) and what
+<li><code>--check</code> prints every finding as <code>file:line: section.id.key: message</code>, grouped by thing, per
+  campaign (<a href="../../../modding/validating/">Validating a mod</a>). <code>--list</code> shows the campaigns (<code>*</code> = loaded) and what
   loaded. <code>--check --campaign &lt;id&gt;</code> checks one campaign.</li>
 <li>"campaign 'x' is not available; using the default" — the id is wrong, the pack is disabled,
   or it needs original data that was not found. "only a campaign may have a parent", "unknown

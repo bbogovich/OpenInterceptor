@@ -8875,12 +8875,30 @@ time (no trial battle is flown, unlike the design's picture). Per-level values a
 path are kept. Unit-tested; pages seen in screenshots, where adding, moving, choosing <em>Comes by</em> and saving
 were tried by scripted clicks; typing and the keyboard are not tried (MT-6-275 to 279). See
 <a href="../../modding/mission-editor/#waves">Waves</a>.</p>
+<p><strong>ME4a</strong>, goals and rewards (branch <code>mission-editor/goals-test-flight</code>, not yet released): the Goals page (how a mission ends,
+side objectives, the rewards of every result and objective), and the actions <code>craft</code>, <code>page</code> and <code>one_of</code>,
+with <code>research</code> and <code>deliver</code> now usable by missions; encyclopaedia entries may be <code>given: yes</code>.
+<code>finish_research</code> in a mission's outcomes, ignored until now, works. Unit-tested, and every default mission
+is read and written back through the page with its meaning unchanged. Pages seen in screenshots, where adding
+a reward and saving were tried by scripted clicks; typing and the keyboard are not tried (MT-6-285 to 289).
+See <a href="../../modding/mission-editor/#goals">Goals</a>.</p>
 <p><strong>Big guns and slower music</strong> (app 0.22.140; branch <code>music/slower</code>). Turrets of stations, ground batteries and capital ships have heavy guns of
 their own; the Dominion carrier has siege guns for the station and batteries for fighters (<a href="../../modding/stations/#guns-of-stations-and-big-ships">Stations</a>).
 The star map's tracks are all as slow as the theme or slower, and the xylophone waltz is gone. Not yet tried by hand (MT-6-262, MT-6-280).</p>
 <p><strong>The humming ring calls for help</strong> (app 0.22.141; branch <code>missions/humming-ring</code>): squadrons in three waves, a carrier with two frigates, a ring that
 practically cannot be destroyed, and calls to get out once it is won (<code>chatter: after</code>): the Guard delays the research and is driven off. A decided
 battle with enemies about is left by a jump point only. Unit-tested; not yet tried by hand (MT-6-281, MT-6-152).</p>
+<p><strong>The lane-free drive can be researched</strong> (app 0.22.147): it needs the topic of the visitors' sphere, which asked for a captured
+sphere, and since app 0.22.121 spheres cannot be captured. Chapters 13 and 15 are only reached with that drive. A destroyed
+sphere now leaves a <em>heavy grain</em> (<code>salvage_fits</code>), which opens the topic. The content check reports a topic that waits for a
+craft nobody can take (<code>check::campaign::salvageable</code>).</p>
+<p><strong>Every piece of equipment has its own look</strong> (app 0.22.146): the hangar's sockets show the 3D model of what is fitted
+(<code>items.&lt;id&gt;.shows</code>, <code>forms::model_of</code>), the ones of the Archive and the laboratory. New models: the cosmium motor and the hum
+drive.</p>
+<p><strong>Home by the lanes, and a stronger escort</strong> (app 0.22.146): after a battle a squadron flies home by the lanes, also one that an
+older save has under way (<code>Campaign::battle_result</code>, <code>fly_interceptions</code>). <em>Parts for the Eclipse</em> (<code>engine_shipment</code>) adds
+three robot sentinels and a second group of saucers, 60 s after the first is beaten. The orb is slower (<code>heavy_run</code>), so that there is
+time for all of it before it jumps.</p>
 <p><strong>Slimmer Guard fighters</strong> (app 0.22.145): the hulls of the Comet, Meteor and Thunderbolt are about a quarter
 thinner, and their fins too. Shots test a fighter against a sphere that reaches to the model's outermost point, so the
 fin tips and the length stayed where they were, and the model generator stops if they move (<code>FIGHTER_REACH</code> in
@@ -8900,6 +8918,19 @@ hand (MT-6-283, MT-6-284).</p>
 <p><strong>Text no longer ends the program</strong> (app 0.22.136; branch <code>fix/glyph-sizes</code>). The rare crash on the Mods page and in the mission editor, and
 their memory use, are cured: see <a href="../architecture/presentation/#the-glyph-atlas-at-start-up-hudglyphs">the glyph atlas</a>. Renaming a group in
 the editor also reaches the <code>orders:</code> that name it.</p>
+<p><strong>ME4c</strong>, the Check page of the mission editor (branch <code>mission-editor/check-page</code>): what does not fit, with <em>Go there</em>; trial runs by the
+computer's pilot on a thread of their own; a test flight of the unsaved mission that comes back to the editor, with the groups' orders and
+waves shown on demand; <em>Show YAML</em>. The tab <em>Briefing and texts</em> is now <em>Texts</em>. The faults are those of the file schema and of the
+full validator (below). Test flights "at a trigger" and variables wait for ME6. Unit-tested; the pages, a test flight and the way
+back seen in screenshots; flying, leaving by the keys, <em>Stop</em> and the keyboard are not yet tried by hand (MT-6-292 to 296). See
+<a href="../../modding/mission-editor/#check">Mission editor</a>.</p>
+<p><strong>The full validator</strong> (#53; branch <code>validator/full</code>). <code>--check</code> reports findings with severity, file, line and
+place; checks missions (groups that never come, battles that cannot end, craft inside each other), what
+research and chapters can reach, and every <code>@key</code> and file name; new switches <code>--json</code>, <code>--addon</code>, <code>--hints</code>;
+<code>check::check_mission</code> for the editor's <em>Check</em> page (<a href="../../modding/validating/">Validating a mod</a>).
+Unit-tested; both campaigns give 0 errors; not yet tried by hand (MT-6-290, MT-6-291). It found four scores the
+default campaign's missions gave but <code>scores:</code> did not list (<code>construction_saved</code>, <code>construction_lost</code>,
+<code>scouts_intercepted</code>, <code>flagship_lost</code>); they count now.</p>
 
 
 

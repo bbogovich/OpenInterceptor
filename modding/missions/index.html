@@ -5013,6 +5013,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Actions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#one-of-several-drawn-by-lot" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One of several, drawn by lot
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -7204,6 +7221,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Actions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#one-of-several-drawn-by-lot" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One of several, drawn by lot
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -9020,10 +9054,46 @@ the debrief now and will be applied by the strategy layer (Stage 4).</p>
 <td>Set a campaign flag.</td>
 </tr>
 <tr>
-<td><code>recover(&lt;item&gt;, &lt;count&gt;)</code></td>
-<td>App 0.22.116: so many of the item go into the store of the base the craft came from: what a captured ship had aboard.</td>
-<td></td>
-<td></td>
+<td><code>recover(item, count)</code></td>
+<td>item, number</td>
+<td>campaign</td>
+<td>App 0.22.116: so many of the item go into the store of the base the craft came from: what a captured ship had aboard, or goods as a reward.</td>
+</tr>
+<tr>
+<td><code>craft(hull)</code></td>
+<td><a href="../strategy/">hull</a></td>
+<td>campaign</td>
+<td>A craft of this class joins the base the player flew from, or the first base whose hangar has room; with no room anywhere it is not delivered, and the log says so. Not yet in a released version.</td>
+</tr>
+<tr>
+<td><code>deliver(type)</code></td>
+<td>base type</td>
+<td>campaign</td>
+<td>A <a href="../capital-ships/">capital ship</a> joins for nothing, once only, as the story's action does. Not yet in a released version.</td>
+</tr>
+<tr>
+<td><code>research(topic)</code></td>
+<td>topic</td>
+<td>campaign</td>
+<td>The topic is finished and known. Not yet in a released version.</td>
+</tr>
+<tr>
+<td><code>page(entry)</code></td>
+<td><a href="../story/#encyclopaedia">encyclopaedia</a> id</td>
+<td>campaign</td>
+<td>Opens that page of the Archive, whatever its <code>unlock</code>. A page that should only be had this way has <code>given: yes</code>. Not yet in a released version.</td>
+</tr>
+<tr>
+<td><code>finish_research</code></td>
+<td>none</td>
+<td>campaign</td>
+<td>One topic being worked on is finished at once.</td>
+</tr>
+<tr>
+<td><code>one_of(…)</code></td>
+<td>choices</td>
+<td>campaign</td>
+<td>One of several, <a href="#one-of-several-drawn-by-lot">drawn by lot</a>. Not yet in a released version.</td>
 </tr>
 <tr>
 <td><code>cargo_lost</code></td>
@@ -9045,7 +9115,20 @@ the debrief now and will be applied by the strategy layer (Stage 4).</p>
 </tr>
 </tbody>
 </table>
-<p>Quote an action that contains a comma or a <code>+</code> sign in a YAML flow list:
+<h3 id="one-of-several-drawn-by-lot">One of several, drawn by lot<a class="headerlink" href="#one-of-several-drawn-by-lot" title="Permanent link">&para;</a></h3>
+<p><code>one_of(…)</code> holds choices separated by <code>|</code>. Each is a weight, a colon and what it does; several
+actions are joined with <code>&amp;</code>, and <code>nothing</code> does nothing:</p>
+<div class="highlight"><pre><span></span><code><span class="w">    </span><span class="nt">outcomes</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">win</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"one_of(6:</span><span class="nv"> </span><span class="s">money(150000)</span><span class="nv"> </span><span class="s">|</span><span class="nv"> </span><span class="s">1:</span><span class="nv"> </span><span class="s">page(late_echo)</span><span class="nv"> </span><span class="s">|</span><span class="nv"> </span><span class="s">1:</span><span class="nv"> </span><span class="s">finish_research</span><span class="nv"> </span><span class="s">&amp;</span><span class="nv"> </span><span class="s">set_flag(thanked)</span><span class="nv"> </span><span class="s">|</span><span class="nv"> </span><span class="s">2:</span><span class="nv"> </span><span class="s">nothing)"</span>
+</code></pre></div>
+<p>A choice is as likely as its weight is of the sum (here 6 in 10, 1 in 10, 1 in 10 and 2 in 10). It
+is drawn when the campaign takes the battle's result, with the campaign's own random numbers, so
+that a saved game draws the same again; without a <code>one_of</code> nothing is drawn. A choice cannot hold
+<code>message</code>, <code>script</code> or another <code>one_of</code>. Its names are checked like any others. The debriefing of
+a battle flown without a campaign shows the call as written. For a lot that hands out each thing
+only once, use an <a href="../story/#intelligence">intelligence table</a> with <code>intel(table)</code>.</p>
+<p>Quote an action that contains a comma, a colon or a <code>+</code> sign in a YAML flow list:
 <code>[score(x), "relation(guard, +5)"]</code>.</p>
 <h2 id="the-missions-shipped">The missions shipped<a class="headerlink" href="#the-missions-shipped" title="Permanent link">&para;</a></h2>
 <table>

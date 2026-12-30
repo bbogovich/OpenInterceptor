@@ -7648,6 +7648,11 @@ condition holds are listed on the strategy screen's <strong>Archive</strong> tab
 <td>The research topic it is about. Without an <code>unlock</code>, the entry opens when that topic is known; it replaces the topic's own row, and the research screen shows its picture.</td>
 </tr>
 <tr>
+<td><code>given</code></td>
+<td><code>no</code></td>
+<td><code>yes</code>: the entry is listed only once a <code>page(id)</code> action has handed it out, such as a <a href="../missions/#actions">mission's reward</a>. Not yet in a released version.</td>
+</tr>
+<tr>
 <td><code>about</code></td>
 <td>none</td>
 <td>A list of the things it describes: <code>items.x</code>, <code>hulls.x</code>, <code>modules.x</code>. A right click on one of them opens this entry (app 0.22.96).</td>
@@ -7749,6 +7754,21 @@ wrong argument is an error with its place. A text argument may be a <a href="../
 <td><code>research(x)</code></td>
 <td>topic</td>
 <td>The topic becomes known.</td>
+</tr>
+<tr>
+<td><code>page(x)</code></td>
+<td>encyclopaedia id</td>
+<td>Opens that page of the <a href="#encyclopaedia">Archive</a>, whatever its <code>unlock</code>. Not yet in a released version.</td>
+</tr>
+<tr>
+<td><code>craft(x)</code></td>
+<td>hull</td>
+<td>A craft of this class joins the first base whose hangar has room. Not yet in a released version.</td>
+</tr>
+<tr>
+<td><code>one_of(…)</code></td>
+<td>choices</td>
+<td>One of several, <a href="../missions/#one-of-several-drawn-by-lot">drawn by lot</a>. Not yet in a released version.</td>
 </tr>
 <tr>
 <td><code>finish_research</code></td>

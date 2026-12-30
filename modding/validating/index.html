@@ -5235,6 +5235,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validating a mod
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -5251,6 +5269,47 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Errors
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#warnings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Warnings
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -6584,6 +6643,36 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Errors
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#warnings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Warnings
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -6604,24 +6693,74 @@
 openinterceptor<span class="w"> </span>--check<span class="w"> </span>--mods<span class="w"> </span>~/my-mods<span class="w"> </span>--data<span class="w"> </span>/path/to/interceptor<span class="w">   </span><span class="c1"># an installed copy or the CD</span>
 openinterceptor<span class="w"> </span>--list<span class="w">  </span>--mods<span class="w"> </span>~/my-mods<span class="w">            </span><span class="c1"># what loaded: packs, playable ships, scenarios</span>
 </code></pre></div>
-<p><code>--check</code> loads everything without opening a window and reports:</p>
+<p><code>--check</code> loads everything without opening a window and reports what it finds, grouped by the thing it is
+about:</p>
+<div class="highlight"><pre><span></span><code>mission patrol:
+  error: mymod/missions/patrol.yaml:8: missions.patrol.roles.a.behaviour: unknown behaviour 'dance'
+  warning: mymod/missions/patrol.yaml:12: missions.patrol.waves[0].when: this wave can never come
+check default: 2 packs, …; 1 warnings, 1 errors
+</code></pre></div>
+<p>Each line gives the file, the line, the place inside the pack's data and what is wrong. A line number is
+the nearest one known: for a key that is missing, it is the line of the definition. It exits with status 1
+if there is any <strong>error</strong>; warnings do not fail it, so it can run in a script or CI.</p>
+<table>
+<thead>
+<tr>
+<th>Switch (with <code>--check</code>)</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--campaign &lt;id&gt;</code></td>
+<td>Checks that campaign only. Without it, every campaign is checked.</td>
+</tr>
+<tr>
+<td><code>--addon &lt;pack id&gt;</code></td>
+<td>Shows only the findings in that pack's own files, for the campaigns that load it, and fails only on those.</td>
+</tr>
+<tr>
+<td><code>--hints</code></td>
+<td>Also lists definitions that nothing mentions (beams, missiles, behaviours, effects, debris sets, cockpits, environments, terrains, voices). The engine picks a few by a fixed name, so a hint is not a fault.</td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>Prints one JSON object instead: <code>{"campaigns": [{"campaign", "errors", "warnings", "findings": [{"severity", "kind", "id", "path", "pack", "file", "line", "message"}]}]}</code>. A finding about no definition in particular has an empty <code>kind</code>; <code>line</code> is 0 when unknown.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="errors">Errors<a class="headerlink" href="#errors" title="Permanent link">&para;</a></h3>
 <ul>
-<li>every <strong>file</strong> that is not valid YAML or does not match its schema, with file, line and key
-  path: <code>rules/ships.yaml:12: ships.comet.max_sped: unknown key (did you mean 'max_speed'?)</code>,
-  <code>scenarios/t.yaml:2: unbalanced …</code>, a wrong type or unit (<code>range: 2.4kn</code> → "unknown unit 'kn'
-  … (use m, km)");</li>
-<li>every rules definition that failed (<code>ships.x: unknown beam 'y'</code>, bad inherit, unknown
-  faction or kind, missing <code>model</code>, cockpit without <code>image</code> or <code>model</code>, a behaviour whose
-  condition does not check, an unknown difficulty level in <code>variants</code>);</li>
-<li>every ship model, debris model and texture that does not load, and unknown cockpit ids;</li>
-<li>every cockpit image and every referenced sound that does not load — since app 0.16.2 also the
-  radio voice and chatter clips, the music's segments and stingers, and the voice sets' faces
-  (<code>voices.&lt;id&gt;.face &lt;file&gt;: …</code>);</li>
-<li>every scenario that cannot spawn (with each playable ship for <code>player: choose</code>), including unknown object behaviours;</li>
-<li>with original data, every original mesh and texture that does not decode.</li>
+<li>A <strong>file</strong> that is not valid YAML or does not match its schema:
+  <code>rules/ships.yaml:12: ships.comet.max_sped: unknown key (did you mean 'max_speed'?)</code>.</li>
+<li>A <strong>definition</strong> that failed to load: unknown beam, faction, class, role or condition word, a bad
+  <code>inherit</code>, a missing <code>model</code>, a script that does not compile or calls a function that is not there.</li>
+<li>A <strong>name or file</strong> that leads nowhere: a model, texture, picture, sound, music segment or font that does
+  not load; a file name anywhere in a pack's YAML that no pack has; an <code>@key</code> with no text; a
+  <code>play_cutscene(x)</code> with no cutscene.</li>
+<li>A <strong>scenario</strong> that cannot spawn (with each playable ship for <code>player: choose</code>).</li>
+<li>In a <strong>mission</strong>: an unknown <code>behaviour</code>, <code>faction</code>, <code>destroyed_systems</code> entry, player class,
+  <code>relation(…)</code> faction or jump point number; an order no behaviour can fly for that class; a battle that
+  cannot be set up; a mission that cannot end, or cannot be won, because the conditions that would do it
+  can never hold.</li>
+<li>In a <strong>campaign</strong>: a chapter whose <code>when:</code> can never hold, or whose mission <code>needs:</code> a missile the
+  campaign never gives the player. Both block the story: the arc waits for that chapter.</li>
+<li>With original data: an original mesh or texture that does not decode.</li>
 </ul>
-<p>It ends with a summary line and exits with status 1 if there were errors, so it can run in a
-script or CI. Warnings (such as a pack skipped for lack of original data) do not fail it.</p>
+<h3 id="warnings">Warnings<a class="headerlink" href="#warnings" title="Permanent link">&para;</a></h3>
+<ul>
+<li>A group, wave, radio line or order that can never come, such as one that waits for a group that waits
+  for it, or <code>time &gt; 20min</code> in a battle whose timer ends it after ten.</li>
+<li>A craft that starts inside another craft or inside something solid; a place written under the ground.</li>
+<li>A mission without a name or briefing; a <code>state:</code> no class of the group has; a module slot the class
+  does not list; <code>score(x)</code> for a score the campaign does not list (it then gives no points).</li>
+<li>A research topic that can never be researched (a circle of prerequisites, <code>salvaged()</code> of a craft that is not <code>capturable</code>, or a hidden topic nothing
+  discovers); an item, hull or base module that can never be had; a part that no recipe can make.</li>
+<li>A pack skipped because it needs the original data.</li>
+</ul>
+<p>What certainly never happens is reported, not what is unlikely: money, dates, chance and salvage are
+assumed to come. <code>requires: "false"</code> is taken to mean "not in this campaign" and is not reported. Whether
+craft overlap is judged by their shapes; <code>--check</code> loads every model for this.</p>
 <p>The repository's own gate (<code>scripts/check.sh</code>) runs <code>--check --no-original</code> on every build, so
 the <code>default</code> campaign — the template for mods — always validates. <code>--check</code> checks <strong>every
 campaign separately</strong>, each with its own active set of packs (its parent chain, the addons that
