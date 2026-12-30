@@ -281,26 +281,33 @@ def bullet(z_nose, z_tail, r_max, nose_mat="chrome", band_at=0.7, tail_r=None):
     return prof + pts
 
 
+# A shot hits a fighter in a sphere round it, as wide as the model's outermost point (the engine
+# takes it from the model), so the thickness of the hull is looks alone. The fin tips are
+# those points. They are given as plain distances, not measured from the hull, so that a slimmer or
+# fatter hull leaves every battle as it was. `build_all` checks the reach of each craft.
+FIGHTER_REACH = {"comet": 6.987, "meteor": 7.762, "thunderbolt": 11.325}
+
+
 def comet():
     """Light fighter, ~11 m: a sleek bullet of a hull, widest well aft, with a chrome nose
     and band, bubble canopy, three thick curved tail fins tied by a ring, and two wing-stub ray
     guns."""
     m = Model("comet", GUARD, FIGHTER)
-    R = 1.68
-    prof = bullet(-5.6, 4.5, R, tail_r=0.98)
+    R = 1.28
+    prof = bullet(-5.6, 4.5, R, tail_r=0.8)
     m.add(lathe("hull", prof, "hull", 20, uv=(0, 1, 0, 1)))
-    m.add(bell("bell", 4.4, 1.2, 0.65, 1.05))
-    m.add(ellipsoid("canopy", (0, radius_at(prof, -2.0) * 0.82, -2.0), (0.58, 0.53, 1.18), "glass"))
-    tip = R + 1.9
+    m.add(bell("bell", 4.4, 1.2, 0.54, 0.88))
+    m.add(ellipsoid("canopy", (0, radius_at(prof, -2.0) * 0.82, -2.0), (0.5, 0.48, 1.25), "glass"))
+    tip = 3.58  # with the fins' length this sets the craft's hit sphere: see FIGHTER_REACH
     for a in (0, 120, 240):
-        m.add(curved_fin(f"fin{a}", a, (R * 0.7, 0.4, 4.3), (tip, 4.9, 6.0), "red", 0.44, 0.14))
+        m.add(curved_fin(f"fin{a}", a, (R * 0.7, 0.4, 4.3), (tip, 4.9, 6.0), "red", 0.36, 0.12))
     m.add(sphere("fin_tip", 0.24, "teal", 8, 4).transformed(IDENTITY, (0, tip + 0.05, 5.5)))
     m.add(fin_ring(radius_at(prof, 3.0), tip, 3.0))
     r = radius_at(prof, -1.2)
-    stub = prism("stub", [(r * 0.8, -2.5), (r * 0.8, -0.2), (r + 0.85, -0.7), (r + 0.85, -2.1)], [0.4, 0.4, 0.16, 0.16],
+    stub = prism("stub", [(r * 0.8, -2.5), (r * 0.8, -0.2), (r + 0.95, -0.7), (r + 0.95, -2.1)], [0.32, 0.32, 0.14, 0.14],
                  "red", origin=(0, -0.3, 0), s_axis=(1, 0, 0), t_axis=(0, 0, 1))
     m.add_mirrored_x(stub)
-    for p in gun("gun", (r + 0.85, -0.3, -0.5), (r + 0.85, -0.3, -3.4), 0.11):
+    for p in gun("gun", (r + 0.95, -0.3, -0.5), (r + 0.95, -0.3, -3.4), 0.11):
         m.add_mirrored_x(p)
     return m
 
@@ -310,15 +317,15 @@ def meteor():
     pods on pylons that are broad and thick at the body and taper towards the boosters; a
     ring ties the pylons, the top fin and the two belly fins together."""
     m = Model("meteor", GUARD, FIGHTER)
-    R = 2.02
-    prof = bullet(-7.0, 5.3, R, tail_r=1.17)
+    R = 1.55
+    prof = bullet(-7.0, 5.3, R, tail_r=0.95)
     m.add(lathe("hull", prof, "hull", 16, uv=(0, 1, 0, 1)))
-    m.add(bell("bell", 5.2, 1.4, 0.78, 1.2))
-    m.add(ellipsoid("canopy", (0, radius_at(prof, -3.0) * 0.83, -3.0), (0.67, 0.6, 1.35), "glass"))
-    tip = R + 1.9
-    m.add(curved_fin("fin_top", 0, (R * 0.72, 1.2, 5.1), (tip, 5.5, 6.7), "red", 0.51, 0.17))
+    m.add(bell("bell", 5.2, 1.4, 0.64, 1.02))
+    m.add(ellipsoid("canopy", (0, radius_at(prof, -3.0) * 0.83, -3.0), (0.58, 0.54, 1.45), "glass"))
+    tip = 3.92  # sets the hit sphere, like the Comet's
+    m.add(curved_fin("fin_top", 0, (R * 0.72, 1.2, 5.1), (tip, 5.5, 6.7), "red", 0.42, 0.14))
     for a in (145, 215):
-        m.add(curved_fin(f"fin{a}", a, (R * 0.72, 1.8, 5.0), (R + 1.2, 5.2, 6.2), "red", 0.43, 0.15, steps=4))
+        m.add(curved_fin(f"fin{a}", a, (R * 0.72, 1.8, 5.0), (3.1, 5.2, 6.2), "red", 0.36, 0.13, steps=4))
     m.add(fin_ring(radius_at(prof, 3.4), tip, 3.4, width=0.18))
     # One booster, built at the origin then moved out to the right; mirrored for the left.
     bprof = ogive(-2.2, -0.9, 0.55, 3, "teal") + [(-0.9, 0.59, "hull"), (3.6, 0.59, "hull"), (4.0, 0.46, "chrome")]
@@ -332,7 +339,7 @@ def meteor():
         m.add_mirrored_x(p.transformed(IDENTITY, off))
     # Pylon: a long, thick root along the hull narrowing to a short, thin joint at the pod.
     root, joint = R * 0.8, bx - 0.5
-    pylon = prism("pylon", [(root, -1.8), (root, 4.0), (joint, 3.0), (joint, 0.2)], [0.76, 0.76, 0.28, 0.28], "chrome",
+    pylon = prism("pylon", [(root, -1.8), (root, 4.0), (joint, 3.0), (joint, 0.2)], [0.6, 0.6, 0.24, 0.24], "chrome",
                   origin=(0, -0.4, 0), s_axis=(1, 0, 0), t_axis=(0, 0, 1))
     m.add_mirrored_x(pylon)
     y = -radius_at(prof, -2.6) * 0.95
@@ -346,21 +353,21 @@ def thunderbolt():
     in an X, each ending in a gun pod and tied by a ring, a twin-seat canopy and a chin
     turret."""
     m = Model("thunderbolt", GUARD, FIGHTER)
-    R = 2.68
-    prof = bullet(-9.0, 6.0, R, tail_r=1.56)
+    R = 2.05
+    prof = bullet(-9.0, 6.0, R, tail_r=1.28)
     m.add(lathe("hull", prof, "hull", 18, uv=(0, 1, 0, 1)))
-    m.add(bell("bell", 5.9, 2.0, 1.12, 1.65, 16))
-    m.add(ellipsoid("canopy", (0, radius_at(prof, -3.8) * 0.83, -3.8), (0.85, 0.77, 2.05), "glass"))
-    tip = R + 2.6
+    m.add(bell("bell", 5.9, 2.0, 0.92, 1.4, 16))
+    m.add(ellipsoid("canopy", (0, radius_at(prof, -3.8) * 0.83, -3.8), (0.74, 0.7, 2.15), "glass"))
+    tip = 5.28  # sets the hit sphere, like the Comet's
     for a in (45, 135, 225, 315):
-        m.add(curved_fin(f"fin{a}", a, (R * 0.72, 0.4, 5.7), (tip, 6.6, 8.8), "red", 0.68, 0.24))
+        m.add(curved_fin(f"fin{a}", a, (R * 0.72, 0.4, 5.7), (tip, 6.6, 8.8), "red", 0.56, 0.2))
         r = math.radians(a)
         pod = lathe("finpod", ogive(-2.3, -1.5, 0.33, 2, "teal") + [(-1.5, 0.35, "chrome"), (2.0, 0.35, "chrome"),
                                                                       (2.3, 0.22, "teal")], "chrome", 8)
         m.add(pod.transformed(IDENTITY, (tip * math.sin(r), tip * math.cos(r), 7.6)))
     m.add(fin_ring(radius_at(prof, 4.2), tip, 4.2, width=0.24, segments=28))
     y = -radius_at(prof, -4.3)
-    m.add(sphere("turret", 0.75, "chrome", 10, 5).transformed(IDENTITY, (0, y * 0.93, -4.3)))
+    m.add(sphere("turret", 0.64, "chrome", 10, 5).transformed(IDENTITY, (0, y * 0.93, -4.3)))
     for x in (-0.3, 0.3):
         for p in gun("chin", (x, y * 1.0, -4.4), (x, y * 1.0, -7.2), 0.13):
             m.add(p)
@@ -2410,6 +2417,13 @@ SHIPS = [
 ]
 
 
+def check_reach(model, reach):
+    """Stops the build if a fighter's outermost point moved: that would change how easily it is hit."""
+    far = max(math.sqrt(x * x + y * y + z * z) for part in model.parts for f in part.faces for x, y, z in f.pts)
+    if abs(far - reach) > 0.005:
+        raise ValueError(f"{model.name}: reaches {far:.3f} m, not {reach} m; this changes its hit sphere")
+
+
 def build_all(write=True):
     """Builds, validates and writes every model and its debris. Returns a list of
     summary rows (name, triangles, size, materials, debris count)."""
@@ -2418,6 +2432,8 @@ def build_all(write=True):
     for i, (builder, pieces) in enumerate(SHIPS):
         model = builder()
         validate_model(model)
+        if model.name in FIGHTER_REACH:
+            check_reach(model, FIGHTER_REACH[model.name])
         debris = make_debris(model, pieces, seed=1000 + i)
         for d in debris:
             validate_model(d)
