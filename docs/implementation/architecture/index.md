@@ -152,7 +152,7 @@ of every item.
 ## Debugging
 
 - `openinterceptor --check [--data <original data>]` loads and validates everything without a window and
-  prints each error with the file and section it came from. `--list` prints packs, playable
+  prints each error and warning with the file and line it came from ([the validator](packs.md#the-validator-check)). `--list` prints packs, playable
   ships and scenarios.
 - `openinterceptor --data <original data> --scenario flight-test --ship lightning --view chase` starts a
   scenario directly, skipping the launcher.

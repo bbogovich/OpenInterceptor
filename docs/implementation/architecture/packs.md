@@ -235,11 +235,39 @@ original. Whole packs can be switched off with `packs.disabled` in `settings.yam
   `.resource_names(kind)`, `.resources_of(kind) -> Vec<(dll, id, &[u8])>`,
   `.files_with_extension(ext)`.
 
+## The validator (`check`)
+
+`check` sits above the layers: it loads content, every asset, and runs the battle's own set-up.
+
+```mermaid
+flowchart LR
+    C["Content::load<br/>errors and warnings as text"] --> R["check::run<br/>loads every asset, spawns every scenario"]
+    R --> M["check::mission<br/>one battle"]
+    R --> K["check::campaign<br/>what research and story can reach"]
+    R --> F["check::refs<br/>every @key, file name and cutscene"]
+    M --> OUT["Report: Findings<br/>text or JSON"]
+    K --> OUT
+    F --> OUT
+    S["check::sources<br/>file and line of each definition"] --> OUT
+    E["mission editor, Check page"] --> CM["check::check_mission(content, id, shapes)"]
+    CM --> M
+    CM --> S
+```
+
+| Symbol | Role |
+|---|---|
+| `check::run`, `run_with` | A whole campaign; `run_with(content, true)` adds the hints. |
+| `check::check_mission(content, id, shapes)` | One mission: what the loader said about it and the mission checks, with file and line. No models and no window; `shapes` (by class index) may be empty, and overlaps are then judged by positions alone. About 30 ms for the default campaign. |
+| `check::Finding` | `severity`, `kind`, `id`, `path`, `pack`, `file`, `line`, `message`. `Finding::read` takes a loader message apart, so the loader reports plain text as before. |
+| `check::Sources` | The active packs' files parsed once more, to find the line of `section.id.path`. |
+
+A new check goes where its subject is, returns `Finding`s with the place as a dotted path, and gets a test in
+`src/check/tests.rs` with content that has just that fault. It must report only what certainly goes wrong.
+
 ## Debugging
 
-- `--check` prints every file problem as `file:line: key.path: message` and every rules error
-  as `file:line: section.id: message`, plus model, texture, image, sound
-  and scenario failures, per campaign. `--list` shows the campaigns (`*` = loaded) and what
+- `--check` prints every finding as `file:line: section.id.key: message`, grouped by thing, per
+  campaign ([Validating a mod](../../modding/validating.md)). `--list` shows the campaigns (`*` = loaded) and what
   loaded. `--check --campaign <id>` checks one campaign.
 - "campaign 'x' is not available; using the default" — the id is wrong, the pack is disabled,
   or it needs original data that was not found. "only a campaign may have a parent", "unknown

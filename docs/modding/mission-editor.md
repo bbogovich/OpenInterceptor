@@ -4,9 +4,10 @@ Change missions inside the game: their map, briefing, texts and simple settings,
 copy, rename and remove missions. Of the
 [design](../specification/design/mission-editor.md) are built: ME1 (app 0.22.133), ME2 (app 0.22.134, the
 map) and all of ME3: [the Groups page](#groups) (app 0.22.136), [the Orders page](#orders) and
-[the Waves page](#waves) (app 0.22.139). Triggers,
-goals and the test flight come later; the editor shows these parts as *not editable yet* and keeps
-them exactly as they are.
+[the Waves page](#waves) (app 0.22.139), and of ME4 [the Goals page](#goals) and
+[the Check page](#check) with trial runs, the test flight and *Show YAML* (app 0.22.146). Triggers and the
+campaign page come later; the editor shows what it cannot edit as *not editable yet* and keeps it
+exactly as it is.
 
 It writes the [mission format](missions.md) the game already reads, so a mission can be changed
 in the editor one day and by hand the next.
@@ -45,9 +46,11 @@ parents. The column at the right says where each comes from:
 | **Groups** | Everything about each group of ships that is not on the map ([below](#groups)). |
 | **Orders** | What each group and wave is told to do, and when that changes ([below](#orders)). |
 | **Waves** | The mission's reinforcements ([below](#waves)). |
-| **Briefing and texts** | Name, order, briefing, the debriefing for each result, and the words of the radio lines. |
+| **Goals** | How the mission ends, side objectives and what each result brings ([below](#goals)). |
+| **Texts** | Name, order, briefing, the debriefing for each result, and the words of the radio lines. |
 | **Fields** | Every setting that fits on one line, with the help text of the file format: sort order, star field, sun, surroundings, the player's ship and start, time limit and so on. |
-| **Other parts** | What cannot be edited yet (objectives, outcomes …) and whether the mission uses it. |
+| **Other parts** | What cannot be edited yet and whether the mission uses it. |
+| **Check** | What does not fit, trial runs, the test flight and what will be saved ([below](#check)). |
 
 Choose an entry at the left; at the right are its value, **Edit**, `<` `>` where there is a list
 to pick from, and **Use default**, which takes your value away. A value marked *inherited* comes
@@ -215,6 +218,97 @@ back longer. No trial battle is flown.
 
 Removing a group that a wave sends is refused until the wave is gone; renaming a group renames it
 in the waves too.
+
+## Goals
+
+### How it ends
+
+| Row | Key | Meaning |
+|---|---|---|
+| Won when, Lost when, Draw when | `objectives.win`, `lose`, `draw` | Built with the [condition builder](#the-condition-builder). *Lost* is asked first. |
+| Secured when, Then over when | `objectives.secured`, `over` | *Secured*: won, while the battle goes on until the player leaves or is lost, or until *over* holds. |
+| Time limit, At its end | `timer.after`, `then` | A time such as `20min`, and the result when it runs out (draw unless said). Emptying the time takes the whole limit away. |
+| Goals, briefed | `orders` | The primary goals in a few words, as the briefing names them. |
+
+A line under the rows warns when the mission **cannot end** (no *won*, *lost*, *secured* or time
+limit) or **cannot be won**. A value written per difficulty level is left to the file.
+
+### Side objectives
+
+**Add objective** makes a secondary one that is met if the player is alive at the end; change it
+from there. **Remove**, **Up** and **Down** act on the chosen one. The order of objectives that the
+mission of a base campaign has is the base's and cannot be changed in a mod.
+
+| Row | Key | Meaning |
+|---|---|---|
+| Kind | `secondary` or `tertiary` | A bonus, or for the intelligence service. |
+| Name | `text` | What the briefing and debriefing call it (the id when not set). |
+| Met once | `when` | Met once this has held. |
+| Holds at end | `keep` | Met if this holds when the battle has been won. One of the two is needed. |
+| Hidden | `hidden` | Not told until it is met. |
+| About group | `about` | Dropped when a campaign sends none of that group. |
+
+The `optional:` objectives of the [format](missions.md) are not on this page.
+
+### What it brings
+
+At the left are the results (*won*, *lost*, *draw*, *left early*, *shot down*) and the side
+objectives, each with its rewards on one line. Choose one; at the right its rewards stand in plain
+words, one to a line. **Add** and **Change** open a box: *What* (the kind of reward, with its help)
+and its values. A name the pack knows (a topic, an item, a craft, a page …) is picked from a list;
+**Type** enters another. **Remove**, **Up** and **Down** act on the chosen line.
+
+**One of several, drawn by lot** is a kind of reward. Its choices stand below it, each with its
+weight and share, and each choice's rewards below that. With a choice or one of its rewards chosen,
+**Add** adds to that choice; **Add a choice** adds another; **Change** on a choice sets its weight.
+The kinds are those of [the action list](missions.md#actions). A `script(…)` and anything the page
+does not know is shown as text and kept.
+
+## Check
+
+Everything here takes the mission **as it stands in the editor**, unsaved changes included.
+Nothing is written.
+
+### What does not fit
+
+The mistakes in this mission that the [validator](validating.md) finds: unknown names, a group or
+wave that can never come, a battle that cannot end, craft inside each other, a chapter that blocks the
+story. A *fault* must be mended; a *warning* flies, but probably not as you meant. **Go there** (or a second press on the row) opens the page and chooses
+the group, wave, text or field. **Check again** asks once more. The game stops reading a mission
+at its first mistake, so another may show once that one is mended. A mission with a fault is left
+out of the game.
+
+### Test flight
+
+Choose **Level**, **Craft** (unless the mission fixes it) and **Wingmen**, then **Fly it now**.
+*Wingmen* takes that many of your craft along, in place of the ones the mission brings, as a
+campaign's squadron does; they have the class's own weapons. A mission with `random:` choices
+draws one, as any battle does.
+
+With **Show orders and waves**, a box at the right of the screen lists each group (who is left, what it is
+doing, how far the nearest is) and each wave (whether it has come). In the flight's menu (**Esc**),
+**O** shows or hides it, **R** flies again and **L** goes back to the editor; so does **L** or
+**Esc** on the debriefing. You come back to the same page with your changes and undo steps.
+
+A test flight belongs to no campaign: its outcomes are not applied and no saved game is read or
+changed.
+
+### Trial runs
+
+The computer's pilot flies the mission 1, 5, 10 or 20 times, without pictures, with the level,
+craft and wingmen chosen for the test flight. The page stays usable meanwhile; **Stop** keeps the
+runs already flown. A run that is not decided after 10 minutes of battle is stopped. Each run
+says how it ended and when, who was left, and which groups and waves never came; a line at the top
+sums them up. Run number *n* always draws the same lots, so the same mission gives the same report.
+
+Trial runs find a mission that hangs and a wave that never comes. They are a **poor guide to how
+hard a mission feels**: the computer does not fly as you do.
+
+### Show YAML
+
+Each file **Save** would write, with what is there now at the left and what will be saved at the
+right; changed lines are marked. For a base mission that your mod does not have yet, the left side
+is the base's definition. With nothing to save, the file is shown as it is.
 
 ## Saving
 

@@ -1,6 +1,6 @@
 # Mission editor
 
-Stages ME1, ME2 and the Groups and Waves pages of ME3 of the [design](../../specification/design/mission-editor.md). Three layers, each tested
+Stages ME1 to ME4 of the [design](../../specification/design/mission-editor.md). Three layers, each tested
 on its own as far as it can be.
 
 ```mermaid
@@ -120,6 +120,63 @@ changes. It takes the campaign's `jump_points.notice` as the least wait for
 who comes by a jump point, and mirrors the order in `mission/mod.rs`: after a wave has come, `every` must pass and then
 `after` runs again.
 
+## The Goals page
+
+```mermaid
+flowchart LR
+  G["app/editor/goals.rs<br/>ends, objectives, rewards, popups"] --> Pk["pick.rs"]
+  G --> Cb["condition.rs"]
+  G --> Mg["content/mission_edit/goals.rs<br/>rows, words, lines, changes"]
+  Mg --> A["script/action.rs<br/>parse, one_of choices"]
+  Mg --> Doc["Doc::set_all, together"]
+```
+
+A reward list is a list of action calls. `goals::lines` shows it as lines, with the choices and actions of a
+`one_of(…)` below their lot; each line is found by an `At`, and `replace`, `add`, `remove` and `shift` make the
+new list. A call is taken apart with the game's own parser (`split`) and put together again with `compose`, which
+refuses what the loader would refuse. A list equal to the one the mission has is not written, so that a mission
+keeps inheriting it. `Doc::together` makes the two changes of naming a one-line objective one step to undo.
+
+**Rewards in the engine.** `one_of` stays one action through the battle. `Campaign::battle_result` replaces it
+with the drawn choice's actions before anything reads them, so tally, salvage and capture see plain actions;
+the lot is the campaign's saved `rng`, and none is drawn without a `one_of`.
+
+## The Check page
+
+```mermaid
+flowchart LR
+  P["app/editor/check.rs<br/>the page, Show YAML"] --> K["content/mission_edit/check.rs<br/>check, target"]
+  P --> Y["content/mission_edit/yaml_view.rs<br/>compare"]
+  P --> T["app/editor/trial.rs<br/>a thread of runs"]
+  P -->|"Next::TestFlight"| F["app/test_flight.rs<br/>swap content, fly, swap back"]
+  K --> O["Doc::files → ContentConfig::overlay"]
+  T --> O
+  F --> O
+  O --> L["Content::load<br/>the game's own loader"]
+  T --> S["soak::run_def_watched"]
+```
+
+**Flying what is not saved.** `Doc::files` gives the files `save` would write, without writing
+them; `ContentConfig::overlay` hands them to the loader (`content/overlay.rs`), which reads them
+in place of the files on disk. Checks, trial runs and test flights therefore see exactly what a
+saved mission would be, with the loader's own handling of texts, difficulty levels, `random:`
+and scripts, and there is no second copy of that code.
+
+`check::check` is the one place that says what does not fit: `Doc::problems` (the file schema) and
+the validator's findings about this mission, each with the path of keys it names. The validator
+(`crate::check::check_mission`) sets up battles and so lies above the content layer; the page
+hands it in as a function.
+
+A **trial** is a `std::thread` that owns a `ContentConfig`, loads the content itself and sends
+each finished run through a channel; an `AtomicBool` stops it, and dropping the `Trial` sets it.
+`MissionRun::groups_now` and `waves_now` (`mission/report.rs`) read what is told; they change
+nothing, and the test flight's overlay uses them too.
+
+A **test flight** may need other content than the game is playing, so `test_flight::start` swaps
+`AppContext`'s content, sounds and skin and clears the model cache (it is keyed by pack number).
+The mods page, with the editor and its undo steps, waits in `test_flight::Under`. While it does,
+`transitions::switch` turns every way out of the flight into *fly again* or *back to the editor*.
+
 ## Data flow
 
 1. `Library::open` reads the missions and texts of the base chain (merged in load order, as the
@@ -172,6 +229,9 @@ several files is not one transaction.
 
 | `waves::{list, summary, fields, set, add, copy, shift, remove, timeline}` | `content/mission_edit/waves.rs` | The Waves page's words, rows, changes and time line. |
 | `WavesPage` | `app/editor/waves.rs` | The Waves tab. |
+| `goals::{value, set_end, warning, tasks, set_task, lines, compose, write}` | `content/mission_edit/goals.rs` | The Goals page's rows, words and changes. |
+| `GoalsPage` | `app/editor/goals.rs` | The Goals tab. |
+| `action::{choices, write_choices, draw}` | `script/action.rs` | A `one_of(…)` taken apart, put together and drawn. |
 | `words::{read, write, can, Line}` | `content/orders/words.rs` | A group's orders in words, whichever keys it is written with, and back to `orders:`; which orders a craft flies (app 0.22.136). |
 
 ## Orders as words
@@ -182,6 +242,11 @@ behaviour's first manoeuvre picks the word). A line with `own` set is how the cr
 is never written. `words::write` puts the lines back as `orders:` and removes `goal:`, `escort:` and
 `change:`. It is meant to be called only when the orders have been changed: a converted group gives
 each craft its own formation place, so its battle is close to the old one but not the same.
+
+| `check::{check, target, place}`, `yaml_view::{files, compare}` | `content/mission_edit/` | What does not fit; what will be saved. |
+| `Trial`, `CheckPage` | `app/editor/{trial,check}.rs` | Trial runs; the Check tab. |
+| `Request`, `Under` | `app/test_flight.rs` | The test flight and back. |
+| `ContentConfig::overlay`, `overlay::{yaml_files, read_yaml}` | `content/overlay.rs` | Files read from memory. |
 
 ## Where later stages go
 

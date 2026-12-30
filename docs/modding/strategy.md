@@ -338,6 +338,7 @@ weapon it carries at any level: *derived*).
 | `endurance` | time | none | App 0.22.80: an engine: how long a craft flies with it, instead of [`launch.endurance`](#launch) (the longest counts). `interceptor`: Engine Type 2 36 h, Type 3 48 h (**verified**). |
 | `range` | number | none | App 0.22.114: an engine: how many systems from its base a craft reaches with it, instead of [`launch.range`](#launch) (the farthest counts). The default campaign uses `endurance` instead since app 0.22.115 (cosmium motor 26 h, hum drive 38 h). |
 | `off_lanes` | bool | no | App 0.22.116: an engine: a craft with it flies straight, without lanes. A squadron does so only when every craft in it can. |
+| `shows` | name | none | App 0.22.146: the 3D model the hangar shows in a socket that carries the item: a model set (`modelsets:`) or a ship or object class. It goes before the picture of the item's kind in the list's [`slot_icons`](screens.md#widget-keys); a picture there for the item's own id goes before both. |
 | `speed` | fraction | 0 | App 0.22.120: an engine: in battle a craft with it has this much more top speed, acceleration and thrust (`50%`). |
 | `sensors` | number | 0 | App 0.22.80: how far a craft under way sees with it, map units, instead of [`launch.sensors`](#launch) (the farthest counts). `interceptor`: targeting systems 2 and 3 see 2,000 and 3,000 (**verified**). |
 | `requires` | condition | none | Available only while this holds (as well as any topic that unlocks it). |

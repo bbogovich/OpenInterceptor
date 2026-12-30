@@ -310,6 +310,7 @@ condition holds are listed on the strategy screen's **Archive** tab and in a `da
 | `picture` | none | An image shown by an `image` widget with `source: selected`. |
 | `shows` | none | What a [`model` widget](screens.md#3d-views) with `source: selected` shows (app 0.22.55): a ship or object class or, since app 0.22.106, a [model set](looks.md), so that a gun, a rocket or a station module needs no object of its own. |
 | `topic` | none | The research topic it is about. Without an `unlock`, the entry opens when that topic is known; it replaces the topic's own row, and the research screen shows its picture. |
+| `given` | `no` | `yes`: the entry is listed only once a `page(id)` action has handed it out, such as a [mission's reward](missions.md#actions). Not yet in a released version. |
 | `about` | none | A list of the things it describes: `items.x`, `hulls.x`, `modules.x`. A right click on one of them opens this entry (app 0.22.96). |
 
 A known topic that no entry is about is listed under `General` with its own description.
@@ -369,6 +370,9 @@ wrong argument is an error with its place. A text argument may be a [text key](t
 | `score(x)` | score id | Add a score entry ([`scores`](strategy.md#pilots-and-scores)). |
 | `relation(faction, n)` | faction, number | Change a standing (dynamic relations only). |
 | `research(x)` | topic | The topic becomes known. |
+| `page(x)` | encyclopaedia id | Opens that page of the [Archive](#encyclopaedia), whatever its `unlock`. Not yet in a released version. |
+| `craft(x)` | hull | A craft of this class joins the first base whose hangar has room. Not yet in a released version. |
+| `one_of(…)` | choices | One of several, [drawn by lot](missions.md#one-of-several-drawn-by-lot). Not yet in a released version. |
 | `finish_research` | none | App 0.22.126: one topic being worked on is finished at once. Without any, nothing happens. |
 | `wreck(system)` | system | App 0.22.126: the [science station](strategy.md#science-stations-that-belong-to-nobody) there is destroyed; its owner rebuilds it. |
 | `discover(x)` | topic | A [`hidden`](strategy.md#research-and-research_model) topic is discovered: from now on it is offered once its prerequisites hold. A notice says *New research possible: <name>*; kept as the flag `discovered.<x>` (app 0.16.6). An unknown topic is logged and sets no flag (app 0.16.15). |

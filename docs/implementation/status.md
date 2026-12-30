@@ -1213,6 +1213,14 @@ path are kept. Unit-tested; pages seen in screenshots, where adding, moving, cho
 were tried by scripted clicks; typing and the keyboard are not tried (MT-6-275 to 279). See
 [Waves](../modding/mission-editor.md#waves).
 
+**ME4a**, goals and rewards (branch `mission-editor/goals-test-flight`, not yet released): the Goals page (how a mission ends,
+side objectives, the rewards of every result and objective), and the actions `craft`, `page` and `one_of`,
+with `research` and `deliver` now usable by missions; encyclopaedia entries may be `given: yes`.
+`finish_research` in a mission's outcomes, ignored until now, works. Unit-tested, and every default mission
+is read and written back through the page with its meaning unchanged. Pages seen in screenshots, where adding
+a reward and saving were tried by scripted clicks; typing and the keyboard are not tried (MT-6-285 to 289).
+See [Goals](../modding/mission-editor.md#goals).
+
 **Big guns and slower music** (app 0.22.140; branch `music/slower`). Turrets of stations, ground batteries and capital ships have heavy guns of
 their own; the Dominion carrier has siege guns for the station and batteries for fighters ([Stations](../modding/stations.md#guns-of-stations-and-big-ships)).
 The star map's tracks are all as slow as the theme or slower, and the xylophone waltz is gone. Not yet tried by hand (MT-6-262, MT-6-280).
@@ -1220,6 +1228,15 @@ The star map's tracks are all as slow as the theme or slower, and the xylophone 
 **The humming ring calls for help** (app 0.22.141; branch `missions/humming-ring`): squadrons in three waves, a carrier with two frigates, a ring that
 practically cannot be destroyed, and calls to get out once it is won (`chatter: after`): the Guard delays the research and is driven off. A decided
 battle with enemies about is left by a jump point only. Unit-tested; not yet tried by hand (MT-6-281, MT-6-152).
+
+**Every piece of equipment has its own look** (app 0.22.146): the hangar's sockets show the 3D model of what is fitted
+(`items.<id>.shows`, `forms::model_of`), the ones of the Archive and the laboratory. New models: the cosmium motor and the hum
+drive.
+
+**Home by the lanes, and a stronger escort** (app 0.22.146): after a battle a squadron flies home by the lanes, also one that an
+older save has under way (`Campaign::battle_result`, `fly_interceptions`). *Parts for the Eclipse* (`engine_shipment`) adds
+three robot sentinels and a second group of saucers, 60 s after the first is beaten. The orb is slower (`heavy_run`), so that there is
+time for all of it before it jumps.
 
 **Slimmer Guard fighters** (app 0.22.145): the hulls of the Comet, Meteor and Thunderbolt are about a quarter
 thinner, and their fins too. Shots test a fighter against a sphere that reaches to the model's outermost point, so the
@@ -1243,3 +1260,18 @@ hand (MT-6-283, MT-6-284).
 **Text no longer ends the program** (app 0.22.136; branch `fix/glyph-sizes`). The rare crash on the Mods page and in the mission editor, and
 their memory use, are cured: see [the glyph atlas](architecture/presentation.md#the-glyph-atlas-at-start-up-hudglyphs). Renaming a group in
 the editor also reaches the `orders:` that name it.
+
+**ME4c**, the Check page of the mission editor (branch `mission-editor/check-page`): what does not fit, with *Go there*; trial runs by the
+computer's pilot on a thread of their own; a test flight of the unsaved mission that comes back to the editor, with the groups' orders and
+waves shown on demand; *Show YAML*. The tab *Briefing and texts* is now *Texts*. The faults are those of the file schema and of the
+full validator (below). Test flights "at a trigger" and variables wait for ME6. Unit-tested; the pages, a test flight and the way
+back seen in screenshots; flying, leaving by the keys, *Stop* and the keyboard are not yet tried by hand (MT-6-292 to 296). See
+[Mission editor](../modding/mission-editor.md#check).
+
+**The full validator** (#53; branch `validator/full`). `--check` reports findings with severity, file, line and
+place; checks missions (groups that never come, battles that cannot end, craft inside each other), what
+research and chapters can reach, and every `@key` and file name; new switches `--json`, `--addon`, `--hints`;
+`check::check_mission` for the editor's *Check* page ([Validating a mod](../modding/validating.md)).
+Unit-tested; both campaigns give 0 errors; not yet tried by hand (MT-6-290, MT-6-291). It found four scores the
+default campaign's missions gave but `scores:` did not list (`construction_saved`, `construction_lost`,
+`scouts_intercepted`, `flagship_lost`); they count now.

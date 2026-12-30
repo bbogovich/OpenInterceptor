@@ -737,12 +737,36 @@ the debrief now and will be applied by the strategy layer (Stage 4).
 | `capture` | — | campaign | Keep the craft captured by tractor beam. |
 | `lose(asset)` | id | campaign | The player loses an asset (an outpost, a facility). |
 | `set_flag(name)` | id | campaign | Set a campaign flag. |
-| `recover(<item>, <count>)` | App 0.22.116: so many of the item go into the store of the base the craft came from: what a captured ship had aboard. |
+| `recover(item, count)` | item, number | campaign | App 0.22.116: so many of the item go into the store of the base the craft came from: what a captured ship had aboard, or goods as a reward. |
+| `craft(hull)` | [hull](strategy.md) | campaign | A craft of this class joins the base the player flew from, or the first base whose hangar has room; with no room anywhere it is not delivered, and the log says so. Not yet in a released version. |
+| `deliver(type)` | base type | campaign | A [capital ship](capital-ships.md) joins for nothing, once only, as the story's action does. Not yet in a released version. |
+| `research(topic)` | topic | campaign | The topic is finished and known. Not yet in a released version. |
+| `page(entry)` | [encyclopaedia](story.md#encyclopaedia) id | campaign | Opens that page of the Archive, whatever its `unlock`. A page that should only be had this way has `given: yes`. Not yet in a released version. |
+| `finish_research` | none | campaign | One topic being worked on is finished at once. |
+| `one_of(…)` | choices | campaign | One of several, [drawn by lot](#one-of-several-drawn-by-lot). Not yet in a released version. |
 | `cargo_lost` | — | campaign | The convoy's cargo never arrives. |
 | `cargo_captured` | — | campaign | The enemy takes the cargo to a supply depot. |
 | `script(file:function)` | `scripts/<file>.ois:<function>` | battle | Run a [Tier 2 script](scripts.md) at the battle's end, in the battle context (app 0.18.0): its battle actions show on the message display, its campaign actions join the debrief's list. It may loop over a role's members with `for each` and the `members`, `member_alive`, `member_hull`, `member_distance` queries. |
 
-Quote an action that contains a comma or a `+` sign in a YAML flow list:
+### One of several, drawn by lot
+
+`one_of(…)` holds choices separated by `|`. Each is a weight, a colon and what it does; several
+actions are joined with `&`, and `nothing` does nothing:
+
+```yaml
+    outcomes:
+      win:
+        - "one_of(6: money(150000) | 1: page(late_echo) | 1: finish_research & set_flag(thanked) | 2: nothing)"
+```
+
+A choice is as likely as its weight is of the sum (here 6 in 10, 1 in 10, 1 in 10 and 2 in 10). It
+is drawn when the campaign takes the battle's result, with the campaign's own random numbers, so
+that a saved game draws the same again; without a `one_of` nothing is drawn. A choice cannot hold
+`message`, `script` or another `one_of`. Its names are checked like any others. The debriefing of
+a battle flown without a campaign shows the call as written. For a lot that hands out each thing
+only once, use an [intelligence table](story.md#intelligence) with `intel(table)`.
+
+Quote an action that contains a comma, a colon or a `+` sign in a YAML flow list:
 `[score(x), "relation(guard, +5)"]`.
 
 ## The missions shipped

@@ -464,6 +464,7 @@ a works, a pick for a mine.
 ### Stars without lanes
 
 *App 0.22.116, default campaign.* Interceptors keep to the lanes all the way: they meet raiders on the lane or at a star, and do not cut across.
+Since app 0.22.146 they also fly home by the lanes after a battle; before, they went straight across open space.
 Some stars have no lane at all. You can see them and send probes there, but no ordinary rocket gets to them.
 
 The Dominion has places and lanes of its own that are on nobody's chart. Its craft are **not shown while they fly

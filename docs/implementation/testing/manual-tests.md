@@ -4605,3 +4605,138 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | Preconditions | App 0.22.144 or later. |
 | Steps | 1. Fly past it and stay behind it. 2. Stay in front of it. |
 | Expected | 1: it stops firing, turns and follows. 2: its rays come towards you, and one that hits hurts badly. |
+
+### MT-6-285 — Mission editor goals: how a mission ends
+
+| | |
+|---|---|
+| Scenario | A mod of your own for `default`, one of its missions open on **Goals** |
+| Preconditions | A build with the Goals page. |
+| Steps | 1. Press *Won when* and build a condition. 2. Type `10min` as time limit and choose `lose` at its end. 3. Type other goals words. 4. Empty *Won when*, *Lost when* and the time limit. 5. Undo until nothing is left to undo. |
+| Expected | 1: the row shows the condition. 2, 3: the rows show them; a press on another row takes what was typed first. 4: the line below says the mission cannot end. 5: each change goes back by itself. |
+
+### MT-6-286 — Mission editor goals: side objectives
+
+| | |
+|---|---|
+| Scenario | As MT-6-285 |
+| Preconditions | A mission with at least two side objectives, one of the mod's own. |
+| Steps | 1. **Add objective**; type its name; build *Holds at end*; make it tertiary; make it hidden. 2. **Up**, **Down**, **Remove**. 3. Save and start the mission. |
+| Expected | 1: the list and the rows follow; what the rows say is read without overlaps. 2: the objective moves and goes. 3: the briefing names the objectives that are not hidden. |
+
+### MT-6-287 — Mission editor rewards
+
+| | |
+|---|---|
+| Scenario | As MT-6-285 |
+| Preconditions | A campaign with research and the Archive (`default`). |
+| Steps | 1. On *won*, **Add** goods, a craft, a research topic and a page. 2. **Add** *one of several*, give each choice a reward and a weight, **Add a choice**. 3. **Change**, **Remove**, **Up**, **Down** on lines in and out of the lot. 4. Save and open the file. |
+| Expected | 1, 2: each line reads in plain words; shares add up to 100%. 3: only the chosen line changes. 4: the actions are there, other lines and comments as before; the game finds no fault. |
+
+### MT-6-288 — Mission rewards in the campaign
+
+| | |
+|---|---|
+| Scenario | A campaign (`default`) with the mod of MT-6-287, its mission reached by a raid or event of the mod, or with a shipped mission overridden |
+| Preconditions | Save before the battle. |
+| Steps | 1. Win the battle. 2. Look at the base's craft and stores, the research, the Archive and the notices. 3. Load the save and win again. |
+| Expected | 1, 2: what the mission hands out is there, and each new thing is told. A craft without a free hangar is named as not delivered. 3: the lot falls the same way. |
+
+### MT-6-289 — Mission editor goals: keyboard only
+
+| | |
+|---|---|
+| Scenario | As MT-6-285, no mouse |
+| Preconditions | A build with the Goals page. |
+| Steps | 1. Reach every row, list, button and box with arrows and Tab. 2. Add a reward, type an amount, confirm. 3. Esc out of each box. |
+| Expected | 1, 2: the focus is always visible and the lists scroll. 3: Esc closes only what lies on top. |
+
+### MT-6-290 — The validator on a mod with mistakes
+
+| | |
+|---|---|
+| Scenario | `--check --no-original --campaign default --mods <a folder with a test mod>` |
+| Preconditions | A build with the validator; a mod with one mission of the default campaign changed: a misspelt `behaviour`, a wave with `when: time > 20min` under `timer: {after: 10min}`, two `objects` on the same spot. |
+| Steps | 1. Run the check. 2. Open the file at each line it names. 3. Correct the mistakes and run it again. |
+| Expected | 1: the three faults are listed under the mission's name, one error and two warnings; the exit status is 1. 2: each line leads to the place. 3: they are gone and the exit status is 0. |
+
+### MT-6-291 — One addon, and JSON
+
+| | |
+|---|---|
+| Scenario | The mod of MT-6-290 |
+| Preconditions | The mistakes are back. |
+| Steps | 1. Run with `--addon <the mod's id>`. 2. Add `--json` and read the output with `python3 -m json.tool`. |
+| Expected | 1: only the mod's findings, not the default campaign's own warnings. 2: it is read without complaint and holds the same findings. |
+
+### MT-6-292 — Mission editor check: faults and Go there
+
+| | |
+|---|---|
+| Scenario | *Options* > **Mods** > **Edit missions** > `defend_station` > **Check** |
+| Preconditions | A mod of your own for `default`; a build with the Check page. |
+| Steps | 1. Open the Check page. 2. In the mission file, give a group a class that does not exist and open the mission again. 3. Choose the fault, press **Go there**. 4. Make a wave whose condition has a spelling mistake, by hand, and repeat. |
+| Expected | 1: *Nothing: the mission passes every check.* 2: a fault naming the group and the class. 3: the Groups page with that group chosen. 4: **Go there** opens the Waves page on that wave. |
+
+### MT-6-293 — Mission editor check: trial runs and Stop
+
+| | |
+|---|---|
+| Scenario | *Options* > **Mods** > **Edit missions** > `defend_station` > **Check** |
+| Preconditions | A mod of your own for `default`; a build with the Check page. |
+| Steps | 1. Choose 20 runs and press **Fly 20 battles**. 2. While they run, open another tab and come back; scroll the report. 3. Press **Stop**. |
+| Expected | The page stays usable. Runs appear one by one in plain words. After **Stop** no more come and the finished ones stay. |
+
+### MT-6-294 — Mission editor check: test flight and back
+
+| | |
+|---|---|
+| Scenario | *Options* > **Mods** > **Edit missions** > `defend_station` > **Check** |
+| Preconditions | A mod of your own for `default`; a build with the Check page. |
+| Steps | 1. Change something without saving. 2. Choose a level, another craft and two wingmen; **Fly it now**. 3. In the menu press **O**, **O**, then **R**. 4. Leave with **L**. 5. Fly again, let the mission end, leave the debriefing with **Esc**. 6. **Undo**. 7. Look at your saved games. |
+| Expected | 2: the change is in the battle, with the craft and wingmen chosen. 3: the box of orders and waves goes and comes; the battle starts anew. 4 and 5: the Check page as it was left, *not saved*. 6: the change is undone. 7: nothing new or changed. |
+
+### MT-6-295 — Mission editor check: Show YAML
+
+| | |
+|---|---|
+| Scenario | *Options* > **Mods** > **Edit missions** > `defend_station` > **Check** |
+| Preconditions | A mod of your own for `default`; a build with the Check page. |
+| Steps | 1. **Show YAML** before any change. 2. Change a text and the number of a group; **Show YAML**. 3. **Next file**, **Next change**, **Up**, **Down**, the wheel, **Close**. |
+| Expected | 1: the base definition on both sides, nothing marked. 2: the mission file and the text file, changed lines marked. 3: each does as it says; long lines are wrapped, none cut. |
+
+### MT-6-296 — Mission editor check: keyboard only
+
+| | |
+|---|---|
+| Scenario | *Options* > **Mods** > **Edit missions** > `defend_station` > **Check** |
+| Preconditions | A mod of your own for `default`; a build with the Check page. No mouse. |
+| Steps | Do MT-6-292 to 295 with arrows, Tab, Enter and Esc. |
+| Expected | Every button and row can be reached and pressed; Esc closes *Show YAML* and does not leave the mission with it. |
+
+### MT-6-297 — Home by the lanes
+
+| | |
+|---|---|
+| Scenario | Default campaign; a contact at least two lanes from your base |
+| Preconditions | App 0.22.146. |
+| Steps | 1. Intercept it and win the battle. 2. Look at the map before time goes on, then let it run. 3. Do the same and retreat. |
+| Expected | The way home is drawn along the lanes at once, and the squadron keeps to them until it lands, after a victory and after a retreat. |
+
+### MT-6-298 — Parts for the Eclipse: robots and second saucers
+
+| | |
+|---|---|
+| Scenario | *Simulator* > `engine_shipment`, on Cadet and on Ranger |
+| Preconditions | App 0.22.146. |
+| Steps | 1. Destroy the saucers, not the orb. 2. Wait a minute. 3. Beat everybody, then the orb. |
+| Expected | Three robot sentinels stay with the orb. A minute after the last saucer more come out of hyperspace near the orb, with a radio call. The battle is a challenge but can be won before the orb jumps. |
+
+### MT-6-299 — Hangar: a model in each socket
+
+| | |
+|---|---|
+| Scenario | Default campaign, **Hangar**, *Weapons* and *Systems* |
+| Preconditions | App 0.22.146; several kinds of guns, rockets, shields, armour and motors in store. |
+| Steps | 1. Fit each kind in turn. 2. Choose other sockets, empty one. 3. Open the list of the bases at the top, and a dialog. 4. Change the window's size. |
+| Expected | Each item is told from the others by its model, which fills the socket and is not cut off. An empty socket looks as before. Nothing is drawn over a dialog or an open list. |
