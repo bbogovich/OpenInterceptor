@@ -8875,6 +8875,28 @@ time (no trial battle is flown, unlike the design's picture). Per-level values a
 path are kept. Unit-tested; pages seen in screenshots, where adding, moving, choosing <em>Comes by</em> and saving
 were tried by scripted clicks; typing and the keyboard are not tried (MT-6-275 to 279). See
 <a href="../../modding/mission-editor/#waves">Waves</a>.</p>
+<p><strong>Big guns and slower music</strong> (app 0.22.140; branch <code>music/slower</code>). Turrets of stations, ground batteries and capital ships have heavy guns of
+their own; the Dominion carrier has siege guns for the station and batteries for fighters (<a href="../../modding/stations/#guns-of-stations-and-big-ships">Stations</a>).
+The star map's tracks are all as slow as the theme or slower, and the xylophone waltz is gone. Not yet tried by hand (MT-6-262, MT-6-280).</p>
+<p><strong>The humming ring calls for help</strong> (app 0.22.141; branch <code>missions/humming-ring</code>): squadrons in three waves, a carrier with two frigates, a ring that
+practically cannot be destroyed, and calls to get out once it is won (<code>chatter: after</code>): the Guard delays the research and is driven off. A decided
+battle with enemies about is left by a jump point only. Unit-tested; not yet tried by hand (MT-6-281, MT-6-152).</p>
+<p><strong>Slimmer Guard fighters</strong> (app 0.22.145): the hulls of the Comet, Meteor and Thunderbolt are about a quarter
+thinner, and their fins too. Shots test a fighter against a sphere that reaches to the model's outermost point, so the
+fin tips and the length stayed where they were, and the model generator stops if they move (<code>FIGHTER_REACH</code> in
+<code>tools/default_assets/models.py</code>). Battles play exactly as in 0.22.144.</p>
+<p><strong>Laser mines round the humming ring</strong> (app 0.22.144; branch <code>missions/humming-ring</code>): a ball of mines that shoot
+(<a href="../../modding/stations/#mines">Stations</a>), with the research ships more than 2 km apart among them. The saucers are sent for the player (<code>goal: {attack: player}</code>). Also cured: a mission's own group called
+<code>squadron_1</code> was taken for the player's first wingman, who then flew without their own fit, pilot and damage. The
+first research ship lost calls the saucers, the second the frigates, the third the carrier, and the hyperdrive works at a jump point
+only (<code>jump_only</code>). Unit-tested; not yet tried by hand (MT-6-281, MT-6-282).</p>
+<p><strong>Flying over a planet, and the dreadnought</strong> (app 0.22.144; same branch). AI pilots on wings never slow down below the speed that carries
+them: they attack slow targets and ground batteries in passes and turn level instead of looping. Swivelling guns hold their fire while
+the target is outside their arc, and the dreadnought turns to its target (<code>closes: yes</code>) and aims better. Guns that cannot move no
+longer take the places of the enemies who may attack one craft at a time (<code>flight.attackers: {guns: no}</code>), which kept saucers off a lone player.
+Batteries on the ground never fired, because the rule that makes pilots pull up near the ground held for them too; they do now, stand
+upright in a model of their own, and each has a generator beside it whose loss kills it (<code>powers:</code>). The derelict itself lies between them. Unit-tested; not yet tried by
+hand (MT-6-283, MT-6-284).</p>
 <p><strong>Text no longer ends the program</strong> (app 0.22.136; branch <code>fix/glyph-sizes</code>). The rare crash on the Mods page and in the mission editor, and
 their memory use, are cured: see <a href="../architecture/presentation/#the-glyph-atlas-at-start-up-hudglyphs">the glyph atlas</a>. Renaming a group in
 the editor also reaches the <code>orders:</code> that name it.</p>

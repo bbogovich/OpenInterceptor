@@ -7461,6 +7461,12 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>App 0.22.126: the attacked ship's own fighters. A campaign that knows how many it has says so (a research ship's escorts).</td>
 </tr>
 <tr>
+<td><code>jump_only</code></td>
+<td>bool</td>
+<td><code>no</code></td>
+<td>The hyperdrive works at a jump point only, to the very end: also when the battle is decided and no enemy is left for the moment (app 0.22.144).</td>
+</tr>
+<tr>
 <td><code>timer</code></td>
 <td><code>{after, then}</code></td>
 <td>none</td>
@@ -7474,9 +7480,9 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 </tr>
 <tr>
 <td><code>chatter</code></td>
-<td>list of <code>{when, line, voice, speaker}</code></td>
+<td>list of <code>{when, after, line, voice, speaker}</code></td>
 <td>none</td>
-<td>Radio lines, each said once when its condition first holds. <code>voice</code> (optional, app 0.6.2) is a sound asset spoken on the radio with the line: <code>voice: sounds/colony_control.wav</code>, or a <code>cue:&lt;Name&gt;</code> (app 0.6.7). <code>speaker</code> (optional, app 0.13.1) is the voice set whose name and face the comms panel shows while the clip plays (<a href="../voices/#faces-on-the-comms-panel">Radio voices › Faces</a>).</td>
+<td>Radio lines, each said once when its condition first holds, or with <code>after: 15s</code> (app 0.22.141) once it has held for that long without a break. <code>voice</code> (optional, app 0.6.2) is a sound asset spoken on the radio with the line: <code>voice: sounds/colony_control.wav</code>, or a <code>cue:&lt;Name&gt;</code> (app 0.6.7). <code>speaker</code> (optional, app 0.13.1) is the voice set whose name and face the comms panel shows while the clip plays (<a href="../voices/#faces-on-the-comms-panel">Radio voices › Faces</a>).</td>
 </tr>
 <tr>
 <td><code>debrief</code></td>
@@ -7666,6 +7672,12 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>App 0.22.122: while it holds, a disabled member blows itself up. The default Engine cargo: <code>count(guards) == 0</code>. <a href="#disabled-enemies">Disabled enemies</a> count as gone in it.</td>
 </tr>
 <tr>
+<td><code>powers</code></td>
+<td>role name</td>
+<td>none</td>
+<td>App 0.22.144: <strong>generators</strong>. One of them stands <code>at.distance</code> from each member of that role (<code>count</code> is then not needed), and when it is destroyed its own one is disabled for good. The role must stand further up in <code>roles:</code>. Test for <code>active(flak) == 0</code>, not <code>count</code>, so that a battery without power counts as beaten.</td>
+</tr>
+<tr>
 <td><code>stays_disabled</code></td>
 <td>bool</td>
 <td>no</td>
@@ -7741,7 +7753,7 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td><code>aim</code></td>
 <td>fraction</td>
 <td>the behaviour's <code>skill.aim</code></td>
-<td>App 0.22.126: how well its members and their gun modules shoot. <code>100%</code> for the carrier of chapter 2.</td>
+<td>App 0.22.126: how well its members and their gun modules shoot, all of them alike. Without it each gun has the skill of its own behaviour: the carrier's siege guns never miss a station, its batteries do miss fighters.</td>
 </tr>
 </tbody>
 </table>
@@ -7811,7 +7823,8 @@ no survivors) is placed relative to the player's start.</p>
 <ul>
 <li><strong><code>attack</code></strong>: they go for the named roles. An enemy within <code>respond</code>, or one that shoots at
   them, is met, but only while the fight is within <code>leash</code> of the goal. Once it has drifted
-  farther, they return to the goal, until the defenders come back.</li>
+  farther, they return to the goal, until the defenders come back. The name <code>player</code> stands for the
+  player's craft (app 0.22.144): they go for it past nearer wingmen, and <code>flight.attackers</code> does not hold them back.</li>
 <li><strong><code>guard</code></strong>: they keep formation on the named roles, meet hostiles that come within
   <code>respond</code> of them, and go back beyond <code>leash</code>.</li>
 <li>
@@ -8175,7 +8188,7 @@ chosen when it opens. An arrival never comes sooner than <code>notice</code> aft
 should be there when something happens, ask for something that happens 15 seconds before.</p>
 <p>AI craft with <code>travel</code>, <code>retreat</code> (<code>jump: true</code>), <code>tow</code> and <code>dock</code> fly to one before they jump. Not bound to jump points are classes
 with <a href="../reference/#ship-classes"><code>free_jump</code></a>, a craft with an <a href="../strategy/#items-and-hulls"><code>off_lanes</code></a> engine, the player's side once the mission is
-decided or <code>secured</code>, and the step into a <a href="#missions-in-two-parts">second part</a>, which has a new jump point where it begins.</p>
+decided or <code>secured</code> (and, since app 0.22.141 with <a href="../reference/#flight"><code>stay_for_enemies</code></a>, no enemy that can fight is left), and the step into a <a href="#missions-in-two-parts">second part</a>, which has a new jump point where it begins.</p>
 <p>Leaving a campaign battle by the pause menu before it is decided, away from a jump point, is a <code>retreat</code> that costs the craft; the menu says so.</p>
 <p><strong>When to use one.</strong> Whoever comes later into a battle in space should come out of a jump point, so that the player is warned; the default campaign does
 so throughout. Give the mission a <code>jump_points:</code> where the enemy should come from, and the role or wave <code>at: {jump_point: other}</code>. Three exceptions: craft that
@@ -8331,7 +8344,8 @@ when <code>duration</code> is over, when either is destroyed, or when the one th
 <p><strong>Hangars.</strong> An attachment point named <code>hangar</code> (<code>slot_hangar</code> in the default models) is where craft come out (<code>at: {hangar: carrier}</code>) and go back in
 (<code>home: carrier</code> and <a href="../behaviours/#manoeuvres"><code>do: hangar</code></a>). A craft that is home has left the battle safely.</p>
 <p><strong>A carrier</strong> is a class of kind <code>capital</code> with a hangar and modules: guns that look every way, each with a target of its own, and shield generators. The
-example is <code>dominion_carrier</code> in <code>resources/default/rules/consortium.yaml</code>.</p>
+example is <code>dominion_carrier</code> in <code>resources/default/rules/consortium.yaml</code>: four siege guns for stations (<code>carrier_gun</code>, which leaves fighters alone with
+<code>prefer: {fighter: 0}</code>) and four batteries for fighters (<code>carrier_battery</code>), by turns round the hull (app 0.22.140).</p>
 <p>What a docking is worth is the mission's business: <code>docking(role)</code> counts those that came alongside, <code>returned(role)</code> those that got back into their
 hangar, <code>delivered(role)</code> those that docked and then left safely by either way. Use one or several in <code>win</code>, <code>lose</code>, <code>secondary</code> or a score.</p>
 <h2 id="missions-in-two-parts">Missions in two parts<a class="headerlink" href="#missions-in-two-parts" title="Permanent link">&para;</a></h2>
@@ -8422,7 +8436,7 @@ the win, and only the player's own craft can still be lost. A win gained this wa
 jumps home, is shot down or the battle is over (<code>battle_over</code>).</p>
 <p><strong><code>objectives.over</code></strong> (app 0.22.127) says when a secured battle ends by itself: when the condition holds, and no sooner, even with no enemy left.
 Use it when something is still to come. In <code>station_turned</code> the station is won back (<code>secured</code>), but the battle goes on until the convoy has come
-through or been stopped and the pirates are gone. The player may leave at any time and has won. <code>secondary</code> objectives with <code>keep:</code> are judged at
+through or been stopped and the pirates are gone. The player may leave at any time and has won; while enemies are about, by a jump point (app 0.22.141). <code>secondary</code> objectives with <code>keep:</code> are judged at
 the end.</p>
 <p>The squadron a campaign sends along takes the places of the mission's own <code>wingman</code> craft, one for
 one, so that a mission balanced for three wingmen does not suddenly have six.</p>
@@ -9159,8 +9173,8 @@ the debrief now and will be applied by the strategy layer (Stage 4).</p>
 </tr>
 <tr>
 <td><code>strange_ring</code></td>
-<td>destroys a ring, or disables its research ships, within five minutes</td>
-<td><code>timer: {after: 5min, then: lose}</code></td>
+<td>stops a ring's research ships, far apart in a ball of laser mines (app 0.22.144), within ten minutes; the first one lost calls saucers in three waves, the second two frigates, the third a carrier (app 0.22.144)</td>
+<td><code>arrive: "members(scholars) - active(scholars) &gt;= 1"</code>, <code>waves:</code> with <code>times: 2</code>, <code>hazards: minefield</code>, <code>secured</code>, <code>jump_only</code>, <code>timer</code></td>
 </tr>
 <tr>
 <td><code>survey_flight</code></td>

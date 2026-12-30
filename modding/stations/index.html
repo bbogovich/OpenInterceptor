@@ -4712,6 +4712,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#guns-of-stations-and-big-ships" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Guns of stations and big ships
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#attachment-points" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6661,6 +6672,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#guns-of-stations-and-big-ships" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Guns of stations and big ships
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#attachment-points" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6737,6 +6759,53 @@ with it. Implemented in Stage 2 (item 2.11; <code>src/sim/mod.rs</code>, <code>s
 <span class="w">    </span><span class="nt">hit_points</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">450</span>
 <span class="w">    </span><span class="nt">shield_generator</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">     </span><span class="c1"># while one survives, the hub's shields work</span>
 </code></pre></div>
+<h3 id="guns-of-stations-and-big-ships">Guns of stations and big ships<a class="headerlink" href="#guns-of-stations-and-big-ships" title="Permanent link">&para;</a></h3>
+<p>A turret can carry any gun of <code>beams:</code>. In the default campaign (app 0.22.140) those of stations, bases, ground batteries,
+frigates, carriers and dreadnoughts have guns of their own, stronger than any a fighter can mount, since a reactor feeds them:</p>
+<table>
+<thead>
+<tr>
+<th>Gun</th>
+<th>On</th>
+<th>Damage</th>
+<th>Range</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>heavy_heat_ray</code></td>
+<td>Guard stations, bases, the <em>Victory</em></td>
+<td>80</td>
+<td>3.8 km</td>
+</tr>
+<tr>
+<td><code>heavy_death_ray</code></td>
+<td>Dominion outposts, prisons, ground batteries, frigates, dreadnoughts</td>
+<td>76 to 100 by level</td>
+<td>3.8 km</td>
+</tr>
+<tr>
+<td><code>naval_ray</code></td>
+<td>the Guard's capital ships, the <em>Victory</em></td>
+<td>95</td>
+<td>4.5 km</td>
+</tr>
+<tr>
+<td><code>carrier_lance</code></td>
+<td>the Dominion carrier's batteries, against fighters</td>
+<td>76 to 124 by level</td>
+<td>4.2 km</td>
+</tr>
+<tr>
+<td><code>carrier_ray</code></td>
+<td>the Dominion carrier's siege guns, against stations</td>
+<td>56 to 136 by level</td>
+<td>3.8 km</td>
+</tr>
+</tbody>
+</table>
+<p>For comparison, a fighter's blaster does 16, a death ray 45 and a disintegrator 60. A turret fires no farther than its behaviour's <code>range</code>
+(3.4 km for <code>station_turret</code>), so raise both for a gun that reaches farther.</p>
 <h2 id="attachment-points">Attachment points<a class="headerlink" href="#attachment-points" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -7064,6 +7133,27 @@ falling off linearly with distance, spread over both shield facings, and destroy
 <span class="w">      </span><span class="nt">wait</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">do</span><span class="p">:</span><span class="w"> </span><span class="nv">mine</span><span class="p p-Indicator">,</span><span class="nt"> range</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">per_level</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">100m</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">120m</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">140m</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">160m</span><span class="p p-Indicator">]}}</span>
 </code></pre></div>
 <p>The default campaign's <code>dominion-raid</code> scenario lays Dominion space mines.</p>
+<p><strong>Laser mines</strong> (app 0.22.144). A mine need not go off: with <code>beams</code> and a behaviour that flies
+<code>do: turret</code> it is a small gun platform that shoots at every enemy in range, in any direction with
+<code>turret_arc: 180</code>. It never fires through its own side. The default campaign's <code>laser_mine</code> stings
+from 1.2 km and falls to a few hits; <code>strange_ring</code> lays a ball of them round the ring
+(<a href="../missions/#hazards">Hazards</a>).</p>
+<div class="highlight"><pre><span></span><code><span class="nt">beams</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">mine_laser</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">inherit</span><span class="p">:</span><span class="w"> </span><span class="nv">paralyzer_ray</span><span class="p p-Indicator">,</span><span class="nt"> damage</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">per_level</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">15</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">19</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">24</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">30</span><span class="p p-Indicator">]},</span><span class="nt"> rate_of_fire</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="nt"> range</span><span class="p">:</span><span class="w"> </span><span class="nv">1.3km</span><span class="p p-Indicator">}</span>
+<span class="nt">objects</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">laser_mine</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mine</span>
+<span class="w">    </span><span class="nt">model_set</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">laser_mine</span>
+<span class="w">    </span><span class="nt">hit_points</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">90</span>
+<span class="w">    </span><span class="nt">beams</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">mine_laser</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">turret_arc</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">180</span>
+<span class="w">    </span><span class="nt">behaviour</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">laser_mine</span>
+<span class="nt">behaviours</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">laser_mine</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">states</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">guns</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">do</span><span class="p">:</span><span class="w"> </span><span class="nv">turret</span><span class="p p-Indicator">,</span><span class="nt"> range</span><span class="p">:</span><span class="w"> </span><span class="nv">1.2km</span><span class="p p-Indicator">,</span><span class="nt"> burst</span><span class="p">:</span><span class="w"> </span><span class="nv">0.6s</span><span class="p p-Indicator">,</span><span class="nt"> pause</span><span class="p">:</span><span class="w"> </span><span class="nv">2.8s</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p>Mines never keep a decided battle going: they do not count as enemies who hold the player there.</p>
 <h2 id="probes">Probes<a class="headerlink" href="#probes" title="Permanent link">&para;</a></h2>
 <p>An object with <code>kind: probe</code> and a <code>probe:</code> entry changes what the sides can see:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">objects</span><span class="p">:</span>

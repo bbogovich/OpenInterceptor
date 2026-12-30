@@ -9725,9 +9725,9 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 </tr>
 <tr>
 <td><code>attackers</code></td>
-<td><code>{player, other}</code></td>
+<td><code>{player, other, guns}</code></td>
 <td>no limit</td>
-<td>App 0.22.70: the most AI pilots on the player, and on any other ship, at a time (<code>per_level</code> allowed, at least 1). <code>interceptor</code>: 1, 1, 2, 2, 3 on the player (<strong>verified</strong>) and 1 on others (<em>derived</em>: its pilots prefer an enemy nobody attacks).</td>
+<td><code>guns: no</code> (app 0.22.144; default <code>yes</code>): turrets, batteries and mines do not count. App 0.22.70: the most AI pilots on the player, and on any other ship, at a time (<code>per_level</code> allowed, at least 1). <code>interceptor</code>: 1, 1, 2, 2, 3 on the player (<strong>verified</strong>) and 1 on others (<em>derived</em>: its pilots prefer an enemy nobody attacks).</td>
 </tr>
 <tr>
 <td><code>wing_order</code></td>
@@ -9757,7 +9757,7 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 <td><code>stay_for_enemies</code></td>
 <td>yes/no</td>
 <td>no</td>
-<td>App 0.22.111: once a mission's result is in, the battle goes on while enemy craft that can fight are left, and <code>debrief_delay</code> begins when the last is destroyed, shot helpless or gone. The player may leave at any time (jump out, Enter or the pause menu): the result stands. Kills and losses go on counting; no more waves arrive. Stations, turrets, mines and probes do not count. The default campaign: yes.</td>
+<td>App 0.22.111: once a mission's result is in, the battle goes on while enemy craft that can fight are left, and <code>debrief_delay</code> begins when the last is destroyed, shot helpless or gone. Until then the player leaves by a jump point only (since app 0.22.141): Enter does nothing, and the pause menu gives up the craft in a campaign, as before the result. The result stands either way. With no enemy left the player may jump from anywhere, press Enter, or wait. Kills and losses go on counting; no more waves arrive. Stations, turrets, mines and probes do not count. The default campaign: yes.</td>
 </tr>
 <tr>
 <td><code>disabled</code></td>
@@ -11685,6 +11685,12 @@ and <code>missions/</code> (the convention for missions). Full reference, battle
 <td>mapping name: condition</td>
 <td>none</td>
 <td>Latched optional objectives.</td>
+</tr>
+<tr>
+<td><code>jump_only</code></td>
+<td>bool</td>
+<td><code>no</code></td>
+<td>The hyperdrive works at a jump point only, also once the battle is decided.</td>
 </tr>
 <tr>
 <td><code>timer</code></td>
