@@ -77,6 +77,7 @@ missions:
 | `orders` | text | none | App 0.22.126: the primary objective in a few words, for the briefing (a `@key`). |
 | `secondary`, `tertiary` | mapping id: objective | none | App 0.22.126: objectives that do not decide the battle ([below](#three-classes-of-objectives)). |
 | `guards` | role name | none | App 0.22.126: the attacked ship's own fighters. A campaign that knows how many it has says so (a research ship's escorts). |
+| `jump_only` | bool | `no` | The hyperdrive works at a jump point only, to the very end: also when the battle is decided and no enemy is left for the moment (app 0.22.144). |
 | `timer` | `{after, then}` | none | A time limit: after `after` (a time) the result is `then` (`win`, `lose`, `draw`, `retreat` or `killed`; default `draw`). |
 | `outcomes` | mapping result: list of actions | none | What each result does (below). Results: `win`, `lose`, `draw`, `retreat`, `killed`. A mission without `killed` outcomes uses its `lose` outcomes for it. |
 | `chatter` | list of `{when, after, line, voice, speaker}` | none | Radio lines, each said once when its condition first holds, or with `after: 15s` (app 0.22.141) once it has held for that long without a break. `voice` (optional, app 0.6.2) is a sound asset spoken on the radio with the line: `voice: sounds/colony_control.wav`, or a `cue:<Name>` (app 0.6.7). `speaker` (optional, app 0.13.1) is the voice set whose name and face the comms panel shows while the clip plays ([Radio voices › Faces](voices.md#faces-on-the-comms-panel)). |
@@ -114,6 +115,7 @@ missions:
 | `inspect` | `{range, time, line, disabled}` | none | The player can inspect its members: keep one as the target within `range` (400 m) for `time` (2 s). `line` is shown then, `{name}` being the craft (app 0.22.70). `disabled: yes` (app 0.22.105): only a disabled craft can be inspected. |
 | `yields` | `{hull, line}` | none | App 0.22.105: a member shot down to `hull` (a fraction, 50 %) gives up: it is disabled for good, whatever the weapon. `line` is shown then, `{name}` being the craft. With `inspect: {disabled: yes}` it makes a capture that needs no special gun (`regents_message`). |
 | `scuttle` | condition | none | App 0.22.122: while it holds, a disabled member blows itself up. The default Engine cargo: `count(guards) == 0`. [Disabled enemies](#disabled-enemies) count as gone in it. |
+| `powers` | role name | none | App 0.22.144: **generators**. One of them stands `at.distance` from each member of that role (`count` is then not needed), and when it is destroyed its own one is disabled for good. The role must stand further up in `roles:`. Test for `active(flak) == 0`, not `count`, so that a battery without power counts as beaten. |
 | `stays_disabled` | bool | no | App 0.22.123: once disabled, its members never recover. For those a mission wants stopped or taken. |
 | `change` | `{when, behaviour}` | none | App 0.22.122: once `when` holds, also after the result, the members fly that behaviour and forget their goal. App 0.22.128: `goal:` as well, or instead of `behaviour`, gives them another goal: `{when: gone(envoys), goal: {attack: [courier, escorts]}}`. |
 | `orders` | list | none | App 0.22.136: what they are told to do, line by line ([Orders](#orders-and-paths)). Not together with `goal`, `change` or `escort`; only for `ai: enemy`. |
@@ -155,7 +157,8 @@ escorts: {class: raider_saucer, goal: {guard: clippers, near_me: 3.5km, leash: 4
 
 - **`attack`**: they go for the named roles. An enemy within `respond`, or one that shoots at
   them, is met, but only while the fight is within `leash` of the goal. Once it has drifted
-  farther, they return to the goal, until the defenders come back.
+  farther, they return to the goal, until the defenders come back. The name `player` stands for the
+  player's craft (app 0.22.144): they go for it past nearer wingmen, and `flight.attackers` does not hold them back.
 - **`guard`**: they keep formation on the named roles, meet hostiles that come within
   `respond` of them, and go back beyond `leash`.
 - **`guard` with `near_me`** (app 0.22.72): a guard takes the nearest enemy that nobody attacks
@@ -785,7 +788,7 @@ Four default-campaign missions whose reward is what the Guard *learns*
 | `courier_hunt` | shoots down a courier before it jumps | `goal: guard` on a moving ship |
 | `cargo_inspection` | finds a defector on one of three freighters, then guards the shuttle that fetches them | [`passenger:`](#somebody-aboard), `hostile:`, `delay:` |
 | `mining_raid` | stops harvesters that dig at rocks in turn | `do: dock` with `stops:` |
-| `strange_ring` | stops a ring's research ships within ten minutes; each one lost calls a squadron of three waves, the last but one a carrier and two frigates (app 0.22.141) | `arrive: "members(scholars) - active(scholars) >= 1"`, `waves:` with `times: 2`, `secured`, `timer` |
+| `strange_ring` | stops a ring's research ships, far apart in a ball of laser mines (app 0.22.144), within ten minutes; the first one lost calls saucers in three waves, the second two frigates, the third a carrier (app 0.22.144) | `arrive: "members(scholars) - active(scholars) >= 1"`, `waves:` with `times: 2`, `hazards: minefield`, `secured`, `jump_only`, `timer` |
 | `survey_flight` | stops a survey ship and takes its charts | `yields:`, `inspect: {disabled: yes}` |
 | `runaway` | sees a stolen shuttle to its jump point while tugs try to drag it back to a frigate | `goal: {take: passenger, to:, destroy_when:}`, `change:`, `passenger: {known:, stopped:}` |
 | `regents_message` | stops a messenger without destroying it, then holds close to take the message off | `yields:`, `inspect: {disabled: yes}`, `inherit:` |

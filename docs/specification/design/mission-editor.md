@@ -637,6 +637,7 @@ Under `roles.<name>`:
 | `roles.*.yields` | group | a member shot down to this gives up: it is disabled for good |
 | `roles.*.yields.hull` | number or fraction | the hull below which it gives up (50 %) |
 | `roles.*.yields.line` | text | the message then; &#123;name}: the craft |
+| `roles.*.powers` | name | a role further up whose members these keep running, one each |
 | `roles.*.stays_disabled` | yes or no | a disabled member never recovers: for craft the mission wants stopped (no) |
 | `roles.*.scuttle` | text | a disabled member blows itself up while this holds (disabled enemies count as destroyed in it) |
 | `roles.*.spare` | text | while it holds the player's wingmen leave its members and their modules alone |

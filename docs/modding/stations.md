@@ -309,6 +309,31 @@ behaviours:
 
 The default campaign's `dominion-raid` scenario lays Dominion space mines.
 
+**Laser mines** (app 0.22.144). A mine need not go off: with `beams` and a behaviour that flies
+`do: turret` it is a small gun platform that shoots at every enemy in range, in any direction with
+`turret_arc: 180`. It never fires through its own side. The default campaign's `laser_mine` stings
+from 1.2 km and falls to a few hits; `strange_ring` lays a ball of them round the ring
+([Hazards](missions.md#hazards)).
+
+```yaml
+beams:
+  mine_laser: {inherit: paralyzer_ray, damage: {per_level: [15, 19, 24, 30]}, rate_of_fire: 2, range: 1.3km}
+objects:
+  laser_mine:
+    kind: mine
+    model_set: laser_mine
+    hit_points: 90
+    beams: [mine_laser]
+    turret_arc: 180
+    behaviour: laser_mine
+behaviours:
+  laser_mine:
+    states:
+      guns: {do: turret, range: 1.2km, burst: 0.6s, pause: 2.8s}
+```
+
+Mines never keep a decided battle going: they do not count as enemies who hold the player there.
+
 ## Probes
 
 An object with `kind: probe` and a `probe:` entry changes what the sides can see:

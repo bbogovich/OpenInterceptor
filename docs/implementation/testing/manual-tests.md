@@ -4575,6 +4575,33 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | | |
 |---|---|
 | Scenario | `--mission strange_ring` |
-| Preconditions | App 0.22.141 or later; two wingmen. |
-| Steps | 1. Shoot at the ring for a while. 2. Destroy a research ship; beat the squadron that comes. 3. Destroy the next ones. 4. Fly home by a jump point, or stay. |
-| Expected | 1: its shields come back faster than one craft can shoot them down. 2: the squadron comes three times, 20 seconds apart or more. 3: with one ship left a carrier and two frigates come and make for you; with none left the mission is won, the battle goes on, and the radio tells you four times within a minute to get out. 4: both end as a win, and the debriefing says that time was bought, no more. |
+| Preconditions | App 0.22.144 or later; two wingmen. |
+| Steps | 1. Shoot at the ring for a while. 2. Stop a research ship; beat the saucers that come. 3. Stop the second. 4. Stop the third. 5. Try the hyperdrive away from a jump point, then in one. |
+| Expected | 1: its shields come back faster than one craft can shoot them down. 2: the saucers come three times, 20 seconds apart or more, and go for you, not only for the wingmen. 3: two frigates come. 4: the mission is won, a carrier comes for you, and the radio tells you four times within a minute to get out. 5: it works in the jump point only; the debriefing says that time was bought, no more. |
+
+### MT-6-282 — Laser mines round the ring
+
+| | |
+|---|---|
+| Scenario | `--mission strange_ring`, and the same operation in a campaign with two wingmen of different fits |
+| Preconditions | App 0.22.144 or later. |
+| Steps | 1. Fly towards the ring. 2. Shoot at a mine. 3. Go in for a research ship without clearing the mines round it. 4. In the campaign, look at the wingmen's craft after the battle. |
+| Expected | 1: black balls with green lenses lie on every side of the ring, the radar calls them MINE, and the radio warns of them. 2: a few hits clear it. 3: thin violet rays come from several sides and wear the shields down. 4: each wingman flew the fit and has the damage of their own craft. |
+
+### MT-6-283 — Wingmen and saucers over the hills
+
+| | |
+|---|---|
+| Scenario | `--mission derelict`, Cadet, two wingmen |
+| Preconditions | App 0.22.144 or later. |
+| Steps | 1. Look for the derelict among the batteries. 2. Order the wingmen to attack the batteries. 3. Destroy a power house. 4. Fly slowly for a while with them in formation. 5. Wait for the saucers. |
+| Expected | 1: a great broken saucer lies tilted in the ground; the batteries stand upright and shoot at you. 2: they attack in passes and climb away; none hangs in the air or lands. 3: the battery beside it is disabled and stops firing. 4: they pass you now and then and come round in a wide turn. 5: the saucers attack you as well as the wingmen. |
+
+### MT-6-284 — The dreadnought fights back
+
+| | |
+|---|---|
+| Scenario | `--scenario duel-dreadnought`, Cadet |
+| Preconditions | App 0.22.144 or later. |
+| Steps | 1. Fly past it and stay behind it. 2. Stay in front of it. |
+| Expected | 1: it stops firing, turns and follows. 2: its rays come towards you, and one that hits hurts badly. |

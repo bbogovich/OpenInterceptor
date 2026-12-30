@@ -1221,6 +1221,20 @@ The star map's tracks are all as slow as the theme or slower, and the xylophone 
 practically cannot be destroyed, and calls to get out once it is won (`chatter: after`): the Guard delays the research and is driven off. A decided
 battle with enemies about is left by a jump point only. Unit-tested; not yet tried by hand (MT-6-281, MT-6-152).
 
+**Laser mines round the humming ring** (app 0.22.144; branch `missions/humming-ring`): a ball of mines that shoot
+([Stations](../modding/stations.md#mines)), with the research ships more than 2 km apart among them. The saucers are sent for the player (`goal: {attack: player}`). Also cured: a mission's own group called
+`squadron_1` was taken for the player's first wingman, who then flew without their own fit, pilot and damage. The
+first research ship lost calls the saucers, the second the frigates, the third the carrier, and the hyperdrive works at a jump point
+only (`jump_only`). Unit-tested; not yet tried by hand (MT-6-281, MT-6-282).
+
+**Flying over a planet, and the dreadnought** (app 0.22.144; same branch). AI pilots on wings never slow down below the speed that carries
+them: they attack slow targets and ground batteries in passes and turn level instead of looping. Swivelling guns hold their fire while
+the target is outside their arc, and the dreadnought turns to its target (`closes: yes`) and aims better. Guns that cannot move no
+longer take the places of the enemies who may attack one craft at a time (`flight.attackers: {guns: no}`), which kept saucers off a lone player.
+Batteries on the ground never fired, because the rule that makes pilots pull up near the ground held for them too; they do now, stand
+upright in a model of their own, and each has a generator beside it whose loss kills it (`powers:`). The derelict itself lies between them. Unit-tested; not yet tried by
+hand (MT-6-283, MT-6-284).
+
 **Text no longer ends the program** (app 0.22.136; branch `fix/glyph-sizes`). The rare crash on the Mods page and in the mission editor, and
 their memory use, are cured: see [the glyph atlas](architecture/presentation.md#the-glyph-atlas-at-start-up-hudglyphs). Renaming a group in
 the editor also reaches the `orders:` that name it.

@@ -622,7 +622,7 @@ A facility's box says how it stands:
 
 *App 0.22.115, default campaign.* The Dominion plans by the month: about three operations in the first, and more as time goes
 on, often with a great attack in the last week. After anything that calls your fighters out there are some quiet days.
-Not every operation is an attack. You may find **harvesters** at a cosmium field, **research ships** round a humming ring, or a
+Not every operation is an attack. You may find **harvesters** at a cosmium field, **research ships** round a humming ring (mind the laser mines, app 0.22.144), or a
 **survey ship** with its charts. They leave after a few days if you let them be.
 
 ### Raiders on their way
