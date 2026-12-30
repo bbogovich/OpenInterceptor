@@ -224,8 +224,8 @@ When a mission's result is decided, the verdict appears at once — *MISSION ACC
 *MISSION FAILED*, *YOUR CRAFT WAS DESTROYED* or *MISSION ENDED* — and the computer voice speaks,
 but the battle **keeps running** so you can watch it end: the last explosion, your wingmen
 forming up. In the default campaign (app 0.22.111) it goes on for as long as enemy craft are left
-to fight: a line shows how many. Hunt them down, or leave when you like by jumping out, with **Enter**
-or from the pause menu; what you have won stays won. After that, a countdown, *Debrief in 30 s (Enter: now)*, shows when the debrief will appear;
+to fight: a line shows how many. Hunt them down, or fly to a jump point and jump out; what you have won stays won. (Since app 0.22.141
+**Enter** works only when nobody is left, and the pause menu gives up your craft.) After that, a countdown, *Debrief in 30 s (Enter: now)*, shows when the debrief will appear;
 **Enter** shows it at once (app 0.7.4). Leaving the battle from the pause menu before the result is in (a retreat)
 shows the debrief at once. A campaign sets the wait with `flight.debrief_delay`
 ([Mod file reference](../modding/reference.md#flight)).

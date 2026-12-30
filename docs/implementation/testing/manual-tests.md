@@ -2451,7 +2451,7 @@ How to start: the launcher, or `--no-original` for the default campaign. Referen
 | Scenario | `--mission mining_raid`, `strange_ring`, `survey_flight` |
 | Preconditions | App 0.22.115 or later. |
 | Steps | Fly each; let one of each run out. |
-| Expected | Harvesters go from rock to rock and leave after the third. The ring is ready after five minutes, with warnings before. The survey ship gives up at half its hull; holding within 300 m takes its charts. |
+| Expected | Harvesters go from rock to rock and leave after the third. The ring is ready after ten minutes, with warnings before. The survey ship gives up at half its hull; holding within 300 m takes its charts. |
 
 ### MT-6-169 — A quieter first month
 
@@ -3847,8 +3847,8 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 |---|---|
 | Scenario | Default campaign, a convoy's defence |
 | Preconditions | App 0.22.111 or later. |
-| Steps | Keep a clipper alive until it jumps while raiders are left. Fight on; destroy the last one. Again, and jump out while some are left. Again, and leave from the pause menu. Once, be shot down after the verdict. |
-| Expected | The verdict shows and the battle goes on, with a line that counts the enemies. The debrief comes 30 s after the last is destroyed or gone. Leaving early still reports a win. Shot down late, the craft is lost and the win stands. |
+| Steps | Keep a clipper alive until it jumps while raiders are left. Fight on; destroy the last one. Again, and while some are left press Enter, then try to jump away from a jump point, then in one. Again, and leave from the pause menu. Once, be shot down after the verdict. |
+| Expected | The verdict shows and the battle goes on, with a line that counts the enemies. The debrief comes 30 s after the last is destroyed or gone; Enter then shows it at once. While enemies are left Enter does nothing (app 0.22.141), the hyperdrive starts only in a jump point, and the line says so. The pause menu warns that it gives up the craft. Leaving early still reports a win. Shot down late, the craft is lost and the win stands. |
 
 ### MT-6-151 — Small text on the star map
 
@@ -4569,3 +4569,12 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | Preconditions | App 0.22.140 or later; two wingmen. |
 | Steps | Fly straight at the carrier; then again, weaving, and shoot off the batteries on one side first. |
 | Expected | Its violet lances are seen from beyond your own range and hurt at each hit; flying straight in ends badly, weaving and shooting off batteries makes it possible to win. Its green siege guns go on shooting at the station. |
+
+### MT-6-281 — The humming ring calls for help
+
+| | |
+|---|---|
+| Scenario | `--mission strange_ring` |
+| Preconditions | App 0.22.141 or later; two wingmen. |
+| Steps | 1. Shoot at the ring for a while. 2. Destroy a research ship; beat the squadron that comes. 3. Destroy the next ones. 4. Fly home by a jump point, or stay. |
+| Expected | 1: its shields come back faster than one craft can shoot them down. 2: the squadron comes three times, 20 seconds apart or more. 3: with one ship left a carrier and two frigates come and make for you; with none left the mission is won, the battle goes on, and the radio tells you four times within a minute to get out. 4: both end as a win, and the debriefing says that time was bought, no more. |

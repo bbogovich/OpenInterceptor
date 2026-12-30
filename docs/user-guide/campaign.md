@@ -772,7 +772,8 @@ comes out of, and the one a convoy is making for. On the radar each is a purple 
 are inside: then there is purple lightning all round, and the line *Press H to jump out*. The countdown takes three seconds and breaks off if you
 leave the point.
 
-- **Decided battles:** once the mission is won or lost you can jump from anywhere.
+- **Decided battles:** once the mission is won or lost and no enemy that can fight is left, you can jump from anywhere, press Enter, or wait
+  for the debrief. While enemies are about, fly to a jump point (app 0.22.141); leaving by the pause menu gives up your craft.
 - **Something is coming** (app 0.22.130): 15 seconds before craft come out of a jump point it opens, a bubble of lightning seen from far off, and
   its spiral on the radar flashes in a closing ring. It collapses with a flash once they are all here.
 - **Jumping out takes ten seconds** (app 0.22.131). Lightning grows out of the craft, it fades in and out and is gone in a flash. The drive has to be

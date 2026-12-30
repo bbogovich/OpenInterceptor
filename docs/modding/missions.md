@@ -79,7 +79,7 @@ missions:
 | `guards` | role name | none | App 0.22.126: the attacked ship's own fighters. A campaign that knows how many it has says so (a research ship's escorts). |
 | `timer` | `{after, then}` | none | A time limit: after `after` (a time) the result is `then` (`win`, `lose`, `draw`, `retreat` or `killed`; default `draw`). |
 | `outcomes` | mapping result: list of actions | none | What each result does (below). Results: `win`, `lose`, `draw`, `retreat`, `killed`. A mission without `killed` outcomes uses its `lose` outcomes for it. |
-| `chatter` | list of `{when, line, voice, speaker}` | none | Radio lines, each said once when its condition first holds. `voice` (optional, app 0.6.2) is a sound asset spoken on the radio with the line: `voice: sounds/colony_control.wav`, or a `cue:<Name>` (app 0.6.7). `speaker` (optional, app 0.13.1) is the voice set whose name and face the comms panel shows while the clip plays ([Radio voices › Faces](voices.md#faces-on-the-comms-panel)). |
+| `chatter` | list of `{when, after, line, voice, speaker}` | none | Radio lines, each said once when its condition first holds, or with `after: 15s` (app 0.22.141) once it has held for that long without a break. `voice` (optional, app 0.6.2) is a sound asset spoken on the radio with the line: `voice: sounds/colony_control.wav`, or a `cue:<Name>` (app 0.6.7). `speaker` (optional, app 0.13.1) is the voice set whose name and face the comms panel shows while the clip plays ([Radio voices › Faces](voices.md#faces-on-the-comms-panel)). |
 | `debrief` | mapping result: text | none | The debrief text for each result (usually `@key`s). `killed` shows its own text if given, otherwise none: the `lose` text usually describes the objective failing, which is not what happened. The debrief appears `flight.debrief_delay` (30 s) after the result; the battle runs on meanwhile (app 0.7.4, [reference](reference.md#flight)). |
 | `environment` | id | open space | Where the battle happens: an [environment](environments.md) such as `orbit` or `moon_surface`. |
 | `hazards` | mapping | none | Asteroid field, minefield, black hole, ion storm ([below](#hazards)). |
@@ -324,7 +324,7 @@ should be there when something happens, ask for something that happens 15 second
 
 AI craft with `travel`, `retreat` (`jump: true`), `tow` and `dock` fly to one before they jump. Not bound to jump points are classes
 with [`free_jump`](reference.md#ship-classes), a craft with an [`off_lanes`](strategy.md#items-and-hulls) engine, the player's side once the mission is
-decided or `secured`, and the step into a [second part](#missions-in-two-parts), which has a new jump point where it begins.
+decided or `secured` (and, since app 0.22.141 with [`stay_for_enemies`](reference.md#flight), no enemy that can fight is left), and the step into a [second part](#missions-in-two-parts), which has a new jump point where it begins.
 
 Leaving a campaign battle by the pause menu before it is decided, away from a jump point, is a `retreat` that costs the craft; the menu says so.
 
@@ -473,7 +473,7 @@ jumps home, is shot down or the battle is over (`battle_over`).
 
 **`objectives.over`** (app 0.22.127) says when a secured battle ends by itself: when the condition holds, and no sooner, even with no enemy left.
 Use it when something is still to come. In `station_turned` the station is won back (`secured`), but the battle goes on until the convoy has come
-through or been stopped and the pirates are gone. The player may leave at any time and has won. `secondary` objectives with `keep:` are judged at
+through or been stopped and the pirates are gone. The player may leave at any time and has won; while enemies are about, by a jump point (app 0.22.141). `secondary` objectives with `keep:` are judged at
 the end.
 
 The squadron a campaign sends along takes the places of the mission's own `wingman` craft, one for
@@ -785,7 +785,7 @@ Four default-campaign missions whose reward is what the Guard *learns*
 | `courier_hunt` | shoots down a courier before it jumps | `goal: guard` on a moving ship |
 | `cargo_inspection` | finds a defector on one of three freighters, then guards the shuttle that fetches them | [`passenger:`](#somebody-aboard), `hostile:`, `delay:` |
 | `mining_raid` | stops harvesters that dig at rocks in turn | `do: dock` with `stops:` |
-| `strange_ring` | destroys a ring, or disables its research ships, within five minutes | `timer: {after: 5min, then: lose}` |
+| `strange_ring` | stops a ring's research ships within ten minutes; each one lost calls a squadron of three waves, the last but one a carrier and two frigates (app 0.22.141) | `arrive: "members(scholars) - active(scholars) >= 1"`, `waves:` with `times: 2`, `secured`, `timer` |
 | `survey_flight` | stops a survey ship and takes its charts | `yields:`, `inspect: {disabled: yes}` |
 | `runaway` | sees a stolen shuttle to its jump point while tugs try to drag it back to a frigate | `goal: {take: passenger, to:, destroy_when:}`, `change:`, `passenger: {known:, stopped:}` |
 | `regents_message` | stops a messenger without destroying it, then holds close to take the message off | `yields:`, `inspect: {disabled: yes}`, `inherit:` |

@@ -1217,6 +1217,10 @@ were tried by scripted clicks; typing and the keyboard are not tried (MT-6-275 t
 their own; the Dominion carrier has siege guns for the station and batteries for fighters ([Stations](../modding/stations.md#guns-of-stations-and-big-ships)).
 The star map's tracks are all as slow as the theme or slower, and the xylophone waltz is gone. Not yet tried by hand (MT-6-262, MT-6-280).
 
+**The humming ring calls for help** (app 0.22.141; branch `missions/humming-ring`): squadrons in three waves, a carrier with two frigates, a ring that
+practically cannot be destroyed, and calls to get out once it is won (`chatter: after`): the Guard delays the research and is driven off. A decided
+battle with enemies about is left by a jump point only. Unit-tested; not yet tried by hand (MT-6-281, MT-6-152).
+
 **Text no longer ends the program** (app 0.22.136; branch `fix/glyph-sizes`). The rare crash on the Mods page and in the mission editor, and
 their memory use, are cured: see [the glyph atlas](architecture/presentation.md#the-glyph-atlas-at-start-up-hudglyphs). Renaming a group in
 the editor also reaches the `orders:` that name it.
