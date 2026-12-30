@@ -598,15 +598,18 @@ missions:
     environment: pocket
     starfield_seed: 132
     player: {class: choose}
+    # Where help comes from: the first two for the squadrons, the third for the carrier.
+    jump_points: [{distance: 4.5km, from: ring, bearing: [70, 5]}, {distance: 4.5km, from: ring, bearing: [-70, -5]}, {distance: 4km, from: ring, bearing: [0, 8]}]
     roles:
-      ring: {class: dominion_resonator, ai: idle, at: {distance: 5km, bearing: [6, 2]}}
+      # Not meant to be shot down (rules/probes.yaml): the wingmen do not even try.
+      ring: {class: dominion_resonator, ai: idle, spare: "time >= 0", at: {distance: 5km, bearing: [6, 2]}}
       scholars:
         class: dominion_science
         stays_disabled: true
         ai: enemy
         priority: true
         goal: {guard: ring}
-        count: {per_level: [2, 2, 3, 3]}
+        count: {per_level: [3, 3, 4, 4]}
         at: {distance: 350m, from: ring, bearing: random, spread: 100m}
       wing: {class: comet, ai: wingman, at: {distance: 0m, spread: 80m}}
       sentinels:
@@ -614,18 +617,83 @@ missions:
         goal: {guard: ring, respond: 2.5km, leash: 3km}
         count: {per_level: [2, 3, 3, 4]}
         at: {distance: 500m, from: ring, bearing: random, spread: 200m}
+      # Every research ship lost, or stopped, calls a squadron; each squadron has three waves.
+      squadron_1:
+        class: [scout_saucer, raider_saucer]
+        flight: true
+        surprise: true
+        count: {per_level: [2, 2, 3, 4]}
+        arrive: "members(scholars) - active(scholars) >= 1"
+        at: {jump_point: other, from: ring, spread: 200m}
+      squadron_2:
+        class: raider_saucer
+        flight: true
+        surprise: true
+        count: {per_level: [2, 2, 3, 4]}
+        arrive: "members(scholars) - active(scholars) >= 2"
+        at: {jump_point: other, from: ring, spread: 200m}
+      squadron_3:
+        class: raider_saucer
+        flight: true
+        surprise: true
+        count: {per_level: [2, 2, 3, 4]}
+        arrive: "members(scholars) - active(scholars) >= 3"
+        at: {jump_point: other, from: ring, spread: 200m}
+      squadron_4:
+        class: raider_saucer
+        flight: true
+        surprise: true
+        count: {per_level: [2, 2, 3, 4]}
+        arrive: "members(scholars) - active(scholars) >= 4"
+        at: {jump_point: other, from: ring, spread: 200m}
+      # For the last research ship comes everything there is, and it is after the Guard's craft.
+      carrier:
+        class: dominion_carrier
+        behaviour: carrier_hunt
+        ai: enemy
+        surprise: true
+        arrive: "arrived(scholars) and active(scholars) <= 1"
+        at: {jump_point: 3, from: ring}
+      frigates:
+        class: dominion_frigate
+        ai: enemy
+        surprise: true
+        count: 2
+        arrive: "arrived(scholars) and active(scholars) <= 1"
+        at: {jump_point: 3, from: ring, spread: 700m}
+    waves:
+      - {role: squadron_1, when: gone(squadron_1), after: 20s, times: 2}
+      - {role: squadron_2, when: gone(squadron_2), after: 20s, times: 2}
+      - {role: squadron_3, when: gone(squadron_3), after: 20s, times: 2}
+      - {role: squadron_4, when: gone(squadron_4), after: 20s, times: 2}
     objectives:
-      # Without its scholars the ring is so much iron; without the ring they have nothing.
-      win: destroyed(ring) or active(scholars) == 0
-    timer: {after: 5min, then: lose}
+      # The Guard can delay the work, no more: without its scholars the ring is silent for a while,
+      # and the carrier drives everybody off before they can turn to the ring itself. Won, then; and
+      # whoever stays fights until the last of those who came is beaten.
+      secured: active(scholars) == 0 or destroyed(ring)
+      over: >-
+        gone(carrier) and gone(frigates) and active(squadron_1) + active(squadron_2)
+        + active(squadron_3) + active(squadron_4) == 0
+    timer: {after: 10min, then: lose}
+    secondary:
+      carrier_down: {when: destroyed(carrier), text: "@task.carrier_down", hidden: true, reward: ["money(300000)", score(flagship_lost)]}
+      # For the very patient.
+      ring_down: {when: destroyed(ring), text: "@task.ring_down", hidden: true, reward: ["money(500000)"]}
     outcomes:
-      win: [score(experiment_stopped), intel(dominion_files)]
+      win: [score(experiment_stopped), intel(dominion_files), salvage]
       lose: [score(experiment_done)]
     chatter:
       - {when: "time > 2s", line: "@chat.ring_seen", speaker: guard_pilot}
-      - {when: "time > 120s", line: "@chat.ring_three", speaker: guard_pilot}
-      - {when: "time > 240s", line: "@chat.ring_one", speaker: guard_pilot}
-      - {when: "time > 280s", line: "@chat.ring_soon", speaker: guard_pilot}
+      - {when: arrived(squadron_1), line: "@chat.ring_help", speaker: guard_pilot}
+      - {when: arrived(carrier), line: "@chat.ring_carrier", speaker: guard_pilot}
+      # The job is done, and it is high time to leave.
+      - {when: "arrived(scholars) and active(scholars) == 0", line: "@chat.ring_silent", speaker: guard_pilot}
+      - {when: "arrived(scholars) and active(scholars) == 0", after: 15s, line: "@chat.ring_leave", speaker: guard_pilot}
+      - {when: "arrived(scholars) and active(scholars) == 0 and active(carrier) > 0", after: 35s, line: "@chat.ring_closing", speaker: guard_pilot}
+      - {when: "arrived(scholars) and active(scholars) == 0 and active(carrier) > 0", after: 60s, line: "@chat.ring_too_late", speaker: guard_pilot}
+      - {when: "time > 420s and active(scholars) > 0", line: "@chat.ring_three", speaker: guard_pilot}
+      - {when: "time > 540s and active(scholars) > 0", line: "@chat.ring_one", speaker: guard_pilot}
+      - {when: "time > 580s and active(scholars) > 0", line: "@chat.ring_soon", speaker: guard_pilot}
     debrief: {win: "@debrief.ring.win", lose: "@debrief.ring.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   # A survey ship on its way home with charts of our stars: stop it, and read them.

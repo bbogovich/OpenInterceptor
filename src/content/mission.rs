@@ -517,6 +517,8 @@ pub fn tasks_schema() -> crate::content::schema::Ty {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ChatterDef {
     pub when: Expr,
+    /// Seconds `when` must have held without a break before the line is said (`after:`).
+    pub after: f32,
     pub line: String,
     /// A radio clip spoken with the line (`voice:`; an asset in the mission's pack).
     pub voice: Option<String>,
@@ -1017,6 +1019,7 @@ impl MissionDef {
             let at = format!("chatter[{k}]");
             chatter.push(ChatterDef {
                 when: cond(c.str("when").ok_or(format!("{at}: needs when:"))?, &at)?,
+                after: c.qty("after", Unit::Time).unwrap_or(0.0).max(0.0),
                 line: c.str("line").ok_or(format!("{at}: needs line:"))?.to_string(),
                 voice: c.str("voice").map(str::to_string),
                 voice_clip: None,

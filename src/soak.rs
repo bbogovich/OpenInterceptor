@@ -959,15 +959,67 @@ mod tests {
         }
     }
 
+    /// The humming ring: every research ship lost brings a squadron of three waves, the last but
+    /// one a carrier with two frigates, and the last one the victory - but not yet the end.
+    #[test]
+    fn each_research_ship_lost_calls_a_squadron_and_the_last_but_one_a_carrier() {
+        let c = content("cadet");
+        let (mut w, mut run) = battle(&c, "strange_ring");
+        // The player and the wing look on, and nobody can hurt them.
+        let kill = |w: &mut World, id| {
+            if let Some(s) = w.get_mut(id) {
+                (s.hull, s.alive) = (0.0, false);
+            }
+        };
+        let fly = |w: &mut World, run: &mut crate::mission::MissionRun, seconds: f32| {
+            for _ in 0..(seconds / TICK) as usize {
+                hold_fire(w);
+                w.step();
+                run.update(w);
+            }
+        };
+        // (Rockets are not held back: the player's craft has to stand them.)
+        w.get_mut(run.player).unwrap().hull = 1e9;
+        let scholars = members(&run, "scholars");
+        assert_eq!(scholars.len(), 3);
+        let count = |run: &crate::mission::MissionRun, r: &str| members(run, r).len();
+        fly(&mut w, &mut run, 20.0);
+        assert_eq!((count(&run, "squadron_1"), count(&run, "carrier")), (0, 0), "nobody has called yet");
+        kill(&mut w, scholars[0]);
+        fly(&mut w, &mut run, 20.0);
+        assert_eq!((count(&run, "squadron_1"), count(&run, "squadron_2"), count(&run, "carrier")), (2, 0, 0));
+        // Three waves, and no fourth.
+        for wave in [4, 6, 6] {
+            for m in members(&run, "squadron_1") {
+                kill(&mut w, m);
+            }
+            fly(&mut w, &mut run, 40.0);
+            assert_eq!(count(&run, "squadron_1"), wave);
+        }
+        kill(&mut w, scholars[1]);
+        fly(&mut w, &mut run, 20.0);
+        let came = ["squadron_2", "carrier", "frigates"].map(|r| count(&run, r));
+        assert_eq!((came, run.secured), ([2, 1, 2], false));
+        kill(&mut w, scholars[2]);
+        fly(&mut w, &mut run, 20.0);
+        assert!(run.secured && run.debrief.is_none(), "won, and the carrier is still there");
+        assert_eq!(count(&run, "squadron_3"), 2);
+        for r in ["carrier", "frigates", "squadron_2", "squadron_3"] {
+            for m in members(&run, r) {
+                kill(&mut w, m);
+            }
+        }
+        fly(&mut w, &mut run, 2.0);
+        assert_eq!(run.debrief.as_ref().map(|d| d.result.as_str()), Some("win"));
+    }
+
     /// Stopped craft count as beaten, also when they are all that is left.
     #[test]
-    fn harvesters_and_scholars_stopped_for_good_win_the_battle() {
+    fn harvesters_stopped_for_good_win_the_battle() {
         let c = content("ranger");
-        for (id, whole, guards, one_away) in [
-            ("strange_ring", "scholars", "sentinels", false),
-            ("mining_raid", "harvesters", "escorts", false),
-            ("mining_raid", "harvesters", "escorts", true),
-        ] {
+        for (id, whole, guards, one_away) in
+            [("mining_raid", "harvesters", "escorts", false), ("mining_raid", "harvesters", "escorts", true)]
+        {
             let (mut w, mut run) = battle(&c, id);
             for m in members(&run, guards) {
                 let s = w.get_mut(m).unwrap();

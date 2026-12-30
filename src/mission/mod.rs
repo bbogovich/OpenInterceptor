@@ -139,6 +139,8 @@ pub struct MissionRun {
     /// Per wave with `every:`: the battle time it may come again.
     waves_again: Vec<f64>,
     chatter_done: Vec<bool>,
+    /// Per line of chatter with `after:`: since when its condition has held.
+    chatter_since: Vec<Option<f64>>,
     optional_met: Vec<bool>,
     /// Which of the mission's `tasks` are met.
     tasks_met: Vec<bool>,
@@ -158,6 +160,8 @@ pub struct MissionRun {
     pub jumped: bool,
     /// `objectives.secured` has held: the battle is won and goes on.
     pub secured: bool,
+    /// The player gives the battle up although it goes on ([`MissionRun::leave`]).
+    leaving: bool,
     /// While a win is looked for: disabled enemies count as destroyed (`helpless.rs`).
     beaten: bool,
     /// Somebody aboard one of the craft (`passenger:`).
@@ -539,6 +543,7 @@ impl MissionRun {
             tasks_met: vec![false; def.tasks.len()],
             waves_again: vec![0.0; def.waves.len()],
             chatter_done: vec![false; def.chatter.len()],
+            chatter_since: vec![None; def.chatter.len()],
             optional_met: vec![false; def.optional.len()],
             start: 0.0,
             rng: def.starfield_seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1,
@@ -550,6 +555,7 @@ impl MissionRun {
             jump_ready: false,
             jumped: false,
             secured: false,
+            leaving: false,
             beaten: false,
             passenger: Default::default(),
             boarding: Default::default(),
@@ -719,11 +725,13 @@ impl MissionRun {
         }
     }
 
-    /// Who may leave from anywhere: the player's side, once nothing is left to decide, or when
-    /// the mission's own second part takes the place of a jump point.
+    /// Who may leave from anywhere: the player's side, once nothing is left to decide and nobody
+    /// to stop it, or when the mission's own second part takes the place of a jump point.
     fn open_ways(&self, w: &mut World) {
         let home = self.def.jump.as_ref().is_some_and(|j| j.home.is_some());
-        let free = self.debrief.is_some() || self.secured || (self.jump_ready && !self.jumped) || (self.jumped && home);
+        let decided = self.debrief.is_some() || self.secured;
+        let free =
+            (decided && self.enemies_holding(w) == 0) || (self.jump_ready && !self.jumped) || (self.jumped && home);
         w.jump_free = free.then(|| w.ships[self.player.index as usize].faction);
     }
 
@@ -1216,7 +1224,15 @@ impl MissionRun {
         }
         for k in 0..self.def.chatter.len() {
             let c = &def.chatter[k];
-            if !self.chatter_done[k] && check(self, w, &c.when) {
+            if self.chatter_done[k] {
+                continue;
+            }
+            if !check(self, w, &c.when) {
+                self.chatter_since[k] = None; // the wait begins again
+                continue;
+            }
+            let since = *self.chatter_since[k].get_or_insert(w.time);
+            if w.time - since >= c.after as f64 {
                 self.chatter_done[k] = true;
                 lines.push(c.line.clone());
                 if c.voice_clip.is_some() || c.speaker_set.is_some() {
@@ -1257,7 +1273,7 @@ impl MissionRun {
                 Some(c) => won(self, w, c),
                 None => self.only_helpless(w),
             };
-            (player_gone || player_killed || over || done).then_some("win")
+            (player_gone || player_killed || over || done || self.leaving).then_some("win")
         } else if player_gone {
             Some("retreat")
         } else if player_killed {
@@ -1434,6 +1450,71 @@ mod tests {
         let d = m.debrief.as_ref().unwrap();
         assert!(m.player_departed(&w) && !d.player_lost);
         assert_eq!((d.result.as_str(), d.campaign.clone()), ("win", vec!["score(won)".to_string()]));
+    }
+
+    /// With enemies about, a won battle is left by a jump point; without any, from anywhere.
+    #[test]
+    fn a_decided_battle_is_left_by_a_jump_point_while_enemies_are_about() {
+        for objective in ["win", "secured"] {
+            let (mut w, mut m) = mission(&format!(
+                "player: {{class: fighter}}\nroles:\n  foe: {{class: raider, ai: idle, at: {{distance: 9km}}}}\nobjectives: {{{objective}: time > 0.5s}}\n",
+            ));
+            let us = w.ships[m.player.index as usize].faction;
+            let foe = m.roles[0].members[0];
+            // (Without the rule nothing holds the player back.)
+            run(&mut w, &mut m, 1.0);
+            m.update(&mut w); // (the ways open the tick after)
+            assert_eq!((m.enemies_holding(&w), w.jump_free), (0, Some(us)), "{objective}");
+            std::sync::Arc::make_mut(&mut w.rules).flight.stay_for_enemies = true;
+            m.update(&mut w);
+            assert_eq!((m.enemies_holding(&w), w.jump_free), (1, None), "{objective}");
+            w.get_mut(foe).unwrap().disabled = true;
+            m.update(&mut w);
+            assert_eq!((m.enemies_holding(&w), w.jump_free), (0, Some(us)), "{objective}");
+        }
+    }
+
+    /// Leaving by the pause menu: what is won stays won, whether the craft comes home or not.
+    #[test]
+    fn leaving_a_secured_battle_is_a_win() {
+        for gives_up in [false, true] {
+            let (mut w, mut m) = mission(
+                "player: {class: fighter}\nroles:\n  foe: {class: raider, ai: idle, at: {distance: 9km}}\nobjectives: {win: time > 1h, secured: time > 0.5s}\n",
+            );
+            m.leave(&mut w, gives_up);
+            assert!(m.debrief.is_none(), "nothing is decided yet: a retreat");
+            run(&mut w, &mut m, 1.0);
+            assert!(m.secured && m.debrief.is_none());
+            m.leave(&mut w, gives_up);
+            let d = m.debrief.as_ref().unwrap();
+            assert_eq!((d.result.as_str(), d.player_lost), ("win", gives_up));
+        }
+    }
+
+    #[test]
+    fn a_line_with_after_waits_until_its_condition_has_held_that_long() {
+        let (mut w, mut m) = mission(
+            "player: {class: fighter}\nroles:\n  foe: {class: raider, ai: idle, at: {distance: 3km}}\n\
+             chatter: [{when: \"near(foe, 2km)\", after: 1s, line: Run}]\nobjectives: {win: time > 1h}\n",
+        );
+        let foe = m.roles[0].members[0];
+        let said = |w: &mut World, m: &mut MissionRun, seconds: f32| {
+            let mut lines = Vec::new();
+            for _ in 0..(seconds / crate::sim::TICK) as usize {
+                w.step();
+                lines.extend(m.update(w));
+            }
+            lines
+        };
+        // Not for a condition that holds for a moment only.
+        w.get_mut(foe).unwrap().position = Vec3::NEG_Z * 1000.0;
+        assert!(said(&mut w, &mut m, 0.7).is_empty());
+        w.get_mut(foe).unwrap().position = Vec3::NEG_Z * 3000.0;
+        assert!(said(&mut w, &mut m, 0.7).is_empty());
+        w.get_mut(foe).unwrap().position = Vec3::NEG_Z * 1000.0;
+        assert!(said(&mut w, &mut m, 0.7).is_empty());
+        assert_eq!(said(&mut w, &mut m, 0.7), ["Run"]);
+        assert!(said(&mut w, &mut m, 2.0).is_empty(), "once");
     }
 
     #[test]

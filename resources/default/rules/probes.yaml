@@ -41,14 +41,17 @@ objects:
     beams: [plasma_bolt]
     behaviour: visitor_minder
     probe: {sensors: 8km}
-  # The ring the Dominion's scholars experiment with (missions: strange_ring).
+  # The ring the Dominion's scholars experiment with (missions: strange_ring). It feeds on
+  # whatever it hums for: a squadron would shoot at it for a very long time.
   dominion_resonator:
     name: "@object.dominion_resonator.name"
     kind: probe
     faction: dominion
     model_set: dominion_resonator
-    hit_points: 4000
-    armor: 300
+    hit_points: 200000
+    shields: 20000
+    shield_recharge: 200
+    armor: 5000
     probe: {jamming: 1.5km}
   # The transmitter that drowns the laboratories' radio traffic (strategy/raids.yaml): a buoy
   # the size of a house.

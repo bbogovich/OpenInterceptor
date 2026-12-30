@@ -124,6 +124,23 @@ pub fn debrief_due(ended_at: Option<f64>, now: f64, delay: f32) -> bool {
     ended_at.is_none_or(|t| now >= t + delay as f64)
 }
 
+/// The line under the verdict while a decided battle goes on: who is left (`holding` enemies),
+/// and how to leave. `here`: the hyperdrive can be started where the craft is; `sky`: over a
+/// planet, where the way out is up; `key` starts the hyperdrive.
+fn leave_line(verdict: &str, holding: usize, here: bool, sky: bool, key: &str) -> String {
+    let who = match holding {
+        0 => String::new(),
+        1 => "  -  1 enemy remains".into(),
+        n => format!("  -  {n} enemies remain"),
+    };
+    let how = match (here, sky) {
+        (true, _) => format!("press {key} to jump out"),
+        (false, true) => "climb out of the sky to leave".into(),
+        (false, false) => "fly to a jump point to leave".into(),
+    };
+    format!("{verdict}{who}  ({how})")
+}
+
 /// Applies the campaign's relations to a battle (Stage 5.5): each `(faction, hostile)`
 /// makes that faction hostile to the player's faction, or not. In the battle's own copy
 /// of the rules, like the loadout.
@@ -637,10 +654,13 @@ impl FlightSession {
     }
 
     /// Whether leaving through the pause menu now leaves the craft behind: a campaign battle
-    /// that is not decided, and no jump point here.
+    /// that is not decided, or that enemies are still about in, and no jump point here.
     fn leaving_costs_the_craft(&self) -> bool {
         self.campaign_battle
-            && self.mission.as_ref().is_some_and(|m| m.debrief.is_none())
+            && self
+                .mission
+                .as_ref()
+                .is_some_and(|m| (m.debrief.is_none() && !m.secured) || m.enemies_holding(&self.world) > 0)
             && self.world.get(self.player).is_some()
             && !self.world.may_jump(self.player)
     }
@@ -665,19 +685,9 @@ impl FlightSession {
             || debrief_due(self.ended_at, self.world.time, self.world.rules.flight.debrief_delay)
     }
 
-    /// How many enemies keep a decided battle going (`flight.stay_for_enemies`): 0 once none
-    /// is left, the player's craft is out of it, or the battle itself is over.
+    /// How many enemies keep a decided battle going ([`crate::mission::MissionRun::enemies_holding`]).
     fn enemies_holding(&self) -> usize {
-        let w = &self.world;
-        match &self.mission {
-            Some(m) if w.rules.flight.stay_for_enemies && m.debrief.is_some() && !m.player_out(w) => {
-                if w.battle_over_at.is_some_and(|t| w.time >= t) {
-                    return 0;
-                }
-                m.enemies_left(w)
-            }
-            _ => 0,
-        }
+        self.mission.as_ref().map_or(0, |m| m.enemies_holding(&self.world))
     }
 
     /// Starts a mission from a ready-made definition: the simulator's modified copy.
@@ -1549,6 +1559,14 @@ mod tests {
         assert!(c.yaw > 0.0 && c.pitch > 0.25 && c.distance < 3.2);
         c.apply(&ChaseInput { reset: true, ..Default::default() }, 0.0);
         assert_eq!(c, ChaseOrbit::default());
+    }
+
+    #[test]
+    fn the_line_under_the_verdict_says_how_to_leave() {
+        assert_eq!(leave_line("WON", 1, false, false, "H"), "WON  -  1 enemy remains  (fly to a jump point to leave)");
+        assert_eq!(leave_line("WON", 3, true, false, "J"), "WON  -  3 enemies remain  (press J to jump out)");
+        assert_eq!(leave_line("WON", 2, false, true, "H"), "WON  -  2 enemies remain  (climb out of the sky to leave)");
+        assert_eq!(leave_line("WON", 0, true, false, "H"), "WON  (press H to jump out)");
     }
 
     #[test]

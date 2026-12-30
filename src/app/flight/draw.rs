@@ -7,8 +7,8 @@
 //! A child module of `flight` (see [`FlightSession`]'s fields there).
 
 use super::{
-    cockpit_fov, craft_image, draw_centered, draw_debrief, draw_help, draw_patches, shows_own_ship, view_pose,
-    FlightSession,
+    cockpit_fov, craft_image, draw_centered, draw_debrief, draw_help, draw_patches, leave_line, shows_own_ship,
+    view_pose, FlightSession,
 };
 use crate::app::AppContext;
 use crate::content::rules::GaugeValue;
@@ -226,16 +226,25 @@ impl FlightSession {
         if self.paused {
             draw_centered("PAUSED (P)", screen.y * 0.3, 36.0, YELLOW);
         }
+        let key = self.jump_key.as_deref().unwrap_or("H");
         // In a jump point, before anything is decided: this is where it can leave.
-        let undecided = self.mission.as_ref().is_none_or(|m| m.debrief.is_none());
+        let undecided = self.mission.as_ref().is_none_or(|m| m.debrief.is_none() && !m.secured);
         let me = self.world.get(self.player);
         if me.is_some_and(|s| s.hyperspace.is_none())
             && undecided
             && self.world.jump_rules().is_some()
             && self.world.may_jump(self.player)
         {
-            let key = self.jump_key.as_deref().unwrap_or("H");
             draw_centered(&format!("Press {key} to jump out"), screen.y * 0.22 + 34.0, 22.0, LIGHTGRAY);
+        }
+        let how_to_leave = |verdict: &str| {
+            let sky = self.world.sky_exit().is_some();
+            let here = self.world.may_jump(self.player);
+            leave_line(verdict, self.enemies_holding(), here, sky, key)
+        };
+        // Won, and it goes on: whoever stays does so of their own free will.
+        if self.mission.as_ref().is_some_and(|m| m.secured && m.debrief.is_none() && !m.player_out(&self.world)) {
+            draw_centered(&how_to_leave("MISSION ACCOMPLISHED"), screen.y * 0.22 + 34.0, 22.0, LIGHTGRAY);
         }
         if let Some(d) = self.mission.as_ref().and_then(|m| m.debrief.as_ref()) {
             if self.debrief_shown() {
@@ -249,16 +258,13 @@ impl FlightSession {
                     "killed" => "YOUR CRAFT WAS DESTROYED",
                     _ => "MISSION ENDED",
                 };
-                let holding = self.enemies_holding();
-                if holding > 0 {
+                if self.enemies_holding() > 0 {
                     // The fight goes on: the verdict large at first, then only a line.
                     let large = self.world.time - self.decided_at < 6.0;
                     if large {
                         draw_centered(verdict, screen.y * 0.22, 36.0, YELLOW);
                     }
-                    let s = if holding == 1 { "enemy remains" } else { "enemies remain" };
-                    let line = format!("{verdict}  -  {holding} {s}  (jump out or Enter: leave)");
-                    draw_centered(&line, screen.y * 0.22 + 34.0, 22.0, LIGHTGRAY);
+                    draw_centered(&how_to_leave(verdict), screen.y * 0.22 + 34.0, 22.0, LIGHTGRAY);
                     return;
                 }
                 draw_centered(verdict, screen.y * 0.22, 36.0, YELLOW);

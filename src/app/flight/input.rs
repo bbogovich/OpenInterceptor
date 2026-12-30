@@ -159,9 +159,10 @@ impl FlightSession {
     /// debrief.
     pub(super) fn debrief_input(&mut self, ctx: &mut AppContext, raw: &RawInput) -> Option<Next> {
         // --- Debrief: the mission is over ---------------------------------------------
-        // Between the result and the debrief, Enter skips the wait.
+        // Between the result and the debrief, Enter skips the wait - once no enemy is left who
+        // would see the player off. Until then the way out is a jump point.
         if self.mission.as_ref().is_some_and(|m| m.debrief.is_some()) && !self.debrief_shown() {
-            if raw.pressed.contains("enter") {
+            if raw.pressed.contains("enter") && self.enemies_holding() == 0 {
                 self.skip_wait = true;
                 return Some(Next::Stay); // this press only opens the debrief
             }
@@ -219,7 +220,7 @@ impl FlightSession {
                 gunnery: self.world.ships.get(self.player.index as usize).map_or([0; 4], |s| s.gunnery),
                 met: super::squadron::met(&self.world),
                 parts: super::squadron::parts_lost(&self.world, self.player),
-                condition: self.condition(),
+                condition: self.condition().filter(|_| !d.player_lost),
                 squadron: self.squadron_report(),
                 ships: d.ships.clone(),
                 prisoners: d.prisoners,
@@ -290,7 +291,12 @@ impl FlightSession {
         } else if raw.pressed.contains("r") && !self.campaign_battle {
             return Some(self.again());
         } else if (raw.pressed.contains("l") || raw.pressed.contains("q")) && self.campaign_battle {
-            // Once the result is in, leaving changes nothing about it.
+            // Once the result is in, leaving changes nothing about it; but with enemies about and
+            // no jump point here the craft stays behind.
+            let gives_up = self.leaving_costs_the_craft();
+            if let Some(m) = &mut self.mission {
+                m.leave(&mut self.world, gives_up);
+            }
             if self.mission.as_ref().is_some_and(|m| m.debrief.is_some()) {
                 self.report_campaign_result(ctx);
                 return Some(Next::Strategy);

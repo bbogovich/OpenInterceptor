@@ -2,7 +2,8 @@
 //!
 //! A mission's result can be in while enemies are still about: the convoy has made its jump,
 //! but its attackers are here yet. With `flight.stay_for_enemies` the battle then goes on
-//! until the last of them is destroyed or gone, or the player leaves. What has been decided
+//! until the last of them is destroyed or gone, or the player leaves - by a jump point, since
+//! there is still somebody who would stop it anywhere else. What has been decided
 //! stays decided; only the bookkeeping (kills, losses, the player's craft) keeps counting.
 
 use super::{MissionRun, World};
@@ -64,6 +65,30 @@ impl MissionRun {
             }
         }
         band
+    }
+
+    /// How many enemies keep a battle going that is won or lost (`flight.stay_for_enemies`): 0
+    /// once none is left, the player's craft is out of it, or the battle itself is over.
+    pub fn enemies_holding(&self, w: &World) -> usize {
+        let decided = self.debrief.is_some() || self.secured;
+        let over = w.battle_over_at.is_some_and(|t| w.time >= t);
+        if !w.rules.flight.stay_for_enemies || !decided || over || self.player_out(w) {
+            return 0;
+        }
+        self.enemies_left(w)
+    }
+
+    /// The player leaves by the pause menu; with `gives_up` the craft stays behind. A battle that
+    /// is won and goes on (`secured`) ends here, as won. One that is not decided does not: the
+    /// caller reports a retreat.
+    pub fn leave(&mut self, w: &mut World, gives_up: bool) {
+        if self.secured && self.debrief.is_none() {
+            self.leaving = true;
+            self.update(w);
+        }
+        if let Some(d) = &mut self.debrief {
+            d.player_lost |= gives_up;
+        }
     }
 
     /// Whether the player's craft has left the battle or been destroyed.

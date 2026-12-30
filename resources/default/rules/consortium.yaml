@@ -45,6 +45,10 @@ behaviours:
   carrier_siege:
     states:
       lie_off: {do: stand_off, keep: 2.3km, range: 2.55km, speed: 60%}
+  # Out for the Guard's fighters: after the nearest, to where its batteries reach.
+  carrier_hunt:
+    states:
+      hunt: {do: stand_off, keep: 2km, range: 2.8km, speed: 100%}
   carrier_leaves:
     states:
       run: {do: travel, range: 10km, speed: 100%}

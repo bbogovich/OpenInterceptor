@@ -1024,6 +1024,7 @@ fn mission_fields() -> Vec<Field> {
             "chatter",
             Ty::List(Box::new(Ty::Struct(vec![
                 f("when", Ty::Condition, "said once when this first holds"),
+                f("after", Ty::Qty(Unit::Time), "said only once `when` has held for this long; 0"),
                 f("line", Ty::Text, "the line (a @key)"),
                 f("voice", Ty::Asset, "a radio clip spoken with the line"),
                 f("speaker", name(), "who says it (voices.<id>): its name and face in the cockpit's display"),
@@ -1474,7 +1475,7 @@ fn flight() -> Ty {
         f(
             "stay_for_enemies",
             Ty::Bool,
-            "after the result the battle goes on while enemy craft are left to fight; the player may leave (no)",
+            "after the result the battle goes on while enemy craft are left to fight; until then the player leaves by a jump point only (no)",
         ),
         f(
             "jump_points",

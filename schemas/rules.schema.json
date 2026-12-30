@@ -1174,6 +1174,7 @@
           "outcomes": {"description": "result: actions (score(x), salvage, relation(f, +n) …)", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
           "chatter": {"description": "radio lines", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
                 "when": {"description": "said once when this first holds", "type": "string"},
+                "after": {"description": "said only once `when` has held for this long; 0", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "line": {"description": "the line (a @key)", "type": "string"},
                 "voice": {"description": "a radio clip spoken with the line", "type": "string"},
                 "speaker": {"description": "who says it (voices.<id>): its name and face in the cockpit's display", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
@@ -1474,6 +1475,7 @@
                   "outcomes": {"description": "result: actions (score(x), salvage, relation(f, +n) …)", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
                   "chatter": {"description": "radio lines", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
                         "when": {"description": "said once when this first holds", "type": "string"},
+                        "after": {"description": "said only once `when` has held for this long; 0", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                         "line": {"description": "the line (a @key)", "type": "string"},
                         "voice": {"description": "a radio clip spoken with the line", "type": "string"},
                         "speaker": {"description": "who says it (voices.<id>): its name and face in the cockpit's display", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
@@ -2664,7 +2666,7 @@
             "shields": {"description": "the least an impact takes from the struck shield, as a share of a full one; 0", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
           }},
         "debrief_delay": {"description": "the battle runs on this long after the result before the debrief; 30s", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
-        "stay_for_enemies": {"description": "after the result the battle goes on while enemy craft are left to fight; the player may leave (no)", "type": "boolean"},
+        "stay_for_enemies": {"description": "after the result the battle goes on while enemy craft are left to fight; until then the player leaves by a jump point only (no)", "type": "boolean"},
         "jump_points": {"description": "craft leave a battle only from jump points (without the key: from anywhere)", "type": "object", "additionalProperties": false, "properties": {
             "radius": {"description": "from the middle of one to its edge (800m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
             "time": {"description": "how long a hyperdrive takes there (3s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
