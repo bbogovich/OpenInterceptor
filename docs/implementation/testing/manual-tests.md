@@ -4404,9 +4404,9 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | | |
 |---|---|
 | Scenario | Star map (default) |
-| Preconditions | App 0.22.137 or later; music on. |
+| Preconditions | App 0.22.140 or later; music on. |
 | Steps | Listen for five minutes. Let a raid come into sight, then defeat it. |
-| Expected | The theme can be recognised in each piece, on other instruments and at other speeds, some with a theremin; none twice running. With the raid in sight the next piece is tense; without it calm again. |
+| Expected | The theme can be recognised in each piece, on other instruments, some with a theremin; none is quick, and none plays twice running. With the raid in sight the next piece is tense; without it calm again. |
 
 ### MT-6-263 — A chapter waits for the squadron
 
@@ -4560,3 +4560,12 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | Preconditions | App 0.22.139 or later. |
 | Steps | Reach the tab, a wave, each row, each button and popup with arrows, Tab, Enter and Esc. |
 | Expected | Everything can be reached and left; typing is not taken as shortcuts. |
+
+### MT-6-280 — A carrier's batteries
+
+| | |
+|---|---|
+| Scenario | *The Empty Chairs* (chapter 2) and *carrier_chase* from the mission list, default campaign |
+| Preconditions | App 0.22.140 or later; two wingmen. |
+| Steps | Fly straight at the carrier; then again, weaving, and shoot off the batteries on one side first. |
+| Expected | Its violet lances are seen from beyond your own range and hurt at each hit; flying straight in ends badly, weaving and shooting off batteries makes it possible to win. Its green siege guns go on shooting at the station. |

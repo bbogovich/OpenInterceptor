@@ -126,7 +126,7 @@ missions:
 | `turns` | `{when, faction}` | none | App 0.22.127: once `when` holds, its members and their modules count for `faction`. The turned station: `{when: docked(rescuers) > 0, faction: guard}`. |
 | `spare` | condition | none | App 0.22.127: while it holds, the player's wingmen do not shoot at its members or their modules unless ordered to. `armed(station) == 0` keeps a silenced station standing. |
 | `heading` | `[yaw, pitch]` degrees | towards the player's start | App 0.22.127: which way its members face and move when they enter, as in `bearing`. Give a ship that travels the player's own heading, or the two fly at each other. |
-| `aim` | fraction | the behaviour's `skill.aim` | App 0.22.126: how well its members and their gun modules shoot. `100%` for the carrier of chapter 2. |
+| `aim` | fraction | the behaviour's `skill.aim` | App 0.22.126: how well its members and their gun modules shoot, all of them alike. Without it each gun has the skill of its own behaviour: the carrier's siege guns never miss a station, its batteries do miss fighters. |
 
 **Arrival (`at:`).**
 
@@ -427,7 +427,8 @@ when `duration` is over, when either is destroyed, or when the one that came is 
 (`home: carrier` and [`do: hangar`](behaviours.md#manoeuvres)). A craft that is home has left the battle safely.
 
 **A carrier** is a class of kind `capital` with a hangar and modules: guns that look every way, each with a target of its own, and shield generators. The
-example is `dominion_carrier` in `resources/default/rules/consortium.yaml`.
+example is `dominion_carrier` in `resources/default/rules/consortium.yaml`: four siege guns for stations (`carrier_gun`, which leaves fighters alone with
+`prefer: {fighter: 0}`) and four batteries for fighters (`carrier_battery`), by turns round the hull (app 0.22.140).
 
 What a docking is worth is the mission's business: `docking(role)` counts those that came alongside, `returned(role)` those that got back into their
 hangar, `delivered(role)` those that docked and then left safely by either way. Use one or several in `win`, `lose`, `secondary` or a score.

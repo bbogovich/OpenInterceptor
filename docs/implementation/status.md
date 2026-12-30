@@ -1213,6 +1213,10 @@ path are kept. Unit-tested; pages seen in screenshots, where adding, moving, cho
 were tried by scripted clicks; typing and the keyboard are not tried (MT-6-275 to 279). See
 [Waves](../modding/mission-editor.md#waves).
 
+**Big guns and slower music** (app 0.22.140; branch `music/slower`). Turrets of stations, ground batteries and capital ships have heavy guns of
+their own; the Dominion carrier has siege guns for the station and batteries for fighters ([Stations](../modding/stations.md#guns-of-stations-and-big-ships)).
+The star map's tracks are all as slow as the theme or slower, and the xylophone waltz is gone. Not yet tried by hand (MT-6-262, MT-6-280).
+
 **Text no longer ends the program** (app 0.22.136; branch `fix/glyph-sizes`). The rare crash on the Mods page and in the mission editor, and
 their memory use, are cured: see [the glyph atlas](architecture/presentation.md#the-glyph-atlas-at-start-up-hudglyphs). Renaming a group in
 the editor also reaches the `orders:` that name it.

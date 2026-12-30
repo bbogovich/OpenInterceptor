@@ -365,6 +365,8 @@ map until a probe or a survey ship has looked at their star, or until they call 
   boarded turns and runs for a jump point: shoot at it until it stops, then hold your fire, and a Guard shuttle wins it back. After that they shoot to
   destroy it. The battle goes on until the last of the ships has left. You win if the research ship gets away in its own hands; freighters earn more.
 - Attacks on a station differ. Shuttles come for its **people**, guns for the **station**, grapplers for the **cargo**; a carrier brings all of them.
+- **Big guns** (app 0.22.140): stations, bases and big ships have guns that hit harder and reach farther than a fighter's. A Dominion carrier
+  has four batteries for fighters alone. Take wingmen, keep moving, and shoot the batteries off the side you attack from.
 - Help, and there may be a reward: usually money, sometimes a page for the Archive, now and then a finished research topic.
 - Nobody comes: one attack in ten destroys the station, and the Consortium takes 20 days to rebuild it. A station that is boarded three times goes over
   to the Dominion and shoots at you. Win it back by silencing its guns without destroying it: a Guard shuttle then docks and takes it over. There
@@ -893,8 +895,8 @@ stop the clock, choices, offered missions and, finally, an ending.
 
 ## Music on the star map
 
-*App 0.22.137, default campaign.* The Guard's theme comes in eight versions, from a slow theremin and organ to a brisk
-xylophone waltz, in a different order each time. When your radar shows an enemy on the move, the music turns tense as soon as
+*App 0.22.137, all of them slow since 0.22.140; default campaign.* The Guard's theme comes in seven versions, from a theremin
+over an organ to a low clarinet, in a different order each time. When your radar shows an enemy on the move, the music turns tense as soon as
 the current piece ends, and calms down again once no enemy is in sight. Hidden bases, prisons and visitors who are only passing
 through do not raise the alarm.
 

@@ -29,6 +29,22 @@ objects:
     shield_generator: true     # while one survives, the hub's shields work
 ```
 
+### Guns of stations and big ships
+
+A turret can carry any gun of `beams:`. In the default campaign (app 0.22.140) those of stations, bases, ground batteries,
+frigates, carriers and dreadnoughts have guns of their own, stronger than any a fighter can mount, since a reactor feeds them:
+
+| Gun | On | Damage | Range |
+|---|---|---|---|
+| `heavy_heat_ray` | Guard stations, bases, the *Victory* | 80 | 3.8 km |
+| `heavy_death_ray` | Dominion outposts, prisons, ground batteries, frigates, dreadnoughts | 76 to 100 by level | 3.8 km |
+| `naval_ray` | the Guard's capital ships, the *Victory* | 95 | 4.5 km |
+| `carrier_lance` | the Dominion carrier's batteries, against fighters | 76 to 124 by level | 4.2 km |
+| `carrier_ray` | the Dominion carrier's siege guns, against stations | 56 to 136 by level | 3.8 km |
+
+For comparison, a fighter's blaster does 16, a death ray 45 and a disintegrator 60. A turret fires no farther than its behaviour's `range`
+(3.4 km for `station_turret`), so raise both for a gun that reaches farther.
+
 ## Attachment points
 
 | Model | Attachment points | `slot:` written as |
