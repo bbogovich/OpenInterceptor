@@ -268,6 +268,25 @@ fn research_in_a_circle_or_never_met_is_reported() {
 }
 
 #[test]
+fn a_topic_that_wants_a_craft_nobody_can_take_is_reported() {
+    // Two topics, each after a prize: one craft can be taken in tow, the other cannot. (The
+    // loader adds the names of all craft; here the sample campaign lists the two as flags.)
+    let base = crate::sim::test_support::rules();
+    let (yes, no) = (base.ships[0].id.clone(), base.ships[1].id.clone());
+    let topics = format!(
+        "  basics: {{size: 100}}\n  prize: {{size: 1, requires: salvaged({yes})}}\n  \
+         never: {{size: 1, requires: salvaged({no})}}\n  then: {{size: 1, requires: research(never)}}\n"
+    );
+    let text =
+        SAMPLE.replace("  basics: {size: 100}\n", &topics).replace("flags: [", &format!("flags: [{yes}, {no}, "));
+    let mut rules = campaign_rules(&text);
+    (rules.ships[0].capturable, rules.ships[1].capturable) = (true, false);
+    let all: String = Reach::of(&rules).findings(&rules).iter().map(|f| format!("{f}\n")).collect();
+    assert!(all.contains("research.never.requires") && all.contains("research.then.requires"), "{all}");
+    assert!(!all.contains("research.prize"), "{all}");
+}
+
+#[test]
 fn a_part_that_nothing_makes_is_reported() {
     let text = format!(
         "{SAMPLE}resources: {{ore: {{}}, dust: {{}}}}\ncomponents: {{plate: {{}}, gem: {{}}}}\n\

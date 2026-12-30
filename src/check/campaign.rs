@@ -21,8 +21,12 @@ pub(super) struct Reach {
 }
 
 /// Whether `e` can ever hold, when only the topics in `known` are ever learnt.
-fn possible(def: &StrategyDef, e: &Expr, known: &[bool]) -> bool {
+fn possible(rules: &Ruleset, def: &StrategyDef, e: &Expr, known: &[bool]) -> bool {
     match e {
+        Expr::Query(query::SALVAGED, args) => match args.first() {
+            Some(Expr::Num(n)) => def.names.get(*n as usize).is_none_or(|name| salvageable(rules, def, name)),
+            _ => true,
+        },
         Expr::Bool(b) => *b,
         Expr::Num(n) => *n != 0.0,
         Expr::Query(query::RESEARCH, args) => match args.first() {
@@ -30,10 +34,26 @@ fn possible(def: &StrategyDef, e: &Expr, known: &[bool]) -> bool {
             Some(Expr::Num(n)) => def.names.get(*n as usize).and_then(|name| def.topic(name)).is_some_and(|t| known[t]),
             _ => true,
         },
-        Expr::Binary(Op::And, a, b) => possible(def, a, known) && possible(def, b, known),
-        Expr::Binary(Op::Or, a, b) => possible(def, a, known) || possible(def, b, known),
+        Expr::Binary(Op::And, a, b) => possible(rules, def, a, known) && possible(rules, def, b, known),
+        Expr::Binary(Op::Or, a, b) => possible(rules, def, a, known) || possible(rules, def, b, known),
         // (`not x`, comparisons, money, dates: maybe.)
         _ => true,
+    }
+}
+
+/// Whether `salvaged(name)` can ever hold. The name of a craft that cannot be taken in tow is
+/// the one case that is certain not to, unless an item or a raid has the same name.
+fn salvageable(rules: &Ruleset, def: &StrategyDef, name: &str) -> bool {
+    let known_otherwise = def.item(name).is_some() || def.raids.iter().any(|r| r.id == name);
+    known_otherwise || rules.ship_id(name).is_none_or(|c| rules.ship(c).capturable)
+}
+
+/// Whether `e` names a prize that nobody can take (see `salvageable`).
+fn wants_the_impossible(rules: &Ruleset, def: &StrategyDef, e: &Expr) -> bool {
+    match e {
+        Expr::Query(query::SALVAGED, _) => !possible(rules, def, e, &[]),
+        Expr::Binary(_, a, b) => wants_the_impossible(rules, def, a) || wants_the_impossible(rules, def, b),
+        _ => false,
     }
 }
 
@@ -106,7 +126,7 @@ impl Reach {
             let mut added = false;
             for (k, t) in def.research.iter().enumerate() {
                 let open = !t.hidden || found.contains(&t.id);
-                let holds = || t.requires.as_ref().is_none_or(|e| possible(def, e, &known));
+                let holds = || t.requires.as_ref().is_none_or(|e| possible(rules, def, e, &known));
                 let can = given.contains(&t.id)
                     || !t.complete_on.is_empty()
                     || (open && (!t.opened_by_item.is_empty() || holds()));
@@ -141,16 +161,16 @@ impl Reach {
                 .any(|c| rules.ship(c).missiles.iter().any(|(m, _)| rules.missile(*m).id == id));
             return (!carried).then(|| "no item of the campaign provides".to_string());
         };
-        self.item_missing(def, k)
+        self.item_missing(rules, def, k)
     }
 
     /// Why item `k` can never be had; `None` if it can.
-    fn item_missing(&self, def: &StrategyDef, k: usize) -> Option<String> {
+    fn item_missing(&self, rules: &Ruleset, def: &StrategyDef, k: usize) -> Option<String> {
         let item = &def.items[k];
         if let Some(t) = def.unlocked_by(&format!("items.{}", item.id)).filter(|&t| !self.topics[t]) {
             return Some(format!("only research '{}' unlocks, which can never be finished", def.research[t].id));
         }
-        let holds = item.requires.as_ref().is_none_or(|e| possible(def, e, &self.topics));
+        let holds = item.requires.as_ref().is_none_or(|e| possible(rules, def, e, &self.topics));
         (!holds).then(|| "has a requires: that can never hold".to_string())
     }
 
@@ -160,9 +180,11 @@ impl Reach {
         let Some(def) = &rules.strategy else { return out };
         // A condition that is false even with everything researched (`requires: "false"`, or a
         // prerequisite number the pack's table leaves out) is the pack's way to say "not in
-        // this campaign": nothing to report.
+        // this campaign": nothing to report. A prize that cannot be taken is no such sign.
         let all = vec![true; def.research.len()];
-        let retired = |e: &Option<Expr>| e.as_ref().is_some_and(|e| !possible(def, e, &all));
+        let retired = |e: &Option<Expr>| {
+            e.as_ref().is_some_and(|e| !possible(rules, def, e, &all) && !wants_the_impossible(rules, def, e))
+        };
         for (k, t) in def.research.iter().enumerate().filter(|(k, t)| !self.topics[*k] && !retired(&t.requires)) {
             let message = match self.circle(def, k) {
                 Some(round) => format!("can never be researched: its prerequisites go round in a circle ({round})"),
@@ -172,26 +194,26 @@ impl Reach {
             out.push(Finding::warning(&format!("research.{}.requires", t.id), message));
         }
         let requires = |place: String, e: &Option<Expr>, out: &mut Vec<Finding>| {
-            if !retired(e) && e.as_ref().is_some_and(|e| !possible(def, e, &self.topics)) {
+            if !retired(e) && e.as_ref().is_some_and(|e| !possible(rules, def, e, &self.topics)) {
                 out.push(Finding::warning(&place, "can never be had: this can never hold"));
             }
         };
         def.items.iter().for_each(|x| requires(format!("items.{}.requires", x.id), &x.requires, &mut out));
         def.hulls.iter().for_each(|x| requires(format!("hulls.{}.requires", x.id), &x.requires, &mut out));
         def.modules.iter().for_each(|x| requires(format!("base_modules.{}.requires", x.id), &x.requires, &mut out));
-        self.story(def, &mut out);
+        self.story(rules, def, &mut out);
         production(def, &mut out);
         out
     }
 
     /// Chapters that can never come up: their arc waits for them for good.
-    fn story(&self, def: &StrategyDef, out: &mut Vec<Finding>) {
+    fn story(&self, rules: &Ruleset, def: &StrategyDef, out: &mut Vec<Finding>) {
         for e in def.story.events.iter().filter(|e| e.arc.is_some()) {
             // A raid that arrives fires it, whatever its `when:` says.
             if def.raids.iter().any(|r| r.fires.as_ref() == Some(&e.id)) {
                 continue;
             }
-            let can = |x: &Option<Expr>| x.as_ref().is_some_and(|x| possible(def, x, &self.topics));
+            let can = |x: &Option<Expr>| x.as_ref().is_some_and(|x| possible(rules, def, x, &self.topics));
             if e.when.is_some() && !can(&e.when) && !can(&e.latest) {
                 let message = "the chapter can never come up, so it blocks the story: its when: can never hold";
                 out.push(Finding::error(&format!("events.{}.when", e.id), message));

@@ -1579,6 +1579,16 @@ fn the_eclipse_engine_is_reached_with_the_drive_that_needs_no_lanes() {
     assert_eq!((c.stock_of(metal), contact(&c, "belt_harvest")), (8, None));
     assert!(c.researchable(def).contains(&topic("cosmium_115")));
 
+    // A sphere blows up and cannot be taken: what it leaves behind opens its topic. (Without it
+    // the drive could never be built, nor the Engine reached.)
+    let sphere = topic("visitor_spheres");
+    assert!(!content.rules.ship(content.rules.ship_id("visitor_sphere").unwrap()).capturable);
+    assert!(!c.researchable(def).contains(&sphere));
+    c.fire_event(def, def.story.event("harvest").unwrap());
+    let id = contact(&c, "belt_harvest").unwrap();
+    c.battle_result(def, id, "win", &["destroyed(visitor_sphere)".into()], 1);
+    assert!(c.researchable(def).contains(&sphere), "the grain is studied");
+
     // The drive wants every visitor's craft understood, and every engine and rocket known.
     let all: Vec<usize> = (0..def.research.len()).collect();
     let kept = ["lane_free_drive", "visitor_wedges", "engine_location"].map(topic);

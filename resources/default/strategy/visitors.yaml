@@ -21,10 +21,12 @@ goodies:
   visitor_likely: {chances: [70, 60, 50, 45, 40]}
 
 # What a craft holds when it is brought home whole. A wreck yields nothing: whatever they
-# build with does not outlive the craft.
+# build with does not outlive the craft. The sphere is the exception. It cannot be taken (it
+# blows up), but the grain at its centre is left, and its topic needs no more than that.
+salvage_fits:
+  visitor_sphere: [{item: sphere_grain, goodies: visitor_sure}]
 capture_fits:
   visitor_triangle: [{item: plasma_lance, goodies: visitor_sure}, {item: still_field, goodies: visitor_likely}, {item: visitor_log, goodies: visitor_sure}]
-  visitor_sphere: [{item: still_field, goodies: visitor_sure}, {item: visitor_log, goodies: visitor_sure}]
   visitor_wedge: [{item: plasma_lance, goodies: visitor_sure}, {item: plasma_lance, goodies: visitor_likely}, {item: visitor_skin, goodies: visitor_sure}, {item: visitor_log, goodies: visitor_sure}]
 
 # No price and no work: they cannot be bought or made. `study`: nobody can fit one before its
@@ -34,6 +36,7 @@ items:
   still_field: {name: Still field, shows: item_still_field, kind: shield, protection: 640, study: yes}
   visitor_skin: {name: Seamless skin, shows: item_visitor_skin, kind: armor, protection: 520, study: yes}
   visitor_log: {name: Unknown recording, kind: artefact}
+  sphere_grain: {name: Heavy grain, kind: artefact, size: 0.1}
 
 research:
   # What the prizes are.
@@ -43,7 +46,7 @@ research:
   # One of each of their craft, taken apart as far as it lets itself be.
   visitor_triangles: {name: The triangle, shows: visitor_triangle, size: 3500, requires: salvaged(visitor_triangle), description: "The three-cornered craft from the edge of the charts, in our own hangar.", report: "There is a lamp at each corner and a brighter one in the middle, and nothing in between that we would call a machine. Put a hand on the hull and the lamps turn to look at it."}
   visitor_wedges: {name: The wedge, shows: visitor_wedge, size: 3500, requires: salvaged(visitor_wedge), description: "The large one. What does it carry?", report: "The largest of their craft, and the emptiest. It has room for forty and seats for none. Along its spine runs a channel lined with a metal we have no name for, and the channel is warm."}
-  visitor_spheres: {name: The sphere, shows: visitor_sphere, size: 3500, requires: salvaged(visitor_sphere), description: "A ball without a door.", report: "No door, no seam, and a grain of something at the exact centre. The laboratory weighed the grain. It weighs as much as the sphere does."}
+  visitor_spheres: {name: The sphere, shows: visitor_sphere, size: 3500, requires: salvaged(sphere_grain), description: "A ball without a door. It left a grain behind that two men cannot lift.", report: "No door, no seam, and a grain of something at the exact centre: that is all there ever was to it. The laboratory weighed the grain. It weighs as much as the whole sphere did."}
   # What they are here for: one after another, from the recordings. The answers change nothing.
   visitor_recordings: {name: The recordings, shows: visitor_probe, size: 2500, requires_item: visitor_log, description: "A recorder from one of the visitors' craft. It plays, but at what speed?", report: "Played at the right speed, the recording is a list. It names stars, and for each the weight of its worlds, the colour of its air and whether anything there answered. Ours are marked with a sign that nobody has read."}
   visitor_engine: {name: The engine without a lane, shows: visitor_triangle, size: 5000, requires: research(visitor_recordings), requires_item: visitor_log, description: "The recordings speak of journeys, and never of a lane.", report: "The craft does not enter a hyperspace lane. As far as our physicists can tell it does not go anywhere: the distance is what moves. Three of them have asked for leave, and one for a priest. It cannot be copied from one craft, because in each of them a different part is missing."}
