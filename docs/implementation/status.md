@@ -1229,6 +1229,11 @@ The star map's tracks are all as slow as the theme or slower, and the xylophone 
 practically cannot be destroyed, and calls to get out once it is won (`chatter: after`): the Guard delays the research and is driven off. A decided
 battle with enemies about is left by a jump point only. Unit-tested; not yet tried by hand (MT-6-281, MT-6-152).
 
+**The lane-free drive can be researched** (app 0.22.147): it needs the topic of the visitors' sphere, which asked for a captured
+sphere, and since app 0.22.121 spheres cannot be captured. Chapters 13 and 15 are only reached with that drive. A destroyed
+sphere now leaves a *heavy grain* (`salvage_fits`), which opens the topic. The content check reports a topic that waits for a
+craft nobody can take (`check::campaign::salvageable`).
+
 **Every piece of equipment has its own look** (app 0.22.146): the hangar's sockets show the 3D model of what is fitted
 (`items.<id>.shows`, `forms::model_of`), the ones of the Archive and the laboratory. New models: the cosmium motor and the hum
 drive.

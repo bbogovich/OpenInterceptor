@@ -472,7 +472,8 @@ there**: they drop off the map and turn up again at a star you know.
 
 One engine needs no lanes, the **cosmium-115 drive**, and only with it can you reach the Eclipse Engine. To build it:
 
-1. Capture a visitor's triangle, wedge and sphere, and research each, and the visitors' engine.
+1. Capture a visitor's triangle and wedge, destroy a sphere in a battle you win (it leaves a *heavy grain*), and research each, and the visitors'
+   engine. (Before app 0.22.147 the sphere had to be captured, which nobody could do.)
 2. Research all other engines and rockets.
 3. Take the science vessel in chapter 11. The cosmium-115 aboard is enough for **four** drives.
 4. Research *The lane-free drive*, and make the drives at a workshop.
@@ -798,7 +799,8 @@ no quarrel, but may fire on a facility, a convoy, a survey ship or a patrol they
   so finish them quickly. A hum drive keeps up with them; the cosmium-115 drive is faster.
 - **Spheres, cubes and capsules** fight to the end, and blow up when they are disabled. Only a triangle or a wedge can be taken.
 - **Taking one whole.** Shoot it down with a magnet ray, take it in tow with a tractor ray (Meteor and Thunderbolt) and
-  jump out. A captured craft yields equipment nobody sells or makes. Research it before you can fit it. A wreck yields nothing.
+  jump out. A captured craft yields equipment nobody sells or makes. Research it before you can fit it. A wreck yields nothing,
+  except a sphere's: the heavy grain from its centre, which its topic needs (app 0.22.147).
 - **What they want** can then be researched, one topic after another. It does not change the campaign.
 
 The Archive has entries on the Guard, the Dominion, its Regent, the Black Comet, the four companies and the old ruins from

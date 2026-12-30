@@ -52,7 +52,7 @@ if there is any **error**; warnings do not fail it, so it can run in a script or
 - A craft that starts inside another craft or inside something solid; a place written under the ground.
 - A mission without a name or briefing; a `state:` no class of the group has; a module slot the class
   does not list; `score(x)` for a score the campaign does not list (it then gives no points).
-- A research topic that can never be researched (a circle of prerequisites, or a hidden topic nothing
+- A research topic that can never be researched (a circle of prerequisites, `salvaged()` of a craft that is not `capturable`, or a hidden topic nothing
   discovers); an item, hull or base module that can never be had; a part that no recipe can make.
 - A pack skipped because it needs the original data.
 
